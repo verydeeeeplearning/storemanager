@@ -23,6 +23,11 @@ data "google_project" "this" {
 #     `.infra/spec.md` 진단 D-02. 이 셋이 꺼져 있어서 알림 정책을 만들 수단 자체가 없었다.
 #     즉 관측이 부실했던 것이 아니라 관측 리소스를 선언할 자리가 없었다.
 #
+#   servicenetworking
+#     🔴 2026-09-03 실측으로 드러났다. `google_service_networking_connection` 이
+#     이것을 요구하는데 목록에 없어서 1단계 apply 가 79개 중 76개만 만들고 죽었다.
+#     Cloud SQL 사설 접속을 세우는 자원이므로 데이터 평면이 통째로 막힌다.
+#
 #   sqladmin
 #     PLAN_62 D62-09. 주 DB 가 Cloud SQL 로 간다. 지식 플레인 DB 는 Apache AGE 를
 #     요구하는데 Cloud SQL 이 그것을 지원하지 않으므로 GCE 자체 호스팅으로 남는다.
@@ -37,6 +42,7 @@ locals {
     "identitytoolkit.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
+    "servicenetworking.googleapis.com",
     "serviceusage.googleapis.com",
     "sts.googleapis.com",
     "monitoring.googleapis.com",

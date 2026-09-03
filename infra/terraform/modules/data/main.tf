@@ -36,6 +36,14 @@ resource "google_sql_database_instance" "primary" {
   depends_on = [google_service_networking_connection.private_service_access]
 
   settings {
+    # 🔴 에디션을 명시한다. 선언하지 않으면 API 가 기본값을 잡는데, 2026-09-03 실측에서
+    #    그 기본값이 ENTERPRISE_PLUS 였고 `db-custom-*` 등급을 거부했다
+    #    (`Invalid Tier (db-custom-1-3840) for (ENTERPRISE_PLUS) Edition`).
+    #
+    #    ⚠️ 이것은 오류로 끝나서 다행인 경우다. 만약 등급이 두 에디션 모두에서 유효했다면
+    #    **더 비싼 에디션으로 조용히 만들어졌을 것이다.** 기본값에 비용이 달려 있으면
+    #    명시한다.
+    edition           = "ENTERPRISE"
     tier              = var.sql_tier
     availability_type = var.sql_availability_type
     disk_type         = "PD_SSD"
