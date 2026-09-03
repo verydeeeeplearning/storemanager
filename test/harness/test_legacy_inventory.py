@@ -151,3 +151,116 @@ def test_supabase_auth_is_not_a_cleanup_target() -> None:
         "Supabase 인증 어댑터가 사라졌다. D62-09 는 인증을 유지하기로 정했다. "
         "Identity Platform 이관은 별도 계획이 소유한다"
     )
+
+
+# ── Supabase 표면의 분류 (PLAN_62 Phase 8 준비) ───────────────────────────────
+#
+# 🔴 계획서는 *"DB 경로는 지우고 인증은 남긴다"* 고만 적었고 **어느 파일이 어느 쪽인지는
+# 세어 본 적이 없다.** 정리 당일에 그 판단을 하면 늦다. 그래서 여기서 미리 가른다.
+#
+# ⚠️ 그 과정에서 계획이 답하지 않은 것이 하나 드러났다. **스토리지**다. D62-09 는
+# 데이터베이스와 인증만 정했는데 `SupabaseStorageAdapter` 는 실제로 배선돼 있다
+# (`composition.py` 가 1순위로 고르고 로컬 파일을 대비책으로 둔다). 즉 이전이 끝나도
+# 제품은 Supabase 에 남는다. 그것을 GCS 로 옮길지는 **사람이 정할 일**이므로 여기서는
+# `undecided` 로 등재해 시야에서 사라지지 않게 한다.
+SUPABASE_SURFACES: dict[str, str] = {
+    # 인증은 유지한다(D62-09). Identity Platform 이관은 별도 계획이 소유한다.
+    "src/infrastructure/auth/supabase_directory.py": "keep",
+    "src/infrastructure/auth/supabase_jwt.py": "keep",
+    # 데이터베이스 접근은 Cloud SQL 이 대체한다.
+    "src/infrastructure/persistence/supabase_repo.py": "remove",
+    # 🔴 아무도 정하지 않았다. 아래 전용 단언이 이것을 지킨다.
+    "src/infrastructure/storage/supabase_storage.py": "undecided",
+    # 조립과 게이트는 위 결정을 따라간다. 스스로 정하지 않는다.
+    "src/infrastructure/composition.py": "rewire",
+    "src/domain/services/release_gates.py": "rewire",
+    # 아래는 주석·docstring 의 언급뿐이다. 런타임 의존이 아니다.
+    "src/domain/interfaces/ports/onboarding.py": "mention",
+    "src/infrastructure/drivers/naver_local_search.py": "mention",
+    "src/infrastructure/drivers/web_upload.py": "mention",
+    "src/infrastructure/runtime/automation_provisioning.py": "mention",
+    "src/application/use_cases/workspace_provisioning.py": "mention",
+    "src/infrastructure/storage/local_file_storage.py": "mention",
+    "src/infrastructure/api/main.py": "mention",
+    "src/infrastructure/persistence/data_migration.py": "mention",
+}
+
+#: `mention` 으로 분류한 파일이 실제로 의존을 갖게 되면 잡아내는 표지.
+_RUNTIME_DEPENDENCY_MARKERS = (
+    "supabase_directory import",
+    "supabase_jwt import",
+    "supabase_storage import",
+    "supabase_repo import",
+    'os.environ.get("SUPABASE',
+    'os.getenv("SUPABASE',
+)
+
+
+def _files_mentioning_supabase() -> set[str]:
+    found: set[str] = set()
+    for path in (ROOT / "src").rglob("*.py"):
+        if "supabase" in path.read_text(encoding="utf-8").lower():
+            found.add(path.relative_to(ROOT).as_posix())
+    return found
+
+
+def test_every_supabase_surface_is_classified() -> None:
+    """🔒 새 Supabase 의존이 생기면 **분류를 강제한다.**
+
+    목록을 손으로 유지하면 조용히 낡는다. 그래서 목록을 소스에서 파생시켜 견주고,
+    분류되지 않은 파일이 나오면 그 자리에서 멈춘다.
+    """
+    actual = _files_mentioning_supabase()
+    assert actual, "src/ 에서 supabase 언급을 하나도 못 찾았다. 탐색이 빗나갔다"
+
+    unclassified = sorted(actual - set(SUPABASE_SURFACES))
+    assert not unclassified, (
+        f"분류되지 않은 Supabase 표면: {unclassified}. "
+        "Phase 8 이 지울 것인지 남길 것인지 지금 정해 `SUPABASE_SURFACES` 에 적어라. "
+        "정리 당일에 판단하면 늦다"
+    )
+
+    vanished = sorted(set(SUPABASE_SURFACES) - actual)
+    assert not vanished, (
+        f"목록에 있으나 실재하지 않는 항목: {vanished}. "
+        "이미 정리했다면 목록에서도 내려라(유령 항목은 목록을 길어 보이게만 한다)"
+    )
+
+
+def test_the_storage_decision_is_still_open() -> None:
+    """🔴 **D62-09 는 스토리지를 정하지 않았다.**
+
+    데이터베이스는 Cloud SQL 로, 인증은 Supabase 유지로 정했는데 스토리지는 언급이 없다.
+    그런데 `SupabaseStorageAdapter` 는 실제로 배선돼 있으므로, 이전이 끝나도 제품은
+    Supabase 에 남는다.
+
+    ⚠️ 이 단언은 결론이 아니라 **질문을 살려 두는 장치**다. 누가 정하면 이 테스트가
+    빨개지고, 그때 계획서에 결정을 적으며 함께 내리면 된다. 정하지 않은 채로 지우거나
+    정하지 않은 채로 남기는 것을 막는다.
+    """
+    undecided = [path for path, kind in SUPABASE_SURFACES.items() if kind == "undecided"]
+    assert undecided == ["src/infrastructure/storage/supabase_storage.py"], (
+        f"미결정 항목이 바뀌었다: {undecided}. PLAN_62 의 열린 질문과 함께 갱신하라"
+    )
+
+    composition = (ROOT / "src/infrastructure/composition.py").read_text(encoding="utf-8")
+    assert "SupabaseStorageAdapter" in composition, (
+        "스토리지 어댑터가 조립에서 사라졌다. 누군가 결정을 내린 것이라면 "
+        "PLAN_62 에 그 결정을 적고 이 테스트를 갱신하라"
+    )
+
+
+@pytest.mark.parametrize(
+    "path", sorted(p for p, kind in SUPABASE_SURFACES.items() if kind == "mention")
+)
+def test_a_mention_is_really_only_a_mention(path: str) -> None:
+    """⚠️ `mention` 으로 분류해 두면 그 파일은 정리 대상에서 빠진다.
+
+    그런데 나중에 진짜 의존이 생기면 분류는 그대로 남아 조용히 틀린다. 그래서 분류를
+    주장이 아니라 **검사**로 만든다.
+    """
+    source = (ROOT / path).read_text(encoding="utf-8")
+    hits = [marker for marker in _RUNTIME_DEPENDENCY_MARKERS if marker in source]
+    assert not hits, (
+        f"{path} 는 `mention` 으로 분류돼 있는데 런타임 의존이 있다: {hits}. 분류를 고쳐라"
+    )
