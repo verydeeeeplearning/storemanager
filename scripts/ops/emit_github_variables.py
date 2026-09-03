@@ -241,8 +241,36 @@ def render(variables: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
+def _use_utf8_output() -> None:
+    """출력 스트림을 UTF-8 로 고정한다.
+
+    🔴 **Windows 콘솔의 기본 인코딩은 cp949 다.** 이 스크립트의 안내문에는 한글과 이모지가
+    섞여 있어 그대로 찍으면 `UnicodeEncodeError` 로 죽는다. 그것도 **변수를 전부 만든 뒤
+    마지막 보고에서** 죽으므로, 화면만 보면 스크립트가 실패한 것처럼 읽힌다 — 실제로는
+    할 일을 다 하고 출력에서 넘어진 것이다(2026-09-04 실측: `--help` 조차 죽었다).
+
+    🔒 `errors="replace"` 를 준다. 인코딩을 못 바꾸는 환경에서도 보고가 사라지는 것보다
+    글자 몇 개가 물음표로 바뀌는 편이 낫다.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:  # pragma: no branch - 파이프로 바뀐 스트림에는 없다
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    # ⚠️ `parse_args` 보다 먼저다. `--help` 는 그 안에서 찍힌다.
+    _use_utf8_output()
+    parser = argparse.ArgumentParser(
+        description=(
+            "Terraform 출력에서 GitHub 변수 설정 명령을 만든다. "
+            "아무것도 바꾸지 않고 `gh variable set` 명령을 찍기만 한다. "
+            "자세한 배경은 이 파일 머리말에 있다."
+        )
+    )
     parser.add_argument("--out", type=Path, help="명령을 적을 파일. 생략하면 화면에 찍는다.")
     args = parser.parse_args()
 

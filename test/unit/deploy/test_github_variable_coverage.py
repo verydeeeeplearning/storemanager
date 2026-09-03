@@ -182,3 +182,31 @@ def test_the_emitter_refuses_a_stale_terraform_state() -> None:
     assert "storage_bucket_name" in message and "apply" in message, (
         f"실패 메시지가 다음 행동을 말하지 않는다: {message}"
     )
+
+
+def test_the_emitter_prints_on_a_cp949_console() -> None:
+    """🔴 **Windows 콘솔의 기본 인코딩은 cp949 다** (2026-09-04 실측).
+
+    이 스크립트의 안내문에는 한글과 이모지가 섞여 있어, 인코딩을 고정하지 않으면
+    `UnicodeEncodeError` 로 죽는다. `--help` 조차 죽었다.
+
+    ⚠️ 증상이 원인을 닮지 않는다. 실패 지점이 **변수를 전부 만든 뒤 마지막 보고**라,
+    화면만 보면 파생이 실패한 것처럼 읽힌다. 그러면 사람은 값을 콘솔에 손으로 넣는 쪽으로
+    밀려나고, 그 순간 목록이 둘이 된다 — 이 스크립트가 막으려던 바로 그 상태다.
+    """
+    import os
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, str(_EMITTER), "--help"],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "cp949"},
+        timeout=60,
+    )
+    assert result.returncode == 0, (
+        "cp949 콘솔에서 `--help` 가 죽는다:\n"
+        + result.stderr.decode("utf-8", "replace")[-600:]
+        + "\n🔒 `main()` 첫 줄에서 출력 스트림을 UTF-8 로 고정해야 한다. "
+        "`parse_args` 보다 **먼저**다 — `--help` 는 그 안에서 찍힌다."
+    )
