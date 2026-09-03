@@ -53,6 +53,11 @@ UNDERIVABLE: dict[str, str] = {
         "Supabase 프로젝트 식별자다. 우리 Terraform 이 만들지 않으므로 사람이 넣는다."
     ),
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": ("위와 같다. 공개 키라 비밀은 아니지만 출처가 외부다."),
+    "NEXT_PUBLIC_TOSS_CLIENT_KEY": (
+        "토스페이먼츠 API 개별 연동 **클라이언트 키**(`live_ck_…`). 토스 상점 계약 뒤 "
+        "개발자센터에서 발급된다(B1 결정 2026-09-04). 시크릿 키(`live_sk_…`)는 여기가 아니라 "
+        "Secret Manager `payment-gateway-api-key` 에 넣는다."
+    ),
     "LANGFUSE_OTLP_ENDPOINT": (
         "self-host Langfuse 가 아직 배포되지 않았다. 배포 뒤 그 URL 을 넣는다."
     ),

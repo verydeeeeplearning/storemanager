@@ -171,6 +171,10 @@ SUPABASE_SURFACES: dict[str, str] = {
     "src/infrastructure/persistence/supabase_repo.py": "remove",
     # 🔴 아무도 정하지 않았다. 아래 전용 단언이 이것을 지킨다.
     "src/infrastructure/storage/supabase_storage.py": "undecided",
+    # GCS 어댑터(2026-09-03, D63-04)는 Supabase 를 **대체**하는 쪽인데, 키 정규화 헬퍼
+    # (`_normalize_storage_key`)를 아직 `supabase_storage.py` 에서 import 한다. Supabase
+    # 스토리지를 지우는 날 그 헬퍼를 먼저 옮겨야 한다 — 그래서 `mention` 이 아니라 `rewire` 다.
+    "src/infrastructure/storage/gcs_storage.py": "rewire",
     # 조립과 게이트는 위 결정을 따라간다. 스스로 정하지 않는다.
     "src/infrastructure/composition.py": "rewire",
     "src/domain/services/release_gates.py": "rewire",

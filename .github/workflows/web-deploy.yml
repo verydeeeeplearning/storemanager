@@ -50,6 +50,9 @@ jobs:
       #    브라우저 번들에 박히는 값이라 애초에 공개 전제다.
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      # 🔒 토스페이먼츠 **클라이언트 키**(`live_ck_…`)만. 시크릿 키(`sk`)는 백엔드 Secret Manager
+      #    (`payment-gateway-api-key`)에 있고 여기 오면 안 된다 — 아래 검증이 모양으로 거른다.
+      NEXT_PUBLIC_TOSS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_TOSS_CLIENT_KEY }}
       CANDIDATE_REVISION_SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
       CANDIDATE_TAG: candidate-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -66,7 +69,8 @@ jobs:
           for name in \
             PROJECT_ID REGION WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT \
             WEB_RUNTIME_SERVICE_ACCOUNT ARTIFACT_REPOSITORY WEB_SERVICE \
-            STOREOS_API_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+            STOREOS_API_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            NEXT_PUBLIC_TOSS_CLIENT_KEY
           do
             if [ -z "${!name:-}" ]; then
               echo "missing required production configuration: ${name}" >&2
@@ -76,6 +80,15 @@ jobs:
           case "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" in
             *service_role*|sb_secret_*)
               echo "refusing to bake a service-role credential into the browser bundle" >&2
+              exit 1
+              ;;
+          esac
+          # 🔒 토스 키는 **클라이언트 키**(`live_ck_`/`test_ck_`)만 번들에 들어간다. 시크릿 키가
+          #    여기 오면 결제 권한이 브라우저로 나간다. 위젯 키(`gck`)는 자동결제 결제창을 못 연다.
+          case "${NEXT_PUBLIC_TOSS_CLIENT_KEY}" in
+            live_ck_*|test_ck_*) ;;
+            *)
+              echo "NEXT_PUBLIC_TOSS_CLIENT_KEY must be a Toss API client key (live_ck_/test_ck_)" >&2
               exit 1
               ;;
           esac
@@ -105,6 +118,7 @@ jobs:
           docker build --pull --file deploy/web/Dockerfile \
             --build-arg "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}" \
             --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" \
+            --build-arg "NEXT_PUBLIC_TOSS_CLIENT_KEY=${NEXT_PUBLIC_TOSS_CLIENT_KEY}" \
             --tag "${image}:${GITHUB_SHA}" .
           echo "tag=${image}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           echo "repository=$image" >> "$GITHUB_OUTPUT"

@@ -215,6 +215,7 @@ Cloud Run Job 이 이미 만들어져 있으므로 그것을 쓴다(VPC 안이�
 | 🔧 내가 조립 | `storeos-app-dsn` · `storeos-migration-dsn` · `kp-app-database-url` · `kp-database-url` | IAM 인증 형식 확정 후 |
 | 📋 곧 제거 | `supabase-url` · `supabase-publishable-key` · `supabase-service-role-key` | PLAN_63 Phase E |
 | ⚠️ 대상 부재 | `mcp-manifest-json` · `sandbox-control-endpoint` · `storeos-scoped-credentials-json` | 그룹 2·3 결정 후 |
+| 🙋 사용자 (09-04 추가) | `payment-gateway-api-key` | 토스페이먼츠 API 개별 연동 **시크릿 키**(`live_sk_…`). 벤더 결정 09-04, 전송 구현 완료 |
 | ⛔ 건드리지 않음 | `lab01-trusted-reviewer-keys` | 외부 Ed25519 서명 |
 | 낮은 우선순위 | `ops-issue-tracker-token` | 부팅을 막지만 ops 릴레이 전용 |
 

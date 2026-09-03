@@ -760,7 +760,7 @@ Phase 4의 6,111건에서 **169건 늘었다.**
 - [ ] `VENDOR_TRANSPORTS`에 실 벤더 전송을 등록한다.
 - [ ] `_prod_env()`에 `PAYMENT_GATEWAY_VENDOR`·`PAYMENT_GATEWAY_API_KEY`를 추가한다.
 - [ ] `test_prod_assembly_succeeds_with_reviewed_artifacts`의 `awaiting_impl` 마커를 제거한다.
-- [ ] `test_payment_adapter_is_the_first_code_gap`이 빨개진다. **지우지 말고 T1 쪽으로 옮겨 적는다.**
+- [x] `test_payment_adapter_is_the_first_code_gap`이 빨개진다. **지우지 말고 T1 쪽으로 옮겨 적는다.** — ✅ 2026-09-04 (벤더 토스): `test_removing_the_payment_vendor_still_fails_closed` 로 옮겨 적었고 T1 이 초록이 됐다
 - [x] **이전 도구를 만든다**(`scripts/db/migrate_supabase_to_cloudsql.py` + `src/infrastructure/persistence/data_migration.py`). 로컬 실 DB 두 개로 관통 검증했다.
 - [ ] 그 도구로 **실제 이전을 실행한다**. 🔴 이것은 Cloud SQL 이 서야 가능하다(D62-12 보류).
 - [ ] api 서비스를 배포하고 트래픽을 연다.

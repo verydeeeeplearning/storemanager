@@ -258,6 +258,12 @@ class CurrentSubscriptionDTO(_Model):
     has_payment_method: bool = Field(alias="hasPaymentMethod")
     next_billing_at: datetime | None = Field(default=None, alias="nextBillingAt")
     """🔒 PG 가 알려준 값만 싣는다 — 모르면 `null` 이다. 서버가 계산하지 않는다."""
+    payment_vendor: str = Field(alias="paymentVendor")
+    """화면이 어느 결제창 SDK 를 열지 고른다 — `toss` · dev 의 `mock` (토스 연동 2026-09-04)."""
+    payment_customer_key: str = Field(alias="paymentCustomerKey")
+    """🔒 서버가 파생한 customer key. 결제창은 이 값으로 인증값을 만들고 서버는 같은 값으로
+    빌링키를 발급받는다 — 클라이언트가 고르면 남의 테넌트 이름으로 등록하는 길이 생긴다.
+    비밀은 아니다(`PaymentSetup` docstring)."""
 
 
 class StaffPhoneBody(_Model):
@@ -841,7 +847,13 @@ class PostgresOnboardingService:
         )
 
     def current_subscription(self, identity: ProductIdentity) -> CurrentSubscriptionDTO:
-        """`23` §2.5 — 현재 구독·플랜·다음 청구일. 🔒 읽기 전용이다."""
+        """`23` §2.5 — 현재 구독·플랜·다음 청구일. 🔒 읽기 전용이다.
+
+        결제창을 열기 전에 필요한 것(벤더·customer key)도 여기 싣는다 — 별도 라우트를 열면
+        허용목록·베이스라인·생성 타입 등록부를 하나 더 지나야 하고, 결제 패널은 어차피 이
+        응답을 읽는다. `setup` 은 벤더를 부르지 않으므로 읽기 전용이라는 약속이 지켜진다.
+        """
+        setup = self._payments.setup(tenant_id=identity.tenant_id)
         with self._scoped(self._conn, identity) as cur:
             cur.execute(
                 "SELECT state, billable_stores, plan_ref, pg_customer_ref, next_billing_at "
@@ -852,7 +864,11 @@ class PostgresOnboardingService:
         # 구독 행이 없으면 **미결제**다. 없음을 열림으로 읽으면 게이트가 무의미해진다.
         if row is None:
             return CurrentSubscriptionDTO(
-                state=BillingState.PENDING, billableStores=0, hasPaymentMethod=False
+                state=BillingState.PENDING,
+                billableStores=0,
+                hasPaymentMethod=False,
+                paymentVendor=setup.vendor,
+                paymentCustomerKey=setup.customer_key,
             )
         return CurrentSubscriptionDTO(
             state=row["state"],
@@ -860,6 +876,8 @@ class PostgresOnboardingService:
             planRef=row["plan_ref"],
             hasPaymentMethod=bool(row["pg_customer_ref"]),
             nextBillingAt=row["next_billing_at"],
+            paymentVendor=setup.vendor,
+            paymentCustomerKey=setup.customer_key,
         )
 
     def cancel_subscription(self, identity: ProductIdentity) -> SubscriptionDTO:

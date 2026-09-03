@@ -118,6 +118,9 @@ class TestCurrentSubscription:
             "planRef": None,
             "hasPaymentMethod": False,
             "nextBillingAt": None,
+            # 토스 연동(2026-09-04) — 결제창을 열기 전에 받는 것. dev 는 모의 벤더다.
+            "paymentVendor": "mock",
+            "paymentCustomerKey": "mock-cus-11111111-1111-1111-1111-111111111111",
         }
 
     def test_it_reflects_an_active_subscription(self, client: TestClient) -> None:

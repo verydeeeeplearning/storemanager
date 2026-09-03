@@ -40,8 +40,11 @@ RUN --mount=type=cache,target=/pnpm/store \
 FROM base AS build
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# 토스페이먼츠 클라이언트 키(`live_ck_…`). 결제 패널의 "카드 등록하기" 가 이 값으로 결제창을 연다.
+ARG NEXT_PUBLIC_TOSS_CLIENT_KEY
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+    NEXT_PUBLIC_TOSS_CLIENT_KEY=$NEXT_PUBLIC_TOSS_CLIENT_KEY \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /repo/node_modules /repo/node_modules
 COPY --from=deps /repo/web/node_modules /repo/web/node_modules
@@ -52,6 +55,9 @@ RUN test -n "$NEXT_PUBLIC_SUPABASE_URL" \
     || (echo "NEXT_PUBLIC_SUPABASE_URL build-arg is required" >&2; exit 1)
 RUN test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
     || (echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY build-arg is required" >&2; exit 1)
+# 비면 결제 패널이 영원히 "준비 중" 인 이미지가 나온다 — 여기서 멈춘다.
+RUN test -n "$NEXT_PUBLIC_TOSS_CLIENT_KEY" \
+    || (echo "NEXT_PUBLIC_TOSS_CLIENT_KEY build-arg is required" >&2; exit 1)
 RUN pnpm --filter @store-os/web build
 
 # ── runtime ──────────────────────────────────────────────────────────────────

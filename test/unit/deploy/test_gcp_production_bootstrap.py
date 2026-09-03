@@ -62,7 +62,9 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
         "SUPABASE_SERVICE_ROLE_KEY",
-        "LANGFUSE_SECRET_KEY",
+        # 🔴 LANGFUSE_SECRET_KEY 는 여기 없다 (2026-09-04) — Terraform 이 09-03 에 마운트와
+        #    시크릿 항목을 뺐는데 나머지 넷만 남아 있었다. `test_runtime_secret_parity` 가
+        #    부재를 고정한다. Langfuse 를 세우는 날 네 곳을 함께 되살린다.
         "MCP_MANIFEST_JSON",
         "STOREOS_SCOPED_CREDENTIALS_JSON",
         "SANDBOX_CONTROL_ENDPOINT",
@@ -78,8 +80,16 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "STOREOS_PHONE_HASH_PEPPER",
         "NAVER_CLIENT_ID",
         "NAVER_CLIENT_SECRET",
+        # ✅ B1 결정(2026-09-04) — 토스페이먼츠 시크릿 키. 벤더명은 시크릿이 아니다.
+        "PAYMENT_GATEWAY_API_KEY",
     ]
     assert _array(source, "RUNTIME_SECRET_KEYS") == expected_runtime_keys
+    # 🔒 첨자가 아니라 이름으로 가리킨다 — 배열에서 항목을 빼면 `[9]` 가 다른 시크릿을 가리켰다.
+    #    (`${…}` 실행 형태만 본다 — 스크립트 주석이 옛 모양을 정당하게 인용한다.)
+    assert "${RUNTIME_SECRET_IDS[0]}" not in source
+    assert "${RUNTIME_SECRET_IDS[9]}" not in source
+    assert 'grant_secret_access "$APP_DSN_SECRET_ID" "$migration_email"' in source
+    assert 'grant_secret_access "$MCP_MANIFEST_SECRET_ID" "$migration_email"' in source
     # 🔴 인입 Job 은 migration SA 로 돈다 — 위 루프(api SA)만으로는 키를 못 읽는다.
     #    못 읽으면 실패가 아니라 **매일 0건**이고, 0건은 이 배치에서 정상이다.
     assert 'readonly BIZINFO_SECRET_ID="bizinfo-crtfc-key"' in source

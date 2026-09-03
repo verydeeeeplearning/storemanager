@@ -134,6 +134,14 @@ locals {
   # 🔒 Langfuse 를 실제로 세우는 날(관측 정본은 self-host Langfuse 하나다) 이 줄을
   #    `LANGFUSE_SECRET_KEY = "langfuse-secret-key"` 로 되살리고, 같은 배포에서
   #    `OTEL_EXPORTER_OTLP_ENDPOINT` 도 함께 설정한다. 둘 중 하나만 하면 조용히 안 된다.
+  # 🔴 2026-09-04 — 그 삭제가 **여기서만** 일어나 있었다. 부트스트랩·워크플로 `required`·
+  #    런북은 18개(LANGFUSE 포함)를 말했고 이 지도는 17개였다. 워크플로는 GitHub 변수의
+  #    지도와 `required` 의 **개수**를 비교하므로 배포가 첫 검증에서 죽었을 것이다. 네 곳을
+  #    같이 맞췄고(`test_runtime_secret_parity` 가 LANGFUSE 부재까지 고정한다), 되살릴 때도
+  #    네 곳을 같이 되살려야 한다.
+  # ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 API 개별 연동 **시크릿 키**(B1 결정
+  #    2026-09-04). 값은 사람이 Secret Manager 에 넣는다. 벤더명(`toss`)은 시크릿이 아니라
+  #    워크플로 runtime env 가 준다.
   runtime_secret_by_env = {
     STOREOS_APP_DSN                 = "storeos-app-dsn"
     DEEPSEEK_API_KEY                = "deepseek-api-key"
@@ -152,6 +160,7 @@ locals {
     STOREOS_PHONE_HASH_PEPPER       = "storeos-phone-hash-pepper"
     NAVER_CLIENT_ID                 = "naver-client-id"
     NAVER_CLIENT_SECRET             = "naver-client-secret"
+    PAYMENT_GATEWAY_API_KEY         = "payment-gateway-api-key"
   }
 
   runtime_secret_ids = sort(values(local.runtime_secret_by_env))

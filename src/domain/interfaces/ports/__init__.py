@@ -104,6 +104,7 @@ from src.domain.interfaces.ports.onboarding import (
     PaymentGatewayPort,
     PaymentOutcome,
     PaymentRegistration,
+    PaymentSetup,
 )
 from src.domain.interfaces.ports.policy import (
     PolicySnapshot,
@@ -279,6 +280,7 @@ __all__ = [
     "PaymentGatewayPort",
     "PaymentOutcome",
     "PaymentRegistration",
+    "PaymentSetup",
     "PendingWriteId",
     "PolicyProviderPort",
     "PolicySnapshot",

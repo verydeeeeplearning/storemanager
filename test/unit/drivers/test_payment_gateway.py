@@ -73,6 +73,18 @@ def test_the_fake_transport_satisfies_the_transport_protocol() -> None:
     assert isinstance(_Transport(), BillingKeyTransport)
 
 
+def test_setup_gives_the_vendor_and_the_derived_customer_key_without_calling_the_vendor() -> None:
+    """결제창을 열기 전에 클라이언트가 받는 것 — 벤더 이름과 **서버가 파생한** customer key.
+
+    🔒 벤더를 부르지 않는다. 결제 화면을 열어 보기만 한 사용자가 벤더 한도를 쓰면 안 된다.
+    """
+    gateway, transport = _gateway()
+    setup = gateway.setup(tenant_id=_TENANT)
+    assert setup.vendor == "fake"
+    assert setup.customer_key == customer_key_for(_TENANT)
+    assert transport.issued == [] and transport.revocations == []
+
+
 # ── 결과 분류 ─────────────────────────────────────────────────────────────────
 
 
@@ -287,24 +299,24 @@ def test_signature_comparison_is_constant_time() -> None:
     assert "expected == candidate" not in source
 
 
-# ── 🔴 벤더 공백 등재 ─────────────────────────────────────────────────────────
+# ── ✅ 벤더 등록부 ────────────────────────────────────────────────────────────
 
 
-def test_no_vendor_transport_is_registered_yet() -> None:
-    """🔴 **B1(PG 벤더 선정)은 사람 결정이고 아직 안 났다.**
+def test_toss_is_the_only_registered_vendor() -> None:
+    """✅ **B1(PG 벤더 선정) 결정 — 토스페이먼츠 (2026-09-04).**
 
-    🔒 이 단언은 **공백을 등재**한다(`[[register-gaps-as-sensors]]`). 벤더가 정해져 전송이
-    생기면 여기가 빨개지고, 그때 이 테스트를 지우는 것이 아니라 **그 벤더의 계약
-    테스트로 바꿔 적어야** 한다 — 최소한 다음 넷을 그 전송에 대해 확인한다:
+    종전 이 자리는 `VENDOR_TRANSPORTS == {}` 로 **공백을 등재**하던 센서였다
+    (`[[register-gaps-as-sensors]]`). 전송이 생겼으므로 지우지 않고 옮겨 적는다 — 그 센서가
+    요구한 네 항목(① 전송 실패는 값 `unreachable` ② 거절은 `declined`+코드 ③ 멱등키가
+    헤더에 실린다 ④ 키가 로그에 나가지 않는다)은 `test_toss_billing_transport.py` 가
+    실 전송에 대해 확인한다.
 
-    ① 타임아웃·5xx·연결 실패가 전부 `unreachable` (예외가 아니라 **값**)
-    ② 카드 거절이 `declined` + 벤더 코드
-    ③ 멱등키가 실제 요청 헤더에 실린다
-    ④ 어떤 경로로도 `auth_key`·`billing_key` 가 로그·예외 메시지에 나가지 않는다
+    ⚠️ 여기서 고정하는 것은 **등록부에 토스 하나뿐**이라는 사실이다. 벤더가 늘면 이
+    단언을 넓히기 전에 그 벤더의 계약 테스트부터 같은 네 항목으로 써야 한다.
     """
-    assert VENDOR_TRANSPORTS == {}, (
-        f"벤더 전송이 등록됐다: {sorted(VENDOR_TRANSPORTS)} — "
-        "이 센서를 그 벤더의 계약 테스트로 바꿔 적어라(docstring 의 네 항목)"
+    assert set(VENDOR_TRANSPORTS) == {"toss"}, (
+        f"등록된 벤더가 {sorted(VENDOR_TRANSPORTS)} 다 — 새 벤더는 계약 테스트 4항목과 함께 "
+        "등록하고 이 단언을 넓혀라"
     )
 
 

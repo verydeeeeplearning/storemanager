@@ -119,14 +119,22 @@ bootstrap script가 GitHub environment `production`을 만들고 아래 variable
 > production configuration" 스텝에서 즉시 실패한다**(개수 비교 + 존재 검사, `:271-283`).
 > 코드(`bootstrap-production.sh`)는 처음부터 정확했다 — 낡은 것은 이 문서 하나였다.
 
+> ⚠️ **2026-09-04 정정** — `LANGFUSE_SECRET_KEY` 를 이 목록에서 뺐다. Terraform 은 09-03 에
+> 그것을 마운트에서 빼고 시크릿 항목도 없앴는데(앱이 읽는 경로가 없고, 빈 시크릿을 마운트하면
+> 컨테이너가 뜨지 않는다) 부트스트랩·워크플로·이 런북은 여전히 18개를 말하고 있었다. 워크플로가
+> 개수를 비교하므로 배포가 첫 검증에서 죽었을 것이다. Langfuse 를 세우는 날 네 곳을 함께 되살린다.
+> 그리고 `PAYMENT_GATEWAY_API_KEY`(토스페이먼츠 시크릿 키, B1 결정 2026-09-04)를 더했다 —
+> 벤더명 `toss` 는 시크릿이 아니라 워크플로 runtime env 가 준다.
+
 ```text
 STOREOS_APP_DSN,DEEPSEEK_API_KEY,OPENAI_API_KEY,
 KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
 SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_SERVICE_ROLE_KEY,
-LANGFUSE_SECRET_KEY,MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
+MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
 SANDBOX_CONTROL_ENDPOINT,OUTBOX_DISPATCH_HMAC_KEY,BIZINFO_CRTFC_KEY,
 AT_REST_KEY,STOREOS_PHONE_HASH_PEPPER,
-NAVER_CLIENT_ID,NAVER_CLIENT_SECRET
+NAVER_CLIENT_ID,NAVER_CLIENT_SECRET,
+PAYMENT_GATEWAY_API_KEY
 ```
 
 `KP_DATABASE_URL`은 이 map에 넣지 않는다. `kp-database-url` secret은 migration/ingestion

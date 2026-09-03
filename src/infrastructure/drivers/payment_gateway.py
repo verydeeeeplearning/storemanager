@@ -8,11 +8,13 @@
 (실측: prod 조립 탐침이 `MockAdapterInProduction` 에서 멈춘다). 지도 어댑터가 정확히 같은
 모양이었고 `NaverLocalSearchAdapter` 가 그것을 풀었다 — 이 파일은 그 선례를 따른다.
 
-## 🔒 벤더는 아직 정해지지 않았다 (B1 · 사람 결정)
+## ✅ 벤더 결정 (B1 · 2026-09-04) · 토스페이먼츠
 
-그래서 **벤더가 채우는 자리를 하나로 좁혔다**: `BillingKeyTransport`. 국내 PG 의 정기결제는
-구조가 같다 — 클라이언트가 카드로 받은 일회용 인증값을 서버가 **빌링키**로 바꾸고, 이후
-청구는 그 키로 한다. 다른 것은 필드 이름·엔드포인트·인증 헤더뿐이다.
+벤더가 정해지기 전에 **벤더가 채우는 자리를 하나로 좁혀 두었다**: `BillingKeyTransport`.
+국내 PG 의 정기결제는 구조가 같다 — 클라이언트가 카드로 받은 일회용 인증값을 서버가
+**빌링키**로 바꾸고, 이후 청구는 그 키로 한다. 다른 것은 필드 이름·엔드포인트·인증
+헤더뿐이다. 토스 구현은 `toss_billing.py` 에 있고 `VENDOR_TRANSPORTS["toss"]` 로 붙는다.
+이 파일은 벤더가 바뀌어도 그대로다.
 
 ⚠️ **그 구조 판단이 틀릴 수 있는 자리**: 일부 벤더는 빌링키 발급이 서버 호출 없이
 클라이언트에서 끝나고 서버는 검증만 한다. 그때는 `issue` 가 "검증"이 되고 계약은 그대로
@@ -39,10 +41,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, runtime_checkable
 
-from src.domain.interfaces.ports import PaymentOutcome, PaymentRegistration
+from src.domain.interfaces.ports import PaymentOutcome, PaymentRegistration, PaymentSetup
 
 #: `customer_key` 파생 네임스페이스. 🔒 **바꾸면 기존 고객과의 연결이 끊긴다** —
 #: 재등록이 새 고객으로 붙어 벤더 대시보드에서 한 매장이 둘로 보인다.
@@ -69,12 +72,13 @@ class BillingKeyResult:
 
 @runtime_checkable
 class BillingKeyTransport(Protocol):
-    """🔴 **벤더가 채우는 유일한 자리.** 지금 이것을 구현하는 production 클래스는 없다.
+    """**벤더가 채우는 유일한 자리.** production 구현은
+    `toss_billing.TossBillingKeyTransport` 하나다(B1 결정 2026-09-04).
 
-    그 부재는 문서가 아니라 테스트로 등재돼 있다
-    (`test_payment_gateway.py::test_no_vendor_transport_is_registered_yet`) —
-    벤더가 정해져 구현이 생기면 그 센서가 빨개지며 등록을 강제한다
-    (`[[register-gaps-as-sensors]]`).
+    구현이 없던 동안 그 부재는 문서가 아니라 테스트로 등재돼 있었다
+    (`test_payment_gateway.py::test_no_vendor_transport_is_registered_yet`) — 구현이 생기며
+    그 센서는 `test_toss_is_the_only_registered_vendor` 와 토스 계약 테스트
+    (`test_toss_billing_transport.py`)로 옮겨 적었다(`[[register-gaps-as-sensors]]`).
 
     🔒 **예외를 던지지 않는다.** 닿지 못한 것은 `status="unreachable"` 로 **값**으로
     돌려준다. 전송 실패를 예외로 올리면 호출자가 그것을 거절과 같은 `except` 로 받게 되고,
@@ -145,6 +149,10 @@ class BillingKeyPaymentGateway:
 
     transport: BillingKeyTransport
 
+    def setup(self, *, tenant_id: str) -> PaymentSetup:
+        """벤더 이름 + 서버가 파생한 customer key. 🔒 벤더를 부르지 않는다."""
+        return PaymentSetup(vendor=self.transport.vendor, customer_key=customer_key_for(tenant_id))
+
     def register(
         self, *, tenant_id: str, payment_method_token: str, plan_ref: str
     ) -> PaymentRegistration:
@@ -210,12 +218,22 @@ class UnknownPaymentVendor(RuntimeError):
     """설정된 벤더에 대응하는 전송 구현이 이 배포판에 없다."""
 
 
-#: 벤더 이름 → 전송 팩토리. 🔴 **지금은 비어 있다** (B1 미결정).
+def _toss_transport(credentials: Mapping[str, str]) -> Any:
+    """토스페이먼츠 전송 (B1 결정 2026-09-04). 🔒 지연 import — 등록부는 이 파일이 소유하고,
+    벤더 모듈이 이 파일을 import 하므로 위에서 바로 import 하면 순환이 된다."""
+    from src.infrastructure.drivers.toss_billing import TossBillingKeyTransport
+
+    return TossBillingKeyTransport.from_credentials(credentials)
+
+
+#: 벤더 이름 → 전송 팩토리. ✅ **B1 결정(2026-09-04): 토스페이먼츠** —
+#: `toss_billing.TossBillingKeyTransport`. 종전에는 비어 있었고 그 공백을
+#: `test_no_vendor_transport_is_registered_yet` 가 등재하고 있었다.
 #:
-#: 🔒 비어 있다는 사실이 곧 *"운영 결제가 아직 불가능하다"* 이고, 그것을 조용한 상태로
-#:    두지 않으려고 `build_payment_gateway_adapter` 가 prod 에서 **무엇이 없는지 말하며**
-#:    죽는다(`build_map_search_adapter` 와 같은 규칙).
-VENDOR_TRANSPORTS: dict[str, Any] = {}
+#: 🔒 모르는 벤더명에 기본값을 주지 않는 규칙은 그대로다 — 오타 난 벤더명은
+#:    `build_payment_gateway_adapter` 가 prod 에서 **무엇이 없는지 말하며** 죽는다
+#:    (`build_map_search_adapter` 와 같은 규칙).
+VENDOR_TRANSPORTS: dict[str, Any] = {"toss": _toss_transport}
 
 
 def build_billing_key_transport(vendor: str, *, credentials: dict[str, str]) -> Any:

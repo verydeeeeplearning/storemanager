@@ -22,6 +22,12 @@ readonly API_SA_ID="store-os-api-runtime"
 readonly MIGRATION_SA_ID="store-os-migration"
 readonly SCHEDULER_SA_ID="store-os-scheduler"
 
+# 🔴 두 배열은 **같은 첨자**로 이어진다. 한쪽에만 끼워 넣으면 그 뒤가 한 칸씩 밀린다.
+#    Terraform 의 `runtime_secret_by_env` 가 같은 지도의 정본이고, 네 출처의 합의는
+#    `test_runtime_secret_parity.py` 가 고정한다.
+# 🔴 LANGFUSE_SECRET_KEY 는 2026-09-04 에 뺐다 — Terraform 이 09-03 에 마운트에서 빼며
+#    시크릿 항목도 없앴는데 이 배열만 남아 있었다. Langfuse 를 세우는 날 네 곳을 함께 되살린다.
+# ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 시크릿 키 (B1 결정 2026-09-04). 맨 뒤에 더한다.
 readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_APP_DSN
   DEEPSEEK_API_KEY
@@ -31,7 +37,6 @@ readonly -a RUNTIME_SECRET_KEYS=(
   SUPABASE_URL
   SUPABASE_PUBLISHABLE_KEY
   SUPABASE_SERVICE_ROLE_KEY
-  LANGFUSE_SECRET_KEY
   MCP_MANIFEST_JSON
   STOREOS_SCOPED_CREDENTIALS_JSON
   SANDBOX_CONTROL_ENDPOINT
@@ -41,6 +46,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_PHONE_HASH_PEPPER
   NAVER_CLIENT_ID
   NAVER_CLIENT_SECRET
+  PAYMENT_GATEWAY_API_KEY
 )
 readonly -a RUNTIME_SECRET_IDS=(
   storeos-app-dsn
@@ -51,7 +57,6 @@ readonly -a RUNTIME_SECRET_IDS=(
   supabase-url
   supabase-publishable-key
   supabase-service-role-key
-  langfuse-secret-key
   mcp-manifest-json
   storeos-scoped-credentials-json
   sandbox-control-endpoint
@@ -61,7 +66,13 @@ readonly -a RUNTIME_SECRET_IDS=(
   storeos-phone-hash-pepper
   naver-client-id
   naver-client-secret
+  payment-gateway-api-key
 )
+# 🔒 첨자가 아니라 **이름**으로 가리킨다. 예전에는 `RUNTIME_SECRET_IDS[0]`·`[9]` 로
+#    migration SA 에 열어 줬는데, 위 배열에서 항목 하나를 빼자 `[9]` 가 다른 시크릿을
+#    가리켰다 — 첨자는 배열이 바뀌면 조용히 틀린다.
+readonly APP_DSN_SECRET_ID="storeos-app-dsn"
+readonly MCP_MANIFEST_SECRET_ID="mcp-manifest-json"
 readonly MIGRATION_SECRET_ID="storeos-migration-dsn"
 readonly KP_WRITER_SECRET_ID="kp-database-url"
 readonly LAB_REVIEW_KEYS_SECRET_ID="lab01-trusted-reviewer-keys"
@@ -489,8 +500,8 @@ ensure_secrets_and_access() {
     ensure_secret "$secret_id"
     grant_secret_access "$secret_id" "$api_email"
   done
-  grant_secret_access "${RUNTIME_SECRET_IDS[0]}" "$migration_email"
-  grant_secret_access "${RUNTIME_SECRET_IDS[9]}" "$migration_email"
+  grant_secret_access "$APP_DSN_SECRET_ID" "$migration_email"
+  grant_secret_access "$MCP_MANIFEST_SECRET_ID" "$migration_email"
   # 🔴 공고 인입 Job 은 **migration SA** 로 돈다(전역 행을 쓰므로 소유자 롤이 필요하다).
   #    위 루프는 api SA 에게만 열어 주므로, 이 한 줄이 없으면 Job 이 시크릿을 못 읽고
   #    매일 조용히 0건을 수집한다 — 0건은 이 배치에서 **정상**이라 아무 신호도 안 난다.
@@ -510,7 +521,7 @@ set_github_variables() {
     version_ref="$(secret_version_ref "${RUNTIME_SECRET_IDS[$index]}")"
     [[ -z "$runtime_secret_map" ]] || runtime_secret_map+=","
     runtime_secret_map+="${RUNTIME_SECRET_KEYS[$index]}=${version_ref}"
-    if [[ "$index" == "0" ]]; then
+    if [[ "${RUNTIME_SECRET_IDS[$index]}" == "$APP_DSN_SECRET_ID" ]]; then
       app_dsn_secret_ref="$version_ref"
     fi
   done

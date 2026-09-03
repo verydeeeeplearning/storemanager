@@ -974,9 +974,12 @@ def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
     🔒 그래서 prod 에서는 **무엇이 없는지 말하고** 죽는다. `MockAdapterInProduction` 은
        모의 클래스 이름만 가리켜 원인이 *벤더 미선정*이라는 것을 말해 주지 않았다.
 
-    ⚠️ **지금 등록된 벤더 전송은 0건이다**(B1 미결정). 즉 이 함수는 prod 에서 아직
-       `UnknownPaymentVendor` 로 죽는다 — 그것이 옳다. 바뀐 것은 **오류가 진실을 말한다**는
-       점이다: 막는 것은 모의 어댑터가 아니라 **벤더 선정**이다.
+    ✅ **B1 결정(2026-09-04): 토스페이먼츠.** `VENDOR_TRANSPORTS["toss"]` 가
+       `toss_billing.TossBillingKeyTransport` 를 만든다. 배포는 `PAYMENT_GATEWAY_VENDOR=toss`
+       (워크플로 runtime env)와 `PAYMENT_GATEWAY_API_KEY`(Secret Manager
+       `payment-gateway-api-key`)를 준다. 벤더명이 다른 값이면 여전히 `UnknownPaymentVendor`
+       로 죽고, 키가 시크릿 키 모양이 아니면 `TossCredentialError` 로 죽는다 — 둘 다 조립
+       시점이고, 둘 다 **무엇이 틀렸는지 말한다**.
     """
     from src.infrastructure.drivers.payment_gateway import (
         BillingKeyPaymentGateway,
@@ -1006,7 +1009,7 @@ def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
         ]
         raise RuntimeError(
             f"APP_ENV=prod requires {' and '.join(missing)} for billing — "
-            "PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다"
+            "벤더는 toss 로 정해졌습니다(2026-09-04). 배포가 그 값을 주지 않았습니다"
         )
 
     from src.infrastructure.drivers.onboarding_mock import MockPaymentGatewayAdapter

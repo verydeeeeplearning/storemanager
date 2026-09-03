@@ -239,6 +239,11 @@ class TestBilling:
         """
 
         class _TokenlessGateway:
+            def setup(self, *, tenant_id):
+                from src.domain.interfaces.ports import PaymentSetup
+
+                return PaymentSetup(vendor="tokenless", customer_key=f"cus-{tenant_id}")
+
             def register(self, *, tenant_id, payment_method_token, plan_ref):
                 return PaymentRegistration(outcome=PaymentOutcome.SUCCEEDED)
 

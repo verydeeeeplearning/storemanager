@@ -77,12 +77,39 @@ class PaymentRegistration:
         return self.outcome is PaymentOutcome.SUCCEEDED and bool(self.customer_ref)
 
 
+@dataclass(frozen=True)
+class PaymentSetup:
+    """결제창을 열기 **전에** 클라이언트가 알아야 하는 것 (토스 연동 2026-09-04).
+
+    국내 PG 의 빌링키 발급은 두 단계다 — 클라이언트가 결제창에서 `customer_key` 로 일회용
+    인증값을 받고, 서버가 **같은** `customer_key` 로 그 인증값을 빌링키로 바꾼다. 둘이 다르면
+    발급이 거절된다.
+
+    🔒 그래서 `customer_key` 는 **서버가 파생**하고 클라이언트는 받아서 쓴다. 클라이언트가
+    값을 고르게 두면 남의 테넌트 이름으로 등록하는 길이 생긴다. 비밀은 아니다 — 테넌트를
+    아는 사람은 계산할 수 있고, 진짜 인가는 벤더 API 키가 한다.
+
+    `vendor` 는 화면이 어느 결제창 SDK 를 열지 고르는 데 쓴다(`toss` · dev 의 `mock`).
+    """
+
+    vendor: str
+    customer_key: str
+
+
 @runtime_checkable
 class PaymentGatewayPort(Protocol):
     """D-day 관문 [D1]. 모의 어댑터로 M1 을 완성하고 벤더 전환은 설정 교체로 흡수한다.
 
     요금·플랜 **수치**는 이 계약에 없다 — B1(사람) 소관이다. `plan_ref` 로 참조만 한다.
     """
+
+    def setup(self, *, tenant_id: str) -> PaymentSetup:
+        """결제창을 열기 전에 클라이언트에게 줄 것 — 벤더 이름과 서버가 파생한 customer key.
+
+        🔒 읽기 전용이고 벤더를 부르지 않는다. 결제창을 여는 것은 클라이언트이고, 여기서
+        벤더 호출이 일어나면 "열어 보기만 한" 사용자가 벤더 한도를 쓴다.
+        """
+        ...
 
     def register(
         self, *, tenant_id: str, payment_method_token: str, plan_ref: str

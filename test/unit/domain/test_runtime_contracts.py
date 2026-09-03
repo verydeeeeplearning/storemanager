@@ -127,6 +127,8 @@ def test_runtime_contract_names_exist():
         "PaymentGatewayPort",
         "PaymentRegistration",
         "PaymentOutcome",
+        # 토스 연동(2026-09-04) — 결제창을 열기 전에 클라이언트가 받는 것(벤더·customer key)
+        "PaymentSetup",
         # PLAN_49 M1.1 — 인증 디렉터리(가입 직후 tenant 부여). 벤더는 어댑터에 갇힌다.
         "AuthDirectoryPort",
     ):
@@ -149,6 +151,10 @@ def test_runtime_contract_names_exist():
     # PLAN_49 M3: 결제수단 등록은 **구독을 만들지 않는다** (`23` §2.5). `register` 에 빈
     # `plan_ref` 를 넘겨 대신 쓰면 PG 가 그것을 누락 필드로 판정한다 — 계약을 넓혔다.
     assert hasattr(ports.PaymentGatewayPort, "register_method")
+    # 토스 연동(2026-09-04): 결제창은 **서버가 파생한** customer key 로 열어야 서버의 빌링키
+    # 발급과 같은 고객에 붙는다. 클라이언트가 값을 고르면 남의 테넌트로 등록하는 길이 생긴다.
+    assert hasattr(ports.PaymentGatewayPort, "setup")
+    _assert_exact_fields(ports.PaymentSetup, {"vendor", "customer_key"})
     # 🔒 인가 없는 어댑터가 포트를 만족한다고 착각하지 않도록 이름을 고정한다.
     assert hasattr(ports.AuthDirectoryPort, "assign_tenant")
     # 🔴 **이름만으로는 부족하다** (2026-08-17 · F0). `store_id` 가 계약에서 빠지면 직원

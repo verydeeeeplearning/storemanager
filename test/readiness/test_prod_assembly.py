@@ -160,6 +160,10 @@ def _prod_env() -> dict[str, str]:
         "NAVER_CLIENT_SECRET": "probe-naver-secret",
         "OPENAI_API_KEY": "sk-probe-not-real",
         "DEEPSEEK_API_KEY": "probe-deepseek-not-real",
+        # ── 결제 (B1 결정 2026-09-04 · 토스페이먼츠). 키는 **모양만** 토스 시크릿 키다 —
+        #    전송이 조립 시점에 종류(`test_sk_`/`live_sk_`)를 검사하므로 모양이 필요하다.
+        "PAYMENT_GATEWAY_VENDOR": "toss",
+        "PAYMENT_GATEWAY_API_KEY": "test_sk_probe_not_a_real_credential_000",
         # ── outbox
         "TICK_OUTBOX_DISPATCHER": "http",
         "OUTBOX_DISPATCH_ENDPOINT": "https://outbox.invalid/dispatch",
@@ -245,29 +249,16 @@ def _app():
     return {"PATHS": len(app.openapi().get("paths", {}))}
 
 
-def _app_with_stub_vendor():
-    # 벤더 자리만 메우고 다시 세운다 — **문 뒤에 무엇이 있는지** 재려는 것이다.
-    #
-    # 🔒 꽂는 곳은 이 자식 프로세스뿐이다. 레포의 `VENDOR_TRANSPORTS` 는 비어 있는 채고,
-    #    그 부재는 `test_payment_gateway.py::test_no_vendor_transport_is_registered_yet`
-    #    가 따로 지킨다.
-    # 🔒 env 도 여기서 넣는다. `_prod_env()` 에 넣으면 **바로 앞 탐침(app)이 통과해 버려**
-    #    "첫 공백이 벤더" 라는 단언이 공허해진다 — 두 탐침이 서로를 지운다.
+def _app_without_vendor():
+    # 🔒 **대조군** — 벤더 env 를 빼고 다시 세운다. 게이트가 살아 있으면 여기서 죽어야 한다.
+    #    종전(B1 미결정 시절)에는 반대로 더미 벤더를 *꽂아* "벤더 뒤에 코드 공백이 없다" 를
+    #    쟀다. 벤더가 실물이 된 지금은 `app` 탐침이 그 질문에 답하고, 이 탐침은 "빼면 막히는가"
+    #    를 잰다 — 초록이 *"게이트가 사라졌다"* 를 뜻하지 않게 하려는 것이다.
+    # 🔒 `_prod_env()` 에서 빼는 것이 아니라 이 자식 프로세스 안에서만 뺀다. 그래야 바로 앞
+    #    탐침(app)이 실 벤더로 조립되는 것과 이 탐침이 서로를 지우지 않는다.
     import os
-    from src.infrastructure.drivers import payment_gateway as pg
-
-    class _StubTransport:
-        vendor = "probe"
-
-        def issue(self, *, customer_key, auth_key, idempotency_key):
-            raise NotImplementedError("조립만 재는 탐침이다 — 호출되면 안 된다")
-
-        def revoke(self, *, customer_key, billing_key, idempotency_key):
-            raise NotImplementedError("조립만 재는 탐침이다 — 호출되면 안 된다")
-
-    pg.VENDOR_TRANSPORTS["probe"] = lambda credentials: _StubTransport()
-    os.environ["PAYMENT_GATEWAY_VENDOR"] = "probe"
-    os.environ["PAYMENT_GATEWAY_API_KEY"] = "probe-not-a-real-credential"
+    os.environ.pop("PAYMENT_GATEWAY_VENDOR", None)
+    os.environ.pop("PAYMENT_GATEWAY_API_KEY", None)
 
     from src.infrastructure.api.main import create_app
     app = create_app(readiness_probe=lambda: [])
@@ -275,13 +266,13 @@ def _app_with_stub_vendor():
 
 
 # 🔒 순서는 **가벼운 것부터**. `create_app` 이 가장 무겁고 가장 많은 것을 조립하므로 맨 뒤다.
-# ⚠️ `app_with_stub_vendor` 는 **`app` 뒤여야 한다.** 그것이 `os.environ` 과 벤더 등록부를
-#    바꾸므로, 앞에 두면 `app` 탐침이 그 상태를 물려받아 "첫 공백이 벤더" 가 거짓이 된다.
+# ⚠️ `app_without_vendor` 는 **`app` 뒤여야 한다.** 그것이 `os.environ` 을 바꾸므로, 앞에
+#    두면 `app` 탐침이 벤더 없는 상태를 물려받아 T1 이 거짓으로 빨개진다.
 probe("mcp", _mcp)
 probe("sandbox", _sandbox)
 probe("tick", _tick)
 probe("app", _app)
-probe("app_with_stub_vendor", _app_with_stub_vendor)
+probe("app_without_vendor", _app_without_vendor)
 """
 
 
@@ -370,91 +361,39 @@ def test_reviewed_sandbox_profile_satisfies_the_prod_contract(probes) -> None:
     )
 
 
-def test_payment_adapter_is_the_first_code_gap(probes) -> None:
-    """🔴 **A1** — prod 조립이 **처음** 걸리는 자리. 이제 코드가 아니라 **사람 결정**이다.
+def test_removing_the_payment_vendor_still_fails_closed(probes) -> None:
+    """✅ **A1 해소 (B1 결정 2026-09-04 · 토스페이먼츠)** — 옮겨 적은 센서.
 
-    ⚠️ **"첫" 과 "유일한" 은 다르다.** 이 단언은 *첫 공백이 벤더*임만 증명한다 — 벤더 뒤에
-       또 다른 `APP_ENV=prod requires …` 가 있을 수 있고, 그러면 *"사람 결정만 남았다"* 는
-       보고가 틀린 것이 된다. 그 *"유일한"* 은 아래
-       `test_the_payment_vendor_is_the_only_thing_left_behind_t1` 이 따로 잰다
-       (한때 이 자리에 근거 없이 적혀 있던 말이다).
+    ## 이 자리의 이력
 
-    ## 무엇이 바뀌었나 (PLAN_60 P1.4, 2026-08-29)
+    종전 이름은 `test_payment_adapter_is_the_first_code_gap` 이었고, *"prod 조립이 **처음**
+    걸리는 자리가 벤더 미선정"* 임을 등재했다(`[[register-gaps-as-sensors]]`). 그 전에는
+    `MockAdapterInProduction` 에서 막혔다 — `build_onboarding_service` 가 모의 어댑터를
+    무조건 조립했고 그 오류는 원인(벤더 미선정)을 말해 주지 않았다(PLAN_60 P1.4 가 풀었다).
 
-    종전에는 `MockAdapterInProduction` 에서 막혔다 — `build_onboarding_service` 가 모의
-    어댑터를 **무조건** 조립했고, 그 모의는 prod 에서 생성 자체를 거부하기 때문이다. 그
-    오류는 모의 클래스 이름만 가리켜 **원인을 말해 주지 않았다**(지도 어댑터가 똑같은
-    모양이었고 `build_map_search_adapter` 가 같은 방식으로 풀었다).
-
-    이제 벤더 중립 어댑터(`BillingKeyPaymentGateway`)가 서 있고, 막는 것은 **B1(PG 벤더
-    선정)** 이다. 오류가 그 사실을 그대로 말한다.
-
-    🥇 **바뀐 것은 "왜 못 뜨는가" 의 정확도다.** 코드 공백 → 사람 결정. 그 구별이 없으면
-    다음 사람이 어댑터를 또 짠다.
-
-    🔒 이 단언은 **공백을 등재**한다(`[[register-gaps-as-sensors]]`). 벤더가 정해져
-    `VENDOR_TRANSPORTS` 에 전송이 들어가면 여기가 빨개지고, 그때 이 테스트를 지우는 것이
-    아니라 **T1 쪽으로 옮겨 적어야** 한다.
-    """
-    result = probes["app"]
-    assert result.get("RESULT") == "FAIL", (
-        "prod 조립이 성공했다 — A1 이 해소됐다는 뜻이다. "
-        "`test_prod_assembly_succeeds_with_reviewed_artifacts` 의 awaiting_impl 을 풀고 "
-        "PLAN_60 P1 Exit 를 판정하라."
-    )
-    message = result.get("MSG", "")
-    assert "PAYMENT_GATEWAY_VENDOR" in message, (
-        f"기대한 A1(벤더 미선정)이 아니라 {result.get('TYPE')} 에서 막혔다: {message[:160]}\n"
-        f"at {result.get('AT', '?')}"
-    )
-    assert result.get("TYPE") != "MockAdapterInProduction", (
-        "모의 어댑터가 다시 무조건 조립되고 있다 — 그 오류는 원인(벤더 미선정)을 "
-        "말해 주지 않아서 다음 사람이 어댑터를 또 짜게 만든다"
-    )
-
-
-def test_the_payment_vendor_is_the_only_thing_left_behind_t1(probes) -> None:
-    """🥇 **문 뒤에 무엇이 있나** — 벤더를 고르지 않고 그 자리만 메워서 잰다.
-
-    ## 왜 이 테스트가 따로 필요한가
-
-    바로 위 `test_payment_adapter_is_the_first_code_gap` 이 증명하는 것은 *"**첫** 공백이
-    벤더"* 다. 그런데 그 docstring 은 *"prod 조립의 **유일한** 잔여 차단"* 이라고 적는다.
-    **두 문장은 다르다** — 벤더를 고른 다음 33번째 `APP_ENV=prod requires …` 를 만날
-    수도 있고, 그러면 *"사람 결정만 남았다"* 는 보고가 틀린 것이 된다.
-
-    🔴 이 레포는 그 구별에서 이미 한 번 틀렸다. 초판 진단이 *"차단 두 곳"* 이라고 적었는데
-    실측하면 `composition.py` 한 파일에만 prod 게이트가 **32곳**이었고, 지목된 둘 중 둘이
-    오분류였다(재진단 §3.3). **읽어서는 안 보이고 돌려야 보인다.**
+    벤더가 실물이 되면서 `app` 탐침은 T1(`test_prod_assembly_succeeds_with_reviewed_artifacts`)
+    로 옮겨 갔다. 이 테스트는 지우지 않고 **대조군**으로 바꿔 적는다.
 
     ## 무엇을 재나
 
-    자식 프로세스 안에서만 `VENDOR_TRANSPORTS` 에 더미 전송을 꽂고 `create_app()` 을 다시
-    부른다. 성공하면 **벤더 뒤에 코드 공백이 없다**는 뜻이다.
-
-    🔒 **이것은 T1 이 아니다.** 여기 초록은 *"prod 가 준비됐다"* 가 아니라
-    *"남은 것이 코드가 아니다"* 만 말한다. T1 은 **실제 벤더 전송**으로 조립되는 것이고
-    그 단언은 `test_prod_assembly_succeeds_with_reviewed_artifacts` 가 들고 있다(아직 RED).
-    ⚠️ 이 둘을 섞으면 게이트가 자기 반대를 증거로 쓰게 된다.
-
-    ## 이 단언이 빨개지면
-
-    벤더 뒤에 **새 코드 공백이 생겼다**는 뜻이다. 그때 할 일은 이 테스트를 무르게 하는 것이
-    아니라, 그 공백을 `PLAN_60 P1` 으로 되돌리고 *"남은 것은 사람 결정뿐"* 이라는 보고를
-    **철회**하는 것이다.
+    `_prod_env()` 에서 벤더 env 둘을 빼고 `create_app` 을 다시 부른다(자식 프로세스 안에서만).
+    게이트가 살아 있으면 **무엇이 없는지 말하며** 죽어야 한다. 이것이 초록이면 T1 의 초록이
+    *"게이트가 사라져서"* 가 아니라 *"배포가 값을 줘서"* 라는 뜻이 된다 — 둘을 구별하지
+    않으면 배포에서 벤더 env 가 빠지는 날 T1 은 초록인 채 prod 만 죽는다.
     """
-    result = probes.get("app_with_stub_vendor", {})
-    assert result.get("RESULT") == "OK", (
-        "더미 벤더 전송을 꽂아도 prod 조립이 실패한다 — 즉 **벤더 뒤에 코드 공백이 더 있다**. "
-        f"{result.get('TYPE')}: {result.get('MSG', '')[:200]} "
-        f"at {result.get('AT', '?')} — "
-        "🔴 '남은 것은 사람 결정(B1)뿐' 이라는 보고를 철회하고 이 공백을 PLAN_60 P1 으로 "
-        "되돌려라."
+    result = probes["app_without_vendor"]
+    assert result.get("RESULT") == "FAIL", (
+        "벤더 env 를 뺐는데 prod 조립이 성공했다 — 결제 게이트가 사라졌다. "
+        "`build_payment_gateway_adapter` 의 prod 거부를 확인하라."
     )
-    # 🔒 양성 대조 — 조립이 "성공" 했는데 라우트가 0이면 위 OK 는 공허하다.
-    assert int(result.get("PATHS", "0")) >= 100, (
-        f"조립은 성공했다는데 라우트가 {result.get('PATHS')}개다 — 탐침이 앱을 덜 세웠거나 "
-        "마운트가 조용히 사라졌다."
+    message = result.get("MSG", "")
+    assert "PAYMENT_GATEWAY_VENDOR" in message, (
+        f"벤더 부재가 아니라 {result.get('TYPE')} 에서 막혔다: {message[:160]}\n"
+        f"at {result.get('AT', '?')}"
+    )
+    assert result.get("TYPE") != "MockAdapterInProduction", (
+        "모의 어댑터가 다시 무조건 조립되고 있다 — 그 오류는 원인(벤더 env 부재)을 "
+        "말해 주지 않아서 다음 사람이 어댑터를 또 짜게 만든다"
     )
 
 
@@ -489,34 +428,25 @@ def test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime(probes) -> No
     )
 
 
-@pytest.mark.awaiting_impl(
-    "PLAN_60 P1.4 — B1(결제 벤더) 결정 대기. 그날 할 일 셋(2026-08-30 실측 확인): "
-    "① VENDOR_TRANSPORTS 에 실 전송 등록 "
-    "② _prod_env() 에 PAYMENT_GATEWAY_VENDOR·PAYMENT_GATEWAY_API_KEY 추가 "
-    "③ 이 마커 제거. 그러면 이 테스트가 초록이 되고 "
-    "test_payment_adapter_is_the_first_code_gap 이 빨개진다 — 지우지 말고 옮겨 적어라."
-)
 def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
-    """§1 T1 — `APP_ENV=prod` + 더미 시크릿으로 앱이 조립된다.
+    """§1 T1 — `APP_ENV=prod` + 더미 시크릿으로 앱이 조립된다. ✅ **열렸다 (2026-09-04).**
 
     ⚠️ **더미로 뜨는 것은 "동작한다" 가 아니다.** 조립이 성립한다는 뜻이고, 실제 동작은
     실 값 + 실 자원이 필요하다. T2(부재 시 동작 선언)·T3(게이트→활성화 지도)가 그 구별을
     따로 들고 있어야 한다.
 
-    ## 🔴 이 본문은 **한 번도 실행된 적이 없다** — 그래서 미리 돌려 봤다
+    ## 이력 — 이 본문은 마커를 떼는 날까지 한 번도 실행되지 않았다
 
-    `awaiting_impl` 은 자동 skip 이라, 이 단언이 옳은지는 마커를 떼는 날 **처음** 드러난다.
-    그날 아무도 없는 자리에서 틀린 것을 발견하면 인수인계가 그 자리에서 막힌다.
+    B1(결제 벤더)이 미결인 동안 `awaiting_impl` 로 skip 돼 있었고, 2026-08-30 에 벤더가
+    정해진 날을 흉내 내 미리 돌려 봤다(더미 전송을 꽂고 ①②③ 임시 적용 후 원복). 그때
+    이 테스트는 GREEN, 형제 `..._first_code_gap` 은 RED 로 뒤집히는 것을 확인했다.
 
-    그래서 벤더가 정해진 날을 흉내 내 봤다(위 마커의 ①②③ 을 임시로 적용 후 원복):
-
-    | | 지금 | 흉내 낸 뒤 |
-    |---|---|---|
-    | 이 테스트(T1) | SKIPPED | ✅ **GREEN** |
-    | `..._first_code_gap` | GREEN | 🔴 **RED** — *"prod 조립이 성공했다 — A1 이 해소됐다"* |
-
-    🥇 **둘 다여야 인수인계다.** 형제가 초록으로 남으면 그날 이후로도 *"아직 벤더가 없다"*
-    라고 계속 말하게 된다 — 그 실패는 조용하고, 다음 사람은 그것을 사실로 읽는다.
+    2026-09-04 에 벤더가 토스페이먼츠로 정해지며 마커의 ①②③ 을 실제로 적용했다:
+    ① `VENDOR_TRANSPORTS["toss"]` ② `_prod_env()` 에 벤더 env 둘 ③ 이 마커 제거.
+    형제는 지우지 않고 `test_removing_the_payment_vendor_still_fails_closed` 로 옮겨 적었다 —
+    벤더를 빼면 여전히 막히는가를 재는 대조군이다. 종전에 *"벤더 뒤에 코드 공백이 더
+    있는가"* 를 재던 `test_the_payment_vendor_is_the_only_thing_left_behind_t1` 은 이
+    테스트가 실 벤더로 같은 질문에 답하므로 여기로 합쳤다.
     """
     result = probes["app"]
     assert result.get("RESULT") == "OK", (

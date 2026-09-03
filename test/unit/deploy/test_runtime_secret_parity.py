@@ -35,12 +35,16 @@ WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 RUNBOOK = Path("docs/operations/AGENT_RUNTIME_PRODUCTION_ROLLOUT.md")
 
 # 파서가 무엇을 찾아야 하는지 아는 앵커. 세 곳 모두에 반드시 있다.
-_ANCHORS = ("STOREOS_APP_DSN", "DEEPSEEK_API_KEY", "LANGFUSE_SECRET_KEY")
+# ⚠️ 2026-09-04 까지 `LANGFUSE_SECRET_KEY` 가 앵커였다 — 그것이 목록에서 빠지며 앵커도 바꿨다.
+_ANCHORS = ("STOREOS_APP_DSN", "DEEPSEEK_API_KEY", "PAYMENT_GATEWAY_API_KEY")
 #: PLAN_54 C9 Phase 7 — 공고 인입(`BIZINFO_CRTFC_KEY`)이 더해져 14 가 됐다.
 #: PLAN_60 P7.4 — **소비자에서 역추적**하니 4개가 빠져 있었다(→18). 아래 세 목록은
 #: 서로 완벽히 일치했지만 셋 중 **어느 것도 조립이 실제로 요구하는 것에서 나오지
 #: 않았다** — 목록끼리의 합의는 목록이 옳다는 증거가 아니다.
 #: 그 네 번째 변은 `test_deploy_covers_prod_requirements.py` 가 채운다.
+#: 2026-09-04 — `LANGFUSE_SECRET_KEY` 를 뺐고(아래 `test_the_langfuse_secret_stays_out…`)
+#: `PAYMENT_GATEWAY_API_KEY`(토스, B1 결정)를 더해 **여전히 18** 이다. 숫자가 같다고
+#: 목록이 같은 것이 아니다 — 앵커가 그 차이를 잡는다.
 _EXPECTED_COUNT = 18
 
 
@@ -114,6 +118,49 @@ def test_the_retired_vendor_names_stay_retired() -> None:
     live = _bootstrap_keys() | _workflow_keys() | _runbook_keys()
     for name in ("NVIDIA_API_KEY", "LANGSMITH_API_KEY"):
         assert name not in live, f"폐기된 시크릿 {name} 이 런타임 시크릿 목록에 있다"
+
+
+_TERRAFORM_MAP = Path("infra/terraform/envs/prod/main.tf")
+
+
+def _terraform_keys() -> set[str]:
+    body = re.search(
+        r"runtime_secret_by_env = \{\n(.*?)\n  \}",
+        _TERRAFORM_MAP.read_text(encoding="utf-8"),
+        re.DOTALL,
+    )
+    assert body is not None, "Terraform 에서 runtime_secret_by_env 지도를 찾지 못했다"
+    return _checked("terraform", set(re.findall(r"^\s+([A-Z][A-Z0-9_]+)\s*=", body.group(1), re.M)))
+
+
+def test_the_terraform_map_agrees_with_the_bootstrap_list() -> None:
+    """🔴 **다섯 번째 출처** (2026-09-04 실측) — Terraform 지도가 세 목록과 갈라져 있었다.
+
+    09-03 에 `LANGFUSE_SECRET_KEY` 를 Terraform 에서만 뺐다. 그 지도가 GitHub 변수
+    `GCP_RUNTIME_SECRET_MAP` 의 출처이고(`emit_github_variables.py`), 워크플로는 그 변수와
+    `required=(…)` 의 **개수**를 비교한다 — 17 대 18 이라 배포가 첫 검증에서 죽었을 것이다.
+    위 셋은 서로 완벽히 일치한 채 넷째와 어긋나 있었다([[sync-list-cannot-count-itself]]).
+    """
+    assert _terraform_keys() == _bootstrap_keys(), (
+        "Terraform 지도와 bootstrap 배열이 다르다: "
+        f"terraform에만={sorted(_terraform_keys() - _bootstrap_keys())} "
+        f"bootstrap에만={sorted(_bootstrap_keys() - _terraform_keys())}"
+    )
+
+
+def test_the_langfuse_secret_stays_out_until_langfuse_exists() -> None:
+    """🔒 `LANGFUSE_SECRET_KEY` 는 Langfuse 를 실제로 세우기 전까지 **어느 목록에도 없다.**
+
+    앱이 그 값을 읽는 경로는 OTLP 목적지가 Langfuse 일 때 인증 헤더를 파생하는 한 곳뿐이고,
+    Cloud Run 은 버전 없는 시크릿을 마운트하려 하면 컨테이너를 띄우지 않는다. 되살릴 때는
+    Terraform 지도·bootstrap·워크플로·런북 네 곳과 `OTEL_EXPORTER_OTLP_ENDPOINT` 를 **한
+    배포에서** 함께 되살린다 — 한 곳만 되살리면 조용히 배포가 죽는다(2026-09-04 에 그랬다).
+    """
+    live = _bootstrap_keys() | _workflow_keys() | _runbook_keys() | _terraform_keys()
+    assert "LANGFUSE_SECRET_KEY" not in live, (
+        "LANGFUSE_SECRET_KEY 가 런타임 시크릿 목록에 되살아났다 — Langfuse 를 세운 것이 아니라면 "
+        "빼라. 세운 것이라면 이 테스트와 네 곳을 함께 고쳐라"
+    )
 
 
 # ── 시크릿 게이트가 무관한 검증을 가리지 않는가 (2026-08-18) ──────────────

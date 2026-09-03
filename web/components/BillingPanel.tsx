@@ -5,13 +5,27 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { billingView, isFirstRegistration } from '@/lib/billing-state';
+import {
+  isTossClientKey,
+  TOSS_SDK_URL,
+  tossReturnUrls,
+  type TossPaymentsSdk,
+} from '@/lib/toss-billing';
 
 /**
  * 결제 등록 패널 (PLAN_49 M3 · `23` §2.5 · [D1]).
  *
- * 🔒 **실 결제창은 B1(PG 벤더 선정, 사람) 뒤다.** 그 전까지 여기서 카드 입력을 받지
- *    않는다 — 받는 시늉을 하면 점주는 결제한 줄 안다. 백엔드 경로·게이트는 이미 서 있고,
- *    벤더가 정해지면 **토큰 출처만** 바뀐다(`61` R-E 완화책).
+ * ✅ **B1 결정(2026-09-04): 토스페이먼츠.** 카드 원문은 여전히 여기를 지나지 않는다 —
+ *    토스 결제창이 카드를 받고 일회용 `authKey` 만 되돌려 주며, 그것을 서버가 빌링키로
+ *    바꾼다(`lib/toss-billing.ts`). 이 패널이 하는 일은 결제창을 **여는 것**뿐이다.
+ *
+ * 🔒 **결제창은 `NEXT_PUBLIC_TOSS_CLIENT_KEY` 가 클라이언트 키 모양일 때만 열린다.** 비면
+ *    "준비 중" 문구다 — 없음을 켜짐으로 읽지 않는다. 시크릿 키·위젯 키는 모양에서 걸러
+ *    버튼 자체가 열리지 않는다(`isTossClientKey`).
+ *
+ * 🔒 **`customerKey` 는 서버에서 받는다.** 결제창을 열기 직전에
+ *    `GET /api/billing/subscriptions/current` 의 `paymentCustomerKey` 를 읽는다. 브라우저가
+ *    값을 고르면 남의 테넌트 이름으로 등록하는 길이 생긴다.
  *
  * 🔒 **모의 결제는 개발 환경에서만 보인다.** `NEXT_PUBLIC_MOCK_BILLING=1` 이 없으면
  *    버튼 자체가 없다 — 없음을 켜짐으로 읽지 않는다. 백엔드의 모의 PG 도 같은 원칙으로
@@ -19,6 +33,52 @@ import { billingView, isFirstRegistration } from '@/lib/billing-state';
  */
 
 const MOCK_TOKEN = 'tok_ok_dev_mock';
+
+/** 빌드 시점에 번들에 박힌다. 비어 있거나 모양이 틀리면 토스 경로는 열리지 않는다. */
+const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
+
+/**
+ * 토스 SDK(스크립트 태그 방식)를 한 번만 싣는다.
+ *
+ * ⚠️ npm 패키지(`@tosspayments/tosspayments-sdk`) 대신 공식 스크립트 URL 을 쓴다 — 토스가
+ *    같은 URL 로 갱신을 내보내고, 우리 번들은 결제창 코드를 들고 있지 않아도 된다.
+ */
+function loadTossSdk(): Promise<(clientKey: string) => TossPaymentsSdk> {
+  return new Promise((resolve, reject) => {
+    if (window.TossPayments) {
+      resolve(window.TossPayments);
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[data-toss-sdk]');
+    const script = existing ?? document.createElement('script');
+    const settle = () => {
+      if (window.TossPayments) resolve(window.TossPayments);
+      else reject(new Error('toss sdk did not expose TossPayments'));
+    };
+    script.addEventListener('load', settle, { once: true });
+    script.addEventListener('error', () => reject(new Error('toss sdk failed to load')), {
+      once: true,
+    });
+    if (!existing) {
+      script.src = TOSS_SDK_URL;
+      script.async = true;
+      script.dataset.tossSdk = '1';
+      document.head.appendChild(script);
+    }
+  });
+}
+
+async function readCustomerKey(): Promise<{ vendor: string; customerKey: string } | null> {
+  const response = await fetch('/api/billing/subscriptions/current').catch(() => null);
+  if (!response || !response.ok) return null;
+  const body: unknown = await response.json().catch(() => null);
+  if (!body || typeof body !== 'object') return null;
+  const record = body as Record<string, unknown>;
+  const vendor = typeof record.paymentVendor === 'string' ? record.paymentVendor : '';
+  const customerKey =
+    typeof record.paymentCustomerKey === 'string' ? record.paymentCustomerKey : '';
+  return vendor && customerKey ? { vendor, customerKey } : null;
+}
 
 export function BillingPanel({ state, billableStores }: { state: string; billableStores: number }) {
   const router = useRouter();
@@ -30,6 +90,7 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
   //    "결제를 등록하면 매장 등록이 확정되고…" 는 그들에게 *이미 한 일을 하라는 말*이다.
   const view = billingView(state, billableStores);
   const mockEnabled = process.env.NEXT_PUBLIC_MOCK_BILLING === '1';
+  const tossEnabled = isTossClientKey(TOSS_CLIENT_KEY);
 
   function cancel() {
     startTransition(async () => {
@@ -45,6 +106,29 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
       }
       setConfirming(false);
       router.refresh();
+    });
+  }
+
+  function payWithToss() {
+    startTransition(async () => {
+      setNotice('');
+      const setup = await readCustomerKey();
+      if (!setup) {
+        setNotice('결제 준비 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      if (setup.vendor !== 'toss') {
+        // 🔒 화면의 키와 서버의 벤더가 어긋난다 — 열어 봐야 서버가 발급을 못 한다.
+        setNotice('서버의 결제사 설정이 토스페이먼츠가 아닙니다. 관리자에게 알려 주세요.');
+        return;
+      }
+      try {
+        const TossPayments = await loadTossSdk();
+        const payment = TossPayments(TOSS_CLIENT_KEY).payment({ customerKey: setup.customerKey });
+        await payment.requestBillingAuth({ method: 'CARD', ...tossReturnUrls(window.location.origin) });
+      } catch {
+        setNotice('결제창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
     });
   }
 
@@ -85,16 +169,24 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
                `이용 요금` 을 약속했고 본문은 4줄이었다. 요금을 지어낼 수는 없지만
                *언제 어디서 볼 수 있는지* 는 지금 말할 수 있다 — 아무 말도 없는 것이
                가장 나쁘다.
+            ⚠️ 결제사는 정해졌다(토스페이먼츠, 2026-09-04). 요금 수치는 아직 사람 결정이다.
           */}
           <p className="reg-hint">
-            이용 요금은 결제사 선정이 끝나면 이 화면에서 함께 보여 드립니다.
+            결제는 토스페이먼츠로 처리됩니다. 이용 요금은 확정되는 대로 이 화면에서 안내해
+            드립니다.
           </p>
-          {mockEnabled ? (
+          {tossEnabled ? (
+            <button type="button" className="reg-cta" disabled={pending} onClick={payWithToss}>
+              카드 등록하기
+            </button>
+          ) : mockEnabled ? (
             <button type="button" className="reg-cta" disabled={pending} onClick={payWithMock}>
               개발용 모의 결제로 진행
             </button>
           ) : (
-            <p className="reg-hint">{BLOCKED} 결제 연동 준비 중입니다 — 결제사 선정 후 열립니다.</p>
+            <p className="reg-hint">
+              {BLOCKED} 결제 연동 준비 중입니다 — 토스페이먼츠 키가 설정되면 열립니다.
+            </p>
           )}
         </>
       ) : null}

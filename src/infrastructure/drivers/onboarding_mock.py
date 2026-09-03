@@ -26,6 +26,7 @@ from src.domain.interfaces.ports.onboarding import (
     MapCandidate,
     PaymentOutcome,
     PaymentRegistration,
+    PaymentSetup,
 )
 from src.infrastructure.app_env import is_prod
 
@@ -81,6 +82,13 @@ class MockPaymentGatewayAdapter:
     def __init__(self, *, env: Mapping[str, str] | None = None) -> None:
         _refuse_in_prod("MockPaymentGatewayAdapter", env)
         self._cancelled: set[str] = set()
+
+    def setup(self, *, tenant_id: str) -> PaymentSetup:
+        """모의 벤더 — 화면은 `vendor == "mock"` 을 보고 개발용 모의 결제 버튼만 그린다."""
+        cleaned = tenant_id.strip()
+        if not cleaned:
+            raise ValueError("payment setup requires a tenant id")
+        return PaymentSetup(vendor="mock", customer_key=f"mock-cus-{cleaned}")
 
     def register(
         self, *, tenant_id: str, payment_method_token: str, plan_ref: str

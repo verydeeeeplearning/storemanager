@@ -193,21 +193,37 @@ SERVICE_VERSION                       TICK_OUTBOX_DISPATCHER
 
 ## 4. 🔴 사람 결정이 막는 것 — 3건
 
-### 4.1 결제 PG 벤더 미선정 (B1) · **API 전체를 죽인다**
+### 4.1 결제 PG 벤더 — 🥇 해소 (2026-09-04 · 사용자 결정 "토스로 하자")
 
-**직접 측정 결과**:
+종전 측정 결과는 `APP_ENV=prod requires PAYMENT_GATEWAY_VENDOR and PAYMENT_GATEWAY_API_KEY
+for billing — PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다` 였고, `create_app` 이
+`build_onboarding_service` 를 무조건 부르므로 **API 가 통째로 뜨지 않았다.**
 
-```
-RuntimeError: APP_ENV=prod requires PAYMENT_GATEWAY_VENDOR and PAYMENT_GATEWAY_API_KEY
-              for billing — PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다
-```
+**한 것**: 벤더 중립 어댑터가 남겨 둔 자리(`BillingKeyTransport.issue`/`revoke`)를
+`drivers/toss_billing.py` 가 채운다. PLAN_60 이 적어 둔 절차 ①②③ 을 그대로 실행했다 —
+① `VENDOR_TRANSPORTS["toss"]` ② `_prod_env()` 에 두 env ③ `awaiting_impl` 제거. 그 결과
+T1(`test_prod_assembly_succeeds_with_reviewed_artifacts`)이 **처음으로 초록**이 됐고, 옛
+공백 센서는 지우지 않고 벤더를 빼면 여전히 막히는지 재는 대조군으로 옮겨 적었다.
 
-`create_app` 이 `build_onboarding_service` 를 무조건 부르므로, 결제 어댑터가 죽으면 **API 가
-통째로 뜨지 않는다.** 코드 공백이 아니다 — 골격은 `drivers/payment_gateway.py` 에 있고
-벤더가 채울 자리는 `BillingKeyTransport.issue`/`revoke` 둘뿐이다(PLAN_60 §522).
+**토스 규격에서 확인한 것** (`docs.tosspayments.com/reference`, 09-04): 발급은
+`POST /v1/billing/authorizations/issue`, 삭제는 `DELETE /v1/billing/{billingKey}`, 인증은
+`Basic base64(시크릿키:)`, 멱등은 `Idempotency-Key`(300자·POST·15일). 카드사 거절은 400 뿐
+아니라 **403** 으로도 오므로 상태 코드만으로 거절과 장애를 가르지 않는다. 클라이언트 키·위젯
+키는 빌링 API 를 못 부르므로 시크릿 키 모양(`test_sk_`/`live_sk_`)이 아니면 조립에서 거부한다.
+토스 웹훅에는 서명이 없다 — 웹훅 검증은 API 재조회로 한다.
 
-**닫는 절차**(PLAN_60 이 이미 적어 두었다): ① `VENDOR_TRANSPORTS` 에 실 전송 등록
-② `_prod_env()` 에 두 env 추가 ③ `awaiting_impl` 마커 제거.
+🔴 **실측이 잡은 유출 하나**: httpx 가 요청 URL 을 INFO 로 찍는데 삭제 URL 에 빌링키가
+들어간다. 로그 센서(`test_no_secret_ever_reaches_the_log`)가 그것을 잡았고, `httpx` 로거에
+빌링키 자리만 지우는 필터를 달아 줄은 남기고 값만 지운다.
+
+**배선**: `PAYMENT_GATEWAY_VENDOR=toss` 는 워크플로 runtime env 가, 시크릿 키는 Secret Manager
+`payment-gateway-api-key` 가 준다. 그 시크릿을 다섯 등록부(Terraform 지도·부트스트랩·워크플로
+`required`·런북·부트스트랩 센서)에 함께 넣었다.
+
+**남은 것 (사람)**: 토스 상점 계약 뒤 **API 개별 연동 시크릿 키**(`live_sk_…`)를
+`payment-gateway-api-key` 에 넣고, 클라이언트 키(`live_ck_…`)를 웹 빌드 변수
+`NEXT_PUBLIC_TOSS_CLIENT_KEY` 에 넣는다. 요금·플랜 수치는 여전히 사람 결정이다(청구 경로는
+아직 코드에 없고, 지금 열린 것은 결제수단 등록·해지까지다).
 
 ### 4.2 샌드박스 실행 엔진 — **오늘 산정 불가가 해소됐다**
 
@@ -383,7 +399,7 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 
 ---
 
-## 12. 남은 시크릿 5개 (2026-09-04 실측 · 21개 중 16개 찼다)
+## 12. 남은 시크릿 6개 (2026-09-04 실측 · 22개 중 16개 찼다)
 
 | 시크릿 | 막는 것 | 해소 경로 | 누가 |
 |---|---|---|---|
@@ -391,6 +407,7 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 | `supabase-publishable-key` | api·worker | 위와 같다 | 🙋 사용자 |
 | `supabase-service-role-key` | api·worker | 위와 같다 | 🙋 사용자 |
 | `sandbox-control-endpoint` | api·worker | §4.2 — Cloud Run Jobs 기반 제어 서비스(3~4일) | 코딩 에이전트 |
+| `payment-gateway-api-key` | api·worker | §4.1 — 토스 **시크릿 키**(`live_sk_…`). Terraform 이 항목을 만들고 값은 사람이 넣는다 | 🙋 사용자 |
 | `lab01-trusted-reviewer-keys` | 마이그레이션 Job | 🔒 외부 사람 (§5) | 외부 검토자 |
 
 ✅ `kp-app-database-url` 은 09-04 에 찼다(§6·§7). `kp-database-url` 은 이제 VM 을 가리키고,
@@ -412,7 +429,7 @@ Cloud SQL 을 가리키던 버전 둘은 폐기했다.
 ✅ 1  설정 소유권을 가른다 (§2)          09-04 해소 · 방향은 처음 처방과 반대
 ✅ 2  env 를 각자 주인에게 준다 (§3)      09-04 · 컨테이너 안쪽은 워크플로
 ✅ 4  GCS 스토리지 어댑터 (§9)           09-03
-   3  결제 벤더를 정한다 (§4.1)          ← 🙋 사람 결정. API 전체를 막고 있다
+✅ 3  결제 벤더를 정한다 (§4.1)          09-04 · 토스 · 전송 구현 + 배선 완료. 키 값은 사람
    5a GitHub 변수 35개를 넣는다           ← 🙋 `emit_github_variables.py` 출력을 사람이 실행
    5b Supabase 시크릿 3개를 넣는다        ← 🙋 사용자 손
 ✅ 5c 지식 플레인 VM 에 Postgres+AGE 를 세운다 (§6)   09-04 · 실 VM 실측
