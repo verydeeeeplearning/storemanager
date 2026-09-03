@@ -134,6 +134,7 @@ PLAN_62 D62-09 는 주 DB 를 Cloud SQL 로 옮기면서 **인증은 Supabase �
 | Q63-01 | 카카오·네이버 OIDC 를 Identity Platform 이 실제로 받아 주는가 | discovery 문서가 있다는 것과 Identity Platform 이 요구하는 claim 을 만족한다는 것은 다른 문장이다. 붙여 봐야 안다. Phase A 가 답한다 |
 | Q63-02 | 매직링크 이메일을 무엇으로 보내는가 | Identity Platform 기본 발송에는 제한이 있다. 커스텀 SMTP 가 필요한지 Phase A 에서 잰다 |
 | Q63-03 | 기존 개발·시연 계정을 옮기는가 버리는가 | 프로덕션 사용자는 0명이지만 시연 데이터의 계정이 있다. 시연 시나리오가 깨지는지 확인이 필요하다 |
+| Q63-04 | **카카오 이메일 없이 들어온 사용자를 어떻게 잇는가** | 🔴 **열림(2026-09-03).** 카카오는 이메일을 **필수 동의**로 받으려면 비즈 앱 전환과 비즈니스 정보 심사를 요구한다(공식 문서 확인). 사용자가 전환을 **보류**했으므로 이메일은 선택 동의이고, 거부한 사용자는 이메일 없이 계정이 생긴다. 그러면 Identity Platform 이 계정을 이을 열쇠가 없다. Phase C 가 대체 경로를 만든다 |
 
 ---
 
@@ -171,19 +172,41 @@ PLAN_62 D62-09 는 주 DB 를 Cloud SQL 로 옮기면서 **인증은 Supabase �
 **목표** 공급자 5종이 Identity Platform 에 등록되고, 카카오·네이버가 실제로 붙는다(Q63-01).
 
 **RED**
-- [ ] `test/unit/deploy/test_identity_platform_layout.py`: ① `modules/identity` 가
+- [x] `test/unit/deploy/test_identity_platform_layout.py`: ① `modules/identity` 가
       `google_identity_platform_config` 를 선언한다 ② `sign_in.email.password_required`
       가 `false` 다 ③ OIDC 공급자 2종의 issuer 가 카카오·네이버를 가리킨다 ④ 클라이언트
       시크릿이 `.tf` 에 평문으로 없다.
 
 **GREEN**
-- [ ] `identitytoolkit.googleapis.com` 을 `enabled_services` 에 더한다.
-- [ ] `modules/identity` 에 Identity Platform 리소스 3종을 더한다.
+- [x] `identitytoolkit.googleapis.com` 을 `enabled_services` 에 더한다.
+- [x] `modules/identity` 에 Identity Platform 리소스 3종을 더한다.
 - [ ] 카카오·네이버 개발자 콘솔에서 OIDC 클라이언트를 발급받는다(사람 개입).
-- [ ] `terraform apply -target=module.identity` 로 공급자만 먼저 세운다.
+- [x] `terraform apply -target=module.identity` 로 공급자만 먼저 세운다.
 - [ ] 🥇 **각 공급자로 실제 로그인을 한 번씩 해 본다.** 이것이 Q63-01 의 답이다.
 
 **품질 게이트** `terraform validate` · `pytest test/unit/deploy` · 공급자 5종 실로그인 성공
+
+**2026-09-03 · 코드 몫 완료 · 실측** `terraform validate` Success ·
+`pytest test/unit/deploy` 통과 · `apply` 38개(35 + 3) 성공. 적용 결과는 state 가 아니라
+Identity Toolkit Admin API 로 확인했다. 콜백 도메인은 `store-os-prod` 이므로 두 공급자
+콘솔에 등록할 주소는 `https://store-os-prod.firebaseapp.com/__/auth/handler` 다.
+
+🔴 **함정 ① `user_project_override` 가 없으면 apply 가 죽는다.** 첫 `apply` 가
+`google_identity_platform_config` 에서 `403 SERVICE_DISABLED` 로 실패했다. **증상이 원인을**
+**전혀 닮지 않는다**: `identitytoolkit.googleapis.com` 은 대상 프로젝트에 켜져 있었고 ADC 의
+`quota_project_id` 도 맞게 설정돼 있었다. 단서는 오류 본문의 `consumer` 프로젝트 번호
+(`764086051850`, gcloud CLI 자신의 프로젝트)뿐이었다. provider 가 ADC 의 할당량 프로젝트를
+쓰지 않는 것이 원인이고, `user_project_override`·`billing_project` 두 줄로 고쳤다.
+`test_the_provider_sends_a_quota_project` 가 이 함정을 붙잡는다.
+
+🔴 **함정 ② `responseType` 기본값이 암묵 흐름이다.** 선언하지 않았더니 공급자 둘이
+`{idToken: true}` 로 만들어졌다. 그런데 카카오·네이버는 `code` 만 지원하므로 **이대로는**
+**로그인이 안 된다.** 흐름과 클라이언트 시크릿은 한 쌍이므로 콘솔에서 함께 바꾼다.
+
+⏳ **남은 것은 사람 개입뿐이다.** ① 두 공급자 콘솔에 콜백 주소 등록 ② 카카오
+`[카카오 로그인] > [OpenID Connect]` ON ③ Identity Platform 콘솔에서 공급자 둘을 code flow
+로 바꾸고 시크릿 입력 ④ 구글·애플 공급자 추가(Terraform 불가, §2 D63-01 주석 참조).
+그 뒤 실로그인으로 Q63-01 을 닫는다.
 
 ---
 
@@ -225,6 +248,13 @@ PLAN_62 D62-09 는 주 DB 를 Cloud SQL 로 옮기면서 **인증은 Supabase �
 - [ ] auth 경로 3개(`callback`·`confirm`·`signout`)를 고친다.
 - [ ] `LoginForm`·`OAuthButtons` 를 고친다.
 - [ ] `web/proxy.ts` 의 참조를 정리한다.
+- [ ] 🔴 **이메일 없이 들어온 카카오 사용자를 위한 경로를 만든다**(Q63-04).
+      로그인 직후 이메일이 비어 있으면 입력을 받고 확인 메일로 검증한 뒤 계정에 잇는다.
+
+🔴 **Q63-04 가 이 Phase 를 늘리는 이유.** 이 제품은 초대 기반이다(`LoginForm.tsx` 의 `shouldCreateUser: false`). 초대는 이메일로 사람을 지목하므로,
+이메일 없이 들어온 사용자는 **어느 초대에 해당하는지 판별할 수단 자체가 없다.** 즉
+이것은 화면 하나를 더 만드는 문제가 아니라 온보딩이 성립하는가의 문제다. 대체 경로를
+만들지 않으면 카카오 로그인은 **이미 계정이 있고 연결까지 끝난 사용자**에게만 쓸모가 있다.
 
 **품질 게이트** `pnpm test` · `pnpm build` · E2E critical flow · 공급자 5종 실로그인
 
