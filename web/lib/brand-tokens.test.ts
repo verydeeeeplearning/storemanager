@@ -252,7 +252,7 @@ describe('마이파이소 브랜드 토큰', () => {
         for (const value of Object.values(BRAND)) {
           if (!text.includes(value)) continue;
           if (file.endsWith(join('app', 'globals.css'))) continue;
-          // 🔒 스프라이트는 **생성물**이고 색의 소유자는 `design/캐릭터/svg/` 다.
+          // 🔒 스프라이트는 **생성물**이고 색의 소유자는 `archive/design/캐릭터/svg/` 다.
           //    B10 은 원본 SVG → 재생성으로 흐르지 이 파일을 손으로 고쳐서 흐르지 않는다.
           //    원본과의 drift 는 `brand-sprite.test.ts` 가 따로 잡는다.
           if (file.endsWith(join('components', 'BrandSprite.tsx'))) continue;

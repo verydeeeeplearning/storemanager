@@ -407,7 +407,7 @@ Phase 2 착수 시 실측으로 잡았다. 초판은 "에이전트를 언급하�
       (frozen policy 원자성 · deployment bundle 거부 · idempotency 직렬화 = A2·A8 불변식)
 
 #### 품질 게이트 — 전부 통과 ✅ 2026-08-14
-- [x] `python scripts/generate_openapi_types.py` — drift 0, byte-current 테스트 GREEN
+- [x] `python scripts/tools/generate_openapi_types.py` — drift 0, byte-current 테스트 GREEN
 - [x] web 타입체크(web + mobile `tsc --noEmit`) 통과
 - [x] web vitest **42 passed / 1 skipped** (`contract-parity.test.ts` 포함)
 - [x] `ruff check src test` · `mypy src` (307 files) 통과
@@ -563,7 +563,7 @@ Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적
 | ⑦ | `.env.example` | `DEEPSEEK_*` 5개 키로 교체 |
 
 추가로 `composition.py`(키·타임아웃·재시도·모델·allowlist), `model_pricing.py`(DeepSeek 요율 2종),
-`scripts/smoke_model_providers.py`, GitHub Actions 2종, `deploy/gcp/bootstrap-production.sh`,
+`scripts/checks/smoke_model_providers.py`, GitHub Actions 2종, `deploy/gcp/bootstrap-production.sh`,
 Dockerfile, 테스트 **27파일**을 함께 전환했다.
 
 > 🔍 **`seed`는 넘기지 않는다** — context7로 `ChatDeepSeek` 생성자를 확인한 결과 `seed` 파라미터가
@@ -581,7 +581,7 @@ Dockerfile, 테스트 **27파일**을 함께 전환했다.
 - [x] `test/harness/` 25건 GREEN (미러·clean-arch·self-check)
 - [x] `TESTING.md` 죽은 참조 **26건** 주석 처리(PLAN_45 인수 표기) · `AGENTS.md` 상태 갱신
 - [ ] **DeepSeek 실키 스모크 1회** — ⚠️ **사람 필요**: `DEEPSEEK_API_KEY` 발급 후
-      `scripts/smoke_model_providers.py` 실행. 코딩 에이전트가 대신할 수 없다
+      `scripts/checks/smoke_model_providers.py` 실행. 코딩 에이전트가 대신할 수 없다
 
 > ⚠️ **환경 정정**: 이 세션의 초기 게이트는 시스템 python으로 돌았다. 정본은 **uv venv**이며
 > (`AGENTS.md`: `uv sync --frozen --group dev`), Phase 4부터 `uv run`으로 검증한다.

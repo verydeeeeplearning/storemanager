@@ -20,7 +20,7 @@
 | ruff / ruff format / mypy | ✅ 전부 통과 (1,106 파일 · 436 소스) |
 | 웹 typecheck / 유닛 / node | ✅ 631 passed · 6 passed |
 | readiness 게이트 | 🟡 39개 중 **37 통과 · 2 차단** (둘 다 LAB-01 사람 서명) |
-| 배포 파이프라인 | 🟡 API 서비스 1 + 잡 4개는 정의됨. **인입·파기 워커 잡은 없다** |
+| 배포 파이프라인 | ✅ **서비스 2 + 잡 9 + 스케줄 7 정의됨** (2026-09-03 재확인). 인입·파기 워커 잡도 있다 |
 | 시크릿 | 🔴 **실제로 쓰는 키 15개가 git 에 커밋돼 origin/main 에 있다** |
 
 착수 순서는 §3 이다. 그 전에 §1 세 건을 읽어라.
@@ -73,7 +73,26 @@ CODEF_ACCESS_TOKEN        TOSSPLACE_ACCESS_TOKEN      STOREOS_APP_DSN
 지킨다. 기존 파일은 **결정대로 그대로 두되 예외로 등재**했으므로, 지우는 날 그 테스트가
 *"목록에서도 지우고 키 폐기가 끝났는지 확인하라"* 고 말한다.
 
-### 1.2 인입·파기 워커에 운영 잡이 없다 — 지식 플레인이 조용히 안 돈다
+### 1.2 ✅ 해소됨 (2026-09-03): 인입·파기 워커에 운영 잡이 생겼다
+
+> 🔴 **아래 본문은 2026-08-19 시점의 진단이고 지금은 틀렸다. 차단 사유로 읽지 마라.**
+>
+> `backend-deploy.yml`이 `store-os-okf-ingest`·`store-os-okf-purge` 두 Job과 각각의 Cloud
+> Scheduler를 만든다(`:74-75`·`:899-935`). 워커 이미지도 `store-os-okf-worker`로 Artifact
+> Registry에 push된다(`:366`). 즉 이 절이 지목한 침묵은 더 이상 존재하지 않는다.
+>
+> 이 사실은 이제 `test/unit/deploy/test_infra_spec_freshness.py`가
+> `.infra/ledger.yaml`의 `production_jobs`와 대조해 지킨다. Job을 지우면 그 센서가 빨개진다.
+>
+> 🥇 **이 절이 넉 주 동안 틀린 채로 차단 사유 자리에 앉아 있었다.** 인계 문서가 사실을
+> 주장해도 그 주장을 검사하는 것이 없으면, 다음 사람은 그것을 측정으로 읽는다. 그것이
+> PLAN_62 Phase 0에서 센서를 먼저 세운 이유다.
+>
+> 배포 전체의 현행 상태는 `docs/plans/PLAN_62_production_platform_v2.md` §2가 소유한다.
+
+<details>
+<summary>2026-08-19 당시 진단 원문 (보존)</summary>
+
 
 `.github/workflows/backend-deploy.yml` 이 만드는 Cloud Run 대상은 **정확히 5개**다
 (`:43-47`): `store-os-api`(서비스) · `store-os-migrate` · `store-os-checkpointer-setup` ·
@@ -92,8 +111,8 @@ CODEF_ACCESS_TOKEN        TOSSPLACE_ACCESS_TOKEN      STOREOS_APP_DSN
 (`deploy/local/ingest-worker/Dockerfile:106-113`):
 
 ```
-ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]   # 기본 = 파기
---command python --args /app/scripts/run_okf_ingest_worker.py   # 인입은 command 덮어쓰기
+ENTRYPOINT ["python", "/app/scripts/workers/run_okf_purge_worker.py"]   # 기본 = 파기
+--command python --args /app/scripts/workers/run_okf_ingest_worker.py   # 인입은 command 덮어쓰기
 ```
 
 > 🔒 둘을 한 프로세스로 합치지 마라. 인입은 모델을 부르고 분 단위로 걸리는데 그 뒤에 파기가
@@ -106,6 +125,16 @@ ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]   # 기본 = 파�
 잡을 만드는 순간 빨개지며, docstring 이 함께 갱신할 3곳(이 목록 · PLAN_34 A.12 · PLAN_00
 레지스터)을 지목한다.
 
+</details>
+
+> **위 두 센서는 예고대로 동작했다.** 2026-08-29에 잡이 생기면서 빨개졌고,
+> `test_the_okf_workers_have_production_jobs_and_a_schedule`로 **교체**됐다(지운 것이 아니라
+> 옮겨 적었다). 공백을 등재한 센서가 공백이 메워질 때 반대 사실을 고정하도록 바뀐 정상 경로다.
+>
+> ⚠️ 그런데 **이 인계 문서는 그때 함께 갱신되지 않았다.** 센서는 자기 파일과 `PLAN_34`·
+> `PLAN_00`을 지목했지만 이 문서는 그 목록에 없었다. 그 결과 차단 사유 하나가 닷새 동안
+> 해소된 채로 남아 있었다.
+
 ### 1.3 LAB-01 게이트 2건은 사람 서명 — 코딩 에이전트가 대신하면 안 된다
 
 readiness 39개 중 차단 2개는 전부 `PLAN_36`(owner=taehwan):
@@ -117,11 +146,11 @@ readiness 39개 중 차단 2개는 전부 `PLAN_36`(owner=taehwan):
 노무 전문가가 승인하고 Ed25519 로 서명해야 한다. 서명 대상 다이제스트는:
 
 ```bash
-uv run python scripts/check_readiness_manifest.py --print-lab01-review-target
+uv run python scripts/checks/check_readiness_manifest.py --print-lab01-review-target
 ```
 
 현재 값 `9a1a129fc9cf66a6fcf69a3725acf43bbec48f294e476ad8b1cf52d8cdb4ebba`.
-서명 도구는 `scripts/sign_lab01_approval.py`, 절차는 `docs/release/lab01/README.md`.
+서명 도구는 `scripts/tools/sign_lab01_approval.py`, 절차는 `docs/release/lab01/README.md`.
 
 🔒 **readiness 값을 손으로 바꾸거나 이 게이트를 우회하지 마라.** 노무사법 이슈이며,
 게이트가 막고 있는 것은 테스트가 아니라 **잘못된 급여·퇴직금 계산이 점주에게 보이는 것**이다.
@@ -234,7 +263,7 @@ node --test web/lib/e2e-mock.test.mjs        # 6 passed
 
 > 🔴 **2026-08-23 추가 — 4번의 전제가 하나 늘었다 (PLAN_54 C9 Phase 7).**
 >
-> 공고 인입(`scripts/run_grants_ingest.py`)에 Cloud Run Job + Scheduler 를 붙이면서
+> 공고 인입(`scripts/workers/run_grants_ingest.py`)에 Cloud Run Job + Scheduler 를 붙이면서
 > `BIZINFO_CRTFC_KEY` 를 런타임 시크릿 목록에 넣었다. `GCP_RUNTIME_SECRET_MAP` 은
 > **정확 일치**(개수까지 본다)라, 그 시크릿을 Secret Manager 에 만들고 map 에 넣기 전에는
 > `backend-deploy.yml` 이 *"Validate immutable production configuration"* 에서 죽는다.
@@ -270,7 +299,7 @@ node --test web/lib/e2e-mock.test.mjs        # 6 passed
 
 ### 3.2 ⚠️ 실행 전 반드시 알아 둘 순서 함정
 
-`scripts/migrate_storeos.py` 는 **마이그레이션을 먼저 적용하고 그 다음** LAB-01 규칙을
+`scripts/db/migrate_storeos.py` 는 **마이그레이션을 먼저 적용하고 그 다음** LAB-01 규칙을
 프로비저닝한다:
 
 ```python

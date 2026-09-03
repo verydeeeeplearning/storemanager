@@ -15,7 +15,7 @@
   > src/domain/interfaces/ports/ 패키지 ← contract-first 단일 포트 표면 (import 표면 src.domain.interfaces.ports)
   > PLAN_27/28/29 (런타임/오버레이 계약)
   > 개별 PLAN_NN (workstream 상세)
-  > reference/.../playbook card·checklist   ← advisory (가이던스)
+  > archive/reference/.../playbook card·checklist   ← advisory (가이던스)
   > playbook handbook                       ← 패턴 영감
   > docs_link_only (외부 URL)               ← discovery 전용, 구현 근거 인용 금지
 ```

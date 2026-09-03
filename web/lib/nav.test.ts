@@ -8,7 +8,7 @@ import { NAV_ORDER, primaryNav } from '@/lib/nav';
 /**
  * 웹 1차 내비가 **디자인 정본과 어긋나지 않는지** 본다 (PLAN_49 M1.2).
  *
- * 정본은 `prototypes/데모웹앱/웹버전/index.html` 의 `NAVITEMS` 다. 우리가 메뉴를
+ * 정본은 `archive/prototypes/데모웹앱/웹버전/index.html` 의 `NAVITEMS` 다. 우리가 메뉴를
  * 지어내거나, 디자인이 메뉴를 바꿨는데 코드가 모르는 상태를 여기서 잡는다.
  *
  * 🔒 **직원 표면이 내비에 있으면 실패다.** `_설계브리프` §6-1 이 점주 표면과 직원 표면
@@ -16,7 +16,7 @@ import { NAV_ORDER, primaryNav } from '@/lib/nav';
  */
 
 const ROOT = join(process.cwd(), '..');
-const DEMO = join(ROOT, 'prototypes', '데모웹앱', '웹버전', 'index.html');
+const DEMO = join(ROOT, 'archive', 'prototypes', '데모웹앱', '웹버전', 'index.html');
 
 /** 데모 `NAVITEMS` → [{screen, label}] (선언 순서 유지). */
 function demoNavItems(source: string): { screen: string; label: string }[] {

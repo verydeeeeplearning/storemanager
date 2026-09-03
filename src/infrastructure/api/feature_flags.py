@@ -113,6 +113,16 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     #    갈라라(지금 이 접두사의 라우트는 전부 F02 다 — 체크리스트·점검 세션·수동 점검).
     if normalized.startswith("/v1/operations/"):
         return "F02_OPERATION_SESSIONS"
+    # 🔒 **기준 확인(PLAN_61 P6.13)도 F02 다 — 새 플래그를 만들지 않았다.**
+    #    확인하는 그 기준은 `/v1/operations/` 가 실행하는 **바로 그 항목의 기준**이고,
+    #    둘을 갈라 두면 *"체크리스트는 보이는데 그 기준을 확정할 수 없는"* 상태가 생긴다.
+    #    그것이 정확히 Phase 6 이 벗어나려던 M1-영구 상태다 — 함께 켜져야 하는 플래그
+    #    둘은 하나보다 나쁘다.
+    # ⚠️ 이름이 `..._SESSIONS` 인데 선언 층위 표면이 걸린다. 이름이 어긋나는 것은
+    #    사실이지만 **새 플래그가 더 위험하다** — 배포 쪽 `PLAN40_ENABLED_FEATURE_FLAGS`
+    #    에 등재되기 전까지 이 경로가 통째로 503 이 된다(바로 아래 급여 주석과 같은 판단).
+    if normalized.startswith("/v1/standards"):
+        return "F02_OPERATION_SESSIONS"
     if normalized.startswith("/v1/vacancies"):
         return "F03_VACANCY_COORDINATION"
     if normalized.startswith("/v1/schedules"):

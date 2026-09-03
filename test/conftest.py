@@ -69,6 +69,11 @@ _DB_TABLES = (
     "notification_preferences",
     "okf_ingest_jobs",
     "okf_upload_events",
+    # PLAN_61 Phase 7 (0105). 자식 → 부모 순서로 적는다 — 셋 다 `operation_templates`
+    # /`operation_template_items` 를 참조하므로 그 위에 온다.
+    "declaration_distribution_targets",
+    "declaration_distributions",
+    "standard_revision_reviews",
     "operation_item_evidence",
     "operation_notification_previews",
     "operation_session_audit_events",
@@ -76,6 +81,13 @@ _DB_TABLES = (
     "operation_sessions",
     "operation_template_items",
     "operation_templates",
+    # PLAN_61 Phase 2 (0099) · Phase 5 (0101).
+    # ⚠️ 둘 다 **`app` 롤에는 DELETE 가 REVOKE 돼 있다**(append-only). 그래도 여기 넣는 것이
+    # 맞다 — 비우는 것은 superuser 커넥션이다(`_ADMIN_DSN`). 🔴 빠뜨리면 행이 다음 테스트로
+    # 새고 실패는 무관한 곳에서 난다(Phase 2 가 실제로 그랬다).
+    "work_item_groundings",
+    "standard_confirmations",
+    "work_plan_gates",
     "redacted_summaries",
     "sandbox_execution_attempts",
     "schedule_approval_preparations",

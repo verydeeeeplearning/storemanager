@@ -127,7 +127,7 @@ Phase A1 이 셸(`globals.css`·`AppShell.tsx`)을 고쳤으므로, 문서의 �
 **지금 제품이 아니다**(대화 입구가 아직 우측 상단에 있는 화면들이다).
 
 ```bash
-uv run python scripts/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
+uv run python scripts/seed/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
 ```
 
 ⚠️ **지금은 돌릴 수 없다.** 캡처 spec 의 시간대 가드가 막는다 — 서울 **02시**에는
@@ -377,7 +377,7 @@ _finish  : _normalize → usage 검증 → settle → 예산 재검증 → 구�
 - [x] A0.1 살아 있는 API 로 두 질문을 직접 태워 **"매장 12곳 중"** 을 확인 → 원 진단 폐기
 - [x] A0.2 순위 1위가 수성점(62.5%)인 것을 발견 — 시나리오는 칠곡점을 지목한다
 - [x] A0.3 생산자 역추적으로 `capture/screens.spec.ts` 의 `DEMO-LATTE` 26행 특정
-- [x] A0.4 `SPEC_MENU_PREFIXES` 로 리셋 확장 (`scripts/reset_live_e2e.py`)
+- [x] A0.4 `SPEC_MENU_PREFIXES` 로 리셋 확장 (`scripts/e2e/reset_live_e2e.py`)
 - [x] A0.5 🥇 생산자 역추적 센서 신설 — `test/unit/test_demo_menu_cleanup.py` (4건)
   - 양성 대조 · 접두사 dead-weight 역방향 검사 · `e2e/live/` 제외를 **이름으로**
 - [x] A0.6 뮤테이션 2건 CAUGHT
@@ -703,7 +703,7 @@ budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50
 |---|---|
 | `src/infrastructure/agents/persistence/observation_projection.py` | 사실 → 스토어 **단방향 투영**. 구획마다 문서 하나를 통째로 덮어쓴다 |
 | `src/infrastructure/agents/persistence/observation_source.py` | 제품 표(`stores`·`manual_checks`+판정·`grants_catalog`) → 사실 |
-| `scripts/seed_cheongsolro9_demo.py::seed_agent_observations` | 진입점. 기준은 **내가 쓴 `DEMO_CRITERIA`** |
+| `scripts/seed/seed_cheongsolro9_demo.py::seed_agent_observations` | 진입점. 기준은 **내가 쓴 `DEMO_CRITERIA`** |
 | `test/unit/agents/test_observation_projection.py` | 14 tests — 소비자 쪽에서, 모양마다 하나씩 |
 | `test/unit/agents/test_criteria_have_no_product_writer.py` | 기준에 제품 writer 가 없다는 **공백 등재** |
 

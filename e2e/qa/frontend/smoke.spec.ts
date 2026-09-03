@@ -155,7 +155,7 @@ interface ScreenObservation {
  *    45장을 재고 7장만 기록된 채로 아무 오류도 나지 않았다.
  *
  * 그래서 **테스트마다 자기 파일**을 쓴다. 프로세스가 몇 개든, 어디서 죽든, 이미 잰 것은
- * 남는다. 합치는 것은 `scripts/qa_collect_artifacts.py` 가 한다.
+ * 남는다. 합치는 것은 `scripts/e2e/qa_collect_artifacts.py` 가 한다.
  */
 /**
  * 이 실행의 id. `global-setup.ts` 가 실행 시작 시 한 번 쓴다.

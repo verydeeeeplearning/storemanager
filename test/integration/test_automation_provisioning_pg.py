@@ -22,6 +22,8 @@ from typing import Any
 
 import pytest
 from src.domain.services.default_automations import DEFAULT_AUTOMATIONS, default_automation_id
+from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults
+from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.automation_provisioning import (
     AutomationProvisioner,
@@ -47,6 +49,8 @@ def _provisioner(
         admin_factory=admin_conn_factory,
         scope_for=GucTenantScope,
         credential_version=_CREDENTIAL,
+        catalog=JsonIndustryDefaults(),
+        standards_writer=PostgresStandardsWriter(admin_conn_factory),
     )
 
 
@@ -270,3 +274,68 @@ def test_a_failing_tenant_does_not_stop_the_sweep(
     assert report["automations"] == len(DEFAULT_AUTOMATIONS)
     assert len(_registry_rows(pg_admin, tenant_b)) == len(DEFAULT_AUTOMATIONS)
     assert _registry_rows(pg_admin, tenant_a) == []
+
+
+# ── PLAN_61 P6.9 — 같은 순회가 **기준**도 심는다 ────────────────────────────
+
+
+def test_an_active_store_without_an_industry_is_counted_not_silent(
+    seed_tenants, pg_admin, app_conn_factory, admin_conn_factory
+):
+    """🔴 **등록 폼이 업종을 받지 않는다** (`onboarding.create_store` 실측 2026-08-31).
+
+    그래서 제품으로 만든 매장은 `biz_type` 이 NULL 이고 심을 것이 없다. 그 상태를 그냥
+    *"기준 0건"* 으로 두면 *"심을 대상이 없었다"* 와 같은 로그가 된다
+    ([[zero-firings-looks-like-idle]]) — 숫자를 갈라서 낸다.
+    """
+    tenant_id = seed_tenants["tenant_a"]
+
+    report = _provisioner([tenant_id], app_conn_factory, admin_conn_factory).provision_once()
+
+    assert report["standards"] == 0
+    assert report["stores_without_industry"] == 1, "업종을 모른 매장이 보고에 안 잡힌다"
+
+
+def test_a_cafe_gets_its_standards_in_the_same_sweep(
+    seed_tenants, pg_admin, app_conn_factory, admin_conn_factory
+):
+    """🥇 **양성 대조 겸 관통.** 시연 시드가 실제로 넣는 한글 값(`'카페'`)으로 잰다.
+
+    🔒 카탈로그 이름은 `cafe` 다. 이 테스트가 한글 값을 쓰는 이유가 그것이다 — 정본
+    이름으로만 재면 별칭이 끊겨도 초록이고, 프로덕션에서만 조용히 0건이 된다.
+    """
+    tenant_id = seed_tenants["tenant_a"]
+    store_id = seed_tenants["store_a"]
+    pg_admin.execute(
+        "UPDATE stores SET biz_type='카페', onboarding_state='STORE_ACTIVE' WHERE id=%s",
+        (store_id,),
+    )
+
+    report = _provisioner([tenant_id], app_conn_factory, admin_conn_factory).provision_once()
+
+    assert report["stores_without_industry"] == 0
+    assert report["standards"] == 8, "카페 기본값 8항목(open 3 · close 5)이 안 심겼다"
+    grounded = pg_admin.execute(
+        "SELECT DISTINCT kind FROM work_item_groundings WHERE tenant_id=%s", (tenant_id,)
+    ).fetchall()
+    assert {row["kind"] for row in grounded} == {"default"}
+
+
+def test_the_sweep_does_not_grow_the_standards_every_minute(
+    seed_tenants, pg_admin, app_conn_factory, admin_conn_factory
+):
+    """🔒 매분 도는 Job 이다 — 늘어나면 **하루 만에 1,440배**다."""
+    tenant_id = seed_tenants["tenant_a"]
+    pg_admin.execute(
+        "UPDATE stores SET biz_type='cafe', onboarding_state='STORE_ACTIVE' WHERE id=%s",
+        (seed_tenants["store_a"],),
+    )
+    provisioner = _provisioner([tenant_id], app_conn_factory, admin_conn_factory)
+
+    provisioner.provision_once()
+    provisioner.provision_once()
+
+    count = pg_admin.execute(
+        "SELECT count(*) AS n FROM work_item_groundings WHERE tenant_id=%s", (tenant_id,)
+    ).fetchone()
+    assert count["n"] == 8

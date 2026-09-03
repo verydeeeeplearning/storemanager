@@ -1013,7 +1013,7 @@ class PostgresWorkspaceProvisioningService:
 
         🔴 이 행을 만드는 코드가 레포에 **없었다**(2026-08-17 발견). `src/` 는
         `tenant_memberships` 를 16곳에서 읽는데 쓰는 곳이 0곳이었고, 유일한 writer 가
-        배포 이미지에 없는 `scripts/seed_local_dev.py` 였다. 그래서 실제로 가입한 사용자는
+        배포 이미지에 없는 `scripts/seed/seed_local_dev.py` 였다. 그래서 실제로 가입한 사용자는
         인가 근거가 없는 채로 남고, 그 행을 읽는 경로가 전부 **403** 이 됐다 — 설정·동의·
         구성원·근태·스케줄·브리핑. 소비자 쪽 테스트들이 이 행을 손으로 심고 시작해서
         양쪽 다 초록인 채 **이음매만 무검증**이었다.

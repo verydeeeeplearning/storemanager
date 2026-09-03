@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * PoS 해상도 매트릭스와 터치 규칙 (PLAN_49 M0 · `prototypes/데모웹앱/README.md`).
+ * PoS 해상도 매트릭스와 터치 규칙 (PLAN_49 M0 · `archive/prototypes/데모웹앱/README.md`).
  *
  * 왜 단순 반응형이 아닌가: 데모 README 가 *"핵심은 폭이 아니라 **레이아웃 계층 수가
  * 바뀐다**는 점"* 이라고 규정했다. 국내 매장 PoS 는 15" 4:3 터치 패널부터 FHD 외부

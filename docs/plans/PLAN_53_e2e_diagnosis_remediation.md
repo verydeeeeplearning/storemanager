@@ -239,7 +239,7 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
 
 | 자산 | 하는 일 |
 |---|---|
-| `scripts/generate_openapi_types.py` | FastAPI OpenAPI → `web/lib/api/generated.ts` (SHA 고정) |
+| `scripts/tools/generate_openapi_types.py` | FastAPI OpenAPI → `web/lib/api/generated.ts` (SHA 고정) |
 | `test/unit/api/test_openapi_types_generation.py` | 생성물 드리프트 센서 |
 | `web/lib/contract-parity.test.ts` | 수기 `ManagerBriefing` ↔ 생성 `BriefingDTO` **양방향 할당 호환**을 `tsc` 로 강제 |
 
@@ -661,7 +661,7 @@ BFF → 백엔드** 경로는 한 항목도 없다. 즉 F4 의 공백은 PLAN_34
 | `e2e/live/harness.ts` | 상수·판별자·DB 프로브 |
 | `e2e/live/fixtures/reset.setup.ts` · `auth.setup.ts` | 출발 상태 · 세션 |
 | `e2e/live/tests/00~03-*.spec.ts` | 하네스 · 거절 분기 · 완주 · 결제 후 분기 (**12건**) |
-| `scripts/reset_live_e2e.py` · `live_e2e_probe.py` | 실 DB 리셋 · 되읽기 |
+| `scripts/e2e/reset_live_e2e.py` · `live_e2e_probe.py` | 실 DB 리셋 · 되읽기 |
 | `test/unit/test_live_e2e_harness_contract.py` | **CI 에서 상시** 도는 썩음 방지 센서 (13건) |
 | `e2e/tsconfig.json` + `pnpm typecheck:e2e` | e2e 트리 타입체크 (그전엔 **어디서도** 안 됐다) |
 

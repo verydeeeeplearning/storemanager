@@ -77,11 +77,11 @@ WORKDIR /app
 #    파기(purge) 루프를 먼저 이었고(비용 0이라 회계 결정을 기다릴 이유가 없었다), 결정 (c)로
 #    인입 회계가 정해진 뒤 인입 루프도 이었다.
 COPY src /app/src
-COPY scripts/run_okf_purge_worker.py /app/scripts/run_okf_purge_worker.py
-COPY scripts/run_okf_ingest_worker.py /app/scripts/run_okf_ingest_worker.py
+COPY scripts/workers/run_okf_purge_worker.py /app/scripts/workers/run_okf_purge_worker.py
+COPY scripts/workers/run_okf_ingest_worker.py /app/scripts/workers/run_okf_ingest_worker.py
 # 조립 스모크 — CI 가 이미지 안에서 돌린다(PLAN_52 Phase 3). 실행 번들이 아니므로
 # 다이제스트에 영향이 없다(allowlist 는 src/ 트리와 명시된 8파일뿐).
-COPY scripts/smoke_okf_worker_assembly.py /app/scripts/smoke_okf_worker_assembly.py
+COPY scripts/checks/smoke_okf_worker_assembly.py /app/scripts/checks/smoke_okf_worker_assembly.py
 
 # 🔴 **실행 번들 allowlist 전부가 이미지에 있어야 한다** (실측 2026-08-19).
 #    `_ingest_identity` → `current_executable_digest()` 는 `EXECUTABLE_BUNDLE_FILES`
@@ -94,11 +94,11 @@ COPY scripts/smoke_okf_worker_assembly.py /app/scripts/smoke_okf_worker_assembly
 #    `deploy/api/Dockerfile` 은 같은 목록을 이미 정확히 담고 있었다(줄 14–24).
 COPY pyproject.toml uv.lock /app/
 COPY deploy/api/Dockerfile /app/deploy/api/Dockerfile
-COPY scripts/bootstrap_storeos_runtime.py /app/scripts/bootstrap_storeos_runtime.py
-COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime_executable_digest.py
-COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
-COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
-COPY scripts/smoke_model_providers.py /app/scripts/smoke_model_providers.py
+COPY scripts/db/bootstrap_storeos_runtime.py /app/scripts/db/bootstrap_storeos_runtime.py
+COPY scripts/db/contract_runtime_executable_digest.py /app/scripts/db/contract_runtime_executable_digest.py
+COPY scripts/db/migrate_storeos.py /app/scripts/db/migrate_storeos.py
+COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
+COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01
 
 # 한 번 돌고 끝난다(Cloud Run Job 의 실행 모델). 주기는 Scheduler 가 소유한다.
@@ -106,8 +106,8 @@ COPY docs/release/lab01 /app/docs/release/lab01
 # ⚠️ **이 이미지는 워커 둘을 담지만 기본 실행은 파기 하나다.** 인입 잡은 command 를
 #    덮어써서 돈다 — Cloud Run Job 정의가 그것을 소유한다(PLAN_34 A.12):
 #
-#        --command python --args /app/scripts/run_okf_ingest_worker.py
+#        --command python --args /app/scripts/workers/run_okf_ingest_worker.py
 #
 #    🔒 둘을 한 프로세스로 합치지 않는다: 인입은 모델을 부르고 분 단위로 걸리는데, 그 뒤에
 #    파기가 줄 서면 파기 지연이 인입 지연에 묶인다(GDPR 요청이 임베딩을 기다린다).
-ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]
+ENTRYPOINT ["python", "/app/scripts/workers/run_okf_purge_worker.py"]

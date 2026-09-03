@@ -23,7 +23,7 @@ import { probeGrants, seedGrantMatch, seedStore } from '../harness';
  * ## `grants_catalog` 는 왜 직접 심나
  *
  * 사람이 만드는 화면이 없다 — 운영은 Cloud Run Job 이 채우는 전역 카탈로그다. 로컬은 그
- * Job 이 안 돌아 항상 비어 있으므로 `scripts/live_e2e_seed_grant.py` 로 직접 심는다
+ * Job 이 안 돌아 항상 비어 있으므로 `scripts/seed/live_e2e_seed_grant.py` 로 직접 심는다
  * (`test_grant_dossier_completion.py` 의 `grant_client` 픽스처와 같은, 이미 매칭·완주가
  * 증명된 값 조합 — 새로 추측하지 않는다).
  *

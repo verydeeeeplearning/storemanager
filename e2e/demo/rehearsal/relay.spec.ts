@@ -237,7 +237,7 @@ test('R1 [체크 1] 점주가 원가를 근거로 남기면 본사 알림함에 
     throw new Error(
       `오늘 이 매장에는 이미 기록이 있다 — 새 카드가 생기는 장면을 확인할 수 없다.\n`
         + `  화면 문구: ${sentence}\n`
-        + `  조치: 리셋이 오늘 근거를 걷지 못했다 — scripts/reset_demo_runs.py 를 확인하라.`,
+        + `  조치: 리셋이 오늘 근거를 걷지 못했다 — scripts/e2e/reset_demo_runs.py 를 확인하라.`,
     );
   }
   await expect(status.first(), '알림함으로 보냈다고 말하지 않았다').toContainText(

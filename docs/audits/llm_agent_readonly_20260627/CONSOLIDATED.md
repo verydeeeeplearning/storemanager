@@ -32,11 +32,11 @@ Fresh verification evidence from the remediation pass. The security/readiness/fu
 - `uv lock --check` passed.
 - `uv run ruff check src test scripts` passed.
 - `uv run ruff check .` passed after P0.1 marker/scanner documentation alignment, matching the backend CI lint command.
-- `uv run mypy src scripts/check_readiness_manifest.py` passed.
+- `uv run mypy src scripts/checks/check_readiness_manifest.py` passed.
 - `uv run pytest test/harness/test_deepagents_runtime_claims.py -q` passed.
 - `uv run pytest test/unit/application/test_run_context.py test/unit/policy/test_static_policy_provider.py test/unit/kernel/test_run_budgets.py test/harness/test_deepagents_runtime_claims.py -q` passed.
 - `uv run pytest -m security -q` passed.
-- `uv run pytest -m readiness --junitxml=.omx/state/pytest-readiness-final.xml -q` passed, then `uv run python scripts/check_readiness_manifest.py --junit .omx/state/pytest-readiness-final.xml` returned `READINESS_FRESH_PASS`.
+- `uv run pytest -m readiness --junitxml=.omx/state/pytest-readiness-final.xml -q` passed, then `uv run python scripts/checks/check_readiness_manifest.py --junit .omx/state/pytest-readiness-final.xml` returned `READINESS_FRESH_PASS`.
 - `uv run pytest -m "not awaiting_impl" -q` passed.
 - `uv run pytest -q` passed.
 - Final subagent recheck: Anscombe returned PASS for P0.1 marker status, scanner non-gating documentation, and exact `uv run ruff check .` evidence after the last edits.

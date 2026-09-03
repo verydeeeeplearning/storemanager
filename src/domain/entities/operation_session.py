@@ -99,6 +99,12 @@ class OperationEvidenceRule:
             raise InvalidValue("acknowledgment rule must admit acknowledgment evidence")
 
 
+#: 기한 오프셋의 바깥 한계 — 144일. `P3`(단계 전개)가 목표일에서 역산할 때 쓴다.
+#: 🔒 **`recurrence` 가 있는 선언(P1)에는 여전히 ±1440(하루)이 강제된다** — `WorkPlan` 이
+#: 그 좁은 규칙을 소유한다. 항목 하나만 보면 어느 패턴의 것인지 알 수 없기 때문이다.
+MAX_DUE_OFFSET_MINUTES = 144 * 1_440
+
+
 @dataclass(frozen=True)
 class OperationItemDefinition:
     item_id: str
@@ -108,13 +114,35 @@ class OperationItemDefinition:
     severity_on_miss: Literal["info", "warning", "critical"]
     evidence_rule: OperationEvidenceRule
     privacy_class: Literal["public", "internal", "personal", "restricted"]
+    # ── PLAN_61 Phase 2. 전부 기본값이 있다 ─────────────────────────────────
+    # 🔒 기본값일 때는 canonical payload 에서 **빠진다**(`WorkPlan.canonical_payload`).
+    #    안 그러면 기존 매장 행의 content_sha256 이 전부 바뀌고
+    #    `operation_sessions.template_sha256` FK 가 끊긴다.
+    depends_on: tuple[str, ...] = ()
+    #: 판정 근거가 되는 기준 서술. 비면 그 항목은 M0 다 — 사람이 읽는 `label` 과 다르다.
+    standard_text: str | None = None
+    #: 업종 기본값에서 온 값인가. 화면이 '임시 기준' 이라고 말하는 근거(Q4).
+    provisional: bool = False
+    default_source: str | None = None
 
     def __post_init__(self) -> None:
         _text(self.item_id, "item_id", maximum=100)
         _text(self.label, "item label", maximum=300)
         _text(self.required_role, "required_role", maximum=100)
-        if not -1_440 <= self.due_offset_minutes <= 1_440:
-            raise InvalidValue("due offset must be within one day")
+        if not -MAX_DUE_OFFSET_MINUTES <= self.due_offset_minutes <= MAX_DUE_OFFSET_MINUTES:
+            raise InvalidValue("due offset is outside the admitted range")
+        if self.item_id in self.depends_on:
+            raise InvalidValue("item cannot depend on itself")
+        if len(set(self.depends_on)) != len(self.depends_on):
+            raise InvalidValue("item dependencies must be unique")
+        if self.standard_text is not None:
+            _text(self.standard_text, "standard_text", maximum=4_000)
+        # 🔒 출처 없는 임시 기준은 "임시" 라고 말할 근거가 없다 — 그러면 그냥 우리가
+        #    지어낸 숫자가 점주의 기준으로 굳는다.
+        if self.provisional and not self.default_source:
+            raise InvalidValue("provisional item must name its default_source")
+        if self.default_source is not None:
+            _text(self.default_source, "default_source", maximum=200)
 
 
 @dataclass(frozen=True)

@@ -73,7 +73,7 @@
 ### 0.3 LAB-01 서명이 막는 것은 마이그레이션이 아니다 (2026-08-16 실측 정정)
 
 §0.2가 *"LAB-01 기능이 아니라 마이그레이션 73개 전체가 여기 물려 있다"* 고 적었는데,
-`scripts/migrate_storeos.py:174 run_migrations()` 의 **실제 순서가 반대**다:
+`scripts/db/migrate_storeos.py:174 run_migrations()` 의 **실제 순서가 반대**다:
 
 ```
 1. provision_production_app_role()      # prod 만
@@ -303,7 +303,7 @@ None` 하드 실패 기본값을 AST로 모아 `create_app`이 넘기는 키워�
 스케줄러를 만들어도 부를 대상이 없다. 이건 이 레포에서 반복된 부류다 —
 *문서에 적은 실행 명령은 한 번은 그대로 쳐본다.*
 
-- 신규 `scripts/run_source_watch.py` — 🔒 **service-role DSN 필수, app DSN 폴백 없음**
+- 신규 `scripts/workers/run_source_watch.py` — 🔒 **service-role DSN 필수, app DSN 폴백 없음**
   (`watch_*`는 app에 SELECT만 있다, `0073:65-66`). 소스 실패·빈 결과는 **비정상 종료**한다
   — 초록으로 끝나면 Job은 성공인데 stale은 계속돼서 지금과 똑같아진다.
 - 팩토리를 람다가 아니라 `ServiceConnFactory` 클래스로 둔 이유: **테스트가 어떤 DSN으로
@@ -318,7 +318,7 @@ None` 하드 실패 기본값을 AST로 모아 `create_app`이 넘기는 키워�
 **잔여(사람 · PLAN_34 소관)** — Cloud Run Job + Scheduler 생성. 기존 패턴 그대로다:
 
 ```
-gcloud run jobs deploy storeos-source-watch   --project "$PROJECT_ID" --region "$REGION" --image "<api digest>"   --service-account "$MIGRATION_SERVICE_ACCOUNT"   --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" --vpc-egress private-ranges-only   --command python --args scripts/run_source_watch.py   --set-env-vars "APP_ENV=prod"   --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},BIZINFO_SERVICE_KEY=<ref>"   --tasks 1 --max-retries 1 --task-timeout 10m
+gcloud run jobs deploy storeos-source-watch   --project "$PROJECT_ID" --region "$REGION" --image "<api digest>"   --service-account "$MIGRATION_SERVICE_ACCOUNT"   --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" --vpc-egress private-ranges-only   --command python --args scripts/workers/run_source_watch.py   --set-env-vars "APP_ENV=prod"   --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},BIZINFO_SERVICE_KEY=<ref>"   --tasks 1 --max-retries 1 --task-timeout 10m
 ```
 
 주기는 **일 1회**면 충분하다 — SLO가 48h이고 "연속 2회 실패"부터 위반으로 보기 때문이다.
@@ -696,7 +696,7 @@ mockup으로 덮지 않는다.**
 ## 6. Phase 4 — 기존 백엔드 잔여
 
 - [~] 4.1 인입 워커 — **지원금(기업마당) 진입점 완료**(2026-08-16), 법령은 PLAN_32 A10 잔존
-      - 신규 `scripts/run_grants_ingest.py` — B7과 같은 부류였다. `ingest_bizinfo_grants`는
+      - 신규 `scripts/workers/run_grants_ingest.py` — B7과 같은 부류였다. `ingest_bizinfo_grants`는
         구현·라이브 테스트가 다 있는데 **부르는 것이 0건**이었다(`test_source_watch_live.py:32`가
         이미 적어 뒀다). 감시(`run_source_watch`)는 *무엇이 바뀌었는지*를 보고 인입은
         *그 내용을 적재*한다 — 감시만 돌면 신선도는 갱신되지만 `grants_catalog`가 비어

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from scripts import setup_storeos_checkpointer as setup
+from scripts.db import setup_storeos_checkpointer as setup
 
 
 class _Connection:

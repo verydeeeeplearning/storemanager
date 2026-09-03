@@ -4,6 +4,7 @@ import logging
 
 from fastapi.testclient import TestClient
 from src.infrastructure.api.main import create_app
+from src.infrastructure.api.worker_main import create_worker_app
 
 
 def _boom_runner() -> dict:
@@ -12,7 +13,7 @@ def _boom_runner() -> dict:
 
 def test_unhandled_exception_returns_safe_500():
     client = TestClient(
-        create_app(readiness_probe=lambda: [], tick_runner=_boom_runner, tick_secret=None),
+        create_worker_app(readiness_probe=lambda: [], tick_runner=_boom_runner, tick_secret=None),
         raise_server_exceptions=False,
     )
     resp = client.post("/tick")
@@ -26,7 +27,7 @@ def test_unhandled_exception_returns_safe_500():
 
 def test_exception_logged_serverside(caplog):
     client = TestClient(
-        create_app(readiness_probe=lambda: [], tick_runner=_boom_runner, tick_secret=None),
+        create_worker_app(readiness_probe=lambda: [], tick_runner=_boom_runner, tick_secret=None),
         raise_server_exceptions=False,
     )
     with caplog.at_level(logging.ERROR):

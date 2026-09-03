@@ -283,7 +283,7 @@ agent_execute(exe01만) + web_search(subagent, Tavily 키 있을 때만)** 뿐�
 
 **결론**: `mon03`(bounded_inner_agent 결정모드) · `exe01`은 오늘 production에서 **run을
 만드는 어떤 트리거도 없다.** 유일하게 도는 것은 로컬 개발 스크립트
-(`scripts/run_local_dev_api.py`의 `enable_local_run_producer`)와 데모 시드 스크립트뿐이다
+(`scripts/dev/run_local_dev_api.py`의 `enable_local_run_producer`)와 데모 시드 스크립트뿐이다
 (둘 다 `src/` 밖, 사람이 수동으로 실행).
 
 *(참고 — MON-03에는 이것과 별개인 **async_deep_agent "dossier" 파이프라인**이 있고

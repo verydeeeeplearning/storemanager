@@ -1,0 +1,176 @@
+# Terraform 정합성 게이트 (PLAN_62 Phase 5 · `.infra` W8 · D-005-R1).
+#
+# ## 🔴 두 잡이 서로 다른 질문에 답한다
+#
+# `validate` 는 *"선언이 말이 되는가"* 를 묻고 GCP 없이 **지금 돈다.**
+# `drift` 는 *"살아 있는 리소스가 선언과 같은가"* 를 묻고 **GCP 연결을 요구한다.**
+#
+# 둘을 한 잡에 합치면 GCP 가 없는 동안 validate 까지 함께 건너뛰고, 그러면 문법이 깨진
+# Terraform 이 머지된다. 나눠 두면 앞의 것은 오늘부터 값을 낸다.
+#
+# ## 🔴 건너뛴 drift 는 "drift 0" 이 아니다
+#
+# ⚠️ GitHub 에서 **skip 된 잡은 초록**이다. `drift` 를 조건부로 두면 GCP 가 붙기 전까지
+# 이 워크플로는 늘 초록이고, 그 초록은 *"표류가 없다"* 가 아니라 *"아무도 보지 않았다"* 다
+# 주기 Job 이 0을 보고할 때와 같은 모양이다([[zero-firings-looks-like-idle]]).
+#
+# 🔒 그래서 `report` 잡이 `always()` 로 서서 **어느 쪽인지 이름 붙여 찍는다.** 그리고
+# `test/unit/deploy/test_infra_drift_gate.py` 가 이 공백을 센서로 등재한다. GCP 를
+# 재개하면 그 테스트가 갱신을 강제한다([[register-gaps-as-sensors]]).
+
+name: infra-drift
+
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/infra-drift.yml"
+  # 표류는 사람이 콘솔을 만질 때 생기므로 PR 과 무관하게 생긴다. 하루 한 번 본다.
+  schedule:
+    - cron: "0 19 * * *" # 04:00 KST
+  workflow_dispatch:
+
+concurrency:
+  group: store-os-infra-drift-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_VERSION: "1.9.8"
+  TF_IN_AUTOMATION: "1"
+
+jobs:
+  validate:
+    name: validate (GCP 불요)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          # 🔒 wrapper 를 끈다. 켜면 terraform 이 스크립트로 감싸지고 **종료 코드가
+          #    가공된다.** 아래 drift 잡이 정확히 그 종료 코드로 판정하므로 치명적이다.
+          terraform_wrapper: false
+
+      - name: fmt
+        run: terraform fmt -check -recursive infra/terraform
+
+      # 🔴 모듈을 **각각** 검증한다. 환경 하나만 검증하면 아직 어디서도 호출되지 않는
+      #    모듈의 문법 오류가 통과한다. 실제로 그런 모듈이 있다(ops 는 환경에서 조건부다).
+      - name: validate each module
+        run: |
+          set -euo pipefail
+          for dir in infra/terraform/modules/*/; do
+            echo "::group::${dir}"
+            terraform -chdir="${dir}" init -backend=false -input=false -no-color
+            terraform -chdir="${dir}" validate -no-color
+            echo "::endgroup::"
+          done
+
+      - name: validate prod environment
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra/terraform/envs/prod init -backend=false -input=false -no-color
+          terraform -chdir=infra/terraform/envs/prod validate -no-color
+
+  drift:
+    name: drift (GCP 필요)
+    needs: validate
+    # 🔴 **조건부 실행을 걷어냈다** (2026-09-03). 이유가 둘이고 둘 다 실측이다.
+    #
+    #    ① D62-12 의 보류가 끝났다. GCP 프로젝트 `store-os-prod` 가 살아 있고 리소스가
+    #       실재한다. 보류 동안의 조건부는 그 기간의 장치였다.
+    #
+    #    ② 🔴 **그 조건은 애초에 영원히 거짓이었다.** `GCP_PROJECT_ID` 는 `production`
+    #       **환경** 변수로만 존재하고 저장소 수준에는 없다(실측: 저장소 변수
+    #       `total_count` 0). 그런데 이 잡은 `environment:` 를 선언하지 않았으므로
+    #       `vars.GCP_PROJECT_ID` 는 저장소 범위에서 읽혀 항상 빈 문자열이었다.
+    #       즉 변수를 채워도 이 잡은 서지 않았다 — 조건이 기다리는 값과 사람이 채우는
+    #       값이 **다른 자리**였다.
+    #
+    # 🔒 이제는 서고, 자격증명이 없으면 **실패한다.** 이 워크플로 자신이 아래에서 그렇게
+    #    정해 두었다: *"판정 불가는 '표류 없음'이 아니다."* 건너뛴 검사는 초록으로 보이지만
+    #    실패한 검사는 보이므로, 둘 중 보이는 쪽을 고른다.
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION || 'asia-northeast3' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: init
+        run: terraform -chdir=infra/terraform/envs/prod init -input=false -no-color
+
+      # 🔴 **`-detailed-exitcode` 의 종료 코드 셋이 서로 다른 사건이다.**
+      #
+      #    | 코드 | 뜻 | 우리 판정 |
+      #    |---|---|---|
+      #    | 0 | 변경 없음 | 통과 |
+      #    | 1 | plan 자체가 실패 | 실패. 판정 불가이지 정합이 아니다 |
+      #    | 2 | 변경 있음(=표류) | 실패. 누군가 콘솔을 손댔다 |
+      #
+      #    ⚠️ `|| true` 나 `continue-on-error` 를 붙이면 **2가 0처럼 보인다.** 그 한 글자가
+      #    이 게이트의 유일한 목적을 지운다. 그래서 코드를 잡아 분기로 갈라 적는다.
+      - name: plan
+        run: |
+          set +e
+          terraform -chdir=infra/terraform/envs/prod plan \
+            -detailed-exitcode -input=false -no-color -lock=false -out=/dev/null
+          code=$?
+          set -e
+          case "${code}" in
+            0) echo "표류 없음. 선언과 살아 있는 리소스가 같다." ;;
+            2) echo "::error::표류를 감지했다. 콘솔에서 손으로 바꾼 리소스가 있다. 선언을 정본으로 되돌려라." ; exit 1 ;;
+            *) echo "::error::terraform plan 이 실패했다(exit ${code}). 이것은 '표류 없음'이 아니라 **판정 불가**다." ; exit 1 ;;
+          esac
+
+  report:
+    name: report
+    needs: [validate, drift]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 🔒 건너뛴 검사와 통과한 검사를 **이름으로 가른다.** 요약에 남기지 않으면 둘 다
+      #    초록 체크 하나로 보이고, 그 화면은 표류가 없다는 진술로 읽힌다.
+      - name: 무엇이 실제로 돌았는지 적는다
+        run: |
+          {
+            echo "## Terraform 정합성"
+            echo ""
+            echo "| 검사 | 결과 | 뜻 |"
+            echo "|---|---|---|"
+            echo "| validate | ${{ needs.validate.result }} | 선언의 문법·타입 |"
+            if [ "${{ needs.drift.result }}" = "skipped" ]; then
+              echo "| drift | **미실행** | 앞선 validate 가 통과하지 못해 서지 못했다. 표류를 **본 적 없다** |"
+            else
+              echo "| drift | ${{ needs.drift.result }} | 살아 있는 리소스 대조 |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: validate 가 실패하면 워크플로도 실패한다
+        if: ${{ needs.validate.result != 'success' }}
+        run: exit 1
+
+      # ⚠️ drift 는 skip 을 허용하지만 **failure 는 허용하지 않는다.** 조건부 잡의 실패가
+      #    뒤 잡의 `always()` 에 삼켜지는 것이 이 모양의 흔한 사고다.
+      - name: drift 가 실패하면 워크플로도 실패한다
+        if: ${{ needs.drift.result == 'failure' || needs.drift.result == 'cancelled' }}
+        run: exit 1

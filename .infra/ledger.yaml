@@ -4,6 +4,75 @@
 
 spec_version: 2
 spec_status: draft   # 인계 검토 후 담당자와 함께 사인오프
+# 🔴 작업 지시의 정본은 2026-09-03 부터 `docs/plans/PLAN_62_production_platform_v2.md` 다.
+#    이 문서와 spec.md 는 설계 근거로 남는다. 충돌하면 PLAN_62 가 이긴다.
+
+# ── 실물 대조용 사실 (PLAN_62 Phase 0) ────────────────────────────────────────
+# 🔒 `test/unit/deploy/test_infra_spec_freshness.py` 가 이 블록을 레포와 대조한다.
+#    산문이 아니라 여기 적힌 경로·Job·개수를 직접 확인하므로 방향이 양쪽이다:
+#    레포가 바뀌어도, 이 블록이 거짓을 주장해도 빨개진다.
+# ⚠️ 항목을 더하면 `total` 도 함께 고쳐야 한다. 합이 안 맞으면 발화한다.
+verified_facts:
+  verified_at: "2026-09-03"
+  method: "레포 직접 조회 + gcloud 실행 (PLAN_62 §2)"
+
+  required_paths:
+    - deploy/api/Dockerfile
+    - deploy/web/Dockerfile                     # 2026-08-16 신설. 구 진단 D-06 해소
+    - deploy/local/ingest-worker/Dockerfile     # 디렉터리 이름과 달리 운영 워커 이미지다
+    - deploy/gcp/bootstrap-production.sh
+    - .github/workflows/backend-deploy.yml
+    - .github/workflows/web-deploy.yml          # 구 context.md §2 "없음" 진술 해소
+
+  # HANDOFF_20260819 §1.2 가 "운영 잡이 없다" 고 적은 둘을 포함해 전부 실재한다.
+  production_jobs:
+    - store-os-migrate
+    - store-os-checkpointer-setup
+    - store-os-runtime-bootstrap
+    - store-os-grants-ingest
+    - store-os-dossier-worker
+    - store-os-observation-projection
+    - store-os-automation-scheduler
+    - store-os-okf-ingest
+    - store-os-okf-purge
+
+  # ⚠️ 종전 값은 부트스트랩 스크립트를 눈으로 세어 만든 추정치였고 49 였다.
+  #    2026-09-03 `terraform plan` 이 처음 성립하면서 실측 162 로 바뀌었다.
+  #    추정이 3배 넘게 작았던 이유는 IAM 바인딩 67개와 관측 리소스 18개를
+  #    세지 않았기 때문이다. 아래 항목의 합이 total 과 같아야 한다.
+  managed_resources:
+    cloud_run_service: 4        # api · worker · web · relay
+    cloud_run_job: 9            # production_jobs 와 같은 집합
+    cloud_scheduler_job: 7
+    service_account: 7          # api · deploy · migrate · ops · tick · web · worker
+    secret_manager_entry: 22
+    artifact_registry: 1
+    vpc_resource: 7             # network · subnet · router · nat · 사설범위 · 방화벽 · 서비스연결
+    workload_identity: 2        # pool · provider
+    project_service: 14
+    data_plane: 4               # Cloud SQL 인스턴스·DB · GCE 인스턴스·디스크
+    observability: 18           # 로그 지표 6 · 알림 정책 6 · 업타임 1 · 채널 1 · Pub/Sub 4
+    iam_binding: 67             # 시크릿 접근 43 · 나머지 24
+    total: 162                  # `terraform plan` 실측(2026-09-03). 종전 49 는 추정치였다
+  terraform_trigger_threshold: 40   # tier_transition_triggers.T2_to_T3 와 같아야 한다
+
+  # 프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다.
+  # 소유 계정을 두 번 옮겼다: aquaphobian1 → aquaphobian123 → orchardlab1.
+  # 🔒 project_id 는 전역 고유이고 지운 뒤에도 재사용할 수 없다(공식 문서 조회).
+  #    따라서 이 이름은 이제 바꿀 수 없는 상수다.
+  gcp:
+    project_exists: true
+    project_id: store-os-prod
+    billing_account: 01E5F2-F7BA02-71BD4E   # orchardlab1 소유. OPEN=True
+    bootstrap_creates_project: false        # 이미 있고 결제가 켜진 상태를 요구한다
+    tfstate_bucket: store-os-tfstate        # 버전 관리 켬. Terraform 이 만들지 않는다
+
+  # Cloud SQL 은 Apache AGE 를 지원하지 않는다(공식 문서 2026-09-03 조회).
+  # 그래서 지식 플레인 DB 만 자체 호스팅으로 남는다. PLAN_32 Q4 가 같은 결론이다.
+  data_plane:
+    primary_db: cloud_sql_postgres
+    knowledge_plane_db: gce_self_hosted_pg16_age_pgvector
+    auth: supabase_retained   # 이관은 배포와 직교한다. 별도 계획이 소유한다
 
 cost:
   currency: USD
@@ -46,17 +115,19 @@ quota:
     - { component: cloud_scheduler_job, before: 1, after: 1, fixed: false }
     - { component: service_account, before: 4, after: 5, added: [ops-relay-runtime], fixed: false,
         reason: "D-003 최소권한 — 제품 SA에 이슈 트래커 권한 금지" }
-    - { component: secret_manager_entry, before: 13, after: 14, added: [issue-tracker-credential], fixed: false,
-        constraint: "RUNTIME_SECRET_MAP 13개 정확일치 목록(backend-deploy.yml:247-262)은 불변. 신규 시크릿은 ops-relay 전용 SA에만 바인딩" }
+    - { component: secret_manager_entry, before: 21, after: 22, added: [ops-issue-tracker-token], fixed: false,
+        constraint: "런타임 시크릿 목록은 불변. 신규 시크릿은 ops 전용 SA 에만 바인딩한다 — test/unit/deploy/test_service_account_separation.py 가 양방향으로 강제한다",
+        note: "before 값을 2026-09-03 에 13 에서 21 로 정정했다. 종전 값은 추정치였다" }
     - { component: pubsub_topic, before: 0, after: 1, fixed: false }
     - { component: pubsub_subscription, before: 0, after: 1, fixed: false, delivery: at-least-once }
     - { component: alert_policy, before: 0, after: 5, fixed: false,
         policies: [new_error_group, error_rate_burst, tick_stalled, dlq_accumulating, endpoint_unreachable] }
     - { component: log_based_metric, before: 0, after: 5, fixed: false }
     - { component: uptime_check, before: 0, after: 1, fixed: false, target: "/healthz (인증 불필요)" }
-    - { component: enabled_api, before: 10, after: 13, fixed: true,
-        added: [monitoring.googleapis.com, clouderrorreporting.googleapis.com, pubsub.googleapis.com],
-        reason: "D-02 해소 — 부트스트랩이 켜지 않아 알림 정책 자체를 만들 수 없었다" }
+    - { component: enabled_api, before: 10, after: 14, fixed: true,
+        added: [monitoring.googleapis.com, clouderrorreporting.googleapis.com, pubsub.googleapis.com,
+                sqladmin.googleapis.com],
+        reason: "D-02 해소(관측 3종) + PLAN_62 D62-09(주 DB 가 Cloud SQL 로 간다). 정본은 infra/terraform/envs/prod/main.tf 의 local.enabled_services" }
 
 retention:
   logs: 30d

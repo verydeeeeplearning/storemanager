@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * 생성물 — `scripts/build-brand-sprite.mjs` 가 만든다. **직접 고치지 마라.**
- * 원본은 `design/캐릭터/svg/` 이고 브랜드 색이 바뀌면 원본을 고친 뒤 재생성한다.
+ * 원본은 `archive/design/캐릭터/svg/` 이고 브랜드 색이 바뀌면 원본을 고친 뒤 재생성한다.
  *
  *   #brand-mark — 내비·헤더 브랜드 심볼 (최소 32px) (H-mascot-logo/CS9-pine-mark.svg)
  *   #brand-lockup — 로그인 서비스 락업 (최소 120px) (H-mascot-logo/CS9-pine-lockup.svg)

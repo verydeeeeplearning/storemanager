@@ -92,7 +92,7 @@
 | **A1** | 실 `PaymentGatewayPort` 어댑터 | 🟡 **골격 완료 · 벤더 대기** | `drivers/payment_gateway.py` 에 `BillingKeyPaymentGateway` + `BillingKeyTransport` 프로토콜. 🔴 `VENDOR_TRANSPORTS = {}`(`:218`) — **비어 있는 것이 곧 판정**이고, `composition.py:990` 이 prod 에서 *무엇이 없는지 말하며* 죽는다 |
 | **A2** | `deep_agent_runtime` 주입 | ✅ **요구를 걷었다** | `composition.py:4203-4217`. 조사는 tick **밖**에서 돈다(`timeout` 24h > run lease 1h). 자리를 비우지 않고 `test/unit/deploy/test_dossier_worker_entrypoint.py` 가 대신 지킨다 |
 | **A3** | `mon03`/`exe01` run 트리거 | ✅ **배선** | `build_product_workflow_gateway()` → `api/main.py:346`. 막던 것은 경로 부재가 아니라 **manifest·라우트·예산 3층**이었고 셋 다 공급자가 생겼다 |
-| **A4** | `AutomationEventWorker` 스케줄 | ✅ **종료** | `runtime/automation_scheduler.py` + `scripts/run_automation_scheduler.py` + 배포 `AUTOMATION_JOB` |
+| **A4** | `AutomationEventWorker` 스케줄 | ✅ **종료** | `runtime/automation_scheduler.py` + `scripts/workers/run_automation_scheduler.py` + 배포 `AUTOMATION_JOB` |
 | **A5** | `ToolExecutionRegistry` 6종 결선 | ✅ **종료** | `composition.py:3519 build_agent_kernel_tools` → `kernel_tools_for=` (`:3669`). `Container.kernel_tools` + `kernel_middleware` 가 **짝으로** 온다 |
 | **A6** | `mcp_*`·`sandbox_execute` 결선 | ✅ **종료(런타임 조건부)** | 같은 자리. 런타임이 없으면 **광고하지 않는다** — 모델이 없는 도구를 계속 고르지 않게 |
 | **A7** | `retrieve_*` 의 쓰는 쪽 | ✅ **종료** | `agents/persistence/observation_refresh.py`(production writer) + 배포 `OBSERVATION_JOB`. 전신인 *공백 등재* 센서가 빨개지며 스스로 교체를 지시했다 |
@@ -696,7 +696,7 @@ export function staffReportRef(summaryRef: string): string  // 'redacted:X' → 
 회귀 테스트 6건을 붙였다(서로 다름 · 재시도 동일 · 경로 유지 · 저장소 CHECK 형식 + 그
 패턴의 **양성 대조** · 접두사 없는 참조).
 
-⚠️ **그리고 이 결함이 두 번째 사실을 가리고 있었다**: `scripts/reset_live_e2e.py` 는
+⚠️ **그리고 이 결함이 두 번째 사실을 가리고 있었다**: `scripts/e2e/reset_live_e2e.py` 는
 사고를 치우지 않는다. 상수 ref 였을 때는 그것이 *"어제 남긴 행 때문에 오늘 못 돈다"*
 ([[suite-writes-block-its-own-rerun]])로 **보였다.** 파생 ref 로 바꾸면 그 의존이
 사라진다 — 리셋을 늘리지 않고 닫혔다.

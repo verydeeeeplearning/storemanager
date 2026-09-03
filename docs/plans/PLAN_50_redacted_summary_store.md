@@ -153,7 +153,7 @@
 
 > 🔴 **첫 회에 1건 실패했다**: `test_openapi_types_generation::test_generated_types_are_byte_current`.
 > 새 엔드포인트를 추가하면 `web/lib/api/generated.ts` 가 낡는다 — `pnpm api:generate`(=
-> `scripts/generate_openapi_types.py`)로 재생성해야 한다. **백엔드에 라우트를 추가하는
+> `scripts/tools/generate_openapi_types.py`)로 재생성해야 한다. **백엔드에 라우트를 추가하는
 > 커밋은 이 생성물을 함께 갱신한다.** 168→169 paths, `RedactedSummaryBody`·`SummaryPurpose` 추가.
 
 ---

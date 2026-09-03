@@ -1,4 +1,4 @@
-"""로컬 개발 전용 API 진입점의 안전장치 (`scripts/run_local_dev_api.py`).
+"""로컬 개발 전용 API 진입점의 안전장치 (`scripts/dev/run_local_dev_api.py`).
 
 이 스크립트는 **인증을 우회한다** — 더미 토큰 하나를 고정 점주 신원으로 바꾼다. 그래서
 "prod 에서는 안 쓰겠지"가 아니라 **prod 에서는 불가능하다**가 코드로 성립해야 한다.
@@ -19,7 +19,7 @@ import jwt
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT = _REPO_ROOT / "scripts" / "run_local_dev_api.py"
+_SCRIPT = _REPO_ROOT / "scripts" / "dev" / "run_local_dev_api.py"
 
 
 def _load():
@@ -47,7 +47,7 @@ def test_the_dev_entrypoint_is_not_shipped_in_the_api_image() -> None:
 
     assert copied, "Dockerfile 에서 scripts COPY 를 못 찾았다 — 검사가 공허해졌다"
     assert "scripts" not in copied, "scripts/ 를 통째로 복사하면 dev 진입점이 이미지에 실린다"
-    assert "scripts/run_local_dev_api.py" not in copied
+    assert "scripts/dev/run_local_dev_api.py" not in copied
 
 
 def test_it_refuses_to_assemble_in_production() -> None:

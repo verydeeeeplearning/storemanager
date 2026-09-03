@@ -1,0 +1,230 @@
+"""배포 워크플로가 읽는 GitHub 변수를 Terraform 출력에서 파생시킨다.
+
+## 🔴 왜 이것이 필요한가
+
+실측(2026-09-03): `.github/workflows/backend-deploy.yml` 과 `web-deploy.yml` 이 읽는
+변수 51개 중 `production` 환경에 실재하는 것은 **2개**였다(`GCP_PROJECT_ID`·`GCP_REGION`,
+저장소 수준은 `total_count` 0). 그 상태에서 워크플로는 첫 단계에서 죽는다.
+
+⚠️ 즉 **인프라를 아무리 고쳐도 프로덕션에 도달하지 못한다.** 그리고 `terraform apply`
+만으로는 부팅 가능한 리비전이 나오지 않으므로(`modules/runtime/main.tf` 의 `lifecycle`
+주석 참조), 이 워크플로가 도는 것이 프로덕션 진입의 유일한 경로다.
+
+## 🔒 왜 손으로 적지 않는가
+
+값을 콘솔에 손으로 넣으면 Terraform 선언과 GitHub 변수라는 **두 번째 목록**이 생기고,
+목록이 둘이면 언젠가 갈라진다. 갈라졌을 때의 증상은 원인을 닮지 않는다 — 예를 들어
+스케줄 하나가 어긋나면 배포는 성공하고 그 Job 만 다른 시각에 돌며, 그 차이는 며칠 뒤
+데이터에서만 보인다.
+
+## 이 스크립트가 하지 않는 것
+
+🔴 **아무것도 바꾸지 않는다.** `gh variable set` 명령을 **찍기만** 한다. GitHub 설정을
+바꾸는 것은 사람의 판단이 필요한 외부 변경이므로, 실행은 사람이 한다.
+
+🔒 **비밀은 다루지 않는다.** 여기서 나오는 값은 전부 식별자·이름·cron 표현이다.
+비밀은 GitHub 변수가 아니라 Secret Manager 로 가고, 이 스크립트는 그 **참조**만 만든다.
+
+사용법:
+
+    uv run python scripts/ops/emit_github_variables.py            # 화면에 찍는다
+    uv run python scripts/ops/emit_github_variables.py --out x.sh # 파일로 받는다
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+TF_DIR = ROOT / "infra" / "terraform" / "envs" / "prod"
+REPOSITORY = "verydeeeeplearning/storemanager"
+ENVIRONMENT = "production"
+
+#: 🔴 파생할 수 없는 변수와 **그 이유**. 비워 두면 "덜 만들었다"와 "만들 수 없다"가
+#: 구별되지 않는다. 이 표가 그 둘을 가른다.
+UNDERIVABLE: dict[str, str] = {
+    "NEXT_PUBLIC_SUPABASE_URL": (
+        "Supabase 프로젝트 식별자다. 우리 Terraform 이 만들지 않으므로 사람이 넣는다."
+    ),
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": ("위와 같다. 공개 키라 비밀은 아니지만 출처가 외부다."),
+    "LANGFUSE_OTLP_ENDPOINT": (
+        "self-host Langfuse 가 아직 배포되지 않았다. 배포 뒤 그 URL 을 넣는다."
+    ),
+    "LANGFUSE_OTLP_HOSTS": "위와 같다. 송신 허용 호스트 목록이다.",
+    "LANGFUSE_PUBLIC_KEY": "위와 같다. Langfuse 프로젝트에서 발급된다.",
+    "SANDBOX_CONTROL_CREDENTIAL_REF": (
+        "샌드박스 실행 백엔드가 아직 없다(D63-05 로 Cloud Run Jobs 로 짓기로 했으나 "
+        "미착수). 백엔드가 서면 그 자격증명 참조를 넣는다."
+    ),
+    "SANDBOX_ALLOWED_NETWORK_HOSTS_JSON": "위와 같다. 검토를 거친 허용 목록이어야 한다.",
+    "SANDBOX_ALLOWED_SECRET_REFS_JSON": "위와 같다.",
+    "SANDBOX_EXECUTION_PROFILES_JSON": (
+        "위와 같다. 워크플로가 `jq` 로 **정확한 계약**인지 검사하므로 "
+        "(`backend-deploy.yml:172-176`) 임의값을 넣으면 배포가 거부된다."
+    ),
+    "RUNTIME_LIVE_DEPENDENCY_PROBES_JSON": (
+        "샌드박스 프로파일과 교차 검증되는 계약이다(`backend-deploy.yml:179-212`). "
+        "프로파일이 정해지기 전에는 만들 수 없다."
+    ),
+    "RUNTIME_ARTIFACTS_JSON": "출시 아티팩트 원장. 사람이 검토해 확정하는 값이다.",
+    "RUNTIME_BASELINE_ROUTES_JSON": "런타임 기준선 라우트 목록. 위와 같다.",
+    "PLAN40_ENABLED_FEATURE_FLAGS": "어떤 기능을 켤지는 제품 결정이다.",
+    "PLAN40_ENABLED_CONNECTOR_FLAGS": "위와 같다.",
+    "OUTBOX_DISPATCH_ENDPOINT": (
+        "worker 서비스 URL 에서 파생되는데, 그 서비스가 아직 Ready 가 아니라 URL 이 "
+        "비어 있다. worker 가 뜬 뒤 다시 돌리면 이 표에서 내려간다."
+    ),
+    "STOREOS_API_URL": ("api 서비스 URL 이다. 위와 같은 이유로 아직 비어 있다."),
+}
+
+
+def terraform_outputs() -> dict[str, Any]:
+    """`terraform output -json` 을 읽는다.
+
+    🔒 실패를 조용히 넘기지 않는다. 출력이 비면 아래 파생이 전부 빈 값을 내고, 그것을
+    그대로 넣으면 배포가 **더 나쁜 방식으로** 실패한다 — 변수가 있는데 값이 틀린 것은
+    변수가 없는 것보다 진단이 어렵다.
+    """
+    # ⚠️ `encoding` 을 반드시 준다. `text=True` 만 쓰면 Python 이 **로케일 인코딩**으로
+    #    읽는데, Windows 한국어 환경에서 그것은 cp949 다. 이 레포의 Terraform 은
+    #    `description` 이 전부 한국어라 UTF-8 바이트가 섞여 있고, 그러면 읽기 스레드가
+    #    `UnicodeDecodeError` 로 죽으면서 `stdout` 이 `None` 이 된다.
+    #
+    # 🔴 증상이 원인을 닮지 않는다. 화면에는 *"the JSON object must be str … not NoneType"*
+    #    만 보여서 terraform 이 아무것도 내지 않은 것처럼 읽힌다.
+    result = subprocess.run(
+        ["terraform", f"-chdir={TF_DIR}", "output", "-json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+    )
+    if result.returncode != 0:
+        raise SystemExit(
+            f"terraform output 이 실패했다(exit {result.returncode}).\n{result.stderr}"
+        )
+    raw = json.loads(result.stdout)
+    values = {key: entry["value"] for key, entry in raw.items()}
+    if not values:
+        raise SystemExit("terraform output 이 비었다. `terraform apply` 를 먼저 돌려라.")
+    return values
+
+
+def _secret_ref(project: str, secret_id: str) -> str:
+    return f"projects/{project}/secrets/{secret_id}"
+
+
+def derive(out: dict[str, Any]) -> dict[str, str]:
+    """Terraform 출력에서 GitHub 변수 값을 만든다."""
+    project = out["project_id"]
+    accounts = out["service_account_emails"]
+    services = out["runtime_service_names"]
+    jobs = out["runtime_job_names"]
+    schedules = out["runtime_job_schedules"]
+
+    variables: dict[str, str] = {
+        # ── 프로젝트·리전·저장소 ──────────────────────────────────────────
+        "GCP_PROJECT_ID": project,
+        "GCP_REGION": out["region"],
+        "GCP_ARTIFACT_REPOSITORY": out["artifact_repository_id"],
+        "GCP_WORKLOAD_IDENTITY_PROVIDER": out["workload_identity_provider"],
+        # ── 서비스 계정 ───────────────────────────────────────────────────
+        "GCP_DEPLOY_SERVICE_ACCOUNT": accounts["deploy"],
+        "GCP_API_RUNTIME_SERVICE_ACCOUNT": accounts["api"],
+        "GCP_WEB_RUNTIME_SERVICE_ACCOUNT": accounts["web"],
+        "GCP_MIGRATION_SERVICE_ACCOUNT": accounts["migrate"],
+        "GCP_SCHEDULER_SERVICE_ACCOUNT": accounts["tick"],
+        # ── 서비스·Job 이름 ───────────────────────────────────────────────
+        "GCP_API_SERVICE": services["api"],
+        "GCP_WEB_SERVICE": services["web"],
+        "GCP_MIGRATION_JOB": jobs["migrate"],
+        "GCP_CHECKPOINTER_SETUP_JOB": jobs["checkpointer-setup"],
+        "GCP_RUNTIME_BOOTSTRAP_JOB": jobs["runtime-bootstrap"],
+        "GCP_GRANTS_INGEST_JOB": jobs["grants-ingest"],
+        "GCP_DOSSIER_WORKER_JOB": jobs["dossier-worker"],
+        "GCP_OBSERVATION_JOB": jobs["observation-projection"],
+        "GCP_AUTOMATION_JOB": jobs["automation-scheduler"],
+        "GCP_OKF_INGEST_JOB": jobs["okf-ingest"],
+        "GCP_OKF_PURGE_JOB": jobs["okf-purge"],
+        # ⚠️ tick 은 Job 이 아니라 **서비스를 치는 Scheduler** 다. 이름만 Job 계열이라
+        #    Job 목록에서 찾으면 안 된다.
+        "GCP_TICK_JOB": f"{services['api'].rsplit('-', 1)[0]}-tick",
+        # ── 일정 ──────────────────────────────────────────────────────────
+        "GCP_GRANTS_INGEST_SCHEDULE": schedules["grants-ingest"],
+        "GCP_DOSSIER_WORKER_SCHEDULE": schedules["dossier-worker"],
+        "GCP_OBSERVATION_SCHEDULE": schedules["observation-projection"],
+        "GCP_AUTOMATION_SCHEDULE": schedules["automation-scheduler"],
+        "GCP_OKF_INGEST_SCHEDULE": schedules["okf-ingest"],
+        "GCP_OKF_PURGE_SCHEDULE": schedules["okf-purge"],
+        # ── 네트워크·청중 ─────────────────────────────────────────────────
+        "GCP_VPC_NETWORK": out["network_name"],
+        "GCP_VPC_SUBNET": out["subnet_name"],
+        "GCP_TICK_AUDIENCE": out["tick_audience"],
+        # ── 시크릿 **참조** (값이 아니다) ─────────────────────────────────
+        "GCP_MIGRATION_SECRET_REF": _secret_ref(project, "storeos-migration-dsn"),
+        "GCP_APP_DSN_SECRET_REF": _secret_ref(project, "storeos-app-dsn"),
+        "GCP_KP_INGEST_SECRET_REF": _secret_ref(project, "kp-database-url"),
+        "GCP_LAB_REVIEW_KEYS_SECRET_REF": _secret_ref(project, "lab01-trusted-reviewer-keys"),
+        "GCP_RUNTIME_SECRET_MAP": out["runtime_secret_map"],
+    }
+
+    # 🔒 URL 은 서비스가 Ready 가 된 뒤에만 값이 있다. 빈 값을 넣으면 배포가 성공한 채로
+    #    outbox 가 아무 데도 보내지 못한다 — 조용한 실패다. 그래서 비면 넣지 않는다.
+    uris = out.get("runtime_service_uris", {})
+    if uris.get("worker"):
+        variables["OUTBOX_DISPATCH_ENDPOINT"] = f"{uris['worker']}/internal/outbox/dispatch"
+    if uris.get("api"):
+        variables["STOREOS_API_URL"] = uris["api"]
+    return variables
+
+
+def render(variables: dict[str, str]) -> str:
+    lines = [
+        "#!/usr/bin/env bash",
+        "# scripts/ops/emit_github_variables.py 가 만든 것이다. 손으로 고치지 마라.",
+        "#",
+        "# 🔒 이 명령은 GitHub 저장소 설정을 바꾼다. 실행 전에 값을 눈으로 확인하라.",
+        "set -euo pipefail",
+        "",
+    ]
+    for name in sorted(variables):
+        value = variables[name]
+        lines.append(
+            f"gh variable set {name} --repo {REPOSITORY} --env {ENVIRONMENT} "
+            f"--body {shlex.quote(value)}"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, help="명령을 적을 파일. 생략하면 화면에 찍는다.")
+    args = parser.parse_args()
+
+    variables = derive(terraform_outputs())
+    script = render(variables)
+
+    if args.out:
+        args.out.write_text(script, encoding="utf-8")
+        print(f"{len(variables)}개 변수를 {args.out} 에 적었다.", file=sys.stderr)
+    else:
+        print(script)
+
+    print("", file=sys.stderr)
+    print(f"🔴 파생할 수 없는 것 {len(UNDERIVABLE)}개:", file=sys.stderr)
+    for name, reason in sorted(UNDERIVABLE.items()):
+        if name in variables:
+            continue
+        print(f"  {name}\n      {reason}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

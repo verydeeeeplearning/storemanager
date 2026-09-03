@@ -37,6 +37,19 @@ class TerminationReason(StrEnum):
     # 감지 임계·배선은 PLAN_27(정지 강제)·budget.py/progress.py가 소유한다.
     NO_PROGRESS = "no_progress"  # checker가 N스텝 연속 진전 없음 판정(maker≠checker)
     STALLED = "stalled"  # 동일 state/action 반복(oscillation) 감지
+    # PLAN_61 Phase 9.5: 업무 엔진이 완주했는데 **판정을 단정하지 못했다**(M0·M1).
+    #
+    # 🔴 *"할 일이 없었다"* 와 **같은 값으로 적지 않는다.** 둘 다 집행이 없다는 점에서는
+    #    같지만 뜻이 정반대다 — 하나는 정상, 하나는 사람이 기준을 확인해 줘야 움직인다.
+    #    같은 `completed` 로 접으면 멈춰 있는 매장이 잘 도는 매장과 구별되지 않는다
+    #    ([[zero-firings-looks-like-idle]]).
+    #
+    # ⚠️ **`waiting_approval` 이 아니다.** 그 상태는 `approval_requests` 행을 전제한다 —
+    #    만료 sweeper 가 `FROM approval_requests` 로 돌기 때문에 행 없이 주차된 run 은
+    #    **영원히 조용하다**(실측: `approval_expiry.py:59`). 사람이 할 일은 승인이 아니라
+    #    **기준 확인**이고, 그 대기열(`confirmation_candidates`)은 질의로 파생돼 늘 최신이다.
+    #    그래서 run 은 끝나고, 끝난 이유가 남는다.
+    NEEDS_CONFIRMATION = "needs_confirmation"
 
 
 @dataclass(frozen=True)

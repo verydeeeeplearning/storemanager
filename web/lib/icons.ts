@@ -1,7 +1,7 @@
 /**
  * UI 아이콘 이름 — **의존 0 모듈** (PLAN_55 Phase A).
  *
- * 정본은 `prototypes/데모웹앱/아이콘/` 의 SVG 28종이다. 이 목록은 그 파일명을 그대로
+ * 정본은 `archive/prototypes/데모웹앱/아이콘/` 의 SVG 28종이다. 이 목록은 그 파일명을 그대로
  * 옮긴 것이고, 생성기(`scripts/build-icon-sprite.mjs`)와 센서(`icon-sprite.test.ts`)가
  * 같은 목록을 읽는다.
  *

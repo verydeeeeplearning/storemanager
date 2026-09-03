@@ -100,7 +100,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
 두 줄로 잡힘) · src 76 · e2e 64 · scripts 14 · prototypes 4 · design 2 · 루트 설정
 파일 다수.
 
-### 2.1 `scripts/seed_cheongsolro9_demo.py` (3,022줄)
+### 2.1 `scripts/seed/seed_cheongsolro9_demo.py` (3,022줄)
 - 증거: `wc -l` → 3022. 클라이언트명이 파일명에 박혀 있다.
 - 증거: `test/unit/test_demo_seed_uses_the_product_path.py`가 AST로 이 파일을 파싱해
   `manual_checks`/`manual_check_judgments`에 raw `INSERT`가 없는지, 대신
@@ -114,7 +114,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
   `_SEED = ... / "seed_cheongsolro9_demo.py"`). 즉 **이 스크립트를 지우려면 그 테스트도
   함께 다뤄야 한다** — 사용자 판단 필요.
 
-### 2.2 `scripts/reset_demo_runs.py` (285줄)
+### 2.2 `scripts/e2e/reset_demo_runs.py` (285줄)
 - 증거: 헤더 docstring — "시연 스위트의 출발 상태를 되돌린다 — 버려진 실행만(PLAN_56
   Phase 4)". 버려진 `graph_runs`를 `cancelled`로 닫는다(삭제 아님 — FK 연쇄가 시연
   증거까지 건드릴 위험 때문에 의도적으로 삭제를 피함).
@@ -123,7 +123,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
   가능한 인프라 패턴. `e2e/demo/fixtures/reset.setup.ts`(playwright `reset` 프로젝트,
   항상 맨 앞)가 이 스크립트를 호출하는 소비자로 보인다(§4에서 재확인).
 
-### 2.3 `scripts/build_demo_backup.mjs` (250줄, Aug 24 21:24)
+### 2.3 `scripts/e2e/build_demo_backup.mjs` (250줄, Aug 24 21:24)
 - 증거: 헤더 docstring — 노트북이 안 켜져도 미팅이 되도록 `test-results-demo/`
   스크린샷을 골라 `docs/biz/…/백업화면/`로 옮기고 PDF 한 장으로 묶는다.
 - 증거: `docs/biz/청솔로9_미팅_20260822/백업화면/` **9개 파일(PNG 8 + PDF 1)이 이미
@@ -134,7 +134,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
   **미체크** 상태로 남아 있다(다른 세션이 수정 중이라 PLAN_54 시점엔 미실행이었다는
   기록도 있음).
 - 판정: **판단 필요(사용자) → 시연 전 실행 여부.** 이 항목은 삭제/보존 판단이 아니라
-  "시연 전에 `pnpm run e2e:demo` → `node scripts/build_demo_backup.mjs` 를 다시 돌려
+  "시연 전에 `pnpm run e2e:demo` → `node scripts/e2e/build_demo_backup.mjs` 를 다시 돌려
   8/21 스냅샷을 갱신할 것인가"라는 **운영 판단**이다 — 코드를 건드리는 문제가 아니라서
   이 진단 보고서 범위 밖에 가깝지만, 시연 리스크로는 §7에 표기.
 - 시연 후 처분: 스크립트 자체는 **보존(자산)**(다음 시연에도 같은 문제 — 노트북 고장
@@ -614,7 +614,7 @@ runtime 실행승인은 미완료"라고 문서화해서, BFF가 아직 안 부�
 
 ### 6.6 시연/QA 하네스 브랜드 참조 — 정상(§2에서 이미 판정)
 `e2e/demo/**` 4개·`e2e/qa/**` 2개·playwright 데모 계열 config 3개·`scripts/seed_
-cheongsolro9_demo.py`·`scripts/build_demo_backup.mjs`·`test/unit/test_demo_capture_
+cheongsolro9_demo.py`·`scripts/e2e/build_demo_backup.mjs`·`test/unit/test_demo_capture_
 freshness.py` — 전부 시연 전용 하네스로 브랜드명이 있는 것이 자연스럽다(§2 참고,
 재론 안 함).
 
@@ -639,10 +639,10 @@ freshness.py` — 전부 시연 전용 하네스로 브랜드명이 있는 것�
 |---|---|---|---|
 | `web/.next-broken/`(3.2GB, 미추적) | 삭제 | **예**(git과 무관, 로컬 디스크만) | 미추적이라 삭제해도 커밋 이력·다른 사람 클론에 영향 0. 단, 이번 진단에서는 절대규칙 1에 따라 내가 지우지 않았다 — 사용자가 직접 `rm -rf web/.next-broken` |
 | `playwright.capture.config.ts` | 삭제(중복, `demo.config.ts`의 `capture` 프로젝트로 대체됨) | 아니오(시연 후) | 지금은 손대지 않는다는 절대규칙. 기능은 이미 이관 완료돼 있어 삭제해도 회귀 없음 — 단 시연 당일 손대지 말 것 |
-| `scripts/build_demo_backup.mjs` 산출물 갱신 여부 | **판단 필요(사용자)** | 시연 전 결정만 | 8/21 백업이 최신 화면과 다를 수 있음(PLAN_58 체크박스 미완) — 재실행은 코드 변경이 아니라 산출물 갱신이라 리스크 낮음 |
+| `scripts/e2e/build_demo_backup.mjs` 산출물 갱신 여부 | **판단 필요(사용자)** | 시연 전 결정만 | 8/21 백업이 최신 화면과 다를 수 있음(PLAN_58 체크박스 미완) — 재실행은 코드 변경이 아니라 산출물 갱신이라 리스크 낮음 |
 | `docs/biz/.../` untracked 27개(제안서 v2/v3) | 판단 필요(사용자) | 예/아니오 무관 | 영업 판단이지 기술 판단 아님 |
-| `scripts/seed_cheongsolro9_demo.py` | 판단 필요(사용자) — 다음 시연 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오(시연 후) | 삭제하면 `test_demo_seed_uses_the_product_path.py`가 하드코딩 경로로 깨짐 — 이름 바꿀 때 그 테스트도 같이 수정 필요 |
-| `scripts/reset_demo_runs.py` | 유지(자산, 브랜드 무관) | 해당 없음 | 다음 시연에도 재사용 가치 있는 일반 패턴 |
+| `scripts/seed/seed_cheongsolro9_demo.py` | 판단 필요(사용자) — 다음 시연 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오(시연 후) | 삭제하면 `test_demo_seed_uses_the_product_path.py`가 하드코딩 경로로 깨짐 — 이름 바꿀 때 그 테스트도 같이 수정 필요 |
+| `scripts/e2e/reset_demo_runs.py` | 유지(자산, 브랜드 무관) | 해당 없음 | 다음 시연에도 재사용 가치 있는 일반 패턴 |
 | `e2e/demo/**`·`e2e/qa/**` | 유지(자산) | 해당 없음 | 브랜드 문구만 다음 시연 전 세탁 필요(§6.6은 이미 정상 판정, 그러나 재사용 시 문구 갱신은 필요) |
 | `web/app/layout.tsx`·`manifest.ts`·`AppNav.tsx`·`AppShell.tsx`·`login/page.tsx` 브랜드 텍스트 | main 복귀 시 되돌림 | 아니오(시연 후, `main`으로 되돌아갈 때) | §6.2 — 기계적 치환 |
 | `web/components/BrandSprite.tsx` + `build-brand-sprite.mjs` | main 복귀 시 되돌림(이미 절차 문서화됨) | 아니오 | §6.3 — `ASSETS` 2줄 되돌리고 스크립트 재실행만 하면 됨 |

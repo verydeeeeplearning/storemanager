@@ -49,8 +49,20 @@ ROOT = Path(__file__).resolve().parents[3]
 #: 보이지만 같은 모델이라, **대조 슬롯에 쓰면 자기검토가 된다**.
 LEGACY_ALIASES = frozenset({"deepseek-chat", "deepseek-reasoner"})
 
-#: 라이브 `GET /models` 가 돌려주는 실제 모델 ID(실측 2026-08-19).
-CANONICAL_MODELS = frozenset({"deepseek-v4-flash", "deepseek-v4-pro"})
+#: 라이브 `GET /models` 가 돌려주는 실제 모델 ID.
+#:
+#: 🔴 **이 목록은 자란다 — 다시 재서 갱신한다.** 2026-08-19 실측에는 둘이었고,
+#: 2026-08-31 재측에 **셋**이다 — 그 사이에 비전 모델이 생겼다.
+#: ⚠️ *"이 공급자는 비전이 없다"* 를 상수에 적힌 지식으로 두면 **낡음이 설계가 된다.**
+#:
+#:     2026-08-19  deepseek-v4-flash · deepseek-v4-pro
+#:     2026-08-31  + deepseek-v4-flash-vision-exp   ← 이미지 블록을 받는 유일한 모델
+#:                                                    (앞의 둘은 HTTP 400)
+#: 🔒 `-exp` 는 실험 딱지라 은퇴할 수 있다 — `test/e2e/test_deepseek_vision_live.py`
+#: 가 라이브 목록을 직접 찍어 그것을 잡는다(여기는 설정 대조만 한다).
+CANONICAL_MODELS = frozenset(
+    {"deepseek-v4-flash", "deepseek-v4-pro", "deepseek-v4-flash-vision-exp"}
+)
 
 
 def _env_example() -> dict[str, str]:

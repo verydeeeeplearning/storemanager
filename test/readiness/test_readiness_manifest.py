@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from scripts.check_readiness_manifest import only_external_approvals_pending
+from scripts.checks.check_readiness_manifest import only_external_approvals_pending
 
 pytestmark = [pytest.mark.readiness]
 

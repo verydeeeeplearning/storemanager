@@ -51,7 +51,6 @@ UNGATED_PREFIXES: frozenset[str] = frozenset(
         "/v1/redacted-summaries",  # F08·F09 인입의 선행 단계
         "/v1/staff-tasks",  # 업무지시 — 직원 표면 기반
         "/v1/stores",  # 매장 목록 없이는 어느 화면도 못 그린다
-        "/tick",  # 런타임 스케줄러 — 자체 인증 + drain 가드를 따로 가진다
         "/v1/actions",  # pending action staging(외부효과 0) — 자체 JWT 신원 검증
         "/v1/dashboard",  # 홈 대시보드. 이게 막히면 로그인 후 빈 화면이다
     }

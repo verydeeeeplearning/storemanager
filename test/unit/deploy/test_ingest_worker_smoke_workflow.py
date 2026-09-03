@@ -27,7 +27,7 @@ WORKFLOW = _REPO / ".github/workflows/ingest-worker-smoke.yml"
 WORKER_DOCKERFILE = _REPO / "deploy/local/ingest-worker/Dockerfile"
 
 #: 워크플로가 이미지 안에서 부르는 스크립트. 두 파일이 같은 문자열을 알아야 한다.
-SMOKE_IN_IMAGE = "/app/scripts/smoke_okf_worker_assembly.py"
+SMOKE_IN_IMAGE = "/app/scripts/checks/smoke_okf_worker_assembly.py"
 
 
 def _steps() -> list[dict]:
@@ -93,6 +93,6 @@ def test_the_script_the_workflow_calls_is_actually_placed_there() -> None:
 
 def test_the_smoke_script_actually_checks_things() -> None:
     """🔒 스크립트가 비면 워크플로는 초록인데 아무것도 안 본다(공허한 게이트)."""
-    from scripts.smoke_okf_worker_assembly import CHECKS
+    from scripts.checks.smoke_okf_worker_assembly import CHECKS
 
     assert len(CHECKS) >= 4, f"검사가 {len(CHECKS)}개뿐이다 — 게이트가 얇아졌다"

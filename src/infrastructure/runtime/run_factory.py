@@ -18,8 +18,9 @@ from src.application.automations.create_automation_run import (
     CreatedAutomationRun,
     PlatformServicePrincipal,
 )
+from src.domain.entities.work_plan import Anchor, TriggerKind
 from src.domain.errors import BudgetExhausted, InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity
+from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity, WorkflowBinding
 from src.domain.services.approval_action_policy import (
     ACTIVE_SNAPSHOT_SCHEMA_VERSION,
 )
@@ -27,6 +28,7 @@ from src.domain.services.capability_catalog import (
     require_agent_run_capability,
     risk_tier_exceeds,
 )
+from src.domain.services.workflow_pattern import workflow_pattern_for
 from src.infrastructure.kernel.run_state_store import _validate_snapshot_bundle
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
@@ -53,6 +55,64 @@ def _automation_authority_context_matches(frozen: object, current: Mapping[str, 
     return {key: value for key, value in frozen.items() if key not in _SERVICE_SNAPSHOT_FIELDS} == {
         key: value for key, value in current.items() if key not in _SERVICE_SNAPSHOT_FIELDS
     }
+
+
+def _binding_from_cursor(
+    cur: Any,
+    *,
+    automation: Mapping[str, Any],
+    store_id: str | None,
+) -> WorkflowBinding | None:
+    """등록부 행이 선언을 가리키면 결속으로 옮긴다 (PLAN_61 Phase 4.6 완결).
+
+    🔴 **`None` 이 기본이다.** 가리키지 않는 자동화(`exe01`·`mon03` 등 기존 행)는 결속
+    없이 도너 그래프로 가야 한다 — 여기서 전부 결속시키면 제품의 모든 자동화가 조용히
+    업무 엔진으로 방향을 튼다.
+
+    🔒 **패턴은 선언에서 읽는다.** `automation_registry.trigger_kind`(`schedule|event`)와
+    `operation_templates.trigger_kind`(`schedule|deadline|…`)는 **다른 것**을 말한다 —
+    전자는 무엇이 자동화를 깨우나, 후자는 선언이 어떤 패턴인가. 겹쳐 읽으면 이벤트
+    자동화가 전부 P1 이 되고, 그 오류는 실행이 성공하므로 안 터진다.
+    """
+    template_id = automation.get("workflow_template_id")
+    version = automation.get("workflow_version")
+    if template_id is None or version is None:
+        # DB CHECK(`automation_registry_workflow_pair`)가 반쪽을 막지만, 그것을 여기서
+        # 다시 가정하지 않는다 — 가정이 틀리면 `None` 이 아니라 예외로 드러나야 한다.
+        return None
+    if store_id is None:
+        raise InvalidValue(
+            "workflow-bound automation needs a store — a binding must name what it runs about"
+        )
+    # 🔴 **직접 SELECT 하지 않는다.** `operation_templates_read` 는 매장 역할을 요구하는데
+    #    자율 run 의 주체는 platform service account 라 어떤 역할도 없다 — app 역할로 이
+    #    표를 읽으면 언제나 0행이고, 0행은 *"선언이 없다"* 와 구별되지 않는다.
+    #    `app.f61_declaration_shape` 가 **모양 셋만** 정의자 권한으로 돌려준다(0106).
+    #    테넌트는 그 함수 안에서 GUC 로 묶이므로 여기서 넘기지 않는다.
+    cur.execute(
+        "SELECT trigger_kind, anchor, has_dependencies FROM app.f61_declaration_shape(%s, %s)",
+        (str(template_id), int(version)),
+    )
+    declaration = cur.fetchone()
+    if declaration is None:
+        raise InvalidValue(
+            "automation points at a declaration that does not exist "
+            f"(template:{template_id}@{version})"
+        )
+    try:
+        trigger_kind = TriggerKind(str(declaration["trigger_kind"]))
+        anchor = Anchor(str(declaration["anchor"]))
+    except ValueError as exc:
+        raise InvalidValue("declaration trigger/anchor is outside the workflow vocabulary") from exc
+    return WorkflowBinding(
+        pattern_id=workflow_pattern_for(
+            trigger_kind=trigger_kind,
+            anchor=anchor,
+            has_dependencies=bool(declaration["has_dependencies"]),
+        ),
+        declaration_ref=f"template:{template_id}@{version}",
+        subject_ref=f"store:{store_id}",
+    )
 
 
 @dataclass(frozen=True)
@@ -101,6 +161,7 @@ class PostgresAgentRunFactory:
         idempotency_key: str,
         salt_version: str,
         authority_context: Mapping[str, str | int] | None = None,
+        workflow: WorkflowBinding | None = None,
     ) -> CreatedAgentRun:
         values = {
             "tenant_id": tenant_id,
@@ -162,6 +223,7 @@ class PostgresAgentRunFactory:
                     auth_type="on_behalf_of",
                     caller_actor_id=actor_id,
                     authority_context=frozen_authority,
+                    workflow=workflow,
                 )
 
     def create_automation_run(
@@ -196,7 +258,8 @@ class PostgresAgentRunFactory:
                 principal = current_principal
                 cur.execute(
                     "SELECT id,store_id,capability,trigger_kind,event_name,"
-                    "max_action_risk_tier,enabled FROM automation_registry "
+                    "max_action_risk_tier,enabled,workflow_template_id,workflow_version "
+                    "FROM automation_registry "
                     "WHERE tenant_id=%s AND id=%s FOR SHARE",
                     (event.tenant_id, event.automation_id),
                 )
@@ -222,6 +285,7 @@ class PostgresAgentRunFactory:
                     raise InvalidValue("automation risk tier is invalid") from exc
                 if risk_tier_exceeds(automation_risk, definition.max_risk_tier):
                     raise InvalidValue("automation risk exceeds the capability catalog")
+                workflow = _binding_from_cursor(cur, automation=automation, store_id=store_id)
                 created = self._create_live_from_cursor(
                     cur,
                     tenant_id=event.tenant_id,
@@ -238,6 +302,7 @@ class PostgresAgentRunFactory:
                     caller_actor_id=None,
                     authority_context=authority_context,
                     require_high_risk_hitl=(automation["max_action_risk_tier"] in {"R3", "R4"}),
+                    workflow=workflow,
                 )
                 if created.created:
                     quota = reserve_run_quota_from_cursor(
@@ -306,7 +371,16 @@ class PostgresAgentRunFactory:
         caller_actor_id: str | None,
         authority_context: dict[str, str | int],
         require_high_risk_hitl: bool = False,
+        workflow: WorkflowBinding | None = None,
     ) -> CreatedAgentRun:
+        """🔴 `workflow` 는 **시작 시점에 얼린다** (PLAN_61 Phase 9.4).
+
+        `RunStateStore.create` 는 이 값을 받을 줄 알았지만 **아무도 넘기지 않았다** —
+        production 에서 결속을 쓴 run 은 0건이었다([[readers-without-a-writer]]). 이 인자가
+        그 반쪽을 채운다.
+
+        🔒 `graph_runs_workflow_triple` CHECK 이 세 칸을 함께 요구한다 — 반쪽은 DB 가 막는다.
+        """
         cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (run_id,))
         cur.execute(
             "SELECT status,runtime_identity,capability,store_id FROM graph_runs "
@@ -377,8 +451,11 @@ class PostgresAgentRunFactory:
         )
         cur.execute(
             "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
-            "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
-            f"VALUES (%s,%s,%s,0,'created',%s,%s,%s,{ACTIVE_SNAPSHOT_SCHEMA_VERSION}) "
+            "capability,runtime_identity,policy_snapshot,snapshot_schema_version,"
+            "workflow_pattern_id,workflow_declaration_ref,workflow_subject_ref,"
+            "workflow_standard_refs) "
+            f"VALUES (%s,%s,%s,0,'created',%s,%s,%s,{ACTIVE_SNAPSHOT_SCHEMA_VERSION},"
+            "%s,%s,%s,%s) "
             "RETURNING status",
             (
                 run_id,
@@ -387,6 +464,10 @@ class PostgresAgentRunFactory:
                 capability,
                 Jsonb(asdict(identity)),
                 Jsonb(asdict(policy)),
+                workflow.pattern_id if workflow else None,
+                workflow.declaration_ref if workflow else None,
+                workflow.subject_ref if workflow else None,
+                list(workflow.standard_refs) if workflow else [],
             ),
         )
         inserted = cur.fetchone()

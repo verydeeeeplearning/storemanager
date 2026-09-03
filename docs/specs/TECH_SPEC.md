@@ -336,7 +336,7 @@ State Plane과 **물리적으로 분리된 Postgres 16** 인스턴스다.
 그 외 라우터 모듈: `manager` `dashboard` `operations` `schedules` `incidents` `customer_cases` `finance` `grants` `operation_sessions` `pos_webhooks` `product_approvals` `feature_flags` `internal_operations` `soft_memory` `control_plane` `eval_promotion` `automation` `authz` `auth`.
 
 **인증**: Supabase JWT를 **JWKS 비대칭 검증**(ES256/RS256)한다. 알고리즘 allowlist + `aud`/`iss` 검증 포함.
-**타입 동기화**: `scripts/generate_openapi_types.py`가 OpenAPI → TS 타입을 생성하고, `test_openapi_types_generation.py`가 drift를 pytest에서 차단한다.
+**타입 동기화**: `scripts/tools/generate_openapi_types.py`가 OpenAPI → TS 타입을 생성하고, `test_openapi_types_generation.py`가 drift를 pytest에서 차단한다.
 
 ---
 

@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_SEED = _REPO_ROOT / "scripts" / "seed_cheongsolro9_demo.py"
+_SEED = _REPO_ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
 
 #: 시드가 **직접 만들면 안 되는** 표 → 대신 무엇을 써야 하는가.
 _PRODUCT_PATH_ONLY = {

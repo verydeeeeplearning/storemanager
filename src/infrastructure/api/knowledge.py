@@ -309,7 +309,7 @@ class PostgresKnowledgeUploadService:
         파기 요청은 몇 번을 보내도 같은 결과여야 한다.
 
         ⚠️ 202 는 *"표시했다"* 이지 *"지웠다"* 가 아니다. 실제 KP 인덱스 파기는
-        `scripts/run_okf_purge_worker.py` 가 소비하며, 그것이 끝나야 행이 사라진다.
+        `scripts/workers/run_okf_purge_worker.py` 가 소비하며, 그것이 끝나야 행이 사라진다.
         """
         if identity.role not in _PURGE_ROLES:
             raise PermissionDenied("this role may not purge knowledge documents")

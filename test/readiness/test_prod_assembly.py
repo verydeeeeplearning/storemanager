@@ -122,7 +122,7 @@ def _mcp_manifest() -> str:
 
 def _artifact_manifest() -> str:
     """🔒 digest 는 **이 리비전의 `src/` 에서 계산**된다 — 손으로 박으면 조용히 어긋난다."""
-    sys.path.insert(0, str(_ROOT / "scripts"))
+    sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
     from run_local_dev_api import local_runtime_artifacts
     from src.infrastructure.runtime.artifact_manifest import compose_runtime_artifact_manifest
     from src.infrastructure.runtime.executable_digest import current_executable_digest

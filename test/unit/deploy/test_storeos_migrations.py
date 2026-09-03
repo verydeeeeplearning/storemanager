@@ -4,9 +4,9 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-import scripts.contract_runtime_executable_digest as digest_contract
-import scripts.migrate_storeos as migrations
-from scripts.migrate_storeos import _reject_untracked_schema, migration_dsn, migration_files
+import scripts.db.contract_runtime_executable_digest as digest_contract
+import scripts.db.migrate_storeos as migrations
+from scripts.db.migrate_storeos import _reject_untracked_schema, migration_dsn, migration_files
 from src.infrastructure.runtime.executable_digest import EXECUTABLE_BUNDLE_FILES
 
 
@@ -227,7 +227,7 @@ def test_runtime_digest_contract_requires_production_post_drain_opt_in(monkeypat
 
 
 def test_runtime_digest_contract_entrypoint_is_shipped_and_digest_bound() -> None:
-    entrypoint = "scripts/contract_runtime_executable_digest.py"
+    entrypoint = "scripts/db/contract_runtime_executable_digest.py"
     dockerfile = Path("deploy/api/Dockerfile").read_text(encoding="utf-8")
 
     assert f"COPY {entrypoint} /app/{entrypoint}" in dockerfile

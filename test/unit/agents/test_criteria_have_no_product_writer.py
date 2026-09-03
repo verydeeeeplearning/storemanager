@@ -33,7 +33,7 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
 _SRC = _ROOT / "src"
-_SEED = _ROOT / "scripts" / "seed_cheongsolro9_demo.py"
+_SEED = _ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
 
 _FACT_TYPES = ("StoreFact", "ManualCheckFact", "NoticeFact", "CriterionFact")
 

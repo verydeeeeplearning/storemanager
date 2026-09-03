@@ -46,7 +46,11 @@ def test_each_gate_precedes_its_own_step_inside_the_same_job() -> None:
 
     # (잡, 게이트, 게이트가 지키는 단계)
     cases = (
-        ("live-adapters", "Require model provider secrets", "scripts/smoke_model_providers.py"),
+        (
+            "live-adapters",
+            "Require model provider secrets",
+            "scripts/checks/smoke_model_providers.py",
+        ),
         ("live-data-plane", "Require live data-plane secrets", "Run env-gated live adapter checks"),
     )
 

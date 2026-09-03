@@ -155,7 +155,7 @@ Phase 2 에서 이 spec 은 **약화시키지 않고**(규칙 §7) 제품 경로
 ## 5. Round 3 실측 (2026-08-24)
 
 근거: [`screen-states.json`](screen-states.json) · [`a11y-findings.json`](a11y-findings.json)
-(스위트가 화면마다 남긴 파일을 `scripts/qa_collect_artifacts.py` 가 합산한 것). Round 2 값은
+(스위트가 화면마다 남긴 파일을 `scripts/e2e/qa_collect_artifacts.py` 가 합산한 것). Round 2 값은
 `git show 10085b0:docs/qa/screen-states.json` 으로 재현할 수 있다.
 
 **범위**: 실 화면 **46장**. `/[surface]`(프로토타입 24종 컨테이너)는 **사용자 결정으로 제외**.

@@ -17,7 +17,12 @@ from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
-from test.fakes import FakeTenantScope, InMemoryRenderedResultStore
+from test.fakes import (
+    FakeTenantScope,
+    InMemoryPhotoStorage,
+    InMemoryRenderedResultStore,
+    PassthroughImageSanitizer,
+)
 
 pytestmark = [pytest.mark.integration]
 
@@ -33,8 +38,13 @@ def _provider(payload: dict) -> str:
 
 def _vision() -> VisionDriver:
     return VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=StaticModelGateway(
-            provider=_provider, provider_name="anthropic", model_name="claude"
+            provider=_provider,
+            provider_name="anthropic",
+            model_name="claude",
+            vision_capable=True,  # 이 fake 는 사진을 본다
         ),
         policy=make_policy(tenant_id="t1"),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),

@@ -40,7 +40,7 @@ from types import ModuleType
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SEED = ROOT / "scripts" / "seed_cheongsolro9_demo.py"
+SEED = ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
 
 
 def _load() -> ModuleType:

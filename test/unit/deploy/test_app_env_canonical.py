@@ -84,7 +84,7 @@ class TestRuntimeAndScriptsShareTheVerdict:
         assert _is_prod() is False
 
     def test_bootstrap_gate_rejects_non_prod_with_same_parser(self) -> None:
-        from scripts.bootstrap_storeos_runtime import (
+        from scripts.db.bootstrap_storeos_runtime import (
             RuntimeBaselineBootstrapError,
             run_bootstrap,
         )
@@ -93,7 +93,7 @@ class TestRuntimeAndScriptsShareTheVerdict:
             run_bootstrap({"APP_ENV": "dev"})
 
     def test_bootstrap_gate_fails_fast_on_unknown_env(self) -> None:
-        from scripts.bootstrap_storeos_runtime import run_bootstrap
+        from scripts.db.bootstrap_storeos_runtime import run_bootstrap
 
         with pytest.raises(RuntimeError, match="APP_ENV"):
             run_bootstrap({"APP_ENV": "staging"})

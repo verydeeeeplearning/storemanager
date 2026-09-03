@@ -12,17 +12,17 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 # Runtime image contains executable backend code and the exact reviewed LAB-01 evidence only.
 COPY src /app/src
-COPY scripts/bootstrap_storeos_runtime.py /app/scripts/bootstrap_storeos_runtime.py
-COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime_executable_digest.py
-COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
+COPY scripts/db/bootstrap_storeos_runtime.py /app/scripts/db/bootstrap_storeos_runtime.py
+COPY scripts/db/contract_runtime_executable_digest.py /app/scripts/db/contract_runtime_executable_digest.py
+COPY scripts/db/migrate_storeos.py /app/scripts/db/migrate_storeos.py
 # 🔴 이 줄이 없어서 공고 인입이 **이미지에 없었다** (PLAN_54 C9 Phase 7 실측).
 #    `scripts/` 는 파일 단위로만 복사되므로, Job 을 만들어도 실행 파일이 없다.
-COPY scripts/refresh_agent_observations.py /app/scripts/refresh_agent_observations.py
-COPY scripts/run_automation_scheduler.py /app/scripts/run_automation_scheduler.py
-COPY scripts/run_dossier_worker.py /app/scripts/run_dossier_worker.py
-COPY scripts/run_grants_ingest.py /app/scripts/run_grants_ingest.py
-COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
-COPY scripts/smoke_model_providers.py /app/scripts/smoke_model_providers.py
+COPY scripts/workers/refresh_agent_observations.py /app/scripts/workers/refresh_agent_observations.py
+COPY scripts/workers/run_automation_scheduler.py /app/scripts/workers/run_automation_scheduler.py
+COPY scripts/workers/run_dossier_worker.py /app/scripts/workers/run_dossier_worker.py
+COPY scripts/workers/run_grants_ingest.py /app/scripts/workers/run_grants_ingest.py
+COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
+COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01
 # Startup recomputes the executable digest from image bytes.  Keep the exact
 # dependency contract in the runtime image instead of trusting an env claim.

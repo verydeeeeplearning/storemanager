@@ -14,10 +14,11 @@ import os
 import uuid
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
+from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import (
     DEFAULT_REQUIRED_CAPABILITIES,
     require_agent_run_capability,
@@ -595,6 +596,23 @@ def build_redacted_summary_service() -> Any:
     from src.infrastructure.api.redacted_summaries import PostgresRedactedSummaryService
 
     return PostgresRedactedSummaryService(lambda: psycopg.connect(dsn))
+
+
+def build_standard_card_service() -> Any:
+    """PLAN_61 확인 카드 서비스; DB 미설정 시 fail-closed(503).
+
+    ⚠️ **`app` DSN 을 쓴다** — 부트스트랩·파생과 달리 여기에는 **사람 행위자가 있다.**
+    그래서 RLS 가 세 번째 겹으로 걸린다(`0103` 의 `WITH CHECK`). service-role 로 열면
+    그 겹이 통째로 사라지고, 남는 것은 우리 코드의 allowlist 뿐이다.
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.standards import StandardCardService
+
+    return StandardCardService(lambda: psycopg.connect(dsn))
 
 
 # 🔒 API 층 업로드 상한(기본 10MB). 도메인 기본값(20MB)보다 **좁다** — 본문이 base64 라
@@ -1681,6 +1699,10 @@ def build_okf_openai_vision(
         provider=make_openai_vision_provider(api_key=key, model=model),
         provider_name="openai",
         model_name=model,
+        # 🔑 이 슬롯은 **실제로 이미지를 읽는다** — 제품 게이트웨이(DeepSeek)와
+        #    갈라지는 지점이다. 기본값은 False(fail-closed)라 이 한 줄이 없으면
+        #    OKF 인입 비전이 BLOCK 된다.
+        vision_capable=True,
     )
     # 🔑 신원과 **같은** 부재 선언을 쓴다 (PLAN_46 Phase 7.2). 이전에는 양쪽 모두
     #    `"pv1"`/`"mp1"`을 심어서 게이트웨이 버전 검사가 **공허하게** 통과했다 —
@@ -1728,10 +1750,27 @@ def build_okf_openai_vision(
 
 
 def build_storage_adapter() -> object | None:
-    """Supabase Storage 어댑터 조립 (E4). SUPABASE_URL+SERVICE_ROLE_KEY 미설정 시 None.
+    """오브젝트 스토리지 어댑터 조립 (E4 · PLAN_63 Phase D).
 
-    bucket은 SUPABASE_STORAGE_BUCKET(기본 'uploads'). service_role 키는 env 전용.
+    🔒 **GCS 가 우선이다.** `GCS_STORAGE_BUCKET` 이 있으면 그것을 쓰고, 없을 때만 Supabase 로
+    내려간다. 둘 중 어느 것도 없으면 `None` 이고, 소비자는 fail-closed 로 처리한다.
+
+    🔴 **이 순서가 중요하다.** 반대로 하면 Supabase 자격증명이 남아 있는 동안 GCS 로 옮겨도
+    아무것도 바뀌지 않고, 그 사실이 Supabase 를 끄는 날에야 드러난다. 전환은 *"새 것을 켜면
+    새 것을 쓴다"* 여야 관측된다.
+
+    ⚠️ Supabase 경로는 PLAN_63 Phase E 에서 제거한다. 그때까지는 로컬·기존 배포가 계속
+    돌아야 하므로 남긴다.
     """
+    gcs_bucket = os.environ.get("GCS_STORAGE_BUCKET")
+    if gcs_bucket:
+        from src.infrastructure.storage.gcs_storage import GcsStorageAdapter
+
+        return GcsStorageAdapter(
+            bucket=gcs_bucket,
+            project_id=os.environ.get("GOOGLE_CLOUD_PROJECT") or None,
+        )
+
     from src.infrastructure.storage.supabase_storage import SupabaseStorageAdapter
 
     url = os.environ.get("SUPABASE_URL")
@@ -2787,6 +2826,89 @@ def build_aggregate_saga_worker(
     )
 
 
+def _drive_bound_run(
+    ctx: Any,
+    claimed: Any,
+    scope: Any,
+    *,
+    work_engine_for: Callable[[Any, Any, Any], tuple[Any, Any]] | None,
+    checkpointer_for: Callable[[str], Any],
+    approvals: Any,
+    tracer: Any,
+) -> Any:
+    """`WorkflowBinding` 이 있는 run 을 업무 엔진으로 구동한다 (PLAN_61 Phase 9.5).
+
+    ## 🔴 공급자가 없으면 **도너로 낙하하지 않는다**
+
+    가장 자연스러운 구현이 *"엔진이 없으면 도너로"* 인데, 그러면 선언 기반 판정이 한 번도
+    일어나지 않는 채 run 이 **완료로** 끝난다. 화면에는 아무 차이가 없다
+    ([[wiring-exists-vs-wiring-runs]]). 조립이 아니라 **구동** 시점에 죽는 이유는, 결속
+    없는 run 은 공급자 없이도 정상이기 때문이다 — 조립을 막으면 도너 경로가 함께 닫힌다.
+
+    🔒 체크포인터 수명은 **여기가 진다.** 공급자가 열면 tick 마다 커넥션이 샌다(도너 갈래가
+    같은 이유로 `finally` 에서 닫는다).
+    """
+    from src.infrastructure.agents.work_engine_cutover import drive_work_engine
+
+    if work_engine_for is None:
+        raise InvalidValue(
+            "이 run 은 선언에 결속돼 있는데 업무 엔진 공급자가 없다 — 도너 그래프로 "
+            "낙하하지 않는다(work engine supplier required, PLAN_61 Phase 9.5). "
+            "낙하하면 선언 판정이 한 번도 없이 run 이 완료로 끝난다"
+        )
+    if tracer is None:
+        raise InvalidValue(
+            "agent tick driver requires a runtime tracer — "
+            "없으면 실 tenant run이 조용히 관측 밖으로 나간다(PLAN_46 Phase 5.4)"
+        )
+    tracer.record_guarded(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
+    checkpointer = checkpointer_for(scope.tenant_id)
+    try:
+        engine, engine_context = work_engine_for(ctx, scope, checkpointer)
+        tracer.record_guarded(ctx, "agent.step", f"agent:run:{claimed.run_id}:drive")
+        outcome = drive_work_engine(
+            engine,
+            engine_context,
+            claimed=claimed,
+            scope=scope,
+            resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
+        )
+        _record_terminal_events(tracer, ctx, claimed.run_id, outcome)
+        return outcome
+    finally:
+        _close_checkpointer(checkpointer)
+
+
+def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) -> None:
+    """종결 관측 — 도너 갈래와 **같은 어휘**를 쓴다 (PLAN_51 Phase 4·6).
+
+    🔒 여기서 어휘가 갈리면 카나리가 업무 엔진 run 을 전부 미달로 센다. 그래서 두 갈래가
+    이 함수 하나를 공유한다([[sync-list-cannot-count-itself]]).
+    """
+    if outcome.termination_reason == "failed":
+        tracer.record_guarded(
+            ctx,
+            "guardrail.block",
+            f"agent:run:{run_id}:failed",
+            termination_reason=outcome.termination_reason,
+        )
+    elif not outcome.done:
+        tracer.record_guarded(
+            ctx,
+            "approval.gate",
+            f"agent:run:{run_id}:approval",
+            termination_reason=outcome.termination_reason,
+        )
+    if outcome.done:
+        tracer.record_guarded(
+            ctx,
+            "trace.persist",
+            f"agent:run:{run_id}:persist",
+            termination_reason=outcome.termination_reason,
+        )
+        tracer.check_terminal_coverage(ctx, terminal_status=outcome.termination_reason)
+
+
 def build_agent_tick_driver(
     *,
     resolve_context: Any,
@@ -2807,6 +2929,7 @@ def build_agent_tick_driver(
     executes: Callable[[str], bool] | None = None,
     prepared_decision_for: Callable[[Any, Any], Any] | None = None,
     kernel_tools_for: Callable[[Any, Any], tuple[Any, Any]] | None = None,
+    work_engine_for: Callable[[Any, Any, Any], tuple[Any, Any]] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2882,6 +3005,22 @@ def build_agent_tick_driver(
         staged = prepared_decision_for(ctx, scope)
         if staged is not None:
             return staged
+        # 🔴 **결속이 그래프를 고른다** (PLAN_61 Phase 9.5). 여기가 그 갈림이다 —
+        #    `WorkflowBinding` 이 있는 run 은 선언 기반 업무 엔진으로 가고, 없는 run
+        #    (`exe01`·`mon03`)은 도너 경로 그대로다.
+        #
+        # 🔒 **지시 조회보다 먼저다.** 엔진은 프롬프트가 아니라 선언으로 돈다 — 뒤에 두면
+        #    매핑 없는 capability 가 여기 닿기도 전에 fail-closed 한다.
+        if getattr(ctx, "workflow", None) is not None:
+            return _drive_bound_run(
+                ctx,
+                claimed,
+                scope,
+                work_engine_for=work_engine_for,
+                checkpointer_for=checkpointer_for,
+                approvals=approvals,
+                tracer=tracer,
+            )
         instruction = instruction_for(ctx.capability)
         if not isinstance(instruction, str) or not instruction.strip():
             raise InvalidValue(
@@ -3022,39 +3161,9 @@ def build_agent_tick_driver(
             #    뜻하므로 "tick이 끝났다"에 붙이면 SPEC 위반이고, 카나리가 완료 run을
             #    `sync_success`(9종 요구)로 읽어 전부 error로 센다(검토 R-10·V-3).
             #    실측: 이 레포의 외부 드라이버는 배치 경로(전역 행·run 컨텍스트 없음)에서 돈다.
-            if outcome.termination_reason == "failed":
-                # 🔑 사유를 **넘긴다**. 바로 위 줄이 그 값을 분기 조건으로 쓰고 있었는데
-                #    발화에는 싣지 않았다 — 관측 전체에서 `termination_reason` 이 0회였다.
-                tracer.record_guarded(
-                    ctx,
-                    "guardrail.block",
-                    f"agent:run:{claimed.run_id}:failed",
-                    termination_reason=outcome.termination_reason,
-                )
-            elif not outcome.done:
-                # 승인 대기 진입 — `ACTIVE_TRACE_BASELINE["interrupt"]`가 요구한다. 이것이
-                # 없으면 대기 run의 커버리지가 영구 미달이고, 왜 멈췄는지 읽을 수 없다.
-                tracer.record_guarded(
-                    ctx,
-                    "approval.gate",
-                    f"agent:run:{claimed.run_id}:approval",
-                    termination_reason=outcome.termination_reason,
-                )
-            # 🔒 `trace.persist`는 **끝났을 때만** 남긴다. 아직 도는 run(pending·waiting)에
-            #    종결 이벤트를 찍으면 커버리지가 채워져, 정작 끝나지 않은 run이 완결로
-            #    보인다(`ACTIVE_TRACE_BASELINE`의 종결 이벤트다).
-            if outcome.done:
-                tracer.record_guarded(
-                    ctx,
-                    "trace.persist",
-                    f"agent:run:{claimed.run_id}:persist",
-                    termination_reason=outcome.termination_reason,
-                )
-                # 🔑 커버리지 판정은 **종료된 run 에만** 붙인다(PLAN_51 Phase 6). 승인 대기는
-                #    `interrupt` baseline 이 `trace.persist` 를 요구하는데 그것을 내지 않으므로
-                #    구조적 도달 불가다 — 대기 run 을 판정하면 영구 미달로 보인다(검토 M-1).
-                #    판정은 경고+카운터로 끝난다. 관측 게이트가 제품을 멈추면 안 된다.
-                tracer.check_terminal_coverage(ctx, terminal_status=outcome.termination_reason)
+            # 🔒 업무 엔진 갈래(`_drive_bound_run`)가 **같은 함수**를 쓴다 — 어휘가
+            #    갈리면 카나리가 한쪽 run 을 통째로 미달로 센다.
+            _record_terminal_events(tracer, ctx, claimed.run_id, outcome)
             return outcome
         finally:
             # PostgresSaver는 전용 커넥션을 수명 동안 소유한다. run마다 새로 열면서 닫지
@@ -3426,6 +3535,8 @@ def build_automation_provisioner(
     스케줄러 조립이 먼저 예외를 내므로 이 경로가 조용히 꺼진 채 배포되지 않는다.
     """
 
+    from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults
+    from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
     from src.infrastructure.runtime.automation_provisioning import AutomationProvisioner
 
@@ -3453,6 +3564,11 @@ def build_automation_provisioner(
         admin_factory=cast(Any, admin_factory),
         scope_for=GucTenantScope,
         credential_version="provisioned-v1",
+        # 🔒 기준 부트스트랩도 **service-role** 로 쓴다 (PLAN_61 P6.9). 선언 INSERT 정책은
+        #    `f02_has_store_role` 을 요구하는데 프로비저너에는 행위자가 없다 — 주체 발급이
+        #    service-role 인 것과 같은 이유다.
+        catalog=JsonIndustryDefaults(),
+        standards_writer=PostgresStandardsWriter(cast(Any, admin_factory)),
     )
 
 
@@ -3513,6 +3629,62 @@ def build_observation_projection_worker(
         #    그 혼선은 **다른 매장의 관측**으로 나타난다.
         store_for=lambda scope: PostgresTenantStore(factory, scope=scope),
         refresh=lambda *, scope, store: refresh_observations(factory, scope=scope, store=store),
+    )
+
+
+def build_standard_observation_worker(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+) -> Any | None:
+    """기준 관측 워커 조립 (PLAN_61 Phase 6.10).
+
+    ## ⚠️ 새 Job 을 만들지 않는다
+
+    관측 투영 Job(`refresh_agent_observations.py`, 15분)에 얹힌다. 계획서가 6.9 에 적은
+    경고가 여기에도 걸린다 — *"새 진입점을 만들면 둘 중 하나만 도는 날이 온다."*
+
+    ## 🔒 커넥션이 둘인 이유
+
+    열거는 `app`+RLS, 쓰기는 service-role 이다. `build_automation_provisioner` 와 같은
+    비대칭이고 이유도 같다 — 행위자 없이 도는 Job 이라 선언·근거 쓰기의 RLS 정책
+    (`f02_has_store_role`)을 만족시킬 주체가 없다.
+
+    ⚠️ DSN 이 없으면 `None`, prod 에서는 **조립 실패**다. 조용히 꺼지면 기준이 영원히
+    안 자라는데 화면은 *"아직 기준이 없어요"* 를 그려 정상 저하처럼 보인다.
+    """
+    from src.infrastructure.persistence.observation_series import PostgresObservationSeries
+    from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.runtime.standard_observations import StandardObservationWorker
+
+    prod = _is_prod()
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires DATABASE_URL for standard observations")
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip()
+        if not admin_dsn:
+            # 🔴 앱 DSN 으로 폴백하지 않는다. 그 롤은 RLS 아래라 근거 INSERT 가 조용한
+            #    0행이 되고, 증상은 *"기준이 안 자란다"* 라 원인과 안 닮는다
+            #    ([[hard-fail-default-needs-a-supplier]]).
+            if prod:
+                raise RuntimeError(
+                    "APP_ENV=prod requires STOREOS_SERVICE_DSN to record observed groundings"
+                )
+            return None
+        admin_factory = _conn_factory(admin_dsn)
+
+    return StandardObservationWorker(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        app_factory=cast(Any, app_factory),
+        series=PostgresObservationSeries(cast(Any, admin_factory)),
+        writer=PostgresStandardsWriter(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
     )
 
 
@@ -3619,6 +3791,227 @@ def build_agent_kernel_tools(
     return _for
 
 
+def build_work_engine_supplier(
+    app_factory: Callable[[], Any],
+    *,
+    gateway: Any,
+    tracer: Any,
+    mcp_runtime: Any = None,
+    service_factory: Callable[[], Any] | None = None,
+) -> Callable[[Any, Any, Any], tuple[Any, Any]]:
+    """`WorkflowBinding` 이 있는 run 에 **업무 엔진과 그 컨텍스트**를 공급한다 (PLAN_61 P9.4).
+
+    공급자 다섯이 여기서 만난다: 센서(관측) · 계산 도구(산술) · 판정자(모델) · outbox(집행)
+    · 집행 결속(등록된 도구). 🔒 `build_product_work_engine` 이 그 결속을 **등록부와
+    대조한 뒤에만** 조립한다 — 등록 안 된 도구는 실패하지 않고 *"아무것도 안 한다"*.
+
+    ## 🔴 여기서 채우지 못하는 두 칸이 있다 — 조용히 메우지 않았다
+
+    - `violated` — 게이트 조건(`Gate.condition`)은 **자유 문장**이고 평가기가 없다.
+      `()` 를 주면 *"위반 없음"* 이 되므로 경고조차 안 뜬다.
+    - `approval_ref` — 이미 있는 승인 행은 **읽는다**(아래). 없을 때 만드는 생산자는
+      없다 — `act` 가 요구하는 `ENQUEUE_OUTBOX_AFTER_APPROVAL` 은 M2 단정 뒤에야 나온다.
+
+    둘 다 `test/harness/test_work_engine_context_gaps.py` 가 **센서로 등재**한다.
+    산문으로만 적으면 다음 사람이 그것을 현재 상태로 읽는다([[register-gaps-as-sensors]]).
+    """
+    from src.domain.value_objects.enums import AutonomyLevel
+    from src.infrastructure.agents.standard_judge import build_standard_judge_model
+    from src.infrastructure.agents.work_engine import ActionBinding
+    from src.infrastructure.agents.work_engine_cutover import build_product_work_engine
+    from src.infrastructure.agents.work_engine_judges import standard_check_judge
+    from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.observability.tracing_gateway import TracingModelGateway
+    from src.infrastructure.outbox.worker import OutboxService
+    from src.infrastructure.persistence.grounding_repository import PostgresGroundingRepository
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlanRepository
+
+    registry = build_runtime_tool_registry(mcp_runtime)
+    repository = PostgresStateRepository(app_factory)
+    policy_gateway = StaticToolPolicyGateway(
+        registry=registry,
+        quota=PostgresToolQuotaEnforcer(app_factory),
+        audit_sink=RepositoryToolAuditSink(repository),
+        receipt_key=_tool_receipt_key(),
+    )
+    sensors = CapabilitySensorRegistry(
+        repository,
+        tool_policy=policy_gateway,
+        tool_registry=registry,
+        policy_provider=build_runtime_policy_provider(app_factory, registry=registry),
+    )
+    outbox = OutboxService(app_factory)
+    approvals = PostgresRunApprovalRef(app_factory)
+
+    def supply(ctx: Any, scope: Any, checkpointer: Any) -> tuple[Any, Any]:
+        binding = ctx.workflow
+        # 🔴 **이 둘은 service-role 로 읽는다** (실측 2026-09-01, 두 번 틀린 뒤).
+        #
+        #    ① 처음엔 `app_factory` 를 그대로 줬다 → GUC 없는 연결이라 RLS 가 0행.
+        #    ② 그래서 범위를 걸어 봤다 → **여전히 0행**. `operation_templates_read` 는
+        #       `app.f02_has_store_role(store_id, …)` 를 요구하는데 tick 은 매장 구성원이
+        #       아니라 **서비스 계정**이다. 걸 수 있는 actor 가 애초에 없다.
+        #
+        # ⇒ `PostgresGroundingRepository` 가 자기 머리말에 적어 둔 그대로다: *"service-role
+        #    로 읽는다 … 질의가 직접 `tenant_id` 를 걸러야 한다."* 두 어댑터 다 그렇게 돼 있다.
+        # 🔒 그 0행이 위험한 이유: *"선언이 없다"* 와 **글자 하나 다르지 않다**
+        #    ([[service-role-fixture-skips-rls]]).
+        reader = _service_conn_factory(service_factory)
+        work_plans = PostgresWorkPlanRepository(reader)
+        groundings = PostgresGroundingRepository(reader)
+        plan = work_plans.find_pinned(
+            tenant_id=str(scope.tenant_id), declaration_ref=binding.declaration_ref
+        )
+        if plan is None:
+            # 🔴 핀이 가리키는 선언이 없다. `None` 을 흘리면 `_plan` 노드가 `AttributeError`
+            #    로 죽고 증상이 *"엔진이 깨졌다"* 로 보인다 — 실제 원인은 **선언이 지워졌다**.
+            raise InvalidValue(
+                f"결속이 가리키는 선언을 찾을 수 없다: {binding.declaration_ref} — "
+                "핀이 가리키는 버전이 없으면 판정하지 않는다"
+            )
+        sensor = sensors.resolve(ctx.capability)
+        if sensor is None:
+            raise InvalidValue(f"capability {ctx.capability!r} 에 센서가 없다")
+        # 🔴 **모델 경계 관측은 run 스코프로 감싼다** (PLAN_51 Phase 5a). 게이트웨이는 조립
+        #    시 한 번 만들어지지만 `ctx` 는 run 마다 다르므로, 여기서 씌워야 어느 run 의
+        #    span 인지 말할 수 있다. 도너 갈래가 같은 이유로 같은 것을 한다 — 안 씌우면
+        #    엔진의 판정 호출이 **통째로 관측 밖**이다.
+        traced = TracingModelGateway(
+            inner=gateway, tracer=tracer, context_for=lambda _request, _ctx=ctx: _ctx
+        )
+        engine = build_product_work_engine(
+            model_gateway=traced,
+            policy=policy_gateway,
+            sensors={ctx.capability: sensor},
+            compute_tools={"observation": observed_row_count},
+            judges={
+                ctx.capability: standard_check_judge(
+                    binding=binding,
+                    tenant_id=str(scope.tenant_id),
+                    autonomy_level=_autonomy_for(ctx, default=AutonomyLevel.L3),
+                    groundings=groundings,
+                    # 🔒 게이트웨이는 **job 에서** 온다 — 엔진이 그것을 판정에만 싣는다.
+                    model_for=lambda job: build_standard_judge_model(
+                        ctx=ctx, gateway=job.model_gateway, budget=ctx.control.token_budget
+                    ),
+                )
+            },
+            outbox=outbox,
+            checkpointer=checkpointer,
+            action=ActionBinding(
+                tool_name=WORK_ENGINE_ACTION_TOOL,
+                category="notify",
+                action_risk_tier=ActionRiskTier.R2,
+                args_schema_ref="schema:notify_in_app",
+                target="owner",
+            ),
+        )
+        context = {
+            "plan": plan,
+            "identity": ctx.identity,
+            "policy": ctx.policy,
+            "scope": scope,
+            "capability": ctx.capability,
+            "at": datetime.now(UTC),
+            # ⚠️ `P1`(주기)에서는 언제나 `None` 인 선택 필드다 — 계획서 §3 의 대가.
+            "target_date": None,
+            # 🔴 위 docstring 참조 — 평가기가 없다. 센서로 등재돼 있다.
+            "violated": (),
+            "confirmed_items": groundings.confirmed_items(
+                declaration_ref=binding.declaration_ref, tenant_id=str(scope.tenant_id)
+            ),
+            "approval_ref": approvals.approved_ref_for(ctx.identity.run_id, scope),
+        }
+        return engine, context
+
+    return supply
+
+
+def _service_conn_factory(injected: Callable[[], Any] | None) -> Callable[[], Any]:
+    """선언·근거를 읽을 service-role factory (PLAN_61 Phase 9.4).
+
+    🔴 **`app` 롤로 대체하지 않는다.** 그러면 RLS 가 0행을 주고 그 0행은 *"선언이 없다"* 와
+    구별되지 않는다 — 조용한 실패가 fail-closed 보다 나쁘다.
+
+    ⚠️ 그래서 미설정이면 **여기서 죽는다.** 메시지가 env 이름을 말하지 않으면 다음 사람은
+    *"선언을 못 찾는다"* 를 데이터 문제로 읽는다(증상이 원인을 안 닮는다).
+    """
+    if injected is not None:
+        return injected
+    dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip()
+    if not dsn:
+        raise InvalidValue(
+            "업무 엔진은 선언·근거를 service-role 로 읽는다 — STOREOS_SERVICE_DSN 이 필요하다. "
+            "app 롤로 대체하면 RLS 가 0행을 주고 그것은 '선언이 없다' 와 구별되지 않는다"
+        )
+    return _conn_factory(dsn)
+
+
+WORK_ENGINE_ACTION_TOOL = "notify_in_app"
+"""엔진의 `act` 가 집행하는 도구. 🔒 등록부(`TOOL_SPECS`)에 있는 이름이어야 한다 —
+없으면 정책이 언제나 DENY 하고 엔진은 *"집행이 없었다"* 로 조용히 지나간다."""
+
+
+def observed_row_count(observation: Any) -> dict[str, Any]:
+    """관측의 **유일한 숫자**를 결정론으로 낸다 (PLAN_61 Phase 9.4).
+
+    🔒 `compute` 노드가 존재하는 이유가 이것이다 — 모델이 *"3건"* 이라고 답해도 결과에
+    실리는 것은 센서가 센 값이다(`_judge` 는 `computed` 를 돌려주지 않는다).
+
+    ⚠️ 센서가 그 신호를 안 주면 **키를 만들지 않는다.** `0` 으로 메우면 *"안 셌다"* 와
+    *"0건이었다"* 가 같은 값이 된다([[zero-firings-looks-like-idle]]).
+    """
+    raw = dict(getattr(observation, "signals", {}) or {}).get("row_count")
+    if raw is None:
+        return {}
+    try:
+        return {"observed_rows": int(str(raw))}
+    except ValueError:
+        return {}
+
+
+def _autonomy_for(ctx: Any, *, default: Any) -> Any:
+    """이 run 의 자율도. 🔒 정책이 말해 주지 않으면 **올리지 않는다**."""
+    from src.domain.value_objects.enums import AutonomyLevel
+
+    raw = getattr(getattr(ctx, "policy", None), "autonomy_level", None)
+    if raw is None:
+        return default
+    try:
+        return AutonomyLevel(str(raw))
+    except ValueError:
+        return default
+
+
+class PostgresRunApprovalRef:
+    """이 run 에 **이미 승인된** 요청 id. 없으면 `None` (PLAN_61 Phase 9.4).
+
+    🔴 **읽기만 한다.** 만드는 쪽은 아직 없다 — `test_work_engine_context_gaps.py` 가
+    그 공백을 등재한다. 여기서 행을 지어내면 승인 없이 집행이 나간다.
+    """
+
+    _SQL = (
+        "SELECT id::text AS id FROM approval_requests "
+        "WHERE tenant_id=%s AND run_id=%s AND status='approved' "
+        "ORDER BY decided_at DESC LIMIT 1"
+    )
+
+    def __init__(self, conn_factory: Callable[[], Any]) -> None:
+        self._connect = conn_factory
+
+    def approved_ref_for(self, run_id: str, scope: Any) -> str | None:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            row = conn.execute(self._SQL, (str(scope.tenant_id), run_id)).fetchone()
+        if row is None:
+            return None
+        return str(row[0] if isinstance(row, tuple) else row["id"])
+
+
 def _build_default_agent_driver(
     app_factory: Callable[[], Any],
     *,
@@ -3692,6 +4085,11 @@ def _build_default_agent_driver(
         stale_sources_for=lambda: run_source_health_check(conn_factory=app_factory),
         # analyst(판정)·searcher(외부 탐색). searcher는 Tavily 키가 있을 때만 붙는다.
         subagents_for=build_agent_subagents,
+        # 🔴 **결속이 있는 run 은 여기로 간다** (PLAN_61 Phase 9.5). 없으면 위 도너 경로
+        #    그대로다 — 전환이 `exe01`·`mon03` 을 건드리지 않는 것이 이 배치의 전부다.
+        work_engine_for=build_work_engine_supplier(
+            app_factory, gateway=gateway, tracer=tracer, mcp_runtime=mcp_runtime
+        ),
     )
 
 
@@ -4714,6 +5112,67 @@ def build_model_gateway(
         model_name=model if deepseek_key else None,
         embedding_model_name=embedding_model,
         **gateway_kwargs,
+    )
+
+
+def build_vision_gateway(
+    conn_factory: Callable[[], Any] | None = None,
+    *,
+    vision_model: str | None = None,
+    deepseek_timeout_s: int | None = None,
+    image_sanitizer: Any = None,
+) -> object | None:
+    """사진 판정용 게이트웨이. 🔴 **제품 텍스트 게이트웨이와 다른 물건이다.**
+
+    `build_model_gateway()` 의 슬롯은 text·review 둘뿐이고 **둘 다 이미지를 못 받는다**
+    (실측: 이미지 블록에 HTTP 400). 그래서 `VisionDriver` 에 그것을 주면 사진이 아니라
+    `photo_ref` **문자열**만 모델에 닿고, 모델은 본 적 없는 것에 `pass` 를 준다.
+
+    🔒 여기가 `vision_capable=True` 를 선언하는 **두 자리 중 하나**다(다른 하나는 OKF 인입).
+    선언이 늘어나는 것을 `test/security/test_vision_cannot_reach_a_text_model.py` 가 센다.
+
+    ⚠️ 키가 없으면 `None` 을 준다 — 가짜 게이트웨이를 만들지 않는다. 부르는 쪽이 `None` 을
+    보고 사진 항목을 **사람 검토로** 보내는 것이 옳은 저하다.
+    """
+    from src.infrastructure.model.deepseek_provider import (
+        DEFAULT_VISION_MODEL,
+        make_deepseek_vision_provider,
+    )
+    from src.infrastructure.model.gateway import StaticModelGateway
+    from src.infrastructure.model.resilient_provider import make_resilient_provider
+    from src.infrastructure.okf.image_sanitizer import PillowImageSanitizer
+
+    key = deepseek_api_key()
+    if not key:
+        return None
+    model = vision_model or os.environ.get("DEEPSEEK_VISION_MODEL", DEFAULT_VISION_MODEL)
+    provider = make_resilient_provider(
+        make_deepseek_vision_provider(
+            api_key=key,
+            model=model,
+            timeout_s=deepseek_timeout_s,
+            # 🔒 **기본 활성.** 직원 사진은 PII 이고 EXIF 에 위치·시각이 들어 있다.
+            #    OKF 인입 vision 이 이미 하는 정화를 같은 바이트의 다른 문에서만
+            #    빠뜨리지 않는다(9A sec-vision).
+            image_sanitizer=image_sanitizer or PillowImageSanitizer(),
+        ),
+        max_retries=env_int("DEEPSEEK_MAX_RETRIES", 2),
+    )
+    kwargs: dict[str, Any] = {}
+    if conn_factory is not None:
+        from src.infrastructure.model.audit_sink import RepositoryAuditSink
+        from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
+        from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+        kwargs["budget_ledger"] = PostgresModelBudgetLedger(conn_factory)
+        kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
+        kwargs["audit_required"] = _is_prod()
+    return StaticModelGateway(
+        provider=provider,
+        provider_name="deepseek",
+        model_name=model,
+        vision_capable=True,
+        **kwargs,
     )
 
 

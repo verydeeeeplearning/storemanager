@@ -17,8 +17,8 @@ on:
   pull_request:
     paths:
       - 'deploy/local/ingest-worker/**'
-      - 'scripts/run_okf_ingest_worker.py'
-      - 'scripts/smoke_okf_worker_assembly.py'
+      - 'scripts/workers/run_okf_ingest_worker.py'
+      - 'scripts/checks/smoke_okf_worker_assembly.py'
       - 'src/infrastructure/okf/**'
       - 'src/infrastructure/runtime/executable_digest.py'
       - 'pyproject.toml'
@@ -49,4 +49,4 @@ jobs:
       - name: Assembly smoke (bundle · deps · imports · DocStatus mirror)
         run: >
           docker run --rm --entrypoint python storeos/okf-ingest-worker:ci
-          /app/scripts/smoke_okf_worker_assembly.py
+          /app/scripts/checks/smoke_okf_worker_assembly.py

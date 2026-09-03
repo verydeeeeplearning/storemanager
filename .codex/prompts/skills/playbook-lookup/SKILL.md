@@ -5,7 +5,7 @@ description: 백엔드 커널(LangGraph/deepagents) harness 작업 시 playbook�
 
 # playbook-lookup (참조 규약)
 
-이 스킬은 `reference/Langchain/playbook/` 2계층 레퍼런스를 *하네스 맥락에서 어떻게 쓰는지·왜 그 순서인지*를 규정한다. 키 → card·pytest 의 기계적 추출은 `/playbook <key>` 커맨드가 한다 — 여기서는 판단 기준만 다룬다.
+이 스킬은 `archive/reference/Langchain/playbook/` 2계층 레퍼런스를 *하네스 맥락에서 어떻게 쓰는지·왜 그 순서인지*를 규정한다. 키 → card·pytest 의 기계적 추출은 `/playbook <key>` 커맨드가 한다 — 여기서는 판단 기준만 다룬다.
 
 ## 2계층 구조
 

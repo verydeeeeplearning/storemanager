@@ -69,12 +69,12 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.
     #
     # ✅ `dossier_runner`·`dossier_draft_seam`도 **2026-08-29에 도달했다**(PLAN_60 P1.3).
-    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/run_dossier_worker.py` →
+    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/workers/run_dossier_worker.py` →
     #    `composition.build_dossier_worker` → `DossierJobRunner`. 이 센서가 그 순간
     #    빨개져 삭제를 강제했고, 그것이 **A2 가 실제로 배선됐다는 가장 좋은 증거**다
     #    (모듈이 production 코드에서 도달 가능해졌다).
     # ✅ **관측 투영도 2026-08-29에 도달했다**(PLAN_60 P2.6 · 진단 A7). 위 러너와 같은
-    #    모양이다 — `scripts/refresh_agent_observations.py` →
+    #    모양이다 — `scripts/workers/refresh_agent_observations.py` →
     #    `composition.build_observation_projection_worker` → `ObservationWorker` →
     #    `observation_refresh` → 투영기·읽기.
     #
@@ -163,6 +163,17 @@ _DELIBERATELY_UNUSED = {
     ),
 }
 
+_AWAITING_ENGINE_CUTOVER: dict[str, str] = {
+    # ✅ **비었다 — 2026-09-01, PLAN_61 Phase 9.6.** 두 모듈이 제품 경로에서 도달 가능해졌다:
+    #
+    #    work_engine         `build_work_engine_supplier` → `build_product_work_engine`
+    #    work_engine_judges  `standard_check_judge` 가 Phase 5 판정을 엔진에 꽂는다
+    #
+    # 🔒 **이 dict 를 지우지 않고 비워 둔다.** 다음 사람이 같은 자리(엔진을 세우고 아무도
+    #    안 부르는 상태)에 다시 서면 여기가 그 자리다 — 이름이 있는 빈 목록이 산문보다
+    #    오래 산다([[readers-without-a-writer]]).
+}
+
 _MISC: dict[str, str] = {
     # ✅ `schemas`는 Phase 6.1에서 도달했다 — MCP가 아니라 subagent의 `response_format`
     #    (`JUDGMENT_SCHEMA`·`SEARCH_RESULT_SCHEMA`)이 먼저 끌어왔다. "MCP 종속"이라는
@@ -176,6 +187,7 @@ INTENDED_UNREACHABLE: dict[str, str] = {
     **_PACKAGE_MARKERS,
     **_PENDING_P0,
     **_DELIBERATELY_UNUSED,
+    **_AWAITING_ENGINE_CUTOVER,
     **_MISC,
 }
 

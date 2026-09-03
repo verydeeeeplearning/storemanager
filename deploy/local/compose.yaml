@@ -43,7 +43,7 @@ services:
       APP_ENV: dev
       STOREOS_LOCAL_MIGRATIONS: "1"
       STOREOS_MIGRATION_DSN: postgresql://postgres:postgres@storeos-db:5432/storeos
-    command: ["python", "scripts/migrate_storeos.py"]
+    command: ["python", "scripts/db/migrate_storeos.py"]
     restart: "no"
     depends_on:
       storeos-db:

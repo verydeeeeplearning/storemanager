@@ -2,6 +2,7 @@ import inspect
 from dataclasses import fields, is_dataclass
 from typing import get_args, get_type_hints
 
+import pytest
 from src.domain.interfaces import ports
 
 
@@ -38,6 +39,38 @@ def test_runtime_contract_names_exist():
         "SideEffectJob",
         "ReviewJob",
         "RunStateStore",
+        # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
+        # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
+        "WorkPlanRepositoryPort",
+        # PLAN_61 Phase 6.8: 업종 기본값 카탈로그. 🔒 값이 어디에 있는지는 어댑터가 알고
+        # 도메인은 이 포트만 안다 — 값이 코드에 박히면 업종을 늘릴 때 개발자가 필요해진다.
+        "IndustryDefaultsPort",
+        # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
+        # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
+        "WorkPlanWriterPort",
+        # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
+        # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
+        "ObservationSeriesPort",
+        "GroundingWriterPort",
+        "WorkItemRef",
+        # PLAN_61 Phase 6.11: 사람의 확인·철회. 🔴 **M2 를 만드는 유일한 문**이라
+        # 자동 경로가 쥐는 `GroundingWriterPort` 와 갈라 둔다 — 한 포트에 두면
+        # 사람 없이 도는 Job 이 차단 권한을 발급할 수 있다.
+        "StandardConfirmationPort",
+        # PLAN_61 Phase 6.4: 확인 카드의 재료. 🔒 **고르는 것은 도메인의 일**이라
+        # 이 포트는 "물어볼 만한 것 전부" 만 준다 — 정렬이 SQL 에 숨으면 "왜 이
+        # 카드가 먼저 나왔나" 를 DB 없이 물을 수 없다.
+        "ConfirmationCandidatesPort",
+        # PLAN_61 Phase 7: 본사 배포. 🔴 `WorkPlanWriterPort` 와 갈라 둔다 — 부트스트랩
+        # (사람 없이 도는 프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻으면 안 된다.
+        "DeclarationDistributionPort",
+        # PLAN_61 Phase 7.2: 진행 중 세션. 🔴 전환은 고쳐 쓰기가 아니라 **취소**다 —
+        # `operation_sessions` 가 자기가 든 판을 트리거로 동결한다(`0062`).
+        "InFlightSessionPort",
+        # PLAN_61 Phase 7.3: 문서 개정이 만드는 재승인. 🥇 **지목하지 않는 쪽**이 더
+        # 중요하다 — 전 항목을 올리면 목록이 소음이 되고 아무도 안 본다.
+        "DocumentGroundingReaderPort",
+        "StandardRevisionReviewPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -163,8 +196,65 @@ def test_fd2_run_context_substrate_contracts():
             "lease_owner",
             "run_version",
             "model_call_id",
+            # PLAN_61 Phase 4: 어느 선언으로 무엇에 대해 도는가. 기본 None(하위호환).
+            "workflow",
         },
     )
+    # WorkflowBinding: 실행 중 선언이 바뀌어도 run 은 안 바뀐다 — 버전을 **함께** 얼린다.
+    assert is_dataclass(ports.WorkflowBinding)
+    _assert_exact_fields(
+        ports.WorkflowBinding,
+        {"pattern_id", "declaration_ref", "subject_ref", "standard_refs"},
+    )
+    _pinned = ports.WorkflowBinding(
+        pattern_id="P1",
+        declaration_ref="template:cccccccc-1111-1111-1111-111111111111@7",
+        subject_ref="store:aaaaaaaa-1111-1111-1111-111111111111",
+    )
+    assert _pinned.declaration_version == 7
+    # 🔒 버전 없는 ref 는 핀이 있는 척만 한다 — 생성자가 막는다.
+    with pytest.raises(ValueError):
+        ports.WorkflowBinding(
+            pattern_id="P1",
+            declaration_ref="template:cccccccc-1111-1111-1111-111111111111",
+            subject_ref="store:x",
+        )
+    # 🔒 핀을 **지키는 쪽**이 포트에 있다. 없으면 위 필드는 아무도 읽지 않는 데이터다.
+    assert hasattr(ports.WorkPlanRepositoryPort, "find_pinned")
+    # 🔒 카탈로그 포트는 **관대한 쪽과 엄격한 쪽**이 갈린다. 모르는 업종은 빈 튜플이어야
+    #    하고(기준 0 이 정상 상태다), 그 관용이 사라지면 신규 매장 등록이 fail-closed 된다.
+    assert hasattr(ports.IndustryDefaultsPort, "supported_industries")
+    assert hasattr(ports.IndustryDefaultsPort, "load")
+    # 🔒 선언과 근거는 **한 호출**이다. 갈라 두면 선언만 있고 근거가 없는 항목이 생기고,
+    #    그것은 화면에 보이는데 아무 말도 못 하는 M0 항목이 된다.
+    assert hasattr(ports.WorkPlanWriterPort, "plant")
+    # 🔒 관측 근거를 남기는 쪽은 **새 행을 썼는지**를 답해야 한다 — 표가 append-only 라
+    #    매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다.
+    assert hasattr(ports.GroundingWriterPort, "record_observed")
+    assert hasattr(ports.ObservationSeriesPort, "minutes_from_due")
+    # 🔒 확인도 철회도 **사건**이다 — 표가 append-only 라 철회를 삭제로 못 한다.
+    assert hasattr(ports.StandardConfirmationPort, "record")
+    assert hasattr(ports.ConfirmationCandidatesPort, "pending")
+    # 🔒 **보냈다와 닿았다는 다른 사실이다.** 한 호출로 합치면 도달 확인이라는 개념이
+    #    사라지고, 분쟁에서 필요한 것은 정확히 그 두 번째 시각이다.
+    assert hasattr(ports.DeclarationDistributionPort, "record")
+    assert hasattr(ports.DeclarationDistributionPort, "mark_reached")
+    # 🔒 수신인 확인은 `record` **전에** 물어야 한다 — FK 에서 걸리면 그때는 이미 새
+    #    버전이 심긴 뒤라 배포는 실패했는데 전 매장의 기준이 바뀐 채로 남는다.
+    assert hasattr(ports.DeclarationDistributionPort, "known_targets")
+    # 🔒 전환은 **취소**다. 이름이 그렇게 말해야 다음 사람이 고쳐 쓰기로 되돌리지 않는다.
+    assert hasattr(ports.InFlightSessionPort, "cancel_open_sessions")
+    # 🔒 개정된 문서로 **좁혀서** 묻는다 — 테넌트 전체를 훑으면 개정 한 건에 표 전체를
+    #    읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
+    assert hasattr(ports.DocumentGroundingReaderPort, "spans_for_documents")
+    assert hasattr(ports.StandardRevisionReviewPort, "open_reviews")
+    # 🔒 근거는 `(tenant, template, version, item)` 에 FK 로 붙는다 — 버전을 빼면
+    #    어느 판의 항목인지 정할 수 없고, 그 실패는 INSERT 시점의 외래키 위반이다.
+    assert {f.name for f in fields(ports.WorkItemRef)} == {
+        "template_id",
+        "template_version",
+        "item_id",
+    }
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}
@@ -180,6 +270,9 @@ def test_fd2_run_context_substrate_contracts():
             "policy",
             "termination_reason",
             "capability",
+            # PLAN_61 Phase 4: run 이 시작 시점에 얼린 결속. durable 행에서 적재한다 —
+            # 🔴 등록부를 조인해 읽으면 진행 중 run 이 새 버전을 따라간다.
+            "workflow",
             "stop_requested_at",
             "stop_reason",
             "stop_requested_by",
@@ -570,6 +663,10 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         # PLAN_33 (EDD×Loop) 정지 3중 중 무진전/오실레이션 축
         "no_progress",
         "stalled",
+        # PLAN_61 Phase 9.5: 업무 엔진이 완주했으나 단정하지 못했다 — 사람이 기준을
+        # 확인해야 한다. 🔴 `completed` 와 갈라 두는 것이 요점이다(집행 없음은 같지만
+        # 뜻이 정반대다). `waiting_approval` 이 아닌 이유는 enum 주석 참조.
+        "needs_confirmation",
     }
 
 

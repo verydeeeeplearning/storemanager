@@ -76,7 +76,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'uv run python scripts/run_local_dev_api.py',
+      command: 'uv run python scripts/dev/run_local_dev_api.py',
       url: `http://127.0.0.1:${DEMO_API_PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 120_000,

@@ -2,7 +2,7 @@
 
 ## 🔴 무엇이 있었나 (실측 2026-08-23)
 
-`scripts/run_grants_ingest.py` 는 자기 docstring 첫 줄에 이렇게 적어 두었다 —
+`scripts/workers/run_grants_ingest.py` 는 자기 docstring 첫 줄에 이렇게 적어 두었다 —
 *"지원금 공고 인입 배치 진입점 — Cloud Run Job 이 주기적으로 치는 명령"*. 그런데 그 Job 은
 없었다. 게다가 **그 스크립트가 배포 이미지에도 없었다**: `deploy/api/Dockerfile` 은
 `scripts/` 를 파일 단위로만 복사하는데 그 목록에서 빠져 있었다.
@@ -24,7 +24,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOW = _ROOT / ".github" / "workflows" / "backend-deploy.yml"
 _DOCKERFILE = _ROOT / "deploy" / "api" / "Dockerfile"
-_SCRIPT = "scripts/run_grants_ingest.py"
+_SCRIPT = "scripts/workers/run_grants_ingest.py"
 
 
 def _workflow() -> str:

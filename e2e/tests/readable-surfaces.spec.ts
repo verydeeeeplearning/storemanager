@@ -57,6 +57,15 @@ const SURFACES = [
    *    주소는 살아 있고 누구든 칠 수 있다.
    */
   '/policies', '/incidents', '/reviews', '/campaigns', '/tax', '/reports',
+  /*
+   * 🔴 **기준 확인**(PLAN_61 P6.13).
+   * ⚠️ 여기서 재는 것은 **매장 없는 껍데기**다 — 위 목록은 시드 없이 열기 때문이다.
+   *    카드와 `state-badge--wait` 배지는 자료가 있어야 그려지므로, 그쪽은 갈래를 심는
+   *    `provisional-standard.spec.ts` 가 자기 자리에서 잰다(위 §"상호작용 뒤에만
+   *    나타나는 글자" 와 같은 이유다).
+   */
+  '/standards',
+  '/promotions',
 ] as const;
 
 for (const surface of SURFACES) {

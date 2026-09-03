@@ -32,6 +32,10 @@ dependencies = [
     "PyJWT[crypto]>=2.10,<3", # Supabase asymmetric JWKS verification (ES256/RS256)
     "cryptography>=49,<50",  # pinned Ed25519 LAB-01 independent-review attestations
     "google-auth[requests]>=2.40,<3", # Cloud Scheduler Google-signed OIDC verification
+    # GCS StoragePort 어댑터 (PLAN_63 Phase D). 🔒 REST 를 손으로 부르지 않는 이유가 있다:
+    # Cloud Run 의 기본 서비스 계정에는 **개인키가 없어서** 서명 URL 을 로컬에서 만들 수 없고,
+    # IAM `signBlob` 을 거쳐야 한다. 그 흐름은 이 클라이언트가 이미 푼 문제다(AGENTS.md §1).
+    "google-cloud-storage>=2.19,<4",
     # 평가 파이프라인 (PLAN_46 Phase 8). 하한 4.14.4 = `run_experiment` 시그니처를 실측한
     # 버전이다 — 이 API가 어댑터 계약의 근거라 그 아래로 내리면 래퍼가 조용히 깨진다.
     # self-host(MIT 코어)만 쓴다: eval·dataset·experiment·score는 EE가 아니다.
@@ -83,9 +87,9 @@ markers = [
 target-version = "py312"
 line-length = 100
 src = ["src", "test"]
-# vendored 3rd-party(reference/)·빌드 산출물(site·outputs)은 린트 대상 아님.
+# vendored 3rd-party(archive/reference/)·빌드 산출물(site·outputs)은 린트 대상 아님.
 # CI는 `ruff check .`(전체)를 돌리므로 여기서 제외해야 first-party만 게이트된다.
-extend-exclude = ["reference", "site", "outputs"]
+extend-exclude = ["archive/reference", "site", "outputs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

@@ -535,6 +535,37 @@ def prepare_trace_export(
     }
 
 
+#: 가려진 구간을 대체하는 표시. 트레이스 경로가 값 전체에 쓰는 것과 같은 문자열이다.
+REDACTED_SPAN = "[REDACTED]"
+
+
+def redact_sensitive_text(text: str) -> str:
+    """자유 텍스트에서 민감 **구간만** 가린다 (PLAN_62 Phase 4).
+
+    ## 왜 도메인에 있나
+
+    구조화 로그 포매터가 쓴다. 무엇이 민감한지는 이 모듈이 이미 소유하므로
+    (`_SENSITIVE_VALUE_PATTERNS`), 인프라 쪽에 목록을 새로 적으면 사본이 둘이 된다. 그
+    둘이 완벽히 일치해도 **둘 다 같은 값으로 틀릴 수** 있다.
+
+    ## 🔒 값 전체가 아니라 구간을 바꾼다
+
+    `_redact_value` 는 패턴이 하나라도 걸리면 **값 전체**를 대체한다. 트레이스 페이로드
+    에서는 그것이 옳다: 구조를 모르는 임의 값이라 부분만 남기면 남은 부분이 무엇인지
+    보증할 수 없다.
+
+    로그 메시지는 다르다. 사람이 읽는 진단 문장이고, 전체를 지우면 *왜 실패했는가* 가
+    함께 사라진다. 패턴 넷(메일·API 키·주민등록번호·전화)은 경계가 분명하므로 그 구간만
+    바꿔도 남는 글자가 민감하지 않다.
+
+    ⚠️ 전화 패턴은 숫자만으로 된 uuid4 그룹 배열을 0.37% 확률로 오탐한다. 그래서 식별자는
+    자유 텍스트에 싣지 않고 구조화 필드로 내보낸다. 그 규율은 포매터가 지킨다.
+    """
+    for pattern in _SENSITIVE_VALUE_PATTERNS:
+        text = pattern.sub(REDACTED_SPAN, text)
+    return text
+
+
 def _redact_mapping(payload: Mapping[str, Any]) -> dict[str, Any]:
     redacted: dict[str, Any] = {}
     for key, value in payload.items():

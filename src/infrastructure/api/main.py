@@ -3,17 +3,16 @@
 `/healthz`(liveness)·`/readyz`(readiness)를 기존 결정론 계약(`deploy.contracts`)에 위임한다.
 실제 외부 어댑터(Supabase·checkpointer·ModelGateway·KP DB) probe는 어댑터 배선 시
 composition root에서 `readiness_probe`로 주입한다 — 그 전까지는 liveness 수준 readiness.
-`POST /tick`(자율 루프 구동 — PLAN_34 §3.2)은 Cloud Scheduler가 주기 호출한다. tick_runner는
-composition root에서 주입하며 미설정(개발·DB 없음)이면 503(not configured). 멱등은 run_tick이 보장.
+🔴 **`POST /tick`은 2026-09-03부터 이 표면에 없다** (PLAN_62 D62-04). 자율 실행 루프는
+`src/infrastructure/api/worker_main.py`의 worker 서비스가 들고 간다. 같은 프로세스에 두면
+에이전트 tick 하나가 길어질 때 대시보드 요청이 같은 인스턴스에서 대기한다.
+이미지는 공유하고 명령만 덮어쓴다(실행 digest가 갈라지면 run 생성이 거부된다).
 """
 
 from __future__ import annotations
 
-import hmac
 import logging
 import os
-import signal
-import time
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
@@ -74,6 +73,12 @@ from src.infrastructure.api.internal_operations import (
     PostgresInternalOperationsService,
     create_internal_operations_router,
 )
+from src.infrastructure.api.internal_surface import (
+    install_drain_handler,
+    install_health_routes,
+    install_request_hardening,
+    make_internal_authorizer,
+)
 from src.infrastructure.api.invitations import (
     PostgresInvitationAcceptanceService,
     PostgresStaffInvitationService,
@@ -117,7 +122,10 @@ from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
 )
-from src.infrastructure.app_env import is_prod
+from src.infrastructure.api.standards import (
+    StandardCardService,
+    create_standards_router,
+)
 from src.infrastructure.composition import (
     build_assistant_service,
     build_automation_service,
@@ -151,8 +159,8 @@ from src.infrastructure.composition import (
     build_runtime_live_dependency_probes,
     build_schedule_service,
     build_secure_mcp_runtime_from_env,
+    build_standard_card_service,
     build_tick_auth_secret,
-    build_tick_runtime,
     build_tick_token_verifier,
     build_trace_exporter,
     build_user_scope_resolver,
@@ -161,14 +169,12 @@ from src.infrastructure.composition import (
 )
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
-    ProbeResult,
-    healthz,
-    readyz,
 )
 from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     ApprovalStateConflict,
 )
+from src.infrastructure.observability.json_formatter import configure_json_logging
 from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger("storeos.api")
@@ -194,38 +200,8 @@ class ApprovalDecisionBody(BaseModel):
     expected_preview_hash: str = Field(alias="expectedPreviewHash", pattern="^[0-9a-f]{64}$")
 
 
-def _body(result: ProbeResult) -> dict[str, object]:
-    return {
-        "status": result.status,
-        "checked": list(result.checked_dependencies),
-        "failed": list(result.failed_dependencies),
-    }
-
-
-def _install_drain_handler(app: FastAPI, trace_exporter: Any) -> None:
-    """SIGTERM → accepting_traffic=False + trace span drain (graceful drain, PLAN_34 §3.5).
-
-    신규 트래픽·claim 중단 후, BatchSpanProcessor 버퍼를 force_flush/shutdown으로 비운다(감사
-    otel-flush: scale-to-zero에 trailing span 유실 방지). drain은 어떤 실패에도 종료를 막지 않는다.
-    """
-
-    def _drain(*_: object) -> None:
-        app.state.accepting_traffic = False
-        try:
-            trace_exporter.force_flush()
-            trace_exporter.shutdown()
-        except Exception as exc:  # noqa: BLE001 — drain은 flush 실패로도 종료를 차단하지 않는다
-            _log.warning("trace drain flush 실패(무시): %s", exc)
-        # 풀을 닫는 것은 span flush **뒤**다 — flush가 커넥션을 쓸 수 있다(PLAN_51 Phase 2).
-        from src.infrastructure.composition import close_connection_pools
-
-        close_connection_pools()
-
-    app.state._drain = _drain  # 테스트/명시 호출용
-    try:
-        signal.signal(signal.SIGTERM, _drain)
-    except (ValueError, OSError):
-        pass  # 비-메인 스레드(테스트 등)에서는 시그널 등록 불가 — 무시.
+# 🔒 드레인·생존확인·내부 인증의 구현은 `internal_surface` 하나가 소유한다
+#    (PLAN_62 Phase 3). api 와 worker 가 그것을 함께 쓴다.
 
 
 def create_app(
@@ -241,6 +217,7 @@ def create_app(
     automation_service: PostgresAutomationService | None = None,
     control_plane_service: PostgresControlPlaneService | None = None,
     redacted_summary_service: PostgresRedactedSummaryService | None = None,
+    standard_card_service: StandardCardService | None = None,
     eval_promotion_service: PostgresEvalPromotionService | None = None,
     finance_service: PostgresFinanceService | None = None,
     grant_service: PostgresGrantService | None = None,
@@ -309,6 +286,8 @@ def create_app(
         control_plane_service = build_control_plane_service()
     if redacted_summary_service is None:
         redacted_summary_service = build_redacted_summary_service()
+    if standard_card_service is None:
+        standard_card_service = build_standard_card_service()
     if knowledge_upload_service is None:
         knowledge_upload_service = build_knowledge_upload_service()
     if eval_promotion_service is None:
@@ -362,13 +341,9 @@ def create_app(
         customer_case_service = build_customer_case_service()
     if growth_service is None:
         growth_service = build_growth_service()
-    if tick_runner is None:
-        tick_runner = build_tick_runtime(
-            mcp_runtime=mcp_runtime,
-            sandbox_runtime=sandbox_runtime,
-            trace_exporter=trace_exporter,
-            artifact_resolver=runtime_artifact_resolver,
-        )
+    # 🔴 api 는 tick 런타임을 만들지 않는다 (PLAN_62 D62-04). 이 표면에 `/tick` 이 없으므로
+    #    만들면 쓰지 않는 에이전트 런타임을 기동마다 조립하는 것이 되고, 그만큼 시작이 느려지고
+    #    실패 표면이 넓어진다. 그것을 만드는 곳은 `worker_main.create_worker_app` 하나다.
     app = FastAPI(title="Store OS API", version="0.1.0")
     app.state.accepting_traffic = True
     app.state.trace_exporter = trace_exporter
@@ -376,7 +351,7 @@ def create_app(
     app.state.sandbox_runtime = sandbox_runtime
     app.state.runtime_artifact_resolver = runtime_artifact_resolver
     app.state.plan40_feature_flags = plan40_feature_flags
-    _install_drain_handler(app, trace_exporter)
+    install_drain_handler(app, trace_exporter)
 
     @app.middleware("http")
     async def _plan40_feature_gate(request: Request, call_next: Any) -> Any:
@@ -392,27 +367,10 @@ def create_app(
             )
         return await call_next(request)
 
-    @app.middleware("http")
-    async def _access_log(request: Request, call_next: Any) -> Any:
-        # method/path/status/duration만 — Authorization 등 헤더·바디는 절대 로깅하지 않는다.
-        start = time.monotonic()
-        response = await call_next(request)
-        _log.info(
-            "access method=%s path=%s status=%s dur_ms=%d",
-            request.method,
-            request.url.path,
-            response.status_code,
-            int((time.monotonic() - start) * 1000),
-        )
-        return response
-
-    @app.exception_handler(Exception)
-    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
-        # 내부 traceback/메시지는 절대 응답에 노출하지 않고 server-side로만 로깅(safe 500).
-        _log.exception("unhandled error: %s %s", request.method, request.url.path)
-        return JSONResponse(
-            status_code=500, content={"status": "error", "detail": "internal_error"}
-        )
+    # 🔒 접근 로그와 안전한 500 의 구현은 `internal_surface` 하나가 소유한다.
+    #    worker 도 같은 것을 쓴다. 두 사본을 두면 한쪽만 느슨해지고, 그 차이는 예외가
+    #    실제로 날 때까지 아무 증상도 내지 않는다.
+    install_request_hardening(app, logger=_log)
 
     # 라우터별 translate가 놓친 DomainError의 앱 수준 안전망(진단 #17) — 예: cross-tenant
     # 시도가 403 대신 sanitized 500으로 기록되어 모니터링 의미론이 왜곡되는 것을 막는다.
@@ -450,57 +408,23 @@ def create_app(
             status_code=500, content={"status": "error", "detail": "internal_error"}
         )
 
-    def _internal_request_authorized(request: Request) -> bool:
-        if tick_secret is None and tick_token_verifier is None:
-            # 인증 수단 미구성: dev에서만 open. prod 판정이면 무조건 거부 —
-            # composition 기동 가드(TICK_SHARED_SECRET 강제)와 요청 경로 가드의 이중화(진단 #11).
-            return not is_prod()
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if tick_secret is not None:
-            return hmac.compare_digest(token, tick_secret)
-        try:
-            return bool(tick_token_verifier and tick_token_verifier(token))
-        except Exception:  # noqa: BLE001 -- authentication fails closed
-            return False
+    # 🔒 인증기는 `internal_surface` 하나가 소유한다. api 와 worker 가 각자 구현하면 두
+    #    사본이 조용히 갈리고, 한쪽만 느슨해져도 평상시에는 아무 증상이 없다.
+    authorized = make_internal_authorizer(tick_secret, tick_token_verifier)
+    install_health_routes(app, readiness_probe=readiness_probe, authorized=authorized)
 
-    @app.get("/healthz")
-    def _liveness(response: Response) -> dict[str, object]:
-        result = healthz()
-        response.status_code = result.status_code
-        return _body(result)
-
-    @app.get("/readyz")
-    def _readiness(request: Request, response: Response) -> dict[str, object]:
-        if not _internal_request_authorized(request):
-            response.status_code = 401
-            return {"status": "unauthorized"}
-        result = readyz(
-            list(readiness_probe()),
-            accepting_traffic=bool(app.state.accepting_traffic),
-        )
-        response.status_code = result.status_code
-        return _body(result)
-
-    @app.post("/tick")
-    def _tick(request: Request, response: Response) -> dict[str, object]:
-        # app-level 인증(defense-in-depth, IAM/OIDC 위) — drain/config보다 先(익명 상태누설 금지).
-        # tick_secret=None이면 dev open(하위호환). compare_digest로 timing-safe 비교.
-        if not _internal_request_authorized(request):
-            response.status_code = 401
-            return {"status": "unauthorized"}
-        # drain 중이면 새 claim 금지(graceful drain — 진행 중 run은 다음 인스턴스가 resume).
-        if not app.state.accepting_traffic:
-            response.status_code = 503
-            return {"status": "draining"}
-        if tick_runner is None:
-            response.status_code = 503
-            return {"status": "tick_not_configured"}
-        result = tick_runner()
-        if result.get("errors"):
-            response.status_code = 500
-            return {**result, "status": "tick_errors"}
-        return {**result, "status": "ok"}
+    # 🔴 `POST /tick` 은 **이 표면에 없다** (PLAN_62 D62-04, 2026-09-03).
+    #
+    #    자율 실행 루프는 `src/infrastructure/api/worker_main.py` 의 worker 서비스가 들고
+    #    간다. 같은 프로세스에 두면 에이전트 tick 하나가 길어질 때 대시보드 요청이 같은
+    #    인스턴스에서 대기하고, api 의 확장이 두 부하에 함께 반응한다.
+    #
+    #    ⚠️ 편의를 위해 여기에 되살리고 싶어지면, 되살리는 순간 그 격리가 사라진다.
+    #    `test/unit/deploy/test_tick_moved_to_worker.py` 가 이 부재를 지킨다.
+    #
+    #    ⚠️ `tick_runner` 인자는 **받되 쓰지 않는다.** 호출자 40여 곳이 넘기고 있어서 지금
+    #    지우면 이관과 무관한 변경이 대량으로 섞인다. 넘겨도 아무 일도 하지 않는다.
+    _ = tick_runner
 
     @app.post("/v1/actions")
     def _product_action(
@@ -771,6 +695,12 @@ def create_app(
         )
     )
     app.include_router(
+        create_standards_router(
+            identity_resolver=product_identity_resolver,
+            service=standard_card_service,
+        )
+    )
+    app.include_router(
         create_assistant_router(
             identity_resolver=product_identity_resolver,
             service=assistant_service,
@@ -820,6 +750,13 @@ def create_app(
 # 배포는 애초에 파일이 아니라 Secret Manager/Cloud Run env로 주입한다.
 # 라이브 테스트만 예외적으로 `conftest.pytest_configure`에서 `load_local_env()`를 부른다.
 
+# 🔒 로깅 설정은 **`create_app` 이 아니라 여기**서 한다. root 로거를 바꾸는 것은 프로세스
+#    전역 부수효과라, 앱 팩토리 안에 두면 그 팩토리를 부르는 테스트들이 서로의 로깅을
+#    갈아엎는다. 진입점에서만 한 번 부른다.
+#
+# 🔴 이것을 넣기 전까지 접근 로그는 **한 줄도 나온 적이 없었다** (2026-09-03 실측).
+#    root 레벨이 WARNING 이고 핸들러가 0개였다. uvicorn 은 자기 로거 셋만 설정한다.
+configure_json_logging(service="storeos-api")
 app = create_app(
     tick_secret=build_tick_auth_secret(),
     tick_token_verifier=build_tick_token_verifier(),

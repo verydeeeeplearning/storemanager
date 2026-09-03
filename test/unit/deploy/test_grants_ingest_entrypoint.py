@@ -30,7 +30,7 @@ from typing import Any
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[3]
-_SCRIPT = _ROOT / "scripts/run_grants_ingest.py"
+_SCRIPT = _ROOT / "scripts/workers/run_grants_ingest.py"
 
 _SERVICE_DSN = "postgresql://svc:svc@127.0.0.1:5433/storeos"
 _APP_DSN = "postgresql://app:app@127.0.0.1:5433/storeos"

@@ -5,12 +5,12 @@
   "reviewer_credential_ref": "AUDITABLE_LICENSE_OR_FIRM_REFERENCE",
   "reviewed_at": "2026-07-13T00:00:00+09:00",
   "reviewed_commit_sha": "REPLACE_WITH_40_CHARACTER_GIT_COMMIT_SHA",
-  "review_target_sha256": "python scripts/check_readiness_manifest.py --print-lab01-review-target",
+  "review_target_sha256": "python scripts/checks/check_readiness_manifest.py --print-lab01-review-target",
   "approved_requirements": [
     "lab01_calc_accuracy",
     "lab01_eligibility_exposure"
   ],
   "signature_algorithm": "Ed25519",
   "reviewer_key_id": "PINNED_REVIEWER_KEY_ID",
-  "signature_base64": "GENERATED_BY_scripts/sign_lab01_approval.py"
+  "signature_base64": "GENERATED_BY_scripts/tools/sign_lab01_approval.py"
 }

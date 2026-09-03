@@ -18,7 +18,7 @@
 
 우리가 읽는 **컬럼만** 만든다(`read_doc_status` 는 `workspace`·`id`·`status` 를 본다).
 LightRAG 의 실제 스키마와 일치한다고 주장하지 않는다 — 그 대조는 라이브러리를 import 할
-수 있는 곳, 즉 PLAN_52 Phase 3 의 조립 스모크(`scripts/smoke_okf_worker_assembly.py`)가
+수 있는 곳, 즉 PLAN_52 Phase 3 의 조립 스모크(`scripts/checks/smoke_okf_worker_assembly.py`)가
 소유한다. 여기서 값을 베껴 적어 비교하면 검사가 아니라 정의가 된다.
 """
 

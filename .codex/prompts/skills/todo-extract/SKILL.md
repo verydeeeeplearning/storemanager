@@ -1,6 +1,6 @@
 ---
 name: todo-extract
-description: 회의록(또는 회의_log)에서 액션아이템을 추출해 docs/회의록/TODO.md 누적 단일 파일에 반영한다. 신규 추가·중복 제거·기존 항목 상태 갱신(예정/진행/완료/보류). 담당자는 AGENTS.md "팀 구성 / R&R" 기준. 트리거: "투두/To-Do 뽑아/정리", "액션아이템 추적/갱신". (회의록 작성 자체는 /meeting-notes)
+description: 회의록(또는 회의_log)에서 액션아이템을 추출해 docs/회의록/TODO.md 누적 단일 파일에 반영한다. 신규 추가·중복 제거·기존 항목 상태 갱신(예정/진행/완료/보류). 담당자는 팀 구성 정본 기준. 트리거: "투두/To-Do 뽑아/정리", "액션아이템 추적/갱신". (회의록 작성 자체는 /meeting-notes)
 ---
 
 # todo-extract (To-Do-List 추출·누적 규약 + 표준 포맷)
@@ -16,7 +16,7 @@ description: 회의록(또는 회의_log)에서 액션아이템을 추출해 doc
 2. **신규 항목 추가**: 회의록 §4(액션아이템)에서 추출. 각 항목에 **출처(회의일/파일)** 명시.
 3. **중복 제거(dedup)**: 같은 작업이 이미 있으면 새 행을 만들지 말고 **기존 행을 갱신**(상태/기한/담당/비고). 동일성은 (액션아이템 의미 + 담당자) 기준으로 판단.
 4. **상태 갱신**: 이번 회의에서 완료/변경된 항목은 상태를 갱신하고 비고에 갱신 맥락을 남긴다. **완료 항목은 "완료 아카이브"로 이동**(삭제 금지, 이력 보존).
-5. **담당자 표기는 `AGENTS.md` "팀 구성 / R&R" 기준.**
+5. **담당자 표기는 `docs/agents/team-and-meetings.md` "팀 구성 / R&R" 기준.**
 6. 상단 메타(최종 갱신일·최근 반영 회의)를 갱신한다.
 
 ## 상태 값
@@ -29,7 +29,7 @@ description: 회의록(또는 회의_log)에서 액션아이템을 추출해 doc
 
 > 회의록(§4 액션아이템)에서 `/todo-extract`로 누적 관리하는 단일 파일.
 > 매 회의마다 신규 추가·중복 갱신·상태 변경. 완료 항목은 하단 아카이브로 이동(이력 보존).
-> 담당자 표기는 AGENTS.md "팀 구성 / R&R" 기준.
+> 담당자 표기는 docs/agents/team-and-meetings.md "팀 구성 / R&R" 기준.
 
 - **최종 갱신:** YYYY-MM-DD
 - **최근 반영 회의:** 회의록_<YYYYMMDD>.md
@@ -56,11 +56,11 @@ description: 회의록(또는 회의_log)에서 액션아이템을 추출해 doc
 5. 변경 요약(추가 N건·갱신 M건·완료 K건)을 사용자에게 보고.
 
 ## 자동 송출 (Discord)
-- `docs/회의록/TODO.md`가 main에 push되면 워크플로 `.github/workflows/todo-digest.yml`가 `scripts/todo_to_discord.py`로 **'미완료' 표를 담당자별 그룹 Embed**로 변환해 Discord 전용 채널(시크릿 `DISCORD_TODO_WEBHOOK_URL`)로 송출한다.
+- `docs/회의록/TODO.md`가 main에 push되면 워크플로 `.github/workflows/todo-digest.yml`가 `scripts/tools/todo_to_discord.py`로 **'미완료' 표를 담당자별 그룹 Embed**로 변환해 Discord 전용 채널(시크릿 `DISCORD_TODO_WEBHOOK_URL`)로 송출한다.
 - Discord는 마크다운 표를 렌더링하지 않으므로 TODO.md는 표(SSOT)를 유지하고 송출 포맷만 스크립트가 만든다. webhook 미설정 시 graceful skip(dry-run).
-- 로컬 점검: `python scripts/todo_to_discord.py` (webhook 없으면 payload만 출력).
+- 로컬 점검: `python scripts/tools/todo_to_discord.py` (webhook 없으면 payload만 출력).
 
 ## 금지
 - 매 회의마다 새 TODO 파일 생성(누적 단일 파일 원칙 위반).
 - 완료 항목 삭제(아카이브로 이동해 이력 보존).
-- 담당자를 AGENTS.md "팀 구성 / R&R"과 다르게 임의 기재.
+- 담당자를 docs/agents/team-and-meetings.md "팀 구성 / R&R"과 다르게 임의 기재.

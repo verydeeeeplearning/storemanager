@@ -20,7 +20,7 @@ import { probeCampaigns, seedCampaignOpportunity, seedStore } from '../harness';
  * 파생된다 — 숫자를 새로 지어내면 통과 여부를 다시 추측해야 한다. 이미 그 pytest 가
  * **정확히 같은 값 조합**으로 `outcome='recommend_campaign'` 과 `inventory_cap=20`·
  * `margin_floor_rate=0.2`(=화면 기본값과 동일) 통과를 증명해 뒀으므로
- * (`scripts/live_e2e_seed_campaign_opportunity.py` 의 docstring 참조) 그대로 재사용한다.
+ * (`scripts/seed/live_e2e_seed_campaign_opportunity.py` 의 docstring 참조) 그대로 재사용한다.
  *
  * 🔴 **유일한 차이는 날짜다.** pytest 는 고정된 과거 날짜에 앵커링돼 있지만, 이 화면이
  *    여는 조회는 `businessDate = seoulToday()` 를 쓴다(`FeatureScreenShell`) — 그래서

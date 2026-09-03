@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 
 import pytest
-import scripts.bootstrap_storeos_runtime as bootstrap
-from scripts.bootstrap_storeos_runtime import (
+import scripts.db.bootstrap_storeos_runtime as bootstrap
+from scripts.db.bootstrap_storeos_runtime import (
     RuntimeBaselineBootstrapError,
     parse_mcp_manifest_json,
     parse_required_capabilities,

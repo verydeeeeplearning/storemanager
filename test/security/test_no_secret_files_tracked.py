@@ -84,10 +84,10 @@ _ENV_SEGMENT = re.compile(r"(^|\.)env(\.|$)")
 """
 
 
-_VENDORED_PREFIXES = ("reference/",)
+_VENDORED_PREFIXES = ("archive/reference/",)
 """우리가 저자가 아닌 **벤더링된 상류 자료**. 이 센서의 대상은 *이 레포의 설정 파일*이다.
 
-`reference/google-open-knowledge-format/.../src/env.sh` 가 여기 걸린다 — Google 샘플의
+`archive/reference/google-open-knowledge-format/.../src/env.sh` 가 여기 걸린다 — Google 샘플의
 venv 활성화 스크립트이고(실제로 열어서 확인했다) 시크릿이 없다. 우리 설정이 아니므로
 이름 규칙으로 막을 대상도 아니다.
 

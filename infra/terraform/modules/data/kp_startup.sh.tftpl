@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# 지식 플레인 VM 시작 스크립트. Terraform `templatefile` 이 렌더한다 — 손으로 고치지 마라.
+#
+# ## 🔴 이 스크립트가 존재하는 이유
+#
+# 실측(2026-09-03): 이 VM 은 Postgres 가 설치되지 않은 빈 Debian 이었고, 데이터 디스크는
+# 포맷조차 되지 않았으며, `kp-database-url` 은 Cloud SQL 을 가리키고 있었다. Cloud SQL 은
+# Apache AGE 를 지원하지 않으므로 그 DSN 으로는 `CREATE EXTENSION age` 가 영원히 실패한다.
+#
+# ## 🔒 왜 레지스트리에서 당기지 않고 여기서 빌드하는가
+#
+# 이 VM 의 신원(`store-os-kp-db`)에는 **역할이 하나도 없다.** 그 VM 이 주 DB 의 소유자 롤
+# DSN 을 읽는 계정으로 돌던 것을 고친 자리다(감사 치명적 #10). Artifact Registry 에서 이미지를
+# 당기려면 역할이 필요하므로, 대신 로컬 개발이 쓰는 것과 **같은 Dockerfile** 을 여기 심어
+# VM 안에서 빌드한다. 레시피가 하나이므로 로컬과 운영의 확장 버전이 갈라질 수 없다.
+#
+# ⚠️ AGE 는 C 확장이라 빌드에 몇 분이 든다. 이미지 태그에 레시피 해시를 넣어 **레시피가
+# 바뀌지 않으면 다시 빌드하지 않는다.** 재부팅마다 다시 컴파일하면 복구 시간이 그만큼 는다.
+#
+# ## 🔒 비밀은 데이터 디스크에만 산다
+#
+# superuser 비밀번호는 첫 부팅에서 만들어 데이터 디스크의 root 전용 파일에 둔다. 인스턴스
+# 메타데이터에 넣으면 `compute.instances.get` 권한만 있어도 읽을 수 있고, Secret Manager 에
+# 넣으려면 이 VM 에 역할을 줘야 한다. 둘 다 이 VM 의 침해 표면을 넓힌다. 발급은
+# `scripts/ops/provision_db_credentials.py kp` 가 IAP SSH 로 들어와서 한다.
+set -euo pipefail
+
+DISK=/dev/disk/by-id/google-kp-data
+MNT=/mnt/kp-data
+RECIPE_DIR=/opt/kp-db
+RECIPE_HASH="${recipe_hash}"
+IMAGE="storeos-kp-db:$${RECIPE_HASH}"
+
+log() { echo "[kp-startup] $*"; }
+
+# ── 1. Docker ────────────────────────────────────────────────────────────────
+if ! command -v docker >/dev/null 2>&1; then
+  log "docker 를 설치한다"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq docker.io openssl >/dev/null
+  systemctl enable --now docker
+fi
+
+# ── 2. 데이터 디스크 ─────────────────────────────────────────────────────────
+# 🔴 포맷은 **빈 디스크일 때만** 한다. `blkid` 가 파일시스템을 찾으면 이미 데이터가 있다.
+#    조건을 잘못 두면 재부팅이 데이터를 지운다 — 스냅숏이 있어도 그 사이 쓴 것은 없다.
+if ! blkid "$DISK" >/dev/null 2>&1; then
+  log "데이터 디스크를 처음 포맷한다"
+  mkfs.ext4 -m 0 -F -E lazy_itable_init=0,lazy_journal_init=0,discard "$DISK"
+fi
+mkdir -p "$MNT"
+if ! mountpoint -q "$MNT"; then
+  mount -o discard,defaults "$DISK" "$MNT"
+fi
+if ! grep -q "$MNT" /etc/fstab; then
+  echo "UUID=$(blkid -s UUID -o value "$DISK") $MNT ext4 discard,defaults,nofail 0 2" >> /etc/fstab
+fi
+
+# ── 3. superuser 비밀번호 (첫 부팅에 한 번) ─────────────────────────────────
+install -d -m 0700 "$MNT/secrets"
+if [ ! -s "$MNT/secrets/superuser_password" ]; then
+  log "superuser 비밀번호를 만든다"
+  umask 077
+  # 🔴 `tr … </dev/urandom | head -c 40` 을 쓰면 안 된다. `set -o pipefail` 아래에서 `head` 가
+  #    먼저 닫히면 `tr` 이 SIGPIPE(141)로 끝나 파이프라인이 실패로 잡히고, `set -e` 가 여기서
+  #    스크립트를 죽인다. 실측(2026-09-04): 첫 부팅이 정확히 이 줄에서 멈춰 TLS·빌드·실행이
+  #    하나도 돌지 않았다. 파이프 없이 정확한 길이를 내는 명령을 쓴다(40자 hex).
+  openssl rand -hex 20 > "$MNT/secrets/superuser_password"
+  umask 022
+fi
+chmod 0600 "$MNT/secrets/superuser_password"
+
+# ── 4. TLS (자체 서명 · VPC 안에서 암호화만 보장) ───────────────────────────
+# 🔒 `sslmode=require` 를 붙인 DSN 이 붙으려면 서버가 TLS 를 켜야 한다. Cloud SQL 은
+#    ENCRYPTED_ONLY 라 DSN 도우미가 그 값을 붙이는데, 여기서도 같은 DSN 모양을 쓰려면 서버가
+#    맞춰야 한다. 검증(verify-full)은 하지 않는다 — 트래픽이 VPC 를 벗어나지 않는다.
+install -d -m 0755 "$MNT/tls"
+if [ ! -s "$MNT/tls/server.crt" ]; then
+  log "자체 서명 TLS 인증서를 만든다"
+  openssl req -new -x509 -days 3650 -nodes -subj "/CN=storeos-kp-db" \
+    -keyout "$MNT/tls/server.key" -out "$MNT/tls/server.crt" 2>/dev/null
+fi
+# 컨테이너의 postgres 는 uid 999 다. 키 파일은 그 소유자에 0600 이어야 서버가 읽는다.
+chown 999:999 "$MNT/tls/server.key" "$MNT/tls/server.crt"
+chmod 0600 "$MNT/tls/server.key"
+chmod 0644 "$MNT/tls/server.crt"
+
+# ── 5. 레시피 (로컬 개발과 같은 Dockerfile) ────────────────────────────────
+install -d -m 0755 "$RECIPE_DIR/initdb"
+cat > "$RECIPE_DIR/Dockerfile" <<'KP_DOCKERFILE_EOF'
+${dockerfile}
+KP_DOCKERFILE_EOF
+cat > "$RECIPE_DIR/initdb/01-init-extensions.sql" <<'KP_INITDB_EOF'
+${initdb_sql}
+KP_INITDB_EOF
+
+# ── 6. 빌드 (레시피 해시가 같으면 건너뛴다) ─────────────────────────────────
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  log "이미지를 빌드한다: $IMAGE (AGE 컴파일 · 몇 분)"
+  docker build --pull -t "$IMAGE" "$RECIPE_DIR"
+fi
+
+# ── 7. 실행 ──────────────────────────────────────────────────────────────────
+# 🔒 `POSTGRES_PASSWORD_FILE` 로 넘긴다. `-e POSTGRES_PASSWORD=` 는 `docker inspect` 와
+#    프로세스 환경에 평문으로 남는다.
+install -d -m 0700 "$MNT/pgdata"
+chown 999:999 "$MNT/pgdata"
+docker rm -f kp-db >/dev/null 2>&1 || true
+docker run -d --name kp-db --restart unless-stopped \
+  -p 5432:5432 \
+  -v "$MNT/pgdata:/var/lib/postgresql/data" \
+  -v "$MNT/secrets:/run/kp-secrets:ro" \
+  -v "$MNT/tls:/tls:ro" \
+  -e POSTGRES_DB=kp \
+  -e POSTGRES_PASSWORD_FILE=/run/kp-secrets/superuser_password \
+  "$IMAGE" \
+  -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tls/server.key
+log "kp-db 를 띄웠다: $IMAGE"

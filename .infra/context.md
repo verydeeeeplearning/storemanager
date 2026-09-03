@@ -37,7 +37,7 @@ repo: verydeeeeplearning/storemanager (github, https remote)
 | 인시던트 신호 | `src/infrastructure/runtime/incident_signals.py` (head 60), `src/domain/services/business_sli.py` (head 40) | L1 |
 
 ### 못 읽은 것 (스캔 범위 밖 — 필요 시 후속)
-- `backend-deploy.yml`이 호출하는 스크립트 본문: `scripts/migrate_storeos.py`, `bootstrap_storeos_runtime.py`, `contract_runtime_executable_digest.py`, `check_readiness_manifest.py`
+- `backend-deploy.yml`이 호출하는 스크립트 본문: `scripts/db/migrate_storeos.py`, `bootstrap_storeos_runtime.py`, `contract_runtime_executable_digest.py`, `check_readiness_manifest.py`
 - `src/infrastructure/composition.py` 전문 (관측 tracer/exporter 배선 지점)
 - `src/infrastructure/outbox/worker.py` DLQ 처리 본문
 - 실행 중인 GCP 리소스 — **접근 불가**. 이 스캔은 레포 사실만이며 실제 프로젝트에 무엇이 떠 있는지는 확인하지 않았다.
@@ -45,7 +45,7 @@ repo: verydeeeeplearning/storemanager (github, https remote)
 ### 아예 없는 것 (→ infra-spec 질문지가 된다)
 1. **알림 정책·대시보드·업타임 체크 정의가 레포 어디에도 없다.** `grep -rl "Cloud Monitoring|Error Reporting|alert policy|uptime check" docs/` → `docs/specs/project_description_internal_20260628.md` 1건뿐(서술 언급).
 2. **IaC 없음.** Terraform/OpenTofu/Pulumi 파일 0개. GCP 리소스는 `bootstrap-production.sh`(명령형 bash) + `gcloud` 인라인 호출(`backend-deploy.yml`)로만 만들어진다.
-3. **`web`(Next.js) 컨테이너 Dockerfile·배포 워크플로 없음.** `deploy/api/Dockerfile` 1개가 유일. (→ §5 C1)
+3. **`web`(Next.js) 배포 경로 부재 ✅ 해소됨 (2026-09-03 재확인).** 스캔 시점(2026-08-07)에는 `deploy/api/Dockerfile` 하나뿐이었으나, 이후 `deploy/web/Dockerfile` 과 `.github/workflows/web-deploy.yml` 이 생겼다. Dockerfile 은 지금 4개다(api·web·ingest-worker·kp-db). `test/unit/deploy/test_infra_spec_freshness.py` 가 이 사실을 실물과 대조한다.
 4. **GitHub Issue 자동 생성 경로 없음.** `gh issue`/`issues:` API 호출 0건.
 5. **런타임 장애 알림 경로 없음.** Discord webhook은 *배포 결과*(`backend-deploy.yml:719-741`)와 *PR/push*(`discord-notify.yml`)와 *TODO digest*만 보낸다.
 6. **로그 구조화(JSON) 설정 없음.** `logging.basicConfig`/`Formatter` 호출 0건 (`main.py`, `composition.py`).
@@ -180,7 +180,7 @@ D7 · 없음: 이슈 트래커 배선 · GitHub Issues 자동 생성 0건
 
 | # | 유형 | 내용 | 기본 판정 |
 |---|---|---|---|
-| C1 | 문서 있음 / 코드 없음 | `PLAN_34:25,29,116`는 `web`(Next.js)도 Cloud Run 컨테이너라고 명시. 실제로는 `deploy/api/Dockerfile` 1개뿐이고 web 빌드/배포 워크플로 없음 | **미구현 예정** — 이번 파이프라인 범위에 web을 넣을지는 사람이 결정 |
+| C1 | ~~문서 있음 / 코드 없음~~ | `PLAN_34:25,29,116`는 `web`(Next.js)도 Cloud Run 컨테이너라고 명시 | **✅ 해소됨 (2026-09-03)** — `deploy/web/Dockerfile` + `web-deploy.yml` 이 실재한다. 문서와 코드가 정합한다 |
 | C2 | 값이 다름 | `PLAN_34:58` D34-7 "prod 배포 = **자동**(gate 통과 시 main→prod)" vs `backend-deploy.yml:3-4` `on: workflow_dispatch` **수동 전용** | **사실 채택**(현재 수동) + "자동 대응"이 자동 배포까지 포함하는지 요구사항으로 승격 |
 | C3 | 값이 다름 | `PLAN_34:56` D34-5 리전 = "서울(**ap-northeast-2**)" (AWS 표기) vs `backend-deploy.yml:27` 기본값 `asia-northeast3` (GCP 서울) | **사실 채택**(`asia-northeast3`). 문서 표기 오류로 기록, 판정 불필요 |
 | C4 | 문서 있음 / 코드 없음 | `PLAN_34:55` D34-4 "Discord = 빌드/배포/**장애** 알림" vs 실제 장애 알림 경로 0건(§4 D4) | **미구현 예정** — 이번 스펙의 핵심 대상 |

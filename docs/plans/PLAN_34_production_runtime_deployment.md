@@ -534,9 +534,9 @@ kp-db        : GCE VM (또는 컨테이너) PG16 + AGE + pgvector, region=asia-n
                ⚠ 경로의 `local` 은 낡은 이름이다(그 Dockerfile 자체가 운영용이라 적는다).
                🔒 API 이미지로 대신할 수 없다 — MinerU 파서 모델을 빌드 시점에 굽는다.
 okf-ingest   : Cloud Run Job, cpu=4 mem=8Gi task-timeout=60m, --command python
-               --args /app/scripts/run_okf_ingest_worker.py
+               --args /app/scripts/workers/run_okf_ingest_worker.py
                Scheduler `*/10 * * * *` (Asia/Seoul). 큐가 비면 claim 0건으로 즉시 끝난다.
-okf-purge    : **같은 이미지, 다른 command** — /app/scripts/run_okf_purge_worker.py
+okf-purge    : **같은 이미지, 다른 command** — /app/scripts/workers/run_okf_purge_worker.py
                cpu=1 mem=2Gi task-timeout=15m, Scheduler `*/5 * * * *`.
                🔒 인입보다 **자주** 친다: 비용 0이고 늦으면 법적 의무가 밀린다.
                한 프로세스로 합치지 않는 이유도 같다 — 파기가 임베딩을 기다리면 안 된다.

@@ -60,7 +60,7 @@ setup('점주 세션을 발급받는다', async ({ page, baseURL }) => {
  *    (`web/app/api/test/session/route.ts`). 여기 쓰는 값은 `run_local_dev_api.py::
  *    DEV_INVITEE_TOKEN` 과 반드시 같아야 한다 — 다르면 이 세션의 모든 API 호출이 401 이다.
  *
- * ⚠️ **이 세션은 실 직원 멤버십을 전제한다.** `scripts/seed_qa_screens.py::
+ * ⚠️ **이 세션은 실 직원 멤버십을 전제한다.** `scripts/seed/seed_qa_screens.py::
  *    seed_staff_membership` 이 초대를 즉시 수락해 `tenant_memberships` 행을 만들어 두지
  *    않으면, 이 세션으로 `/work/*` 를 열어도 "직원이 아님" 403 이 난다 — 그 403 은
  *    `/work/*` 라우트 자체의 인가 결함처럼 보이지만 원인은 시드 순서다.

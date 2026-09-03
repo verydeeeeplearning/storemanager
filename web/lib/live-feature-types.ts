@@ -429,7 +429,7 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
 
   if (surface === 'staff') {
     // `/v1/operations/daily-status` 는 표준 `FeatureEnvelopeDTO` 다 — common()/view() 그대로 탄다.
-    // 계약 정본은 모바일 파서(`mobile/lib/daily-operations.ts:125`)가 이미 고정하고 있다.
+    // 계약 정본은 모바일 파서(`archive/mobile/lib/daily-operations.ts:125`)가 이미 고정하고 있다.
     const tasks = array(data.tasks);
     const businessDate = string(data.business_date);
     // 🔒 날짜 없는 체크리스트는 의미가 없다 — 어느 날 것인지 모르면 이행률이 거짓이 된다.

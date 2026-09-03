@@ -279,7 +279,7 @@ export function probeGrants(storeId: string): LiveGrants {
 export function seedCampaignOpportunity(storeId: string): void {
   const result = spawnSync(
     'uv',
-    ['run', 'python', 'scripts/live_e2e_seed_campaign_opportunity.py', storeId],
+    ['run', 'python', 'scripts/seed/live_e2e_seed_campaign_opportunity.py', storeId],
     { encoding: 'utf8', shell: process.platform === 'win32' },
   );
   if (result.error || result.status !== 0) {
@@ -296,13 +296,13 @@ export function seedCampaignOpportunity(storeId: string): void {
  *    채우는 전역 카탈로그다. 로컬 `storeos_live` 는 그 Job 이 안 돌아 항상 비어
  *    있으므로, `07`/`09` 처럼 제품 API 로 선행 상태를 심을 수 없다. 매장의
  *    `biz_type`/`region` 등을 채우고 맞는 카탈로그 행을 직접 심는다
- *    (`scripts/live_e2e_seed_grant.py` — `test_grant_dossier_completion.py` 의
+ *    (`scripts/seed/live_e2e_seed_grant.py` — `test_grant_dossier_completion.py` 의
  *    `grant_client` 픽스처와 같은, 이미 매칭이 증명된 값 조합).
  */
 export function seedGrantMatch(storeId: string): void {
   const result = spawnSync(
     'uv',
-    ['run', 'python', 'scripts/live_e2e_seed_grant.py', storeId],
+    ['run', 'python', 'scripts/seed/live_e2e_seed_grant.py', storeId],
     { encoding: 'utf8', shell: process.platform === 'win32' },
   );
   if (result.error || result.status !== 0) {
@@ -322,7 +322,7 @@ export function seedGrantMatch(storeId: string): void {
 export function probeDatabase(): LiveProbe {
   const result = spawnSync(
     'uv',
-    ['run', 'python', 'scripts/live_e2e_probe.py', LIVE_STORE_PREFIX],
+    ['run', 'python', 'scripts/e2e/live_e2e_probe.py', LIVE_STORE_PREFIX],
     { encoding: 'utf8', shell: process.platform === 'win32' },
   );
   if (result.error || result.status !== 0) {
@@ -351,7 +351,7 @@ export function probeDatabase(): LiveProbe {
  */
 export function seedStore(): LiveStoreRow {
   const row = probeDatabase().seed_store;
-  if (!row) throw new Error('시드 매장을 찾지 못했다 — `scripts/seed_local_dev.py` 를 먼저 돌려라');
+  if (!row) throw new Error('시드 매장을 찾지 못했다 — `scripts/seed/seed_local_dev.py` 를 먼저 돌려라');
   return row;
 }
 

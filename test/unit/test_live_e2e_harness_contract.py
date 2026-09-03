@@ -45,8 +45,21 @@ def _strip_ts_comments(source: str) -> str:
     return re.sub(r"//[^\n]*", "", without_blocks)
 
 
+def _script_path(name: str) -> Path:
+    """`scripts/` 하위 어디에 있든 이름으로 찾는다.
+
+    🔴 파일명을 f-string 으로 조립하므로 소스 어디에도 `scripts/<name>.py` 라는 문자열이
+       없다. 2026-09-03 에 scripts/ 가 용도별 폴더로 갈릴 때 텍스트 치환이 이 자리를
+       보지 못했고, 실패는 이 파일 전체의 import 오류로 나타났다. 이름은 전역에서
+       유일하므로 재귀 탐색이 안전하고, 다음에 그룹이 바뀌어도 따라간다.
+    """
+    matches = sorted((_REPO_ROOT / "scripts").rglob(f"{name}.py"))
+    assert len(matches) == 1, f"{name}.py 를 하나로 특정하지 못했다: {matches}"
+    return matches[0]
+
+
 def _load(name: str):
-    spec = importlib.util.spec_from_file_location(name, _REPO_ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, _script_path(name))
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
@@ -54,7 +67,7 @@ def _load(name: str):
     return module
 
 
-_RESET_SOURCE = (_REPO_ROOT / "scripts" / "reset_live_e2e.py").read_text(encoding="utf-8")
+_RESET_SOURCE = (_REPO_ROOT / "scripts" / "e2e" / "reset_live_e2e.py").read_text(encoding="utf-8")
 
 
 def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
@@ -246,7 +259,8 @@ def _probe_return_keys() -> frozenset[str]:
 
     import ast
 
-    tree = ast.parse((_REPO_ROOT / "scripts" / "live_e2e_probe.py").read_text(encoding="utf-8"))
+    probe_path = _REPO_ROOT / "scripts" / "e2e" / "live_e2e_probe.py"
+    tree = ast.parse(probe_path.read_text(encoding="utf-8"))
     function = next(
         node
         for node in ast.walk(tree)
@@ -437,17 +451,17 @@ def test_the_runtime_route_pin_is_refreshed_by_every_local_reset() -> None:
 
     definitions = sorted(
         path.name
-        for path in scripts.glob("*.py")
+        for path in scripts.rglob("*.py")
         if "def refresh_runtime_routes(" in path.read_text(encoding="utf-8")
     )
     assert definitions == ["run_local_dev_api.py"], (
         f"핀 갱신 정의가 {definitions} 에 있다 — 사본이 생기면 한쪽만 고쳐진다"
     )
 
-    for name in ("reset_live_e2e.py", "reset_demo_runs.py"):
-        source = (scripts / name).read_text(encoding="utf-8")
+    for name in ("reset_live_e2e", "reset_demo_runs"):
+        source = _script_path(name).read_text(encoding="utf-8")
         assert "refresh_runtime_routes(cur)" in source, (
-            f"{name} 이 핀을 갱신하지 않는다 — 그 DB 는 소스를 한 줄만 고쳐도 "
+            f"{name}.py 가 핀을 갱신하지 않는다 — 그 DB 는 소스를 한 줄만 고쳐도 "
             "run 생성이 통째로 막히고, 화면에는 제품 결함처럼 보인다"
         )
 
@@ -542,7 +556,7 @@ def test_the_demo_reset_clears_everything_the_suites_write() -> None:
     🔒 각 책임은 **한 임자**가 계산하고 리셋은 그것을 부른다. 사본을 만들면 다음에
        한쪽만 고쳐지고 둘 다 맞아 보인다.
     """
-    source = (_REPO_ROOT / "scripts" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
     missing = [(fn, why) for fn, why in _DEMO_RESET_DUTIES if f"{fn}(" not in source]
     assert not missing, "데모 리셋이 안 하는 일: " + " · ".join(
         f"{fn} ({why})" for fn, why in missing
@@ -559,7 +573,7 @@ def test_the_demo_reset_leaves_the_seeded_demo_data_alone() -> None:
     🥇 이 검사는 이름을 세지 않고 **부재를 단언한다** — 나중에 누가 "정리를 더 하자" 며
        테넌트 단위 삭제를 늘리면 여기서 걸린다.
     """
-    source = (_REPO_ROOT / "scripts" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#"))
     # 🔴 시연 시드는 이제 **살아 있는 에이전트 run 하나**도 만든다(PLAN_58 Phase 7).
     #    그것을 취소하면 검토함의 에이전트 요청이 사라져 시연에서 가장 중요한 한 줄이
@@ -601,14 +615,16 @@ def test_the_reset_keep_list_covers_every_task_the_seed_creates() -> None:
     for title in seed.SEED_MANUAL_TASK_TITLES:
         assert title in seed.SEED_TASK_TITLES, f"시드 업무 {title!r} 가 리셋 보존 목록에 없다"
 
-    source = (_REPO_ROOT / "scripts" / "seed_cheongsolro9_demo.py").read_text(encoding="utf-8")
+    seed_path = _REPO_ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+    source = seed_path.read_text(encoding="utf-8")
     literal = f'"{seed.AUTO_ASSIGNED_TASK_TITLE}"'
     assert source.count(literal) == 1, (
         f"자동배정 제목이 소스에 {source.count(literal)}번 적혀 있다 — 상수 하나만 두어라. "
         "두 곳이 되면 목록은 옛 제목을 지키고 실제 행은 새 제목이 되어 다시 지워진다"
     )
 
-    reset_source = (_REPO_ROOT / "scripts" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    reset_path = _REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py"
+    reset_source = reset_path.read_text(encoding="utf-8")
     assert "keep_titles=SEED_TASK_TITLES" in reset_source, (
         "리셋이 공유 목록이 아니라 자기 목록으로 업무를 남긴다 — 두 목록은 반드시 갈린다"
     )
@@ -662,7 +678,7 @@ def test_the_demo_reset_spares_what_the_seed_planted() -> None:
     ⚠️ 라이브 리셋은 반대다 — 그 DB(`storeos_live`)에는 시연 시드가 없어야 하고,
        있으면 `test_the_live_suite_and_the_demo_do_not_share_a_database` 가 먼저 잡는다.
     """
-    source = (_REPO_ROOT / "scripts" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
 
     calls = re.findall(r"reset_schedules\((.*?)\)\n", source, flags=re.DOTALL)
     assert len(calls) == 1, f"데모 리셋의 `reset_schedules` 호출이 {len(calls)}개다"
@@ -685,7 +701,8 @@ def test_the_seed_and_the_reset_agree_on_how_seeded_cycles_are_recognised() -> N
     assert reset.SEED_CYCLE_PREFIX == seed.SEED_CYCLE_PREFIX
     # 🥇 양성 대조 — 접두사가 시드의 실제 멱등키와 맞는가(상수만 같고 사용처가 다르면
     #    두 값은 일치하면서 아무것도 가리키지 않는다).
-    source = (_REPO_ROOT / "scripts" / "seed_cheongsolro9_demo.py").read_text(encoding="utf-8")
+    seed_path = _REPO_ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+    source = seed_path.read_text(encoding="utf-8")
     assert 'f"{SEED_CYCLE_PREFIX}' in source, "시드가 그 접두사로 멱등키를 만들지 않는다"
 
 

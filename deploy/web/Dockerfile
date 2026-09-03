@@ -32,7 +32,7 @@ WORKDIR /repo
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY web/package.json web/package.json
-COPY mobile/package.json mobile/package.json
+COPY archive/mobile/package.json archive/mobile/package.json
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter @store-os/web...
 

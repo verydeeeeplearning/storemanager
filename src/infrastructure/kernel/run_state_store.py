@@ -22,6 +22,7 @@ from src.domain.interfaces.ports import (
     RuntimeControlKnobs,
     RuntimeIdentity,
     RuntimeState,
+    WorkflowBinding,
 )
 from src.domain.services.approval_action_policy import (
     ACTIVE_SNAPSHOT_SCHEMA_VERSION,
@@ -235,6 +236,30 @@ def _decode_policy(raw: Any) -> PolicySnapshot:
     return PolicySnapshot(**values)
 
 
+def _decode_workflow(row: dict[str, Any]) -> WorkflowBinding | None:
+    """durable 행 → 결속. 셋이 함께 없으면 결속 없는 run 이다(기존 capability run).
+
+    🔒 **반쪽은 없다.** `graph_runs_workflow_triple` CHECK 이 DB 에서 막고, 여기서도
+    `ref` 하나만 보고 세우지 않는다 — 반쪽으로 세우면 *"결속이 있는 것처럼"* 보이면서
+    핀은 못 지킨다.
+
+    ⚠️ 형식 위반은 **삼키지 않는다.** `WorkflowBinding` 생성자가 `ValueError` 를 내고,
+    호출자(`_to_state`)의 `except (TypeError, ValueError)` 가 그것을 `VersionUnavailable`
+    로 바꾼다 — 버전 없는 핀으로 도는 것보다 fail-closed 가 낫다.
+    """
+    ref = row.get("workflow_declaration_ref")
+    pattern = row.get("workflow_pattern_id")
+    subject = row.get("workflow_subject_ref")
+    if ref is None or pattern is None or subject is None:
+        return None
+    return WorkflowBinding(
+        pattern_id=str(pattern),
+        declaration_ref=str(ref),
+        subject_ref=str(subject),
+        standard_refs=tuple(row.get("workflow_standard_refs") or ()),
+    )
+
+
 def _to_state(row: dict[str, Any]) -> RuntimeState:
     run_id = str(row["run_id"])
     tenant_id = str(row["tenant_id"])
@@ -269,6 +294,7 @@ def _to_state(row: dict[str, Any]) -> RuntimeState:
         stop_requested_run_version=row.get("stop_requested_run_version"),
         stop_consumed_at=row.get("stop_consumed_at"),
         capability=row.get("capability") or "",  # NULL/미존재 → '' (F-D-2)
+        workflow=_decode_workflow(row),
     )
 
 
@@ -286,6 +312,7 @@ class PostgresRunStateStore:
         status: RunStatus = RunStatus.CREATED,
         *,
         capability: str | None = None,
+        workflow: WorkflowBinding | None = None,
     ) -> RuntimeState:
         run_id = identity.run_id
         store_id = identity.store_id
@@ -302,8 +329,9 @@ class PostgresRunStateStore:
                 cur.execute(
                     "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, "
                     "status, capability, runtime_identity, policy_snapshot, "
-                    "snapshot_schema_version) "
-                    "VALUES (%s, %s, %s, 0, %s, %s, %s, %s, %s) "
+                    "snapshot_schema_version, workflow_pattern_id, "
+                    "workflow_declaration_ref, workflow_subject_ref, workflow_standard_refs) "
+                    "VALUES (%s, %s, %s, 0, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                     "ON CONFLICT (run_id) DO UPDATE SET "
                     "updated_at = graph_runs.updated_at "
                     "WHERE graph_runs.tenant_id = EXCLUDED.tenant_id "
@@ -312,6 +340,12 @@ class PostgresRunStateStore:
                     "AND graph_runs.runtime_identity = EXCLUDED.runtime_identity "
                     "AND graph_runs.policy_snapshot = EXCLUDED.policy_snapshot "
                     "AND graph_runs.snapshot_schema_version = EXCLUDED.snapshot_schema_version "
+                    # 🔴 결속도 멱등 술어에 넣는다. 빼면 같은 run_id 를 **다른 선언으로**
+                    #    다시 만드는 것이 조용히 성공한다 — 재시도가 핀을 갈아 끼운다.
+                    "AND graph_runs.workflow_declaration_ref IS NOT DISTINCT FROM "
+                    "EXCLUDED.workflow_declaration_ref "
+                    "AND graph_runs.workflow_subject_ref IS NOT DISTINCT FROM "
+                    "EXCLUDED.workflow_subject_ref "
                     "RETURNING *",
                     (
                         run_id,
@@ -322,6 +356,10 @@ class PostgresRunStateStore:
                         Jsonb(asdict(identity)),
                         Jsonb(asdict(policy)),
                         _SNAPSHOT_SCHEMA_VERSION,
+                        workflow.pattern_id if workflow else None,
+                        workflow.declaration_ref if workflow else None,
+                        workflow.subject_ref if workflow else None,
+                        list(workflow.standard_refs) if workflow else [],
                     ),
                 )
                 row = cur.fetchone()

@@ -47,7 +47,7 @@ export interface QaScreen {
    * 🔴 **`/work/*` 는 2026-08-24까지 `'staff'` 세션이 없어서 전부 점주 세션으로 열렸다.**
    *    백엔드는 정확히 403 으로 거절했고 화면은 *"이 매장의 근무표를 볼 권한이 없습니다"*
    *    를 그렸다 — 그것은 결함이 아니라 정답이지만, **직원이 보는 화면은 한 번도 열린
-   *    적이 없었다**는 뜻이었다. `scripts/seed_qa_screens.py::seed_staff_membership` 이
+   *    적이 없었다**는 뜻이었다. `scripts/seed/seed_qa_screens.py::seed_staff_membership` 이
    *    초대를 즉시 수락해 실 직원 멤버십을 만들고, `fixtures/auth.setup.ts` 가 그 신원으로
    *    두 번째 세션(`e2e/qa/.auth/staff.json`)을 발급한다. 이 필드가 그 세션을 고른다.
    *
@@ -85,7 +85,7 @@ export function loadSeedIds(): QaSeedIds {
     throw new Error(
       `QA 시드가 없다: ${SEED_PATH}\n` +
         '먼저 시드를 돌려라 (storeos_qa API 가 8300 에 떠 있어야 한다):\n' +
-        '  uv run python scripts/seed_qa_screens.py\n' +
+        '  uv run python scripts/seed/seed_qa_screens.py\n' +
         `원인: ${String(cause)}`,
     );
   }
@@ -145,6 +145,9 @@ export const QA_SCREENS: readonly QaScreen[] = [
     seedKey: 'orderProposalId',
     blockedBy: 'SQL 로 심은 행이다 — 제품(에이전트)이 만드는 행과 같다는 보장이 없다',
   },
+  // 🔒 PLAN_61 P6.13 — 임시로 심은 기준을 점주가 자기 것으로 만드는 자리. `/ops` 에서 눌린다.
+  { route: '/standards', title: '기준 확인' },
+  { route: '/promotions', title: '에이전트에게 맡기기' },
   { route: '/support', title: '고객지원' },
   { route: '/today', title: '오늘' },
   { route: '/work', title: '오늘 근무', session: 'staff' },

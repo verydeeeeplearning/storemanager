@@ -29,7 +29,7 @@ import { DEMO_ADMIN_DSN } from '../harness';
  */
 
 reset('시연 DB 를 이 실행의 출발 상태로 되돌린다', async () => {
-  const result = spawnSync('uv', ['run', 'python', 'scripts/reset_demo_runs.py'], {
+  const result = spawnSync('uv', ['run', 'python', 'scripts/e2e/reset_demo_runs.py'], {
     encoding: 'utf8',
     shell: process.platform === 'win32',
     env: { ...process.env, STOREOS_SERVICE_DSN: DEMO_ADMIN_DSN },

@@ -27,7 +27,7 @@
 
 ## 2. 실측 근거 — 무엇이 실제로 도는가
 
-로컬 `storeos_dev` + `scripts/run_local_dev_api.py`(:8080) 로 직접 확인했다.
+로컬 `storeos_dev` + `scripts/dev/run_local_dev_api.py`(:8080) 로 직접 확인했다.
 
 | 엔드포인트 | 응답 | 판정 |
 |---|---|---|
@@ -108,7 +108,7 @@ store: { id: string; name: string } | null;
 | 3 | `web/components/BrandSprite.tsx` | 소나무 심볼 추가 | 심볼 1개 |
 | 4 | `web/components/BrandMark.tsx` | 락업을 소나무+워드마크로 | 참조 교체 |
 | 5 | `web/components/BriefingBoard.tsx` | 행에 `item.store?.name` 표시 + 메타 라벨 한글화 | ~5줄 |
-| 6 | `scripts/seed_cheongsolro9_demo.py` | **신규** — §6 참조 | ~250줄 |
+| 6 | `scripts/seed/seed_cheongsolro9_demo.py` | **신규** — §6 참조 | ~250줄 |
 | 7 | 공용 배너 컴포넌트 | `예시 매장 데이터 · 기능은 실제 동작` | 신규 소 |
 
 **백엔드 `src/` 는 건드리지 않는다.** 이 작업은 `web/` + `scripts/` 안에서 끝난다.
@@ -145,7 +145,7 @@ store: { id: string; name: string } | null;
 
 ---
 
-## 6. 시드 설계 — `scripts/seed_cheongsolro9_demo.py`
+## 6. 시드 설계 — `scripts/seed/seed_cheongsolro9_demo.py`
 
 ### 6.1 원칙
 
@@ -341,7 +341,7 @@ E2E 결과가 의미를 갖는다.**
 | `web/components/BriefingBoard.tsx` | 매장명 + 라벨 4종(lifecycle·execution·basis·attention) + 개발자 문자열 억제 |
 | `web/app/layout.tsx` · `AppNav.tsx` · `AppShell.tsx` · `login/page.tsx` | 제품명 → 청솔로9 |
 | `e2e/tests/owner-briefing.spec.ts` | 라벨 변경에 맞춰 단언 2건 |
-| `scripts/seed_cheongsolro9_demo.py` | **신규** |
+| `scripts/seed/seed_cheongsolro9_demo.py` | **신규** |
 
 ### 12.4 🔴 남은 문제 — 미팅 전에 판단이 필요하다
 

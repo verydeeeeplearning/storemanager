@@ -45,7 +45,7 @@ import {
  *
  *     pnpm run e2e:demo
  *
- * 선행: 로컬 Postgres(5433) `storeos_dev` 에 `scripts/seed_cheongsolro9_demo.py` 적용.
+ * 선행: 로컬 Postgres(5433) `storeos_dev` 에 `scripts/seed/seed_cheongsolro9_demo.py` 적용.
  */
 
 // 🔒 DSN 정본은 `e2e/demo/harness.ts` 다 — 리셋 setup 도 같은 값을 쓴다.
@@ -133,7 +133,7 @@ export default defineConfig({
       //    문자열**을 돌려준다 — 에이전트는 조용히 아무 말도 못 한다.
       //
       // ⚠️ 그런데 `.env` 는 키만 들고 오지 않는다. 아래 `env` 가 그 오염을 되받아친다.
-      command: 'uv run --env-file .env python scripts/run_local_dev_api.py',
+      command: 'uv run --env-file .env python scripts/dev/run_local_dev_api.py',
       url: `http://127.0.0.1:${DEMO_API_PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 120_000,

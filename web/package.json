@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "api:generate": "python ../scripts/generate_openapi_types.py",
-    "api:check": "python ../scripts/generate_openapi_types.py --check",
+    "api:generate": "python ../scripts/tools/generate_openapi_types.py",
+    "api:check": "python ../scripts/tools/generate_openapi_types.py --check",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit",
     "typecheck:e2e": "tsc --noEmit -p ../e2e/tsconfig.json"

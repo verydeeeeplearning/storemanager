@@ -152,7 +152,7 @@ non-production은 외부 live probe를 요구하거나 호출하지 않는다.
 
 ## 4. 최초 business/runtime bootstrap
 
-`scripts/bootstrap_storeos_runtime.py`는 business identity를 만들지 않는다. 첫 배포 전에 실제 onboarding
+`scripts/db/bootstrap_storeos_runtime.py`는 business identity를 만들지 않는다. 첫 배포 전에 실제 onboarding
 결과로 `tenants`, `stores`, `tenant_memberships`, `tenant_policies`가 존재해야 한다. 각 tenant policy는
 양수 model budget/quota, `z-ai/glm-5.2`, canonical tool allowlist를 포함해야 한다.
 

@@ -547,7 +547,7 @@
 못하게 보여준다. 위 가드가 이제 그 시각의 재생성을 막으므로, 09~23시(서울)에:
 
 ```bash
-uv run python scripts/reset_demo_runs.py && uv run python scripts/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
+uv run python scripts/e2e/reset_demo_runs.py && uv run python scripts/seed/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
 ```
 
 그리고 **찍은 그림을 다시 눈으로 연다.**

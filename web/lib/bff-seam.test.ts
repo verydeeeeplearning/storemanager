@@ -83,6 +83,7 @@ import {
   type OrderProposalContext,
 } from './order-actions';
 import { approvalRequestBody } from './schedule-approval';
+import { decisionBody } from './standards';
 import { cycleBody, draftBody, SCHEDULE_RULESET_VERSION } from './schedule-authoring';
 
 const STORE = '22222222-2222-4222-8222-222222222222';
@@ -164,12 +165,28 @@ describe('화면이 만든 본문 → BFF 검사기', () => {
     expect(featureMutation('inventory-policy', body), 'BFF 가 규칙 본문을 거부한다').not.toBeNull();
   });
 
+  it('기준 확인 — ✓/✗/철회가 같은 본문을 쓴다', () => {
+    // 🔒 셋이 같은 모양이라 `kind` 가 하나다. 그러니 한 번 통과하면 세 경로가 함께
+    //    통과하고, 한 번 어긋나면 세 경로가 함께 막힌다 — 반쪽이 없다.
+    const body = decisionBody({
+      storeId: STORE,
+      target: {
+        templateId: '33333333-3333-4333-8333-333333333333',
+        templateVersion: 1,
+        itemId: 'close_lock',
+      },
+    });
+    expect(body, '빌더가 본문을 만들지 못했다').not.toBeNull();
+    expect(featureMutation('standard-decision', body), 'BFF 가 결정 본문을 거부한다').not.toBeNull();
+  });
+
   it('🔒 양성 대조 — 검사기는 아무거나 받지 않는다', () => {
     // 이것이 없으면 위 단언들은 "검사기가 전부 통과시킨다" 로도 초록이다.
     expect(featureMutation('schedule-draft', { expected_version: 0 })).toBeNull();
     expect(featureMutation('schedule-cycle', { store_id: 'not-a-uuid' })).toBeNull();
     expect(featureMutation('inventory-policy', { storeId: STORE })).toBeNull();
     expect(featureMutation('inventory-snapshot', { storeId: STORE })).toBeNull();
+    expect(featureMutation('standard-decision', { storeId: STORE })).toBeNull();
   });
 });
 

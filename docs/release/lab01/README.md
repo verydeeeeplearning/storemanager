@@ -7,14 +7,14 @@
 1. 검토 대상 digest를 확인한다.
 
    ```powershell
-   uv run python scripts/check_readiness_manifest.py --print-lab01-review-target
+   uv run python scripts/checks/check_readiness_manifest.py --print-lab01-review-target
    ```
 
 2. 검토자가 별도 보관한 Ed25519 private-key PEM으로 승인 파일을 생성한다. private key는 저장소,
    GitHub, GCP에 업로드하지 않는다.
 
    ```powershell
-   uv run python scripts/sign_lab01_approval.py `
+   uv run python scripts/tools/sign_lab01_approval.py `
      --private-key-pem C:\secure\labor-reviewer.pem `
      --reviewer-key-id labor-reviewer-2026-01 `
      --reviewed-by "검토자 실명" `

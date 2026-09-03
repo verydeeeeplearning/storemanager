@@ -14,6 +14,7 @@ from src.domain.interfaces.ports.runtime_control import (
     RuntimeIdentity,
     TerminationReason,
 )
+from src.domain.interfaces.ports.workflow import WorkflowBinding
 
 if TYPE_CHECKING:
     # 순환 회피(write.py→ports 패키지): 런타임 미참조라 TYPE_CHECKING import로 mypy만 실타입 해석.
@@ -59,6 +60,10 @@ class RuntimeState:
     stop_requested_by: str | None = None
     stop_requested_run_version: int | None = None
     stop_consumed_at: datetime | None = None
+    # PLAN_61 Phase 4: 이 run 이 시작 시점에 얼린 워크플로 결속.
+    # 🔴 **등록부를 조인해 읽지 않는다.** 등록부는 바뀔 수 있고, 그러면 진행 중 run 이
+    #    새 버전을 따라간다 — 결속이 막으려는 것이 정확히 그것이다.
+    workflow: WorkflowBinding | None = None
 
 
 @dataclass(frozen=True)
