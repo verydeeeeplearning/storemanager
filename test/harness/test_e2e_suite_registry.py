@@ -2,7 +2,9 @@
 
 ## 왜 표가 센서를 필요로 하나
 
-`AGENTS.md §B` 에 *"공용 UI 를 바꾸면 스위트가 셋 다 낡는다"* 표가 있다. 그 표가 있는
+`docs/agents/e2e-control.md` §B 에 *"공용 UI 를 바꾸면 스위트가 셋 다 낡는다"* 표가
+있다(2026-09-03 에 `AGENTS.md` 에서 그 파일로 옮겼다 — 라우터는 얇게 두고 상세는
+계층 2 로 내렸다). 그 표가 있는
 이유는 정확히 하나다 — **CI 에 없는 스위트는 손으로 부르지 않으면 영원히 조용하기**
 때문이다. 그런데 그 표 자신은 산문이라 아무것도 강제하지 않았고, 실제로 **스위트 둘이
 빠져 있었다**(실측 2026-08-29: 루트 config 5개 vs 표 3행).
@@ -35,7 +37,9 @@ import json
 import re
 from pathlib import Path
 
-_AGENTS = Path("AGENTS.md")
+#: 🔒 표의 위치. `AGENTS.md` 가 라우터로 얇아지면서 §A~§E 상세가 이 파일로 옮겨졌다
+#: (2026-09-03). 다시 옮기면 아래 `_table()` 의 단언이 먼저 걸린다.
+_E2E_DOC = Path("docs/agents/e2e-control.md")
 _PACKAGE = Path("package.json")
 
 #: 그 표를 여는 헤더. 표를 옮기거나 이름을 바꾸면 여기서 먼저 걸린다.
@@ -73,10 +77,10 @@ def _owning_scripts(config: str) -> list[str]:
 
 
 def _table() -> str:
-    text = _AGENTS.read_text(encoding="utf-8")
+    text = _E2E_DOC.read_text(encoding="utf-8")
     match = re.search(rf"{re.escape(_TABLE_HEADER)}\n(?:\|[^\n]*\n)+", text)
     assert match, (
-        f"AGENTS.md 에서 스위트 표를 못 찾았다 (헤더: {_TABLE_HEADER!r}).\n"
+        f"{_E2E_DOC} 에서 스위트 표를 못 찾았다 (헤더: {_TABLE_HEADER!r}).\n"
         "표를 옮겼다면 이 센서의 `_TABLE_HEADER` 를 함께 고쳐라 — 그러지 않으면 이 파일이 "
         "**아무것도 검사하지 않으면서 초록**이 된다."
     )
@@ -124,7 +128,7 @@ def test_every_playwright_config_is_named_in_the_staleness_table() -> None:
     missing = _suites_missing_from(table, _configs())
 
     assert missing == [], (
-        "AGENTS.md 스위트 표에 없는 E2E 스위트가 있다:\n  " + "\n  ".join(missing) + "\n\n"
+        f"{_E2E_DOC} 스위트 표에 없는 E2E 스위트가 있다:\n  " + "\n  ".join(missing) + "\n\n"
         "🔴 표에 없는 스위트는 **CI 에도 없고 손으로도 안 불려** 영원히 조용하다 — "
         "공용 UI 를 고칠 때 낡아도 아무도 모른다(2026-08-29 `e2e:live` 가 정확히 그랬다).\n"
         f"표 본문:\n{table}"

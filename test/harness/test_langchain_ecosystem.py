@@ -1,6 +1,6 @@
 """LangChain 생태계 계약 센서 — 우리가 기대는 API가 **설치본에 실재하는가**.
 
-규약 정본: `AGENTS.md` §LangChain Ecosystem 우선.
+규약 정본: `AGENTS.md` "항상 적용되는 규약"(요약) + `docs/agents/langchain-ecosystem.md`(근거).
 
 **왜 필요한가.** 이 레포는 LangChain 생태계 위에 서 있다. 그런데 그 생태계는 빠르게
 움직이고, 모델 weight의 지식은 낡는다. 2026-08-15 조사에서 실제로 겪은 두 가지:
@@ -73,7 +73,8 @@ def test_every_ecosystem_package_is_declared_with_a_bound() -> None:
     missing = [name for name in _ECOSYSTEM if name not in declared]
     assert not missing, (
         f"생태계 의존이 pyproject에 선언되지 않았다: {missing}. "
-        "직접 import하는 배포본은 하한과 함께 선언한다(AGENTS.md §LangChain Ecosystem 우선)"
+        "직접 import하는 배포본은 하한과 함께 선언한다"
+        '(AGENTS.md "항상 적용되는 규약")'
     )
 
     unbounded = [name for name in _ECOSYSTEM if not declared[name].specifier]
@@ -212,7 +213,7 @@ def test_structured_output_resolves_to_the_langchain_side_parser() -> None:
     assert not advertises_native, (
         "게이트웨이 모델이 native structured output을 광고하기 시작했다 → "
         "`AutoStrategy`가 `ProviderStrategy`로 간다. 우리는 `ToolStrategy`를 쓰기로 했다 "
-        "(AGENTS.md §LangChain Ecosystem 우선). 의도한 변경이면 규약부터 고쳐라"
+        '(AGENTS.md "항상 적용되는 규약" 2번). 의도한 변경이면 규약부터 고쳐라'
     )
 
 
