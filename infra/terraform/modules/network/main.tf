@@ -35,8 +35,24 @@ resource "google_compute_subnetwork_iam_member" "run_agent" {
 }
 
 # ── 외부 송신 ────────────────────────────────────────────────────────────────
-# Cloud Run 이 private-ranges-only 로 나가더라도 외부 API(DeepSeek·OpenAI·공공데이터)를
-# 불러야 한다. NAT 가 없으면 그 호출이 조용히 타임아웃된다.
+# 🔴 **지금 이 NAT 를 지나는 트래픽은 없다.** 종전 주석은 *"NAT 가 없으면 외부 API 호출이
+#    조용히 타임아웃된다"* 고 적었는데 사실과 다르다. runtime 모듈이 Cloud Run 을
+#    `egress = "PRIVATE_RANGES_ONLY"` 로 설정하고, 공식 문서가 그 설정을 이렇게 규정한다.
+#
+#        "Sends only traffic to internal addresses through the VPC network."
+#
+#    따라서 DeepSeek·OpenAI·공공데이터 호출은 VPC 를 아예 거치지 않고 Cloud Run 기본
+#    인터넷 경로로 나간다. NAT 가 없어도 그 호출들은 성공한다.
+#
+# ⚠️ 그러면 왜 남겨 두는가. 두 가지 때문이다. 첫째, 발신 IP 를 고정해야 하는 외부 서비스가
+#    생기면(기업마당·공공데이터포털의 IP 등록, 결제 대행사) NAT 가 그 전제다. 둘째,
+#    삭제했다가 다시 만들면 자동 할당 IP 가 달라지므로 등록을 다시 해야 한다.
+#
+# 🔒 고정 IP 가 실제로 필요해지면 **두 곳을 함께** 바꿔야 한다. 하나만 바꾸면 효과가 없다.
+#    (1) 아래 `nat_ip_allocate_option` 을 `MANUAL_ONLY` 로 바꾸고 `google_compute_address`
+#        를 예약해 `nat_ips` 에 넘긴다.
+#    (2) runtime 모듈의 Cloud Run `egress` 를 `ALL_TRAFFIC` 으로 바꾼다.
+#    대가는 모든 외부 호출이 NAT 를 지나면서 붙는 데이터 처리 요금과 콜드 스타트 지연이다.
 resource "google_compute_router" "egress" {
   project = var.project_id
   name    = "${var.network_name}-egress"
