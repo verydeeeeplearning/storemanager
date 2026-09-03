@@ -5,3 +5,7 @@
 *.py text eol=lf
 *.sql text eol=lf
 docs/release/** text eol=lf
+# VM 시작 스크립트와 셸 스크립트는 bash 가 그대로 실행한다. CRLF 로 체크아웃되면 `\r: command
+# not found` 로 첫 줄에서 죽는다. Terraform 이 working tree 의 바이트를 그대로 메타데이터에 싣는다.
+*.tftpl text eol=lf
+*.sh text eol=lf

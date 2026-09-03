@@ -142,11 +142,18 @@ resource "google_compute_instance" "knowledge_plane" {
   #
   # ⚠️ 레시피는 `deploy/local/kp-db/` **하나**다. 여기서 복사본을 두면 로컬과 운영의 AGE
   #    버전이 조용히 갈라진다. `file()` 로 그 파일을 그대로 읽어 넣는다.
-  metadata_startup_script = templatefile("${path.module}/kp_startup.sh.tftpl", {
-    dockerfile  = local.kp_dockerfile
-    initdb_sql  = local.kp_initdb_sql
-    recipe_hash = local.kp_recipe_hash
-  })
+  # 🔴 **`metadata_startup_script` 인자를 쓰지 않는다.** 그 인자는 provider 가 ForceNew 로
+  #    선언해서 스크립트 한 글자만 바꿔도 **인스턴스를 지우고 다시 만든다.** 실측(2026-09-04):
+  #    스크립트 수정 두 번에 재생성이 두 번 일어났다. 데이터 디스크는 별도 리소스라 남지만
+  #    사설 IP 가 바뀌고(10.20.0.2 → 10.20.0.3), 그 IP 를 담은 DSN 이 있었다면 전부 낡는다.
+  #    `metadata` 지도의 `startup-script` 키는 같은 일을 하면서 제자리에서 갱신된다.
+  metadata = {
+    startup-script = templatefile("${path.module}/kp_startup.sh.tftpl", {
+      dockerfile  = local.kp_dockerfile
+      initdb_sql  = local.kp_initdb_sql
+      recipe_hash = local.kp_recipe_hash
+    })
+  }
 
   # 🔒 태그로 방화벽 대상을 좁힌다. 대상을 넓히면 같은 VPC 의 모든 워크로드가 붙을 수 있다.
   tags = ["kp-db"]

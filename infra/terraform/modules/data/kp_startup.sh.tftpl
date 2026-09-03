@@ -62,7 +62,11 @@ install -d -m 0700 "$MNT/secrets"
 if [ ! -s "$MNT/secrets/superuser_password" ]; then
   log "superuser 비밀번호를 만든다"
   umask 077
-  tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40 > "$MNT/secrets/superuser_password"
+  # 🔴 `tr … </dev/urandom | head -c 40` 을 쓰면 안 된다. `set -o pipefail` 아래에서 `head` 가
+  #    먼저 닫히면 `tr` 이 SIGPIPE(141)로 끝나 파이프라인이 실패로 잡히고, `set -e` 가 여기서
+  #    스크립트를 죽인다. 실측(2026-09-04): 첫 부팅이 정확히 이 줄에서 멈춰 TLS·빌드·실행이
+  #    하나도 돌지 않았다. 파이프 없이 정확한 길이를 내는 명령을 쓴다(40자 hex).
+  openssl rand -hex 20 > "$MNT/secrets/superuser_password"
   umask 022
 fi
 chmod 0600 "$MNT/secrets/superuser_password"
