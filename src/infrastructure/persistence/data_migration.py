@@ -35,10 +35,14 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import zip_longest
 from typing import Any, Protocol
+
+_log = logging.getLogger(__name__)
 
 #: 옮기지 않는 표. 값은 옮기지 않는 이유다.
 #:
@@ -63,6 +67,15 @@ class Connection(Protocol):
 
 class MigrationRefused(RuntimeError):
     """옮기지 않고 멈춘다. 부분 이전보다 아무것도 안 한 상태가 낫다."""
+
+
+class MigrationTransferFailed(RuntimeError):
+    """전송 도중 멈췄다. **거부와 구별한다.**
+
+    🔴 둘을 같은 예외로 두면 호출부가 *"이전하지 않았다"* 를 출력하는데, 전송 중 실패는
+    그 문장이 사실인지 아닌지 예외만으로 알 수 없다. 이름과 종료 코드를 갈라 두면 운영자가
+    무엇을 확인해야 하는지 문장이 스스로 말한다.
+    """
 
 
 @dataclass(frozen=True)
@@ -112,13 +125,40 @@ def real_tables(conn: Connection) -> tuple[str, ...]:
     return tuple(name for name in names if name not in SKIPPED_TABLES)
 
 
-def _columns(conn: Connection, table: str) -> tuple[str, ...]:
+#: 한 열의 대조 단위. 이름만으로는 BINARY COPY 를 지킬 수 없다.
+ColumnShape = tuple[str, str, int, bool]
+
+
+def _columns(conn: Connection, table: str) -> tuple[ColumnShape, ...]:
+    """열의 이름·자료형·수식자·NOT NULL 을 순서대로 읽는다.
+
+    🔴 **`information_schema.columns` 를 쓰지 않는다.** 그 뷰는 현재 역할이 **어떤 권한이라도
+    가진 열만** 보여 준다. 그런데 `BYPASSRLS` 는 역할 속성이지 권한이 아니라서 SELECT 를
+    주지 않는다. 즉 `assert_can_bypass_rls` 를 통과한 역할이 어떤 표의 열을 0개로 볼 수
+    있고, 양쪽이 함께 비면 `src_cols != dst_cols` 가 거짓이 되어 그 표는 **아무 열도
+    대조하지 않은 채** 통과한다. 빈 기준이 '전부 통과'로 읽히는 자리다.
+
+    ⚠️ 같은 모듈의 `real_tables` 는 권한으로 걸러지지 않는 `pg_tables` 를 쓴다. 두 조회가
+    서로 다른 가시성을 보고 있었다는 점이 이 결함의 뿌리다. 여기서도 카탈로그를 직접 읽어
+    가시성을 맞춘다.
+
+    🔒 **자료형까지 읽는 이유**는 BINARY COPY 다. 바이너리 COPY 는 스칼라 열에 자료형 표지를
+    싣지 않고 받는 쪽이 자기 열의 자료형으로 해석한다. 따라서 폭이 같은 자료형끼리의 교체는
+    오류를 내지 않고 **값만 바뀐다**: `timestamp` ↔ `timestamptz`(둘 다 8바이트),
+    `int8` ↔ `float8`, `int4` ↔ `date`(둘 다 4바이트). 이름과 순서만 보는 것은 필요조건이지
+    충분조건이 아니었다.
+    """
     rows = conn.execute(
-        "SELECT column_name FROM information_schema.columns "
-        "WHERE table_schema='public' AND table_name=%s ORDER BY ordinal_position",
+        "SELECT a.attname, a.atttypid::regtype::text, a.atttypmod, a.attnotnull "
+        "FROM pg_attribute a "
+        "JOIN pg_class c ON c.oid = a.attrelid "
+        "JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relname = %s "
+        "AND a.attnum > 0 AND NOT a.attisdropped "
+        "ORDER BY a.attnum",
         (table,),
     ).fetchall()
-    return tuple(row[0] for row in rows)
+    return tuple((row[0], row[1], row[2], bool(row[3])) for row in rows)
 
 
 def assert_schemas_match(source: Connection, target: Connection) -> tuple[str, ...]:
@@ -139,12 +179,63 @@ def assert_schemas_match(source: Connection, target: Connection) -> tuple[str, .
     shared = tuple(sorted(src_tables & dst_tables))
     for table in shared:
         src_cols, dst_cols = _columns(source, table), _columns(target, table)
-        if src_cols != dst_cols:
+        # 🔴 `pg_tables` 가 나열한 표인데 열이 0개로 보이면 조회가 무언가에 걸린 것이다.
+        #    그것을 '같다' 로 읽으면 대조가 공허하게 통과한다.
+        if not src_cols or not dst_cols:
             raise MigrationRefused(
-                f"{table} 의 열이 다르다.\n  원본: {src_cols}\n  대상: {dst_cols}\n"
-                "  이름이 같아도 순서가 다르면 형이 맞는 열끼리 조용히 뒤바뀐다."
+                f"{table} 의 열을 읽지 못했다 (원본 {len(src_cols)}개 · 대상 {len(dst_cols)}개).\n"
+                "  표는 존재하는데 열이 0개로 보인다. 권한이나 검색 경로를 확인하라.\n"
+                "  이것을 '같다' 로 읽으면 그 표는 아무것도 대조하지 않은 채 통과한다."
+            )
+        if src_cols != dst_cols:
+            differing = [
+                f"    {s[0] if s else '(없음)'}: {s[1:] if s else '-'} ≠ {d[1:] if d else '-'}"
+                for s, d in zip_longest(src_cols, dst_cols)
+                if s != d
+            ]
+            raise MigrationRefused(
+                f"{table} 의 열이 다르다:\n" + "\n".join(differing[:10]) + "\n"
+                "  이름·순서·자료형 중 하나라도 어긋나면 BINARY COPY 가 값을 조용히 바꾼다.\n"
+                "  폭이 같은 자료형끼리는 오류조차 나지 않는다(timestamp↔timestamptz 등)."
             )
     return shared
+
+
+def assert_source_is_not_empty(tables: Sequence[str], counts: dict[str, int]) -> None:
+    """🔴 **원본에 옮길 것이 있는지 묻는 단언.** 이것이 없어서 침묵이 성공으로 읽혔다.
+
+    ## 무엇이 일어났나
+
+    `real_tables(source)` 가 빈 튜플을 돌려주면 이 모듈의 방어가 **차례로 공허하게** 통과한다.
+    `missing = []` 이라 거부가 없고, `shared = ()` 이라 `before = {}` 가 되며,
+    `assert_target_is_empty({})` 는 막을 것이 없어 통과하고, `transfer(..., ())` 는 반복을
+    0회 하며, `verify({}, {})` 는 어긋난 것이 없어 통과한다. 그리고 *"표마다 행 수를 견줬고
+    전부 일치한다"* 를 출력하며 0으로 끝난다.
+
+    ⚠️ **그 결과가 이 모듈이 막으려던 것과 정확히 같다** — 0행을 옮기고 성공을 보고한다.
+    이 모듈의 방어는 전부 *"역할이 RLS 를 우회하는가"* 를 향해 있었고, 그 단언들은 빈
+    데이터베이스에서도 통과한다.
+
+    ## 이 상태를 만드는 입력
+
+    첫째, 원본 DSN 의 데이터베이스 이름이 틀린 경우다. 둘째, Supabase 브랜치나 복원본을
+    가리킨 경우다. 셋째로 가장 위험한 것은 **대상 DSN 을 원본 칸에도 붙여넣었고 대상이 아직
+    비어 있는 경우**다.
+    """
+    if not tables:
+        raise MigrationRefused(
+            "원본에서 옮길 표를 하나도 찾지 못했다.\n"
+            "  DSN 이 다른 데이터베이스를 가리키고 있을 가능성이 높다. 특히 원본과 대상에\n"
+            "  같은 DSN 을 넣지 않았는지 확인하라. 이대로 진행하면 0행을 옮기고 성공을\n"
+            "  보고하며, 그 뒤 레거시 정리가 원본을 지운다."
+        )
+    total = sum(counts.values())
+    if total == 0:
+        raise MigrationRefused(
+            f"원본에 표는 {len(tables)}개 있으나 행이 하나도 없다.\n"
+            "  빈 원본을 옮기면 '전부 일치'로 성공하지만 옮겨진 것은 없다.\n"
+            "  정말로 빈 데이터베이스를 이전하려는 것이 맞는지 사람이 확인해야 한다."
+        )
 
 
 def table_counts(conn: Connection, tables: Sequence[str]) -> dict[str, int]:
@@ -186,19 +277,45 @@ def _triggers_disabled(conn: Connection) -> Iterator[None]:
     try:
         yield
     finally:
-        conn.execute("SET session_replication_role = DEFAULT")
+        # 🔴 **복원문이 원인 예외를 덮지 않게 한다.** 가장 흔한 실패는 전송 도중 연결이
+        #    끊기는 것인데, 그러면 이 줄이 이미 끊긴 연결에 실행되어 `finally` 안에서 새
+        #    `OperationalError` 가 난다. 그 새 예외가 전파되고 진짜 원인은 `__context__` 로
+        #    밀려나며, 호출부는 *"연결이 이미 닫혔다"* 만 출력한다.
+        #
+        # ⚠️ 삼키는 것이 안전한 이유: 복원에 실패했다는 것은 그 연결이 더 이상 쓸 수 없다는
+        #    뜻이고, 죽은 연결에는 뒤이은 쓰기가 없다. 살아 있는데 실패하는 경우를 위해
+        #    경고는 남긴다.
+        try:
+            conn.execute("SET session_replication_role = DEFAULT")
+        except Exception as restore_error:  # noqa: BLE001 - 원인 예외를 지키는 것이 우선이다
+            _log.warning(
+                "FK 트리거를 되돌리지 못했다: %s: %s. 이 연결을 더 쓰지 말라",
+                type(restore_error).__name__,
+                restore_error,
+            )
 
 
 def transfer(source: Connection, target: Connection, tables: Sequence[str]) -> None:
-    """표마다 COPY 로 흘려보낸다. 디스크를 거치지 않는다."""
+    """표마다 COPY 로 흘려보낸다. 디스크를 거치지 않는다.
+
+    ⚠️ **표 이름을 붙여 다시 던진다.** 종전에는 173개 중 어디에서 죽었는지 남는 기록이
+    없었다. 진행 상황도 출력하지 않아 운영자가 어디까지 갔는지 알 방법이 없었다.
+    """
     with _triggers_disabled(target):
-        for table in tables:
-            with (
-                source.cursor().copy(f'COPY "{table}" TO STDOUT (FORMAT BINARY)') as reader,
-                target.cursor().copy(f'COPY "{table}" FROM STDIN (FORMAT BINARY)') as writer,
-            ):
-                for chunk in reader:
-                    writer.write(chunk)
+        for index, table in enumerate(tables, start=1):
+            try:
+                with (
+                    source.cursor().copy(f'COPY "{table}" TO STDOUT (FORMAT BINARY)') as reader,
+                    target.cursor().copy(f'COPY "{table}" FROM STDIN (FORMAT BINARY)') as writer,
+                ):
+                    for chunk in reader:
+                        writer.write(chunk)
+            except Exception as exc:
+                raise MigrationTransferFailed(
+                    f"{index}/{len(tables)} 번째 표 {table!r} 에서 멈췄다: "
+                    f"{type(exc).__name__}: {exc}"
+                ) from exc
+            _log.info("옮겼다 %d/%d %s", index, len(tables), table)
 
 
 def sync_sequences(source: Connection, target: Connection) -> tuple[str, ...]:

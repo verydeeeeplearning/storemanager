@@ -230,6 +230,30 @@ module "data" {
 # 🔴 **이미지 참조는 자리표시자다.** 배포 워크플로가 digest 로 고정된 실제 참조를 밀어
 #    넣고, 모듈은 `lifecycle.ignore_changes` 로 그것을 되돌리지 않는다. 여기 적힌 태그가
 #    실제로 배포되는 것이 아니다. 소유권 충돌 해소는 GCP 작업 재개 시점이다(D62-12).
+# ── 오브젝트 스토리지 ────────────────────────────────────────────────────────
+# 사용자 업로드(직원 사진 인증 등). Supabase Storage 를 대체한다 (PLAN_63 Phase D).
+#
+# 🔒 서명 URL 목록에 `migrate` 를 넣지 않는다. 마이그레이션 Job 은 오브젝트를 읽고 쓸 뿐
+#    공유 링크를 만들지 않는다. 필요 없는 토큰 생성 권한은 그 자체가 표면이다.
+module "storage" {
+  source = "../../modules/storage"
+
+  project_id  = var.project_id
+  region      = var.region
+  bucket_name = "${var.project_id}-uploads"
+
+  object_admin_members = [
+    local.sa["api"],
+    local.sa["worker"],
+    local.sa["migrate"],
+  ]
+
+  signing_service_accounts = [
+    local.sa["api"],
+    local.sa["worker"],
+  ]
+}
+
 module "runtime" {
   source = "../../modules/runtime"
 
@@ -248,7 +272,11 @@ module "runtime" {
   network_id = module.network.network_id
   subnet_id  = module.network.subnet_id
 
-  runtime_env         = var.runtime_env
+  # 🔒 버킷 이름을 tfvars 에 손으로 적지 않고 모듈 출력에서 받는다. 손으로 적으면 이름을
+  #    바꾸는 날 한쪽만 고쳐지고, 그 어긋남은 업로드 실패로만 드러난다.
+  runtime_env = merge(var.runtime_env, {
+    GCS_STORAGE_BUCKET = module.storage.bucket_name
+  })
   runtime_secret_refs = local.runtime_secret_by_env
 
   # 🔒 개별 Job 이 요구하는 것만 따로 준다. 런타임 목록에 얹으면 공개 API 서비스까지

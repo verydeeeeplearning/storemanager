@@ -38,8 +38,10 @@ if str(ROOT) not in sys.path:
 import psycopg  # noqa: E402
 from src.infrastructure.persistence.data_migration import (  # noqa: E402
     MigrationRefused,
+    MigrationTransferFailed,
     assert_can_bypass_rls,
     assert_schemas_match,
+    assert_source_is_not_empty,
     assert_target_is_empty,
     sync_sequences,
     table_counts,
@@ -49,9 +51,20 @@ from src.infrastructure.persistence.data_migration import (  # noqa: E402
 
 
 def run(*, source_dsn: str, target_dsn: str, dry_run: bool) -> int:
+    # 🔴 **대상만 autocommit 을 끈다.** 종전에는 양쪽 다 켜져 있어서 표마다 COPY 가 따로
+    #    커밋됐고, 173개 중 90번째에서 실패하면 89개는 적재·1개는 부분 적재·83개는 빈
+    #    상태가 남았다. 그 상태는 성공도 실패도 아니라 진단이 가장 어렵고, 되돌리는 도구가
+    #    레포에 없다(외래키 358개가 얽혀 TRUNCATE CASCADE 가 필요하다).
+    #
+    # 🔒 그리고 이것이 `verify` 의 거짓말도 함께 고친다. 종전에는 `verify` 가 커밋 뒤에
+    #    돌면서 실패하면 *"이전하지 않았다"* 를 출력했다 — 행은 이미 들어가 있는데.
+    #    이제 `verify` 가 던지면 트랜잭션이 통째로 되돌아가므로 그 문장이 사실이 된다.
+    #
+    # ⚠️ 원본은 autocommit 을 유지한다. 읽기만 하므로 트랜잭션을 열어 둘 이유가 없고,
+    #    열어 두면 원본에 오래가는 스냅숏이 잡힌다.
     with (
         psycopg.connect(source_dsn, autocommit=True) as source,
-        psycopg.connect(target_dsn, autocommit=True) as target,
+        psycopg.connect(target_dsn, autocommit=False) as target,
     ):
         # 🔴 순서가 계약이다. 권한을 먼저 본다. 뒤로 미루면 그 사이의 읽기가 이미
         #    RLS 로 걸러진 뒤이고, 걸러진 결과는 정상 결과와 구별되지 않는다.
@@ -60,6 +73,10 @@ def run(*, source_dsn: str, target_dsn: str, dry_run: bool) -> int:
 
         tables = assert_schemas_match(source, target)
         before = table_counts(source, tables)
+        # 🔴 **원본에 옮길 것이 있는지 여기서 묻는다.** 이 단언이 없을 때, 원본 DSN 이
+        #    빈 데이터베이스를 가리키면 아래 방어가 전부 공허하게 통과하고 "전부 일치한다"
+        #    를 출력하며 0으로 끝났다. 그 결과는 이 스크립트가 막으려던 것과 같다.
+        assert_source_is_not_empty(tables, before)
         target_before = table_counts(target, tables)
         assert_target_is_empty(target_before)
 
@@ -74,6 +91,8 @@ def run(*, source_dsn: str, target_dsn: str, dry_run: bool) -> int:
         transfer(source, target, tables)
         moved_sequences = sync_sequences(source, target)
         deltas = verify(before, table_counts(target, tables))
+        # 🔒 **여기서 처음 커밋한다.** 위 셋 중 하나라도 던지면 아무것도 남지 않는다.
+        target.commit()
 
     carried = sum(d.target for d in deltas)
     print(f"옮겼다: 행 {carried}개 · 시퀀스 {len(moved_sequences)}개")
@@ -98,8 +117,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         # 🔒 거부는 실패가 아니라 **판단**이다. 그래서 traceback 대신 사유를 낸다.
         print(f"이전하지 않았다:\n{exc}", file=sys.stderr)
         return 2
+    except MigrationTransferFailed as exc:
+        # 🔴 종료 코드를 가른다. 거부(2)와 전송 실패(3)는 운영자가 할 일이 다르다.
+        #    대상 트랜잭션은 되돌아갔지만, 원인이 데이터인지 권한인지 연결인지 확인해야 한다.
+        print(
+            f"전송 중 멈췄다:\n{exc}\n\n"
+            "  대상 트랜잭션은 되돌아갔으므로 대상은 비어 있다. 다시 실행해도 안전하다.\n"
+            "  같은 표에서 다시 멈추면 그 표의 자료형이나 권한을 먼저 본다.",
+            file=sys.stderr,
+        )
+        return 3
     except psycopg.Error as exc:
-        print(f"데이터베이스 오류로 멈췄다: {type(exc).__name__}: {exc}", file=sys.stderr)
+        # ⚠️ 원인 예외를 함께 낸다. `finally` 의 복원문이 진짜 원인을 덮는 일이 있었다.
+        cause = exc.__context__
+        detail = f" (원인: {type(cause).__name__}: {cause})" if cause is not None else ""
+        print(
+            f"데이터베이스 오류로 멈췄다: {type(exc).__name__}: {exc}{detail}",
+            file=sys.stderr,
+        )
         return 1
 
 
