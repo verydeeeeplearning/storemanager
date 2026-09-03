@@ -69,3 +69,54 @@ output "observability_alert_policies" {
   description = "만든 알림 정책 표시 이름."
   value       = module.observability.alert_policy_names
 }
+
+# ── 배포 워크플로가 읽는 GitHub 변수의 원본 ─────────────────────────────────
+# 🔴 실측(2026-09-03): 워크플로가 읽는 변수 27개 중 25개가 비어 있었다. 그 상태에서는
+#    배포가 첫 단계에서 죽으므로, 인프라를 아무리 고쳐도 프로덕션에 도달하지 못한다.
+# 🔒 값을 손으로 옮기지 않는다. `scripts/ops/emit_github_variables.py` 가 여기서 읽어
+#    `gh variable set` 명령을 만든다.
+
+output "runtime_job_schedules" {
+  description = "Job 이름에서 cron 표현으로의 지도."
+  value       = module.runtime.job_schedules
+}
+
+output "tick_schedule" {
+  description = "자율 루프 tick 의 cron 표현."
+  value       = module.runtime.tick_schedule
+}
+
+output "runtime_secret_map" {
+  description = "`--set-secrets` 가 그대로 받는 `ENV=시크릿:latest` 목록."
+  value       = module.runtime.runtime_secret_map
+}
+
+output "network_name" {
+  description = "Cloud Run 직접 VPC 접속이 붙을 VPC 이름."
+  value       = var.network_name
+}
+
+output "subnet_name" {
+  description = "Cloud Run 직접 VPC 접속이 붙을 서브넷 이름."
+  value       = var.subnet_name
+}
+
+output "tick_audience" {
+  description = "자율 루프 OIDC 대상 청중. worker 의 custom_audiences 와 같아야 한다."
+  value       = var.tick_audience
+}
+
+output "artifact_repository_id" {
+  description = "Artifact Registry 저장소 ID."
+  value       = var.repository_id
+}
+
+output "region" {
+  description = "기본 리전. 배포 워크플로가 같은 값을 써야 리소스를 찾는다."
+  value       = var.region
+}
+
+output "runtime_service_names" {
+  description = "Cloud Run 서비스 이름 3종."
+  value       = module.runtime.service_names
+}

@@ -225,7 +225,7 @@ module "data" {
   knowledge_plane_disk_gb      = var.knowledge_plane_disk_gb
   # 🔴 `migrate` 를 주지 않는다. 그 계정은 주 DB 의 **소유자 롤 DSN** 을 읽으므로,
   #    지식 플레인 VM 이 한 번 뚫리면 전혀 다른 데이터 평면까지 넘어간다(감사 2026-09-03).
-  runtime_service_account      = module.identity.service_account_emails["kp"]
+  runtime_service_account = module.identity.service_account_emails["kp"]
 
   # DB 에 붙어야 하는 주체만 넣는다. ops 는 제품 데이터에 접근하지 않으므로 제외한다.
   iam_database_accounts = [

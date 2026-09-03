@@ -453,9 +453,13 @@ resource "google_cloud_run_v2_service_iam_member" "web_public" {
 resource "google_cloud_run_v2_service_iam_member" "worker_scheduler_only" {
   project  = var.project_id
   location = var.region
-  name     = google_cloud_run_v2_service.shared_image["worker"].name
   role     = "roles/run.invoker"
   member   = "serviceAccount:${var.service_accounts["tick"]}"
+
+  # 🔒 위 `public` 과 같은 이유로 서비스 리소스를 참조하지 않는다. 호출 권한이 컨테이너의
+  #    부팅 여부에 인질로 잡히면, 컨테이너가 나은 뒤에도 권한이 없어 자율 루프가 401 로
+  #    멈춘다 — 그리고 그 401 은 재시도 뒤 조용히 사라진다.
+  name = "${var.service_prefix}-worker"
 }
 
 # ── Job ──────────────────────────────────────────────────────────────────────
@@ -529,9 +533,13 @@ resource "google_cloud_run_v2_job_iam_member" "scheduler_invoker" {
 
   project  = var.project_id
   location = var.region
-  name     = google_cloud_run_v2_job.this[each.key].name
   role     = "roles/run.invoker"
-  member   = "serviceAccount:${var.service_accounts["tick"]}"
+
+  # 🔒 Job 리소스를 참조하지 않는다. 위 두 바인딩과 같은 이유다 — Job 하나가 시크릿
+  #    부재로 수렴하지 못하면, 참조가 있는 한 **다른 Job 들의 호출 권한까지 함께**
+  #    건너뛰어진다. Job 이름은 전부 `${var.service_prefix}-${each.key}` 로 파생된다.
+  name   = "${var.service_prefix}-${each.key}"
+  member = "serviceAccount:${var.service_accounts["tick"]}"
 }
 
 # ── 자율 루프 구동 ───────────────────────────────────────────────────────────

@@ -150,9 +150,7 @@ def test_the_ownership_check_can_actually_fail() -> None:
 
     probe = [*_MUST_BE_IGNORED, sentinel]
     missing = [attribute for attribute in probe if attribute not in ignored]
-    assert missing == [sentinel], (
-        f"음성 대조가 sentinel 하나만 잡아야 하는데 {missing} 를 잡았다"
-    )
+    assert missing == [sentinel], f"음성 대조가 sentinel 하나만 잡아야 하는데 {missing} 를 잡았다"
 
 
 def test_the_two_writers_still_disagree_on_env() -> None:
