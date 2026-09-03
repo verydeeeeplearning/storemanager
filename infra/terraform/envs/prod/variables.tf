@@ -144,3 +144,21 @@ variable "runtime_env" {
     TICK_AUTH_MODE                 = "google_oidc"
   }
 }
+
+# ── Identity Platform (PLAN_63) ──────────────────────────────────────────────
+# ⚠️ client_secret 변수를 만들지 않는다. 이유는 `modules/identity/main.tf` 머리말에 있다.
+
+variable "kakao_client_id" {
+  description = "카카오 REST API 키. 인가 요청 URL 에 실려 나가는 식별자이고 비밀이 아니다."
+  type        = string
+}
+
+variable "naver_client_id" {
+  description = "네이버 Client ID. 인가 요청 URL 에 실려 나가는 식별자이고 비밀이 아니다."
+  type        = string
+}
+
+variable "auth_authorized_domains" {
+  description = "Identity Platform 이 로그인 리디렉트를 허용할 도메인."
+  type        = list(string)
+}

@@ -98,3 +98,76 @@ resource "google_service_account_iam_member" "github_impersonates_deployer" {
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
 }
+
+# ── Identity Platform · 로그인 (PLAN_63 Phase A) ─────────────────────────────
+#
+# 🔒 **클라이언트 시크릿은 이 파일에 없다.** 설치본 `hashicorp/google v6.50.0` 의 스키마를
+#    덤프해 확인한 결과 `client_secret` 은 sensitive 로 표시돼 있지 않다. 따라서 적으면
+#    Terraform state 와 `terraform plan` 출력 양쪽에 평문으로 남고, 후자는 개발자 터미널과
+#    `.github/workflows/infra-drift.yml` 의 로그로 함께 간다. 노출 지점이 셋이다.
+#    시크릿은 콘솔이나 Identity Toolkit Admin API 로 사람이 직접 넣는다.
+#    `test/unit/deploy/test_identity_platform_layout.py` 가 이 금지를 강제한다.
+#
+# ⚠️ **구글·애플은 여기에 없다.** 그 둘이 쓰는 `default_supported_idp_config` 는
+#    `client_secret` 이 **required** 라서, 시크릿 없이는 리소스가 성립하지 않는다. 즉
+#    Terraform 으로 만들려면 반드시 유출된다. 그래서 그 둘은 콘솔이 소유한다. 반면
+#    `oauth_idp_config` 는 `client_secret` 이 optional 이므로 아래처럼 껍데기를 만들 수 있다.
+
+resource "google_identity_platform_config" "this" {
+  project = var.project_id
+
+  # 로그인 리디렉트를 허용할 도메인. 여기 없는 도메인에서 온 요청은 거부된다.
+  authorized_domains = var.auth_authorized_domains
+
+  sign_in {
+    # 🔒 한 사람이 이메일 하나로 하나의 계정만 갖는다. 허용하면 같은 사람이 매직링크와
+    #    카카오로 각각 다른 계정을 만들고, 초대 기반 프로비저닝이 어긋난다.
+    allow_duplicate_emails = false
+
+    email {
+      enabled = true
+
+      # 🔴 매직링크가 이 제품의 주 로그인 수단이다(`web/components/LoginForm.tsx`).
+      #    true 로 두면 이메일 로그인이 비밀번호를 요구하게 되고 그 흐름이 통째로 죽는다.
+      password_required = false
+    }
+  }
+
+}
+
+# 🥇 issuer 는 2026-09-03 에 두 공급자의 discovery 문서를 직접 조회해 확인했다.
+#    둘 다 `response_types_supported: ["code"]` 이고 RS256 으로 서명한다.
+#
+# ⚠️ `response_type` 을 선언하지 않는다. code flow 는 클라이언트 시크릿을 요구하므로
+#    흐름과 시크릿이 한 쌍이고, 시크릿을 콘솔이 소유하는 이상 흐름도 함께 콘솔이 소유해야
+#    한다. 둘을 갈라 놓으면 Terraform 이 매번 흐름을 되돌린다.
+
+resource "google_identity_platform_oauth_idp_config" "kakao" {
+  project      = var.project_id
+  name         = "oidc.kakao"
+  display_name = "카카오"
+  issuer       = "https://kauth.kakao.com"
+  client_id    = var.kakao_client_id
+  enabled      = true
+
+  lifecycle {
+    ignore_changes = [client_secret, response_type]
+  }
+
+  depends_on = [google_identity_platform_config.this]
+}
+
+resource "google_identity_platform_oauth_idp_config" "naver" {
+  project      = var.project_id
+  name         = "oidc.naver"
+  display_name = "네이버"
+  issuer       = "https://nid.naver.com"
+  client_id    = var.naver_client_id
+  enabled      = true
+
+  lifecycle {
+    ignore_changes = [client_secret, response_type]
+  }
+
+  depends_on = [google_identity_platform_config.this]
+}

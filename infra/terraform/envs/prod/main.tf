@@ -1,6 +1,15 @@
 provider "google" {
   project = var.project_id
   region  = var.region
+
+  # 🔴 Identity Platform 계열 API 는 요청마다 **할당량 프로젝트**를 요구하는데, provider 는
+  #    ADC 의 `quota_project_id` 를 자동으로 쓰지 않는다. 이 둘이 없으면 요청이 gcloud CLI
+  #    자신의 프로젝트(`764086051850`)로 청구되고 `SERVICE_DISABLED` 로 거부된다.
+  #
+  #    ⚠️ 증상이 원인을 닮지 않는다. API 는 `store-os-prod` 에 분명히 켜져 있는데도 응답은
+  #    "꺼져 있다" 이고, 오류에 찍히는 프로젝트 번호는 우리 것이 아니다. 2026-09-03 실측.
+  user_project_override = true
+  billing_project       = var.project_id
 }
 
 data "google_project" "this" {
@@ -25,6 +34,7 @@ locals {
     "compute.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "identitytoolkit.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "serviceusage.googleapis.com",
@@ -57,6 +67,11 @@ module "identity" {
   github_environment = var.github_environment
   wif_pool_id        = var.wif_pool_id
   wif_provider_id    = var.wif_provider_id
+
+  # PLAN_63 · Identity Platform. 시크릿은 여기 없다(모듈 머리말 참조).
+  kakao_client_id         = var.kakao_client_id
+  naver_client_id         = var.naver_client_id
+  auth_authorized_domains = var.auth_authorized_domains
 
   depends_on = [google_project_service.enabled]
 }
