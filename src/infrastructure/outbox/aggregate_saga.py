@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,9 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.value_objects.manager import CancelOutcome
+from src.infrastructure.observability.failure_signals import emit_outbox_dead_letter
+
+_log = logging.getLogger(__name__)
 
 ConnFactory = Callable[[], Connection]
 AuthorizationGuard = Callable[[dict[str, Any]], None]
@@ -67,6 +71,33 @@ class PostgresAggregateSagaService:
         lease_seconds: int = 300,
         now: datetime | None = None,
     ) -> ClaimedApprovedActionStep | None:
+        claimed, dead_lettered = self._claim_next_committed(
+            scope,
+            worker_id=worker_id,
+            lease_seconds=lease_seconds,
+            now=now,
+        )
+        # 🔒 여기는 트랜잭션 **밖**이다. 안에서 내면 롤백된 적재를 보고하게 된다.
+        if dead_lettered:
+            emit_outbox_dead_letter(
+                _log,
+                tenant_id=str(scope.tenant_id),
+                reason="aggregate_steps_exhausted",
+            )
+        return claimed
+
+    def _claim_next_committed(
+        self,
+        scope: Any,
+        *,
+        worker_id: str,
+        lease_seconds: int,
+        now: datetime | None,
+    ) -> tuple[ClaimedApprovedActionStep | None, bool]:
+        """claim_next 의 본문. 두 번째 값은 **최종 실패로 정리됐는지**다.
+
+        ⚠️ 이 안에서 로그를 내지 않는다. 트랜잭션이 아직 커밋되지 않았다.
+        """
         if not worker_id.strip():
             raise ValueError("worker_id must be non-empty")
         if type(lease_seconds) is not int or not 1 <= lease_seconds <= 3600:
@@ -95,16 +126,16 @@ class PostgresAggregateSagaService:
                 )
                 outbox = cur.fetchone()
                 if outbox is None:
-                    return None
+                    return None, False
                 if outbox["cancel_requested_at"] is not None:
                     self._cancel_unstarted(cur, outbox, effective_now)
-                    return None
+                    return None, False
                 if outbox["execute_before"] <= effective_now:
                     self._terminalize_expired(cur, outbox, effective_now)
-                    return None
+                    return None, False
                 if outbox["status"] == "leased":
                     if self._reconcile_stale_lease(cur, outbox, effective_now):
-                        return None
+                        return None, False
 
                 cur.execute(
                     "SELECT step.* FROM approved_action_steps step "
@@ -122,8 +153,7 @@ class PostgresAggregateSagaService:
                 )
                 step = cur.fetchone()
                 if step is None:
-                    self._roll_up_without_claim(cur, outbox, effective_now)
-                    return None
+                    return None, self._roll_up_without_claim(cur, outbox, effective_now)
                 cur.execute(
                     "UPDATE outbox SET status='leased',attempts=attempts+1,lease_owner=%s,"
                     "lease_expires_at=%s+make_interval(secs=>%s) "
@@ -149,7 +179,7 @@ class PostgresAggregateSagaService:
                 claimed = cur.fetchone()
                 if claimed is None:
                     raise AggregateSagaConflict("aggregate step claim lost its CAS race")
-                return self._claim_dto(claimed)
+                return self._claim_dto(claimed), False
 
     def confirm_dispatch(
         self,
@@ -221,6 +251,7 @@ class PostgresAggregateSagaService:
         effective_now = _effective_now(now)
         if outcome == "completed" and not receipt_ref:
             raise ValueError("completed aggregate step requires receipt_ref")
+        dead_lettered = False
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -258,7 +289,7 @@ class PostgresAggregateSagaService:
                         effective_now,
                         exclude_step_id=claim.step_id,
                     )
-                    self._finish_outbox(cur, outbox, "dead_letter")
+                    dead_lettered = self._finish_outbox(cur, outbox, "dead_letter")
                 elif outcome == "failed":
                     self._release_outbox(cur, outbox)
                 else:
@@ -274,6 +305,13 @@ class PostgresAggregateSagaService:
                         self._finish_outbox(cur, outbox, "dispatched")
                     else:
                         self._release_outbox(cur, outbox)
+        # 🔒 트랜잭션 밖. 예외로 롤백되면 여기 도달하지 않는다.
+        if dead_lettered:
+            emit_outbox_dead_letter(
+                _log,
+                tenant_id=str(scope.tenant_id),
+                reason="aggregate_step_retry_exhausted",
+            )
 
     def reject_unstarted(
         self,
@@ -291,6 +329,7 @@ class PostgresAggregateSagaService:
         """
 
         effective_now = _effective_now(now)
+        dead_lettered = False
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -322,7 +361,14 @@ class PostgresAggregateSagaService:
                     effective_now,
                     exclude_step_id=claim.step_id,
                 )
-                self._finish_outbox(cur, outbox, "dead_letter")
+                dead_lettered = self._finish_outbox(cur, outbox, "dead_letter")
+        # 🔒 트랜잭션 밖. 재시도가 남아 있어 조기 반환한 경로는 여기 오지 않는다.
+        if dead_lettered:
+            emit_outbox_dead_letter(
+                _log,
+                tenant_id=str(scope.tenant_id),
+                reason="aggregate_step_rejected_unstarted",
+            )
 
     def request_cancel(
         self,
@@ -475,7 +521,8 @@ class PostgresAggregateSagaService:
         return False
 
     @staticmethod
-    def _roll_up_without_claim(cur: Any, outbox: Any, now: datetime) -> None:
+    def _roll_up_without_claim(cur: Any, outbox: Any, now: datetime) -> bool:
+        """claim 없이 집계 상태를 정리하고, 최종 실패로 끝났는지 돌려준다."""
         cur.execute(
             "SELECT count(*) FILTER (WHERE status='completed') AS completed,"
             "count(*) FILTER (WHERE status IN ('pending','failed','leased')) AS active,"
@@ -490,14 +537,15 @@ class PostgresAggregateSagaService:
             PostgresAggregateSagaService._finish_outbox(cur, outbox, "outcome_unknown")
         elif int(counts["exhausted"]):
             PostgresAggregateSagaService._cancel_remaining(cur, outbox, now)
-            PostgresAggregateSagaService._finish_outbox(cur, outbox, "dead_letter")
+            return PostgresAggregateSagaService._finish_outbox(cur, outbox, "dead_letter")
         elif not int(counts["active"]):
             status = "dispatched" if int(counts["completed"]) else "dead_letter"
-            PostgresAggregateSagaService._finish_outbox(cur, outbox, status)
+            return PostgresAggregateSagaService._finish_outbox(cur, outbox, status)
         elif outbox["execute_before"] <= now:
             PostgresAggregateSagaService._terminalize_expired(cur, outbox, now)
         else:
             PostgresAggregateSagaService._release_outbox(cur, outbox)
+        return False
 
     @staticmethod
     def _terminalize_expired(cur: Any, outbox: Any, now: datetime) -> None:
@@ -574,13 +622,20 @@ class PostgresAggregateSagaService:
         )
 
     @staticmethod
-    def _finish_outbox(cur: Any, outbox: Any, status: str) -> None:
+    def _finish_outbox(cur: Any, outbox: Any, status: str) -> bool:
+        """outbox 를 종료 상태로 넘기고, 그것이 **최종 실패였는지** 돌려준다.
+
+        🔒 반환값은 신호를 낼지 정하는 데만 쓴다. 여기서 직접 로그를 내지 않는 이유는
+        이 메서드가 **트랜잭션 안**이기 때문이다. 롤백되면 존재하지 않는 DLQ 적재를
+        보고하게 된다([[true-return-value-is-not-delivery]]).
+        """
         cur.execute(
             "UPDATE outbox SET status=%s,lease_owner=NULL,lease_expires_at=NULL,"
             "next_attempt_at=NULL,trace_status=CASE WHEN trace_status='not_required' "
             "THEN 'pending' ELSE trace_status END WHERE tenant_id=%s AND id=%s",
             (status, outbox["tenant_id"], outbox["id"]),
         )
+        return status == "dead_letter"
 
     @staticmethod
     def _release_outbox(cur: Any, outbox: Any) -> None:

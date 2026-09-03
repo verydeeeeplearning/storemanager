@@ -6,7 +6,7 @@ dev(secret 미설정=None)는 open(하위호환). 인증은 drain/config보다 �
 
 import pytest
 from fastapi.testclient import TestClient
-from src.infrastructure.api.main import create_app
+from src.infrastructure.api.worker_main import create_worker_app
 
 pytestmark = [pytest.mark.security]
 
@@ -23,7 +23,7 @@ def _spy_runner():  # noqa: ANN202
 
 def _client(secret, accepting=True):  # noqa: ANN001, ANN202
     runner, calls = _spy_runner()
-    app = create_app(readiness_probe=lambda: [], tick_runner=runner, tick_secret=secret)
+    app = create_worker_app(readiness_probe=lambda: [], tick_runner=runner, tick_secret=secret)
     app.state.accepting_traffic = accepting
     return TestClient(app), calls
 

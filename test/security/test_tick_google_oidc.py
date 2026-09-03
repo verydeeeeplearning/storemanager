@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from src.infrastructure.api.main import create_app
+from src.infrastructure.api.worker_main import create_worker_app
 from src.infrastructure.security.google_oidc import GoogleOIDCTokenVerifier
 
 pytestmark = [pytest.mark.security]
@@ -78,7 +78,7 @@ def test_tick_route_uses_oidc_verifier_and_fails_closed() -> None:
         calls.append(token)
         return token == "scheduler-token"
 
-    app = create_app(
+    app = create_worker_app(
         readiness_probe=lambda: [],
         tick_runner=lambda: {"errors": [], "advanced": []},
         tick_token_verifier=verify,
@@ -96,7 +96,7 @@ def test_tick_route_uses_oidc_verifier_and_fails_closed() -> None:
 
 def test_tick_route_rejects_ambiguous_auth_configuration() -> None:
     with pytest.raises(ValueError, match="exactly one"):
-        create_app(
+        create_worker_app(
             readiness_probe=lambda: [],
             tick_runner=lambda: {"errors": []},
             tick_secret="shared",

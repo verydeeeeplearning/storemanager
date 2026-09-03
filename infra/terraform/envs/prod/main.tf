@@ -1,0 +1,298 @@
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+# ── 활성화 API ───────────────────────────────────────────────────────────────
+# 부트스트랩이 켜던 10종에 넷을 더한다.
+#
+#   monitoring / clouderrorreporting / pubsub
+#     `.infra/spec.md` 진단 D-02. 이 셋이 꺼져 있어서 알림 정책을 만들 수단 자체가 없었다.
+#     즉 관측이 부실했던 것이 아니라 관측 리소스를 선언할 자리가 없었다.
+#
+#   sqladmin
+#     PLAN_62 D62-09. 주 DB 가 Cloud SQL 로 간다. 지식 플레인 DB 는 Apache AGE 를
+#     요구하는데 Cloud SQL 이 그것을 지원하지 않으므로 GCE 자체 호스팅으로 남는다.
+locals {
+  enabled_services = [
+    "artifactregistry.googleapis.com",
+    "cloudscheduler.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "compute.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "run.googleapis.com",
+    "secretmanager.googleapis.com",
+    "serviceusage.googleapis.com",
+    "sts.googleapis.com",
+    "monitoring.googleapis.com",
+    "clouderrorreporting.googleapis.com",
+    "pubsub.googleapis.com",
+    "sqladmin.googleapis.com",
+  ]
+}
+
+resource "google_project_service" "enabled" {
+  for_each = toset(local.enabled_services)
+
+  project = var.project_id
+  service = each.value
+
+  # API 를 끄면 그 API 로 만든 리소스가 함께 멈춘다. destroy 가 그것까지 하게 두지 않는다.
+  disable_on_destroy         = false
+  disable_dependent_services = false
+}
+
+# ── 아이덴티티 ───────────────────────────────────────────────────────────────
+module "identity" {
+  source = "../../modules/identity"
+
+  project_id         = var.project_id
+  region             = var.region
+  github_repository  = var.github_repository
+  github_environment = var.github_environment
+  wif_pool_id        = var.wif_pool_id
+  wif_provider_id    = var.wif_provider_id
+
+  depends_on = [google_project_service.enabled]
+}
+
+# ── 네트워크 ─────────────────────────────────────────────────────────────────
+module "network" {
+  source = "../../modules/network"
+
+  project_id     = var.project_id
+  project_number = data.google_project.this.number
+  region         = var.region
+  network_name   = var.network_name
+  subnet_name    = var.subnet_name
+  subnet_cidr    = var.subnet_cidr
+
+  depends_on = [google_project_service.enabled]
+}
+
+# ── 이미지 저장소 ────────────────────────────────────────────────────────────
+module "registry" {
+  source = "../../modules/registry"
+
+  project_id     = var.project_id
+  region         = var.region
+  repository_id  = var.repository_id
+  deployer_email = module.identity.service_account_emails["deploy"]
+}
+
+# ── 시크릿 ───────────────────────────────────────────────────────────────────
+# 🔴 그릇만 만든다. 값은 Terraform 이 넣지 않는다(state 평문 문제).
+locals {
+  sa = module.identity.service_account_emails
+
+  # 런타임이 읽는 시크릿 18종. 부트스트랩의 RUNTIME_SECRET_IDS 와 같은 집합이다.
+  #
+  # 🔴 **환경변수 이름과 항목 ID 를 한 지도로 묶는다.** 부트스트랩 스크립트는 이 둘을
+  #    `RUNTIME_SECRET_KEYS` 와 `RUNTIME_SECRET_IDS` 라는 **배열 두 개의 같은 첨자**로
+  #    잇는다. 한쪽에만 항목을 끼워 넣으면 그 뒤가 통째로 한 칸씩 밀리는데, 실행 시점에는
+  #    "값이 이상하다" 로만 보이고 어느 시크릿이 어느 변수에 들어갔는지는 드러나지 않는다.
+  #    지도 하나로 두면 그 어긋남이 성립할 수 없다.
+  runtime_secret_by_env = {
+    STOREOS_APP_DSN                 = "storeos-app-dsn"
+    DEEPSEEK_API_KEY                = "deepseek-api-key"
+    OPENAI_API_KEY                  = "openai-api-key"
+    KP_APP_DATABASE_URL             = "kp-app-database-url"
+    TOOL_RECEIPT_HMAC_KEY           = "tool-receipt-hmac-key"
+    SUPABASE_URL                    = "supabase-url"
+    SUPABASE_PUBLISHABLE_KEY        = "supabase-publishable-key"
+    SUPABASE_SERVICE_ROLE_KEY       = "supabase-service-role-key"
+    LANGFUSE_SECRET_KEY             = "langfuse-secret-key"
+    MCP_MANIFEST_JSON               = "mcp-manifest-json"
+    STOREOS_SCOPED_CREDENTIALS_JSON = "storeos-scoped-credentials-json"
+    SANDBOX_CONTROL_ENDPOINT        = "sandbox-control-endpoint"
+    OUTBOX_DISPATCH_HMAC_KEY        = "outbox-dispatch-hmac-key"
+    BIZINFO_CRTFC_KEY               = "bizinfo-crtfc-key"
+    AT_REST_KEY                     = "at-rest-key"
+    STOREOS_PHONE_HASH_PEPPER       = "storeos-phone-hash-pepper"
+    NAVER_CLIENT_ID                 = "naver-client-id"
+    NAVER_CLIENT_SECRET             = "naver-client-secret"
+  }
+
+  runtime_secret_ids = sort(values(local.runtime_secret_by_env))
+
+  # 마이그레이션 Job 이 따로 읽어야 하는 것.
+  #   storeos-app-dsn      : 마이그레이션이 애플리케이션 역할로도 붙는다
+  #   mcp-manifest-json    : 런타임 부트스트랩이 도구 등록부를 읽는다
+  #   bizinfo-crtfc-key    : 🔴 공고 인입 Job 은 migration SA 로 돈다(전역 행을 쓴다).
+  #                          이것을 빠뜨리면 Job 이 시크릿을 못 읽고 매일 조용히 0건을
+  #                          수집한다. 0건은 이 배치에서 정상이라 아무 신호도 나지 않는다.
+  migration_extra_secret_ids = [
+    "storeos-app-dsn",
+    "mcp-manifest-json",
+    "bizinfo-crtfc-key",
+  ]
+
+  # 마이그레이션 전용 시크릿. api 는 읽지 못한다.
+  migration_only_secret_ids = [
+    "storeos-migration-dsn",
+    "kp-database-url",
+    "lab01-trusted-reviewer-keys",
+  ]
+
+  # 🔒 ops 전용. D62-03 의 경계가 여기서 실체가 된다. 이슈 트래커 자격증명을 제품 SA 에
+  #    주면 제품 런타임이 결함 원장을 쓸 수 있게 되고 격리가 사라진다.
+  ops_only_secret_ids = ["ops-issue-tracker-token"]
+
+  all_secret_ids = concat(
+    local.runtime_secret_ids,
+    local.migration_only_secret_ids,
+    local.ops_only_secret_ids,
+  )
+
+  accessor_by_secret = merge(
+    # 런타임 시크릿은 api 와 worker 가 함께 읽는다. worker 가 /tick 을 들고 가므로
+    # 같은 런타임 구성이 필요하다(D62-04).
+    { for id in local.runtime_secret_ids : id => [local.sa["api"], local.sa["worker"]] },
+    { for id in local.migration_only_secret_ids : id => [local.sa["migrate"]] },
+    { for id in local.ops_only_secret_ids : id => [local.sa["ops"]] },
+    {
+      for id in local.migration_extra_secret_ids :
+      id => [local.sa["api"], local.sa["worker"], local.sa["migrate"]]
+    },
+  )
+}
+
+module "secrets" {
+  source = "../../modules/secrets"
+
+  project_id         = var.project_id
+  region             = var.region
+  secret_ids         = local.all_secret_ids
+  accessor_by_secret = local.accessor_by_secret
+
+  depends_on = [google_project_service.enabled]
+}
+
+# ── 데이터 평면 ──────────────────────────────────────────────────────────────
+module "data" {
+  source = "../../modules/data"
+
+  project_id        = var.project_id
+  region            = var.region
+  zone              = var.zone
+  network_self_link = module.network.network_self_link
+  subnet_id         = module.network.subnet_id
+  subnet_cidr       = var.subnet_cidr
+
+  instance_name = var.sql_instance_name
+  database_name = var.sql_database_name
+  sql_tier      = var.sql_tier
+
+  knowledge_plane_name         = var.knowledge_plane_name
+  knowledge_plane_machine_type = var.knowledge_plane_machine_type
+  knowledge_plane_disk_gb      = var.knowledge_plane_disk_gb
+  runtime_service_account      = module.identity.service_account_emails["migrate"]
+
+  depends_on = [google_project_service.enabled]
+}
+
+# ── 런타임 ───────────────────────────────────────────────────────────────────
+# Cloud Run 서비스 3종(api·worker·web) · Job 9종 · Scheduler 7종.
+#
+# 🔴 **이미지 참조는 자리표시자다.** 배포 워크플로가 digest 로 고정된 실제 참조를 밀어
+#    넣고, 모듈은 `lifecycle.ignore_changes` 로 그것을 되돌리지 않는다. 여기 적힌 태그가
+#    실제로 배포되는 것이 아니다. 소유권 충돌 해소는 GCP 작업 재개 시점이다(D62-12).
+module "runtime" {
+  source = "../../modules/runtime"
+
+  project_id     = var.project_id
+  region         = var.region
+  service_prefix = var.service_prefix
+
+  image     = "${module.registry.repository_url}/store-os-api:bootstrap"
+  okf_image = "${module.registry.repository_url}/store-os-okf-worker:bootstrap"
+  web_image = "${module.registry.repository_url}/store-os-web:bootstrap"
+
+  service_accounts = module.identity.service_account_emails
+  network_id       = module.network.network_self_link
+  subnet_id        = module.network.subnet_id
+
+  runtime_env         = var.runtime_env
+  runtime_secret_refs = local.runtime_secret_by_env
+
+  # 🔒 개별 Job 이 요구하는 것만 따로 준다. 런타임 목록에 얹으면 공개 API 서비스까지
+  #    함께 읽게 되고, 특히 마이그레이션 DSN 은 소유자 역할이라 그 순간 RLS 가 무의미해진다.
+  named_secret_ids = {
+    migration_dsn   = "storeos-migration-dsn"
+    app_dsn         = "storeos-app-dsn"
+    lab_review_keys = "lab01-trusted-reviewer-keys"
+    mcp_manifest    = "mcp-manifest-json"
+    bizinfo_key     = "bizinfo-crtfc-key"
+    kp_ingest       = "kp-database-url"
+  }
+
+  tick_audience = var.tick_audience
+
+  depends_on = [module.secrets, module.data]
+}
+
+# ── 관측 ─────────────────────────────────────────────────────────────────────
+# 지표 6종 · 알림 6종 · 업타임 체크 · Pub/Sub.
+#
+# 🔴 계획서는 5·5 로 적었으나 6·6 이다. 성공 기준이 *"`/tick` 이 멈추면 15분 안에 Issue"* 인데,
+#    **멈춘 tick 은 아무 로그도 내지 않으므로** 발생을 세는 지표로는 그것을 잡을 수 없다.
+#    그래서 성공 신호(`tick_completed`)와 그 **부재** 알림이 각각 하나씩 늘었다. 범위 확대가
+#    아니라 이미 적힌 기준을 만족시키는 것이다.
+module "observability" {
+  source = "../../modules/observability"
+
+  project_id     = var.project_id
+  project_number = data.google_project.this.number
+
+  api_service_name = "${var.service_prefix}-api"
+  # ⚠️ 스킴을 벗겨서 넘긴다. 붙은 채로 넘기면 체크가 만들어지고 **항상 실패**하는데, 그
+  #    실패는 실제 장애와 구별되지 않는다. 모듈의 validation 이 한 번 더 막는다.
+  api_host = replace(module.runtime.service_uris["api"], "https://", "")
+
+  depends_on = [google_project_service.enabled]
+}
+
+# ── 운영 자동화 ─────────────────────────────────────────────────────
+# 서비스 4종의 넷째. 알림 버스를 소비해 결함 원장에 기록한다.
+#
+# 🔴 **이미지를 제품과 공유한다.** 계획서 D62-03 에서의 의도적 이탈이다. 그 결정은
+#    ops 코드가 제품 트리 밖에 있다고 가정했는데, 구현해 보니 같은 `src/` 다. 그
+#    상태에서 "별도 이미지" 는 같은 내용을 다른 태그로 한 번 더 빌드하는 것일 뿐이다.
+#    격리는 이미지가 아니라 **신원과 시크릿**이 만든다(아래 시크릿 지도 참조).
+module "ops" {
+  source = "../../modules/ops"
+
+  project_id     = var.project_id
+  region         = var.region
+  service_prefix = var.service_prefix
+
+  image = "${module.registry.repository_url}/store-os-api:bootstrap"
+
+  # 🔴 ops 전용 신원이다. 제품 SA 를 넘기면 D-003 의 격리가 사라진다.
+  service_account = module.identity.service_account_emails["ops"]
+  # push 는 스케줄러 신원을 그대로 쓴다. 외부 호출자를 늘리지 않기 위해서다.
+  push_service_account = module.identity.service_account_emails["tick"]
+
+  alert_topic_id       = module.observability.alert_topic_id
+  alert_topic_name     = module.observability.alert_topic_name
+  dead_letter_topic_id = module.observability.dead_letter_topic_id
+
+  relay_env = {
+    APP_ENV                = "prod"
+    LOG_LEVEL              = "INFO"
+    OPS_ISSUE_TRACKER_REPO = var.github_repository
+  }
+
+  # 🔒 **ops 전용 시크릿만** 담는다. 제품 런타임 시크릿을 여기 넣으면 ops SA 가
+  #    그것을 읽어야 하고, 그 순간 경계가 한 방향으로 무너진다.
+  relay_secret_refs = {
+    OPS_ISSUE_TRACKER_TOKEN = local.ops_only_secret_ids[0]
+  }
+
+  depends_on = [module.secrets]
+}

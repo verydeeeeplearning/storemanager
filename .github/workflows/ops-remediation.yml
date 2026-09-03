@@ -1,0 +1,197 @@
+# 결함 이슈에 수정 PR 을 제안한다 (PLAN_62 Phase 6 · `.infra` §12.5·W9 · D62-07).
+#
+# ## 🔴 propose-only 는 분기문이 아니라 **권한**이 만든다
+#
+# 이 워크플로가 머지하지 못하는 이유는 그렇게 적어서가 아니라 토큰에 그 권한이 없기
+# 때문이다. 분기문으로 막으면 그 분기를 지우는 순간 권한이 열린다. 그래서 `permissions`
+# 블록이 이 파일에서 가장 중요한 열 줄이다.
+#
+# 🔒 아래에 **없는** 것이 계약이다: `deployments`(배포 트리거) · `id-token`(GCP WIF) ·
+# `packages`(레지스트리 push) · `actions: write`(다른 워크플로 기동). 넷 중 하나라도
+# 생기면 propose-only 가 아니다.
+#
+# ## 🔴 라벨 이벤트는 방금 붙은 라벨 하나만 말한다
+#
+# ⚠️ `issues: [labeled]` 의 `github.event.label` 은 **방금 붙은 것**이다. 이미
+# `false-positive` 가 붙어 있는 이슈에 누군가 `ops-auto` 를 붙이면 이벤트는 `ops-auto`
+# 라고 말하고, 그 한 값만 보면 기동한다. 그래서 게이트가 이슈의 **라벨 전체**를 다시
+# 읽는다. 사람이 오탐이라고 적어 둔 것을 기계가 덮어쓰면 안 된다.
+#
+# ## 🔴 시크릿 격리
+#
+# 이 워크플로는 제품 시크릿을 **하나도** 참조하지 않는다.
+# `test/unit/ops/test_remediation_authority.py` 가 그 목록을 들고 양방향으로 지킨다.
+
+name: ops-remediation
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "결함 이슈 번호"
+        required: true
+        type: string
+
+# 🔒 워크플로 기본은 읽기다. 쓰기는 필요한 잡에서만 켠다.
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-remediation-${{ github.event.issue.number || inputs.issue }}
+  # 🔴 **취소하지 않고 줄 세운다.** 취소하면 시도를 기록하는 마지막 단계가 돌지 않을 수
+  #    있고, 세지 못한 시도는 상한을 무력화한다. 상한이 뜻을 가지려면 실패한 시도도,
+  #    중단된 시도도 세어야 한다.
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: 기동 판정
+    # ⚠️ 이 조건은 **1차 거름망**이다. 진짜 판정은 아래 스크립트가 라벨 전체를 읽어서 한다.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'ops-auto' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      attempt: ${{ steps.decide.outputs.attempt }}
+      branch: ${{ steps.decide.outputs.branch }}
+      verdict: ${{ steps.decide.outputs.verdict }}
+      issue: ${{ steps.context.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 라벨과 시도 횟수를 읽는다
+        id: context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: |
+          set -euo pipefail
+          # 🔴 이벤트가 준 라벨 하나가 아니라 **현재 라벨 전체**를 읽는다.
+          gh issue view "${ISSUE}" --repo "${GITHUB_REPOSITORY}" \
+            --json labels,comments,body > issue.json
+          echo "issue=${ISSUE}" >> "$GITHUB_OUTPUT"
+
+      - name: 기동할지 판정한다
+        id: decide
+        run: uv run python scripts/ops/remediation_gate.py issue.json
+
+      - name: 판정을 요약에 남긴다
+        run: |
+          {
+            echo "## 자동 대응 판정"
+            echo ""
+            echo "- 이슈: #${{ steps.context.outputs.issue }}"
+            echo "- 판정: \`${{ steps.decide.outputs.verdict }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  propose:
+    name: 수정 제안
+    needs: gate
+    if: ${{ needs.gate.outputs.attempt == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 🔴 여기가 이 파일의 계약이다. 브랜치를 만들고 PR 을 여는 데 필요한 최소치이며,
+    #    머지·배포·레지스트리·WIF 는 **없다.**
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      BRANCH: ${{ needs.gate.outputs.branch }}
+      ISSUE: ${{ needs.gate.outputs.issue }}
+      # ⚠️ `secrets` 는 `if:` 식에서 읽을 수 없다. 공식 컨텍스트 표를 직접 확인했다
+      #    (2026-09-03): `jobs.<job_id>.if` 와 `jobs.<job_id>.steps.if` 의 허용 목록에
+      #    `secrets` 가 없고, `jobs.<job_id>.env` 에는 있다. 그래서 여기서 **불리언으로
+      #    바꿔** 담고 아래 단계는 `env` 를 본다(그것은 `steps.if` 에서 읽을 수 있다).
+      # 🔴 `if: ${{ secrets.X == '' }}` 이라고 쓰면 조건이 항상 거짓이 되고, 그 침묵은
+      #    "자격증명이 있다"와 글자 하나 다르지 않다.
+      #
+      # 🔴 셋이 **함께** 있어야 한다. 키만 있고 종단점·모델명이 없으면 스크립트가 죽는데,
+      #    그 죽음은 실행 중반에 일어나 브랜치만 남긴다. 여기서 미리 함께 검사한다.
+      #    (종단점·모델명은 시크릿이 아니라 설정이라 `vars` 다.)
+      HAS_MODEL_CONFIG: >-
+        ${{ secrets.OPS_REMEDIATION_API_KEY != ''
+            && vars.OPS_REMEDIATION_API_BASE != ''
+            && vars.OPS_REMEDIATION_MODEL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # 🔴 자격증명이 없으면 **여기서 멈춘다.** 비어 있는 채로 진행하면 빈 PR 이 열리고,
+      #    빈 PR 은 리뷰 대기 목록만 늘린다.
+      - name: 자격증명이 없으면 알리고 멈춘다
+        if: ${{ env.HAS_MODEL_CONFIG != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh issue comment "${ISSUE}" --repo "${GITHUB_REPOSITORY}" \
+            --body "자동 대응이 기동했으나 모델 설정(\`OPS_REMEDIATION_API_KEY\` · \`OPS_REMEDIATION_API_BASE\` · \`OPS_REMEDIATION_MODEL\`)이 갖춰지지 않아 멈췄습니다."
+          echo "::error::모델 설정 셋이 갖춰지지 않았다. 자동 대응을 진행할 수 없다."
+          exit 1
+
+      - name: 전용 브랜치를 만든다
+        run: |
+          set -euo pipefail
+          # 🔒 이름은 게이트가 지문을 검증해 만든 것이다. 여기서 문자열을 조립하지 않는다.
+          git switch -c "${BRANCH}"
+
+      - name: 진단하고 수정을 제안한다
+        env:
+          OPS_REMEDIATION_API_KEY: ${{ secrets.OPS_REMEDIATION_API_KEY }}
+          OPS_REMEDIATION_API_BASE: ${{ vars.OPS_REMEDIATION_API_BASE }}
+          OPS_REMEDIATION_MODEL: ${{ vars.OPS_REMEDIATION_MODEL }}
+        run: uv run python scripts/ops/propose_fix.py --issue "${ISSUE}"
+
+      - name: 제안을 전용 브랜치에만 올린다
+        id: publish
+        run: |
+          set -euo pipefail
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "::notice::수정할 것을 찾지 못했다. PR 을 열지 않는다."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "storeos-ops-bot"
+          git config user.email "ops@storeos.invalid"
+          git add -A
+          git commit -m "fix(ops): 자동 대응 제안 (#${ISSUE})"
+          # 🔴 push 대상은 **언제나** ops-auto 브랜치다. main 을 이름으로 쓰지 않는다.
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: PR 을 연다
+        if: ${{ steps.publish.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 🔒 draft 로 연다. 사람이 읽기 전에 머지 대상처럼 보이지 않는 것이 낫다.
+          gh pr create --draft \
+            --repo "${GITHUB_REPOSITORY}" \
+            --base main --head "${BRANCH}" \
+            --title "fix(ops): #${ISSUE} 자동 대응 제안" \
+            --body "결함 이슈 #${ISSUE} 에 대한 자동 제안입니다. 기존 CI 게이트가 유일한 통과 기준입니다."
+
+      - name: 시도를 이슈에 기록한다
+        # ⚠️ `always()` 다. **실패한 시도도 세어야** 상한이 뜻을 갖는다. 성공만 세면 계속
+        #    실패하는 이슈가 영원히 재시도된다.
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment "${ISSUE}" --repo "${GITHUB_REPOSITORY}" \
+            --body "<!-- storeos-remediation-attempt --> 자동 대응 시도: ${{ job.status }}"

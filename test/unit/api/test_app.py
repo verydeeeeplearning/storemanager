@@ -1,8 +1,10 @@
 from collections.abc import Sequence
 
 import src.infrastructure.api.main as api_main
+import src.infrastructure.api.worker_main as worker_main
 from fastapi.testclient import TestClient
 from src.infrastructure.api.main import create_app
+from src.infrastructure.api.worker_main import create_worker_app
 from src.infrastructure.deploy.contracts import DependencyStatus
 
 
@@ -74,7 +76,7 @@ def test_tick_runs_when_runner_configured():
         ],
         "golden_eval_errors": [],
     }
-    client = TestClient(create_app(readiness_probe=lambda: [], tick_runner=lambda: report))
+    client = TestClient(create_worker_app(readiness_probe=lambda: [], tick_runner=lambda: report))
 
     response = client.post("/tick")
 
@@ -92,7 +94,7 @@ def test_tick_500_when_runner_reports_errors():
         "dispatched": 0,
         "errors": ["tenant-a"],
     }
-    client = TestClient(create_app(readiness_probe=lambda: [], tick_runner=lambda: report))
+    client = TestClient(create_worker_app(readiness_probe=lambda: [], tick_runner=lambda: report))
 
     response = client.post("/tick")
 
@@ -104,7 +106,7 @@ def test_tick_500_when_runner_reports_errors():
 def test_tick_503_when_draining():
     """SIGTERM drain 중에는 새 tick claim 거부(graceful drain, PLAN_34 §3.5)."""
     client = TestClient(
-        create_app(readiness_probe=lambda: [], tick_runner=lambda: {"advanced": []})
+        create_worker_app(readiness_probe=lambda: [], tick_runner=lambda: {"advanced": []})
     )
     client.app.state.accepting_traffic = False
 
@@ -116,8 +118,8 @@ def test_tick_503_when_draining():
 
 def test_tick_503_when_not_configured(monkeypatch):
     """tick_runner 미설정(DB 없음)이면 503 not_configured."""
-    monkeypatch.setattr(api_main, "build_tick_runtime", lambda **_kwargs: None)
-    client = TestClient(create_app(readiness_probe=lambda: []))
+    monkeypatch.setattr(worker_main, "build_tick_runtime", lambda **_kwargs: None)
+    client = TestClient(create_worker_app(readiness_probe=lambda: []))
 
     response = client.post("/tick")
 
@@ -125,19 +127,18 @@ def test_tick_503_when_not_configured(monkeypatch):
     assert response.json()["status"] == "tick_not_configured"
 
 
-def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
+def test_api_reuses_the_active_runtimes_for_the_services_it_owns(monkeypatch):
+    """api 가 조립한 런타임을 자기 서비스들에 그대로 넘기는가.
+
+    🔴 **tick 부분은 여기서 빠졌다** (PLAN_62 D62-04). `create_app` 은 더 이상 tick 런타임을
+    만들지 않는다. 그 단언은 `test_worker_reuses_the_active_runtimes_for_tick` 이 들고 있다.
+    """
     mcp_runtime = object()
     sandbox_runtime = object()
     artifact_resolver = object()
-    seen: list[dict[str, object]] = []
     eval_service_seen: list[dict[str, object]] = []
     monkeypatch.setattr(api_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime)
     monkeypatch.setattr(api_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime)
-    monkeypatch.setattr(
-        api_main,
-        "build_tick_runtime",
-        lambda **kwargs: seen.append(kwargs) or (lambda: {"errors": []}),
-    )
     monkeypatch.setattr(
         api_main,
         "build_eval_promotion_service",
@@ -152,6 +153,37 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
     assert app.state.mcp_runtime is mcp_runtime
     assert app.state.sandbox_runtime is sandbox_runtime
     assert app.state.runtime_artifact_resolver is artifact_resolver
+    assert eval_service_seen == [
+        {"artifact_resolver": artifact_resolver, "mcp_runtime": mcp_runtime}
+    ]
+
+
+def test_worker_reuses_the_active_runtimes_for_tick(monkeypatch):
+    """worker 가 조립한 MCP·샌드박스·아티팩트를 tick 런타임에 그대로 넘기는가.
+
+    🔒 이 단언이 없으면 worker 가 tick 에 **다른 런타임**을 넘겨도 조용하다. 도구 정책과
+    샌드박스 프로필이 갈리면 그 차이는 실제 도구가 발화할 때까지 드러나지 않는다.
+    """
+    mcp_runtime = object()
+    sandbox_runtime = object()
+    artifact_resolver = object()
+    seen: list[dict[str, object]] = []
+    monkeypatch.setattr(worker_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime)
+    monkeypatch.setattr(worker_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime)
+    monkeypatch.setattr(
+        worker_main,
+        "build_tick_runtime",
+        lambda **kwargs: seen.append(kwargs) or (lambda: {"errors": []}),
+    )
+
+    app = create_worker_app(
+        readiness_probe=lambda: [],
+        runtime_artifact_resolver=artifact_resolver,
+    )
+
+    assert app.state.mcp_runtime is mcp_runtime
+    assert app.state.sandbox_runtime is sandbox_runtime
+    assert app.state.runtime_artifact_resolver is artifact_resolver
     assert seen == [
         {
             "mcp_runtime": mcp_runtime,
@@ -159,9 +191,6 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
             "trace_exporter": app.state.trace_exporter,
             "artifact_resolver": artifact_resolver,
         }
-    ]
-    assert eval_service_seen == [
-        {"artifact_resolver": artifact_resolver, "mcp_runtime": mcp_runtime}
     ]
 
 

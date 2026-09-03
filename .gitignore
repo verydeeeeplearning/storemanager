@@ -114,3 +114,19 @@ archive/reference/k-skill/
 
 # Hermes Agent 문서 미러 — 두 하네스 대상 아님(AGENTS.md 명시)
 archive/reference/hermes-agent/
+
+# ── Terraform (PLAN_62) ──────────────────────────────────────────────────────
+# 🔴 state 는 리소스의 현재 **값**을 평문으로 담는다. Secret Manager 를 선언하면 그 값이
+#    함께 들어갈 수 있으므로 커밋되면 .env.bak.20260815 과 같은 사고가 반복된다.
+#    test/unit/deploy/test_terraform_layout.py 가 `git ls-files` 로 실판정한다.
+#    (무시 목록에 적혀 있다는 것과 실제로 추적되지 않는다는 것은 다른 문장이다.)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# ⚠️ .terraform.lock.hcl 은 **커밋한다**. provider 해시를 고정해 기계마다 다른 plan 이
+#    나오는 것을 막는다. 무시하면 안 된다.

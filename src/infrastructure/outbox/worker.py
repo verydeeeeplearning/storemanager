@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import inspect
+import logging
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -22,6 +23,9 @@ from psycopg.rows import dict_row
 from src.domain.entities.core import Actor
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.manager import CancelOutcome
+from src.infrastructure.observability.failure_signals import emit_outbox_dead_letter
+
+_log = logging.getLogger(__name__)
 
 ConnFactory = Callable[[], Connection]
 # dispatcher(payload_ref) -> raw_response_ref. 실패는 아래 예외로 신호.
@@ -477,7 +481,14 @@ class OutboxService:
                     None,
                     "permanent_dispatch_error",
                 )
-            self._finalize_dispatch(job, scope, status="dead_letter")
+            # 🔒 신호는 **커밋 뒤**에만 낸다. `_finalize_dispatch` 가 False 면 CAS 를
+            #    잃은 것이고, 그때 적재를 보고하면 존재하지 않는 DLQ 항목으로 이슈가 열린다.
+            if self._finalize_dispatch(job, scope, status="dead_letter"):
+                emit_outbox_dead_letter(
+                    _log,
+                    tenant_id=str(scope.tenant_id),
+                    reason="permanent_dispatch_error",
+                )
             return 0
         except DeferredDispatchError as exc:
             self._defer_dispatch(job, scope, retry_after=exc.retry_after)
@@ -493,7 +504,15 @@ class OutboxService:
                     None,
                     "retry_exhausted",
                 )
-            self._finalize_dispatch(job, scope, status=status)
+            finalized = self._finalize_dispatch(job, scope, status=status)
+            # 🔒 커밋 뒤, 그리고 **최종 실패일 때만**. `failed` 는 재시도가 남아 있다는 뜻이라
+            #    그것까지 신호로 내면 일시 오류마다 사람을 깨우게 된다.
+            if finalized and status == "dead_letter":
+                emit_outbox_dead_letter(
+                    _log,
+                    tenant_id=str(scope.tenant_id),
+                    reason="retry_exhausted",
+                )
             return 0
         # Record the outcome evidence first: from here on the effect is known to have
         # happened, so a crash must never let recovery presume "unknown" (and quarantine
