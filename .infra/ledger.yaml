@@ -36,30 +36,36 @@ verified_facts:
     - store-os-okf-ingest
     - store-os-okf-purge
 
-  # ⚠️ 이것은 워크플로·부트스트랩이 **만들 것들의 정의**이고 실재하는 리소스가 아니다.
-  #    실측 결과 GCP 프로젝트 `store-os-prod` 자체가 존재하지 않는다(아래 gcp 참조).
+  # ⚠️ 종전 값은 부트스트랩 스크립트를 눈으로 세어 만든 추정치였고 49 였다.
+  #    2026-09-03 `terraform plan` 이 처음 성립하면서 실측 162 로 바뀌었다.
+  #    추정이 3배 넘게 작았던 이유는 IAM 바인딩 67개와 관측 리소스 18개를
+  #    세지 않았기 때문이다. 아래 항목의 합이 total 과 같아야 한다.
   managed_resources:
-    cloud_run_service: 2        # store-os-api · store-os-web
+    cloud_run_service: 4        # api · worker · web · relay
     cloud_run_job: 9            # production_jobs 와 같은 집합
     cloud_scheduler_job: 7
-    service_account: 5          # deploy · api-runtime · migration · scheduler · web-runtime
-    # 🔴 2026-09-03 정정: 종전 17 은 2026-08-07 스펙의 **추정치**였고 실측이 아니었다.
-    #    부트스트랩을 세면 RUNTIME_SECRET_IDS 18 + migration-dsn · kp-database-url ·
-    #    lab01-trusted-reviewer-keys 3 = 21 이다(bizinfo-crtfc-key 는 런타임 목록에 이미 있다).
-    #    PLAN_62 Phase 2 에서 Terraform 으로 옮겨 적다가 드러났다.
-    secret_manager_entry: 21
+    service_account: 7          # api · deploy · migrate · ops · tick · web · worker
+    secret_manager_entry: 22
     artifact_registry: 1
-    vpc_resource: 2             # network · subnet
+    vpc_resource: 7             # network · subnet · router · nat · 사설범위 · 방화벽 · 서비스연결
     workload_identity: 2        # pool · provider
-    total: 49
+    project_service: 14
+    data_plane: 4               # Cloud SQL 인스턴스·DB · GCE 인스턴스·디스크
+    observability: 18           # 로그 지표 6 · 알림 정책 6 · 업타임 1 · 채널 1 · Pub/Sub 4
+    iam_binding: 67             # 시크릿 접근 43 · 나머지 24
+    total: 162                  # `terraform plan` 실측(2026-09-03). 종전 49 는 추정치였다
   terraform_trigger_threshold: 40   # tier_transition_triggers.T2_to_T3 와 같아야 한다
 
-  # 🔴 배포 이력 0회. `store-os-prod` 가 계정에 없다 (gcloud projects list, 2026-09-03).
+  # 프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다.
+  # 소유 계정을 두 번 옮겼다: aquaphobian1 → aquaphobian123 → orchardlab1.
+  # 🔒 project_id 는 전역 고유이고 지운 뒤에도 재사용할 수 없다(공식 문서 조회).
+  #    따라서 이 이름은 이제 바꿀 수 없는 상수다.
   gcp:
-    project_exists: false
+    project_exists: true
     project_id: store-os-prod
-    billing_account: 01F953-CD2120-734C58   # OPEN=True 인 유일한 계정
+    billing_account: 01E5F2-F7BA02-71BD4E   # orchardlab1 소유. OPEN=True
     bootstrap_creates_project: false        # 이미 있고 결제가 켜진 상태를 요구한다
+    tfstate_bucket: store-os-tfstate        # 버전 관리 켬. Terraform 이 만들지 않는다
 
   # Cloud SQL 은 Apache AGE 를 지원하지 않는다(공식 문서 2026-09-03 조회).
   # 그래서 지식 플레인 DB 만 자체 호스팅으로 남는다. PLAN_32 Q4 가 같은 결론이다.

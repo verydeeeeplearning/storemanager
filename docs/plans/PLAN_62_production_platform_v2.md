@@ -42,7 +42,7 @@
 
 | 질문 | 결정 | 영향 |
 |---|---|---|
-| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `store-os-prod`, 결제 계정은 `01F953-CD2120-734C58` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
+| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `store-os-prod`, 결제 계정은 `01E5F2-F7BA02-71BD4E` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
 | 데이터베이스 | **가급적 Google 생태계** | 주 DB는 Cloud SQL로 간다. 단 지식 플레인 DB는 갈 수 없다(§3 D62-09) |
 | 국외 이전 판단 | **고려하지 않는다** | Phase 6의 선행 조건이 사라진다. OPEN-04를 이 계획에서 닫는다 |
 | GitHub 필수 체크 | **지금은 하지 않는다.** 배포 후 다음 단계로 미룬다 | 유료 플랜이라 기술적으로는 가능하나 의도적으로 미룬다 |
@@ -86,7 +86,7 @@
 | G-13 | 코드 결합 | `composition.py` 6,030줄이 단일 조립 지점. `main.py` 841줄이 라우터 30개를 마운트 | `wc -l` |
 | G-14 | GitHub 플랜 | **유료 플랜이다**(2026-09-03 사용자 확인). 워크플로 주석의 "private·무료" 서술은 낡았다. 다만 credit 비용 때문에 CI를 일시 중단한다 | 사용자 확인. `backend-deploy.yml:24-31`이 낡음 |
 | G-15 | GCP 프로젝트 | **`store-os-prod`가 존재하지 않는다.** 계정의 프로젝트 6개는 전부 무관하다. 즉 배포된 적이 한 번도 없다 | `gcloud projects list` |
-| G-16 | 결제 계정 | 3개 중 `01F953-CD2120-734C58`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
+| G-16 | 결제 계정 | 3개 중 `01E5F2-F7BA02-71BD4E`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
 | G-17 | 부트스트랩 전제 | 프로젝트를 **만들지 않는다.** 이미 있고 결제가 켜진 상태를 요구한다 | `bootstrap-production.sh:270-273` |
 | G-18 | Cloud SQL 확장 | **Apache AGE를 지원하지 않는다.** pgvector는 지원한다(0.8.5) | Cloud SQL 공식 문서 2026-09-03 조회 |
 | G-19 | 지식 플레인 의존 | `kp` DB가 `CREATE EXTENSION age`를 요구한다. `PLAN_32` Q4가 이미 self-host PG16을 결정해 뒀다 | `kp-db/initdb/01-init-extensions.sql:5`, `PLAN_32:68` |
@@ -303,24 +303,37 @@ infra/terraform/
 **목표** `terraform apply`가 빈 프로젝트에서 성공하고 API 13종이 활성화된다.
 
 **RED**
-- [ ] `test/unit/deploy/test_terraform_layout.py`: ① `infra/terraform/envs/prod-v2/backend.tf`가 원격 GCS state를 쓴다 ② 모듈 8개가 존재한다 ③ `.tf` 파일에 시크릿 값 패턴이 0건이다 ④ 하드코딩된 프로젝트 ID가 0건이다.
+- [x] `test/unit/deploy/test_terraform_layout.py`: ① `infra/terraform/envs/prod-v2/backend.tf`가 원격 GCS state를 쓴다 ② 모듈 8개가 존재한다 ③ `.tf` 파일에 시크릿 값 패턴이 0건이다 ④ 하드코딩된 프로젝트 ID가 0건이다.
 
 **GREEN**
-- [ ] 프로젝트를 만들고 결제 계정을 연결한다. 사용자 확인 결과 남은 것은 명령 실행뿐이다(G-15·G-16·G-17).
+- [x] 프로젝트를 만들고 결제 계정을 연결한다. 사용자 확인 결과 남은 것은 명령 실행뿐이다(G-15·G-16·G-17).
   ```
   gcloud projects create store-os-prod
-  gcloud billing projects link store-os-prod --billing-account 01F953-CD2120-734C58
+  gcloud billing projects link store-os-prod --billing-account 01E5F2-F7BA02-71BD4E
   ```
-- [ ] `infra/terraform/` 골격을 §4.2대로 만든다.
-- [ ] state용 GCS 버킷을 만든다(버전관리 켬, 균일 접근 제어).
-- [ ] API 13종을 활성화한다(기존 10 + `monitoring`·`clouderrorreporting`·`pubsub`).
-- [ ] `terraform fmt -check`·`terraform validate`를 로컬 게이트로 세운다. CI 등재는 재개 시점에 한다(D62-10).
+- [x] `infra/terraform/` 골격을 §4.2대로 만든다.
+- [x] state용 GCS 버킷을 만든다(버전관리 켬, 균일 접근 제어).
+- [x] API 13종을 활성화한다(기존 10 + `monitoring`·`clouderrorreporting`·`pubsub`).
+- [x] `terraform fmt -check`·`terraform validate`를 로컬 게이트로 세운다. CI 등재는 재개 시점에 한다(D62-10).
 
 **⚠ 이름을 `store-os-prod`로 두는 이유** 구 환경이 없으므로(G-15) `v2` 접미사를 붙일 대상이 없다. 그리고 `bootstrap-production.sh:4`가 이미 그 이름을 하드코딩하고 있어서, 다른 이름을 쓰면 부트스트랩과 Terraform이 서로 다른 프로젝트를 가리키게 된다.
 
 **⚠ 정직한 한계** pytest는 Terraform의 *의미*를 검증하지 못한다. 파이썬 센서는 파일 구조와 금지 패턴만 본다. 실제 검증은 `terraform validate`와 `plan`이 하고, 그것을 CI 게이트로 세운다.
 
 **품질 게이트** `terraform validate` 통과 · `pytest test/unit/deploy` · 프로젝트에 리소스 0개인 상태에서 `plan`이 수렴
+
+**✅ 2026-09-03 완료 · 실측** `terraform validate` Success · `fmt -check` exit 0 ·
+`pytest test/unit/deploy` 290 passed · 리소스 0개 프로젝트에서 `plan`이
+**162 to add, 0 to change, 0 to destroy** 로 수렴했다.
+
+⚠️ **소유 계정을 두 번 옮겼다.** `aquaphobian1` → `aquaphobian123` → `orchardlab1`.
+따라서 G-16 이 기록한 결제 계정은 더 이상 이 프로젝트의 것이 아니다. 현재 값은
+`01E5F2-F7BA02-71BD4E` 이고 원장이 그것을 기록한다.
+
+🔴 **`apply` 는 아직 돌리지 않았다.** Cloud Run 넷이 `:bootstrap` 태그 이미지를 가리키는데
+Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 Secret 22개는 컨테이너만
+만들고 값을 넣지 않는다(의도된 설계다). 즉 지금 `apply` 하면 앞의 자원은 서고 Cloud Run
+단계에서 멈춘다. 순서는 Phase 2 의 키 회전 뒤에 정한다.
 
 ---
 
@@ -894,7 +907,7 @@ CLI 도 네 갈래를 실제로 돌렸다.
 
 | ID | 질문 | 결과 |
 |---|---|---|
-| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `store-os-prod` + `01F953-CD2120-734C58`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
+| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `store-os-prod` + `01E5F2-F7BA02-71BD4E`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
 | Q62-02 | 데이터베이스 | **닫힘.** 주 DB는 Cloud SQL, 지식 플레인 DB는 GCE 자체 호스팅, 인증은 유지(D62-09) |
 | Q62-03 | 국외 이전 판단 | **닫힘.** 고려하지 않는다(D62-11). 마스킹은 유지한다 |
 | Q62-04 | GitHub 필수 체크 | **닫힘.** 배포 이후로 미룬다. CI는 credit 때문에 일시 중단하고 로컬이 1차 센서가 된다(D62-10) |
