@@ -191,8 +191,14 @@ store-os-sandbox-runner    (Cloud Run Job)
 즉 이전이 성공을 보고하면서 데이터가 사라진다.
 
 ⚠️ Cloud SQL 은 진짜 superuser 를 주지 않고, 공식 문서가 `cloudsqlsuperuser` 의
-`BYPASSRLS` 보유 여부를 **명시하지 않는다.** 못 하면 대상 표의 소유자가
-`NO FORCE ROW LEVEL SECURITY` 로 잠시 풀고 되돌리는 경로로 바꾼다.
+`BYPASSRLS` 보유 여부를 **명시하지 않는다.** 그래서 스크립트가 대상 쪽 경로를 **측정해서**
+고른다(2026-09-03 수정). 우회 역할이면 그대로 쓰고, 아니면 표 전부의 소유자인지 확인한 뒤
+`FORCE ROW LEVEL SECURITY` 를 풀고 쓴다. 풀기·되돌리기·다시 세기가 한 트랜잭션 안에 있어
+커밋하지 않으면 부분 복원이 남을 수 없다(`data_migration.relaxed_force_rls`).
+
+🔴 **손으로 `NO FORCE` 를 걸지 마라.** 종전 문서는 그것을 대안으로 적었는데, 그 대안을
+택해도 당시의 단언(`assert_can_bypass_rls`)이 대상을 거부했고, 그 단언을 끄면 원본 쪽
+방어가 함께 사라졌다(감사 치명적 #9). 지금은 스크립트가 그 경로를 스스로 탄다.
 
 **실행 경로.** Cloud SQL 이 사설 IP 전용이라 로컬에서 못 붙는다. `store-os-migrate`
 Cloud Run Job 이 이미 만들어져 있으므로 그것을 쓴다(VPC 안이고 NAT 로 Supabase 에도

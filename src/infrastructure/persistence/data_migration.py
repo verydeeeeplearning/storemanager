@@ -113,6 +113,155 @@ def assert_can_bypass_rls(conn: Connection, *, label: str) -> None:
         )
 
 
+#: 대상 연결이 쓰기 권한을 얻는 경로. `assert_target_can_write_everything` 이 **측정해서** 고른다.
+TargetAccess = str
+BYPASS: TargetAccess = "bypass"
+OWNER: TargetAccess = "owner"
+
+
+def assert_target_can_write_everything(conn: Connection, tables: Sequence[str]) -> TargetAccess:
+    """대상 연결이 표 전부에 쓸 수 있는가. 두 경로 중 하나를 **측정해서** 고른다.
+
+    ## 🔴 원본 검사와 같은 함수를 쓰지 않는다 (감사 2026-09-03 · 치명적)
+
+    종전에는 원본과 대상 양쪽에 `assert_can_bypass_rls` 하나를 걸었다. 그런데 Cloud SQL 은
+    진짜 superuser 를 주지 않고, `BYPASSRLS` 는 superuser 만 부여할 수 있으므로 대상 역할이
+    그것을 갖지 못할 수 있다. 운영 문서는 그때의 대안으로 *"소유자가 `NO FORCE` 로 잠시
+    풀고 되돌린다"* 를 적어 두었는데, `NO FORCE` 는 `rolbypassrls` 를 바꾸지 않으므로
+    **그 대안을 택해도 같은 단언이 대상을 거부했다.**
+
+    ⚠️ 그 자리에서 운영자가 할 수 있는 일은 단언을 끄는 것뿐이고, 함수가 하나라 끄면
+    **원본 쪽 검사가 함께 사라진다.** 원본 쪽 검사가 조용한 손실을 막는 유일한 장치다.
+    대상 권한 문제를 풀려는 조치가 원본 손실 방어를 제거하는 모양이었다.
+
+    ## 두 경로
+
+    | 경로 | 조건 | 뜻 |
+    |---|---|---|
+    | `bypass` | `rolsuper` 또는 `rolbypassrls` | 정책이 아예 적용되지 않는다 |
+    | `owner` | 표 **전부**의 소유자 | `FORCE` 를 풀면 소유자는 정책을 지나친다 |
+
+    🔒 `owner` 경로는 `relaxed_force_rls` 안에서만 유효하다. 풀지 않은 채 소유자로 쓰면
+    정책이 행을 거르고, 그 결과는 오류가 아니라 빈 결과다. 이 함수는 경로를 고르기만 하고
+    푸는 것은 호출부의 `with` 가 한다 — 둘을 한 함수에 넣으면 되돌리는 책임이 흐려진다.
+    """
+    row = conn.execute(
+        "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+    ).fetchone()
+    if row is None:
+        raise MigrationRefused("대상: current_user 를 pg_roles 에서 찾지 못했다")
+    if bool(row[0]) or bool(row[1]):
+        return BYPASS
+
+    rows = conn.execute(
+        "SELECT c.relname, pg_get_userbyid(c.relowner) = current_user "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname = ANY(%s)",
+        (list(tables),),
+    ).fetchall()
+    owned = {str(name) for name, is_owner in rows if bool(is_owner)}
+    not_owned = sorted(set(tables) - owned)
+    if not_owned:
+        raise MigrationRefused(
+            f"대상: 이 역할은 RLS 를 우회하지 못하고, 표 {len(not_owned)}개의 소유자도 아니다"
+            f"(예: {not_owned[:5]}).\n"
+            "  우회 경로(superuser·BYPASSRLS)도 소유자 경로도 열리지 않는다. 표를 만든 역할과\n"
+            "  같은 역할로 실행하거나, 대상 인스턴스에서 BYPASSRLS 를 가진 역할을 쓰라."
+        )
+
+    # 🔴 소유자 경로에는 조건이 하나 더 있다. `transfer` 가 FK 트리거를 끄려고
+    #    `SET session_replication_role = replica` 를 쓰는데, 그 매개변수는 superuser 또는
+    #    `SET` 권한을 받은 역할만 바꿀 수 있다(PG15+ `GRANT SET ON PARAMETER`). 여기서 재지
+    #    않으면 전송 **첫 줄**에서 *"permission denied to set parameter"* 로 죽는다 — 손실은
+    #    없지만(아직 아무 표도 복사하지 않았다) 원인이 권한이라는 것이 메시지에서 보이지 않는다.
+    can_set = conn.execute(
+        "SELECT has_parameter_privilege(current_user, 'session_replication_role', 'SET')"
+    ).fetchone()
+    if can_set is None or not bool(can_set[0]):
+        raise MigrationRefused(
+            "대상: 표 전부의 소유자이지만 `session_replication_role` 을 바꿀 권한이 없다.\n"
+            "  FK 트리거를 끄지 못하면 외래키 358개의 순서를 맞춰야 하는데 이 도구는 그렇게\n"
+            "  하지 않는다. 다음 중 하나를 하라:\n"
+            "    GRANT SET ON PARAMETER session_replication_role TO <이 역할>;   -- PG15+\n"
+            "  Cloud SQL 이면 cloudsqlsuperuser 구성원인지 확인하라. 그 역할은 이 매개변수를\n"
+            "  바꿀 수 있다(DMS·pglogical 이 같은 경로를 쓴다)."
+        )
+    return OWNER
+
+
+def _forced_tables(conn: Connection, tables: Sequence[str]) -> frozenset[str]:
+    rows = conn.execute(
+        "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relforcerowsecurity AND c.relname = ANY(%s)",
+        (list(tables),),
+    ).fetchall()
+    return frozenset(str(row[0]) for row in rows)
+
+
+@contextmanager
+def relaxed_force_rls(
+    conn: Connection, tables: Sequence[str], *, access: TargetAccess
+) -> Iterator[None]:
+    """`owner` 경로일 때만 `FORCE ROW LEVEL SECURITY` 를 풀고, 나갈 때 되돌린다.
+
+    ## 🔴 되돌림이 빠지면 무엇이 남는가
+
+    `FORCE` 가 풀린 표가 하나라도 남으면, 그 표의 소유자 역할(`storeos-migration-dsn`)이
+    테넌트 경계를 넘는 접근을 **영구히** 갖는다. 그리고 그것을 발견하는 센서가 없다.
+    운영 문서의 대안 경로에는 이것을 풀고 되돌리는 도구도, 사후 확인도 없었다.
+
+    ## 🔒 왜 트랜잭션 안에서만 쓰는가
+
+    호출부는 대상 연결을 `autocommit=False` 로 연다. `ALTER TABLE … FORCE ROW LEVEL SECURITY`
+    는 트랜잭션에 속하므로, 이 블록 안에서 무엇이 실패하든 **커밋되지 않으면 풀림도 함께
+    되돌아간다.** 즉 부분 복원은 원리적으로 남을 수 없다. 그럼에도 성공 경로에서는
+    되돌린 뒤 **다시 세어 확인한다** — 트랜잭션이 지켜 주는 것과 코드가 확인하는 것을
+    둘 다 둔다.
+
+    ⚠️ `bypass` 경로에서는 아무것도 하지 않는다. 우회하는 역할에는 `FORCE` 가 의미가 없고,
+    괜히 풀었다 되돌리면 그 사이에 실패했을 때 진단이 어려워진다.
+    """
+    if access == BYPASS:
+        yield
+        return
+    if access != OWNER:
+        raise ValueError(f"알 수 없는 접근 경로 {access!r}")
+
+    forced = _forced_tables(conn, tables)
+    _log.info("FORCE ROW LEVEL SECURITY 를 잠시 푼다: 표 %d개", len(forced))
+    for table in sorted(forced):
+        conn.execute(f'ALTER TABLE "{table}" NO FORCE ROW LEVEL SECURITY')
+
+    def restore() -> None:
+        for table in sorted(forced):
+            conn.execute(f'ALTER TABLE "{table}" FORCE ROW LEVEL SECURITY')
+
+    try:
+        yield
+    except BaseException:
+        # 🔴 원인 예외를 지킨다. 복원 실패는 경고로 남기고, 트랜잭션 롤백이 나머지를 맡는다.
+        try:
+            restore()
+        except Exception as restore_error:  # noqa: BLE001 - 원인 예외를 지키는 것이 우선이다
+            _log.warning(
+                "FORCE RLS 를 되돌리지 못했다: %s: %s. 커밋하지 않으면 롤백이 되돌린다",
+                type(restore_error).__name__,
+                restore_error,
+            )
+        raise
+    else:
+        restore()
+        after = _forced_tables(conn, tables)
+        if after != forced:
+            raise MigrationRefused(
+                "FORCE ROW LEVEL SECURITY 복원이 불완전하다: "
+                f"풀기 전 {len(forced)}개, 되돌린 뒤 {len(after)}개. "
+                f"빠진 표: {sorted(forced - after)[:10]}\n"
+                "  커밋하지 말라. 롤백하면 풀기 전 상태로 돌아간다."
+            )
+        _log.info("FORCE ROW LEVEL SECURITY 를 되돌렸다: 표 %d개 확인", len(after))
+
+
 def real_tables(conn: Connection) -> tuple[str, ...]:
     """옮길 표 목록. 건너뛰기로 등재된 것과 라이브러리가 만든 것은 뺀다."""
     rows = conn.execute(

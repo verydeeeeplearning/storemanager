@@ -8,7 +8,7 @@
 |---|---|
 | api·worker 최대 인스턴스 | `infra/terraform/modules/runtime/variables.tf` |
 | Job 종수 | `infra/terraform/modules/runtime/main.tf` 의 `local.jobs` |
-| 프로세스당 풀 크기 `STOREOS_DB_POOL_MAX` | `.github/workflows/backend-deploy.yml` · 런타임 env 소유자 |
+| 풀 크기 `STOREOS_DB_POOL_MAX` | `.github/workflows/backend-deploy.yml` (런타임 env 소유자) |
 | 등급별 `max_connections` | Cloud SQL 이 등급에서 정한다 |
 
 어느 파일도 나머지를 모른다. 그래서 각 파일이 저마다 합리적인 값을 갖고도 **곱이 상한을

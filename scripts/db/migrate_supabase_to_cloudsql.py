@@ -42,7 +42,9 @@ from src.infrastructure.persistence.data_migration import (  # noqa: E402
     assert_can_bypass_rls,
     assert_schemas_match,
     assert_source_is_not_empty,
+    assert_target_can_write_everything,
     assert_target_is_empty,
+    relaxed_force_rls,
     sync_sequences,
     table_counts,
     transfer,
@@ -66,32 +68,49 @@ def run(*, source_dsn: str, target_dsn: str, dry_run: bool) -> int:
         psycopg.connect(source_dsn, autocommit=True) as source,
         psycopg.connect(target_dsn, autocommit=False) as target,
     ):
-        # 🔴 순서가 계약이다. 권한을 먼저 본다. 뒤로 미루면 그 사이의 읽기가 이미
+        # 🔴 순서가 계약이다. 원본 권한을 먼저 본다. 뒤로 미루면 그 사이의 읽기가 이미
         #    RLS 로 걸러진 뒤이고, 걸러진 결과는 정상 결과와 구별되지 않는다.
         assert_can_bypass_rls(source, label="원본")
-        assert_can_bypass_rls(target, label="대상")
 
+        # 🔴 **대상은 같은 함수로 검사하지 않는다** (감사 2026-09-03). Cloud SQL 은 BYPASSRLS 를
+        #    주지 못할 수 있고, 그때의 대안(소유자가 FORCE 를 풀고 쓴다)을 같은 단언이 거부했다.
+        #    그 자리에서 단언을 끄면 원본 쪽 방어가 함께 사라진다. 그래서 대상은 두 경로(우회 또는
+        #    소유자)를 **측정해서** 고른다. 소유자 검사에는 표 목록이 필요하므로
+        #    스키마 대조 뒤에 온다.
+        #    스키마 대조는 카탈로그(pg_attribute)만 읽으므로 RLS 의 영향을 받지 않는다.
         tables = assert_schemas_match(source, target)
+        access = assert_target_can_write_everything(target, tables)
+
         before = table_counts(source, tables)
-        # 🔴 **원본에 옮길 것이 있는지 여기서 묻는다.** 이 단언이 없을 때, 원본 DSN 이
+        # 🔴 **원본에 옳길 것이 있는지 여기서 묻는다.** 이 단언이 없을 때, 원본 DSN 이
         #    빈 데이터베이스를 가리키면 아래 방어가 전부 공허하게 통과하고 "전부 일치한다"
         #    를 출력하며 0으로 끝났다. 그 결과는 이 스크립트가 막으려던 것과 같다.
         assert_source_is_not_empty(tables, before)
-        target_before = table_counts(target, tables)
-        assert_target_is_empty(target_before)
 
-        total = sum(before.values())
-        non_empty = sum(1 for n in before.values() if n > 0)
-        print(f"표 {len(tables)}개 · 행 {total}개 · 내용이 있는 표 {non_empty}개")
+        # 🔒 소유자 경로에서는 이 블록 안에서만 FORCE 가 풀린다. 대상을 **세는 것**도 안에 둔다 —
+        #    풀기 전에 세면 소유자도 정책에 걸려 0 이 나오고, 그 0 은 "비어 있다"로 읽힌다.
+        #    대상 연결이 autocommit=False 라 풀림도 트랜잭션 안에 있고, 커밋하지 않으면
+        #    함께 되돌아간다.
+        with relaxed_force_rls(target, tables, access=access):
+            target_before = table_counts(target, tables)
+            assert_target_is_empty(target_before)
 
-        if dry_run:
-            print("--dry-run 이므로 여기서 멈춘다. 아무것도 쓰지 않았다.")
-            return 0
+            total = sum(before.values())
+            non_empty = sum(1 for n in before.values() if n > 0)
+            print(
+                f"표 {len(tables)}개 · 행 {total}개 · 내용이 있는 표 {non_empty}개"
+                f" · 대상 경로 {access}"
+            )
 
-        transfer(source, target, tables)
-        moved_sequences = sync_sequences(source, target)
-        deltas = verify(before, table_counts(target, tables))
-        # 🔒 **여기서 처음 커밋한다.** 위 셋 중 하나라도 던지면 아무것도 남지 않는다.
+            if dry_run:
+                print("--dry-run 이므로 여기서 멈춘다. 아무것도 쓰지 않았다.")
+                return 0
+
+            transfer(source, target, tables)
+            moved_sequences = sync_sequences(source, target)
+            deltas = verify(before, table_counts(target, tables))
+        # 🔒 **여기서 처음 커밋한다.** 위 셋 중 하나라도 던지면 아무것도 남지 않고, FORCE 복원도
+        #    `with` 가 나가면서 확인을 마친 뒤다.
         target.commit()
 
     carried = sum(d.target for d in deltas)
@@ -103,7 +122,9 @@ def run(*, source_dsn: str, target_dsn: str, dry_run: bool) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Supabase → Cloud SQL 데이터 이전")
     parser.add_argument("--source", required=True, help="원본 DSN (RLS 우회 역할)")
-    parser.add_argument("--target", required=True, help="대상 DSN (RLS 우회 역할)")
+    parser.add_argument(
+        "--target", required=True, help="대상 DSN (RLS 우회 역할, 또는 표 전부의 소유자)"
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",

@@ -23,12 +23,15 @@ from uuid import uuid4
 
 import pytest
 from src.infrastructure.persistence.data_migration import (
+    OWNER,
     SKIPPED_TABLES,
     MigrationRefused,
     assert_can_bypass_rls,
     assert_schemas_match,
+    assert_target_can_write_everything,
     assert_target_is_empty,
     real_tables,
+    relaxed_force_rls,
     sync_sequences,
     table_counts,
     transfer,
@@ -96,19 +99,21 @@ def test_the_real_schema_transfers_with_every_row_accounted_for(target_db: None)
     """🥇 실 스키마(표 173개)를 끝까지 옮기고 표마다 행 수를 견준다."""
     with _connect(_SOURCE_DB) as source, _connect(_TARGET_DB) as target:
         assert_can_bypass_rls(source, label="원본")
-        assert_can_bypass_rls(target, label="대상")
 
         planted = _seed(source)
         tables = assert_schemas_match(source, target)
         assert len(tables) > 150, f"표를 {len(tables)}개밖에 못 찾았다. 스키마 조회가 빗나갔다"
+        # 스크립트와 같은 순서다 — 대상은 경로를 측정해서 고른다. 여기서는 superuser 라 bypass 다.
+        access = assert_target_can_write_everything(target, tables)
 
         before = table_counts(source, tables)
-        assert_target_is_empty(table_counts(target, tables))
+        with relaxed_force_rls(target, tables, access=access):
+            assert_target_is_empty(table_counts(target, tables))
 
-        transfer(source, target, tables)
-        sync_sequences(source, target)
+            transfer(source, target, tables)
+            sync_sequences(source, target)
 
-        deltas = verify(before, table_counts(target, tables))
+            deltas = verify(before, table_counts(target, tables))
         assert len(deltas) == len(tables)
 
         # 🥇 양성 대조. 전부 0행이면 위 비교는 공허하게 통과한다.
@@ -198,3 +203,108 @@ def test_a_row_count_mismatch_is_reported_per_table() -> None:
         verify({"tenants": 3, "stores": 3}, {"tenants": 3, "stores": 1})
     message = str(caught.value)
     assert "stores" in message and "tenants" not in message.split("\n", 1)[1]
+
+
+# ── 소유자 경로 (감사 2026-09-03 · 치명적 #9) ─────────────────────────────────
+_OWNER_ROLE = "storeos_migration_owner_test"
+_OWNER_DSN = f"postgresql://{_OWNER_ROLE}:{_OWNER_ROLE}@127.0.0.1:5433"
+
+_FORCED_COUNT_SQL = (
+    "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+    "WHERE n.nspname = 'public' AND c.relforcerowsecurity"
+)
+
+
+def test_a_table_owner_without_bypassrls_can_still_migrate_and_force_is_restored(
+    target_db: None,
+) -> None:
+    """🥇 **Cloud SQL 이 놓이는 모양을 실 Postgres 로 잰다.** 우회 권한이 없는 소유자가 옮긴다.
+
+    🔴 종전에는 이 역할이 `assert_can_bypass_rls` 에서 거부됐다. 문서가 적은 대안(소유자가
+    `NO FORCE` 로 풀고 쓴다)을 택해도 거부가 같았고, 그 단언을 끄면 원본 쪽 방어가 함께
+    사라졌다.
+
+    🔒 세 가지를 한 번에 잰다. 소유자 경로가 열리는가, 행이 실제로 들어가는가(대역이 말할 수
+    없는 것), 그리고 커밋 뒤에 FORCE 가 **표 전부**에 되돌아와 있고 소유자가 다시 정책에
+    걸리는가.
+    """
+    import psycopg
+
+    with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as cluster:
+        cluster.execute(f"DROP ROLE IF EXISTS {_OWNER_ROLE}")
+        # NOSUPERUSER NOBYPASSRLS 가 요점이다 — Cloud SQL 이 주는 것과 같은 모양이다.
+        cluster.execute(
+            f"CREATE ROLE {_OWNER_ROLE} LOGIN PASSWORD '{_OWNER_ROLE}' "
+            "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+        )
+    try:
+        with _connect(_TARGET_DB) as admin_target:
+            admin_target.execute(f"GRANT CONNECT ON DATABASE {_TARGET_DB} TO {_OWNER_ROLE}")
+            admin_target.execute(f"GRANT ALL ON SCHEMA public TO {_OWNER_ROLE}")
+            # ⚠️ `REASSIGN OWNED BY postgres` 는 안 된다 — 그 역할이 데이터베이스 자체와
+            #    시스템 객체도 소유하므로 *"required by the database system"* 으로 거부된다.
+            #    public 의 표와 시퀀스만 하나씩 넘긴다.
+            for (relname,) in admin_target.execute(
+                "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relkind = 'r'"
+            ).fetchall():
+                admin_target.execute(f'ALTER TABLE "{relname}" OWNER TO {_OWNER_ROLE}')
+            # 표에 묶인(serial·identity) 시퀀스는 표와 함께 넘어간다. 그 소유자 변경은 거부되므로
+            # 아직 postgres 소유로 남은 독립 시퀀스만 따로 넘긴다.
+            for (relname,) in admin_target.execute(
+                "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relkind = 'S' "
+                "AND pg_get_userbyid(c.relowner) = 'postgres'"
+            ).fetchall():
+                admin_target.execute(f'ALTER SEQUENCE "{relname}" OWNER TO {_OWNER_ROLE}')
+            admin_target.execute(
+                f"GRANT SET ON PARAMETER session_replication_role TO {_OWNER_ROLE}"
+            )
+            forced_before = admin_target.execute(_FORCED_COUNT_SQL).fetchone()[0]
+            assert forced_before > 150, f"FORCE RLS 표가 {forced_before}개뿐이다 — 전제가 틀렸다"
+
+        with _connect(_SOURCE_DB) as source:
+            assert_can_bypass_rls(source, label="원본")
+            planted = _seed(source)
+
+        # 스크립트와 같이 대상은 autocommit=False 다. 풀림이 트랜잭션 안에 있어야 부분 복원이
+        # 불가능하다.
+        with (
+            _connect(_SOURCE_DB) as source,
+            psycopg.connect(f"{_OWNER_DSN}/{_TARGET_DB}", autocommit=False) as target,
+        ):
+            tables = assert_schemas_match(source, target)
+            access = assert_target_can_write_everything(target, tables)
+            assert access == OWNER, f"소유자 경로가 아니라 {access} 로 판정했다"
+
+            before = table_counts(source, tables)
+            with relaxed_force_rls(target, tables, access=access):
+                assert_target_is_empty(table_counts(target, tables))
+                transfer(source, target, tables)
+                sync_sequences(source, target)
+                deltas = verify(before, table_counts(target, tables))
+            target.commit()
+
+        moved = {d.table: d.target for d in deltas if d.target > 0}
+        for table, count in planted.items():
+            assert moved.get(table, 0) >= count, f"{table} 이 옮겨지지 않았다: {moved.get(table)}"
+
+        # 🔴 커밋 뒤에 FORCE 가 표 전부에 되돌아와 있어야 한다. 하나라도 빠지면 그 표는 영구히
+        #    열린다.
+        with _connect(_TARGET_DB) as admin_target:
+            forced_after = admin_target.execute(_FORCED_COUNT_SQL).fetchone()[0]
+            assert forced_after == forced_before, (
+                f"FORCE RLS 가 되돌아오지 않았다: 전 {forced_before}, 후 {forced_after}"
+            )
+        # 그리고 소유자가 다시 정책에 걸리는지 — 풀림이 정말 끝났는지 — 를 행으로 확인한다.
+        with psycopg.connect(f"{_OWNER_DSN}/{_TARGET_DB}", autocommit=True) as owner_again:
+            visible = owner_again.execute("SELECT count(*) FROM tenants").fetchone()[0]
+            assert visible == 0, (
+                f"FORCE 가 복원됐는데 소유자가 tenants 를 {visible}행 본다 — 정책이 적용되지 않는다"
+            )
+    finally:
+        with _connect(_TARGET_DB) as admin_target:
+            admin_target.execute(f"REASSIGN OWNED BY {_OWNER_ROLE} TO postgres")
+            admin_target.execute(f"DROP OWNED BY {_OWNER_ROLE}")
+        with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as cluster:
+            cluster.execute(f"DROP ROLE IF EXISTS {_OWNER_ROLE}")
