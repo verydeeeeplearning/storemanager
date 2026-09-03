@@ -1,0 +1,87 @@
+# 키 회전 런북 · `.env.bak.20260815` 노출 대응
+
+> **작성** 2026-09-03 · **근거** PLAN_62 D62-08 · `test/security/test_no_secret_files_tracked.py`
+> **상태** 미착수. 이 문서의 체크박스가 곧 진행 상황이다.
+
+## 왜 지금인가
+
+`.env.bak.20260815` 가 커밋 `461b1ae` 로 추적 파일에 들어갔고 `origin/main` 에 올라가 있다.
+따라서 그 파일이 담은 값은 **이미 공개된 것으로 취급해야 한다.** 파일을 지우는 것으로는
+해결되지 않는다. git 히스토리가 그대로 보관하기 때문이다. 실제 대응은 **폐기와 재발급**
+하나뿐이다.
+
+🔴 **회전을 끝내기 전에 Secret Manager 에 값을 넣지 않는다.** 넣으면 노출된 자격증명을
+프로덕션에 심는 것이 된다. Terraform 이 만드는 시크릿 22개 중 15개가 이 파일에 대응 값을
+가진다(2026-09-03 실측).
+
+## A. 외부 서비스에서 폐기하고 재발급한다
+
+각 서비스 콘솔에서 **기존 키를 먼저 폐기**하고 새로 발급한다. 순서가 반대이면 폐기를
+잊는다.
+
+- [ ] `OPENAI_API_KEY` — platform.openai.com → API keys → Revoke → Create
+- [ ] `DEEPSEEK_API_KEY` — platform.deepseek.com → API keys
+- [ ] `TAVILY_API_KEY` — app.tavily.com
+- [ ] `LANGSMITH_API_KEY` — smith.langchain.com → Settings → API keys
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` — 🔴 **가장 위험하다.** 이 키는 RLS 를 우회하므로 모든
+      매장의 데이터를 읽을 수 있다. Supabase 대시보드 → Settings → API → 키 회전
+- [ ] `SUPABASE_SECRET_KEY` — 위와 같은 화면
+- [ ] `CODEF_ACCESS_TOKEN` — codef.io 개발자 콘솔
+- [ ] `TOSSPLACE_ACCESS_TOKEN` — 토스플레이스 파트너 콘솔
+- [ ] `BIZINFO_CRTFC_KEY` — 기업마당(bizinfo.go.kr) 오픈API 인증키
+- [ ] `DATA_GO_KR_API_KEY` — 공공데이터포털 마이페이지 → 인증키 재발급
+- [ ] `NTS_SERVICE_KEY` — 공공데이터포털(국세청 사업자등록 API)
+- [ ] `DISCORD_WEBHOOK_URL` — 채널 설정 → 연동 → 웹후크 **삭제 후 재생성**.
+      URL 자체가 인증 수단이므로 URL 이 곧 비밀이다.
+
+## B. 직접 새로 만든다
+
+외부 발급처가 없다. 새 난수를 만들어 넣는다. 예를 들어
+`python -c "import secrets; print(secrets.token_urlsafe(48))"` 로 만든다.
+
+- [ ] `OUTBOX_DISPATCH_HMAC_KEY`
+- [ ] `TOOL_RECEIPT_HMAC_KEY`
+- [ ] `TICK_SHARED_SECRET` — ⚠️ Terraform 시크릿 목록에 없다. 신규 런타임은 OIDC
+      (`tick_audience`)를 쓰므로 **폐기 대상인지 먼저 확인한다.**
+- [ ] `STOREOS_SCOPED_CREDENTIALS_JSON` — 안에 담긴 개별 자격증명을 각각 회전한다.
+
+⚠️ HMAC 키를 바꾸면 **그 키로 서명된 기존 영수증과 발송 기록이 검증에 실패한다.** 전환
+시점에 미검증 항목이 남지 않는지 확인한다.
+
+## C. DB 자격증명 — 이전과 함께 해결된다
+
+- [ ] `STOREOS_APP_DSN` — 새 Cloud SQL 인스턴스를 만들면 자격증명이 새로 생기므로 별도
+      회전이 필요 없다. 다만 **구 Supabase DB 의 암호도 함께 바꾼다.** 이전이 끝날 때까지
+      구 DB 가 살아 있고, 그 자격증명은 노출돼 있다.
+- [ ] `KP_DATABASE_URL` · `KP_APP_DATABASE_URL` — 지식 플레인 DB. GCE 자체 호스팅으로
+      새로 세우므로 위와 같다.
+
+## D. 회전하지 않는다 — 공개하도록 설계된 값
+
+확인만 하고 넘어간다. 이것들을 회전 목록에 넣으면 시간을 잃고, 정작 A 를 놓친다.
+
+| 값 | 회전하지 않는 이유 |
+|---|---|
+| `SUPABASE_ANON_KEY` · `SUPABASE_PUBLISHABLE_KEY` | 클라이언트 번들에 들어가도록 설계됐다. 권한은 RLS 가 통제한다 |
+| `NEXT_PUBLIC_*` · `EXPO_PUBLIC_*` | 접두사 자체가 공개를 뜻한다 |
+| `SUPABASE_URL` | 엔드포인트 주소다 |
+| `LAB01_TRUSTED_REVIEWER_KEYS_JSON` | Ed25519 **공개** 검증 키다. 🔒 그리고 이 값은 코딩 에이전트가 바꾸지 않는다 |
+| `POS_SECRET_REFS_JSON` · `SANDBOX_ALLOWED_SECRET_REFS_JSON` · `SANDBOX_CONTROL_CREDENTIAL_REF` | 시크릿의 **이름**을 가리키는 참조이고 값이 아니다 |
+
+## E. 회전이 끝난 뒤
+
+- [ ] Terraform 시크릿 22개에 새 값을 넣는다. 🔒 `google_secret_manager_secret_version` 을
+      **선언하지 않는다.** 선언하면 값이 Terraform state 에 평문으로 남는다.
+      `gcloud secrets versions add` 로 사람이 넣는다.
+- [ ] `test/security/test_no_secret_files_tracked.py:49` 의 `_KNOWN_TRACKED` 에서
+      `.env.bak.20260815` 예외를 지운다. **그 즉시 빨개진다.**
+- [ ] `git rm --cached .env.bak.20260815` 로 추적을 끊는다.
+      ⚠️ 이것만으로는 히스토리가 지워지지 않는다. 위의 A~C 를 끝내지 않은 채 이 단계만
+      하면 **해결한 것처럼 보이지만 값은 그대로 살아 있다.**
+- [ ] 히스토리에서 지울지 결정한다. `git filter-repo` 는 모든 커밋 해시를 바꾸므로 협업
+      중이면 대가가 크다. 회전을 끝냈다면 히스토리에 남은 값은 이미 쓸모없는 값이다.
+
+## 검증
+
+회전이 실제로 됐는지는 **옛 키로 호출이 거부되는 것**으로 확인한다. 새 키가 동작하는
+것은 옛 키가 죽었다는 증거가 아니다. 둘은 다른 문장이다.
