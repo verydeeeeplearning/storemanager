@@ -142,6 +142,27 @@ variable "runtime_env" {
     MCP_ENABLED                    = "true"
     SANDBOX_ENABLED                = "true"
     TICK_AUTH_MODE                 = "google_oidc"
+
+    # 🔴 **커넥션 상한을 넘지 않게 하는 값이다.** 기본값 10 으로 두면 최악의 경우
+    #    Cloud SQL 상한을 2.4배 초과한다(감사 2026-09-03).
+    #
+    #        api    10 인스턴스 × 10 = 100
+    #        worker  5 인스턴스 × 10 =  50
+    #        Job    9종 × 1 × 10     =  90
+    #                                ─────
+    #                                  240   대  max_connections 100
+    #
+    #    등급 `db-custom-1-3840`(3.75GB)의 `max_connections` 기본값이 100 이고
+    #    (공식 문서: 3.75GB 이상 6GB 미만 구간), 라이브 `databaseFlags` 에 이 값을
+    #    명시한 것이 없어 기본값이 그대로 적용된다.
+    #
+    # ⚠️ **api 하나만 상한까지 확장해도 100 을 정확히 채운다.** 그 순간부터 worker 와 배치
+    #    Job 이 *"FATAL: remaining connection slots are reserved"* 로 붙지 못한다. 즉 사용자
+    #    요청이 몰리는 바로 그때 자율 루프와 배치가 함께 죽는다.
+    #
+    # 🔒 3 으로 두면 최악이 `10×3 + 5×3 + 9×3 = 72` 다. 여유 28 은 운영자 세션과 Postgres 가
+    #    예약하는 superuser 슬롯을 위한 것이다. 등급을 올리기 전까지 이 값을 키우지 않는다.
+    STOREOS_DB_POOL_MAX = "3"
   }
 }
 

@@ -249,6 +249,19 @@ locals {
 
 # ── 서비스 ───────────────────────────────────────────────────────────────────
 resource "google_cloud_run_v2_service" "shared_image" {
+  # 🔒 Cloud Run 서비스에는 이 보호를 걸지 않는다. 이유가 둘이다.
+  #
+  #   첫째, **이 자원은 무상태다.** 데이터베이스와 달리 다시 만들어도 잃는 것이 없다.
+  #   선언이 정본이고 이미지는 레지스트리에 있으므로, 재생성은 복구이지 손실이 아니다.
+  #
+  #   둘째, 켜 두면 **복구를 막는다.** 실측(2026-09-03): 시크릿이 늦게 채워져 revision 이
+  #   실패로 굳은 서비스를 되살리려 했는데, 이 보호가 교체를 거부해 `terraform apply` 가
+  #   *"cannot destroy service without setting deletion_protection=false"* 로 멈췄다.
+  #   보호가 지키는 것은 없고 막는 것만 있었다.
+  #
+  # ⚠️ Cloud SQL 은 반대다. 거기서는 두 겹으로 켜 둔다(`modules/data/main.tf`).
+  deletion_protection = false
+
   for_each = local.shared_image_services
 
   project          = var.project_id
@@ -327,6 +340,19 @@ resource "google_cloud_run_v2_service" "shared_image" {
 
 # web 은 별도 이미지를 쓴다. 실행 digest 계약에 참여하지 않으므로 공유할 이유가 없다.
 resource "google_cloud_run_v2_service" "web" {
+  # 🔒 Cloud Run 서비스에는 이 보호를 걸지 않는다. 이유가 둘이다.
+  #
+  #   첫째, **이 자원은 무상태다.** 데이터베이스와 달리 다시 만들어도 잃는 것이 없다.
+  #   선언이 정본이고 이미지는 레지스트리에 있으므로, 재생성은 복구이지 손실이 아니다.
+  #
+  #   둘째, 켜 두면 **복구를 막는다.** 실측(2026-09-03): 시크릿이 늦게 채워져 revision 이
+  #   실패로 굳은 서비스를 되살리려 했는데, 이 보호가 교체를 거부해 `terraform apply` 가
+  #   *"cannot destroy service without setting deletion_protection=false"* 로 멈췄다.
+  #   보호가 지키는 것은 없고 막는 것만 있었다.
+  #
+  # ⚠️ Cloud SQL 은 반대다. 거기서는 두 겹으로 켜 둔다(`modules/data/main.tf`).
+  deletion_protection = false
+
   project  = var.project_id
   name     = "${var.service_prefix}-web"
   location = var.region

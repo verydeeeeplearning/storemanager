@@ -49,6 +49,14 @@ resource "google_sql_database_instance" "primary" {
     disk_type         = "PD_SSD"
     disk_autoresize   = true
 
+    # 🔴 **위쪽의 `deletion_protection` 과 다른 장치다.** 그것은 Terraform 이 이 자원을
+    #    지우는 것만 막고, 콘솔·`gcloud`·API 로 지우는 것은 막지 못한다. 이것이 API 쪽
+    #    잠금이며, 켜져 있으면 어느 경로로도 먼저 풀지 않고는 지울 수 없다.
+    #
+    # ⚠️ 이름이 비슷해서 하나만 켜 두고 보호된다고 읽기 쉽다. 실측(2026-09-03)에서 API 쪽이
+    #    `False` 였다 — 즉 리뷰를 거치지 않는 경로가 열려 있었다.
+    deletion_protection_enabled = true
+
     ip_configuration {
       ipv4_enabled    = false
       private_network = var.network_self_link
