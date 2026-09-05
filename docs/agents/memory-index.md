@@ -20,7 +20,7 @@
 | 슬러그 | 인용 | 무엇을 주장하는가 |
 |---|---|---|
 | **작업 규칙 · 협업 경계** |  | 무엇을 내가 정하고 무엇을 사용자에게 물어야 하는지 판단할 때. |
-| `plan-says-it-before-you-call-it-a-decision` | 1 | '이건 사용자 결정이다'라고 적기 전에 계획서를 열어라 - 이미 명세돼 있으면 결정이 아니라 구현이 남은 것이다 |
+| `plan-says-it-before-you-call-it-a-decision` | 2 | '이건 사용자 결정이다'라고 적기 전에 계획서를 열어라 - 이미 명세돼 있으면 결정이 아니라 구현이 남은 것이다 |
 | `focused-tests-not-full-suite` | 3 | Phase마다 전체 pytest 스위트를 돌리지 말 것 - 영향 반경만 돌리고, 전체는 계약 변경/묶음 마감에만 |
 | `missing-dependency-is-not-a-blocker` | 5 | '테스트 Postgres 없음'을 두 번 차단으로 보고했는데 실제로는 docker run 한 줄이었다 |
 | `demo-data-is-mine-to-author` | 4 | 시연 데이터는 사용자에게 물어보지 말고 내가 만들어서 넣는다 - 운영 정책처럼 보이는 문장(점검 기준 등)도 포함 |
