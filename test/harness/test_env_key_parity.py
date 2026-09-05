@@ -11,11 +11,30 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 from pathlib import Path
+
+from test.support.deployed_code import shipped_scripts_outside_src
 
 _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
 _ENV_EXAMPLE = _ROOT / ".env.example"
+_SELF = Path(__file__).resolve().relative_to(_ROOT).as_posix()
+
+
+def _runtime_python() -> list[Path]:
+    """운영자의 환경에서 실제로 도는 파이썬. `src/` 와 **이미지에 실린 스크립트**다.
+
+    🔴 예전에는 `src/` 만 봤다. 그런데 Cloud Run Job 은 `scripts/workers/` 의 파일을
+       직접 실행하고, 그 파일도 env 를 읽는다. 실측(2026-09-04)으로
+       `BIZINFO_INGEST_ROWS`·`BIZINFO_INGEST_MAX_PAGES` 둘이 문서 밖에 있었다.
+
+    🔒 `scripts/` **전체**는 아니다. 시드·E2E·CI 보조 스크립트는 운영자가 설정하지 않는
+       키(`GITHUB_OUTPUT`·`GITHUB_REPOSITORY`)를 읽으므로, 전체를 세면 `.env.example` 이
+       운영자와 무관한 키로 오염된다(실측 13건 중 2건이 그렇다). 무엇이 실리는지는
+       Dockerfile 의 COPY 목록이 정하고, 그 판정은 `test/support/deployed_code.py` 가 소유한다.
+    """
+    return sorted(_SRC.rglob("*.py")) + shipped_scripts_outside_src()
 
 
 def _documented_keys(path: Path = _ENV_EXAMPLE) -> set[str]:
@@ -196,7 +215,7 @@ def _constant_env_reads(tree: ast.Module) -> set[str]:
 
 def _src_env_reads() -> set[str]:
     reads: set[str] = set()
-    trees = [ast.parse(py.read_text(encoding="utf-8")) for py in _SRC.rglob("*.py")]
+    trees = [ast.parse(py.read_text(encoding="utf-8")) for py in _runtime_python()]
     wrappers: dict[str, tuple[int, str]] = {}
     for tree in trees:  # 1차: 래퍼 자동발견(모듈 경계 무관 — 이름 기준)
         wrappers.update(_wrapper_key_params(tree))
@@ -276,7 +295,7 @@ def test_documented_keys_accepts_export_prefix(tmp_path):
 def _numeric_env_reads_without_helper() -> list[str]:
     """`int(os.environ.get(NAME, default))` 형태를 찾는다 — 빈 값이면 터진다."""
     offenders: list[str] = []
-    for path in sorted(_SRC.rglob("*.py")):
+    for path in _runtime_python():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not (
@@ -394,3 +413,122 @@ def test_arbitrary_first_arguments_are_not_counted_as_env_reads() -> None:
         'SOME_LABEL = "NOT_AN_ENV_KEY"\ndef f(registry):\n    return registry.lookup(SOME_LABEL)\n'
     )
     assert _constant_env_reads(tree) == set()
+
+
+# ---------------------------------------------------------------------------
+# 역방향. 문서에만 있고 아무도 읽지 않는 키 (2026-09-04)
+# ---------------------------------------------------------------------------
+
+_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION = {
+    # Deep Agents 실행 한도. `DEEP_AGENT_JOB_TIMEOUT_SECONDS` 는 읽히는데 이 셋은 아니다.
+    # 계획된 노브인지 폐기된 것인지는 MON-03 소유 계획이 정한다.
+    "DEEP_AGENT_MAX_ATTEMPTS",
+    "DEEP_AGENT_MAX_MODEL_CALLS",
+    "DEEP_AGENT_MAX_TOOL_CALLS",
+    # 골든 평가 버전 태그. 평가 하네스가 아직 이 값을 읽지 않는다.
+    "GOLDEN_EVAL_EVALUATOR_VERSION",
+    # Knowledge Pipeline 구성 노브. 현재 KP 구성은 컨테이너 쪽에서 정해지고
+    # 파이썬은 이 이름들을 읽지 않는다.
+    "KP_EMBEDDING_ENDPOINT",
+    "KP_GRAPH_STORAGE",
+    "KP_PARSER_BACKEND",
+    "KP_RERANK_ENDPOINT",
+    # 선제 제안 범위·신선도 노브. 정책이 코드 상수로 들어가 있어 env 를 거치지 않는다.
+    "PROACTIVE_ALLOW_TENANT_WIDE",
+    "PROACTIVE_EVENT_MAX_AGE_SECONDS",
+}
+"""읽는 곳이 **레포 어디에도 없는** 문서 키.
+
+🔒 면제가 아니라 **미해소 선언**이다. 각 키는 둘 중 하나다. 구현이 아직 안 온 노브이거나,
+   폐기됐는데 문서만 남은 것이다. 어느 쪽인지는 소유 계획이 정하므로 여기서 지우지 않는다.
+   대신 **11번째가 생기는 것을 막는다.**
+
+⚠️ 지우는 것도 사람의 결정이다. `.env.example` 은 운영자가 복사하는 파일이라, 키를 지우면
+   그 노브가 존재하지 않는다는 신호가 된다.
+"""
+
+
+def _keys_mentioned_anywhere(keys: set[str]) -> set[str]:
+    """추적 파일(단, `.env*` 자신은 제외) 어딘가에 이름이 등장하는 키.
+
+    🔴 `src/` 의 env 읽기만으로 역방향을 세면 안 된다. 실측(2026-09-04)으로 그렇게 세면
+       59건이 나오는데, 그중 대부분이 오탐이다. 예를 들어 `NEXT_PUBLIC_*` 은 웹 TS 가 읽고,
+       `F09_INCIDENTS` 같은 기능 플래그 이름은 `feature_flags.py` 의 집합에 있으며,
+       `GCP_REGION` 은 워크플로가 쓴다. `.env.example` 은 파이썬 env 키만 적는 파일이 아니다.
+
+    🔒 그래서 "읽는가" 가 아니라 "레포가 이 이름을 아는가" 를 묻는다. 이름조차 없는 키는
+       어떤 표면에서도 소비되지 않는다.
+    """
+    if not keys:
+        return set()
+    result = subprocess.run(
+        [
+            "git",
+            "grep",
+            "--no-color",
+            "-h",
+            "-o",
+            "-F",
+            "-f",
+            "-",
+            "--",
+            ":(exclude).env*",
+            # 🔴 **이 파일 자신을 뺀다.** 아래 미해소 등재가 키 이름을 그대로 적고 있어서,
+            #    빼지 않으면 등재하는 행위 자체가 그 키를 "언급됨" 으로 만든다. 그러면
+            #    등재된 키가 전부 살아 있는 것으로 보이고, 규칙이 스스로를 무력화한다
+            #    (음성 대조가 이 결함을 잡았다, 2026-09-04).
+            f":(exclude){_SELF}",
+        ],
+        input="\n".join(sorted(keys)),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=_ROOT,
+    )
+    return {line.strip() for line in result.stdout.splitlines() if line.strip() in keys}
+
+
+def test_the_repo_wide_mention_probe_is_not_blind() -> None:
+    """🔒 양성·음성 대조. 탐침이 늘 빈 집합이면 아래 규칙이 모든 키를 죽었다고 부른다."""
+    probe = _keys_mentioned_anywhere(
+        {"LANGFUSE_HOST", "F09_INCIDENTS", "ZZ_NOT_AN_ENV_KEY_ANYWHERE"}
+    )
+    assert "LANGFUSE_HOST" in probe, (
+        "`src/composition.py` 가 이름을 갖고 있는 키를 못 찾는다 - git grep 탐침이 깨졌다."
+    )
+    assert "F09_INCIDENTS" in probe, (
+        "파이썬 env 읽기가 아니라 **이름 등장**을 봐야 한다. 기능 플래그 이름을 놓쳤다."
+    )
+    assert "ZZ_NOT_AN_ENV_KEY_ANYWHERE" not in probe, "없는 이름에 히트를 준다 - 탐침이 너무 넓다."
+
+
+def test_no_new_documented_key_goes_unread() -> None:
+    """🚨 **정본 RED**: `.env.example` 에 아무도 읽지 않는 키를 새로 더하지 않는다.
+
+    운영자는 이 파일을 복사해서 채운다. 소비되지 않는 키가 있으면 운영자는 그것을 채우고도
+    아무 일이 일어나지 않는 이유를 알 수 없다. 그 실패는 *"설정이 틀렸다"* 가 아니라
+    **"설정이 어디에도 도달하지 않았다"** 이고, 둘은 겉으로 구별되지 않는다.
+    """
+    documented = _documented_keys()
+    dead = documented - _keys_mentioned_anywhere(documented)
+    surprises = sorted(dead - _DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION)
+    assert not surprises, (
+        f"`.env.example` 에만 있고 레포 어디에서도 이름이 나오지 않는 키: {surprises}. "
+        "읽는 코드를 붙이거나 문서에서 지워라. 지금 지울 수 없다면 이유와 함께 "
+        "`_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION` 에 등재하라."
+    )
+
+
+def test_the_dead_key_register_does_not_outlive_the_problem() -> None:
+    """🔒 등재가 문제보다 오래 살아남지 않게 한다.
+
+    키를 읽기 시작했는데 등재가 남으면, 다음에 같은 키가 다시 고아가 돼도 조용히 면제된다.
+    """
+    documented = _documented_keys()
+    dead = documented - _keys_mentioned_anywhere(documented)
+    stale = sorted(_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION - dead)
+    assert not stale, (
+        f"등재된 미해소 키가 이미 해소됐다: {stale}. "
+        "`_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION` 에서 지워라."
+    )

@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.infrastructure.app_env import env_float, env_int  # noqa: E402
 from src.infrastructure.model.deepseek_provider import make_deepseek_provider  # noqa: E402
 from src.infrastructure.okf.embedding import make_openai_embedder  # noqa: E402
 
@@ -44,14 +45,16 @@ def smoke_model_providers() -> tuple[str, int, int]:
     openai_key = os.environ.get("OPENAI_API_KEY", "")
     model = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-flash").strip()
     embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small").strip()
-    expected_dimension = int(os.environ.get("KP_EMBEDDING_DIM", "1536"))
+    # 🔒 `int(os.environ.get(K, d))` 는 `K=`(빈 값)에서 default 가 아니라 `''` 를 받아 터진다.
+    #    `.env` 는 미기입 항목을 `KEY=` 로 적으므로 그 형태가 실제로 온다.
+    expected_dimension = env_int("KP_EMBEDDING_DIM", 1536)
     if not deepseek_key or not openai_key or not model or not embedding_model:
         raise RuntimeError("production model provider credentials and models are required")
 
     text, text_usage = make_deepseek_provider(
         api_key=deepseek_key,
         model=model,
-        timeout_s=float(os.environ.get("DEEPSEEK_TIMEOUT_S", "30")),
+        timeout_s=env_float("DEEPSEEK_TIMEOUT_S", 30.0),
     )(
         {
             "messages": [{"role": "user", "content": "Reply with OK only."}],
