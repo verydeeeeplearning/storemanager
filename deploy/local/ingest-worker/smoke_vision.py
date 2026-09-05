@@ -28,8 +28,12 @@ def _llm(prompt, system_prompt=None, history_messages=None, **kw):
     from lightrag.llm.openai import openai_complete_if_cache
 
     return openai_complete_if_cache(
-        "gpt-4o-mini", prompt, system_prompt=system_prompt,
-        history_messages=history_messages or [], api_key=OPENAI_KEY, **kw,
+        "gpt-4o-mini",
+        prompt,
+        system_prompt=system_prompt,
+        history_messages=history_messages or [],
+        api_key=OPENAI_KEY,
+        **kw,
     )
 
 
@@ -52,8 +56,12 @@ async def main() -> None:
     workspace = f"vis-{uuid.uuid4().hex[:8]}"
     embed = partial(openai_embed.func, model="text-embedding-3-small", api_key=OPENAI_KEY)
     rag = build_rag_anything(
-        kp_dsn=KP_DSN, workspace=workspace, embedding_dim=DIM,
-        embedding_func=embed, llm_model_func=_llm, working_dir="/tmp/rag_vis",
+        kp_dsn=KP_DSN,
+        workspace=workspace,
+        embedding_dim=DIM,
+        embedding_func=embed,
+        llm_model_func=_llm,
+        working_dir="/tmp/rag_vis",
         vision_model_func=counting_vision,
     )
     # 기본 5페이지로 모달 처리량/비용 제한(반복 실행 저렴). VISION_SMOKE_END_PAGE=0 → 전체.
@@ -62,8 +70,13 @@ async def main() -> None:
     kwargs = {} if end_page <= 0 else {"end_page": end_page}
     print("vision 배선 인입 시작:", PDF, "workspace:", workspace, "end_page:", end_page or "all")
     await rag.process_document_complete(
-        file_path=PDF, output_dir="/tmp/rag_vis_out", parse_method="auto",
-        backend="pipeline", device="cpu", lang="korean", **kwargs,
+        file_path=PDF,
+        output_dir="/tmp/rag_vis_out",
+        parse_method="auto",
+        backend="pipeline",
+        device="cpu",
+        lang="korean",
+        **kwargs,
     )
     await rag.finalize_storages()
     print(f"process_document_complete OK — vision_calls={calls['n']}")

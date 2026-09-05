@@ -7,6 +7,7 @@
 사용:  python mutation_test.py
        NODE_PATH=<resvg 설치경로>/node_modules python mutation_test.py
 """
+
 import os
 import shutil
 import subprocess
@@ -16,8 +17,10 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 MUTANT = os.path.join(ROOT, "svg", "A-piehorn", "_MUTANT.svg")
 ICO_DIR = os.path.join(ROOT, "ico")
 
-MINIMAL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"'
-           ' aria-label="t"><circle cx="60" cy="60" r="30" fill="#D97757"/></svg>')
+MINIMAL = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"'
+    ' aria-label="t"><circle cx="60" cy="60" r="30" fill="#D97757"/></svg>'
+)
 
 
 def real_a1():
@@ -28,49 +31,53 @@ def real_a1():
 
 # (이름, SVG를 만드는 함수, 출력에 반드시 나타나야 할 문구)
 SVG_CASES = [
-    ("팔레트 밖 색상",
-     lambda: MINIMAL.replace("#D97757", "#FF0000"),
-     "승인 팔레트 외 색상"),
-
-    ("viewBox 누락 + width/height 하드코딩",
-     lambda: MINIMAL.replace('viewBox="0 0 120 120"', 'width="120" height="120"'),
-     "viewBox 누락"),
-
-    ("접근성 레이블 누락",
-     lambda: MINIMAL.replace(' aria-label="t"', ""),
-     "aria-label 누락"),
-
-    ("외부 리소스 참조",
-     lambda: MINIMAL.replace('<circle cx="60" cy="60" r="30" fill="#D97757"/>',
-                             '<image href="https://example.com/x.png"/>'),
-     "외부 리소스 참조"),
-
-    ("mask 밖 #000000",
-     lambda: MINIMAL.replace("#D97757", "#000000"),
-     "<mask> 내부에서만"),
-
-    ("xmlns 누락",
-     lambda: MINIMAL.replace(' xmlns="http://www.w3.org/2000/svg"', ""),
-     "xmlns 선언 누락"),
-
+    ("팔레트 밖 색상", lambda: MINIMAL.replace("#D97757", "#FF0000"), "승인 팔레트 외 색상"),
+    (
+        "viewBox 누락 + width/height 하드코딩",
+        lambda: MINIMAL.replace('viewBox="0 0 120 120"', 'width="120" height="120"'),
+        "viewBox 누락",
+    ),
+    ("접근성 레이블 누락", lambda: MINIMAL.replace(' aria-label="t"', ""), "aria-label 누락"),
+    (
+        "외부 리소스 참조",
+        lambda: MINIMAL.replace(
+            '<circle cx="60" cy="60" r="30" fill="#D97757"/>',
+            '<image href="https://example.com/x.png"/>',
+        ),
+        "외부 리소스 참조",
+    ),
+    ("mask 밖 #000000", lambda: MINIMAL.replace("#D97757", "#000000"), "<mask> 내부에서만"),
+    (
+        "xmlns 누락",
+        lambda: MINIMAL.replace(' xmlns="http://www.w3.org/2000/svg"', ""),
+        "xmlns 선언 누락",
+    ),
     # color 속성은 부모의 상속값을 이긴다. 이게 붙으면 아이콘 세트 안에서 테마를 못 따라간다.
-    ("currentColor + 루트 color 속성 (상속 차단)",
-     lambda: MINIMAL.replace('<svg ', '<svg color="#3D2B24" ')
-                    .replace('fill="#D97757"', 'fill="currentColor"'),
-     "CSS 상속을 이긴다"),
-
+    (
+        "currentColor + 루트 color 속성 (상속 차단)",
+        lambda: MINIMAL.replace("<svg ", '<svg color="#3D2B24" ').replace(
+            'fill="#D97757"', 'fill="currentColor"'
+        ),
+        "CSS 상속을 이긴다",
+    ),
     # 실제 시안에서 뿔 좌표 한 점만 1단위 틀어 놓는다. 나머지는 전부 규격과 일치하므로
     # 규격 이탈 검사가 실제로 좌표를 보고 있다는 것이 증명된다.
-    ("공통 조형 규격 이탈 (뿔 1단위)",
-     lambda: real_a1().replace("C22 30 30 38 41 42 Z", "C22 30 30 38 41 43 Z"),
-     "공통 조형 규격 이탈"),
+    (
+        "공통 조형 규격 이탈 (뿔 1단위)",
+        lambda: real_a1().replace("C22 30 30 38 41 42 Z", "C22 30 30 38 41 43 Z"),
+        "공통 조형 규격 이탈",
+    ),
 ]
 
 
 def run(args):
     p = subprocess.run(
         ["node", "build.js"] + args,
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 

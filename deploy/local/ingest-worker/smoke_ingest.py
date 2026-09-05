@@ -70,24 +70,33 @@ def _openai_llm(prompt, system_prompt=None, history_messages=None, **kwargs):
     )
 
 
-def _openai_vision(prompt, system_prompt=None, history_messages=None, image_data=None,
-                   messages=None, **kwargs):
+def _openai_vision(
+    prompt, system_prompt=None, history_messages=None, image_data=None, messages=None, **kwargs
+):
     from lightrag.llm.openai import openai_complete_if_cache
 
     if messages:
-        return openai_complete_if_cache("gpt-4o", "", messages=messages, api_key=OPENAI_KEY,
-                                        **kwargs)
+        return openai_complete_if_cache(
+            "gpt-4o", "", messages=messages, api_key=OPENAI_KEY, **kwargs
+        )
     if image_data:
         return openai_complete_if_cache(
-            "gpt-4o", "",
+            "gpt-4o",
+            "",
             messages=[
-                {"role": "user", "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url",
-                     "image_url": {"url": f"data:image/jpeg;base64,{image_data}"}},
-                ]},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{image_data}"},
+                        },
+                    ],
+                },
             ],
-            api_key=OPENAI_KEY, **kwargs,
+            api_key=OPENAI_KEY,
+            **kwargs,
         )
     return _openai_llm(prompt, system_prompt, history_messages, **kwargs)
 
@@ -152,7 +161,10 @@ async def _verify_kp_db(workspace: str) -> None:
             )
             if has_ws:
                 counts[t] = await conn.fetchval(
-                    f"SELECT count(*) FROM {t} WHERE workspace = $1", workspace  # noqa: S608
+                    # 🔒 `noqa` 는 진단이 보고되는 **그 줄**에 있어야 한다. 포맷이 줄을
+                    #    나누면서 아래 인자 줄로 밀려나 억제가 대상을 잃었다(2026-09-04).
+                    f"SELECT count(*) FROM {t} WHERE workspace = $1",  # noqa: S608
+                    workspace,
                 )
         print("=== kp-db LightRAG 적재(workspace 격리) ===")
         for t, n in sorted(counts.items()):

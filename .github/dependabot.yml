@@ -1,0 +1,33 @@
+# 의존성 갱신 경로 (2026-09-04).
+#
+# 🔴 **왜 만들었나.** PR 시점의 의존성 검사가 0이었다. dependabot·renovate 설정이 없었고
+#    pip-audit·npm audit·safety·snyk·osv·codeql·semgrep·bandit 이 워크플로 10개와 세 개의
+#    매니페스트 전체에서 0건이었다. 유일한 취약점 스캔(trivy 2건)은 `workflow_dispatch`
+#    전용 배포 워크플로 안에 있어서 실제로 돈 적이 없다. 재현성(`uv sync --frozen`,
+#    `pnpm install --frozen-lockfile`)은 지켜지고 있었지만, 재현성과 신선도는 다른 질문이다.
+#
+# 🔒 **왜 `github-actions` 하나로 시작하나.** 이 레포는 Actions 분 2,000/2,000 소진을
+#    겪었고(2026-08-29~09-01 실행이 전부 3~5초 만에 죽었다), Dependabot PR 하나가
+#    `backend-tests` + `e2e` 를 발동시킨다. 반면 액션은 이미 SHA 로 고정돼 있어
+#    (`aquasecurity/trivy-action@dc5a429b...`) 갱신 없이는 그 핀이 그대로 낡는다.
+#    즉 비용 대비 이득이 가장 확실한 생태계다.
+#
+# ⚠️ **pip·npm 생태계는 아직 켜지 않았다.** 잠금 파일이 크고(`uv.lock` 656KB,
+#    `pnpm-lock.yaml` 293KB) 자동 PR 이 분을 빠르게 태운다. 대신 레포 설정 화면의
+#    Dependabot **보안 알림**을 켜는 것을 권한다. 그것은 파일로 커밋할 수 없으므로
+#    사람의 결정이며, 결정하면 그 사실을 `CONTRIBUTING.md` 에 한 줄 남긴다.
+#
+# 🔴 이 파일은 `main` 에 머지되기 전까지 아무 일도 하지 않는다. 머지되면 매월 액션 갱신
+#    PR 이 최대 3건 열린다. 분이 부담되면 `interval` 을 `quarterly` 로 내리거나 이 파일을
+#    지운다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(deps)
+    labels:
+      - dependencies

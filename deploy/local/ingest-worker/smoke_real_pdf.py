@@ -27,8 +27,12 @@ def _llm(prompt, system_prompt=None, history_messages=None, **kw):
     from lightrag.llm.openai import openai_complete_if_cache
 
     return openai_complete_if_cache(
-        "gpt-4o-mini", prompt, system_prompt=system_prompt,
-        history_messages=history_messages or [], api_key=OPENAI_KEY, **kw,
+        "gpt-4o-mini",
+        prompt,
+        system_prompt=system_prompt,
+        history_messages=history_messages or [],
+        api_key=OPENAI_KEY,
+        **kw,
     )
 
 
@@ -40,13 +44,22 @@ async def main() -> None:
     workspace = f"law-{uuid.uuid4().hex[:8]}"
     embed = partial(openai_embed.func, model="text-embedding-3-small", api_key=OPENAI_KEY)
     rag = build_rag_anything(
-        kp_dsn=KP_DSN, workspace=workspace, embedding_dim=DIM,
-        embedding_func=embed, llm_model_func=_llm, working_dir="/tmp/rag_law",
+        kp_dsn=KP_DSN,
+        workspace=workspace,
+        embedding_dim=DIM,
+        embedding_func=embed,
+        llm_model_func=_llm,
+        working_dir="/tmp/rag_law",
     )
     print("실 법령 PDF 파싱 시작:", PDF, "workspace:", workspace)
     await rag.process_document_complete(
-        file_path=PDF, output_dir="/tmp/rag_law_out", parse_method="auto",
-        backend="pipeline", device="cpu", lang="korean", end_page=2,
+        file_path=PDF,
+        output_dir="/tmp/rag_law_out",
+        parse_method="auto",
+        backend="pipeline",
+        device="cpu",
+        lang="korean",
+        end_page=2,
     )
     await rag.finalize_storages()
     print("process_document_complete OK")

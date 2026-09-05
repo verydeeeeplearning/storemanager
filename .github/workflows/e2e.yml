@@ -30,11 +30,26 @@ jobs:
           # Node 22.18+ 는 type stripping 이 기본이고 Node 20 은 `.ts` 모듈을 거부한다.
           node-version: 22
           cache: pnpm
+      # 🔴 **2026-09-04: 이 잡도 `quality` 와 같은 직렬이었다.** 앞 스텝 하나가 실패하면
+      #    뒤의 검사들은 *"실패"* 가 아니라 **"실행된 적 없음"** 이 되고, 잡 결과에서 그 둘은
+      #    구별되지 않는다. `backend-tests.yml` 의 `quality` 를 같은 이유로 고쳤는데
+      #    여기는 빠뜨렸다(독립 검토가 잡았다). 의존성 설치가 성공했으면 나머지는 각자 돈다.
       - name: Install deps
+        id: deps
         run: pnpm install --frozen-lockfile
       - name: Typecheck (web + mobile)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm typecheck
+      # 🔴 **2026-09-04: 여기에는 린터가 한 겹도 없었다.** `tsc --noEmit` 는 타입만 보므로
+      #    미사용 변수·잘못된 훅 의존성·`await` 누락·접근성 위반이 전부 통과했다. 대상은
+      #    `web/` 의 `.ts`/`.tsx` 540개이고, Next 16 은 빌드에 린트를 포함하지 않는다.
+      #    상한(`--max-warnings 35`)은 도입 시점 실측이며 한 방향으로만 내려간다.
+      #    근거와 규칙 목록은 `web/eslint.config.mjs` 머리말에 있다.
+      - name: Lint (eslint, 회귀 상한 고정)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: pnpm --dir web lint
       - name: Web unit tests (vitest)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm --dir web test:unit
       # 🔴 **2026-08-18: 이 스텝은 원래 `e2e` 잡에 있었다.** 브라우저가 필요 없는 정적
       #    소스 검사인데 Playwright 실행 **앞**에 놓여 있어서, 실패하면 E2E 스위트가
@@ -42,12 +57,15 @@ jobs:
       #    검사 성격에 맞는 잡으로 옮긴다: 이제 가드가 깨져도 브라우저 스위트는 돈다.
       #    ⚠️ `node --test` 전용 `.mjs` 라 vitest 가 안 집는다(별도 스텝인 이유).
       - name: Verify E2E mock production guard
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test web/lib/e2e-mock.test.mjs
       # PLAN_47 Phase 0.4: 직원앱 테스트 21건이 CI 밖이었다 — typecheck만 돌고 있었다.
       # 통과하는 테스트를 안 돌리는 것은 없는 것과 같다.
       - name: Mobile unit tests (node:test)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm --dir archive/mobile test
       - name: Web production build
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm --dir web build
 
   e2e:

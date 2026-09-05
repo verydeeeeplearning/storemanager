@@ -33,8 +33,12 @@ def _llm(prompt, system_prompt=None, history_messages=None, **kwargs):
     from lightrag.llm.openai import openai_complete_if_cache
 
     return openai_complete_if_cache(
-        "gpt-4o-mini", prompt, system_prompt=system_prompt,
-        history_messages=history_messages or [], api_key=OPENAI_KEY, **kwargs,
+        "gpt-4o-mini",
+        prompt,
+        system_prompt=system_prompt,
+        history_messages=history_messages or [],
+        api_key=OPENAI_KEY,
+        **kwargs,
     )
 
 

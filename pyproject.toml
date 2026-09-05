@@ -65,7 +65,11 @@ python_functions = ["test_*"]
 # testpaths=["test"]로 수집을 한정하므로 Playwright e2e/·reference·_kit_extract는 애초에 방문하지 않는다.
 # (norecursedirs는 basename 매칭이라 "e2e"를 넣으면 test/e2e/까지 제외되는 함정 → 넣지 않는다.)
 norecursedirs = ["node_modules", ".git"]
-addopts = "-q --strict-markers"
+# `--durations=10`(2026-09-04): 어느 게이트가 얼마나 걸리는지 레포 어디에도 없어서
+# "무엇까지 돌릴지"가 개인의 감각으로 결정되고 있었다. 느린 테스트가 스스로 드러나게 한다.
+# 🔒 `-q` 는 유지한다. 명령줄에서 하나 더 붙이면 `-qq` 가 되어 `N passed` 줄이 사라지고,
+#    그 줄은 테스트가 삭제된 것을 알아채는 유일한 신호다(test_ci_gate_placement.py 가 강제).
+addopts = "-q --strict-markers --durations=10"
 # 도너 미들웨어·MCP 테스트가 async다. 착지 전 이 repo의 async 테스트는 0건이었으므로
 # auto 모드가 기존 테스트의 동작을 바꾸지 않는다(PLAN_45 Phase 2.7).
 asyncio_mode = "auto"

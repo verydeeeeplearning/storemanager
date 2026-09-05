@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -111,7 +112,9 @@ def test_the_moved_checks_still_run_in_a_sibling_job() -> None:
 
     backend_quality = _jobs("backend-tests.yml")["quality"]
     commands = " ".join(_run_commands(s) for s in backend_quality["steps"])
-    for check in ("uv lock --check", "ruff check", "ruff format --check", "mypy src"):
+    # 🔒 `mypy src` 가 아니라 `mypy` 다. 경로 인자는 `[tool.mypy].files` 를 덮어쓰므로
+    #    이 레포는 인자를 주지 않는다(`test_gate_scope_covers_the_image.py` 가 강제한다).
+    for check in ("uv lock --check", "ruff check", "ruff format --check", "run mypy"):
         assert check in commands, (
             f"`quality` 잡에 {check!r} 가 없다 — pytest 잡에서 들어내면서 흘렸다면 그 "
             "검사는 CI 에서 완전히 사라진 것이다."
@@ -187,6 +190,191 @@ def test_the_deploy_gate_still_calls_the_whole_workflow() -> None:
     assert "uses: ./.github/workflows/backend-tests.yml" in deploy, (
         "배포 게이트가 더 이상 backend-tests 워크플로 전체를 호출하지 않는다 — "
         "어느 잡이 게이트 밖으로 나갔는지 확인하라."
+    )
+
+
+def test_the_required_check_list_names_every_job() -> None:
+    """🚨 **정본 RED**: 필수 체크 목록은 잡을 나눌 때마다 낡는다 (2026-09-04).
+
+    `backend-tests.yml` 말미에는 *"브랜치 보호를 걸 수 있게 되면 이 잡들을 필수 체크로
+    넣어라"* 는 목록이 있다. 그런데 그 목록은 주석이라 `yaml.safe_load` 에 보이지 않고,
+    잡을 더할 때 함께 고쳐야 한다는 것을 아무것도 강제하지 않았다. 실제로 한때 그 자리에
+    *"셋 다"* 라고 적혀 있었고 같은 문단이 *"이 파일이 잡 구조를 직접 읽는다"* 고
+    주장했지만, 이 파일에 그 목록을 읽는 단언은 없었다. 산문이 자기가 가드라고 주장한
+    것이지 가드였던 적은 없다.
+
+    🔒 **양방향으로 본다.** 목록에만 있는 이름은 사라진 잡을 가리키므로 브랜치 보호 설정
+       자체가 실패한다. 반대로 잡에만 있는 이름은 **조용히 선택사항이 된 게이트**이며,
+       이쪽이 더 위험하다. 한 방향만 보면 뒤쪽을 못 본다.
+    """
+    # 🔒 앵커는 **줄 머리**로 고정한다. 처음에는 `"required_checks:" in line` 이었는데,
+    #    같은 파일의 설명 주석이 그 이름을 언급하자 곧바로 2건이 잡혔다(2026-09-04 실측).
+    #    문서가 자기를 설명하는 문장이 앵커와 같은 모양이면, 설명을 쓸수록 센서가 깨진다.
+    body = (WORKFLOWS / "backend-tests.yml").read_text(encoding="utf-8")
+    rows = [line for line in body.splitlines() if line.strip().startswith("# required_checks:")]
+    assert len(rows) == 1, (
+        f"줄 머리 `# required_checks:` 행이 {len(rows)}개다(기대 1). 0이면 필수 체크 목록이 "
+        "사라진 것이고, 2 이상이면 어느 쪽이 정본인지 알 수 없다."
+    )
+
+    payload = rows[0].split("required_checks:", 1)[1]
+    declared = {name.strip() for name in payload.split(",") if name.strip()}
+    actual = set(_jobs("backend-tests.yml"))
+
+    # 🔒 양성 대조. 파싱이나 YAML 읽기가 죽으면 아래 비교가 공허하게 통과한다.
+    assert declared, "`required_checks:` 행에서 잡 이름을 하나도 뽑지 못했다. 센서가 비었다"
+    assert len(actual) >= 3, f"backend-tests.yml 의 잡이 {len(actual)}개다. 구조를 못 읽었다"
+
+    assert declared == actual, (
+        f"필수 체크 목록과 실제 잡 집합이 어긋난다. 목록에만 있음: {sorted(declared - actual)} · "
+        f"잡에만 있음: {sorted(actual - declared)}. 뒤쪽이 특히 위험하다. 브랜치 보호를 걸 때 "
+        "그 잡이 조용히 선택사항이 되고, 빨개도 아무도 막지 않는다."
+    )
+
+
+def test_the_harness_job_stays_free_of_the_infrastructure_it_was_split_from() -> None:
+    """🚨 **정본 RED**: 분리의 이득은 `harness` 가 인프라를 다시 끌어들이는 순간 사라진다.
+
+    2026-09-04 에 `test/harness` 를 형제 잡으로 뗀 이유는 하나다. 이 센서들이 kp-db 콜드
+    빌드(AGE 소스컴파일 ~5분)와 `pnpm install` 뒤에 있어서, 인프라가 죽으면 센서 신호가
+    통째로 사라졌다. 그때 빨강은 *"센서가 위반을 잡았다"* 와 *"센서가 돌지 못했다"* 를
+    구별하지 못한다.
+
+    ⚠️ 이 분리는 **되돌리기 쉽다.** 잡에 서비스 컨테이너나 `docker`·`pnpm` 스텝을 하나만
+       더해도 잡 이름은 그대로인 채 종속이 되살아나고, 그러면 잡이 둘로 남은 채 이득만
+       없어진다. 그 상태는 어떤 빨강도 내지 않으므로 여기서 고정한다.
+    """
+    jobs = _jobs("backend-tests.yml")
+    assert "harness" in jobs, (
+        "`harness` 잡이 없다. 되돌렸다면 `test/harness` 센서는 다시 `pytest` 잡의 인프라 "
+        "뒤에서만 돌고, 인프라 실패가 센서 신호를 삼킨다."
+    )
+    harness = jobs["harness"]
+
+    sensors = [s for s in harness.get("steps", []) if "pytest test/harness" in _run_commands(s)]
+    assert len(sensors) == 1, (
+        f"`harness` 잡에서 `pytest test/harness` 스텝이 {len(sensors)}회다(기대 1). "
+        "0이면 잡만 남고 검사가 사라진 것이다."
+    )
+
+    assert "services" not in harness, (
+        "`harness` 잡에 서비스 컨테이너가 생겼다. 이 잡의 존재 이유는 DB 없이 도는 것이다. "
+        "종속이 돌아오면 분리의 이득이 사라진다."
+    )
+    reattached = [
+        step.get("name", "(이름 없음)") if isinstance(step, dict) else "?"
+        for step in harness.get("steps", [])
+        if any(token in _run_commands(step) for token in ("docker", "pnpm", "pg_isready"))
+    ]
+    assert not reattached, (
+        f"`harness` 잡에 인프라 스텝이 다시 붙었다: {reattached}. 이 잡은 checkout 과 "
+        "`uv sync` 만으로 돌아야 한다(실측 90초)."
+    )
+
+
+# CI 의 값싼 잡과 로컬 진입점이 **둘 다** 돌아야 하는 검사. 이름이 아니라 명령 조각으로
+# 적는다. 스크립트 이름은 바뀌어도 검사는 남기 때문이다.
+#
+# (설명, 워크플로, CI 잡들, 로컬 스크립트 키들, 양쪽이 담아야 하는 검사 조각들)
+# 각 목록은 **양쪽에 다 있어야 하는 것**만 담는다. 한쪽에만 정당하게 있는 것
+# (CI 의 `pnpm install`, 로컬의 `api:check`, CI 의 `web build`)은 여기 넣지 않는다.
+PARITY_CASES = (
+    (
+        "백엔드 값싼 게이트",
+        "backend-tests.yml",
+        ("quality", "harness"),
+        ("verify:static", "verify:sensors"),
+        (
+            "uv lock --check",
+            "ruff check .",
+            "ruff format --check .",
+            "run mypy",
+            "pytest test/harness",
+        ),
+    ),
+    (
+        "웹 품질 게이트",
+        "e2e.yml",
+        ("web-quality",),
+        ("verify:web",),
+        (
+            "typecheck",
+            "web lint",
+            "web test:unit",
+            "e2e-mock.test.mjs",
+            "archive/mobile test",
+        ),
+    ),
+)
+
+
+def test_the_local_entry_point_and_the_cheap_ci_jobs_run_the_same_checks() -> None:
+    """🚨 **정본 RED**: 로컬 초록이 CI 에 대해 거짓말하면 안 된다 (2026-09-04).
+
+    2026-09-04 이전에는 *"전부 검증"* 하는 방법이 다섯 출처에 흩어져 있었고 어느 하나도
+    전체의 3분의 1을 넘게 담지 않았다. `pnpm run verify` 가 그 다섯을 치환했는데, 그러면
+    새 실패 모드가 생긴다. **CI 는 검사를 넓혔는데 `verify` 는 그대로인 경우**다. 그때
+    로컬은 초록인데 PR 은 빨갛고, 그 차이의 원인이 어디에도 적혀 있지 않다.
+
+    🔒 반대 방향도 본다. `verify` 에만 있는 검사는 CI 가 보지 않는 검사이며, 그것은
+       *"로컬에서 돌리면 잡힌다"* 는 약속이 사람의 기억에만 남았다는 뜻이다.
+
+    ⚠️ 이 센서는 두 쪽을 **같은 모양으로 만들라**는 뜻이 아니다. CI 는 신호를 가르려고
+       잡을 셋으로 나누고 로컬은 한 명령으로 합친다. 배치는 달라도 **내용은 같아야 한다.**
+    """
+    scripts = json.loads(Path("package.json").read_text(encoding="utf-8"))["scripts"]
+    problems: list[str] = []
+
+    for label, workflow, ci_jobs, local_keys, checks in PARITY_CASES:
+        jobs = _jobs(workflow)
+        absent = [name for name in ci_jobs if name not in jobs]
+        assert not absent, f"{label}: CI 잡 {absent} 가 {workflow} 에 없다. 이 목록도 함께 고쳐라."
+        no_script = [key for key in local_keys if key not in scripts]
+        assert not no_script, f"{label}: package.json 에 {no_script} 스크립트가 없다."
+
+        ci = " ".join(
+            _run_commands(step) for name in ci_jobs for step in jobs[name].get("steps", [])
+        )
+        local = " ".join(scripts[key] for key in local_keys)
+
+        # 🔒 양성 대조. 둘 중 하나라도 비면 아래 비교가 공허하게 통과한다.
+        assert len(ci) > 50, f"{label}: CI 명령을 {len(ci)}자만 읽었다. 잡 구조를 못 읽었다"
+        assert len(local) > 50, f"{label}: 로컬 명령을 {len(local)}자만 읽었다"
+
+        for check in checks:
+            in_ci, in_local = check in ci, check in local
+            if in_ci and in_local:
+                continue
+            if not in_ci and not in_local:
+                where = "양쪽 어디에도 없음"
+            else:
+                where = "CI 에만" if in_ci else "로컬에만"
+            problems.append(f"{label}: {check!r} 가 {where}")
+
+    assert not problems, (
+        f"CI 와 로컬 `verify` 가 같은 검사를 담지 않는다: {problems}. "
+        "'양쪽 어디에도 없음' 이 가장 위험하다. 검사가 두 곳에서 동시에 사라져도 "
+        "아무도 빨개지지 않는다."
+    )
+
+
+def test_running_verify_actually_runs_its_parts() -> None:
+    """🔒 **나눈 것을 다시 부르는지** 확인한다.
+
+    `verify` 가 하위 스크립트를 부르지 않으면 목록만 존재하고 아무도 돌지 않는다. 그
+    상태는 어떤 빨강도 내지 않으므로 여기서 고정한다.
+    """
+    scripts = json.loads(Path("package.json").read_text(encoding="utf-8"))["scripts"]
+    assert "verify" in scripts, "`verify` 진입점이 사라졌다. 명령이 다시 다섯 곳으로 흩어진다"
+
+    parts = [key for key in scripts if key.startswith("verify:") and key != "verify:full"]
+    assert parts, "`verify:*` 하위 스크립트가 하나도 없다. 이 센서가 비었다"
+
+    umbrella = scripts["verify"]
+    orphans = [part for part in parts if part not in umbrella]
+    assert not orphans, (
+        f"`verify` 가 {orphans} 를 부르지 않는다. 하위 스크립트는 남아 있지만 "
+        "`pnpm run verify` 한 번으로는 돌지 않는다."
     )
 
 

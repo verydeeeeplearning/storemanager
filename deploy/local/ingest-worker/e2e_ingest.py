@@ -17,7 +17,9 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:
         pass
 
-STORE_DSN = os.environ.get("STORE_DSN", "postgresql://postgres:postgres@host.docker.internal:5433/storeos")
+STORE_DSN = os.environ.get(
+    "STORE_DSN", "postgresql://postgres:postgres@host.docker.internal:5433/storeos"
+)
 KP_DSN = os.environ.get("KP_DSN", "postgresql://kp:kp@host.docker.internal:5432/kp")
 OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
 DIM = 1536
@@ -31,8 +33,12 @@ def _llm(prompt, system_prompt=None, history_messages=None, **kw):
     from lightrag.llm.openai import openai_complete_if_cache
 
     return openai_complete_if_cache(
-        "gpt-4o-mini", prompt, system_prompt=system_prompt,
-        history_messages=history_messages or [], api_key=OPENAI_KEY, **kw,
+        "gpt-4o-mini",
+        prompt,
+        system_prompt=system_prompt,
+        history_messages=history_messages or [],
+        api_key=OPENAI_KEY,
+        **kw,
     )
 
 
@@ -56,10 +62,18 @@ async def main() -> None:
     )
 
     ref = DocumentRef(
-        tenant_id=tenant, scope="tenant", doc_id=doc_id, storage_key=f"local/{doc_id}.txt",
-        content_type="text/plain", content_hash=f"h-{doc_id}", source_type="manual",
-        trust_level="tenant_admin", review_status="approved", sensitivity="internal",
-        uploader_actor_id="mgr-1", uploader_role="store_mgr",
+        tenant_id=tenant,
+        scope="tenant",
+        doc_id=doc_id,
+        storage_key=f"local/{doc_id}.txt",
+        content_type="text/plain",
+        content_hash=f"h-{doc_id}",
+        source_type="manual",
+        trust_level="tenant_admin",
+        review_status="approved",
+        sensitivity="internal",
+        uploader_actor_id="mgr-1",
+        uploader_role="store_mgr",
         uploader_context="카페 환불 규정 매뉴얼. 핵심: 매장명·금액·기간·담당자.",
     )
     q = PostgresKnowledgeIngestion(lambda: psycopg.connect(STORE_DSN))
@@ -74,8 +88,12 @@ async def main() -> None:
     embed = partial(openai_embed.func, model="text-embedding-3-small", api_key=OPENAI_KEY)
     try:
         await ingest_text_job(
-            job, kp_dsn=KP_DSN, text=TEXT, llm_model_func=_llm,
-            embedding_func=embed, embedding_dim=DIM,
+            job,
+            kp_dsn=KP_DSN,
+            text=TEXT,
+            llm_model_func=_llm,
+            embedding_func=embed,
+            embedding_dim=DIM,
         )
         mark_status(work, track_id, "processed")
     except Exception as e:
