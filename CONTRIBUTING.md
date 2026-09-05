@@ -63,6 +63,13 @@ docs(plans): PLAN_04 MON-03 Impl Complete + 레지스트리 갱신
   gh run view <run-id>              # 빨갛다면 어느 잡인지 읽는다
   ```
 
+  🔴 **그런데 PR 을 열기 전에는 볼 결론이 없다** (2026-09-05 정정, TST-3). `backend-tests`
+  와 `e2e` 는 `pull_request` 와 `main` 으로의 `push` 에서만 돈다. 즉 작업 브랜치에 아무리
+  push 해도 실행이 생기지 않고, `gh run list` 는 **빈 목록**을 준다. 빈 목록은 *"아직 안
+  끝났다"* 와 글자 하나 다르지 않으므로, 그것을 초록으로 읽으면 검증되지 않은 머지가 된다.
+  따라서 순서는 **PR 을 먼저 열고, 그 뒤에 위 명령으로 결론을 본다**. 급하면
+  `gh workflow run backend-tests.yml --ref <브랜치>` 로 직접 돌린다(`workflow_dispatch`).
+
   초록을 확인하지 않은 머지는 검증되지 않은 머지다. 실패는 추측하지 말고 trace/로그로 진단한다([`AGENTS.md` 작업 원칙](AGENTS.md)). 플랜을 올리거나 public으로 바꾸면 `.github/workflows/backend-tests.yml` 말미의 필수 체크 목록을 그대로 적용한다.
 - **앱 버그를 테스트로 가리지 않는다.** 권한·격리·룰엔진 결정성은 프롬프트가 아니라 `test/`로 강제한다(SPEC §5.1).
 

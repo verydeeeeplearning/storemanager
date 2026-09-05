@@ -444,3 +444,58 @@ def test_the_addopts_premise_still_holds() -> None:
         f"addopts 가 더 이상 `-q` 를 담지 않는다({addopts}) — 워크플로의 `-q` 금지 규칙을 "
         "다시 판단하라. 지금은 그 둘이 합쳐져 `-qq` 가 되는 것이 이유다."
     )
+
+
+# ---------------------------------------------------------------------------
+# 문서가 시키는 확인이 실제로 가능한가 (2026-09-05, TST-3)
+# ---------------------------------------------------------------------------
+
+_WORKFLOWS_THE_CONTRIBUTOR_IS_TOLD_TO_CHECK = ("backend-tests.yml", "e2e.yml")
+
+
+def _push_branches(name: str) -> list[str]:
+    """이 워크플로가 `push` 로 도는 브랜치 목록. 판정을 함수로 뽑아 대조가 같은 것을 부른다."""
+    document = yaml.safe_load(Path(".github/workflows").joinpath(name).read_text(encoding="utf-8"))
+    # 🔴 YAML 에서 `on:` 은 불리언 `True` 로 파싱된다. 문자열 키로만 찾으면 늘 빈 목록이
+    #    나오고, 그러면 아래 규칙이 **모든 워크플로를 위반으로** 잡는다.
+    triggers = document.get("on", document.get(True, {})) or {}
+    push = triggers.get("push") or {}
+    return list(push.get("branches") or [])
+
+
+def test_the_trigger_reader_is_not_blind() -> None:
+    """🔒 양성·음성 대조. **정본이 부르는 함수를 그대로 부른다.**
+
+    `on:` 이 불리언으로 파싱되는 함정 때문에 이 판정은 조용히 빈 목록을 줄 수 있다.
+    """
+    for name in _WORKFLOWS_THE_CONTRIBUTOR_IS_TOLD_TO_CHECK:
+        branches = _push_branches(name)
+        assert branches, f"{name} 의 push 브랜치 목록을 못 읽는다 — `on:` 파싱이 깨졌다"
+        assert "main" in branches, f"{name} 의 push 목록에서 main 을 못 찾는다: {branches}"
+
+
+def test_contributing_does_not_promise_a_run_that_never_gets_scheduled() -> None:
+    """🚨 **정본 RED**: 작업 브랜치에서 CI 결론을 보라고 시키려면 그 실행이 생겨야 한다.
+
+    🔴 실측 2026-09-05(TST-3). `CONTRIBUTING.md` §5 는 머지 전에
+       `gh run list --branch <브랜치>` 로 결론을 보라고 시키는데, 두 워크플로는
+       `pull_request` 와 `main` 으로의 `push` 에서만 돈다. 즉 PR 을 열기 전에는 실행이
+       **하나도 생기지 않고** 그 명령은 빈 목록을 준다. 빈 목록은 *"아직 안 끝났다"* 와
+       구별되지 않으므로, 그것을 초록으로 읽으면 검증되지 않은 머지가 된다.
+
+    이 규칙은 둘 중 하나를 요구한다. 작업 브랜치를 `push` 목록에 넣거나, 문서가 **PR 을
+    먼저 열어야 결론이 생긴다**고 적는 것이다. 지금은 뒤쪽을 골랐다.
+    """
+    contributing = Path("CONTRIBUTING.md").read_text(encoding="utf-8")
+    tells_to_check = "gh run list --branch" in contributing
+
+    only_main = all(
+        _push_branches(name) == ["main"] for name in _WORKFLOWS_THE_CONTRIBUTOR_IS_TOLD_TO_CHECK
+    )
+    warns_about_the_empty_list = "PR 을 열기 전에는 볼 결론이 없다" in contributing
+
+    assert not (tells_to_check and only_main and not warns_about_the_empty_list), (
+        "`CONTRIBUTING.md` 가 작업 브랜치에서 CI 결론을 보라고 시키는데, 워크플로는 "
+        "`main` push 와 `pull_request` 에서만 돈다. 작업 브랜치를 push 목록에 넣거나, "
+        "PR 을 먼저 열어야 결론이 생긴다는 사실을 §5 에 적어라."
+    )
