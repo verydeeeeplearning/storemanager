@@ -239,8 +239,9 @@ def test_an_unwired_use_case_is_still_verified_somewhere() -> None:
 
 _PORTS_WITHOUT_AN_ADAPTER = {
     "InquiryPort": (
-        "구현 0·소비자 0. 이름을 아는 곳은 계약 parity 테스트"
-        "(`test/unit/domain/test_runtime_contracts.py`) 하나다. 🔒 어댑터를 지금 붙이지 "
+        "구현 0·소비자 0. 포트 선언(`ports/__init__.py`·`ports/adapters.py`) 밖에서 이름을 "
+        "아는 곳은 계약 parity 테스트(`test/unit/domain/test_runtime_contracts.py`) 하나뿐이다"
+        "(이 센서의 등재는 세지 않는다). 🔒 어댑터를 지금 붙이지 "
         "않는 이유는 부를 표면이 없기 때문이다 - 이 포트가 그리는 문의 라인(PLAN_37 §2)의 "
         "웹 화면이 아직 없다. 소비자 없는 어댑터는 죽은 코드이고, 죽은 코드는 뒤에 "
         "생길 실제 요구와 어긋난 채로 굳는다."
@@ -248,7 +249,8 @@ _PORTS_WITHOUT_AN_ADAPTER = {
     "ApprovalGate": (
         "`src/application/tools/commit.py`·`propose.py` 가 쓰지만 infrastructure 구현이 없다. "
         "🔴 실측 2026-09-05: 막힌 것은 어댑터가 아니라 **그 두 도구 자신**이다. "
-        "`propose_write` 를 부르는 곳이 `src/` 안에 0개이고 `test/` 하나뿐이다. 즉 "
+        "`propose_write` 를 부르는 곳이 `src/` 안에 0개(정의 자신은 제외)이고 `test/` "
+        "둘뿐이다(`test_approval_model.py`·`test_id_gen_port_adapter.py`). 즉 "
         "어댑터를 붙여도 그것을 지나는 요청 경로가 없다. 제품 승인 표면은 별도로 "
         "`src/infrastructure/api/product_approvals.py` 가 다른 시그니처로 이미 돌고 있어서, "
         "둘을 합칠지 한쪽을 접을지가 먼저 정해져야 한다."
@@ -419,6 +421,47 @@ def test_every_reason_cites_something_that_exists() -> None:
     assert not problems, (
         f"사유가 실재하지 않는 것을 지목한다: {problems}. 지목한 표면이 사라졌다면 그 항목의 "
         "분류가 바뀐 것이므로, 사유를 고치는 것으로 끝내지 말고 **다시 판단하라**."
+    )
+
+
+def test_the_adapterless_port_reasons_still_hold() -> None:
+    """🚨 **정본 RED**: 포트 등재가 말한 구조가 아직 그대로여야 한다.
+
+    🔴 실측 2026-09-05. `ApprovalGate` 사유는 *"`propose_write` 를 부르는 곳이 `src/` 안에
+       0개이고 `test/` 하나뿐"* 이라고 적었는데 `test/` 는 **둘**이었다. 숫자 하나가 틀린
+       것은 작지만, 그 숫자가 *"어댑터를 붙여도 지나는 요청 경로가 없다"* 는 판단의 근거라서
+       아무도 세지 않으면 판단째로 낡는다.
+
+    🔒 여기서 재는 것은 **구조**다. `propose_write` 에 `src/` 소비자가 생기면 그 순간
+       *"지나는 경로가 없다"* 가 거짓이 되고, 이 포트는 어댑터를 붙일 수 있는 상태로
+       바뀐다 - 등재를 다시 판단해야 한다는 신호다.
+
+    ⚠️ 정의 파일(`tools/propose.py`) 자신은 세지 않는다. 정의는 소비가 아니다.
+    """
+    definition = _SRC / "application" / "tools" / "propose.py"
+    assert definition.is_file(), (
+        "`src/application/tools/propose.py` 가 사라졌다. `ApprovalGate` 등재의 전제가 통째로 "
+        "바뀌었으므로 사유를 다시 쓰라."
+    )
+
+    consumers = sorted(
+        path.relative_to(_ROOT).as_posix()
+        for path in _SRC.rglob("*.py")
+        if "__pycache__" not in path.parts
+        and path != definition
+        and "propose_write" in path.read_text(encoding="utf-8")
+    )
+    assert not consumers, (
+        f"`propose_write` 에 `src/` 소비자가 생겼다: {consumers}. `ApprovalGate` 등재는 "
+        "*'어댑터를 붙여도 지나는 요청 경로가 없다'* 를 근거로 삼고 있으므로 그 근거가 "
+        "사라졌다 - 어댑터를 붙일지 다시 판단하라."
+    )
+
+    rival = _SRC / "infrastructure" / "api" / "product_approvals.py"
+    assert rival.is_file(), (
+        "`product_approvals.py` 가 없다. `ApprovalGate` 등재는 *'제품 승인 표면이 다른 "
+        "시그니처로 이미 돌고 있다'* 를 근거로 둘을 합칠지 정해야 한다고 적었는데, 그 "
+        "다른 표면이 사라졌다면 그 판단 자체가 성립하지 않는다."
     )
 
 
