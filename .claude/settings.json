@@ -14,6 +14,29 @@
       "Bash(git log:*)",
       "Bash(git show:*)",
       "Bash(git branch:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./web/.env.local)",
+      "Bash(git reset --hard:*)",
+      "Bash(git checkout HEAD:*)",
+      "Bash(git checkout --:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git clean:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(gcloud projects delete:*)",
+      "Bash(gcloud sql instances delete:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh secret set:*)",
+      "Bash(terraform apply:*)",
+      "Bash(gcloud run deploy:*)",
+      "Bash(gcloud run services update:*)"
     ]
   }
 }

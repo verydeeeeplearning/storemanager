@@ -194,17 +194,31 @@ jobs:
           docker exec -e PGPASSWORD=kp kp-db psql -h 127.0.0.1 -U kp -d kp -tAc \
             "SELECT extname FROM pg_extension WHERE extname IN ('age','vector') ORDER BY extname"
       - name: Run pytest (전체 — RED 스텁은 skip, 커버리지 정보성 리포트)
+        id: full_suite
         run: uv run pytest --cov=src --cov-report=term
+      # 🔴 **2026-09-05 (TST-8): 이 스텝은 구조상 항상 통과하고 있었다.**
+      #    앞 스텝이 이미 6,726건 전부를 돌리므로 여기 오는 809건은 방금 초록이었던 것이고,
+      #    앞이 빨개지면 이 스텝은 아예 실행되지 않는다. 즉 이 스텝의 결과는 "보안이
+      #    괜찮다" 도 "보안이 깨졌다" 도 아니었다. `!cancelled()` 를 붙여 앞이 빨개져도
+      #    돌게 하면, 이 스텝의 빨강이 **"깨진 것이 보안 게이트다"** 라는 신호가 된다.
+      #    ⚠️ 809건 재실행 비용은 남긴다. 앞 스텝에서 마커를 빼면 재실행이 사라지지만
+      #       `--cov` 가 그만큼 적은 코드만 보고 커버리지 숫자가 조용히 낮아진다.
       - name: Security gate (실 PG RLS 포함 — cross-tenant·전역행 read-only·권한상승)
+        if: ${{ !cancelled() && steps.full_suite.conclusion != 'skipped' }}
         run: uv run pytest -m security
       # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
+      # 🔒 이 스텝도 `!cancelled()` 로 돈다. 앞이 빨개졌다고 건너뛰면 XML 이 안 생기고,
+      #    그러면 `release-readiness` 잡은 *"출시 미준비"* 가 아니라 *"입력 없음"* 으로
+      #    빨개진다. 두 빨강은 다른 뜻인데 화면에서는 구별되지 않는다.
       - name: Readiness gate
+        if: ${{ !cancelled() && steps.full_suite.conclusion != 'skipped' }}
         run: uv run pytest -m readiness --junitxml=.pytest-readiness.xml
       # 🔒 판정은 여기서 하지 않는다 — 형제 잡 `release-readiness` 가 이 XML 을 받아서 한다.
       #    이유는 그 잡의 머리말. `if-no-files-found: error` 가 중요하다: 없는 파일을
       #    조용히 빈 아티팩트로 올리면, 게이트가 *"파일 없음"* 으로 빨개지는데 그 빨강이
       #    *"출시 미준비"* 와 구별되지 않는다.
       - name: Upload readiness junit for the release gate
+        if: ${{ !cancelled() && steps.full_suite.conclusion != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: readiness-junit

@@ -85,11 +85,27 @@ def _contributors() -> dict[str, int]:
     return result
 
 
-#: 2026-08-29 **실측**(이 파일의 `_contributors()` 를 직접 돌려서 얻었다).
+#: 2026-09-05 **실측**(이 파일의 `_contributors()` 를 직접 돌려서 얻었다).
 #:
-#: 🔒 하한이지 등식이 아니다 — 늘어나는 것은 환영, 사라지는 것만 막는다.
-_BASELINE_FILE_COUNT: Final = 144
-_BASELINE_TEST_COUNT: Final = 534
+#: 🔒 하한이지 등식이 아니다 - 늘어나는 것은 환영, 사라지는 것만 막는다.
+#:
+#: 🔴 **2026-09-05 재동결(TST-7).** 직전 값은 2026-08-29 의 144/534 였는데 그 사이 실측이
+#:    155/612 로 올라 기준선이 **78건 뒤처져** 있었다. 하한이 실측보다 78 낮으면 그만큼의
+#:    감소를 감지하지 못한다. 즉 보안 테스트 78건이 통째로 사라져도 이 센서는 초록이다.
+#:    아래 `test_the_baseline_has_not_drifted_far_behind_reality` 가 그 표류를 막는다.
+_BASELINE_FILE_COUNT: Final = 155
+_BASELINE_TEST_COUNT: Final = 612
+
+#: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
+#: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의
+#:    머리말과 같다. 더할 때마다 빨개지면 사람들이 숫자만 고쳐 넘기는 손짓을 익히고,
+#:    그 손짓은 진짜 감소도 똑같이 지나친다. 그래서 여유를 두고 드물게 발화시킨다.
+#:
+#: 🔴 **값을 실측으로 정했다.** 처음에 25% 로 뒀는데, 이번에 잡은 실제 표류가
+#:    78/534 = **14.6%** 라서 그 값이면 정작 이 결함을 못 잡는다. 상한을 정할 때는
+#:    "넉넉해 보이는 수" 가 아니라 **잡아야 하는 실측**보다 낮은지 확인해야 한다.
+#:    10% 는 보안 테스트 약 61건마다 재동결을 요구한다.
+_MAX_BASELINE_DRIFT: Final = 0.10
 
 
 def test_the_security_directory_is_fully_reachable_by_the_marker() -> None:
@@ -135,6 +151,41 @@ def test_no_file_silently_stops_contributing_to_the_security_gate() -> None:
     assert tests >= _BASELINE_TEST_COUNT, (
         f"보안 게이트 테스트가 {tests}개로 줄었다(기준 {_BASELINE_TEST_COUNT})."
     )
+
+
+def _baseline_drift() -> float:
+    """실측이 기준선보다 얼마나 앞서 있는가. 판정을 함수로 뽑아 대조가 같은 것을 부르게 한다."""
+    tests = sum(_contributors().values())
+    return (tests - _BASELINE_TEST_COUNT) / _BASELINE_TEST_COUNT
+
+
+def test_the_baseline_has_not_drifted_far_behind_reality() -> None:
+    """🚨 **정본 RED**: 하한이 실측보다 크게 뒤처지면 그만큼의 감소를 못 본다.
+
+    🔴 실측 2026-09-05(TST-7). 기준선 534 대 실측 612 로 **78건** 뒤처져 있었다. 이 상태의
+       센서는 *"줄어드는 것을 막는다"* 고 적혀 있으면서 실제로는 78건이 사라질 때까지
+       초록이다. 하한 규칙은 스스로 낡고, 낡은 만큼 조용히 약해진다.
+
+    빨개지면 할 일은 하나다. `_contributors()` 를 돌려 나온 값으로 위 두 상수를 다시 얼린다.
+    """
+    drift = _baseline_drift()
+    assert drift <= _MAX_BASELINE_DRIFT, (
+        f"기준선이 실측보다 {drift:.0%} 뒤처졌다(허용 {_MAX_BASELINE_DRIFT:.0%}). "
+        f"실측 {sum(_contributors().values())}건 대 기준 {_BASELINE_TEST_COUNT}건. "
+        "이 파일의 `_contributors()` 를 돌려 나온 값으로 두 상수를 다시 얼려라."
+    )
+
+
+def test_the_drift_reader_is_not_blind() -> None:
+    """🔒 양성·음성 대조. **정본이 부르는 함수를 그대로 부른다.**
+
+    표류 계산이 늘 0 이나 음수를 돌려주면 위 규칙은 어떤 표류도 잡지 못한다.
+    """
+    drift = _baseline_drift()
+    assert drift >= 0.0, (
+        f"실측이 기준선보다 적다({drift:.0%}). 그건 감소이고 위쪽 하한 규칙이 먼저 잡아야 한다."
+    )
+    assert _MAX_BASELINE_DRIFT > 0.0, "허용 표류가 0 이면 테스트를 더할 때마다 빨개진다"
 
 
 def test_the_scanner_actually_sees_a_known_security_test() -> None:
