@@ -31,7 +31,7 @@ prose 권고가 아니라 `test/harness/`의 always-green 센서가 강제한다
 ## 3. 자가검증 (PR 전 필수)
 
 ```bash
-pnpm run verify        # 로컬 전체 게이트. 실측 3분 안팎
+pnpm run verify        # 로컬 전체 게이트. 실측 5분 안팎
 pnpm run verify:full   # 계약(ports·마이그레이션·공유 enum·새 라우트·배포)을 바꿨을 때
 ```
 

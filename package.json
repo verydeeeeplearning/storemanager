@@ -10,7 +10,7 @@
     "api:check": "python scripts/tools/generate_openapi_types.py --check",
     "verify": "pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web",
     "verify:static": "uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy",
-    "verify:sensors": "uv run pytest test/harness test/unit/deploy",
+    "verify:sensors": "uv run pytest test/harness test/security test/unit",
     "verify:web": "pnpm run typecheck && pnpm --dir web lint && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs && pnpm --dir archive/mobile test && pnpm run api:check",
     "verify:full": "pnpm run verify && pnpm --dir web build && uv run pytest && uv run pytest -m security",
     "build": "pnpm --dir web build",

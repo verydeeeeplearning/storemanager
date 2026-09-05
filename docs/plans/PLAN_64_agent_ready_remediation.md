@@ -300,7 +300,11 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
   `test/harness` 와 `test/unit/deploy` 뿐이다. 그래서 `e2e/.env.example` 을 더한 커밋이
   `test/security/test_no_secret_files_tracked.py` 를 빨갛게 만들었는데도 그 뒤 두 번의
   verify 가 모두 exit 0 이었다. **초록의 범위를 모르면 초록은 증거가 아니다**
-  ([[graceful-degradation-hides-a-500]] 와 같은 부류다).
+  ([[graceful-degradation-hides-a-500]] 와 같은 부류다). ✅ 해소했다 - `verify:sensors` 가
+  이제 `test/harness`·`test/security`·`test/unit` 을 전부 돌고(1,025건 → **5,151건**,
+  140초 → 253초), 못 도는 묶음 넷은
+  `test/harness/test_verify_declares_what_it_does_not_run.py` 에 실측 사유와 함께 등재된다.
+  조용히 빠져 있는 셋째 상태를 그 센서가 막는다.
 - **분할은 갈아 끼우기를 조용히 빗나가게 한다.** `monkeypatch.setattr(모듈, "이름", ...)` 은
   정의가 하위 조각으로 옮겨 가면 패키지 속성만 바꾼다. 실 구현이 죽으면 빨개지지만 무해한
   값을 돌려주면 **초록인 채로 아무것도 검증하지 않는다**([[package-split-misses-the-patch-target]]).

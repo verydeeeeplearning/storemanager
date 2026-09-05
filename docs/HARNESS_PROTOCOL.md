@@ -109,16 +109,24 @@ CI 를 그대로 재현하려면 명령 17~20개를 순서대로 쳐야 했다. 
 상태로 돌아간다. **이 절은 무엇을 언제 돌리는가만 규정한다.**
 
 ```bash
-pnpm run verify        # 로컬 전체 게이트. 실측 3분 안팎
+pnpm run verify        # 로컬 전체 게이트. 실측 5분 안팎
 ```
 
-| 명령 | 무엇을 보는가 | 실측 소요 (2026-09-04) |
+| 명령 | 무엇을 보는가 | 실측 소요 (2026-09-05) |
 |---|---|---|
 | `pnpm run verify:static` | `uv.lock` 잠금 · ruff 린트 · ruff 포맷 · mypy | 3초 |
-| `pnpm run verify:sensors` | `test/harness` + `test/unit/deploy` 구조 센서 약 960건 (DB 불필요) | 약 125초 |
+| `pnpm run verify:sensors` | `test/harness` + `test/security` + `test/unit` 5,151건 (DB 불필요) | 약 253초 |
 | `pnpm run verify:web` | 타입(웹·모바일·e2e) · eslint · vitest 약 2,180건 · mock 가드 · 모바일 61건 · OpenAPI 드리프트 | 약 55초 |
-| **`pnpm run verify`** | **위 셋 전부** | **약 170~185초** |
+| **`pnpm run verify`** | **위 셋 전부** | **약 310초** |
 | `pnpm run verify:full` | `verify` + 전체 `pytest` + `pytest -m security` | 16~20분 (기존 기록. 이번에 재측정하지 않았다) |
+
+🔴 **`verify:sensors` 의 범위는 선언돼 있어야 한다** (2026-09-05). 한때 이 명령이 도는 것은
+`test/harness` 와 `test/unit/deploy` 뿐이었고, 그래서 `test/security` 안의 빨강 하나를
+**`pnpm run verify` 가 두 번 지나쳤다.** 실패가 통과로 보인 것이 아니라 아예 보이지 않았고,
+보이지 않는 것은 위반이 없는 것과 같은 초록이다. 지금은 외부 서비스가 필요 없는 묶음
+셋(`harness`·`security`·`unit`)을 전부 돌고, 못 도는 묶음(`integration`·`readiness`·`e2e`·
+`evals`)은 왜 못 도는지 `test/harness/test_verify_declares_what_it_does_not_run.py` 에
+실측 사유와 함께 등재돼 있다. 묶음을 새로 만들면 둘 중 하나를 해야 그 센서가 초록이 된다.
 
 남은 RED 인벤토리 확인은 `uv run pytest -m awaiting_impl --collect-only` 다(§1의 4번).
 전체 수집만 볼 때는 `uv run pytest --collect-only`(실측 10초, 6,668건)를 쓴다.
