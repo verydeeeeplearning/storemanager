@@ -191,10 +191,23 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
 | 미배선 use case 21건 · 어댑터 없는 포트 5건 | `test_declared_surface_has_a_runtime_path.py` | ✅ **배선·구현한다**(사용자 결정). §2.5 |
 | `prod_assembly_from_reviewed_artifacts` | `test_readiness_claims_match_the_tests.py` | 🔴 **남는다.** 아래 참고 |
 
-🔒 **`prod_assembly` 는 고치지 않는 것이 맞다.** `passing` 으로 올리면 `blocking` 이 False 로
-내려가는데, 그 항목은 `PAYMENT_GATEWAY_VENDOR` 결정 대기(T1)로 등재돼 있다. 즉 지금 고치면
-*"결제 벤더가 정해졌다"* 를 코드가 주장하게 된다. 벤더 결정이 오기 전에는 이 등재가 정확한
-상태 표기이므로, 이것은 미해결 항목이 아니라 **올바르게 열려 있는 항목**이다.
+🔴 **2026-09-05 정정 — 이 항목은 벤더 결정을 기다리는 것이 아니다.** 종전에 여기에
+*"`PAYMENT_GATEWAY_VENDOR` 결정 대기(T1)라 지금 고치면 벤더가 정해졌다고 코드가 주장하게
+된다"* 고 적었고, 나는 그 문장을 근거로 이 항목을 **두 번 *'벤더 결정 대기'* 로 보고했다.**
+그런데 그 결정은 **2026-09-04 에 토스페이먼츠로 끝나 있었다** —
+`VENDOR_TRANSPORTS = {"toss": _toss_transport}` 로 배선까지 돼 있고, 같은 날
+`test_prod_assembly_succeeds_with_reviewed_artifacts` 의 `awaiting_impl` 마커도 제거됐다.
+
+즉 남은 것은 판단이 아니라 **매니페스트 값 한 칸을 사람이 뒤집는 일**이다. 코딩 에이전트는
+그 값을 바꿀 수 없다(`PLAN_00_index.md` §1.1 *"readiness 값을 바꾸는 것은 금지"*). 뒤집으면
+`blocking` 이 False 가 되고 `_BLOCKING_GAPS_TODAY` 에 LAB01 둘만 남아 CI 4단계의 외부승인
+지연 허용이 참이 된다 — **기술 게이트가 초록이 된다.**
+
+🔒 사유가 조용히 낡은 이유는 그것을 **읽는 것이 아무것도 없었기** 때문이다. 그래서
+`test_the_registered_reason_does_not_name_a_settled_blocker` 를 세웠다. 사유가 벤더 결정을
+차단으로 말하면서 이미 등록된 벤더 이름을 적지 않으면 빨개진다. 🔴 첫 판은 *"'결정 대기'
+라는 낱말을 쓰지 마라"* 는 금지형이었는데, 정정문이 옛 문구를 인용하자 곧바로 오탐이 났다 —
+금지형 대신 **현재 상태를 적으라는 요구형**으로 바꿨다([[register-is-not-falsifiable]]).
 
 ⚠️ **`prod_assembly` 의 사유를 한 번 틀리게 적었다.** *"고치면 출시 주장이 열린다"* 고 적었는데
 스키마는 그 반대 방향만 강제한다. 걸리는 값은 `release_claim_allowed` 가 아니라 `blocking` 이다.

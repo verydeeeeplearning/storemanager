@@ -56,10 +56,14 @@ _DOCUMENTED_RED_COUNT = re.compile(r"활성 `awaiting_impl` RED는 \*\*(\d+)개\
 _STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION = {
     "prod_assembly_from_reviewed_artifacts": (
         "매니페스트는 `awaiting_impl` 이라 적지만 해당 테스트는 실제로 통과한다"
-        "(2026-09-04 실측, `1 passed in 28.64s`). 사실대로 `passing` 으로 고치면 스키마 "
-        "else 분기가 `blocking=False` 를 강제하는데, 이 항목은 `_BLOCKING_GAPS_TODAY` 에 "
-        "`PAYMENT_GATEWAY_VENDOR` 결정 대기(T1)로 등재돼 있다. 즉 값을 고치는 것은 그 "
-        "결정이 끝났다는 선언이므로 사람의 판단이다. 소유 계획은 PLAN_60."
+        "(2026-09-04 실측, `1 passed in 28.64s`). 🔴 2026-09-05 정정 — 종전 사유는 "
+        "`PAYMENT_GATEWAY_VENDOR` **결정 대기**라고 적었지만 그 결정은 2026-09-04 에 "
+        "토스페이먼츠로 끝났고 `VENDOR_TRANSPORTS['toss']` 로 배선까지 됐다. 즉 남은 것은 "
+        "판단이 아니라 **매니페스트 값 한 칸을 사람이 뒤집는 일**이다. 코딩 에이전트는 그 "
+        "값을 바꿀 수 없다(PLAN_00_index §1.1 *'readiness 값을 바꾸는 것은 금지'*). "
+        "뒤집으면 `blocking` 이 False 가 되고 `_BLOCKING_GAPS_TODAY` 가 LAB01 둘만 남아 "
+        "CI 4단계의 외부승인 지연 허용이 참이 된다 — 즉 기술 게이트가 초록이 된다. "
+        "소유 계획은 PLAN_60."
     ),
 }
 """근거 없는 공백 주장인데 **아직 고치지 않은** 항목.
@@ -173,6 +177,40 @@ def test_the_stale_claim_register_does_not_outlive_the_claim() -> None:
     assert not stale, (
         f"등재된 미해소 항목이 이미 해소됐다: {stale}. "
         "`_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION` 에서 지워라."
+    )
+
+
+def test_the_registered_reason_does_not_name_a_settled_blocker() -> None:
+    """🚨 **정본 RED**: 등재 사유가 지목한 차단이 아직 실재해야 한다.
+
+    🔴 실측 2026-09-05. 이 대장의 사유는 `PAYMENT_GATEWAY_VENDOR` **결정 대기**라고
+       적혀 있었지만, 그 결정은 2026-09-04 에 토스페이먼츠로 끝나 있었다
+       (`VENDOR_TRANSPORTS = {"toss": ...}`). 그런데 사유를 읽는 것이 아무것도 없었으므로
+       **해결된 차단을 지목한 채로 계속 초록**이었고, 나는 그 문장을 근거로 이 항목을
+       *"벤더 결정 대기"* 라고 두 번 보고했다.
+
+    🔒 이 대조는 실물(`VENDOR_TRANSPORTS`)을 직접 부른다. 사유가 벤더 결정을 기다린다고
+       말하면서 벤더가 이미 등록돼 있으면 빨개진다 - 사유는 주장이지 측정이 아니다
+       ([[register-is-not-falsifiable]]).
+
+    ⚠️ 여기서 매니페스트 값을 고치라고 요구하지는 않는다. 그것은 사람의 일이다
+       (PLAN_00_index §1.1). 요구하는 것은 **사유가 사실일 것** 하나다.
+    """
+    from src.infrastructure.drivers.payment_gateway import VENDOR_TRANSPORTS
+
+    #: 🔒 *"이 낱말을 쓰지 마라"* 가 아니라 *"현재 상태를 적어라"* 로 묻는다. 금지형은
+    #:    표현만 바꿔서 빠져나갈 수 있고, 정정문이 옛 문구를 인용하면 오탐이 난다.
+    #:    실제로 첫 판이 그렇게 실패했다 - 고친 사유가 종전 문구를 인용했기 때문이다.
+    unacknowledged = sorted(
+        name
+        for name, why in _STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION.items()
+        if "PAYMENT_GATEWAY_VENDOR" in why
+        and not any(vendor in why for vendor in VENDOR_TRANSPORTS)
+    )
+    assert not unacknowledged, (
+        f"등재 사유가 벤더 결정을 차단으로 말하면서 이미 정해진 벤더를 적지 않는다: "
+        f"{unacknowledged}. 등록된 벤더는 {sorted(VENDOR_TRANSPORTS)} 다. 사유에 그 사실과 "
+        "**지금 남은 것**을 적어라 - 끝난 차단을 지목한 사유는 다음 사람에게 없는 벽을 만든다."
     )
 
 

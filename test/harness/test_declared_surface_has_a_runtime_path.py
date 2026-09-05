@@ -363,3 +363,79 @@ def test_every_unwired_use_case_says_why_it_is_not_wired() -> None:
     """
     thin = sorted(name for name, why in _UNWIRED_USE_CASES.items() if len(why.strip()) < 15)
     assert not thin, f"사유가 비었거나 너무 짧은 등재: {thin}. 왜 지금 배선할 수 없는지 적어라."
+
+
+#: 사유가 지목하는 것들. 이 셋은 실물이라 **존재 여부를 물을 수 있다.**
+_CITED_API_FILE = re.compile(r"\bapi/(\w+)\.py\b")
+_CITED_PY_FILE = re.compile(r"\b(\w+)\.py\b")
+_CITED_ROUTE = re.compile(r"\b(v1/[\w/\-]+)\b")
+
+
+def test_every_reason_cites_something_that_exists() -> None:
+    """🚨 **정본 RED**: 사유가 지목한 파일·라우트·게이트가 실재해야 한다.
+
+    🔴 실측 2026-09-05. 같은 세션에서 만든 **다른** 등재 대장
+       (`test_verify_declares_what_it_does_not_run.py`)이 네 항목 전부 거짓 사유를 달고도
+       초록이었다. 그쪽 규칙도 여기와 똑같이 **사유의 길이**만 쟀기 때문이다. 길이는
+       사유가 참인지 묻지 않는다([[register-is-not-falsifiable]]).
+
+    🔒 그래서 사유가 이름을 대는 것만이라도 **실물과 대조한다.** *"`api/finance.py` 가
+       `GET /v1/finance/margins` 에서 직접 계산한다"* 는 문장은 그 파일과 그 라우트가
+       있을 때만 말이 된다. 라우트가 사라지면 그 항목은 *"이미 다른 경로가 한다"* 가
+       아니게 되므로 다시 판단해야 한다.
+
+    ⚠️ 이 대조는 *"사유가 옳은가"* 까지는 못 본다. ④묶음(소비자 미정 9건)은 지목할 실물이
+       없어 여기서 아무것도 검사되지 않는다 - 그 아홉은 **결정의 부재**가 사유이기 때문이다.
+    """
+    api_dir = _SRC / "infrastructure" / "api"
+    api_source = " ".join(
+        path.read_text(encoding="utf-8") for path in sorted(api_dir.rglob("*.py"))
+    )
+    known_py = {path.name for path in _SRC.rglob("*.py") if "__pycache__" not in path.parts}
+
+    problems: list[str] = []
+    for name, why in _UNWIRED_USE_CASES.items():
+        for stem in _CITED_API_FILE.findall(why):
+            if not (api_dir / f"{stem}.py").is_file():
+                problems.append(f"{name}: `api/{stem}.py` 가 없다")
+        for basename in _CITED_PY_FILE.findall(why):
+            if f"{basename}.py" not in known_py:
+                problems.append(f"{name}: `{basename}.py` 가 `src/` 에 없다")
+        for route in _CITED_ROUTE.findall(why):
+            if route not in api_source:
+                problems.append(f"{name}: 라우트 `{route}` 가 어느 라우터에도 없다")
+
+    assert not problems, (
+        f"사유가 실재하지 않는 것을 지목한다: {problems}. 지목한 표면이 사라졌다면 그 항목의 "
+        "분류가 바뀐 것이므로, 사유를 고치는 것으로 끝내지 말고 **다시 판단하라**."
+    )
+
+
+def test_the_gated_use_case_is_really_in_the_gate() -> None:
+    """🚨 **정본 RED**: 게이트에 막혔다는 사유는 그 게이트가 실제로 잡고 있어야 한다.
+
+    ③묶음의 `run_labor_eligibility` 는 *"`LAB01_REVIEW_PATHS` 에 있어 노무사 서명을
+    기다린다"* 고 주장한다. 그 주장의 실물은 `lab01_rules.py` 의 튜플 하나뿐이므로 직접
+    확인한다. 목록에서 빠지면 그것은 **잠금이 풀린 것**이고, 그때 이 항목은 거버넌스 대기가
+    아니라 그냥 미배선이 된다 - 두 상태는 사람이 할 일이 다르다.
+
+    🔒 형제 대조도 함께 본다. `run_payroll` 은 같은 목록에 있으면서 **이미 배선돼 있다.**
+       그 둘이 갈리므로 *"목록에 있으면 배선할 수 없다"* 가 아니라 *"이 판정만 잠겨 있다"*
+       가 맞는 설명이다. 형제가 목록에서 빠지면 그 대조가 성립하지 않는다.
+    """
+    from src.infrastructure.persistence.lab01_rules import LAB01_REVIEW_PATHS
+
+    for use_case in ("run_labor_eligibility", "run_payroll"):
+        expected = f"src/application/use_cases/{use_case}.py"
+        assert expected in LAB01_REVIEW_PATHS, (
+            f"`{use_case}` 가 `LAB01_REVIEW_PATHS` 에 없다. `_UNWIRED_USE_CASES` 의 "
+            "③묶음 사유가 근거를 잃었으므로 그 항목을 다시 판단하라."
+        )
+
+    assert "run_labor_eligibility" in _UNWIRED_USE_CASES, (
+        "③묶음의 전제가 바뀌었다. 배선됐다면 등재에서 지우고 이 대조도 함께 고쳐라."
+    )
+    assert "run_payroll" not in _UNWIRED_USE_CASES, (
+        "형제 대조가 깨졌다. `run_payroll` 이 미배선이 되면 *'이 판정만 잠겨 있다'* 는 "
+        "설명이 성립하지 않는다 - 목록 전체가 잠긴 것일 수 있다."
+    )
