@@ -41,6 +41,20 @@
 외부 발급처가 없다. 새 난수를 만들어 넣는다. 예를 들어
 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 로 만든다.
 
+🔒 **남은 항목이 정말 살아 있는지 확인했다 (2026-09-05 실측).** `TICK_SHARED_SECRET` 이
+회전 대상이 아니라 폐기 대상으로 밝혀졌으므로, 나머지에도 같은 질문을 던졌다. B·C 의
+남은 여섯은 **전부 살아 있다** — `src/` 가 읽고 배포 설정에도 들어 있다. 즉 이 목록은
+더 줄지 않는다.
+
+| 키 | `src/` 읽는 파일 | 배포 설정 |
+|---|---|---|
+| `OUTBOX_DISPATCH_HMAC_KEY` | 1 | 3 |
+| `TOOL_RECEIPT_HMAC_KEY` | 1 | 3 |
+| `STOREOS_SCOPED_CREDENTIALS_JSON` | 2 | 3 |
+| `STOREOS_APP_DSN` | 2 | 5 |
+| `KP_DATABASE_URL` | 1 | 7 |
+| `KP_APP_DATABASE_URL` | 1 | 6 |
+
 - [ ] `OUTBOX_DISPATCH_HMAC_KEY`
 - [ ] `TOOL_RECEIPT_HMAC_KEY`
 - [ ] `TICK_SHARED_SECRET` — ✅ **확인했다(2026-09-05 실측): prod 는 이 키를 읽지 않는다.**
