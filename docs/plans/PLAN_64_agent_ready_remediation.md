@@ -344,10 +344,19 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
   `test/security/test_no_secret_files_tracked.py` 를 빨갛게 만들었는데도 그 뒤 두 번의
   verify 가 모두 exit 0 이었다. **초록의 범위를 모르면 초록은 증거가 아니다**
   ([[graceful-degradation-hides-a-500]] 와 같은 부류다). ✅ 해소했다 - `verify:sensors` 가
-  이제 `test/harness`·`test/security`·`test/unit` 을 전부 돌고(1,025건 → **5,151건**,
-  140초 → 253초), 못 도는 묶음 넷은
-  `test/harness/test_verify_declares_what_it_does_not_run.py` 에 실측 사유와 함께 등재된다.
-  조용히 빠져 있는 셋째 상태를 그 센서가 막는다.
+  이제 `uv run pytest test` 로 `test/` 전부를 돌고, 등재 대장은 **비어 있다.**
+  조용히 빠져 있는 셋째 상태를 `test/harness/test_verify_declares_what_it_does_not_run.py`
+  가 막는다.
+- 🔴 **등재한 사유는 반증 가능해야 한다** (2026-09-05 정정). 위 센서의 첫 판은
+  `integration`·`readiness`·`e2e`·`evals` 넷을 *"실 Postgres 두 벌을 요구한다"*,
+  *"Playwright 브라우저와 dev 서버가 필요하다"* 같은 사유로 등재했는데 **넷 다 틀렸다.**
+  실제로 돌려 보니 DB 도 브라우저도 없는 맨 체크아웃에서 각각 392·36·40·20건이 통과했다
+  (`test/e2e/` 에는 Playwright 가 한 줄도 없다 - 그것은 레포 루트의 `e2e/` 다). 바깥 자원이
+  필요한 테스트는 자원이 없으면 **스스로 skip** 하므로, *"자원이 필요하다"* 에서 *"그러므로
+  못 돈다"* 로 넘어간 그 한 칸이 통째로 빠져 있었다. 그리고 사유 길이가 30자 이상인지 재던
+  규칙은 넷을 **전부 통과시켰다.** 지금은 `test_a_registered_group_really_cannot_run_here`
+  가 등재된 묶음을 실제로 돌려서 초록이면 빨개진다 - 비용은 기본값이 아니라 면제에 물린다
+  ([[register-is-not-falsifiable]] · [[prose-rule-is-not-a-guard]]).
 - **분할은 갈아 끼우기를 조용히 빗나가게 한다.** `monkeypatch.setattr(모듈, "이름", ...)` 은
   정의가 하위 조각으로 옮겨 가면 패키지 속성만 바꾼다. 실 구현이 죽으면 빨개지지만 무해한
   값을 돌려주면 **초록인 채로 아무것도 검증하지 않는다**([[package-split-misses-the-patch-target]]).

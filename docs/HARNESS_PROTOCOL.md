@@ -109,27 +109,39 @@ CI 를 그대로 재현하려면 명령 17~20개를 순서대로 쳐야 했다. 
 상태로 돌아간다. **이 절은 무엇을 언제 돌리는가만 규정한다.**
 
 ```bash
-pnpm run verify        # 로컬 전체 게이트. 실측 5분 안팎
+pnpm run verify        # 로컬 전체 게이트. 실측 8~12분 (test/ 전부 6,797건 + 웹)
 ```
 
 | 명령 | 무엇을 보는가 | 실측 소요 (2026-09-05) |
 |---|---|---|
 | `pnpm run verify:static` | `uv.lock` 잠금 · ruff 린트 · ruff 포맷 · mypy | 3초 |
-| `pnpm run verify:sensors` | `test/harness` + `test/security` + `test/unit` 5,151건 (DB 불필요) | 약 253초 |
+| `pnpm run verify:sensors` | `uv run pytest test` — `test/` **전 묶음** 6,797건 수집 · 5,648 passed · 1,149 skipped | 346~584초 |
 | `pnpm run verify:web` | 타입(웹·모바일·e2e) · eslint · vitest 약 2,180건 · mock 가드 · 모바일 61건 · OpenAPI 드리프트 | 약 55초 |
-| **`pnpm run verify`** | **위 셋 전부** | **약 310초** |
-| `pnpm run verify:full` | `verify` + 전체 `pytest` + `pytest -m security` | 16~20분 (기존 기록. 이번에 재측정하지 않았다) |
+| **`pnpm run verify`** | **위 셋 전부** | **456~744초 (8~12분)** |
+| `pnpm run verify:full` | `verify` + 웹 빌드 + `pytest -m security`(809건 재실행) | 재측정하지 않았다 |
+
+⚠️ **`verify:full` 에서 전체 `uv run pytest` 를 뺐다**(2026-09-05). `verify:sensors` 가
+이미 `test/` 전부를 돌아 정확히 같은 6,797건을 수집하므로 중복이었다. 남긴
+`pytest -m security` 는 그 6,797건의 부분집합(809건)을 **격리해 다시** 돌린다.
 
 🔴 **`verify:sensors` 의 범위는 선언돼 있어야 한다** (2026-09-05). 한때 이 명령이 도는 것은
 `test/harness` 와 `test/unit/deploy` 뿐이었고, 그래서 `test/security` 안의 빨강 하나를
 **`pnpm run verify` 가 두 번 지나쳤다.** 실패가 통과로 보인 것이 아니라 아예 보이지 않았고,
-보이지 않는 것은 위반이 없는 것과 같은 초록이다. 지금은 외부 서비스가 필요 없는 묶음
-셋(`harness`·`security`·`unit`)을 전부 돌고, 못 도는 묶음(`integration`·`readiness`·`e2e`·
-`evals`)은 왜 못 도는지 `test/harness/test_verify_declares_what_it_does_not_run.py` 에
-실측 사유와 함께 등재돼 있다. 묶음을 새로 만들면 둘 중 하나를 해야 그 센서가 초록이 된다.
+보이지 않는 것은 위반이 없는 것과 같은 초록이다. 지금은 `uv run pytest test` 로 **전 묶음**을
+돌고, 못 도는 묶음을 적는 등재 대장은 **비어 있다.** 묶음을 새로 만들면 범위에 들어가거나
+사유와 함께 등재되거나 둘 중 하나여야
+`test/harness/test_verify_declares_what_it_does_not_run.py` 가 초록이 된다.
+
+🔴 **그 등재 대장의 첫 판은 넷을 등재했고 넷 다 틀렸다.** *"실 Postgres 두 벌이 필요하다"*,
+*"Playwright 브라우저가 필요하다"* 같은 사유로 `integration`·`readiness`·`e2e`·`evals` 를
+빼 두었는데, 실제로 돌려 보니 DB 도 브라우저도 없는 맨 체크아웃에서 각각 392·36·40·20건이
+통과했다(`test/e2e/` 에는 Playwright 가 한 줄도 없다 — 그것은 레포 루트의 `e2e/` 다).
+바깥 자원이 필요한 테스트는 자원이 없으면 **스스로 skip** 한다. 그래서 지금은 등재된 묶음을
+**실제로 돌려서 초록이면 빨개지는** 대조가 붙어 있다 — 사유는 주장이지 측정이 아니다.
 
 남은 RED 인벤토리 확인은 `uv run pytest -m awaiting_impl --collect-only` 다(§1의 4번).
-전체 수집만 볼 때는 `uv run pytest --collect-only`(실측 10초, 6,668건)를 쓴다.
+**실측 2026-09-05: 0건**(6,797 수집 · 전량 deselect). 전체 수집만 볼 때는
+`uv run pytest --collect-only`(6,797건)를 쓴다.
 
 ⚠️ **CI 는 `verify` 를 부르지 않는다.** `backend-tests.yml` 은 같은 검사를 `quality`·
 `harness`·`pytest` 세 잡으로 **나눠서** 돌린다. 값싼 검사가 비싼 검증 앞을 막지 않게 하려는

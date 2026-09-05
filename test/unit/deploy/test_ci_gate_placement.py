@@ -289,7 +289,15 @@ PARITY_CASES = (
             "ruff check .",
             "ruff format --check .",
             "run mypy",
-            "pytest test/harness",
+            # ⚠️ 2026-09-05 이전에는 `pytest test/harness` 였다. 로컬 `verify:sensors` 가
+            #    `uv run pytest test`(전 묶음)로 넓어지면서 그 리터럴이 더는 양쪽에 없다 —
+            #    로컬이 CI 의 **상위집합**이 됐는데 문자열 비교는 그것을 좁아진 것과 구별하지
+            #    못한다. 그래서 여기서는 양쪽의 공통분모만 본다.
+            # 🔒 *"어느 묶음이 범위에서 빠졌는가"* 는 이 센서가 아니라
+            #    `test/harness/test_verify_declares_what_it_does_not_run.py` 가 지킨다.
+            #    거기서는 `test/` 아래 각 묶음이 범위 안에 있거나 사유와 함께 등재되거나
+            #    둘 중 하나임을 강제하므로, 묶음이 조용히 빠지면 그쪽이 빨개진다.
+            "pytest test",
         ),
     ),
     (
