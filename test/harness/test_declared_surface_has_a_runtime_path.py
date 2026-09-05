@@ -46,35 +46,59 @@ _PORTS_DIR = "src/domain/interfaces/ports"
 # ARCH-1. 제품 표면이 부르지 않는 use case
 # ---------------------------------------------------------------------------
 
-_UNWIRED_USE_CASES = frozenset(
-    {
-        "alert_loss",
-        "compute_margin",
-        "confirm_schedule",
-        "detect_repeat_miss",
-        "distribute_declaration",
-        "distribute_manual",
-        "draft_declaration_from_document",
-        "emit_margin_signal",
-        "flag_revised_standards",
-        "grade_manual_check",
-        "improve_matching",
-        "improve_scheduling",
-        "ingest_sales",
-        "notify_deadline",
-        "notify_missing",
-        "notify_payment_obligation",
-        "register_recipe",
-        "register_staff",
-        "resolve_work_plan",
-        "run_labor_eligibility",
-        "suggest_parking_reserve",
-    }
-)
-"""`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 (2026-09-04 실측 21개).
+_UNWIRED_USE_CASES: dict[str, str] = {
+    # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (6건) ────────────────────
+    #    배선하면 도는 경로를 갈아 끼우는 것이고, 그것은 리팩터가 아니라 제품 판정이다.
+    #    예: `api/finance.py` 는 원시 SQL + RLS GUC 로 마진을 계산하는데(동료 기준선 포함)
+    #    `compute_margin` 은 `StateRepository` 로 읽는다. 두 경로는 같은 답을 주지 않는다.
+    "compute_margin": "api/finance.py 가 GET /v1/finance/margins 에서 직접 계산한다",
+    "alert_loss": "같은 마진 경로. 손실 경보도 finance 라우터가 소유한다",
+    "emit_margin_signal": "같은 마진 경로. 신호 방출도 finance 라우터가 소유한다",
+    "register_recipe": "api/finance.py 의 POST /v1/finance/menu-costs 가 소유한다",
+    "register_staff": "api/onboarding.py·operations.py 가 직원 등록 표면을 소유한다",
+    "confirm_schedule": "api/schedules.py 가 확정 전이를 소유한다",
+    # ── ② 제품 표면이 **아직 없다** (5건) ──────────────────────────────────────────
+    #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
+    #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
+    "suggest_parking_reserve": "라우트 0개. 주차 적립 표면이 제품에 없다",
+    "resolve_work_plan": "라우트 0개. 업무계획 표면이 제품에 없다",
+    "distribute_declaration": "라우트 0개. 신고 배포 표면이 제품에 없다",
+    "draft_declaration_from_document": "라우트 0개. 문서→신고 초안 표면이 제품에 없다",
+    "notify_payment_obligation": "라우트 0개. 지급의무 통지 표면이 제품에 없다",
+    # ── ③ 게이트에 막혀 있다 (1건) ────────────────────────────────────────────────
+    "run_labor_eligibility": (
+        "🔒 방치가 아니라 **거버넌스**다. `lab01_rules.py` 의 `LAB01_REVIEW_PATHS` 에 들어 "
+        "있어 노무사 Ed25519 서명 검토를 통과해야 열린다. 형제인 `run_payroll` 은 같은 "
+        "목록에 있으면서 이미 배선돼 있으므로, 표면이 없는 것이 아니라 이 판정만 잠겨 있다"
+    ),
+    # ── ④ 소비자가 정해지지 않았다 (9건) ──────────────────────────────────────────
+    #    도메인 로직은 있는데 그것을 **언제 누가 부르는가**가 제품에서 정해지지 않았다.
+    #    주기 Job 인지 라우트인지 에이전트 도구인지가 갈래이고, 그 선택이 인가 경계를 바꾼다.
+    "detect_repeat_miss": "반복 누락 판정. 주기 Job / 라우트 갈래 미정",
+    "distribute_manual": "매뉴얼 배포. 부르는 주기 Job 이 아직 정해지지 않았다",
+    "grade_manual_check": "채점 루프. 평가 파이프라인 소유가 미정",
+    "improve_matching": "지원사업 매칭 개선. 배치 학습 주기 미정",
+    "improve_scheduling": "스케줄 개선. 배치 학습 주기가 정해지지 않았다",
+    "ingest_sales": "매출 인입. POS 웹훅과 배치 중 어느 쪽이 소유할지 미정",
+    "notify_deadline": "마감 통지. 알림 주기 Job 소유 미정",
+    "notify_missing": "누락 통지. 알림 주기 Job 소유가 정해지지 않았다",
+    "flag_revised_standards": "기준 개정 표시. 소비자 미정",
+}
+"""`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 → **왜 안 불리는가** (실측 2026-09-05).
 
 🔒 면제가 아니라 **현재값 고정**이다. 이 집합은 늘 수 없고 줄기만 한다. 배선이 끝나면
    이름을 지우는 것이 곧 진척의 기록이다.
+
+🔴 **사유를 넷으로 갈라 두는 것이 요점이다.** 21개를 한 덩어리로 두면 *"배선하면 되는 일"*
+   로 읽히는데, 실측하면 넷 다 다른 결정을 요구한다.
+
+   ① 제품 API 가 같은 판정을 이미 한다(6) - 배선은 **도는 경로를 갈아 끼우는 것**이다
+   ② 제품 표면이 없다(5) - 배선이 아니라 **기능 신설**이다
+   ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
+   ④ 소비자가 미정이다(9) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
+
+   ⚠️ 어느 것도 *"부를 곳을 하나 더하면 되는 일"* 이 아니다. 특히 ①을 그대로 배선하면
+      기능이 **줄어든다** - 동료 기준선 같은 것이 새 경로에는 없다.
 """
 
 
@@ -159,7 +183,7 @@ def test_no_new_use_case_is_left_without_a_caller() -> None:
     *"기능이 없다"* 가 아니라 **"기능이 있는데 도달할 길이 없다"** 이고, 둘은 겉으로
     구별되지 않는다.
     """
-    surprises = sorted(_unwired_use_cases() - _UNWIRED_USE_CASES)
+    surprises = sorted(_unwired_use_cases() - set(_UNWIRED_USE_CASES))
     assert not surprises, (
         f"부르는 곳이 없는 use case 가 새로 생겼다: {surprises}. "
         "라우터나 다른 use case 소비자에 배선하라. 지금 배선할 수 없다면 "
@@ -170,7 +194,7 @@ def test_no_new_use_case_is_left_without_a_caller() -> None:
 
 def test_the_unwired_list_does_not_outlive_the_problem() -> None:
     """🔒 배선이 끝난 이름이 목록에 남으면, 다음에 같은 이름이 다시 고아가 돼도 조용하다."""
-    stale = sorted(_UNWIRED_USE_CASES - _unwired_use_cases())
+    stale = sorted(set(_UNWIRED_USE_CASES) - _unwired_use_cases())
     assert not stale, (
         f"등재된 미배선 use case 가 이미 배선됐다: {stale}. "
         "`_UNWIRED_USE_CASES` 에서 지워라 - 그것이 진척의 기록이다."
@@ -327,3 +351,15 @@ def test_every_adapterless_port_records_a_measured_reason() -> None:
     """🔒 사유가 비어 있으면 그것은 등재가 아니라 은폐다."""
     empty = sorted(name for name, why in _PORTS_WITHOUT_AN_ADAPTER.items() if not why.strip())
     assert empty == [], f"사유가 비어 있는 항목: {empty}"
+
+
+def test_every_unwired_use_case_says_why_it_is_not_wired() -> None:
+    """🔒 사유가 비면 등재가 아니라 은폐다.
+
+    🔴 이 목록이 21개의 **이름만** 들고 있던 동안, 그것은 *"배선하면 되는 일 21건"* 으로
+       읽혔다. 실측하니 넷 다 다른 결정을 요구한다 - 도는 경로를 갈아 끼우는 것(6),
+       기능 신설(5), 노무사 서명 대기(1), 소비자 미정(9). 사유가 있어야 다음 사람이
+       **재조사 없이** 판단할 수 있다.
+    """
+    thin = sorted(name for name, why in _UNWIRED_USE_CASES.items() if len(why.strip()) < 15)
+    assert not thin, f"사유가 비었거나 너무 짧은 등재: {thin}. 왜 지금 배선할 수 없는지 적어라."

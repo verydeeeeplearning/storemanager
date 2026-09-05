@@ -285,9 +285,19 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 `test_an_unwired_use_case_is_still_verified_somewhere` 가 21건 전부 테스트에서 확인되고
 있음을 계속 강제하므로, 미배선이 **방치**로 미끄러지지는 않는다.
 
-🔴 **키 회전 B·C·E 8건은 레포 안에서 할 수 없다.** 외부 서비스 콘솔의 상태이므로 사용자만
-할 수 있다. `docs/runbooks/key-rotation-20260815-leak.md` 의 체크박스가 진행 상황을 소유하고,
+🔴 **키 회전 B·C·E 는 레포 안에서 할 수 없다.** ⚠️ 사유를 *"외부 서비스 콘솔"* 이라고
+적었었는데 정확하지 않다. B 는 **직접 만드는 난수**이고(외부 발급처가 없다), C 는 Cloud SQL
+이전과 함께 풀리며, E 는 Terraform·Secret Manager 작업이다. 공통점은 콘솔이 아니라 **실제
+시크릿 값과 운영 인프라를 다룬다**는 것이고, 그래서 사용자가 실행해야 한다.
+`docs/runbooks/key-rotation-20260815-leak.md` 의 체크박스가 진행 상황을 소유하고,
 `test_key_rotation_state_agrees_across_files.py` 가 체크와 확인 기록이 함께 가는지 본다.
+
+✅ **그중 하나는 실측으로 답할 수 있었다.** 런북이 `TICK_SHARED_SECRET` 에 대해
+*"폐기 대상인지 먼저 확인한다"* 고 열어 두었는데, 세 자리가 같은 말을 한다 - 배포
+워크플로와 Terraform 이 `TICK_AUTH_MODE=google_oidc` 를 주고, 배포 센서는 이 키가
+워크플로에 **없어야** 한다고 단언한다. `build_tick_auth_secret()` 은 `shared_secret`
+모드에서만 그 값을 읽는다. 즉 prod 는 이 키를 읽지 않으므로 **회전이 아니라 폐기**이고,
+새 값을 만들 필요가 없다. 사용자가 할 일이 하나 줄었다.
 
 ⚠️ **`prod_assembly` 의 사유를 한 번 틀리게 적었다.** *"고치면 출시 주장이 열린다"* 고 적었는데
 스키마는 그 반대 방향만 강제한다. 걸리는 값은 `release_claim_allowed` 가 아니라 `blocking` 이다.

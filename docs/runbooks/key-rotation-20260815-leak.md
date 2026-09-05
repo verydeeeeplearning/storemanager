@@ -43,8 +43,15 @@
 
 - [ ] `OUTBOX_DISPATCH_HMAC_KEY`
 - [ ] `TOOL_RECEIPT_HMAC_KEY`
-- [ ] `TICK_SHARED_SECRET` — ⚠️ Terraform 시크릿 목록에 없다. 신규 런타임은 OIDC
-      (`tick_audience`)를 쓰므로 **폐기 대상인지 먼저 확인한다.**
+- [ ] `TICK_SHARED_SECRET` — ✅ **확인했다(2026-09-05 실측): prod 는 이 키를 읽지 않는다.**
+      세 자리가 같은 말을 한다. 배포 워크플로가 `TICK_AUTH_MODE=google_oidc` 를 주고
+      (`backend-deploy.yml:664`), Terraform 도 같은 값을 선언하며
+      (`infra/terraform/envs/prod/variables.tf:144`), 배포 센서는 이 키가 워크플로에
+      **없어야** 한다고 단언한다(`test_backend_deploy_workflow.py`).
+      `build_tick_auth_secret()` 은 `shared_secret` 모드에서만 이 값을 읽는다.
+      → 따라서 **회전 대상이 아니라 폐기 대상**이다. 새 값을 만들 필요가 없고, 남은 일은
+      로컬 `.env` 와 옛 저장소에서 값을 지우는 것뿐이다. 🔒 dev 에서 `shared_secret` 모드로
+      돌리는 사람이 있다면 그 기계에서는 새로 만들어야 한다.
 - [ ] `STOREOS_SCOPED_CREDENTIALS_JSON` — 안에 담긴 개별 자격증명을 각각 회전한다.
 
 ⚠️ HMAC 키를 바꾸면 **그 키로 서명된 기존 영수증과 발송 기록이 검증에 실패한다.** 전환
