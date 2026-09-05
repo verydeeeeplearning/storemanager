@@ -140,3 +140,76 @@ def test_sensor_detects_mixing_and_allows_init_fallback():
         "        return datetime.now(UTC)\n"
     )
     assert _class_violations(clean, "synthetic.py") == []
+
+
+# ---------------------------------------------------------------------------
+# 탐지 대상이 0으로 줄어도 조용히 통과하는 문제 (2026-09-05, SENSOR-8)
+# ---------------------------------------------------------------------------
+
+#: 🔒 실측 2026-09-05: `src/` 안의 주입 clock 클래스 23개(파일 22개).
+#:    하한이지 등식이 아니다. 늘어나는 것은 환영하고 사라지는 것만 막는다.
+_BASELINE_INJECTED_CLOCK_CLASSES = 23
+
+
+def _injected_clock_classes(root: Path) -> list[str]:
+    """`src/` 안에서 `__init__` 이 clock 을 주입받는 클래스.
+
+    🔒 판정을 함수로 뽑아 위 규칙과 **같은 함수**(`_has_injected_clock`)를 부르게 한다.
+       여기서 따로 세면 규칙이 아무것도 못 봐도 이 대조는 자기 계산으로 통과한다.
+    """
+    found: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for cls in ast.walk(tree):
+            if not isinstance(cls, ast.ClassDef):
+                continue
+            init = next(
+                (
+                    node
+                    for node in cls.body
+                    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+                    and node.name == "__init__"
+                ),
+                None,
+            )
+            if init is not None and _has_injected_clock(init):
+                found.append(f"{path.relative_to(_REPO_ROOT).as_posix()}::{cls.name}")
+    return found
+
+
+def test_the_scan_still_has_something_to_look_at():
+    """🚨 **정본 RED**: 탐지 대상이 사라지면 위 규칙은 위반 0 이 아니라 **아무것도 안 본다**.
+
+    🔴 실측 2026-09-05(SENSOR-8). 위 `test_injected_clock_classes_do_not_call_wall_clock`
+       은 `_scan(_SRC)` 가 빈 목록이면 그대로 통과한다. 그리고 옆에 있는 합성 대조는
+       자기가 만든 AST 를 보므로 **그 상태에서도 초록**이다. 즉 둘 다 초록인데 실제로는
+       아무것도 검사되지 않는 상태가 존재할 수 있었다.
+
+    대상이 사라지는 경로는 실재한다. `_CLOCK_ATTRS`(`_clock`·`_now`) 밖의 이름으로 리팩터
+    하거나 주입을 인자 전달로 바꾸면 이 센서의 시야에서 통째로 빠진다.
+    """
+    classes = _injected_clock_classes(_SRC)
+    assert len(classes) >= _BASELINE_INJECTED_CLOCK_CLASSES, (
+        f"주입 clock 클래스가 {len(classes)}개로 줄었다(기준 {_BASELINE_INJECTED_CLOCK_CLASSES}). "
+        "clock 주입이 실제로 줄었다면 이 상수를 함께 줄여라. 그게 아니라면 "
+        f"`_CLOCK_ATTRS`({sorted(_CLOCK_ATTRS)}) 밖의 이름으로 리팩터돼 센서 시야에서 "
+        "빠진 것이므로, 규칙이 보는 이름을 넓혀라."
+    )
+
+
+def test_the_population_counter_calls_the_same_predicate_as_the_rule():
+    """🔒 음성 대조. 위 대조가 규칙과 **다른 판정**을 쓰면 둘의 합의는 옳음이 아니다.
+
+    `_has_injected_clock` 을 죽이면 규칙도 이 대조도 함께 빨개져야 한다. 한쪽만 빨개지면
+    두 코드가 갈라진 것이다.
+    """
+    injected = ast.parse(
+        "class Svc:\n    def __init__(self, clock=None):\n        self._clock = clock\n"
+    )
+    plain = ast.parse("class Svc:\n    def __init__(self, x):\n        self._x = x\n")
+    init_of = lambda tree: tree.body[0].body[0]  # noqa: E731 - 두 줄짜리 지역 도우미다
+
+    assert _has_injected_clock(init_of(injected)), "주입을 못 알아본다"
+    assert not _has_injected_clock(init_of(plain)), "주입이 아닌 것을 주입으로 본다"
