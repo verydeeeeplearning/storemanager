@@ -141,6 +141,6 @@ def test_model_gateway_deny_rows(row_id, data_class, expected):
     ...  # privacy_decision 누락 시 + data_class 매핑 시 모두 deny
 ```
 
-이 테스트는 `pytest -m security` 실행 대상에 포함되어야 하며, CI 머지 게이트에서 통과되어야 한다.
+이 테스트는 `pytest -m security` 실행 대상에 포함되어야 하며, 머지 전에 통과를 확인해야 한다(`CONTRIBUTING.md` §5).
 
 > 근거: PLAN_31 §1 T0-5 "fail-closed enforcement는 미구현 gateway adapter 영역 — doc-absorption으로 이동(PLAN_27 Task 4 + PLAN_06 Phase 2 QG의 DCM-003/006/007 parametrize)". finding ID: **T6-F9** (gap, high) · **T0-5** (↪ doc-absorption). 대상 PLAN: PLAN_27 Task 4, PLAN_06 Phase 2 QG.

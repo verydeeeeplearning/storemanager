@@ -92,7 +92,7 @@
 **에이전트 설정 미러 불변식.** `.claude/`(agents·commands·skills)와 `.codex/prompts/` 는 **같은
 상대경로·바이트 동일**로 미러한다(flat 금지). 한쪽을 추가·수정·삭제하면 다른 쪽도 같은 경로로
 반영한다. `test/harness/test_harness_selfcheck.py` 의 미러 센서가 이를 강제하며, 발산하면 CI 가
-머지를 막는다.
+빨개진다. 다만 그 빨강이 머지를 자동으로 막지는 않는다(아래 **CI** 절).
 
 **개발 프로토콜.** TDD 사이클(RED→GREEN→REFACTOR), Phase 분할, 품질 게이트, 자가검증 명령의
 정본은 `docs/HARNESS_PROTOCOL.md` 다. 코드를 고치기 전에 연다. 특히 두 가지를 기억한다.
@@ -111,7 +111,8 @@ Phase 마다 전체 스위트를 돌리지 않고 바뀐 파일과 영향받는 
 - 시크릿은 env로만 다룬다. 테스트 표면 endpoint(/api/test/*)는 prod에서 반드시 비활성.
 
 ## CI
-- PR마다 웹 E2E(`e2e.yml`) + 백엔드 테스트(`backend-tests.yml`) 실행. 실패 시 머지 차단. 웹 실패 trace는 아티팩트로 업로드.
+- PR마다 웹 E2E(`e2e.yml`) + 백엔드 테스트(`backend-tests.yml`) 실행. 웹 실패 trace는 아티팩트로 업로드.
+- 🔴 **CI 는 자문이다. 머지를 막지 못한다.** 무료 플랜이라 필수 체크를 걸 수 없다(branch protection API 403). **따라서 머지 전에 `gh run list --branch <브랜치>` 로 직접 확인한다.** 근거·절차는 `CONTRIBUTING.md` §5.
 - CI 실패는 웹: e2e-debug → healer, 백엔드: pytest 출력/로그 순으로 처리한다.
 
 ## 클린 아키텍처 (백엔드)

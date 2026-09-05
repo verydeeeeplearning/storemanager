@@ -4,7 +4,7 @@ LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 �
 
 - **백엔드**: FastAPI + LangGraph · **상태**: Supabase(Postgres + RLS)
 - **웹**: Next.js 대시보드 + 모바일웹(매직링크)
-- **아키텍처**: Clean Architecture · contract-first(`src/domain/interfaces/ports.py`) · TDD(RED→GREEN→REFACTOR)
+- **아키텍처**: Clean Architecture · contract-first(`src/domain/interfaces/ports/` 패키지) · TDD(RED→GREEN→REFACTOR)
 
 > **상태: Phase 1 mid-flight.** 백엔드 커널(PLAN_39 M0.1~M6 production code path)과 Next.js 웹 대시보드·모바일웹 표면이 로컬 vertical slice GREEN이다. 잔여는 hosted rollout과 사람 게이트(독립 노무 검수 등). 정확한 활성 상태의 정본은 [`docs/plans/PLAN_00_index.md` §1.1 Active Plan Registry](docs/plans/PLAN_00_index.md)다 — 본 문서에는 라이브 수치·날짜를 두지 않는다.
 >
@@ -61,4 +61,4 @@ pnpm run e2e:test   # 웹 E2E
 
 ## 에이전트 하네스
 
-이 repo는 **Claude Code**와 **Codex** 양쪽에서 동일하게 동작하도록 설계됐다. `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **바이트 동일하게 미러**되며, 이 불변식과 Clean Architecture 종속규칙은 prose 권고가 아니라 **`test/harness/`의 센서가 코드로 강제**한다(발산 시 CI 머지 차단). 상세: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+이 repo는 **Claude Code**와 **Codex** 양쪽에서 동일하게 동작하도록 설계됐다. `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **바이트 동일하게 미러**되며, 이 불변식과 Clean Architecture 종속규칙은 prose 권고가 아니라 **`test/harness/`의 센서가 코드로 강제**한다(발산 시 CI가 빨개진다). ⚠️ 다만 이 레포에서 CI는 **자문이지 머지 게이트가 아니다.** 무료 플랜이라 필수 체크를 걸 수 없다. 상세와 머지 전 확인 절차: [`CONTRIBUTING.md` §5](CONTRIBUTING.md).

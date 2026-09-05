@@ -332,10 +332,10 @@ STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 
 #### Suite 분리 — capability vs regression
 
-| suite | 경로 | `-m` 마커 | CI 머지 차단 | 설명 |
+| suite | 경로 | `-m` 마커 | CI 신호 | 설명 |
 |---|---|---|---|---|
 | capability suite | `test/evals/capability/` | `-m capability` | 비차단 | "오를 언덕" — 능력 신장 측정. 일관 통과 시 `promote_to_regression()` |
-| regression suite | `test/evals/regression/` | `-m regression` | active smoke는 full `pytest`로 차단; 별도 marker workflow는 없음 | 현재 Wilson threshold smoke. production dataset/backtest suite는 pending |
+| regression suite | `test/evals/regression/` | `-m regression` | active smoke는 full `pytest`가 실패로 표시한다(머지는 막지 못한다). 별도 marker workflow 는 없다 | 현재 Wilson threshold smoke. production dataset/backtest suite는 pending |
 
 `pytest -m regression`은 현재 active Wilson smoke를 실행한다. 이 테스트는 full `pytest`에도 포함되어 실패 시 CI를 막지만, regression 전용 workflow나 production dataset/backtest를 의미하지 않는다. `pytest -m capability`는 비차단(리포트 전용)이다.
 

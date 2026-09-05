@@ -296,14 +296,14 @@ Phase 9 (§6 보안: 9A 드라이버 ∥ 9B OKF ∥ 9C 동시성 — Phase 1~7�
 
 ## 7. Quality Gates (Phase별 공통 — HARNESS_PROTOCOL §7)
 ```bash
-ruff check src test                 # 린트(CI 머지 게이트)
+ruff check .                        # 린트
 ruff format <변경 파일>              # 작업 파일만
-mypy src                            # 타입
+uv run mypy                         # 타입. 경로 인자를 주지 않는다(설정을 덮어쓴다)
 pytest -m "not awaiting_impl"       # 센서·self-check·미러·clean-arch
 pytest -m security                  # 침투/회귀(권한상승·cross-tenant·injection·자동제출금지)
 pytest -m awaiting_impl --collect-only   # 잔여 RED 인벤토리(구현 시 마커 제거)
 STOREOS_REQUIRE_PG=1 pytest -m integration   # PG 백킹(F-D·동시성·RLS)
-uv lock --check                     # 의존성 lock 드리프트 게이트(§6 #10 — CI 머지 게이트로 추가)
+uv lock --check                     # 의존성 lock 드리프트 게이트(§6 #10)
 ```
 체크리스트(전부 통과해야 다음 Phase):
 - [ ] RED→GREEN→REFACTOR 순서(테스트 먼저)

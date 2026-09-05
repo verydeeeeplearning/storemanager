@@ -461,7 +461,7 @@ non-root 실행. 시크릿 비-bake.
 11. fresh technical readiness manifest gate
 ```
 
-실패 시 머지 차단. `backend-deploy.yml`은 수동 게이트 + environment 보호 + 이미지 digest 고정 + Trivy 스캔 + 롤백 스냅샷을 갖춘다.
+실패는 자문 신호이며 머지를 막지 못한다(`CONTRIBUTING.md` §5). `backend-deploy.yml`은 수동 게이트 + environment 보호 + 이미지 digest 고정 + Trivy 스캔 + 롤백 스냅샷을 갖춘다.
 
 ---
 

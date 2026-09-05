@@ -2,7 +2,8 @@
 
 > 이 repo에서 **백엔드 커널을 구현하는 모든 개발자(사람·Claude Code·Codex)** 가 따르는 단일 작업 규약.
 > 과거 이 프로토콜은 개별 개발자의 개인 global 설정에만 있었다. 다른 개발자가 clone만으로 동일하게 일할 수 있도록 **repo로 이식한 정본**이다.
-> `AGENTS.md`가 이 파일을 `@import` 한다. 테스트 경로·마커의 정본은 `TESTING.md`, 활성 계획 레지스터는 `docs/plans/PLAN_00_index.md`가 소유한다 — 여기서 중복 정의하지 않고 *방법*만 규정한다.
+> 🔴 **이 파일은 자동으로 적재되지 않는다.** 자동 적재는 `CLAUDE.md`가 `@AGENTS.md` 하나를 import 하는 것뿐이고, `AGENTS.md`는 라우터로서 이 파일을 **경로로만** 가리킨다. 따라서 코드를 고치기 전에 직접 열어야 한다.
+> 테스트 경로·마커의 정본은 `TESTING.md`, 활성 계획 레지스터는 `docs/plans/PLAN_00_index.md`가 소유한다. 여기서 중복 정의하지 않고 *방법*만 규정한다.
 
 ---
 
@@ -93,7 +94,7 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 
 `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **같은 상대경로·바이트 동일**로 미러한다(flat 금지, `skills/<name>/SKILL.md`). 한쪽을 추가/수정/삭제하면 다른 쪽도 같은 경로로 반영한다.
 
-> 이 불변식은 **`test/harness/test_harness_selfcheck.py`의 미러 센서가 강제**한다(트리 parity + 바이트 동일). 발산 시 CI가 머지를 막는다.
+> 이 불변식은 **`test/harness/test_harness_selfcheck.py`의 미러 센서가 강제**한다(트리 parity + 바이트 동일). 발산 시 CI가 빨개진다. 머지 차단 여부는 `CONTRIBUTING.md` §5를 본다.
 
 ---
 
@@ -101,13 +102,32 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 
 코드를 작성한 후 반드시 스스로 검증한다. 검증 없이 완료를 선언하지 않는다.
 
+🔴 **명령 목록의 정본은 이 절이 아니라 `package.json` 의 `verify` 스크립트다** (2026-09-04).
+한때 같은 목록이 다섯 곳(루트 `package.json`·`web/package.json`·`pyproject.toml`·
+`CONTRIBUTING.md` §3·이 절)에 흩어져 있었고, 어느 하나도 전체의 3분의 1을 넘게 담지 않았다.
+CI 를 그대로 재현하려면 명령 17~20개를 순서대로 쳐야 했다. 목록을 여기에 다시 적으면 그
+상태로 돌아간다. **이 절은 무엇을 언제 돌리는가만 규정한다.**
+
 ```bash
-ruff check src test            # 린트 (CI 머지 게이트)
-ruff format --check src test scripts  # 포매팅 (2026-07-18 전량 적용 완료 — CI 머지 게이트)
-mypy src                       # 타입 (src 대상)
-pytest -m "not awaiting_impl"  # 지금 도는 것(센서·self-check·미러·clean-arch)
-pytest -m security             # 침투/회귀 (권한상승·cross-tenant·injection·자동제출금지)
+pnpm run verify        # 로컬 전체 게이트. 실측 3분 안팎
 ```
+
+| 명령 | 무엇을 보는가 | 실측 소요 (2026-09-04) |
+|---|---|---|
+| `pnpm run verify:static` | `uv.lock` 잠금 · ruff 린트 · ruff 포맷 · mypy | 3초 |
+| `pnpm run verify:sensors` | `test/harness` + `test/unit/deploy` 구조 센서 약 960건 (DB 불필요) | 약 125초 |
+| `pnpm run verify:web` | 타입(웹·모바일·e2e) · eslint · vitest 약 2,180건 · mock 가드 · 모바일 61건 · OpenAPI 드리프트 | 약 55초 |
+| **`pnpm run verify`** | **위 셋 전부** | **약 170~185초** |
+| `pnpm run verify:full` | `verify` + 전체 `pytest` + `pytest -m security` | 16~20분 (기존 기록. 이번에 재측정하지 않았다) |
+
+남은 RED 인벤토리 확인은 `uv run pytest -m awaiting_impl --collect-only` 다(§1의 4번).
+전체 수집만 볼 때는 `uv run pytest --collect-only`(실측 10초, 6,668건)를 쓴다.
+
+⚠️ **CI 는 `verify` 를 부르지 않는다.** `backend-tests.yml` 은 같은 검사를 `quality`·
+`harness`·`pytest` 세 잡으로 **나눠서** 돌린다. 값싼 검사가 비싼 검증 앞을 막지 않게 하려는
+것이고, 그 배치는 `test/unit/deploy/test_ci_gate_placement.py` 가 강제한다. 편하다는 이유로
+CI 를 `verify` 하나로 합치면 그 분리가 사라진다. 반대로 로컬에서 세 잡을 흉내 낼 이유도 없다.
+대신 두 쪽이 **같은 검사를 담는지**를 그 센서가 대조한다.
 
 > 🔴 **Phase 마다 전체 스위트를 돌리지 않는다** (사용자 지시 2026-08-22, 2회 반복).
 >
@@ -117,9 +137,10 @@ pytest -m security             # 침투/회귀 (권한상승·cross-tenant·inje
 >
 > | 언제 | 무엇을 |
 > |---|---|
-> | Phase 마다 | 바뀐 파일·영향받는 디렉터리 + `ruff check` + `ruff format --check` (+`mypy src` — `src/` 를 만졌을 때) |
-> | 계약을 바꿨을 때 | **전체** — `ports` 패키지·마이그레이션·공유 enum·새 라우트·배포 워크플로 |
-> | 묶음(번들) 종료 시 | **전체 한 번** (clean full run) |
+> | Phase 마다 | 바뀐 파일·영향받는 디렉터리 + `pnpm run verify:static` (약 10초) |
+> | 웹(`web/`)을 만졌을 때 | 위 + `pnpm run verify:sensors` + `pnpm run verify:web` (= `pnpm run verify`) |
+> | 계약을 바꿨을 때 | `pnpm run verify:full` — `ports` 패키지·마이그레이션·공유 enum·새 라우트·배포 워크플로 |
+> | 묶음(번들) 종료 시 | `pnpm run verify:full` 한 번 (clean full run) |
 >
 > ⚠️ 국소 실행의 위험은 **다른 디렉터리의 센서가 조용히 깨지는 것**이다
 > (`refactor-blinds-the-sensor` · `narrow-test-runs-hide-broken-doubles`). 그래서 웹

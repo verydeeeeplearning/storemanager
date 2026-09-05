@@ -13,7 +13,7 @@
 
 ## 1. 핵심 불변식 (코드가 강제 — 우회 불가)
 
-prose 권고가 아니라 `test/harness/`의 always-green 센서가 강제한다. 위반하면 `pytest`가 실패하고 CI가 머지를 막는다.
+prose 권고가 아니라 `test/harness/`의 always-green 센서가 강제한다. 위반하면 `pytest`가 실패한다. 다만 그 실패가 머지를 자동으로 막지는 않는다(§5).
 
 | 불변식 | 강제 위치 |
 |---|---|
@@ -22,21 +22,20 @@ prose 권고가 아니라 `test/harness/`의 always-green 센서가 강제한다
 | 런타임 포트 계약 parity | `test/unit/domain/test_runtime_contracts.py` |
 
 - **harness 자산을 추가/수정/삭제하면 `.claude/`와 `.codex/prompts/` 양쪽을 같은 상대경로로 함께 바꾼다.** (한쪽만 바꾸면 미러 센서가 실패한다.)
-- **`ports.py` 계약을 바꾸면 단일 PR 안에서 동기화**한다: `ports.py` + 계약 sentinel(`test_runtime_contracts.py`) + (해당 시) `TESTING.md` RED 인벤토리. ([`HARNESS_PROTOCOL.md` §5](docs/HARNESS_PROTOCOL.md))
+- **`ports/` 패키지 계약을 바꾸면 단일 PR 안에서 동기화**한다: `src/domain/interfaces/ports/` + 계약 sentinel(`test_runtime_contracts.py`) + (해당 시) `TESTING.md` RED 인벤토리. ([`HARNESS_PROTOCOL.md` §5](docs/HARNESS_PROTOCOL.md))
 
 ## 2. 작업 흐름 (TDD)
 
-[`HARNESS_PROTOCOL.md` §1–2](docs/HARNESS_PROTOCOL.md)를 따른다: 다음 작업 4단계로 결정 → **RED**(실패 테스트/스텁 먼저) → **GREEN**(최소 구현, `ports.py`에만 의존) → **REFACTOR**. `awaiting_impl` 마커는 GREEN 전환 시에만 제거한다.
+[`HARNESS_PROTOCOL.md` §1–2](docs/HARNESS_PROTOCOL.md)를 따른다: 다음 작업 4단계로 결정 → **RED**(실패 테스트/스텁 먼저) → **GREEN**(최소 구현, `src/domain/interfaces/ports/` 에만 의존) → **REFACTOR**. `awaiting_impl` 마커는 GREEN 전환 시에만 제거한다.
 
 ## 3. 자가검증 (PR 전 필수)
 
 ```bash
-ruff check src test               # CI 머지 게이트
-ruff format <변경한 파일>          # 작업한 파일만 (repo 전역 포맷 정리는 별도 작업)
-mypy src
-pytest -m "not awaiting_impl"     # 센서·self-check·미러·clean-arch·계약
-pytest -m security                # 변경이 권한·격리·룰엔진에 닿으면
+pnpm run verify        # 로컬 전체 게이트. 실측 3분 안팎
+pnpm run verify:full   # 계약(ports·마이그레이션·공유 enum·새 라우트·배포)을 바꿨을 때
 ```
+
+무엇이 들어 있고 어느 단계에서 무엇까지 돌리는지는 [`docs/HARNESS_PROTOCOL.md` §7](docs/HARNESS_PROTOCOL.md)이 소유한다. **명령 목록을 이 문서에 다시 적지 않는다** — 한때 같은 목록이 다섯 곳에 흩어져 있었고 어느 하나도 전체를 담지 않았다.
 
 ## 4. 커밋
 
@@ -55,14 +54,23 @@ docs(plans): PLAN_04 MON-03 Impl Complete + 레지스트리 갱신
 ## 5. 브랜치 · PR
 
 - `main`에서 분기한다. 브랜치명은 작업 범위를 드러낸다(예: `feat/mon03-deadline`, `codex/<topic>`).
-- PR은 **CI(`backend-tests.yml` + `e2e.yml`) green**이어야 머지된다. 실패는 추측하지 말고 trace/로그로 진단한다([`AGENTS.md` 작업 원칙](AGENTS.md)).
+- 🔴 **CI는 자문이다. 머지를 막지 못한다.** 이 레포는 private/무료 플랜이라 branch protection과 ruleset API가 403이고(2026-08-18 최초 실측, 2026-09-04 재확인), 필수 체크를 구성하는 것 자체가 불가능하다. 실제로 `main`의 최신 커밋은 `backend-tests`가 빨간 채로 머지됐다.
+
+  **따라서 머지 전에 사람이 직접 확인한다.**
+
+  ```bash
+  gh run list --branch <브랜치>     # 결론을 본다
+  gh run view <run-id>              # 빨갛다면 어느 잡인지 읽는다
+  ```
+
+  초록을 확인하지 않은 머지는 검증되지 않은 머지다. 실패는 추측하지 말고 trace/로그로 진단한다([`AGENTS.md` 작업 원칙](AGENTS.md)). 플랜을 올리거나 public으로 바꾸면 `.github/workflows/backend-tests.yml` 말미의 필수 체크 목록을 그대로 적용한다.
 - **앱 버그를 테스트로 가리지 않는다.** 권한·격리·룰엔진 결정성은 프롬프트가 아니라 `test/`로 강제한다(SPEC §5.1).
 
 ### PR 전 체크리스트
 
 - [ ] RED→GREEN→REFACTOR 순서 준수
-- [ ] `ruff check src test` · `mypy src` 통과 (변경 파일은 `ruff format`)
-- [ ] `pytest -m "not awaiting_impl"` green (보안 영향 시 `-m security`도)
+- [ ] `pnpm run verify` 초록 (계약을 바꿨다면 `pnpm run verify:full`)
+- [ ] `gh run list --branch <브랜치>` 로 CI 결론을 직접 확인 (§5. CI는 머지를 막지 못한다)
 - [ ] harness 자산 변경 시 `.claude`/`.codex` 양쪽 미러
-- [ ] `ports.py` 변경 시 계약 sentinel·`TESTING.md` 동기화 (단일 PR)
+- [ ] `src/domain/interfaces/ports/` 변경 시 계약 sentinel·`TESTING.md` 동기화 (단일 PR)
 - [ ] 관련 `PLAN_NN` 진행 현황/레지스터 갱신(해당 시)
