@@ -432,16 +432,8 @@ _DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION = {
     "KP_GRAPH_STORAGE",
     "KP_PARSER_BACKEND",
     "KP_RERANK_ENDPOINT",
-    # 🔴 런타임 인가 경계를 바꾸는 값이라 조립만으로 끝나지 않는다. `PROACTIVE_ALLOW_
-    #    TENANT_WIDE` 는 store_id 없는 전역 automation 의 **실행**을 여는 스위치이고,
-    #    켜면 blast radius 가 테넌트 전 매장으로 넓어진다. `src/infrastructure/api/
-    #    automation.py` 의 `is_tenant_wide` 는 **조회 범위**를 정하는 다른 판정이므로
-    #    거기에 얹으면 두 질문이 한 스위치에 묶인다([[one-switch-two-concerns]]).
-    #    실행 경계에 게이트를 새로 세우고 보안 테스트를 붙이는 일이라 별도 착수가 필요하다.
-    "PROACTIVE_ALLOW_TENANT_WIDE",
-    "PROACTIVE_EVENT_MAX_AGE_SECONDS",
 }
-"""읽는 곳이 **레포 어디에도 없는** 문서 키 (2026-09-04 실측 10개 → 2026-09-05 실측 7개).
+"""읽는 곳이 **레포 어디에도 없는** 문서 키 (2026-09-04 실측 10개 → 2026-09-05 실측 5개).
 
 🔒 면제가 아니라 **미해소 선언**이다. 각 키는 둘 중 하나다. 구현이 아직 안 온 노브이거나,
    폐기됐는데 문서만 남은 것이다. 어느 쪽인지는 소유 계획이 정하므로 여기서 지우지 않는다.

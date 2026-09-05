@@ -262,9 +262,23 @@ def build_automation_event_worker(
         salt_version=salt_version,
         # 🔒 낡은 이벤트로 run 을 만들지 않는다. 스케줄러가 밀렸다가 한꺼번에 깨어나면
         #    지난 트리거가 무더기로 되살아나 **오늘 아닌 판정**이 나간다.
-        max_event_age=timedelta(hours=1),
-        # 🔒 매장 없는(테넌트 전체) 자동화는 열지 않는다 — 판정은 매장 단위다.
-        allow_tenant_wide=False,
+        #
+        # 🔴 **문서와 코드가 12배 갈려 있었다** (2026-09-05 실측). `.env.example` 은
+        #    `PROACTIVE_EVENT_MAX_AGE_SECONDS=300` 이라 적었는데 여기는 한 시간이었고,
+        #    그 키를 읽는 곳이 없어 문서 값은 아무 데도 닿지 않았다. 운영자는 5분이 넘은
+        #    이벤트가 버려진다고 믿었지만 실제로는 한 시간까지 받았다.
+        #    기본값을 **코드가 쓰던 3600** 으로 둔다 - 300 으로 좁히면 지금 도는 자동화가
+        #    조용히 폐기되기 시작하고, 그 증상은 *"자동화가 안 돈다"* 하나뿐이다.
+        #    5분이 정책이라면 그것은 값을 낮추는 결정이지 이 배선의 판단이 아니다.
+        max_event_age=timedelta(
+            seconds=config._bounded_int_env(
+                "PROACTIVE_EVENT_MAX_AGE_SECONDS", 3600, minimum=1, maximum=86400
+            )
+        ),
+        # 🔒 매장 없는(테넌트 전체) 자동화는 기본적으로 열지 않는다 - 판정은 매장 단위다.
+        #    켜면 blast radius 가 테넌트 전 매장으로 넓어지므로 **명시로만** 열린다.
+        allow_tenant_wide=os.environ.get("PROACTIVE_ALLOW_TENANT_WIDE", "").lower()
+        in {"1", "true", "on"},
     )
 
 
