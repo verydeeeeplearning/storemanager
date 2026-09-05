@@ -1,0 +1,171 @@
+"""출시 매니페스트가 주장하는 **코드 공백**이 실물과 맞는가 (2026-09-04).
+
+## 🔴 무엇이 어긋나 있었나
+
+`test/readiness/readiness_manifest.json` 은 항목 50개짜리 큐레이션 게이트다. 그중 하나가
+`implementation_state: "awaiting_impl"` 로 **코드가 아직 없다**고 주장하고, 그 주장을 근거로
+`release_claim_allowed: false` · `blocking: true` 가 붙어 출시 게이트를 빨갛게 유지한다.
+
+그런데 그 테스트는 **통과한다**. 실측 2026-09-04:
+`pytest test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts`
+→ `1 passed in 28.64s`. 그리고 이 레포의 `awaiting_impl` 마커는 **0건**이다
+(`pytest --collect-only -m awaiting_impl` → `no tests collected (6681 deselected)`).
+
+즉 매니페스트와 그것을 검사하는 `test/readiness/test_readiness_manifest.py` 는 **서로만
+합의하고 있었다.** 두 문서가 같은 값을 읽고 같은 결론을 내므로 둘 다 초록인데, 그 값이
+실물과 맞는지는 아무도 묻지 않았다.
+
+## 🔒 이 센서가 보는 것 (그리고 보지 않는 것)
+
+`implementation_state: "awaiting_impl"` 은 *"이 테스트는 아직 RED 스텁이다"* 라는 주장이다.
+이 레포에서 그 주장의 실물은 `@pytest.mark.awaiting_impl` 데코레이터 하나뿐이므로, 마커가
+없으면 주장에 근거가 없다. 마커 유무는 AST 로 싸게 판정된다.
+
+⚠️ **테스트를 실제로 돌려서 확인하지는 않는다.** 그쪽은 28초가 걸리고 DB 를 요구할 수도
+있어 harness 잡의 성격에 맞지 않는다. 여기서 잡는 것은 *"주장에 근거가 있는가"* 이지
+*"주장이 참인가"* 가 아니다.
+
+🔴 **값을 고치는 것은 이 센서의 일이 아니다.** `implementation_state` 를 `passing` 으로
+고치면 스키마의 else 분기(`test_readiness_manifest.py:140`,
+`assert entry["implementation_state"] != "passing" or entry["blocking"] is False`)가
+**`blocking` 을 False 로 내리도록 강제한다.** 그런데 그 항목은
+`_BLOCKING_GAPS_TODAY`(`:166`)에 등재돼 있고, 그 등재의 사유는 `PAYMENT_GATEWAY_VENDOR`
+결정 대기(T1)다. 즉 값을 고치는 것은 **그 결정이 끝났다고 선언하는 것**이며, 레지스트리(§1.1)가
+*"코딩 에이전트가 readiness 값을 바꾸는 것은 금지"* 라고 못박고 있다.
+
+⚠️ **처음에 이 문단은 *"고치면 출시 주장(`release_claim_allowed`)이 함께 열린다"* 고 적었는데
+   스키마를 반대로 읽은 것이었다**(2026-09-05, 독립 검토가 잡았다). 스키마는 한 방향만
+   강제한다. `release_claim_allowed=True` 이면 `passing` 을 요구할 뿐, `passing` 으로
+   고친다고 `release_claim_allowed` 가 열리지는 않는다. 걸리는 값은 `blocking` 이다.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+_MANIFEST = _ROOT / "test" / "readiness" / "readiness_manifest.json"
+
+_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION = {
+    "prod_assembly_from_reviewed_artifacts": (
+        "매니페스트는 `awaiting_impl` 이라 적지만 해당 테스트는 실제로 통과한다"
+        "(2026-09-04 실측, `1 passed in 28.64s`). 사실대로 `passing` 으로 고치면 스키마 "
+        "else 분기가 `blocking=False` 를 강제하는데, 이 항목은 `_BLOCKING_GAPS_TODAY` 에 "
+        "`PAYMENT_GATEWAY_VENDOR` 결정 대기(T1)로 등재돼 있다. 즉 값을 고치는 것은 그 "
+        "결정이 끝났다는 선언이므로 사람의 판단이다. 소유 계획은 PLAN_60."
+    ),
+}
+"""근거 없는 공백 주장인데 **아직 고치지 않은** 항목.
+
+🔒 면제가 아니라 **미해소 선언**이다. 여기 넣으려면 왜 지금 고칠 수 없는지 적어야 한다.
+   고칠 수 있으면 넣지 말고 고쳐라.
+"""
+
+
+def _entries() -> list[dict]:
+    return json.loads(_MANIFEST.read_text(encoding="utf-8"))
+
+
+def _function_carries_the_marker(source: str, name: str) -> bool:
+    """소스 안의 `name` 함수가 `awaiting_impl` 데코레이터를 다는가.
+
+    🔒 파일 읽기와 분리해 둔다. 그래야 아래 양성·음성 대조가 **실제로 쓰이는 판정 코드**를
+       시험할 수 있다. 대조가 별도 로직을 시험하면 그 대조는 아무것도 보장하지 않는다.
+    """
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            return any("awaiting_impl" in ast.dump(dec) for dec in node.decorator_list)
+    return False
+
+
+def _test_has_awaiting_impl_marker(test_id: str) -> bool:
+    path, _, name = test_id.partition("::")
+    target = _ROOT / path
+    if not target.exists():
+        return False
+    return _function_carries_the_marker(target.read_text(encoding="utf-8"), name)
+
+
+def test_the_manifest_is_actually_read() -> None:
+    """🔒 양성 대조. 매니페스트를 못 읽으면 아래 단언이 전부 공허하게 통과한다."""
+    entries = _entries()
+    assert len(entries) >= 40, f"매니페스트 항목을 {len(entries)}개만 읽었다"
+    assert all("implementation_state" in e for e in entries), (
+        "`implementation_state` 가 없는 항목이 있다. 스키마가 바뀌었으면 이 센서도 고쳐라."
+    )
+
+
+def test_the_marker_detector_catches_a_planted_marker_and_does_not_cry_wolf() -> None:
+    """🔒 양성·음성 대조. 탐지기가 늘 False 면 위 규칙이 모든 것을 통과시킨다.
+
+    이 레포의 `awaiting_impl` 마커는 지금 0건이라 실물에서 참 사례를 고를 수 없다. 그래서
+    마커를 **심어서** 판정 함수를 직접 시험한다.
+
+    ⚠️ 매니페스트가 가리키는 테스트에서 참 사례를 고르려 했다가 한 번 틀렸다. 그쪽
+       `readiness` 마커는 함수 데코레이터가 아니라 **모듈 수준 `pytestmark`** 여서, 대조가
+       실패하고 그 실패가 마치 판정 코드의 결함처럼 보였다.
+    """
+    planted = (
+        "import pytest\n\n\n@pytest.mark.awaiting_impl('PLAN_X Phase 1')\ndef test_x():\n    pass\n"
+    )
+    assert _function_carries_the_marker(planted, "test_x"), (
+        "심어 둔 `awaiting_impl` 데코레이터를 판정 함수가 못 읽는다. 이 파일의 나머지 "
+        "단언이 전부 공허해진다."
+    )
+
+    plain = "import pytest\n\n\n@pytest.mark.readiness\ndef test_y():\n    pass\n"
+    assert not _function_carries_the_marker(plain, "test_y"), (
+        "다른 마커를 `awaiting_impl` 로 오탐한다. 규칙이 너무 넓다."
+    )
+    assert not _function_carries_the_marker(plain, "test_absent"), (
+        "없는 함수 이름에 True 를 돌려준다. 이름 매칭이 깨졌다."
+    )
+
+
+def test_every_gap_claim_has_a_red_stub_behind_it() -> None:
+    """🚨 **정본 RED**: 근거 없는 공백 주장이 출시 게이트를 빨갛게 붙잡는다.
+
+    `implementation_state: "awaiting_impl"` 은 *"아직 RED 스텁이다"* 라는 주장이고, 이
+    레포에서 그 실물은 `@pytest.mark.awaiting_impl` 하나뿐이다. 마커가 없으면 그 주장은
+    아무것도 가리키지 않는다.
+    """
+    unfounded = []
+    for entry in _entries():
+        if entry.get("implementation_state") != "awaiting_impl":
+            continue
+        if _test_has_awaiting_impl_marker(entry["test_id"]):
+            continue
+        unfounded.append((entry.get("w12_requirement", "?"), entry["test_id"]))
+
+    surprises = [
+        f"{req}: {tid}"
+        for req, tid in unfounded
+        if req not in _STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION
+    ]
+    assert not surprises, (
+        f"매니페스트가 근거 없는 코드 공백을 주장한다: {surprises}. 해당 테스트에 "
+        "`@pytest.mark.awaiting_impl` 이 없으므로 그 주장은 실물을 가리키지 않는다. "
+        "실제로 미구현이면 마커를 달고, 이미 구현됐으면 `implementation_state` 를 고쳐라. "
+        "고치면 출시 주장이 함께 열려서 사람의 결정이 필요하다면 "
+        "`_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION` 에 이유와 함께 등재하라."
+    )
+
+
+def test_the_stale_claim_register_does_not_outlive_the_claim() -> None:
+    """🔒 등재가 문제보다 오래 살아남지 않게 한다.
+
+    주장을 고쳤는데 등재가 남으면, 다음에 같은 항목이 다시 근거를 잃어도 조용히 면제된다.
+    """
+    still_unfounded = {
+        entry.get("w12_requirement")
+        for entry in _entries()
+        if entry.get("implementation_state") == "awaiting_impl"
+        and not _test_has_awaiting_impl_marker(entry["test_id"])
+    }
+    stale = sorted(set(_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION) - still_unfounded)
+    assert not stale, (
+        f"등재된 미해소 항목이 이미 해소됐다: {stale}. "
+        "`_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION` 에서 지워라."
+    )
