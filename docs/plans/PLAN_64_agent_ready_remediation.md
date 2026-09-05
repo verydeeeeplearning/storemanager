@@ -313,7 +313,9 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 | `notify_deadline` | ✅ 제자리. `api/grants.py` 는 잔여일을 **표시**하고, use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다 |
 | `improve_scheduling` | ✅ 제자리. 라우터는 초안을 읽고 확정할 뿐이고, use case 는 telemetry 로 **규칙 개선을 제안**한다 |
 | `notify_missing` | ✅ 제자리. 마감 cron 이 미수신을 찾아 알린다. 라우터들은 알림 **환경설정**을 다룬다 |
-| 나머지 넷 | ⚠️ 도메인 기호에 use case 밖 소비자가 **없다**는 것까지만 확인했다. 라우터를 한 줄씩 읽지는 않았으므로 위 셋만큼 강한 증거는 아니다 |
+| `flag_revised_standards` | ✅ 제자리. 이름이 겹치는 `api/standards.py` 는 `GET /v1/standards` **읽기 하나뿐**이고 개정→재승인 경로가 없다 |
+| `distribute_manual` | ✅ 제자리. `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은 *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를 import 하지 않는다 — 이름만 겹치는 다른 개념이다 |
+| `detect_repeat_miss` · `improve_matching` | ✅ 제자리. 둘 다 telemetry → 제안을 만드는 Learn 루프인데 `src/infrastructure/runtime/` 에 **Learn 루프를 도는 것이 없다**(`automation_scheduler`·`tick` 은 있다). automation 으로 걸지 라우트로 열지가 남은 갈래다 |
 
 분류는 ①8 · ②5 · ③1 · ④7 이 됐다(합 21 불변). 즉 **사용자 판정이 필요한 것은 21건이
 아니라 그보다 적다** - ①에 든 여덟은 판정이 *"배선할까"* 가 아니라 *"도는 경로를 갈아

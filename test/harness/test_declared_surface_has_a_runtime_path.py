@@ -105,9 +105,17 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #                               라우터들은 알림 **환경설정**을 다룬다.
     #       🔴 옮긴 하나: `grade_manual_check` → ①(아래 사유 참조).
     #
-    #    ⚠️ 남은 넷(`detect_repeat_miss`·`distribute_manual`·`improve_matching`·
-    #       `flag_revised_standards`)은 **도메인 기호에 use case 밖 소비자가 없다**는 것까지만
-    #       확인했다. 라우터를 한 줄씩 읽은 것은 아니므로 위 셋만큼 강한 증거는 아니다.
+    #       ✅ 남은 넷도 후보 라우터를 열어 확인했다(제자리):
+    #          `flag_revised_standards` - 이름이 겹치는 `api/standards.py` 는 `GET
+    #                               /v1/standards` **읽기 하나뿐**이다. 개정→재승인 경로가 없다.
+    #          `distribute_manual`  - `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은
+    #                               *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를
+    #                               import 하지 않는다. 이름이 같아 보이지만 다른 개념이다.
+    #          `detect_repeat_miss`·`improve_matching` - 둘 다 telemetry 를 모아 제안을
+    #                               만드는 Learn 루프다. `src/infrastructure/runtime/` 에
+    #                               `automation_scheduler`·`tick` 은 있지만 **Learn 루프를
+    #                               도는 것은 없다.** 그래서 automation 으로 걸지 라우트로
+    #                               열지가 남은 갈래이고, 그것이 곧 ④의 정의다.
     "detect_repeat_miss": "반복 누락 판정. 주기 Job / 라우트 갈래 미정",
     "distribute_manual": "매뉴얼 배포. 부르는 주기 Job 이 아직 정해지지 않았다",
     "improve_matching": "지원사업 매칭 개선. 배치 학습 주기 미정",
