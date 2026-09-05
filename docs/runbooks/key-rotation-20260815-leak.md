@@ -1,7 +1,9 @@
 # 키 회전 런북 · `.env.bak.20260815` 노출 대응
 
 > **작성** 2026-09-03 · **근거** PLAN_62 D62-08 · `test/security/test_no_secret_files_tracked.py`
-> **상태** 미착수. 이 문서의 체크박스가 곧 진행 상황이다.
+> **상태** A 묶음(외부 서비스 키 12개) 완료 · B·C·E 잔여. 이 문서의 체크박스가 곧 진행 상황이다.
+> **A 완료 근거** 2026-09-05 사용자 확인. 재발급뿐 아니라 **옛 키로 호출이 거부되는 것까지**
+> 확인했다(아래 §검증이 요구하는 문장이다).
 
 ## 왜 지금인가
 
@@ -19,19 +21,19 @@
 각 서비스 콘솔에서 **기존 키를 먼저 폐기**하고 새로 발급한다. 순서가 반대이면 폐기를
 잊는다.
 
-- [ ] `OPENAI_API_KEY` — platform.openai.com → API keys → Revoke → Create
-- [ ] `DEEPSEEK_API_KEY` — platform.deepseek.com → API keys
-- [ ] `TAVILY_API_KEY` — app.tavily.com
-- [ ] `LANGSMITH_API_KEY` — smith.langchain.com → Settings → API keys
-- [ ] `SUPABASE_SERVICE_ROLE_KEY` — 🔴 **가장 위험하다.** 이 키는 RLS 를 우회하므로 모든
+- [x] `OPENAI_API_KEY` — platform.openai.com → API keys → Revoke → Create
+- [x] `DEEPSEEK_API_KEY` — platform.deepseek.com → API keys
+- [x] `TAVILY_API_KEY` — app.tavily.com
+- [x] `LANGSMITH_API_KEY` — smith.langchain.com → Settings → API keys
+- [x] `SUPABASE_SERVICE_ROLE_KEY` — 🔴 **가장 위험하다.** 이 키는 RLS 를 우회하므로 모든
       매장의 데이터를 읽을 수 있다. Supabase 대시보드 → Settings → API → 키 회전
-- [ ] `SUPABASE_SECRET_KEY` — 위와 같은 화면
-- [ ] `CODEF_ACCESS_TOKEN` — codef.io 개발자 콘솔
-- [ ] `TOSSPLACE_ACCESS_TOKEN` — 토스플레이스 파트너 콘솔
-- [ ] `BIZINFO_CRTFC_KEY` — 기업마당(bizinfo.go.kr) 오픈API 인증키
-- [ ] `DATA_GO_KR_API_KEY` — 공공데이터포털 마이페이지 → 인증키 재발급
-- [ ] `NTS_SERVICE_KEY` — 공공데이터포털(국세청 사업자등록 API)
-- [ ] `DISCORD_WEBHOOK_URL` — 채널 설정 → 연동 → 웹후크 **삭제 후 재생성**.
+- [x] `SUPABASE_SECRET_KEY` — 위와 같은 화면
+- [x] `CODEF_ACCESS_TOKEN` — codef.io 개발자 콘솔
+- [x] `TOSSPLACE_ACCESS_TOKEN` — 토스플레이스 파트너 콘솔
+- [x] `BIZINFO_CRTFC_KEY` — 기업마당(bizinfo.go.kr) 오픈API 인증키
+- [x] `DATA_GO_KR_API_KEY` — 공공데이터포털 마이페이지 → 인증키 재발급
+- [x] `NTS_SERVICE_KEY` — 공공데이터포털(국세청 사업자등록 API)
+- [x] `DISCORD_WEBHOOK_URL` — 채널 설정 → 연동 → 웹후크 **삭제 후 재생성**.
       URL 자체가 인증 수단이므로 URL 이 곧 비밀이다.
 
 ## B. 직접 새로 만든다
@@ -73,9 +75,9 @@
 - [ ] Terraform 시크릿 22개에 새 값을 넣는다. 🔒 `google_secret_manager_secret_version` 을
       **선언하지 않는다.** 선언하면 값이 Terraform state 에 평문으로 남는다.
       `gcloud secrets versions add` 로 사람이 넣는다.
-- [ ] `test/security/test_no_secret_files_tracked.py:49` 의 `_KNOWN_TRACKED` 에서
+- [x] `test/security/test_no_secret_files_tracked.py` 의 `_KNOWN_TRACKED` 에서
       `.env.bak.20260815` 예외를 지운다. **그 즉시 빨개진다.**
-- [ ] `git rm --cached .env.bak.20260815` 로 추적을 끊는다.
+- [x] `git rm --cached .env.bak.20260815` 로 추적을 끊는다(커밋 `d2ad1faf`).
       ⚠️ 이것만으로는 히스토리가 지워지지 않는다. 위의 A~C 를 끝내지 않은 채 이 단계만
       하면 **해결한 것처럼 보이지만 값은 그대로 살아 있다.**
 - [ ] 히스토리에서 지울지 결정한다. `git filter-repo` 는 모든 커밋 해시를 바꾸므로 협업
@@ -85,3 +87,15 @@
 
 회전이 실제로 됐는지는 **옛 키로 호출이 거부되는 것**으로 확인한다. 새 키가 동작하는
 것은 옛 키가 죽었다는 증거가 아니다. 둘은 다른 문장이다.
+
+### 확인 기록
+
+| 날짜 | 대상 | 확인한 사람 | 결과 |
+|---|---|---|---|
+| 2026-09-05 | A 묶음 12개 | 사용자 | 옛 키로 호출 시 거부됨 |
+
+🔴 **B·C 는 아직 확인 대상이 아니다.** B 는 직접 생성하는 값이라 콘솔 폐기 개념이 없고,
+C 는 새 Cloud SQL 인스턴스 생성과 함께 해결되므로 GCP 이전에 묶여 있다.
+
+🔒 이 표가 비어 있으면 위 체크박스는 *"재발급했다"* 까지만 뜻한다. 재발급과 거부 확인은
+다른 문장이므로, 확인 없이 체크만 채우면 이 런북은 자기신고가 된다.
