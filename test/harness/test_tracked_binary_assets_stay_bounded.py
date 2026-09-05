@@ -40,10 +40,25 @@ _ROOT = Path(__file__).resolve().parents[2]
 # `.svg` 는 손으로 고칠 수 있고 diff 가 읽히므로 여기서 말하는 부피 문제가 아니다.
 _BINARY_SUFFIXES = frozenset(
     {
-        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico",
-        ".pdf", ".mp4", ".mov", ".zip", ".psd",
-        ".pptx", ".xlsx", ".docx",
-        ".woff", ".woff2", ".ttf", ".otf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".bmp",
+        ".ico",
+        ".pdf",
+        ".mp4",
+        ".mov",
+        ".zip",
+        ".psd",
+        ".pptx",
+        ".xlsx",
+        ".docx",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".otf",
     }
 )
 

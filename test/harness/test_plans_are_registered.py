@@ -119,8 +119,7 @@ def test_enumeration_is_not_vacuous() -> None:
     #    디스크에서 가장 큰 번호를 계산해 앵커로 삼는다. 그러면 낡을 수 없다.
     newest = max(on_disk, key=lambda plan_id: int(re.sub(r"\D", "", plan_id)))
     assert newest in registered, (
-        f"가장 최근 계획서 {newest} 가 레지스트리에서 안 보인다 — 이 센서 자체가 대상을 "
-        "놓치고 있다"
+        f"가장 최근 계획서 {newest} 가 레지스트리에서 안 보인다 — 이 센서 자체가 대상을 놓치고 있다"
     )
 
 
