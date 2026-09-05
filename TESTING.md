@@ -426,11 +426,11 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | model gateway privacy | `test/security/test_model_gateway_privacy.py` |
 | connector credentials no-trace | `test/security/test_connector_credentials.py` |
 | tenant trace isolation | `test/security/test_isolation_surfaces.py` |
-| **ref 불투명성**(PLAN_51 P0.1/P0.2) | `test/security/test_trace_ref_opacity.py`(33) · `test/integration/test_trace_ref_opacity_pg.py`(7) |
+| **ref 불투명성**(PLAN_51 P0.1/P0.2) | `test/security/test_trace_ref_opacity.py`(34) · `test/integration/test_trace_ref_opacity_pg.py`(6) |
 | **싱크 목적지 강제**(PLAN_51 P0.3/P0.4) | `test/security/test_trace_sink_destination.py`(14) |
 | **테넌트 국외이전 옵트아웃**(PLAN_51 P0.5) | `test/security/test_trace_tenant_optout.py`(4) |
 | **전송 실패 가시성**(PLAN_51 Phase 1) | `test/unit/observability/test_span_export_visibility.py`(4) |
-| **관측 실패의 비치명성**(PLAN_51 SC-7) | `test/unit/observability/test_trace_record_is_not_fatal.py`(5) |
+| **관측 실패의 비치명성**(PLAN_51 SC-7) | `test/unit/observability/test_trace_record_is_not_fatal.py`(6) |
 | **baseline run 스코프 캐시**(PLAN_51 Phase 2) | `test/unit/observability/test_baseline_ref_cache.py`(4) |
 | **exporter 단일화**(PLAN_51 Phase 2) | `test/unit/agents/test_tick_driver_composition.py`(주입 트레이서 재사용 · tracer 없이는 `TypeError`) |
 | **OTel id 파생**(PLAN_51 Phase 3) | `test/unit/observability/test_otel_id_derivation.py`(6) — 폭 32/16 hex · 결정론 · raw 헤더 거부 |
