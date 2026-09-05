@@ -154,3 +154,59 @@ def test_every_index_row_says_something() -> None:
     """🔒 요약이 비면 행은 있는데 따라갈 것이 없다. 등재가 아니라 은폐다."""
     empty = sorted(slug for slug, summary in _index_rows().items() if len(summary) < 10)
     assert not empty, f"한 줄 요약이 비었거나 너무 짧은 행: {empty}"
+
+
+#: 색인 행이 주장하는 인용 수. 위 `_INDEX_ROW` 는 이 칸을 버리므로 따로 읽는다.
+_INDEX_COUNT = re.compile(r"^\|\s*`([a-z0-9-]+)`\s*\|\s*(\d+)\s*\|", re.M)
+
+#: 머리말이 주장하는 총계.
+_HEADER_TOTALS = re.compile(r"고유 슬러그 \*\*(\d+)종\*\*, 인용 \*\*(\d+)건\*\*")
+
+
+def _index_counts() -> dict[str, int]:
+    """색인이 적은 (슬러그 → 인용 수)."""
+    return {slug: int(count) for slug, count in _INDEX_COUNT.findall(_INDEX.read_text("utf-8"))}
+
+
+def test_the_index_counts_match_the_citations() -> None:
+    """🚨 **정본 RED**: 색인이 적은 인용 수가 실물과 같아야 한다.
+
+    🔴 실측 2026-09-06. 73행 중 **11행**의 숫자가 틀려 있었다(1~3 씩 어긋남). 인용이 늘 때
+       행은 더하면서 숫자는 갱신하지 않으니 조용히 벌어진다. 아무도 그 칸을 재지 않았다.
+
+    🔒 이 숫자는 *"이 근거가 얼마나 넓게 쓰이는가"* 를 말한다. 틀리면 읽는 사람이 영향
+       범위를 잘못 가늠하고, 특히 **작다고 적힌 것을 가볍게 지운다.**
+
+    ⚠️ 손으로 세지 않는다. `_citations()` 가 규칙·대조가 함께 쓰는 판정이고, 이 대조는
+       그것을 그대로 부른다([[register-is-not-falsifiable]] 과 같은 부류다 - 적어 둔 수는
+       주장이지 측정이 아니다).
+    """
+    actual = _citations()
+    claimed = _index_counts()
+    wrong = sorted(
+        f"{slug}: 색인 {count} / 실제 {actual.get(slug, 0)}"
+        for slug, count in claimed.items()
+        if actual.get(slug, 0) != count
+    )
+    assert not wrong, (
+        f"색인의 인용 수가 실물과 다르다: {wrong}. 색인을 실측으로 고쳐라 - "
+        "이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다."
+    )
+
+
+def test_the_header_totals_match_the_rows() -> None:
+    """🔒 머리말의 총계도 같은 실물을 가리켜야 한다. 표는 맞는데 총계만 낡는 일이 흔하다."""
+    match = _HEADER_TOTALS.search(_INDEX.read_text("utf-8"))
+    assert match, (
+        "머리말에서 총계 문장을 못 찾았다. 문장을 지웠다면 이 대조도 함께 지워라 - "
+        "찾지 못하는 센서는 아무것도 지키지 않는다."
+    )
+
+    actual = _citations()
+    slugs, cites = int(match.group(1)), int(match.group(2))
+    assert slugs == len(actual), (
+        f"머리말은 슬러그 {slugs}종이라 적었지만 실제는 {len(actual)}종이다"
+    )
+    assert cites == sum(actual.values()), (
+        f"머리말은 인용 {cites}건이라 적었지만 실제는 {sum(actual.values())}건이다"
+    )
