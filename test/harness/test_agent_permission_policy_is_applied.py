@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import re
+from fnmatch import fnmatch
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +66,19 @@ def _bash_prefix(pattern: str) -> str | None:
     if match is None:
         return None
     return match.group(1).strip()
+
+
+def _read_pattern(pattern: str) -> str | None:
+    """`Read(./.env.*)` 에서 `./.env.*` 를 뽑는다. Read 규칙이 아니면 None."""
+    match = re.fullmatch(r"Read\((.+)\)", pattern)
+    return None if match is None else match.group(1).strip()
+
+
+# 센서와 도구가 **읽어야 하는** 추적 파일. 이름이 시크릿 파일과 닮아서 넓은 규칙에 걸린다.
+_MUST_STAY_READABLE = (
+    "./.env.example",
+    "./web/.env.example",
+)
 
 
 def _routine_commands() -> list[tuple[str, str]]:
@@ -156,3 +170,40 @@ def test_the_policy_does_not_block_this_repository_s_own_routine_commands() -> N
         f"정책이 이 레포의 일상 명령을 막는다: {collisions}. "
         "그 규칙을 좁히거나 빼라. `ask` 에 걸리면 실패가 아니라 **정지**라서 안 보인다."
     )
+
+
+def test_the_deny_list_does_not_swallow_files_the_sensors_must_read() -> None:
+    """🚨 **정본 RED**: 시크릿을 막는 규칙이 템플릿까지 막으면 안 된다.
+
+    🔴 실측 2026-09-05. 이 파일을 쓰면서 `Read(./.env.*)` 를 걸었더니 `.env.example` 이
+       함께 막혔다. 그 파일은 시크릿이 아니라 **운영자가 복사하는 템플릿**이고,
+       `test_env_key_parity.py` 가 정본으로 읽는 자리다. 즉 넓은 한 줄이 센서의 입력을
+       끊었다. 증상은 *"권한이 없다"* 로 나오지만 원인은 시크릿 보호가 아니라 **패턴이
+       너무 넓다**는 것이다.
+
+    ⚠️ 패턴 문법에 부정이 없으므로 해법은 하나다. 와일드카드 대신 **실제 시크릿 파일
+       이름**을 적는다.
+    """
+    denied = [p for pattern in _permission_patterns("deny") if (p := _read_pattern(pattern))]
+
+    swallowed = sorted(
+        f"{pattern!r} 가 {path!r} 를 막는다"
+        for pattern in denied
+        for path in _MUST_STAY_READABLE
+        if fnmatch(path, pattern)
+    )
+    assert not swallowed, (
+        f"deny 규칙이 센서가 읽어야 하는 파일을 막는다: {swallowed}. "
+        "패턴 문법에 부정이 없으므로 와일드카드 대신 실제 시크릿 파일 이름을 적어라."
+    )
+
+
+def test_the_read_pattern_reader_is_not_blind() -> None:
+    """🔒 음성·양성 대조. **정본이 부르는 함수를 그대로 부른다.**"""
+    assert _read_pattern("Read(./.env)") == "./.env", "Read 규칙을 못 읽는다"
+    assert _read_pattern("Read(./.env.bak.*)") == "./.env.bak.*", "와일드카드를 못 읽는다"
+    assert _read_pattern("Bash(git push:*)") is None, "Bash 규칙을 Read 로 읽는다"
+
+    # 🔒 매칭 자체가 죽어 있지 않은지 본다. 늘 False 면 위 규칙이 공허하게 통과한다.
+    assert fnmatch("./.env.example", "./.env.*"), "넓은 패턴이 템플릿을 잡는 것을 못 본다"
+    assert not fnmatch("./.env.example", "./.env.bak.*"), "좁힌 패턴이 템플릿을 잡는다고 본다"

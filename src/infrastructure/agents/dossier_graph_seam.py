@@ -82,7 +82,7 @@ _SCHEMAS: Mapping[str, Mapping[str, Any]] = {DOSSIER_OUTPUT_SCHEMA: DOSSIER_DRAF
 모르는 채로 돌려서는 안 된다 — 그 job 은 이 배포판의 것이 아니다.
 """
 
-_MAX_MODEL_CALLS = 40
+DOSSIER_MAX_MODEL_CALLS = 40
 """초안 하나가 쓰는 모델 호출 상한.
 
 ⚠️ 온라인 에이전트의 400 보다 훨씬 작다 — 조사 specialist 는 **도구가 없어서** 관측·집행
@@ -219,7 +219,7 @@ class FrozenPinDossierGraphs:
     store: Any
     """`PostgresDeepAgentJobStore` — 리스 하트비트가 쓴다."""
     worker_id: str
-    max_model_calls: int = _MAX_MODEL_CALLS
+    max_model_calls: int = DOSSIER_MAX_MODEL_CALLS
 
     def __call__(self, job: Mapping[str, Any]) -> Any:
         from langchain.agents import create_agent

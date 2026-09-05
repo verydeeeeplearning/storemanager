@@ -115,6 +115,14 @@ class DossierResearchProducer:
     """`PostgresDeepAgentJobStore` 자리."""
     link_job: LinkDossierJob
     timeout_seconds: int = 1_800
+    max_attempts: int = 3
+    """crash 후 리스 회수 상한. job 행에 얼려 넣으므로 **큐에 올릴 때** 정해진다.
+
+    🔴 2026-09-05. 전에는 이 값을 넘기지 않아 `PostgresDeepAgentJobStore.enqueue` 의
+       기본값 3 이 쓰였고, `.env.example` 의 `DEEP_AGENT_MAX_ATTEMPTS` 는 아무 데도
+       도달하지 못했다. 운영자가 그 값을 채워도 아무 일이 일어나지 않았고, 그 실패는
+       *"설정이 틀렸다"* 가 아니라 **"설정이 어디에도 도달하지 않았다"** 였다.
+    """
 
     def request(
         self,
@@ -157,6 +165,7 @@ class DossierResearchProducer:
             idempotency_key=f"mon03-dossier:{case_id}",
             scope=self.scope,
             timeout_seconds=self.timeout_seconds,
+            max_attempts=self.max_attempts,
         )
         # 케이스를 job에 결속한다. 이 호출이 없으면 job은 돌지만 F06 상태는
         # dossier_researching으로 넘어가지 못한다 — 점주 화면에서 조사가 시작되지 않는다.

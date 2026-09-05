@@ -792,6 +792,7 @@ def build_eval_promotion_service(
         golden_case_curator=curator,
         artifact_resolver=artifacts,
         golden_max_cases=golden_max_cases,
+        evaluator_version=_golden_evaluator_version(),
     )
 
 
@@ -1865,6 +1866,30 @@ def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> 
     return value
 
 
+_GOLDEN_EVALUATOR_VERSION_DEFAULT = "trajectory-grader:v1"
+
+
+def _golden_evaluator_version() -> str:
+    """`GOLDEN_EVAL_EVALUATOR_VERSION`. 서버가 소유하는 채점기 식별자다.
+
+    🔴 2026-09-05. 이 키는 `.env.example` 에만 있고 읽는 곳이 레포 어디에도 없었다.
+       두 조립 자리(`build_eval_promotion_service`·canary reconciler)가 각각
+       `PostgresGoldenEvalJobStore` 의 기본값을 그대로 쓰고 있었으므로, 운영자가 이 값을
+       바꿔도 채점 결과의 `evaluator_version` 열은 옛 값 그대로였다.
+
+    🔒 판정은 `PostgresGoldenEvalJobStore.__post_init__` 과 같은 규칙이다. 여기서 먼저
+       거절하는 이유는, 조립 시점에 죽는 것이 첫 채점 job 에서 죽는 것보다 원인을 닮기
+       때문이다.
+    """
+    value = env_text("GOLDEN_EVAL_EVALUATOR_VERSION", _GOLDEN_EVALUATOR_VERSION_DEFAULT).strip()
+    if not value or len(value) > 200 or any(char.isspace() for char in value):
+        raise RuntimeError(
+            "GOLDEN_EVAL_EVALUATOR_VERSION must be a bounded token without whitespace "
+            f"— got {value!r}"
+        )
+    return value
+
+
 @dataclass(frozen=True)
 class _OuterRunTiming:
     deepseek_timeout_seconds: int
@@ -2776,6 +2801,7 @@ def build_runtime_canary_reconciler(
         conn_factory,
         initial_canary_percent=initial_percent,
         artifact_resolver=(artifact_resolver or build_runtime_artifact_resolver()),
+        evaluator_version=_golden_evaluator_version(),
     )
     return PostgresRuntimeCanaryReconciler(
         conn_factory,
@@ -3253,6 +3279,10 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
     )
 
     select = PostgresResearchReadyCases(app_factory)
+    # 🔴 2026-09-05. `DEEP_AGENT_MAX_ATTEMPTS` 는 `.env.example` 에만 있고 읽는 곳이
+    #    레포 어디에도 없었다. 운영자가 그 값을 채워도 job 행에는 enqueue 기본값 3 이
+    #    들어갔다. 여기서 읽어 producer 로 넘긴다 - 상한은 job 행의 CHECK 와 같은 1..10 이다.
+    dossier_max_attempts = _bounded_int_env("DEEP_AGENT_MAX_ATTEMPTS", 3, minimum=1, maximum=10)
 
     def research(ctx: Any, scope: Any) -> tuple[str, ...]:
         producer = DossierResearchProducer(
@@ -3262,6 +3292,7 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
             link_job=PostgresDossierJobLink(
                 conn_factory=app_factory, scope=scope, clock=lambda: datetime.now(UTC)
             ),
+            max_attempts=dossier_max_attempts,
         )
         return request_ready_research(ctx=ctx, scope=scope, select=select, producer=producer)
 
@@ -3299,7 +3330,10 @@ def build_dossier_worker(
     from src.application.run_context import RunContextResolver
     from src.infrastructure.agents.deep_agent_jobs import PostgresDeepAgentJobStore
     from src.infrastructure.agents.dossier_draft_seam import GraphDossierDraft
-    from src.infrastructure.agents.dossier_graph_seam import FrozenPinDossierGraphs
+    from src.infrastructure.agents.dossier_graph_seam import (
+        DOSSIER_MAX_MODEL_CALLS,
+        FrozenPinDossierGraphs,
+    )
     from src.infrastructure.agents.dossier_runner import DossierJobRunner
     from src.infrastructure.agents.dossier_worker import MAX_JOBS_PER_TENANT, DossierWorker
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -3342,6 +3376,14 @@ def build_dossier_worker(
     identity = worker_id or _dossier_worker_id()
     artifacts = build_runtime_artifact_resolver()
     store = PostgresDeepAgentJobStore(app_factory)
+    # 🔴 2026-09-05. `DEEP_AGENT_MAX_MODEL_CALLS` 도 읽는 곳이 없었다. 기본값은 **코드가
+    #    쓰던 40** 을 그대로 둔다 - `.env.example` 은 12 라고 적었지만 그 숫자에는 근거가
+    #    없고, 40 에는 있다(`dossier_graph_seam.DOSSIER_MAX_MODEL_CALLS` 머리말: 도구 없는
+    #    에이전트가 40 을 넘기면 진행이 아니라 루프다). 문서 쪽 숫자를 코드에 맞춘다.
+    #    ⚠️ 반대로 했다면 안전 상한이 조용히 40 에서 12 로 좁아졌을 것이다.
+    dossier_max_model_calls = _bounded_int_env(
+        "DEEP_AGENT_MAX_MODEL_CALLS", DOSSIER_MAX_MODEL_CALLS, minimum=1, maximum=400
+    )
     resolver = RunContextResolver(
         run_store=PostgresRunStateStore(app_factory),
         # 🔒 이 배포판이 들고 있지 않은 아티팩트를 가리키는 job 은 돌리지 않는다 —
@@ -3360,6 +3402,7 @@ def build_dossier_worker(
                     scope=scope,
                     store=store,
                     worker_id=identity,
+                    max_model_calls=dossier_max_model_calls,
                 ),
                 storage=cast(Any, storage),
             ),

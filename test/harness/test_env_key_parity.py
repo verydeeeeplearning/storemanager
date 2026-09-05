@@ -420,31 +420,49 @@ def test_arbitrary_first_arguments_are_not_counted_as_env_reads() -> None:
 # ---------------------------------------------------------------------------
 
 _DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION = {
-    # Deep Agents 실행 한도. `DEEP_AGENT_JOB_TIMEOUT_SECONDS` 는 읽히는데 이 셋은 아니다.
-    # 계획된 노브인지 폐기된 것인지는 MON-03 소유 계획이 정한다.
-    "DEEP_AGENT_MAX_ATTEMPTS",
-    "DEEP_AGENT_MAX_MODEL_CALLS",
+    # 🔴 잴 대상이 없다. dossier specialist 는 `tools=[]` 로 만들어지므로(도너 원본도
+    #    `tool_names=()` 였다) 도구 호출이 **구조적으로 0** 이다. 즉 이 상한은 구현이 안 온
+    #    것이 아니라 상한을 걸 행위 자체가 없다. MON-03 이 도구를 여는 날 이 등재를 푼다.
     "DEEP_AGENT_MAX_TOOL_CALLS",
-    # 골든 평가 버전 태그. 평가 하네스가 아직 이 값을 읽지 않는다.
-    "GOLDEN_EVAL_EVALUATOR_VERSION",
-    # Knowledge Pipeline 구성 노브. 현재 KP 구성은 컨테이너 쪽에서 정해지고
-    # 파이썬은 이 이름들을 읽지 않는다.
+    # 🔴 파이썬 밖에서 정해진다. KP 구성은 컨테이너 쪽(MinerU·AGE·임베딩 엔드포인트)이
+    #    소유하고, `src/` 는 `KP_EMBEDDING_PROVIDER` 만 읽는다. 실측 2026-09-05: 이 넷은
+    #    레포의 어떤 텍스트 파일에도 이름이 없다 - compose 파일에도 워크플로에도 없다.
+    #    즉 문서만 있고 그 값을 받는 곳이 이 레포 밖에도 아직 없다.
     "KP_EMBEDDING_ENDPOINT",
     "KP_GRAPH_STORAGE",
     "KP_PARSER_BACKEND",
     "KP_RERANK_ENDPOINT",
-    # 선제 제안 범위·신선도 노브. 정책이 코드 상수로 들어가 있어 env 를 거치지 않는다.
+    # 🔴 런타임 인가 경계를 바꾸는 값이라 조립만으로 끝나지 않는다. `PROACTIVE_ALLOW_
+    #    TENANT_WIDE` 는 store_id 없는 전역 automation 의 **실행**을 여는 스위치이고,
+    #    켜면 blast radius 가 테넌트 전 매장으로 넓어진다. `src/infrastructure/api/
+    #    automation.py` 의 `is_tenant_wide` 는 **조회 범위**를 정하는 다른 판정이므로
+    #    거기에 얹으면 두 질문이 한 스위치에 묶인다([[one-switch-two-concerns]]).
+    #    실행 경계에 게이트를 새로 세우고 보안 테스트를 붙이는 일이라 별도 착수가 필요하다.
     "PROACTIVE_ALLOW_TENANT_WIDE",
     "PROACTIVE_EVENT_MAX_AGE_SECONDS",
 }
-"""읽는 곳이 **레포 어디에도 없는** 문서 키.
+"""읽는 곳이 **레포 어디에도 없는** 문서 키 (2026-09-04 실측 10개 → 2026-09-05 실측 7개).
 
 🔒 면제가 아니라 **미해소 선언**이다. 각 키는 둘 중 하나다. 구현이 아직 안 온 노브이거나,
    폐기됐는데 문서만 남은 것이다. 어느 쪽인지는 소유 계획이 정하므로 여기서 지우지 않는다.
-   대신 **11번째가 생기는 것을 막는다.**
+   대신 **8번째가 생기는 것을 막는다.**
 
 ⚠️ 지우는 것도 사람의 결정이다. `.env.example` 은 운영자가 복사하는 파일이라, 키를 지우면
    그 노브가 존재하지 않는다는 신호가 된다.
+
+✅ **2026-09-05 에 셋이 빠졌다(사용자 결정 5번: 구현).**
+
+`DEEP_AGENT_MAX_ATTEMPTS` 는 `DossierResearchProducer` 가 `enqueue` 로 넘기게 했다. 전에는
+넘기지 않아 store 기본값 3 이 job 행에 얼려졌고, 운영자가 값을 바꿔도 도달하지 않았다.
+
+`DEEP_AGENT_MAX_MODEL_CALLS` 는 dossier 워커 조립에서 읽어 `FrozenPinDossierGraphs` 로
+넘긴다. 🔴 기본값은 **코드가 쓰던 40** 을 그대로 뒀다. `.env.example` 은 12 라고 적고
+있었는데 그 숫자에는 근거가 없고 40 에는 있다. 문서 숫자를 그대로 기본값으로 삼았다면
+안전 상한이 조용히 40 에서 12 로 좁아졌을 것이다.
+
+`GOLDEN_EVAL_EVALUATOR_VERSION` 은 `_golden_evaluator_version()` 이 읽어 두 조립 자리
+(`build_eval_promotion_service`·canary reconciler)로 넘긴다. 전에는 둘 다
+`PostgresGoldenEvalJobStore` 기본값을 써서 채점 결과의 `evaluator_version` 열이 옛 값이었다.
 """
 
 
@@ -473,6 +491,15 @@ def _keys_mentioned_anywhere(keys: set[str]) -> set[str]:
             "-",
             "--",
             ":(exclude).env*",
+            # 🔴 **산문은 소비자가 아니다** (2026-09-05). `docs/` 가 *"이 키는 왜 아직
+            #    죽어 있는가"* 를 설명하면 그 설명이 키 이름을 적게 되고, 이 탐침은 그것을
+            #    "레포가 이 이름을 안다" 로 읽는다. 즉 **죽은 이유를 적는 행위가 그 키를
+            #    살아 있는 것으로 만든다.** 실측: `PLAN_64` 에 사유를 적자마자
+            #    `DEEP_AGENT_MAX_TOOL_CALLS` 가 해소된 것으로 잡혔다.
+            # 🔒 아래 `_SELF` 를 빼는 것과 같은 이유이고, 방향도 같다 - 제외하면 죽은 키가
+            #    **더 많이** 잡히므로 규칙이 느슨해지지 않는다. env 값을 실제로 받는 자리는
+            #    코드·설정·워크플로이지 문서가 아니다.
+            ":(exclude)docs/",
             # 🔴 **이 파일 자신을 뺀다.** 아래 미해소 등재가 키 이름을 그대로 적고 있어서,
             #    빼지 않으면 등재하는 행위 자체가 그 키를 "언급됨" 으로 만든다. 그러면
             #    등재된 키가 전부 살아 있는 것으로 보이고, 규칙이 스스로를 무력화한다

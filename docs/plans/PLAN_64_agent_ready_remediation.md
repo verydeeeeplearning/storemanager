@@ -161,11 +161,56 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
 
 ### 2.5 사용자가 착수를 결정한 3묶음 (2026-09-05)
 
-| 묶음 | 규모 | 결정 |
-|---|---|---|
-| 미배선 use case | 21건 | **배선한다** |
-| 어댑터 없는 포트 | 5건 (`IdGen`·`InquiryPort`·`ApprovalGate`·`LaborerOutsourcingPort`·`VisionEvaluator`) | **구현한다** |
-| 죽은 문서 env 키 | 10건 | **구현한다** |
+| 묶음 | 착수 전 | 현재 | 결정 |
+|---|---|---|---|
+| 어댑터 없는 포트 | 5건 | **3건** | 구현한다 |
+| 죽은 문서 env 키 | 10건 | **7건** | 구현한다 |
+| 미배선 use case | 21건 | 21건 | 배선한다. 🔴 아래 실측을 먼저 읽는다 |
+
+#### 포트 2건 해소
+
+`VisionEvaluator` 는 어댑터가 **처음부터 있었다**. `infrastructure/drivers/vision.py` 의
+`VisionDriver` 가 포트 모양 그대로 쓰였는데 포트 이름을 어디에서도 부르지 않아, 적합을
+아무것도 재지 않았다. `TYPE_CHECKING` 아래 적합 확인 함수를 두어 mypy 가 보게 했다.
+
+`IdGen` 은 정말 없었다. `infrastructure/runtime/id_gen.py` 의 `UuidIdGen` 을 만들고
+`propose_write` 에 주입을 열었다. 전에는 `uuid4()` 를 함수 안에서 직접 불러 승인 요청 id 를
+테스트가 고정할 수 없었다.
+
+남은 셋은 각각 다른 이유로 지금 붙일 수 없고, 그 사유를 센서 등재에 실측으로 적었다.
+특히 `ApprovalGate` 는 **등재 사유 자체가 틀려 있었다**. *"어댑터가 조립되지 않았다"* 가
+아니라, 소비자인 `propose_write`·`approve_request` 를 부르는 곳이 `src/` 안에 0개다.
+
+#### env 키 3건 해소
+
+`DEEP_AGENT_MAX_ATTEMPTS`·`DEEP_AGENT_MAX_MODEL_CALLS`·`GOLDEN_EVAL_EVALUATOR_VERSION` 이
+이제 조립에서 읽혀 실제 값에 도달한다. 🔴 `DEEP_AGENT_MAX_MODEL_CALLS` 는 기본값을 문서의
+12 가 아니라 **코드가 쓰던 40** 으로 뒀다. 12 에는 근거가 없고 40 에는 있다. 문서를 따랐다면
+안전 상한이 조용히 좁아졌을 것이다.
+
+남은 일곱 중 넷(`KP_*`)은 파이썬 밖에서 정해지고, 하나(`DEEP_AGENT_MAX_TOOL_CALLS`)는
+**잴 대상이 없다**(dossier specialist 는 `tools=[]` 다). 둘(`PROACTIVE_*`)은 런타임 인가
+경계를 바꾸는 값이라 조립만으로 끝나지 않는다.
+
+#### 🔴 미배선 use case 21건. 실측이 처방을 뒤집는다
+
+배선을 시작하기 전에 21개의 성질을 쟀다. **"부를 곳을 하나 더하면 되는 일" 이 아니다.**
+
+| 성질 | 건수 |
+|---|---|
+| 제품 API 가 같은 도메인 서비스를 **이미 직접 부른다** | 5 (`compute_margin`·`ingest_sales`·`suggest_parking_reserve`·`flag_revised_standards`·`notify_deadline`) |
+| 자기 도메인 서비스를 소유하고 아무도 안 부른다 | 4 (`draft_declaration_from_document`·`grade_manual_check`·`notify_payment_obligation`·`run_labor_eligibility`) |
+| 도메인 서비스 의존이 없다 | 12 |
+
+첫 줄이 문제다. 예를 들어 `compute_margin` 은 `StateRepository.query("menu_costs"/"sales")`
+로 읽는데, `api/finance.py` 는 같은 계산을 **원시 SQL + RLS GUC 트랜잭션 안**에서 하고
+또래 표준·매출 없는 매장 제외 같은 판정을 더 갖고 있다(837·1042·1515행). 즉 use case 를
+그 자리에 꽂는 것은 배선이 아니라 **기능 축소**다.
+
+🔒 그러므로 21건은 각각 *"어느 표면이 이 행위를 소유하는가"* 라는 제품 판정을 먼저 받아야
+한다. 전수 배선을 약속하지 않는다. 다만 `test_declared_surface_has_a_runtime_path.py` 의
+`test_an_unwired_use_case_is_still_verified_somewhere` 가 21건 전부 테스트에서 확인되고
+있음을 계속 강제하므로, 미배선이 **방치**로 미끄러지지는 않는다.
 
 🔴 **키 회전 B·C·E 8건은 레포 안에서 할 수 없다.** 외부 서비스 콘솔의 상태이므로 사용자만
 할 수 있다. `docs/runbooks/key-rotation-20260815-leak.md` 의 체크박스가 진행 상황을 소유하고,
@@ -194,9 +239,9 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
 - §2.2 ARCH-5: 0%
 - §2.3 미배정 23건 분류: **100%** (고침 10 · 기각 4 · §2.4 로 이월 9)
 - §2.4 센서 8건 + 승격 스위치: 0%
-- §2.5 배선·구현 3묶음: 0%
+- §2.5 배선·구현 3묶음: 포트 2/5 · env 키 3/10 · use case 0/21 (실측이 처방을 뒤집었다)
 
-전체: 약 25% (STEP 1~5 와 병행 CFG-1 은 §1 에 기록했고 이 계획의 잔여 범위 밖이다)
+전체: 약 35% (STEP 1~5 와 병행 CFG-1 은 §1 에 기록했고 이 계획의 잔여 범위 밖이다)
 
 ---
 
