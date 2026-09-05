@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | Production Level 전환 계획 (인프라·배포·운영 자동화) |
-| 상태 | Draft. 사용자 결정 4건 반영, 착수 승인 대기 |
+| 상태 | Draft. **Phase 0~6 Complete (2026-09-03) · 코드 81%. 잔여는 Phase 7 뿐이고 사람 결정 3건에 종속** (2026-09-05 정정) |
 | 작성일 | 2026-09-03 |
 | 기반 | `.infra/spec.md` v2(draft) · `PLAN_34` · `PLAN_60` · `docs/operations/HANDOFF_20260819_GCP배포.md` |
 | 규약 | 전역 CLAUDE.md TDD 프로토콜 + Clean Architecture + `docs/HARNESS_PROTOCOL.md` |

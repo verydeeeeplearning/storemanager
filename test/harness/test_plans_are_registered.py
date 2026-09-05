@@ -134,14 +134,7 @@ def test_every_plan_document_has_a_registry_row() -> None:
 _GATE_STATUS = frozenset({"Open", "Blocking", "Passed", "Waived", "Superseded", "Closed"})
 _DOC_STATUS = ("Draft", "Proposed", "Accepted", "Applied", "Superseded", "Archived")
 
-_STATUS_DIVERGENCE_UNRESOLVED = {
-    "PLAN_45": "계획서는 `Proposed`, 레지스트리는 `Accepted` 다. 어느 쪽이 참인지 확인하지 않았다.",
-    "PLAN_60": (
-        "계획서는 `Draft` 로 시작하며 착수 승인 대기라고 적는데, 레지스트리는 `Accepted` "
-        "이면서 `P0~P4·P6·P7 실행 완료` 라고 적는다. 승인 없이 실행된 것인지 계획서가 낡은 "
-        "것인지 코드로 판정할 수 없다."
-    ),
-}
+_STATUS_DIVERGENCE_UNRESOLVED: dict[str, str] = {}
 """계획서와 레지스트리가 서로 다른 doc_status 를 말하는데 **아직 해소하지 않은** 것.
 
 🔒 면제가 아니라 **미해소 선언**이다. 여기 넣으려면 왜 지금 판정할 수 없는지 적어야 한다.
@@ -150,6 +143,12 @@ _STATUS_DIVERGENCE_UNRESOLVED = {
 
 ⚠️ 이 목록을 비우는 것이 목표다. 항목이 늘면 레지스트리가 상태를 말하는 자리로서
    신뢰를 잃는다.
+
+✅ **2026-09-05 에 비었다.** 등재돼 있던 `PLAN_45`·`PLAN_60` 은 둘 다 *"승인 없이 실행된
+   것인지 계획서가 낡은 것인지 코드로 판정할 수 없다"* 는 이유였다. 사용자가 그 판정을
+   내렸다 - 레지스트리가 참이고 계획서 머리말이 낡았다. 그래서 머리말을 실제 진척으로
+   고쳤고 두 항목을 지웠다. 아래 `test_the_register_does_not_outlive_the_divergence` 가
+   되살아나는 것을 막는다.
 """
 
 
@@ -310,30 +309,20 @@ def test_folded_plans_still_exist() -> None:
 _DONE_MARKERS = ("Complete", "착지", "GREEN")
 _NOT_STARTED_MARKERS = ("착수 승인 대기", "착수 대기", "미착수")
 
-_HEADER_SAYS_NOT_STARTED_UNRESOLVED = {
-    "PLAN_54": (
-        "머리말은 `Draft (M0 Complete · M1 착수 대기)` 인데 레지스트리는 "
-        "`§4 62/62 Phase 착지 · M1~M5 Exit 실측 완료` 를 적는다."
-    ),
-    "PLAN_61": (
-        "머리말은 `Draft - 착수 승인 대기` 인데 레지스트리는 "
-        "`Phase 0~7·9 Complete (2026-09-01)` 을 적는다."
-    ),
-    "PLAN_62": (
-        "머리말은 `Draft. 사용자 결정 4건 반영, 착수 승인 대기` 인데 레지스트리는 "
-        "`Phase 0~6 Complete (2026-09-03) · 코드 81%` 를 적는다."
-    ),
-}
-"""머리말과 레지스트리가 정면으로 어긋난 계획 (2026-09-04 실측 3건).
+_HEADER_SAYS_NOT_STARTED_UNRESOLVED: dict[str, str] = {}
+"""머리말과 레지스트리가 정면으로 어긋난 계획 (2026-09-04 실측 3건, 2026-09-05 해소).
 
 🔴 이 셋은 `doc_status` 가 양쪽 다 `Draft` 라서 어휘 대조를 그대로 통과한다. 즉 위쪽
    `test_registry_doc_status_matches_the_plan_document` 는 이 모순을 볼 수 없다.
    독립 검토가 이 사각지대를 찾았다.
 
-🔒 **고치지 않는 이유는 "승인" 이 사람의 사실이기 때문이다.** `AGENTS.md` 는 진척에 대해
-   *"레지스트리가 이긴다"* 고 정하지만, 여기서 어긋나는 것은 진척이 아니라 **착수 승인
-   여부**다. 승인 없이 일이 진행됐는지, 승인은 있었고 머리말만 낡았는지는 코드로 판정할
-   수 없다. 등재해서 보이게 두고 4번째를 막는다.
+✅ **2026-09-05 에 비었다.** 등재 사유는 *"승인이 사람의 사실이라 코드로 판정할 수 없다"*
+   였다. 사용자가 그 판정을 내렸다 - 세 계획 모두 실제로 진행됐고 머리말이 낡은 쪽이다.
+   `PLAN_54`·`PLAN_61`·`PLAN_62` 머리말을 레지스트리가 적는 진척으로 고쳤다.
+
+⚠️ 셋 다 **완료가 아니다.** 잔여가 각각 남아 있으므로 머리말은 그 잔여도 함께 적는다
+   (`PLAN_61` 은 Phase 8.5, `PLAN_62` 는 Phase 7). 머리말에 완료만 적으면 다음 사람이
+   남은 일을 못 본다.
 """
 
 _HEADER_STATE_PATTERNS = (

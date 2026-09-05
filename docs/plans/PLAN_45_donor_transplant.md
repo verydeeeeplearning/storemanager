@@ -1,8 +1,14 @@
 # Implementation Plan: 도너 Agent 엔진 이식 (Donor Transplant)
 
-**Status**: Proposed
+**Status**: Accepted
 **Created**: 2026-08-14
-**Last Updated**: 2026-08-14
+**Last Updated**: 2026-09-05
+**진척**: Phase 1·2·4 Complete. **잔여는 Phase 3(루프 배선) 하나다.**
+
+> 🔴 **2026-09-05 정정.** 이 자리는 2026-08-14 부터 `Proposed` 였는데, 그동안 레지스트리
+> (`PLAN_00_index.md` §1.1)는 `Accepted` 이면서 Phase 1·2·4 완료를 적었다. 계획서를 연
+> 사람은 착수 전으로, 레지스트리를 읽은 에이전트는 진행 중으로 읽었다. 사용자가
+> 2026-09-05 에 레지스트리가 참이라고 판정했으므로 이 머리말을 실제 상태로 고친다.
 **선행**: `PLAN_44_agent_layer_removal.md` (제거) — Phase 3까지 완료돼야 본 계획 Phase 2 착수 가능
 **입력**: `PLAN_44_test_triage.md` (iii) 도너 인수 요구사항
 
