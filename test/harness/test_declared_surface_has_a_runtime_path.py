@@ -1,0 +1,317 @@
+"""선언된 표면에 **런타임 경로**가 있는가 - use case 와 포트 (2026-09-04, ARCH-1·ARCH-4).
+
+## 🔴 무엇이 어긋나 있었나
+
+두 자리에서 같은 모양이 나온다. 선언은 늘었는데 그것을 부르는 경로가 없다.
+
+| 표면 | 실측 (2026-09-04) |
+|---|---|
+| `src/application/use_cases/` 모듈 45개 | **21개**를 `src/` 안의 어떤 파일도 import 하지 않는다 |
+| `ports/` 의 Protocol 46개 | **5개**가 infrastructure 참조 0 |
+| 그중 `IdGen`·`InquiryPort` | 소비자도 0 |
+
+21개 전부 테스트에서는 이름이 나온다. 즉 구현도 있고 검증도 있는데 **제품 표면이 부르지
+않는다.** 테스트만 보면 초록이라 이 공백은 어떤 게이트에서도 드러나지 않는다.
+
+## 🔒 이 센서가 하는 일
+
+**지금 값을 고정하고 22번째·6번째를 막는다.** 상한은 한 방향으로만 내려간다.
+
+⚠️ 등재된 항목의 소유 계획을 적지 않았다. `docs/plans/PLAN_00_index.md` §1.1 표에 capability
+   열이 없어서 use case 이름에서 소유 PLAN 을 기계적으로 끌어낼 수 없고, 손으로 21개를
+   추정해 적으면 그것은 근거가 아니라 지어낸 귀속이다. 대신 **측정된 사실**만 적는다.
+
+🔴 **`test_donor_reachability.py` 의 `_DONOR_TREES` 를 넓히는 방식은 쓰지 않는다.** 그쪽
+   판정 함수는 `".agents" in node.module` 로 하드코딩돼 있어서, 트리만 더하면 그 트리의
+   모듈이 전부 **거짓 미도달**로 잡힌다(실측: use case 를 더하면 미도달이 29 → 75 로 뛴다).
+   게다가 그 센서의 규칙은 *"도너 트리로 들어가는 문은 composition 하나"* 인데, 같은 규칙을
+   use case 에 적용하면 라우터가 use case 를 부르는 것 자체가 위반이 된다 - 그것은 Clean
+   Architecture 가 요구하는 정상 경로다. 질문이 다르므로 센서를 따로 둔다.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+_SRC = _ROOT / "src"
+_TEST = _ROOT / "test"
+_USE_CASE_PREFIX = "src.application.use_cases."
+_PORTS_DIR = "src/domain/interfaces/ports"
+
+
+# ---------------------------------------------------------------------------
+# ARCH-1. 제품 표면이 부르지 않는 use case
+# ---------------------------------------------------------------------------
+
+_UNWIRED_USE_CASES = frozenset(
+    {
+        "alert_loss",
+        "compute_margin",
+        "confirm_schedule",
+        "detect_repeat_miss",
+        "distribute_declaration",
+        "distribute_manual",
+        "draft_declaration_from_document",
+        "emit_margin_signal",
+        "flag_revised_standards",
+        "grade_manual_check",
+        "improve_matching",
+        "improve_scheduling",
+        "ingest_sales",
+        "notify_deadline",
+        "notify_missing",
+        "notify_payment_obligation",
+        "register_recipe",
+        "register_staff",
+        "resolve_work_plan",
+        "run_labor_eligibility",
+        "suggest_parking_reserve",
+    }
+)
+"""`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 (2026-09-04 실측 21개).
+
+🔒 면제가 아니라 **현재값 고정**이다. 이 집합은 늘 수 없고 줄기만 한다. 배선이 끝나면
+   이름을 지우는 것이 곧 진척의 기록이다.
+"""
+
+
+def _module_name(path: Path) -> str:
+    return ".".join(path.relative_to(_ROOT).with_suffix("").parts)
+
+
+def _src_modules() -> dict[str, Path]:
+    return {
+        _module_name(path): path
+        for path in sorted(_SRC.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    }
+
+
+def _imported_modules(path: Path, known: set[str]) -> set[str]:
+    """이 파일이 import 하는 `known` 안의 모듈들.
+
+    `from pkg import name` 은 `pkg.name` 이 모듈일 수도 패키지 안의 심볼일 수도 있으므로
+    둘 다 후보로 넣고 실재하는 것만 남긴다.
+    """
+    found: set[str] = set()
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            for candidate in (node.module, f"{node.module}.__init__"):
+                if candidate in known:
+                    found.add(candidate)
+            for alias in node.names:
+                candidate = f"{node.module}.{alias.name}"
+                if candidate in known:
+                    found.add(candidate)
+        elif isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names if alias.name in known)
+    return found
+
+
+def _use_case_modules(modules: dict[str, Path]) -> list[str]:
+    return sorted(
+        name
+        for name in modules
+        if name.startswith(_USE_CASE_PREFIX) and not name.endswith(".__init__")
+    )
+
+
+def _unwired_use_cases() -> set[str]:
+    """`use_cases/` 밖의 `src/` 파일 중 아무도 import 하지 않는 use case 의 **짧은 이름**.
+
+    🔒 `use_cases/` 끼리의 import 는 세지 않는다. use case 가 서로를 부르는 것은 제품
+       표면에 닿았다는 증거가 아니다 - 그 묶음 전체가 미도달일 수 있다.
+    """
+    modules = _src_modules()
+    use_cases = set(_use_case_modules(modules))
+    consumed: set[str] = set()
+    for name, path in modules.items():
+        if name.startswith(_USE_CASE_PREFIX):
+            continue
+        consumed |= _imported_modules(path, set(modules)) & use_cases
+    return {name[len(_USE_CASE_PREFIX) :] for name in use_cases - consumed}
+
+
+def test_the_use_case_import_graph_is_not_empty() -> None:
+    """🔒 양성 대조. 그래프를 못 읽으면 아래 규칙이 *"전부 미배선"* 이라고 말한다."""
+    modules = _src_modules()
+    use_cases = _use_case_modules(modules)
+    assert len(use_cases) >= 40, f"use case 모듈을 {len(use_cases)}개만 읽었다"
+
+    unwired = _unwired_use_cases()
+    assert len(unwired) < len(use_cases), (
+        "use case 전부가 미배선으로 잡힌다 - import 판정이 깨졌다. "
+        "실제로는 라우터가 use case 를 직접 부른다."
+    )
+    assert "product_actions" not in unwired, (
+        "`product_actions` 는 여러 라우터가 부르는데 미배선으로 잡힌다 - 판정이 깨졌다."
+    )
+
+
+def test_no_new_use_case_is_left_without_a_caller() -> None:
+    """🚨 **정본 RED**: 부르는 곳 없는 use case 를 새로 더하지 않는다.
+
+    선언만 늘면 테스트는 초록인 채로 제품 표면과 코드가 벌어진다. 그 벌어짐은
+    *"기능이 없다"* 가 아니라 **"기능이 있는데 도달할 길이 없다"** 이고, 둘은 겉으로
+    구별되지 않는다.
+    """
+    surprises = sorted(_unwired_use_cases() - _UNWIRED_USE_CASES)
+    assert not surprises, (
+        f"부르는 곳이 없는 use case 가 새로 생겼다: {surprises}. "
+        "라우터나 다른 use case 소비자에 배선하라. 지금 배선할 수 없다면 "
+        "`_UNWIRED_USE_CASES` 에 더하지 말고 왜 지금 배선할 수 없는지부터 정하라 - "
+        "이 집합은 늘리라고 있는 것이 아니라 줄이라고 있다."
+    )
+
+
+def test_the_unwired_list_does_not_outlive_the_problem() -> None:
+    """🔒 배선이 끝난 이름이 목록에 남으면, 다음에 같은 이름이 다시 고아가 돼도 조용하다."""
+    stale = sorted(_UNWIRED_USE_CASES - _unwired_use_cases())
+    assert not stale, (
+        f"등재된 미배선 use case 가 이미 배선됐다: {stale}. "
+        "`_UNWIRED_USE_CASES` 에서 지워라 - 그것이 진척의 기록이다."
+    )
+
+
+def test_an_unwired_use_case_is_still_verified_somewhere() -> None:
+    """🔒 "배선 안 됨" 이 "검증 안 됨" 과 같은 뜻이 되지 않게 한다.
+
+    실측(2026-09-04) 21개 전부 테스트에서 모듈 경로가 나온다. 그 성질이 깨지면 그 use case
+    는 부르는 곳도 없고 확인하는 곳도 없는 상태이므로, 미배선이 아니라 **방치**다.
+    """
+    sources = [
+        path.read_text(encoding="utf-8")
+        for path in sorted(_TEST.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    ]
+    blob = "\n".join(sources)
+    unverified = sorted(
+        name for name in _UNWIRED_USE_CASES if f"{_USE_CASE_PREFIX}{name}" not in blob
+    )
+    assert not unverified, (
+        f"부르는 곳도 없고 테스트도 이름을 모르는 use case: {unverified}. "
+        "미배선인 것까지는 등재로 견디지만, 검증까지 없으면 그것은 방치다."
+    )
+
+
+# ---------------------------------------------------------------------------
+# ARCH-4. 어댑터가 없는 포트
+# ---------------------------------------------------------------------------
+
+_PORTS_WITHOUT_AN_ADAPTER = {
+    "IdGen": (
+        "`src/` 의 ports 밖에서도 `test/` 에서도 참조가 0이다. 선언만 있고 구현·소비자·"
+        "검증이 모두 없다."
+    ),
+    "InquiryPort": (
+        "구현 0·소비자 0. 이름을 아는 곳은 계약 parity 테스트"
+        "(`test/unit/domain/test_runtime_contracts.py`) 하나다."
+    ),
+    "ApprovalGate": (
+        "`src/application/tools/commit.py`·`propose.py` 가 쓰지만 infrastructure 구현이 없다. "
+        "즉 승인 게이트의 실제 어댑터는 아직 조립되지 않았다."
+    ),
+    "LaborerOutsourcingPort": (
+        "`run_labor_eligibility`·`run_payroll`·`domain/services/labor_eligibility` 가 쓰지만 "
+        "infrastructure 구현이 없다. R4 외부 위임 경로라 어댑터가 외부 계약에 달려 있다."
+    ),
+    "VisionEvaluator": (
+        "`evaluate_manual_check` 가 쓰지만 infrastructure 구현이 없다. "
+        "비전 provider 배선은 composition root 의 몫으로 남아 있다."
+    ),
+}
+"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개).
+
+🔒 현재값 고정이다. 6번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
+   추정한 소유 계획을 적지 않는다.
+"""
+
+
+def _declared_ports() -> dict[str, str]:
+    """`ports/` 가 선언한 Protocol·ABC 이름 → 선언 파일."""
+    found: dict[str, str] = {}
+    for path in sorted((_ROOT / _PORTS_DIR).rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if not isinstance(node, ast.ClassDef):
+                continue
+            bases = {ast.unparse(base) for base in node.bases}
+            if any("Protocol" in base or base == "ABC" for base in bases):
+                found[node.name] = path.relative_to(_ROOT).as_posix()
+    return found
+
+
+def _ports_without_an_infrastructure_reference() -> set[str]:
+    """infrastructure 어디에서도 이름이 나오지 않는 포트.
+
+    🔒 `ports/` 패키지 안의 재수출은 소비로 세지 않는다. `__init__.py` 가 이름을 다시
+       내보내는 것은 누군가 그 포트를 **쓴다**는 뜻이 아니다. 처음에 그것을 소비로 셌다가
+       `InquiryPort` 를 놓쳤다.
+
+    🔒 단어 경계로 맞춘다. 부분문자열로 세면 `IdGen` 이 `PinnedIdGenerator` 에 걸려
+       살아 있는 것처럼 보인다 - 실제로 그렇게 한 번 틀렸다.
+    """
+    sources = {
+        path.relative_to(_ROOT).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted(_SRC.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    }
+    orphans: set[str] = set()
+    for name in _declared_ports():
+        pattern = re.compile(rf"\b{re.escape(name)}\b")
+        if not any(
+            rel.startswith("src/infrastructure/") and pattern.search(text)
+            for rel, text in sources.items()
+        ):
+            orphans.add(name)
+    return orphans
+
+
+def test_the_port_scan_actually_finds_ports() -> None:
+    """🔒 양성·음성 대조. 선언을 못 읽으면 아래 규칙이 공허하게 통과한다."""
+    ports = _declared_ports()
+    assert len(ports) >= 40, f"포트 선언을 {len(ports)}개만 읽었다"
+    assert "ApprovalGate" in ports, "실재하는 포트 하나조차 못 읽는다 - 파서가 깨졌다."
+
+    orphans = _ports_without_an_infrastructure_reference()
+    assert len(orphans) < len(ports), (
+        "포트 전부가 어댑터 없음으로 잡힌다 - infrastructure 탐색이 깨졌다."
+    )
+    assert "StateRepository" not in orphans, (
+        "`StateRepository` 는 Postgres 어댑터가 있는데 어댑터 없음으로 잡힌다 - 판정이 깨졌다."
+    )
+
+
+def test_no_new_port_is_declared_without_an_adapter() -> None:
+    """🚨 **정본 RED**: 구현이 없는 포트를 새로 선언하지 않는다.
+
+    포트는 계약이고 계약은 지킬 쪽이 있어야 성립한다. 구현 없는 포트는 use case 가 기대는
+    지점처럼 보이지만 실행하면 조립 시점에 아무것도 꽂히지 않는다.
+    """
+    registered = set(_PORTS_WITHOUT_AN_ADAPTER)
+    surprises = sorted(_ports_without_an_infrastructure_reference() - registered)
+    assert not surprises, (
+        f"infrastructure 구현이 없는 포트가 새로 생겼다: {surprises}. "
+        "어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 "
+        "`_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라."
+    )
+
+
+def test_the_adapterless_port_register_does_not_outlive_the_problem() -> None:
+    """🔒 어댑터가 붙었는데 등재가 남으면, 다음에 같은 포트가 다시 비어도 조용히 면제된다."""
+    stale = sorted(set(_PORTS_WITHOUT_AN_ADAPTER) - _ports_without_an_infrastructure_reference())
+    assert not stale, (
+        f"등재된 포트에 이미 어댑터가 붙었다: {stale}. "
+        "`_PORTS_WITHOUT_AN_ADAPTER` 에서 지워라 - 그것이 진척의 기록이다."
+    )
+
+
+def test_every_adapterless_port_records_a_measured_reason() -> None:
+    """🔒 사유가 비어 있으면 그것은 등재가 아니라 은폐다."""
+    empty = sorted(name for name, why in _PORTS_WITHOUT_AN_ADAPTER.items() if not why.strip())
+    assert empty == [], f"사유가 비어 있는 항목: {empty}"

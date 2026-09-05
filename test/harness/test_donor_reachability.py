@@ -33,6 +33,14 @@ _DONOR_TREES = (
     "src/application/agents",
     "src/infrastructure/agents",
 )
+# 🔴 **여기에 `use_cases` 나 `ports` 를 더하지 않는다** (2026-09-04 실측).
+#    두 가지가 막는다. 첫째, 아래 `_donor_imports` 가 `".agents" in node.module` 로
+#    하드코딩돼 있어서 다른 트리를 더하면 그 트리의 모듈이 전부 **거짓 미도달**로 잡힌다
+#    (use case 를 더하면 미도달이 29 → 75 로 뛴다). 둘째, 이 파일의 규칙은
+#    *"도너 트리로 들어가는 문은 composition 하나"* 인데, 같은 규칙을 use case 에 적용하면
+#    라우터가 use case 를 부르는 것 자체가 위반이 된다 - 그것은 Clean Architecture 가
+#    요구하는 정상 경로다.
+#    도달성 질문은 `test/harness/test_declared_surface_has_a_runtime_path.py` 가 따로 본다.
 
 # ---------------------------------------------------------------------------
 # 의도된 미도달 — 각 항목은 **왜 안 쓰이는지**와 **누가 소유하는지**를 갖는다.
