@@ -43,10 +43,15 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 _MANIFEST = _ROOT / "test" / "readiness" / "readiness_manifest.json"
+_TESTING_MD = _ROOT / "TESTING.md"
+
+#: `TESTING.md` 가 적은 활성 RED 개수. 문장을 바꾸면 이 정규식도 함께 바꾼다.
+_DOCUMENTED_RED_COUNT = re.compile(r"활성 `awaiting_impl` RED는 \*\*(\d+)개\*\*")
 
 _STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION = {
     "prod_assembly_from_reviewed_artifacts": (
@@ -168,4 +173,84 @@ def test_the_stale_claim_register_does_not_outlive_the_claim() -> None:
     assert not stale, (
         f"등재된 미해소 항목이 이미 해소됐다: {stale}. "
         "`_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION` 에서 지워라."
+    )
+
+
+def _awaiting_impl_functions() -> tuple[str, ...]:
+    """`test/` 전체에서 `awaiting_impl` 데코레이터를 단 테스트 함수.
+
+    🔒 위 규칙이 쓰는 `_function_carries_the_marker` 와 **같은 판정**(데코레이터 안에
+       `awaiting_impl` 문자열이 있는가)을 트리 전체에 적용한다.
+    """
+    found: list[str] = []
+    for path in sorted((_ROOT / "test").rglob("test_*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.FunctionDef) and any(
+                "awaiting_impl" in ast.dump(dec) for dec in node.decorator_list
+            ):
+                found.append(f"{path.relative_to(_ROOT).as_posix()}::{node.name}")
+    return tuple(found)
+
+
+def _modules_marked_awaiting_impl() -> tuple[str, ...]:
+    """모듈 수준 `pytestmark` 로 `awaiting_impl` 을 단 파일.
+
+    ⚠️ 이 형태가 생기면 위 함수 단위 셈이 **과소**가 된다. 그래서 세는 대신 **금지**한다 -
+       개수 대조의 전제를 지키는 쪽이 세는 규칙을 복잡하게 만드는 것보다 싸다.
+    """
+    found: list[str] = []
+    for path in sorted((_ROOT / "test").rglob("test_*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if (
+                isinstance(node, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets)
+                and "awaiting_impl" in ast.dump(node.value)
+            ):
+                found.append(path.relative_to(_ROOT).as_posix())
+    return tuple(found)
+
+
+def test_the_tree_scan_actually_reads_the_tests() -> None:
+    """🔒 양성 대조. 트리 스캔이 0개 파일을 읽으면 아래 개수 대조가 공허해진다."""
+    files = [
+        path for path in (_ROOT / "test").rglob("test_*.py") if "__pycache__" not in path.parts
+    ]
+    assert len(files) >= 300, f"테스트 파일을 {len(files)}개만 찾았다 - 스캔이 깨졌다"
+    assert not _modules_marked_awaiting_impl(), (
+        f"모듈 수준 `pytestmark` 로 `awaiting_impl` 을 단 파일이 생겼다: "
+        f"{_modules_marked_awaiting_impl()}. 함수 단위 셈이 과소가 되므로 "
+        "함수 데코레이터로 옮기거나 `_awaiting_impl_functions` 를 고쳐라."
+    )
+
+
+def test_the_documented_red_count_matches_the_tree() -> None:
+    """🚨 **정본 RED**: `TESTING.md` 가 적은 활성 RED 개수가 실물과 같아야 한다.
+
+    🔴 실측 2026-09-05. `TESTING.md` 는 *"활성 `awaiting_impl` RED는 **1개**다(2026-08-30)"*
+       라고 적고 그 1건이 종착점 T1 이라 *"한 번도 초록이었던 적이 없다"* 고 이어 갔다.
+       그런데 2026-09-04 에 결제 벤더가 정해지며 그 마커는 제거됐고 실제 개수는 **0** 이었다.
+       `docs/agents/e2e-control.md` 는 그날 정정을 받았지만 `TESTING.md` 는 받지 못했다.
+
+    🔒 `AGENTS.md` 문서 위계에서 `TESTING.md` 는 **RED 인벤토리의 정본**이다. 정본이 하나
+       틀리면 그것을 읽고 시작하는 에이전트는 있지도 않은 차단 항목을 우회하려 든다.
+
+    ⚠️ 개수는 손으로 세지 않는다. `uv run pytest -m awaiting_impl --collect-only` 가
+       사람이 쓰는 정본 명령이고, 이 센서는 같은 사실을 AST 로 싸게 확인한다.
+    """
+    text = _TESTING_MD.read_text(encoding="utf-8")
+    match = _DOCUMENTED_RED_COUNT.search(text)
+    assert match, (
+        "`TESTING.md` 에서 활성 RED 개수 문장을 못 찾았다. 문장을 지웠다면 이 센서도 "
+        "함께 지워라 - 찾지 못하는 센서는 아무것도 지키지 않는다."
+    )
+
+    claimed = int(match.group(1))
+    actual = _awaiting_impl_functions()
+    assert claimed == len(actual), (
+        f"`TESTING.md` 는 활성 RED 를 {claimed}개라 적었지만 실물은 {len(actual)}개다: "
+        f"{list(actual)}. 문서를 실측으로 고쳐라."
     )
