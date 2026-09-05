@@ -18,6 +18,7 @@
 | LangChain·LangGraph·Deep Agents 코드를 만진다 | `docs/agents/langchain-ecosystem.md` | 6.6KB |
 | LangGraph harness 도메인에 처음 진입한다 | `docs/agents/playbook-routing.md` | 2.4KB |
 | 회의록을 쓰거나 액션아이템을 추출한다 | `docs/agents/team-and-meetings.md` | 1.7KB |
+| 계획서·주석의 `[[슬러그]]` 인용이 무엇을 주장하는지 확인한다 | `docs/agents/memory-index.md` | 19KB |
 | 테스트 마커·RED 스텁 인벤토리를 확인한다 | `TESTING.md` | 102KB |
 | GCP 배포를 이어받는다 | `docs/operations/HANDOFF_20260904_계정교체.md` | — |
 | 옛 계정(`orchardlab1`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
