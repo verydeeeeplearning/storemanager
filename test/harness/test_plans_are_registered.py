@@ -112,8 +112,15 @@ def test_enumeration_is_not_vacuous() -> None:
     on_disk, registered = _plan_ids_on_disk(), _registered_ids()
     assert len(on_disk) >= 40, f"계획서를 {len(on_disk)}개만 찾았다 — 파일명 매칭이 깨졌다"
     assert len(registered) >= 40, f"레지스트리 행을 {len(registered)}개만 찾았다 — 행 매칭이 깨졌다"
-    assert "PLAN_52" in registered, (
-        "가장 최근 계획서가 레지스트리에서 안 보인다 — 이 센서 자체가 대상을 놓치고 있다"
+
+    # 🔴 **2026-09-05 (SENSOR-5): 이 앵커는 `PLAN_52` 리터럴이었고 11개 뒤처져 있었다.**
+    #    공허 통과를 막으려고 둔 앵커가 스스로 낡으면, 그 앵커는 *"가장 최근 계획서가
+    #    보인다"* 가 아니라 *"11개 전의 계획서가 보인다"* 를 확인한다. 리터럴을 쓰지 않고
+    #    디스크에서 가장 큰 번호를 계산해 앵커로 삼는다. 그러면 낡을 수 없다.
+    newest = max(on_disk, key=lambda plan_id: int(re.sub(r"\D", "", plan_id)))
+    assert newest in registered, (
+        f"가장 최근 계획서 {newest} 가 레지스트리에서 안 보인다 — 이 센서 자체가 대상을 "
+        "놓치고 있다"
     )
 
 
@@ -184,10 +191,12 @@ def test_the_registry_is_one_contiguous_table() -> None:
         f"열 수가 8이 아닌 행: {malformed}. 표가 깨지면 아래 열 검사가 엉뚱한 칸을 읽는다."
     )
 
+    # 🔒 여기도 리터럴을 쓰지 않는다. 같은 이유다(SENSOR-5).
     ids = _registered_ids()
-    assert "PLAN_63" in ids, (
-        "가장 최근 계획이 §1.1 표 안에 없다. 표 밖(예: §1.1.1 아래)에 있으면 파일에는 "
-        "보이지만 라우팅에는 존재하지 않는다."
+    newest = max(_plan_ids_on_disk(), key=lambda plan_id: int(re.sub(r"\D", "", plan_id)))
+    assert newest in ids, (
+        f"가장 최근 계획 {newest} 가 §1.1 표 안에 없다. 표 밖(예: §1.1.1 아래)에 있으면 "
+        "파일에는 보이지만 라우팅에는 존재하지 않는다."
     )
 
 

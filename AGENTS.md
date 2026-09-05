@@ -38,6 +38,25 @@
 | 테스트는 초록인데 서버 로그에 `UndefinedColumn` 이 쌓인다 | 같은 파일 §E | 보조 DB(`storeos_dev`·`live`·`qa`)에 마이그레이션이 안 갔다 |
 | 시드가 hosted 를 향한다 | 같은 파일 §B | `.env` 의 DSN 이 스크립트 기본값을 이긴다 |
 | 계획서의 ✅ 와 실제 동작이 어긋난다 | `docs/agents/execution-status.md` | 자기신고 진척은 한 칸 미끄러진다. 레지스트리가 이긴다 |
+| `git ls-files` 결과에 `\354\262\255` 같은 값이 나온다 | 아래 **검색 규약** | 기본 출력이 비ASCII 경로를 escape 한다. `-z` 를 붙여야 한다 |
+| LangChain 어휘로 검색했더니 히트 절반이 남의 코드다 | 같은 곳 | `archive/reference/` 는 vendored 사본이다. 범위를 좁혀야 한다 |
+
+## 검색 규약 · 이 레포에서 grep 이 조용히 틀리는 두 자리
+
+🥇 **두 함정 다 실패가 아니라 *"덜 찾음"* 으로 나타난다.** 결과가 나오므로 잘못됐다는
+신호가 없고, 그 위에서 내린 결론은 근거가 부족한 채로 확신에 찬다.
+
+1. **한글·공백이 든 추적 경로가 409개다.** `git ls-files` 는 기본적으로 비ASCII 경로를
+   따옴표로 감싸고 escape 하므로, 그 출력을 그대로 파이프에 넘기면 한글 경로가 통째로
+   빠진다. 실측(2026-09-05)에서 추적된 `.md` 639개 중 **106개**가 이 방식으로 사라졌다.
+   따라서 목록을 프로그램이 읽을 때는 **반드시 `git ls-files -z`** 로 NUL 구분자를 쓴다.
+   ⚠️ 경로를 ASCII 로 정규화하지 않는다. 이 레포에서는 그 편이 더 해롭다(감사 §7).
+2. **`archive/reference/Langchain/playbook/` 은 vendored 사본이다.** LangChain·harness
+   어휘로 검색하면 히트의 48~66%가 그 트리에서 나온다(`middleware` 597건 중 391건,
+   `subagent` 1,022건 중 598건). 구현 근거를 찾을 때는 `-- ':!archive/reference'` 로
+   제외한다. 반대로 패턴 영감을 찾을 때는 그 트리가 목적지다.
+   🔒 Store OS 도메인 어휘는 오염되지 않았다(`store_id` 는 0.3%). 즉 이 규약이 필요한 것은
+   **프레임워크 어휘**를 검색할 때다.
 
 ## 문서 충돌 위계 (Store OS wins)
 
@@ -94,6 +113,13 @@
 반영한다. `test/harness/test_harness_selfcheck.py` 의 미러 센서가 이를 강제하며, 발산하면 CI 가
 빨개진다. 다만 그 빨강이 머지를 자동으로 막지는 않는다(아래 **CI** 절).
 
+⚠️ **이 불변식의 소비자를 확인하지 못했다(2026-09-05 실측, CDX-1).** `.codex/prompts/` 를
+실제로 읽는 도구를 레포 안에서도 이 기계에서도 찾지 못했다. 그런데 **바이트 동일을 유지하는
+비용은 확정적으로 지출된다** - 52개 파일이 두 벌이라 에이전트 설정을 검색하면 히트가 항상
+두 배로 나온다(NOISE-7). 그 대가를 알고 유지하는 것과 모르고 유지하는 것은 다르므로
+여기 적어 둔다. 🔒 지우지 않는 이유는 *"소비자를 찾지 못했다"* 가 *"소비자가 없다"* 는
+아니기 때문이다. Codex 세션이 이 경로를 읽는지 확인하기 전까지는 유지한다.
+
 **개발 프로토콜.** TDD 사이클(RED→GREEN→REFACTOR), Phase 분할, 품질 게이트, 자가검증 명령의
 정본은 `docs/HARNESS_PROTOCOL.md` 다. 코드를 고치기 전에 연다. 특히 두 가지를 기억한다.
 Phase 마다 전체 스위트를 돌리지 않고 바뀐 파일과 영향받는 디렉터리만 돌린다(전체는 계약 변경
@@ -101,7 +127,7 @@ Phase 마다 전체 스위트를 돌리지 않고 바뀐 파일과 영향받는 
 
 ## 코드베이스 Memory MCP
 - `.mcp.json`에 `codebase-memory-mcp`가 등록되어 있다. Codex/Claude 세션 재시작 후 MCP 도구가 보이면, 코드 탐색·영향도 파악·아키텍처 질문에는 `search_graph`/`query_graph`/`trace_path`/`get_architecture`를 우선 사용해 repo graph memory를 조회한다.
-- 현재 로컬 인덱스는 한글/공백 경로 이슈를 피하려고 `C:\Users\aquap\AppData\Local\codebase-memory-mcp\store-os-repo` junction 기준으로 생성했다. 코드 변경이 많으면 `index_repository`를 다시 실행한다.
+- 🔴 **이 도구는 이 기계 전용이다(2026-09-05 정정).** 인덱스는 한글/공백 경로 이슈를 피하려고 `C:\Users\aquap\AppData\Local\codebase-memory-mcp\store-os-repo` junction 기준으로 만들었고, 그 junction 은 레포가 아니라 **이 컴퓨터**에 있다. 따라서 다른 기계에서 클론한 사람에게는 이 도구가 없거나 빈 인덱스를 준다. 위 문장을 *"이 레포의 공용 도구"* 로 읽으면 안 된다. 코드 변경이 많으면 `index_repository`를 다시 실행한다.
 - graph memory는 탐색 가속용이다. Store OS 정본은 여전히 `AGENTS.md`·`docs/HARNESS_PROTOCOL.md`·`PLAN_00/25`·해당 PLAN·테스트이며, 공식 API/보안/구현 근거가 필요하면 `docs/agents/playbook-routing.md` 의 규칙대로 라이브 공식 docs를 확인한다.
 
 ## 작업 원칙

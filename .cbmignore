@@ -2,8 +2,30 @@
 .coverage
 .pytest-readiness-review.xml
 outputs/
-*.zip
-*.docx
 *.db
 *.sqlite
 *.sqlite3
+
+# 🔴 에이전트가 읽을 수 없는 이진 파일 (NOISE-4, 2026-09-05).
+# 코드 그래프에 들어가면 인덱스만 키우고 검색 결과에 이름만 나온다. 확장자를 개별로
+# 적는 이유는 `docs/biz` 하나만 막으면 다른 자리에 같은 형식이 생겼을 때 다시 새기
+# 때문이다. 실측 당시 `docs/biz` 안에 pptx 9·png 8·zip 5·docx 4·xlsx 1·pdf 1 이 있었고
+# `.cbmignore` 는 zip 과 docx 만 덮고 있었다.
+*.zip
+*.docx
+*.pptx
+*.xlsx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.psd
+*.mp4
+*.mov
+*.woff
+*.woff2
+*.ttf
+*.otf
