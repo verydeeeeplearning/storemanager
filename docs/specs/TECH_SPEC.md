@@ -160,7 +160,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 | id | 기능(F01~F10) | 용도 | 데이터등급 | 최대위험 | 판단 방식 |
 |---|---|---|---|---|---|
 | `mon03` | F06 | grant_match | internal | R3 | outer_graph, typed_model, **bounded_inner_agent, async_deep_agent** |
-| `exe01` | F02 | manual_check | internal | R2 | outer_graph, typed_model |
+| `exe01` | F02 | manual_check | internal | R3 | outer_graph, typed_model, **bounded_inner_agent** |
 | `peo01` | F03 | schedule_explain | confidential | R3 | outer_graph, typed_model |
 | `peo02` | F02,F03,F04 | schedule_explain | confidential | R3 | outer_graph, typed_model |
 | `lab01` | F04 | support_reply | confidential | R2 | outer_graph, typed_model |
