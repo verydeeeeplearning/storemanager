@@ -203,31 +203,43 @@ def test_an_unwired_use_case_is_still_verified_somewhere() -> None:
 # ---------------------------------------------------------------------------
 
 _PORTS_WITHOUT_AN_ADAPTER = {
-    "IdGen": (
-        "`src/` 의 ports 밖에서도 `test/` 에서도 참조가 0이다. 선언만 있고 구현·소비자·"
-        "검증이 모두 없다."
-    ),
     "InquiryPort": (
         "구현 0·소비자 0. 이름을 아는 곳은 계약 parity 테스트"
-        "(`test/unit/domain/test_runtime_contracts.py`) 하나다."
+        "(`test/unit/domain/test_runtime_contracts.py`) 하나다. 🔒 어댑터를 지금 붙이지 "
+        "않는 이유는 부를 표면이 없기 때문이다 - 이 포트가 그리는 문의 라인(PLAN_37 §2)의 "
+        "웹 화면이 아직 없다. 소비자 없는 어댑터는 죽은 코드이고, 죽은 코드는 뒤에 "
+        "생길 실제 요구와 어긋난 채로 굳는다."
     ),
     "ApprovalGate": (
         "`src/application/tools/commit.py`·`propose.py` 가 쓰지만 infrastructure 구현이 없다. "
-        "즉 승인 게이트의 실제 어댑터는 아직 조립되지 않았다."
+        "🔴 실측 2026-09-05: 막힌 것은 어댑터가 아니라 **그 두 도구 자신**이다. "
+        "`propose_write` 를 부르는 곳이 `src/` 안에 0개이고 `test/` 하나뿐이다. 즉 "
+        "어댑터를 붙여도 그것을 지나는 요청 경로가 없다. 제품 승인 표면은 별도로 "
+        "`src/infrastructure/api/product_approvals.py` 가 다른 시그니처로 이미 돌고 있어서, "
+        "둘을 합칠지 한쪽을 접을지가 먼저 정해져야 한다."
     ),
     "LaborerOutsourcingPort": (
         "`run_labor_eligibility`·`run_payroll`·`domain/services/labor_eligibility` 가 쓰지만 "
-        "infrastructure 구현이 없다. R4 외부 위임 경로라 어댑터가 외부 계약에 달려 있다."
-    ),
-    "VisionEvaluator": (
-        "`evaluate_manual_check` 가 쓰지만 infrastructure 구현이 없다. "
-        "비전 provider 배선은 composition root 의 몫으로 남아 있다."
+        "infrastructure 구현이 없다. R4 외부 위임 경로라 어댑터가 외부 계약에 달려 있다. "
+        "🔒 `PLAN_36`·`PLAN_28` 레지스트리 행이 `gate=Blocking` 이고 차단 사유가 독립 노무 "
+        "사인오프다. 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다."
     ),
 }
-"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개).
+"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 실측 3개).
 
-🔒 현재값 고정이다. 6번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
+🔒 현재값 고정이다. 4번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
    추정한 소유 계획을 적지 않는다.
+
+✅ **2026-09-05 에 둘이 빠졌다(ARCH-4).**
+
+`VisionEvaluator` 는 어댑터가 처음부터 있었다(`infrastructure/drivers/vision.py` 의
+`VisionDriver`). 다만 **포트 이름을 어디에서도 부르지 않아** 적합을 아무도 재지 않았고,
+`evaluate` 시그니처가 갈라져도 조립 시점까지 조용했다. `TYPE_CHECKING` 아래에 적합 확인
+함수를 두어 mypy 가 그 어긋남을 잡게 했다.
+
+`IdGen` 은 어댑터가 정말 없었다. `infrastructure/runtime/id_gen.py` 의 `UuidIdGen` 을
+만들고 `propose_write` 에 주입을 열었다. 그전에는 `uuid4()` 를 함수 안에서 직접 불러
+승인 요청 id 를 테스트가 고정할 수 없었다.
 """
 
 

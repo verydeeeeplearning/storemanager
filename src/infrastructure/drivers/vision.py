@@ -28,7 +28,7 @@ from src.domain.interfaces.ports import (
 )
 
 if TYPE_CHECKING:
-    from src.domain.interfaces.ports import ImageSanitizerPort, StoragePort
+    from src.domain.interfaces.ports import ImageSanitizerPort, StoragePort, VisionEvaluator
 
 from src.domain.value_objects.driver_data import VisionJudgment, VisionStatus
 
@@ -246,3 +246,18 @@ def _vision_prompt(checklist: list[str]) -> str:
 def _ref_hash(photo_ref: str) -> str:
     """로그에 남길 참조 지문. 🔒 키 자체에 매장·직원 식별자가 섞일 수 있다."""
     return hashlib.sha256(photo_ref.encode("utf-8")).hexdigest()[:12]
+
+
+if TYPE_CHECKING:
+
+    def _vision_driver_satisfies_the_port(driver: VisionDriver) -> VisionEvaluator:
+        """🔒 `VisionDriver` 가 `VisionEvaluator` 포트를 **실제로** 만족하는지 mypy 가 본다.
+
+        🔴 2026-09-05 (ARCH-4). 이 어댑터는 처음부터 포트 모양대로 쓰였지만 포트 이름을
+           어디에서도 부르지 않았다. 그래서 *"어댑터가 있다"* 는 것을 아무도 재지 않았고,
+           `evaluate` 시그니처가 어긋나도 조립 시점까지 조용했다. 그 침묵을 여기서 닫는다.
+
+        ⚠️ 이 함수는 실행되지 않는다. `TYPE_CHECKING` 아래이므로 런타임 비용이 0 이고,
+           확인은 `uv run mypy` 가 한다. 시그니처가 갈라지면 여기서 타입 오류가 난다.
+        """
+        return driver
