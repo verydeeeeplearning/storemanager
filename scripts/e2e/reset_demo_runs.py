@@ -269,7 +269,10 @@ def main() -> int:
     #    가장 알아채기 어려운 실패다(0건과 못 찾은 것이 같은 모양이다).
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         cur.execute("SELECT current_database()")
-        database = cur.fetchone()[0]
+        named = cur.fetchone()
+        if named is None:
+            raise RuntimeError("현재 DB 이름을 읽지 못했다. 어느 DB 인지 모른 채 리셋하지 않는다")
+        database = named[0]
     closed = cancel_abandoned_runs(dsn)
     routes = refresh_routes(dsn)
     cases, rows = clear_suite_writes(dsn)

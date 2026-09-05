@@ -36,7 +36,7 @@ import urllib.request
 import zlib
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, cast, get_args
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 
@@ -49,7 +49,10 @@ if str(_REPO_ROOT) not in sys.path:
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.dev.run_local_dev_api import DEV_ACTOR_ID, DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
-from src.application.use_cases.product_actions import ProductIdentity  # noqa: E402
+from src.application.use_cases.product_actions import (  # noqa: E402
+    ProductIdentity,
+    ProductRole,
+)
 from src.domain.agents.value_objects.ids import StoreId  # noqa: E402
 from src.domain.entities.manager_case import ManagerCaseKind  # noqa: E402
 
@@ -779,7 +782,7 @@ def seed_policies() -> None:
         },
     ):
         scope = body.get("feature_id") or body["scope_kind"]
-        version = body["expected_version"] + 1
+        version = cast(int, body["expected_version"]) + 1
         status, detail = _api("/v1/manager/policies", body)
         # 409 = 이미 있는 version. 멱등 재실행에서 정상이다.
         note = _note(status, detail)
@@ -1921,7 +1924,7 @@ def _demo_operations(dsn: str, moment: datetime) -> PostgresOperationsService:
     )
 
 
-def _membership_role(dsn: str, actor_id: str) -> str:
+def _membership_role(dsn: str, actor_id: str) -> ProductRole:
     """이 사람의 **실제 역할**. 시드가 역할을 지어내지 않는다.
 
     🔴 처음엔 다섯 명 전부 `"staff"` 로 적었는데, `suseong-01` 은 **매니저**다
@@ -1942,7 +1945,13 @@ def _membership_role(dsn: str, actor_id: str) -> str:
         row = cur.fetchone()
     if row is None:
         raise SystemExit(f"시연 직원 {actor_id} 의 active 멤버십이 없다 — `seed_staff` 가 먼저다")
-    return str(row[0])
+    role = str(row[0])
+    if role not in get_args(ProductRole):
+        # 🔒 명부의 role 열은 제품 역할보다 넓을 수 있다. 넓은 값을 그대로 넘기면
+        #    인가가 `active tenant membership is required` 로 죽고, 그 문구는
+        #    원인(역할 불일치)을 전혀 가리키지 않는다.
+        raise SystemExit(f"시연 직원 {actor_id} 의 역할 {role} 은 제품 역할이 아니다")
+    return cast(ProductRole, role)
 
 
 def seed_manual_checks(dsn: str, store_id: str) -> None:
@@ -2199,7 +2208,7 @@ def _terminated_run_count(store_id: str) -> int | None:
             "WHERE tenant_id=%s AND store_id=%s AND capability='exe01' GROUP BY status",
             (DEV_TENANT_ID, store_id),
         )
-        counts = dict(cur.fetchall())
+        counts: dict[str, int] = dict(cur.fetchall())
     if any(status not in TERMINAL_STATES for status in counts):
         return None
     return sum(counts.values())

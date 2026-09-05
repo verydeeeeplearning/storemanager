@@ -8,13 +8,15 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from psycopg.rows import dict_row  # noqa: E402
+import psycopg  # noqa: E402
+from psycopg.rows import DictRow, dict_row  # noqa: E402
 from psycopg.types.json import Jsonb  # noqa: E402
 from src.domain.services.capability_catalog import (  # noqa: E402
     AGENT_RUN_CAPABILITY_IDS,
@@ -188,7 +190,7 @@ def _json_array(value: object, field: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def _verify_database_roles(cur: object) -> None:
+def _verify_database_roles(cur: psycopg.Cursor[DictRow]) -> None:
     cur.execute(
         "SELECT current_user AS role, rolsuper, rolbypassrls FROM pg_roles "
         "WHERE rolname=current_user"
@@ -220,7 +222,7 @@ def _verify_database_roles(cur: object) -> None:
 
 
 def provision_runtime_baselines(
-    conn: object,
+    conn: psycopg.Connection[Any],
     *,
     resolver: RuntimeArtifactResolver,
     routes: Sequence[RuntimeBaselineRoute],
@@ -361,7 +363,7 @@ def provision_runtime_baselines(
                 "WHERE tenant_id=ANY(%s::uuid[]) AND capability=ANY(%s::text[]) FOR UPDATE",
                 (list(tenants), list(required)),
             )
-            existing: dict[tuple[str, str], list[dict[str, object]]] = {}
+            existing: dict[tuple[str, str], list[dict[str, Any]]] = {}
             for row in cur.fetchall():
                 existing.setdefault((row["tenant_id"], row["capability"]), []).append(dict(row))
 
@@ -479,8 +481,6 @@ def run_bootstrap(env: Mapping[str, str] = os.environ) -> int:
         )
     mcp_manifest = parse_mcp_manifest_json(mcp_raw) if mcp_raw else None
     sandbox_enabled = env.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}
-
-    import psycopg
 
     with psycopg.connect(dsn) as conn:
         return provision_runtime_baselines(

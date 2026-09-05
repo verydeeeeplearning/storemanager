@@ -24,7 +24,7 @@ from pathlib import Path
 # Windows 콘솔(cp949 등)에서도 한글/em-dash 출력이 깨지지 않도록 UTF-8 강제.
 for _stream in (sys.stdout, sys.stderr):
     try:
-        _stream.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+        _stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     except (AttributeError, ValueError):
         pass
 

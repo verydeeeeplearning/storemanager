@@ -525,8 +525,13 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
             "SELECT count(*) FROM stores WHERE tenant_id=%s AND id <> %s AND name NOT LIKE %s",
             (DEV_TENANT_ID, DEV_STORE_ID, f"{prefix}%"),
         )
+        counted = cur.fetchone()
+        if counted is None:
+            # count(*) 는 언제나 한 행을 준다. 없으면 조회 자체가 깨진 것이므로
+            # 방어를 통과시키지 않고 지우기 전에 멈춘다.
+            raise RuntimeError("남의 매장 수를 세지 못했다. 삭제를 중단한다")
         guard_foreign_stores(
-            int(cur.fetchone()[0]),
+            int(counted[0]),
             allow=os.environ.get(FOREIGN_DATA_OVERRIDE_ENV, "") == "1",
         )
         # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면

@@ -144,21 +144,20 @@ def collect_a11y() -> int:
             entry["routes"].append(finding["route"])
             entry["nodes"] += finding["nodes"]
     groups = _mixed_runs(records)
+    ranked = {
+        rule: {**info, "routes": sorted(set(info["routes"]))}
+        for rule, info in sorted(by_rule.items(), key=lambda kv: -kv[1]["nodes"])
+    }
     payload = {
         "measured": len(records),
         "run_ids": sorted(groups),
-        "by_rule": {
-            rule: {**info, "routes": sorted(set(info["routes"]))}
-            for rule, info in sorted(by_rule.items(), key=lambda kv: -kv[1]["nodes"])
-        },
+        "by_rule": ranked,
         "per_screen": dict(sorted(per_screen.items())),
     }
     out = _DOCS / "a11y-findings.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     blocking = {
-        rule: info
-        for rule, info in payload["by_rule"].items()
-        if info["impact"] in {"critical", "serious"}
+        rule: info for rule, info in ranked.items() if info["impact"] in {"critical", "serious"}
     }
     print(f"  {out.relative_to(_REPO_ROOT)} — {len(records)}장 측정, 규칙 {len(by_rule)}종")
     for rule, info in blocking.items():
