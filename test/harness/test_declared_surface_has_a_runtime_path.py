@@ -76,6 +76,20 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     # ── ② 제품 표면이 **아직 없다** (5건) ──────────────────────────────────────────
     #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
     #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
+    #
+    #    🔒 다섯의 도메인 기호(`ParkingReserve`·`WorkPlanRepositoryPort`·`entities.work_plan`·
+    #       `declaration_draft`·`PaymentObligationForecast`)를 `src/` 전체에서 찾아 **api/ 에
+    #       걸리는 것이 하나도 없음**을 확인했다.
+    #
+    #    ⚠️ `suggest_parking_reserve` 는 한 칸 더 파야 했다. `phase2_operations.py:269`
+    #       (`prepare_tax_review_package`)가 `inputs.parking_reserve` 를 **요구**하고 그
+    #       모듈은 `api/internal_operations.py` 가 import 하므로, 얼핏 살아 있는 소비자가
+    #       있는 것처럼 보인다. 그런데 그 라우터가 가져가는 것은
+    #       `build_franchise_roadmap`·`recommend_order`·`recommend_order_with_policy` 셋뿐이고
+    #       `prepare_tax_review_package` 는 **가져가지 않는다.** 즉 적립을 요구하는 함수
+    #       자체가 어느 라우터에도 닿지 않는다.
+    #       🔴 이 센서는 **모듈 단위**로 소비를 센다. 모듈이 import 되면 그 안의 함수가
+    #          전부 도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다 - 위가 그 예다.
     "suggest_parking_reserve": "라우트 0개. 주차 적립 표면이 제품에 없다",
     "resolve_work_plan": "라우트 0개. 업무계획 표면이 제품에 없다",
     "distribute_declaration": "라우트 0개. 신고 배포 표면이 제품에 없다",
