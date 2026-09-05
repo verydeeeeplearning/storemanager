@@ -95,6 +95,24 @@ def _production_injected_keywords() -> set[str]:
     return injected
 
 
+def test_the_container_port_scan_is_not_blind() -> None:
+    """🔒 양성 대조 — 아래 규칙 셋이 `_container_port_parameters()` 위에 얹혀 있다.
+
+    🔴 실측 2026-09-05(SENSOR-8). 이 집합이 비게 만들자 **정본 규칙은 초록**이었다
+       (빨개진 것은 면제 등재가 실재하지 않는다고 말하는 대조뿐이었고, 그것은 `_EXEMPT`
+       가 비어 있지 않다는 우연에 기대고 있다). 데코레이터가 `functools.wraps` 없이
+       `build_container` 를 감싸기만 해도 `inspect.signature` 는 빈 자리를 준다.
+    """
+    ports = _container_port_parameters()
+    assert len(ports) >= 10, (
+        f"컨테이너의 optional 파라미터를 {len(ports)}개만 읽었다(실측 2026-09-05: 13). "
+        "`build_container` 의 시그니처를 못 읽는 상태이며, 이때 아래 규칙의 초록은 "
+        "'주입이 다 됐다' 가 아니라 '검사할 자리를 못 찾았다' 를 뜻한다."
+    )
+    for known in ("store", "grounding", "notifier"):
+        assert known in ports, f"이미 알려진 도너 스텁 자리 `{known}` 조차 못 찾는다."
+
+
 def test_production_injects_every_container_port() -> None:
     """🚨 production 조립은 모든 포트를 **명시 주입**한다.
 

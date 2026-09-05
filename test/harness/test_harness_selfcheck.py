@@ -114,6 +114,37 @@ def _mirror_relpaths(root: Path) -> set[str]:
     return found
 
 
+#: 🔒 실측 2026-09-05: agents 3 · commands 6 · skills 43 (양쪽 동일). 하한이지 목표가 아니다.
+_MIRROR_FLOOR = {"agents": 2, "commands": 4, "skills": 30}
+
+
+def test_the_mirror_scan_actually_sees_both_trees() -> None:
+    """🔒 양성 대조 — 아래 미러 규칙 **셋 전부**가 `_mirror_relpaths` 의 결과에 얹혀 있다.
+
+    🔴 실측 2026-09-05(SENSOR-8). 두 트리를 **동시에** 사라지게 만들자 세 규칙이 모두
+       초록이었다. `only_claude` 도 `only_codex` 도 빈 집합이고, `shared` 도 비고,
+       `skills/` 가 없으니 중첩 검사도 건너뛴다. AGENTS.md 가 불변식이라고 부르는 것이
+       **아무것도 검사하지 않는 상태로** 초록이 된다.
+
+    ⚠️ 한쪽만 사라지는 경우는 이미 트리 대조가 잡는다. 여기서 막는 것은 **양쪽이 함께**
+       비거나, `_MIRRORED_SUBDIRS` 의 이름이 실제 디렉터리와 어긋나 그 구역이 양쪽에서
+       똑같이 안 보이게 되는 경우다. 후자는 발산이 아니라 **실명**이라 색으로 드러나지 않는다.
+    """
+    for root, label in ((_CLAUDE_ROOT, ".claude"), (_CODEX_ROOT, ".codex/prompts")):
+        for sub, floor in _MIRROR_FLOOR.items():
+            base = root / sub
+            assert base.is_dir(), (
+                f"미러 대상 디렉터리 `{label}/{sub}` 가 없다. 이름이 바뀌었다면 "
+                "`_MIRRORED_SUBDIRS` 도 함께 고쳐라 - 그러지 않으면 그 구역이 "
+                "양쪽에서 똑같이 안 보이고 미러 검사는 초록으로 남는다."
+            )
+            count = len([path for path in base.rglob("*") if path.is_file()])
+            assert count >= floor, (
+                f"`{label}/{sub}` 에서 파일을 {count}개만 찾았다(하한 {floor}). "
+                "이 상태에서 아래 미러 검사의 초록은 아무것도 뜻하지 않는다."
+            )
+
+
 def test_claude_codex_mirror_tree_parity():
     """.claude/{agents,commands,skills} 와 .codex/prompts/ 가 동일 상대경로 집합을 가진다."""
     only_claude = sorted(_mirror_relpaths(_CLAUDE_ROOT) - _mirror_relpaths(_CODEX_ROOT))

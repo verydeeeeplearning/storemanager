@@ -58,6 +58,20 @@ def _code_only(path: Path) -> str:
     return "\n".join(kept)
 
 
+#: 🔒 상수를 정의하는 모듈. 아래 개체수 대조의 앵커다.
+_CONSTANT_HOME = "domain/services/approval_action_policy.py"
+
+
+def _scanned_files() -> list[Path]:
+    """이 센서가 실제로 읽는 파일 목록.
+
+    🔒 **판정을 함수로 뽑아 둔다.** 아래 두 규칙과 개체수 대조가 같은 목록을 보게 하기
+       위해서다. 전에는 두 규칙이 각자 `rglob` 을 불렀고, 그래서 그 목록이 비었을 때
+       *"위반이 없다"* 와 *"검사를 못 했다"* 가 같은 초록이 됐다.
+    """
+    return sorted(_SRC.rglob("*.py"))
+
+
 #: 🔒 유일하게 허용되는 자리 — **상수 자신의 정의**. 파일 전체가 아니라 이 한 줄만 뺀다.
 #:    파일을 통째로 빼면 그 파일 안에 리터럴이 하나 더 생겨도 조용하다.
 _DEFINITION = re.compile(r"^ACTIVE_SNAPSHOT_SCHEMA_VERSION\s*=\s*\d+$")
@@ -65,7 +79,7 @@ _DEFINITION = re.compile(r"^ACTIVE_SNAPSHOT_SCHEMA_VERSION\s*=\s*\d+$")
 
 def _offenders() -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
-    for path in sorted(_SRC.rglob("*.py")):
+    for path in _scanned_files():
         hits = [
             line.strip()
             for line in _code_only(path).splitlines()
@@ -74,6 +88,24 @@ def _offenders() -> dict[str, list[str]]:
         if hits:
             found[str(path.relative_to(_SRC)).replace("\\", "/")] = hits
     return found
+
+
+def test_the_source_scan_actually_reads_the_tree() -> None:
+    """🔒 양성 대조 — 이 파일의 규칙 **둘 다** `_scanned_files()` 위에 얹혀 있다.
+
+    🔴 실측 2026-09-05(SENSOR-8). 스캔이 0 파일을 돌려주게 만들자 두 규칙이 **그대로
+       초록**이었다. 위반이 없는 것과 아무것도 읽지 못한 것이 같은 색으로 보였다.
+       `src/` 가 옮겨 가거나 패키지 이름이 바뀌면 그 상태가 그대로 온다.
+    """
+    scanned = _scanned_files()
+    assert len(scanned) >= 400, (
+        f"`src/` 에서 파이썬 파일을 {len(scanned)}개만 읽었다(실측 2026-09-05: 538). "
+        "경로가 바뀌었을 것이다 - 이 상태에서 아래 두 규칙의 초록은 아무것도 뜻하지 않는다."
+    )
+    relative = {path.relative_to(_SRC).as_posix() for path in scanned}
+    assert _CONSTANT_HOME in relative, (
+        f"상수를 정의하는 모듈 `{_CONSTANT_HOME}` 조차 스캔에 없다 - 탐색이 깨졌다."
+    )
 
 
 def test_the_pattern_actually_matches_the_shapes_it_claims_to() -> None:
@@ -106,7 +138,7 @@ def test_every_module_that_inserts_the_column_references_the_constant() -> None:
     """
 
     offenders = []
-    for path in sorted(_SRC.rglob("*.py")):
+    for path in _scanned_files():
         code = _code_only(path)
         flat = re.sub(r"\s+", " ", code)
         inserts = re.search(
