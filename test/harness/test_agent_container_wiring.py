@@ -32,9 +32,10 @@ import inspect
 from pathlib import Path
 
 from src.infrastructure.agents.config.container import build_container
+from test.support.composition_source import composition_trees
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
+
 
 _EXEMPT: dict[str, str] = {
     # `Settings`는 포트가 아니라 설정 묶음이다(알림 예산·freshness 등). production 조립이
@@ -65,21 +66,21 @@ def _container_port_parameters() -> set[str]:
 
 
 def _production_injected_keywords() -> set[str]:
-    """production 조립(`composition.py`)이 `build_container(...)`에 명시로 넘기는 키.
+    """production 조립(composition root)이 `build_container(...)`에 명시로 넘기는 키.
 
     실제 호출을 하지 않고 AST로 읽는다 — 조립에는 실 DB·게이트웨이가 필요한데,
     이 센서가 묻는 것은 "무엇을 넘기는가"이지 "조립이 되는가"가 아니다.
     """
-    tree = ast.parse(_COMPOSITION.read_text(encoding="utf-8"), filename=str(_COMPOSITION))
     calls = [
         node
+        for _path, _source, tree in composition_trees()
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
         and node.func.id == "build_container"
     ]
     assert calls, (
-        "composition.py에서 build_container(...) 호출을 찾지 못했습니다. "
+        "composition root 에서 build_container(...) 호출을 찾지 못했습니다. "
         "조립 지점이 옮겨갔다면 이 센서의 탐색 방식을 함께 고치십시오."
     )
     injected: set[str] = set()

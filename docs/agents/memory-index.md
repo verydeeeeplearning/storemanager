@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-09-05: 고유 슬러그 71종, 인용 852건.
+> 실측 2026-09-05: 고유 슬러그 73종, 인용 858건.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
 저장소에만 있고 레포에 없다. 그래서 다른 사람과 다른 에이전트는 슬러그만 보고는 그것이
@@ -28,7 +28,7 @@
 | `working-tree-is-not-mine-alone` | 5 | 다른 Claude 세션이 같은 작업 트리를 동시에 편집한다 - `git show HEAD:` 는 before 가 아니고, write/restore 하는 내 스크립트는 남의 미커밋 편집을 덮어쓴다 |
 | `checkout-head-destroys-session-work` | 2 | git checkout HEAD -- <path> 로 스타일을 되돌리면 그 파일의 미커밋 세션 작업이 함께 사라진다. 유일한 흔적은 스위트 수. 회수처는 트랜스크립트 jsonl |
 | **도구가 조용히 틀리는 자리** |  | Edit·grep·일괄 치환·파이프·heredoc·파일 쓰기를 쓰기 전에. |
-| `grep-shaped-conclusions` | 58 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
+| `grep-shaped-conclusions` | 59 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
 | `blind-bulk-replace` | 2 | 일괄 치환의 검색어·플레이스홀더는 본문에 이미 존재한다고 가정하라 - 한 세션에 같은 사고를 두 번 냈다 |
 | `pipe-eats-the-exit-code` | 3 | `pytest · tail` 은 실패를 exit 0 으로 보고하고 진단까지 버린다 - 파이프라인의 상태값은 마지막 명령의 것이다 |
 | `heredoc-eats-backslashes` | 2 | Bash 도구의 heredoc은 인용 구분자(<<'EOF')에서도 백슬래시를 한 겹 먹는다 - 문자열 안의 \\n 하나면 파이썬이 SyntaxError로 죽는다. 패치는 Write 도구로 쓰거나 chr(10)으로 조립하라. |
@@ -39,18 +39,19 @@
 | `list-agreement-is-not-correctness` | 13 | 시크릿 목록 넷이 서로 완벽히 일치했는데 넷 다 같은 값으로 틀렸다 - 소비자에서 역추적해야 안다 |
 | **초록이 거짓인 자리 · 센서 설계** |  | 테스트가 통과했는데 확신이 서지 않을 때, 그리고 새 센서를 쓸 때. |
 | `red-gate-hides-defects` | 55 | 이미 실패 중인 게이트 뒤에는 아무도 못 본 두 번째 결함이 쌓인다 - 앞 단계가 막히면 뒷 단계는 검증된 적이 없다 |
-| `refactor-blinds-the-sensor` | 23 | 코드를 옮기면 그 코드를 열거하던 센서가 조용히 좁아진다 - 실패 0건, 통과 0건 감소, 테스트 **개수**만 줄어든다. 이동은 삭제처럼 보이지 않는다 |
+| `refactor-blinds-the-sensor` | 24 | 코드를 옮기면 그 코드를 열거하던 센서가 조용히 좁아진다 - 실패 0건, 통과 0건 감소, 테스트 **개수**만 줄어든다. 이동은 삭제처럼 보이지 않는다 |
 | `sensor-cannot-reach-across-the-boundary` | 14 | 주석이 이름을 댄 센서가 없었고, 있었어도 못 했다 - 목록은 TypeScript 인데 검사 대상은 Python 이었다. 센서는 양쪽에 닿는 언어에 세워라 |
 | `sensor-fires-boundary-may-be-wrong` | 3 | 센서가 빨개지면 코드보다 먼저 '내가 그은 경계'를 의심하라 - 금지 목록은 손으로 적지 말고 도메인에서 파생시킨다 |
 | `sync-list-cannot-count-itself` | 66 | '함께 고쳐야 할 곳' 을 열거한 주석은 스스로가 불완전하다 - 셋인데 둘만 적혀 있었고, 그 둘을 다 고치고도 깨졌다. 목록을 믿지 말고 소비자에서 역추적하라 |
 | `prose-rule-is-not-a-guard` | 4 | conftest 머리말의 '동시 실행 금지'를 나도 알고 있었는데 겹쳤다 - 규칙을 아는 것은 규칙을 어길 수 있는 쪽이 내가 아닐 때 아무 소용이 없다 |
-| `register-gaps-as-sensors` | 75 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
+| `register-gaps-as-sensors` | 76 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
 | `empty-criteria-reads-as-pass` | 6 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
 | `existence-check-is-not-correctness` | 26 | 링크·참조 검증이 '대상이 존재하는가'만 물으면 엉뚱한 대상을 가리켜도 통과한다 - 목적지가 맞는지까지 물어야 한다 |
+| `assertion-shape-is-not-firing` | 1 | 단언의 모양으로 센 '공허 통과 방지 없는 센서 12개' 중 실제로 조용히 통과한 것은 셋뿐이었다 - 물어야 할 것은 모양이 아니라 열거를 비웠을 때 빨개지는가이고, 그것은 뮤테이션으로만 답한다 |
 | `clipped-layout-passes-every-sensor` | 1 | 화면 밖으로 잘린 요소는 build·tsc·유닛·E2E 를 전부 통과한다 - Playwright 가 잘린 요소도 조작하기 때문이다. 좁은 폭 검증은 눈이 아니라 자손들의 right 좌표로 한다 |
 | `empty-table-hides-a-false-green` | 8 | 비어 있는 표는 결함을 숨긴다 - 채우는 순간 파서와 화면이 다른 어휘로 말하고 있던 것이 드러났고, 그 테스트는 픽스처를 손으로 적어 초록이었다 |
 | `fixture-guarantees-what-the-test-asserts` | 2 | cross-tenant 격리 테스트가 통과했는데, 격리한 것은 코드가 아니라 헬퍼가 만든 id 였다 - 픽스처가 보장하는 성질은 테스트가 아니다 |
-| `graceful-degradation-hides-a-500` | 13 | e2e:live 가 40 passed 인데 서버가 296번 500 이었다 - 정문(/today)을 여는 spec 이 없었고, 화면은 조용히 저하 문구를 그렸다 |
+| `graceful-degradation-hides-a-500` | 14 | e2e:live 가 40 passed 인데 서버가 296번 500 이었다 - 정문(/today)을 여는 spec 이 없었고, 화면은 조용히 저하 문구를 그렸다 |
 | `zero-firings-looks-like-idle` | 32 | 주기 Job 이 '0건 처리' 를 보고할 때, 일이 없는 것과 입력을 만드는 코드가 없는 것이 같은 얼굴이다 |
 | **검증이 증명하지 못하는 것** |  | 작업 완료를 선언하기 전에. 무엇을 재야 그 주장이 성립하는가. |
 | `wiring-exists-vs-wiring-runs` | 38 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
@@ -82,6 +83,7 @@
 | `ui-capability-vs-backend-authority` | 15 | 화면이 표현한 능력과 백엔드 권한 계약이 어긋나면 렌더·타입체크·유닛이 전부 통과하고 **클릭할 때만** 실패한다. 안 쓰이던 라우트의 첫 소비자가 그 결함을 다 떠안는다 |
 | `auto-provisioning-door-conflict` | 1 | 로그인 콜백이 자동으로 무언가를 만들면, 다른 결과를 원하는 모든 흐름과 싸운다 - 그리고 그 손상은 되돌릴 수 없을 수 있다 |
 | `import-order-decides-the-cycle` | 3 | 순환 import 는 어느 모듈을 먼저 import 하느냐로 터지거나 안 터진다 - 유닛·mypy 둘 다 못 본다. 서브프로세스로 각 진입점을 '첫 import' 로 세워라 |
+| `package-split-misses-the-patch-target` | 1 | 모듈을 패키지로 가르면 monkeypatch.setattr(모듈, '이름', ...) 이 조용히 빗나간다 - 정의가 하위 조각으로 옮겨 갔기 때문이고, 일부는 빨개지지만 일부는 초록인 채로 아무것도 검증하지 않는다 |
 | `parser-discards-what-backend-sends` | 8 | 화면이 얇으면 백엔드를 의심하기 전에 파서를 봐라 - 배정 상세를 다 받아 놓고 length 하나만 남기고 버리고 있었다 |
 | `hard-fail-default-needs-a-supplier` | 50 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
 | `dotenv-two-sources` | 1 | Store OS의 .env는 파서가 셋이고 서로 다르게 읽는다 - Settings만 파일을 보고, 빈 값+꼬리주석은 절반이 주석을 값으로 읽는다 |
@@ -100,4 +102,4 @@
 | `github-free-tier-silent-walls` | 3 | 빈 값 시크릿은 조용히 저장된다 - 그리고 나는 그 원인을 구조 차이(environment 선언)로 두 번 오진했다. 대조군을 같은 것으로 재라 |
 | `gcp-project-id-is-burned-on-delete` | 1 | GCP 프로젝트를 지우면 그 ID 는 30일 복구 기간이 지나도 재사용할 수 없다. 이름이 코드에 고정돼 있으면 삭제가 곧 파일 수정을 강제한다. |
 
-합계 71종 · 인용 852건.
+합계 73종 · 인용 858건.

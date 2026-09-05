@@ -203,7 +203,7 @@ def test_only_the_okf_vision_slot_declares_itself_vision_capable() -> None:
                 if kw.arg == "vision_capable" and getattr(kw.value, "value", None) is True:
                     declaring.append(path.relative_to(_SRC.parent).as_posix())
 
-    assert sorted(set(declaring)) == ["src/infrastructure/composition.py"], (
+    assert sorted(set(declaring)) == ["src/infrastructure/composition/parts.py"], (
         "비전 선언이 새로 생겼다: "
         + ", ".join(sorted(set(declaring)))
         + "\n→ 그 슬롯의 provider 가 **정말 이미지를 읽는지** 확인하고, 맞다면 이 목록을 늘려라."

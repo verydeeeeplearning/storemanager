@@ -45,27 +45,34 @@ import ast
 from pathlib import Path
 
 import pytest
+from test.support.composition_source import composition_trees
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSITION = ROOT / "src" / "infrastructure" / "composition.py"
 API_MAIN = ROOT / "src" / "infrastructure" / "api" / "main.py"
 
 _BUILDER = "build_readiness_probe"
 _CONSUMER = "create_app"
 
 
-def _function(path: Path, name: str) -> ast.FunctionDef:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == name:
-            return node
-    raise AssertionError(f"{path.name}에서 `{name}`을 찾지 못했다 — 이름이 바뀌었나?")
+def _function(path: Path | None, name: str) -> ast.FunctionDef:
+    """`path` 가 `None` 이면 composition root 패키지 전체에서 찾는다."""
+    trees = (
+        [(source_path, tree) for source_path, _source, tree in composition_trees()]
+        if path is None
+        else [(path, ast.parse(path.read_text(encoding="utf-8")))]
+    )
+    for _source_path, tree in trees:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == name:
+                return node
+    where = "composition root" if path is None else path.name
+    raise AssertionError(f"{where}에서 `{name}`을 찾지 못했다 - 이름이 바뀌었나?")
 
 
 def _hard_failing_params() -> set[str]:
     """`False if <name> is None else ...` — 안 넘기면 불건강이 되는 파라미터들."""
 
-    builder = _function(COMPOSITION, _BUILDER)
+    builder = _function(None, _BUILDER)
     declared = {arg.arg for arg in builder.args.kwonlyargs} | {arg.arg for arg in builder.args.args}
     found: set[str] = set()
     for node in ast.walk(builder):

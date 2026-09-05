@@ -128,15 +128,12 @@ def test_tick_driver_never_calls_bare_record() -> None:
     센서가 추가를 **정당화하게 만드는** 것이 설계 의도다.
     """
     import ast
-    from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
-        encoding="utf-8"
-    )
-    tree = ast.parse(source)
+    from test.support.composition_source import composition_trees
 
     builder = next(
         node
+        for _path, _source, tree in composition_trees()
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name == "build_agent_tick_driver"
     )

@@ -32,6 +32,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from test.support.composition_source import composition_source
 
 _ROOT = Path(__file__).resolve().parents[3]
 _ENTRYPOINT = _ROOT / "scripts" / "workers" / "run_dossier_worker.py"
@@ -91,8 +92,8 @@ def test_the_builder_refuses_a_worker_that_cannot_write_drafts(monkeypatch) -> N
     """
     from src.infrastructure import composition
 
-    monkeypatch.setattr(composition, "build_storage_adapter", lambda: None)
-    monkeypatch.setattr(composition, "build_local_file_storage", lambda: None)
+    monkeypatch.setattr(composition.parts, "build_storage_adapter", lambda: None)
+    monkeypatch.setattr(composition.parts, "build_local_file_storage", lambda: None)
     assert composition.build_dossier_worker(app_factory=lambda: None, gateway=object()) is None
 
 
@@ -107,7 +108,7 @@ def test_prod_tick_no_longer_requires_an_in_tick_deep_agent_runtime() -> None:
     `test/readiness/test_prod_assembly.py` 가 **서브프로세스로** 확인한다 — 여기서
     `APP_ENV=prod` 를 흉내 내면 다른 게이트 열 몇 개가 먼저 걸려 이 한 줄을 못 본다.
     """
-    source = (_ROOT / "src" / "infrastructure" / "composition.py").read_text(encoding="utf-8")
+    source = composition_source()
     assert "APP_ENV=prod requires the MON-03 Deep Agent runtime" not in source, (
         "prod 가 in-tick 조사 런타임을 여전히 요구한다 — 그것을 넘겨주는 코드는 0건이므로 "
         "prod 조립이 영구 실패한다"

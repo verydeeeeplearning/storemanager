@@ -32,17 +32,17 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from test.support.composition_source import composition_definition, composition_source
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
-_SUPPLIER = _SRC / "infrastructure" / "composition.py"
 
 
 def _supplier_source() -> str:
     """`build_work_engine_supplier` 의 본문만. 🔒 파일 전체를 보면 다른 함수가 걸린다."""
-    tree = ast.parse(_SUPPLIER.read_text(encoding="utf-8"), filename=str(_SUPPLIER))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "build_work_engine_supplier":
-            return ast.get_source_segment(_SUPPLIER.read_text(encoding="utf-8"), node) or ""
+    body = composition_definition("build_work_engine_supplier")
+    if body:
+        return body
     raise AssertionError(
         "build_work_engine_supplier 가 사라졌다 — 이 센서의 과녁이 없어졌다. "
         "엔진 공급자를 다른 이름/자리로 옮겼다면 이 파일을 함께 옮겨라"
@@ -140,7 +140,7 @@ def test_nothing_creates_the_approval_row_the_engine_would_need() -> None:
         "공급자가 승인 참조를 다른 방식으로 채운다 — 그것이 **행을 만드는** 경로라면 "
         "승인 경계가 코드로 옮겨간 것이다. 그 경로를 먼저 확인하라"
     )
-    reader = (_SRC / "infrastructure" / "composition.py").read_text(encoding="utf-8")
+    reader = composition_source()
     start = reader.index("class PostgresRunApprovalRef")
     body = reader[start : start + 1_600]
     assert "INSERT" not in body.upper(), (

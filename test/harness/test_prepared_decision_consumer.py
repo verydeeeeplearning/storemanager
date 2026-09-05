@@ -119,7 +119,7 @@ def test_the_deterministic_decision_is_assembled_at_exactly_one_place() -> None:
     그리고 그 차이는 바깥에서 둘 다 *"검토함이 비어 있다"* 로 보인다.
     """
 
-    assert _consumers(_RESOLVER) == ["src/infrastructure/composition.py"], (
+    assert _consumers(_RESOLVER) == ["src/infrastructure/composition/runtime.py"], (
         f"{_RESOLVER} 의 조립 지점이 {_consumers(_RESOLVER)} 로 바뀌었다.\n"
         "0건이면 배선이 다시 끊긴 것이다(검토함이 조용히 빈다). 2건 이상이면 조립이 갈린 "
         "것이니 quota·audit 주입이 양쪽에 다 있는지 확인하라."

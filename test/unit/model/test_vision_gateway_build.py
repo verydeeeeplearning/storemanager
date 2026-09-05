@@ -27,14 +27,14 @@ def test_no_key_gives_none_not_a_pretend_gateway(monkeypatch: Any) -> None:
     부르는 쪽이 `None` 을 보고 사진 항목을 **사람 검토로** 보내는 것이 옳은 저하다.
     저하 provider 를 끼우면 화면에는 판정이 뜨는데 아무도 사진을 안 본 상태가 된다.
     """
-    monkeypatch.setattr("src.infrastructure.composition.deepseek_api_key", lambda: "")
+    monkeypatch.setattr("src.infrastructure.composition.config.deepseek_api_key", lambda: "")
 
     assert build_vision_gateway() is None
 
 
 def test_the_slot_declares_itself_vision_capable(monkeypatch: Any) -> None:
     """🔴 이 한 줄이 없으면 자기 게이트웨이가 자기 요청을 BLOCK 한다."""
-    monkeypatch.setattr("src.infrastructure.composition.deepseek_api_key", lambda: "k")
+    monkeypatch.setattr("src.infrastructure.composition.config.deepseek_api_key", lambda: "k")
 
     gateway: Any = build_vision_gateway()
 
@@ -46,7 +46,7 @@ def test_the_slot_declares_itself_vision_capable(monkeypatch: Any) -> None:
 
 def test_the_model_is_overridable_by_env(monkeypatch: Any) -> None:
     """⚠️ `-exp` 는 실험 딱지라 이름이 바뀔 수 있다 — 코드 배포 없이 갈아탈 문이 필요하다."""
-    monkeypatch.setattr("src.infrastructure.composition.deepseek_api_key", lambda: "k")
+    monkeypatch.setattr("src.infrastructure.composition.config.deepseek_api_key", lambda: "k")
     monkeypatch.setenv("DEEPSEEK_VISION_MODEL", "deepseek-v5-vision")
 
     gateway: Any = build_vision_gateway()
@@ -63,7 +63,7 @@ def test_it_is_not_the_text_gateway(monkeypatch: Any) -> None:
     """
     from src.infrastructure.composition import build_model_gateway
 
-    monkeypatch.setattr("src.infrastructure.composition.deepseek_api_key", lambda: "k")
+    monkeypatch.setattr("src.infrastructure.composition.config.deepseek_api_key", lambda: "k")
 
     text_gateway: Any = build_model_gateway()
 
@@ -158,7 +158,7 @@ def test_the_image_sanitizer_is_wired_by_default(monkeypatch: Any) -> None:
         seen.append(kwargs.get("image_sanitizer"))
         return lambda payload: ("", {})
 
-    monkeypatch.setattr("src.infrastructure.composition.deepseek_api_key", lambda: "k")
+    monkeypatch.setattr("src.infrastructure.composition.config.deepseek_api_key", lambda: "k")
     monkeypatch.setattr(
         "src.infrastructure.model.deepseek_provider.make_deepseek_vision_provider", _spy
     )

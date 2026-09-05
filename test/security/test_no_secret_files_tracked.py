@@ -42,6 +42,8 @@ _ALLOWED_TEMPLATES = frozenset(
         ".env.example",
         "web/.env.example",
         "deploy/gcp/production.env.example",
+        # 2026-09-05 신설(CFG-7). `e2e/` TypeScript 가 읽는 키 15개의 템플릿이다.
+        "e2e/.env.example",
     }
 )
 """값이 아니라 **키 이름만** 담는 템플릿. 추적돼야 맞다."""

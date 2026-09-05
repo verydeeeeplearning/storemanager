@@ -22,6 +22,8 @@ from src.infrastructure.composition import (
     build_okf_ingest_run_context,
 )
 
+from test.support.composition_source import composition_source
+
 
 def test_no_tenant_means_no_ingest_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
     """🔒 **기본값을 두지 않는다.** 아무 테넌트나 골라 넣으면 그 매장의 월 예산이 플랫폼
@@ -56,7 +58,7 @@ def test_the_default_ingest_path_actually_asks_for_a_run_context(
     """
     monkeypatch.setenv("APP_ENV", "dev")
     monkeypatch.setenv("KP_DATABASE_URL", "postgresql://unused/kp")
-    monkeypatch.setattr(composition, "_conn_factory", lambda _dsn: lambda: None)
+    monkeypatch.setattr(composition.config, "_conn_factory", lambda _dsn: lambda: None)
 
     asked: list[bool] = []
 
@@ -64,7 +66,7 @@ def test_the_default_ingest_path_actually_asks_for_a_run_context(
         asked.append(True)
         return None  # 조립은 계속 None — 여기서 보는 것은 **물어봤는가**다.
 
-    monkeypatch.setattr(composition, "build_okf_ingest_run_context", _supplier)
+    monkeypatch.setattr(composition.runtime, "build_okf_ingest_run_context", _supplier)
 
     assert build_okf_ingest_adapter() is None
     assert asked == [True], "인입 조립이 run context 공급자를 부르지 않는다 — 적재 경로가 죽는다"
@@ -174,7 +176,7 @@ def test_an_injected_embedder_still_bypasses_the_supplier(
     monkeypatch.setenv("APP_ENV", "dev")
     called: list[bool] = []
     monkeypatch.setattr(
-        composition,
+        composition.runtime,
         "build_okf_ingest_run_context",
         lambda **_kw: called.append(True),
     )
@@ -276,7 +278,7 @@ def test_the_upload_half_is_two_problems_not_one() -> None:
     )
 
     # 🔒 양성 대조 — 정의가 사라졌다면 위 단언들이 공허하다.
-    composition_src = Path("src/infrastructure/composition.py").read_text(encoding="utf-8")
+    composition_src = composition_source()
     assert "def build_knowledge_ingestion(" in composition_src
     processor_src = Path("src/infrastructure/okf/ingest_processor.py").read_text(encoding="utf-8")
     assert "async def ingest_text_job(" in processor_src
@@ -297,8 +299,8 @@ def test_the_ingest_assembly_hands_the_platform_ledger_down(
 
     monkeypatch.setenv("APP_ENV", "dev")
     monkeypatch.setenv("KP_DATABASE_URL", "postgresql://unused/kp")
-    monkeypatch.setattr(composition, "_conn_factory", lambda _dsn: lambda: None)
-    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: object())
+    monkeypatch.setattr(composition.config, "_conn_factory", lambda _dsn: lambda: None)
+    monkeypatch.setattr(composition.runtime, "build_okf_ingest_run_context", lambda **_kw: object())
 
     passed: dict[str, object] = {}
 
@@ -306,7 +308,7 @@ def test_the_ingest_assembly_hands_the_platform_ledger_down(
         passed.update(kwargs)
         return "adapter"
 
-    monkeypatch.setattr(composition, "_build_okf_adapter", _spy)
+    monkeypatch.setattr(composition.runtime, "_build_okf_adapter", _spy)
 
     assert composition.build_okf_ingest_adapter() == "adapter"
     assert isinstance(passed.get("budget_ledger"), PlatformCorpusBudgetLedger), (
@@ -474,7 +476,7 @@ def _run_ctx(monkeypatch: pytest.MonkeyPatch) -> object:
             token_budget=TokenBudget(max_input_tokens=1000, max_output_tokens=500, max_cost_krw=100)
         ),
     )
-    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: ctx)
+    monkeypatch.setattr(composition.runtime, "build_okf_ingest_run_context", lambda **_kw: ctx)
     return ctx
 
 
@@ -501,10 +503,10 @@ def test_the_worker_callbacks_share_one_ledger_and_one_gateway(
         gateways.append(budget_ledger)
         return object()
 
-    monkeypatch.setattr(composition, "_build_platform_corpus_ledger", _ledger)
-    monkeypatch.setattr(composition, "build_model_gateway", _gateway)
+    monkeypatch.setattr(composition.parts, "_build_platform_corpus_ledger", _ledger)
+    monkeypatch.setattr(composition.runtime, "build_model_gateway", _gateway)
     monkeypatch.setattr(
-        composition, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
+        composition.runtime, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
     )
 
     callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
@@ -519,9 +521,9 @@ def test_the_worker_callbacks_carry_the_vision_func_too(monkeypatch: pytest.Monk
     """⚠️ `None` 이면 표·이미지가 **조용히 캡션 없이** 지나간다(richness-first 와 어긋난다)."""
     monkeypatch.setenv("APP_ENV", "dev")
     _run_ctx(monkeypatch)
-    monkeypatch.setattr(composition, "build_model_gateway", lambda *_a, **_kw: object())
+    monkeypatch.setattr(composition.runtime, "build_model_gateway", lambda *_a, **_kw: object())
     monkeypatch.setattr(
-        composition, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
+        composition.runtime, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
     )
 
     callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
@@ -538,8 +540,8 @@ def test_the_worker_callbacks_fail_closed_when_the_embedder_is_unavailable(
     """🔒 절반만 조립해 돌려주지 않는다 — 진입점이 그것을 들고 claim 하면 재시도 예산을 태운다."""
     monkeypatch.setenv("APP_ENV", "dev")
     _run_ctx(monkeypatch)
-    monkeypatch.setattr(composition, "build_model_gateway", lambda *_a, **_kw: object())
-    monkeypatch.setattr(composition, "_make_okf_gateway_embedder", lambda **kw: None)
+    monkeypatch.setattr(composition.runtime, "build_model_gateway", lambda *_a, **_kw: object())
+    monkeypatch.setattr(composition.runtime, "_make_okf_gateway_embedder", lambda **kw: None)
 
     assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None
 
@@ -548,7 +550,7 @@ def test_the_worker_callbacks_fail_closed_without_a_run_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("APP_ENV", "dev")
-    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: None)
+    monkeypatch.setattr(composition.runtime, "build_okf_ingest_run_context", lambda **_kw: None)
 
     assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None
 
@@ -564,9 +566,7 @@ def test_the_platform_snapshot_path_replaced_the_capability_wall() -> None:
     인입은 capability 를 주장하지 않고 **플랫폼 스냅샷**을 쓰며, 위임은 컴파일되지 않고
     **부재가 선언**된다.
     """
-    from pathlib import Path as _Path
-
-    source = _Path("src/infrastructure/composition.py").read_text(encoding="utf-8")
+    source = composition_source()
 
     assert "platform_snapshot_for(identity, purpose=" in source, (
         "인입이 플랫폼 스냅샷 경로를 떠났다 — capability 를 다시 주장한다면 F01~F10 중 "

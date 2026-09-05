@@ -46,6 +46,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 from src.domain.interfaces.ports import ActionRiskTier
@@ -57,9 +58,9 @@ from src.infrastructure.agents.instructions import (
     mapped_capabilities,
 )
 from src.infrastructure.kernel.policy_hook import TOOL_SPECS
+from test.support.composition_source import composition_source
 
 _ROOT = Path(__file__).resolve().parents[2]
-_COMPOSITION = _ROOT / "src" / "infrastructure" / "composition.py"
 
 #: 집행형으로 **켜진** capability. ✅ `exe01` 2026-08-26 (PLAN_58 Phase 6).
 _EXECUTING_NOW = frozenset({"exe01"})
@@ -95,7 +96,7 @@ _LABOR_GATED = "lab01"
 
 
 def _composition_source() -> str:
-    return _COMPOSITION.read_text(encoding="utf-8")
+    return composition_source()
 
 
 def test_the_producer_is_assembled_not_just_implemented() -> None:
@@ -130,8 +131,11 @@ def test_the_producer_is_assembled_not_just_implemented() -> None:
 
     # 🔒 production 조립 지점에도 실제로 꽂혀 있어야 한다. 빌더만 있고 주입이 없으면
     #    조립은 여전히 0건이다 — 이 레포가 세 번 겪은 "배선이 있다 ≠ 배선이 돈다".
-    assert "executor_for=build_run_executor(" in source, (
-        "`_build_default_agent_driver` 가 생산자를 주입하지 않는다 — "
+    # 🔒 `조각.` 접두어를 선택으로 둔다. composition 조각끼리는 모듈 객체로 참조하므로
+    #    (ARCH-5) 조각을 가로지르면 `parts.build_run_executor(` 모양이 된다. 이름만 굳혀
+    #    두면 조립이 조각 사이를 옮길 때 **배선이 사라진 것과 같은 빨강**이 나온다.
+    assert re.search(r"executor_for=(?:\w+\.)?build_run_executor\(", source), (
+        "`_build_default_agent_driver` 가 생산자를 주입하지 않는다 - "
         "빌더는 있는데 아무도 부르지 않는 상태다."
     )
 

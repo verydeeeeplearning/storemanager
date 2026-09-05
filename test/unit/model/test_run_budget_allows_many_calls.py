@@ -122,7 +122,8 @@ def test_every_budget_built_from_policy_caps_uses_the_per_call_ceiling() -> None
     repo = _Path(__file__).resolve().parents[3]
     sources = {
         "application/run_context.py": repo / "src/application/run_context.py",
-        "infrastructure/composition.py": repo / "src/infrastructure/composition.py",
+        "infrastructure/composition/parts.py": repo / "src/infrastructure/composition/parts.py",
+        "infrastructure/composition/runtime.py": repo / "src/infrastructure/composition/runtime.py",
     }
     checked = 0
     for label, path in sources.items():
@@ -162,17 +163,14 @@ def test_the_hand_built_vision_budget_is_exempt_for_a_reason() -> None:
     먼저 빨개져 위 센서를 확장하라고 말해야 한다.
     """
     import ast
-    from pathlib import Path as _Path
 
     from src.infrastructure.composition import build_okf_openai_vision  # noqa: F401
     from src.infrastructure.model.budget_ledger import _policy_caps
+    from test.support.composition_source import composition_trees
 
-    source = (_Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
-        encoding="utf-8"
-    )
-    tree = ast.parse(source)
     vision = next(
         node
+        for _path, _source, tree in composition_trees()
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name == "build_okf_openai_vision"
     )

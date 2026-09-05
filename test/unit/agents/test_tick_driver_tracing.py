@@ -171,14 +171,12 @@ def test_composition_wraps_the_gateway_for_the_model_boundary() -> None:
     **감싸지 않은 `gateway`** 를 받지 않는지 문법이 아니라 AST 로 고정한다.
     """
     import ast
-    from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
-        encoding="utf-8"
-    )
-    tree = ast.parse(source)
+    from test.support.composition_source import composition_trees
+
     builder = next(
         node
+        for _path, _source, tree in composition_trees()
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name == "build_agent_tick_driver"
     )

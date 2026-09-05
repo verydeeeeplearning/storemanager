@@ -37,6 +37,7 @@ from src.infrastructure.agents.persistence.observation_projection import (
     ObservationProjector,
     StoreFact,
 )
+from test.support.composition_source import composition_source
 
 _WRITER = "src/infrastructure/agents/persistence/observation_refresh.py"
 _PROJECTOR_MODULES = ("observation_projection", "observation_source")
@@ -282,7 +283,7 @@ def test_the_job_entry_point_reaches_the_writer() -> None:
         "진입점이 워커 빌더를 부르지 않는다 — 사슬의 첫 고리가 끊겼다"
     )
 
-    composition = Path("src/infrastructure/composition.py").read_text(encoding="utf-8")
+    composition = composition_source()
     assert "def build_observation_projection_worker(" in composition, (
         "워커 빌더가 없다 — 진입점이 부를 대상이 사라졌다"
     )

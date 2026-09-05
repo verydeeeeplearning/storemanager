@@ -113,7 +113,8 @@ def test_every_production_path_that_creates_an_approval_says_what_goes_out() -> 
     assert callers == {
         "src/infrastructure/agents/executor_seam.py",
         "src/infrastructure/agents/prepared_decision_seam.py",
-        "src/infrastructure/composition.py",
+        "src/infrastructure/composition/parts.py",
+        "src/infrastructure/composition/runtime.py",
     }, (
         f"승인 stager 호출자가 {sorted(callers)} 로 바뀌었다. 새 경로가 생겼다면 그것이 "
         f"`action_preview` 를 싣는지 확인하고 이 목록을 갱신하라 — 싣지 않으면 그 승인은 "

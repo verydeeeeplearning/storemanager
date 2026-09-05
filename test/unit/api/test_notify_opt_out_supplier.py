@@ -18,6 +18,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from test.support.composition_source import composition_source
+
 _SRC = Path(__file__).resolve().parents[3] / "src"
 _TARGET = "InAppNotifyDriver"
 _REQUIRED = "opt_out"
@@ -83,7 +85,7 @@ def test_the_supplier_fails_open_not_closed() -> None:
     알림은 다시 끄면 되지만 **안 온 알림은 되돌릴 수 없다** — 그래서 fail-open 이 맞고,
     그 선택이 실수로 뒤집히지 않도록 여기서 고정한다.
     """
-    source = (_SRC / "infrastructure" / "composition.py").read_text(encoding="utf-8")
+    source = composition_source()
     body = source.split("def _inapp_opt_out(", 1)
     assert len(body) == 2, "`_inapp_opt_out` 공급자를 찾지 못했다"
     supplier = body[1].split("\ndef ", 1)[0]

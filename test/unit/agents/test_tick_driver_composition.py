@@ -355,9 +355,9 @@ def test_production_driver_wires_a_tenant_scoped_postgres_store(monkeypatch) -> 
         captured.update(kw)
         return lambda _c, _s: None
 
-    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
-    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
     comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
@@ -383,9 +383,9 @@ def test_production_driver_wires_a_channel_bound_notifier(monkeypatch) -> None:
         captured.update(kw)
         return lambda _c, _s: None
 
-    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
-    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
     comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
@@ -439,9 +439,9 @@ def test_production_driver_wires_a_gateway_bound_grounding_axis(monkeypatch) -> 
         captured.update(kw)
         return lambda _c, _s: None
 
-    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
-    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
     comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
@@ -547,11 +547,11 @@ def test_production_driver_reuses_the_injected_tracer(monkeypatch) -> None:
         captured.update(kw)
         return lambda _c, _s: None
 
-    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
-    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
     monkeypatch.setattr(
-        comp,
+        comp.runtime,
         "build_active_runtime_tracer",
         lambda *_a, **_kw: pytest.fail("에이전트 조립이 트레이서를 새로 만들었다"),
     )

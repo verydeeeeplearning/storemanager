@@ -164,4 +164,4 @@ def test_the_tool_boundary_is_actually_wired() -> None:
     assert callers, (
         "도구 경계가 조립에서 사라졌다 — 데코레이터가 있어도 아무 도구도 관측되지 않는다"
     )
-    assert "infrastructure/composition.py" in callers, callers
+    assert "infrastructure/composition/runtime.py" in callers, callers

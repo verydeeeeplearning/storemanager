@@ -135,15 +135,14 @@ def test_every_terminal_branch_of_the_tick_passes_the_reason() -> None:
     **"넘기는가"** 를 본다.
     """
     import ast
-    from pathlib import Path
 
-    root = Path(__file__).resolve().parents[3]
-    source = (root / "src" / "infrastructure" / "composition.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
+    from test.support.composition_source import composition_trees
+
+    trees = [tree for _path, _source, tree in composition_trees()]
 
     terminal_events = {"guardrail.block", "approval.gate", "trace.persist"}
     unpassed: list[str] = []
-    for node in ast.walk(tree):
+    for node in (n for tree in trees for n in ast.walk(tree)):
         if not isinstance(node, ast.Call):
             continue
         func = node.func

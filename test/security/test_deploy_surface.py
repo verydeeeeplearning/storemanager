@@ -81,7 +81,7 @@ def test_secret_runtime_injected_not_in_image():
 _SERVICE_ROLE_HOLDERS = frozenset(
     {
         "src/infrastructure/auth/supabase_directory.py",  # 어댑터 본체
-        "src/infrastructure/composition.py",  # DI 는 composition root 에서만
+        "src/infrastructure/composition/parts.py",  # DI 는 composition root 에서만
     }
 )
 

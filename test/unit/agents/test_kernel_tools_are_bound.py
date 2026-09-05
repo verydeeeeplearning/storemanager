@@ -269,13 +269,15 @@ def _never_called(request: Any) -> Any:
 
 
 def _composition_tree() -> Any:
+    """composition root 의 조각 전부를 하나의 트리처럼 순회할 수 있게 모아 준다."""
     import ast
-    from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
-        encoding="utf-8"
-    )
-    return ast.parse(source)
+    from test.support.composition_source import composition_trees
+
+    merged = ast.Module(body=[], type_ignores=[])
+    for _path, _source, tree in composition_trees():
+        merged.body.extend(tree.body)
+    return merged
 
 
 def test_production_binds_a_real_kernel_tool_supplier_not_the_empty_lambda() -> None:

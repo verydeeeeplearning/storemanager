@@ -42,7 +42,9 @@ from pathlib import Path
 
 from src.infrastructure.agents.notifier_seam import INAPP_CHANNELS, OUTBOX_JOB_TYPE
 
-_COMPOSITION = Path("src/infrastructure/composition.py")
+from test.support.composition_source import called_name
+
+_COMPOSITION = Path("src/infrastructure/composition/parts.py")
 _SEAM = Path("src/infrastructure/agents/notifier_seam.py")
 _BUILDER = "build_agent_notifier"
 
@@ -67,13 +69,13 @@ def _builder_def() -> ast.FunctionDef:
 
 
 def _calls_in(tree: ast.Module) -> list[ast.Call]:
-    return [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == _BUILDER
-    ]
+    """🔒 `f(...)` 와 `mod.f(...)` 를 같게 센다.
+
+    composition 조각끼리는 모듈 객체로 참조하므로(ARCH-5) 조각을 가로지르는 호출은
+    `parts.build_agent_notifier(...)` 모양이다. 이름만 보면 그 호출이 안 보이고,
+    안 보이는 것은 *"호출이 없다"* 와 같은 초록이다.
+    """
+    return [node for node in ast.walk(tree) if called_name(node) == _BUILDER]
 
 
 def _builder_calls() -> list[ast.Call]:

@@ -103,7 +103,7 @@ def stub_driver(monkeypatch: pytest.MonkeyPatch) -> Callable[[Any], None]:
     from src.infrastructure import composition
 
     def _install(driver: Any) -> None:
-        monkeypatch.setattr(composition, "build_bizinfo_driver", lambda: driver)
+        monkeypatch.setattr(composition.parts, "build_bizinfo_driver", lambda: driver)
 
     return _install
 

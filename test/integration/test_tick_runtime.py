@@ -336,7 +336,7 @@ def test_build_tick_runtime_enforces_global_golden_job_cap(
             return None
 
     monkeypatch.setattr(
-        composition,
+        composition.config,
         "_list_tenant_ids",
         lambda _factory: [DB_TENANT_A, "22222222-2222-2222-2222-222222222222"],
     )
@@ -373,7 +373,7 @@ def test_build_tick_runtime_counts_failed_golden_runtime_construction_against_gl
         raise RuntimeError("provider unavailable")
 
     monkeypatch.setattr(
-        composition,
+        composition.config,
         "_list_tenant_ids",
         lambda _factory: [DB_TENANT_A, "22222222-2222-2222-2222-222222222222"],
     )
@@ -483,7 +483,7 @@ def test_build_tick_runtime_none_without_db(monkeypatch):
     """app DSN 미설정이면 None(/tick 503)."""
     import src.infrastructure.composition as comp
 
-    monkeypatch.setattr(comp, "state_db_dsn", lambda: None)
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: None)
     assert comp.build_tick_runtime() is None
 
 

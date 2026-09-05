@@ -269,7 +269,7 @@ def test_prod_tick_runtime_reports_empty_tenant_enumeration(
     monkeypatch.setenv("APP_ENV", "prod")
     _set_runtime_artifact_manifest(monkeypatch)
     monkeypatch.setattr(
-        "src.infrastructure.composition._list_tenant_ids",
+        "src.infrastructure.composition.config._list_tenant_ids",
         lambda _admin_factory: [],
     )
     runner = build_tick_runtime(
@@ -640,7 +640,7 @@ def test_okf_default_embedder_requires_run_context_and_state_ledger(
     def forbidden_gateway(_conn_factory=None):
         raise AssertionError("gateway must not be built without durable run context")
 
-    monkeypatch.setattr(composition, "build_model_gateway", forbidden_gateway)
+    monkeypatch.setattr(composition.runtime, "build_model_gateway", forbidden_gateway)
 
     assert build_okf_adapter(conn_factory=lambda: None) is None
 
@@ -699,7 +699,7 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
         ledgers.append(budget_ledger)
         return Gateway()
 
-    monkeypatch.setattr(composition, "build_model_gateway", _gateway)
+    monkeypatch.setattr(composition.runtime, "build_model_gateway", _gateway)
 
     adapter = build_okf_adapter(
         conn_factory=lambda: None,
@@ -736,7 +736,7 @@ def test_knowledge_retrieval_forwards_run_context_and_state_factory(
     seen = []
     adapter = object()
     monkeypatch.setattr(
-        composition,
+        composition.runtime,
         "build_okf_adapter",
         lambda **kwargs: seen.append(kwargs) or adapter,
     )

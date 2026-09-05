@@ -51,9 +51,13 @@ import ast
 import re
 from pathlib import Path
 
+from test.support.composition_source import (
+    composition_definition,
+    composition_source,
+)
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
-_COMPOSITION = _SRC / "infrastructure" / "composition.py"
 _MAIN = _SRC / "infrastructure" / "api" / "main.py"
 
 # 🔒 `graph_runs` 에 행을 만드는 **모든** 자리. 늘어나면 어느 것이 production 경로인지
@@ -101,7 +105,7 @@ def test_the_producer_is_actually_wired_into_the_app() -> None:
         "하나도 생기지 않고, 큐가 빈 것은 '할 일이 없다' 와 구별되지 않는다."
     )
 
-    composition = _COMPOSITION.read_text(encoding="utf-8")
+    composition = composition_source()
     assert "PostgresAgentRunFactory" in composition, "생산자 조립이 composition 에서 사라졌다"
 
 
@@ -111,18 +115,8 @@ def test_the_producer_fails_closed_on_configuration_not_on_code() -> None:
     `graph_runs` 가 0행인 이유를 물었을 때 답이 되는 것이 이 목록이다. 전제가 바뀌면
     빨개지고, 그때 "무엇을 채우면 흐르기 시작하나" 를 다시 적게 된다.
     """
-    tree = ast.parse(_COMPOSITION.read_text(encoding="utf-8"))
-    builder = next(
-        (
-            node
-            for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name == "build_product_workflow_gateway"
-        ),
-        None,
-    )
-    assert builder is not None, "`build_product_workflow_gateway` 가 없다"
-
-    body = ast.get_source_segment(_COMPOSITION.read_text(encoding="utf-8"), builder) or ""
+    body = composition_definition("build_product_workflow_gateway") or ""
+    assert body, "`build_product_workflow_gateway` 가 없다"
     assert body.count("return None") == 3, (
         f"조용히 None 을 돌려주는 자리가 3곳(DSN·salt·artifact)이 아니라 "
         f"{body.count('return None')}곳이다. 전제가 늘거나 줄었으면 이 파일의 설명과 "
@@ -133,7 +127,7 @@ def test_the_producer_fails_closed_on_configuration_not_on_code() -> None:
     #    양쪽을 합쳐 대조한다 — 한쪽만 보면 "전제가 둘" 로 잘못 적힌다.
     resolver_source = re.search(
         r"def build_runtime_artifact_resolver[\s\S]*?\n(?=def )",
-        _COMPOSITION.read_text(encoding="utf-8"),
+        composition_source(),
     )
     assert resolver_source, "artifact resolver 빌더를 찾지 못했다"
     combined = body + resolver_source.group(0)

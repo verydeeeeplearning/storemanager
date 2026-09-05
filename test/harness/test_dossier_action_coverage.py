@@ -23,11 +23,12 @@ import ast
 import re
 from pathlib import Path
 
+from test.support.composition_source import composition_source
+
 _ROOT = Path(__file__).resolve().parents[2]
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _PRODUCER_PY = _ROOT / "src" / "infrastructure" / "agents" / "dossier_producer.py"
 _ACTIONS_TS = _ROOT / "web" / "lib" / "dossier-actions.ts"
-_COMPOSITION = _ROOT / "src" / "infrastructure" / "composition.py"
 
 #: 봉투가 주지만 **화면이 부를 수 없는** 조치와 그 이유.
 _UNSUPPORTED: dict[str, str] = {
@@ -238,8 +239,9 @@ def test_the_research_producer_is_actually_wired_into_the_tick() -> None:
     🔴 조립이 빠지면 조사는 *"아직 안 됐다"* 로 보이고 그 상태는 영원히 끝나지 않는다 —
        이 레포는 승인 대기열에서 정확히 그 상태를 겪었다(조각은 다 있고 조립만 없었다).
     """
-    source = _COMPOSITION.read_text(encoding="utf-8")
+    source = composition_source()
     assert "build_dossier_research" in source, "조사 생산자 빌더가 사라졌다."
-    assert re.search(r"research_for=build_dossier_research\(", source), (
+    # 🔒 `조각.` 접두어는 선택이다 (ARCH-5 분할 뒤 조각을 가로지르는 호출 모양).
+    assert re.search(r"research_for=(?:\w+\.)?build_dossier_research\(", source), (
         "빌더는 있는데 tick 드라이버에 넘기지 않는다 — 만들어 두고 부르지 않는 상태다."
     )

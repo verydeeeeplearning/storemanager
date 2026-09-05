@@ -5,7 +5,8 @@
 그중 둘은 안전 속성이 꺼진 채로 도달 가능했다(`AlwaysGrounded`·`ConsoleNotifier`).
 테스트 GREEN은 배선을 증명하지 않는다.
 
-**무엇을 강제하는가.** `composition.py`가 도너 트리로 들어가는 **유일한 문**이다.
+**무엇을 강제하는가.** composition root(`src/infrastructure/composition/`)가 도너 트리로
+들어가는 **유일한 문**이다.
 그 문에서 AST 전이 폐포를 계산해 미도달 집합을 구하고, **의도된 목록과 정확히 같은지**
 본다. 두 방향 모두 실패시킨다:
 
@@ -27,7 +28,13 @@ from pathlib import Path
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
+_COMPOSITION_PACKAGE = "src/infrastructure/composition/"
+"""🔴 **문은 파일 하나가 아니라 패키지다** (2026-09-05, ARCH-5).
+
+`composition.py` 는 6,148줄이라 호출 계층을 따라 `config`·`parts`·`runtime` 셋으로 갈렸다.
+셋 다 조립을 하므로 셋 다 도너 트리로 들어가는 정당한 문이다. 여기를 파일 하나로 두면
+나머지 둘이 *"새로 생긴 문"* 으로 잡혀 이 센서가 **설계상** 빨개진다.
+"""
 _DONOR_TREES = (
     "src/domain/agents",
     "src/application/agents",
@@ -241,12 +248,21 @@ def _donor_imports(path: Path, known: set[str]) -> set[str]:
     return found
 
 
+def _composition_files() -> list[Path]:
+    """composition root 를 이루는 파일들. 판정을 함수로 뽑아 둔다."""
+    package = _REPO_ROOT / _COMPOSITION_PACKAGE
+    return sorted(p for p in package.rglob("*.py") if "__pycache__" not in p.parts)
+
+
 def _entry_points(known: set[str]) -> set[str]:
-    """`composition.py`가 도너 트리로 들어가는 문. **여기가 유일한 진입점이다.**
+    """composition root 가 도너 트리로 들어가는 문. **여기가 유일한 진입점이다.**
 
     하드코딩하지 않는다 — 새 문이 생기면 자동으로 진입점에 포함돼야 한다.
     """
-    return _donor_imports(_COMPOSITION, known)
+    found: set[str] = set()
+    for path in _composition_files():
+        found |= _donor_imports(path, known)
+    return found
 
 
 def _reachable(known: dict[str, Path]) -> set[str]:
@@ -271,7 +287,7 @@ def _reachable(known: dict[str, Path]) -> set[str]:
 
 
 def test_composition_is_the_only_door_into_the_donor_tree() -> None:
-    """🔒 도너 트리로 들어가는 문은 `composition.py` 하나다.
+    """🔒 도너 트리로 들어가는 문은 composition root 하나다.
 
     문이 늘면 도달성 계산의 진입점이 늘고, 이 센서가 보는 그림이 실제와 어긋난다.
     도너를 다른 곳에서 직접 import하기 시작했다면 그 자체가 검토 대상이다 —
@@ -285,11 +301,11 @@ def test_composition_is_the_only_door_into_the_donor_tree() -> None:
         rel = path.relative_to(_REPO_ROOT).as_posix()
         if any(rel.startswith(tree) for tree in _DONOR_TREES):
             continue  # 도너 내부끼리는 자유
-        if path != _COMPOSITION and _donor_imports(path, known):
+        if not rel.startswith(_COMPOSITION_PACKAGE) and _donor_imports(path, known):
             doors.append(rel)
 
     assert doors == [], (
-        "도너 트리로 들어가는 문이 composition.py 외에 생겼습니다: "
+        "도너 트리로 들어가는 문이 composition root 외에 생겼습니다: "
         f"{doors}. 조립은 composition root에서만 합니다."
     )
 
