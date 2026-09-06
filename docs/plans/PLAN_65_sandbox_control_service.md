@@ -70,15 +70,21 @@
   대조다. 둘이 같은 것을 주장하는지는 새 스위트가 `FakeClient` 와 **같은 시나리오
   목록**을 돌아서 보인다.
 
-### Phase 2 — 원장과 다섯 엔드포인트 (GREEN)
+### Phase 2 — 원장 포트와 다섯 엔드포인트 (GREEN)
 
-- `src/infrastructure/api/sandbox_control.py` — FastAPI 라우터.
-- 요청 원장(PG). `request_id` 유일, phase 전이만 허용, 되울림 값은 원장에서 읽는다.
+- `src/infrastructure/api/sandbox_control.py` — FastAPI 앱.
+- 요청 원장 **포트**. `request_id` 유일, phase 전이만 허용, 되울림 값은 원장에서 읽는다.
 - 🔴 원장이 없으면 멱등성이 없다. 재시도가 두 번째 실행을 만든다.
 
-### Phase 3 — 실행 엔진 (Cloud Run Job 트리거·완료 대기·출력 수집)
+🔴 **2026-09-06 정정 — 내구 원장(PG)은 Phase 3 으로 옮겼다.** 이 단계가 만든 것은 포트와
+`InMemorySandboxControlLedger` 이고, 그것은 인스턴스가 둘이면 원장도 둘이라 멱등성이
+사라진다. 옮긴 이유는 내구 원장이 마이그레이션·RLS·연결 팩토리를 함께 요구해서 실행 엔진과
+같은 묶음이 되기 때문이다. 그때까지 이 서비스는 **단일 인스턴스로만** 배포할 수 있다.
 
-- Job 트리거, 완료 대기, stdout/stderr/산출물을 GCS 로 올리고 참조를 원장에 적는다.
+### Phase 3 — 내구 원장과 실행 엔진
+
+- 내구 원장(PG): 테넌트 스코프 테이블 + RLS, phase 전이를 한 문장으로 원자화한다.
+- Cloud Run Job 트리거, 완료 대기, stdout/stderr/산출물을 GCS 로 올리고 참조를 원장에 적는다.
 - 🔒 로컬에서는 같은 포트 뒤에 프로세스 실행기를 둔다. 그래야 GCP 없이 관통 검증이 된다.
 
 ### Phase 4 — Terraform 배선과 배포 계약

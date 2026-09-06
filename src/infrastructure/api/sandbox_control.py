@@ -334,7 +334,7 @@ def build_sandbox_control_app(
     executor: SandboxExecutor,
     authenticate: Callable[[str, str], bool],
     max_limits: SandboxLimits,
-    api_version: str = "sandbox.v1",
+    api_version: str,
     health_path: str = "/v1/probes/health",
     execution_path: str = "/v1/probes/execution",
     health_evidence_ref: str | None = None,
@@ -342,9 +342,15 @@ def build_sandbox_control_app(
 ) -> FastAPI:
     """제어 서비스 ASGI 앱을 조립한다.
 
-    🔒 기본값을 두지 않는 인자가 넷이다(`ledger`·`executor`·`authenticate`·`max_limits`).
-       기본값을 주면 조립을 빠뜨린 배포가 **뜨고**, 그 상태는 화면에서 정상과 구별되지
-       않는다. 조립 실패로 드러나는 편이 낫다.
+    🔒 기본값을 두지 않는 인자가 다섯이다(`ledger`·`executor`·`authenticate`·`max_limits`·
+       `api_version`). 기본값을 주면 조립을 빠뜨린 배포가 **뜨고**, 그 상태는 화면에서
+       정상과 구별되지 않는다. 조립 실패로 드러나는 편이 낫다.
+
+    🔴 **`api_version` 에 기본값을 두면 안 되는 이유는 따로 있다** (실측 2026-09-06).
+       클라이언트 쪽 조립(`composition/parts.py`)이 `SANDBOX_API_VERSION` 을 읽고 기본값
+       `"v1"` 을 쓴다. 서버가 자기 기본값을 따로 가지면, 둘 다 기본값으로 뜬 배포에서
+       두 값이 다를 수 있고 그때 **모든 요청이 `sandbox_api_version_drift` 로 거절된다.**
+       한쪽이 정하는 값을 양쪽이 각자 정하게 두지 않는다.
     """
 
     app = FastAPI(title="Store OS Sandbox Control", version=api_version)

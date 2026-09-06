@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -410,3 +411,37 @@ def test_a_ledger_row_with_a_phase_outside_the_contract_is_not_served() -> None:
 
     assert response.status_code == 500, response.text
     assert response.json()["error_code"] == "sandbox_ledger_phase_invalid"
+
+
+# ---------------------------------------------------------------------------
+# 조립 — 한쪽이 정하는 값을 양쪽이 각자 정하지 않게 한다
+# ---------------------------------------------------------------------------
+
+
+def test_the_control_app_has_no_default_api_version() -> None:
+    """🚨 **정본 규칙**: 서버가 `api_version` 기본값을 가지면 안 된다.
+
+    🔴 실측 2026-09-06. 클라이언트 조립(`composition/parts.py`)이 `SANDBOX_API_VERSION` 을
+       읽고 기본값 `"v1"` 을 쓴다. 서버가 자기 기본값을 따로 가지면, 둘 다 기본값으로 뜬
+       배포에서 두 값이 다를 수 있고 그때 **모든 요청이 `sandbox_api_version_drift` 로
+       거절된다.** 그 실패는 첫 도구 실행에서야 보이고, 원인이 버전 문자열이라는 것은
+       화면 어디에도 없다.
+
+    🔒 값을 여기서 정하지 않는다. 요구하는 것은 **양쪽이 한 출처에서 받을 것** 하나다.
+    """
+    import inspect
+
+    from src.infrastructure.composition import parts
+
+    signature = inspect.signature(build_sandbox_control_app)
+    parameter = signature.parameters["api_version"]
+    assert parameter.default is inspect.Parameter.empty, (
+        f"`api_version` 이 기본값 {parameter.default!r} 을 가진다. 클라이언트가 읽는 "
+        "`SANDBOX_API_VERSION` 과 조용히 갈라질 수 있으므로 조립에서 명시하게 하라."
+    )
+
+    source = Path(parts.__file__).read_text(encoding="utf-8")
+    assert "SANDBOX_API_VERSION" in source, (
+        "클라이언트 조립이 더 이상 `SANDBOX_API_VERSION` 을 읽지 않는다. 이 규칙이 근거로 "
+        "삼은 짝이 사라졌으므로, 두 쪽이 어디서 버전을 받는지 다시 정하고 이 테스트도 고쳐라."
+    )
