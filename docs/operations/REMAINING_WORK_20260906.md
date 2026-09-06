@@ -15,6 +15,12 @@
 > **읽는 법.** 체크박스를 그대로 작업 목록으로 쓴다. `🔴 차단` 은 그것이 없으면 실제 매장에
 > 서비스를 열 수 없다는 뜻이고, 표시가 없으면 출시 후에 해도 된다는 뜻이다.
 > `검증자 정정` 은 조사자의 주장을 별도 검증자가 실물과 대조해 고친 내용이다.
+>
+> 🔴 **2026-09-06 추가 · §7 을 먼저 본다.** 이 조사 뒤 같은 날 PLAN_65 가 샌드박스 제어
+> 서비스를 세웠다. 코드와 배포 선언이 생기면서 `[gcp-deploy-8]`·`[secret-10]` 의 성격이
+> **코드 구현에서 값 입력으로** 바뀌었고, 새로 사람 몫 14건이 생겼다(§7.3 의 세 걸음은
+> 그중 한 건을 푸는 절차라 체크박스는 17개다). 위 총계 180/84 는 조사 시점의 값이며
+> 그 14건은 포함돼 있지 않다.
 
 ---
 
@@ -178,7 +184,16 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 근거: `grep -rn --include=*.tf langfuse infra/terraform/` → 리소스 0건, 주석만(infra/terraform/envs/prod/main.tf:125-140). 실물은 deploy/local/langfuse/compose.yaml:43-64. 필수 요구: .github/workflows/backend-deploy.yml:151 `LANGFUSE_OTLP_ENDPOINT LANGFUSE_PUBLIC_KEY LANGFUSE_OTLP_HOSTS`. 파생 불가 사유: scripts/ops/emit_github_variables.py:63-69. 근거 계획: docs/plans/PLAN_00_index.md:96 "D34-11·A.13 ... 잔여는 in-region 호스팅"
 
 - [ ] **[gcp-deploy-8] 샌드박스 제어 서비스가 없는데 워크플로가 SANDBOX_ENABLED=true 를 고정한다**
-  - 🔴 차단 · 코드 구현 · 3~4일
+  - 🔴 차단 · ~~코드 구현 · 3~4일~~ → **값 입력 · 반나절** (2026-09-06 갱신)
+  - 🔴 **2026-09-06 정정.** PLAN_65 가 이 항목의 코드 부분을 끝냈다. 제어 서비스
+    (`src/infrastructure/api/sandbox_control_main.py`), 실행 엔진 둘
+    (`src/infrastructure/sandbox/executors.py`), 러너
+    (`scripts/workers/run_sandbox_task.py`), 내구 원장(마이그레이션 0107), Terraform
+    선언(서비스 1·Job 1·신원 2·버킷 1·시크릿 2), 배포 워크플로 배선이 모두 들어갔다.
+    **남은 것은 전부 사람 몫이며 §7 에 있다** — 시크릿 값 4건, 정책값 4건, GCP 4건.
+    ⚠️ 파생 불가 5종 중 넷은 여전히 남는다. 이유가 *'백엔드가 없어서'* 에서 *'사람이
+    검토해 정하는 값이라서'* 로 바뀌었다 — 허용 목록을 자동 파생시키면 그 검토가
+    사라진다. 나머지 여섯은 새로 파생된다.
   - 남은 것: 배포 워크플로의 런타임 env 가 SANDBOX_ENABLED=true 를 무조건 싣고, 테스트가 그 문자열을 고정한다. 그런데 그 값이 가리킬 제어 서비스는 아직 만들어지지 않았고, 시크릿 sandbox-control-endpoint 도 비어 있어 api·worker 조립이 첫 줄에서 거부된다. 설계는 이미 정해져 있다. 즉 Cloud Run 서비스 하나가 엔드포인트 5개와 요청 원장을 들고, Cloud Run Job 하나가 실행 엔진이 되며, 출력은 응답에 실을 수 없으므로 GCS 참조로 돌려준다. 남은 작업은 제어 서비스 구현, Job 트리거와 완료 대기, Terraform 배선이다.
   - 근거: .github/workflows/backend-deploy.yml:664 runtime_env 에 `MCP_ENABLED=true|SANDBOX_ENABLED=true`; test/unit/deploy/test_backend_deploy_workflow.py:128 이 그 문자열을 단언한다. 파생 불가 5종: scripts/ops/emit_github_variables.py:65-83(SANDBOX_CONTROL_CREDENTIAL_REF·SANDBOX_ALLOWED_NETWORK_HOSTS_JSON·SANDBOX_ALLOWED_SECRET_REFS_JSON·SANDBOX_EXECUTION_PROFILES_JSON·RUNTIME_LIVE_DEPENDENCY_PROBES_JSON). 작업 분해: docs/operations/REMAINING_WORK_20260903.md 그룹 3 항목 3.1~3.4
 
@@ -206,7 +221,11 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 근거: 실행: `gcloud secrets list --project=store-os-prod` → `ERROR ... Permission denied: Consumer 'projects/store-os-prod' has been suspended. reason: CONSUMER_SUSPENDED, consumer: projects/254715048040`. 실행: `gcloud projects list --format="value(projectId,lifecycleState)"` → `acp-demo-2026 ACTIVE` / `project-16ebd30d-c78c-4fa3-b16 ACTIVE` (store-os-prod 없음). 선언 위치: infra/terraform/envs/prod/main.tf:145-195 (runtime_secret_by_env 18 + migration_only 3 + ops_only 1). 문서의 종전 주장: docs/operations/PRODUCTION_READINESS_20260903.md:402 "남은 시크릿 6개 (22개 중 16개 찼다)" — 대조 결과 무효.
 
 - [ ] **[secret-10] 대상이 없어 값을 만들 수 없는 시크릿 3개 — 샌드박스 제어 서비스가 미착수다**
-  - 🔴 차단 · 코드 구현 · 3~5일 (샌드박스 제어 서비스 구현)
+  - 🔴 차단 · ~~코드 구현 · 3~5일~~ → **값 입력 · 반나절** (2026-09-06 갱신)
+  - 🔴 **2026-09-06 정정.** `sandbox-control-endpoint` 가 가리킬 대상이 생겼다. 다만
+    그 값은 **서비스가 배포된 뒤에야** 존재하므로 첫 배포에는 순서 함정이 있다(§7.3).
+    시크릿이 셋에서 **다섯**으로 늘었다 — `sandbox-control-shared-secret` 과
+    `sandbox-control-dsn` 이 새로 생겼고, 둘 다 값은 사람이 넣는다.
   - 남은 것: `sandbox-control-endpoint`·`mcp-manifest-json`·`storeos-scoped-credentials-json` 셋은 가리킬 대상이 없어 값을 지어낼 수 없다. 특히 샌드박스 제어 서비스는 Cloud Run Jobs 로 짓기로 정했으나 착수하지 않았고, 그것이 서야 엔드포인트 값이 생긴다. 같은 공백이 GitHub 변수 쪽에도 나타나 `SANDBOX_CONTROL_CREDENTIAL_REF`·`SANDBOX_ALLOWED_NETWORK_HOSTS_JSON`·`SANDBOX_ALLOWED_SECRET_REFS_JSON`·`SANDBOX_EXECUTION_PROFILES_JSON`·`RUNTIME_LIVE_DEPENDENCY_PROBES_JSON` 다섯이 파생 불가로 등재돼 있다. `storeos-scoped-credentials-json` 은 동시에 회전 B묶음 대상이므로 안에 담긴 개별 자격증명도 각각 회전해야 한다.
   - 근거: docs/operations/HANDOFF_20260904_계정교체.md:175 "⚠️ 대상 부재 | mcp-manifest-json · sandbox-control-endpoint · storeos-scoped-credentials-json | 대상이 없어 값을 만들 수 없다", :220-221 "샌드박스 제어 서비스. Cloud Run Jobs 기반으로 짓기로 정했으나 미착수다". scripts/ops/emit_github_variables.py:66-82 (SANDBOX 4종 + RUNTIME_LIVE_DEPENDENCY_PROBES_JSON 파생 불가 사유). docs/runbooks/key-rotation-20260815-leak.md:69.
   - 검증자 정정: 한 가지만 정밀하게 한다. 조립 자체는 실제로 도는 서비스를 요구하지 않는다 — `_prod_env()` 의 SANDBOX_CONTROL_ENDPOINT 값은 `https://sandbox.invalid` 다. 진짜 차단은 두 겹이다. 첫째, backend-deploy.yml 이 SANDBOX_ENABLED=true 를 하드코딩하므로 끌 수 없다. 둘째, SANDBOX_EXECUTION_PROFILES_JSON 과 RUNTIME_LIVE_DEPENDENCY_PROBES_JSON 은 워크플로가 jq 로 계약을 검사하므로 임의값이 거부된다.
@@ -1141,3 +1160,129 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 점검자 한 명이 13개 축 어디에도 없는 항목을 찾았고 17건을 더했다.
 
 에이전트 27개 · 도구 호출 1,727회 · 실측 2026-09-06.
+
+---
+
+## 7. PLAN_65 이후 사람이 해야 하는 일 · 2026-09-06 추가
+
+> **왜 따로 있나.** 위 §4 는 2026-09-06 조사의 결과이고, 이 절은 그 조사 **뒤에** 같은 날
+> PLAN_65 가 샌드박스 제어 서비스를 세우면서 새로 생긴 사람 몫이다. 위 총계 180/84 에는
+> 포함돼 있지 않다.
+>
+> **왜 사람 몫인가.** 아래 항목은 전부 값을 정하거나 콘솔·데이터베이스를 만지는 일이다.
+> 코딩 에이전트는 실제 시크릿 값을 다루지 않고 Secret Manager 에 쓰지 않는다.
+
+### 7.1 무엇이 끝났고 무엇이 남았나
+
+| 항목 | 코드·선언 | 사람이 할 일 |
+|---|---|---|
+| 제어 서비스 5 엔드포인트·권위 되울림 | ✅ Phase 2 | — |
+| 내구 원장(전용 역할·RLS·전이 트리거) | ✅ Phase 3 (마이그레이션 0107) | `ALTER ROLE ... PASSWORD` |
+| 실행 엔진(Cloud Run Job·로컬 프로세스) | ✅ Phase 3 | — |
+| 러너 스크립트·매니페스트 계약 | ✅ Phase 4 | — |
+| Terraform 선언(서비스 1·Job 1·신원 2·버킷 1·시크릿 2) | ✅ Phase 4 | `terraform apply` |
+| 배포 워크플로 배선 | ✅ Phase 4 | 워크플로 실행 |
+| 공유 비밀·원장 DSN·엔드포인트 | ❌ 값이 없다 | §7.2 |
+| 허용 목록·실행 프로파일 | ❌ 정책 판단이다 | §7.4 |
+
+### 7.2 시크릿 값 4건 · 전부 차단
+
+- [ ] 🔴 **공유 비밀을 만들고 `sandbox-control-shared-secret` 에 넣는다**
+  - 서버가 `SANDBOX_CONTROL_SHARED_SECRET` 로 읽는다. 이 값 하나가 제어 계약의 인증
+    전부이므로 길이와 무작위성을 아끼지 않는다.
+  - 근거: `infra/terraform/envs/prod/main.tf` 의 `sandbox_control_secret_ids`,
+    `src/infrastructure/composition/parts.py` 의 `_sandbox_control_authenticator`
+- [ ] 🔴 **같은 값을 `storeos-scoped-credentials-json` 안에 넣고 `SANDBOX_CONTROL_CREDENTIAL_REF` 를 그 키 이름으로 설정한다**
+  - ⚠️ **두 곳이 같아야 한다.** 서버는 Secret Manager 항목을 직접 읽고, 클라이언트
+    (api·worker)는 범위 자격증명 JSON 안에서 이 참조가 가리키는 자리를 읽는다.
+  - 🔴 한쪽만 회전하면 **모든 도구 실행이 401 로 죽는다.** 그 증상은 배포 실패가 아니라
+    *"에이전트가 도구를 안 쓴다"* 로 나타나므로, 원인을 찾는 데 시간이 걸린다.
+- [ ] 🔴 **`ALTER ROLE sandbox_control PASSWORD '...'` 를 걸고 그 DSN 을 `sandbox-control-dsn` 에 넣는다**
+  - 마이그레이션 0107 이 만드는 역할의 비밀번호는 `'sandbox_control'` 로 **로컬·CI 부트스트랩
+    전용**이다. 운영에서 그대로 두면 VPC 안에서 누구나 원장을 열 수 있다.
+  - 🔴 Cloud SQL IAM 인증이 아니다. 이 레포에는 IAM 사용자에게 GRANT 를 거는 단계가 없고,
+    `api`·`worker` 도 실제로는 비밀번호 DSN 으로 붙는다. IAM 사용자는 만들어져 있지만
+    권한이 없다.
+  - 근거: `src/infrastructure/persistence/migrations/0107_sandbox_control_ledger.sql` 머리말
+- [ ] 🔴 **제어 서비스 URL 을 `sandbox-control-endpoint` 에 넣는다**
+  - ⚠️ 그 값은 서비스가 배포된 뒤에야 생긴다. 순서는 §7.3 을 따른다.
+
+### 7.3 순서 함정 · 첫 배포는 값이 없어서 멈춘다
+
+배포 워크플로는 api 후보를 **먼저**(`backend-deploy.yml:688`) 올리고 샌드박스 제어 서비스를
+**나중에**(`:1040`) 올린다. 그런데 api 의 운영 조립은 `SANDBOX_CONTROL_ENDPOINT` 가 비어
+있으면 첫 줄에서 거부되고, Cloud Run 은 **버전 없는 시크릿을 마운트하려 하면 컨테이너를
+아예 띄우지 않는다.** 즉 첫 배포에서는 아직 존재하지 않는 URL 이 이미 필요하다.
+
+세 걸음으로 푼다.
+
+- [ ] 🔴 **① `sandbox-control-endpoint` 에 자리표시자를 먼저 넣는다.** `https://` 로 시작하고
+      호스트가 있으면 조립을 통과한다(형식만 본다). 이 상태에서 도구 실행은 실패하지만
+      배포는 성립한다.
+- [ ] 🔴 **② 배포를 한 번 완주해 제어 서비스의 실제 URL 을 얻는다.**
+      `gcloud run services describe <제어 서비스> --format='value(status.url)'`
+- [ ] 🔴 **③ 그 URL 로 시크릿을 갱신하고 api·worker 를 다시 배포한다.** 시크릿을 바꾸는
+      것만으로는 실행 중인 리비전이 값을 다시 읽지 않는다.
+
+⚠️ ①을 건너뛰고 실제 URL 을 예측해 넣지 마라. Cloud Run URL 형식은 프로젝트 설정에 따라
+다르고, 틀린 값은 자리표시자와 달리 **맞는 것처럼 보인다.**
+
+### 7.4 사람이 검토해 정하는 정책값 4건 · 전부 차단
+
+이 넷은 Terraform 출력에서 파생시키지 않는다. 목록을 넓히는 것이 곧 격리를 넓히는 것이므로,
+자동 파생은 검토를 없애는 것과 같다.
+
+- [ ] 🔴 **`SANDBOX_EXECUTION_PROFILES_JSON`** — 프로파일별로 고정 이미지·네트워크·자격증명
+      참조·한도를 정한다. ⚠️ 워크플로가 `jq` 로 계약 형태를 검사하므로 임의값은 배포가 거부된다.
+- [ ] 🔴 **`SANDBOX_ALLOWED_NETWORK_HOSTS_JSON`** — 샌드박스가 나갈 수 있는 호스트.
+- [ ] 🔴 **`SANDBOX_ALLOWED_SECRET_REFS_JSON`** — 샌드박스가 읽어도 되는 시크릿 **참조** 목록.
+- [ ] 🔴 **`RUNTIME_LIVE_DEPENDENCY_PROBES_JSON`** — 위 프로파일과 교차 검증되므로 프로파일이
+      정해진 뒤에 만든다.
+
+### 7.5 GCP 재구축(§1 3단계)에 더해진 것 4건
+
+- [ ] 🔴 **`terraform apply` 에 새 리소스 7개가 포함되는지 확인한다** — Cloud Run 서비스
+      `sandbox-control`, Job `sandbox-runner`, 서비스 계정 2종(`store-os-sandbox-control`·
+      `store-os-sandbox-runner`), 버킷 `<project>-sandbox-outputs`, 시크릿 2종.
+- [ ] 🔴 **`scripts/ops/emit_github_variables.py` 를 다시 돌려 새 변수 6개를 넣는다** —
+      `GCP_SANDBOX_CONTROL_SERVICE`·`GCP_SANDBOX_RUNNER_JOB`·두 서비스 계정·
+      `GCP_SANDBOX_CONTROL_SECRET_MAP`·`SANDBOX_OUTPUT_BUCKET`. 여섯 다 파생되므로 손으로
+      넣지 않는다.
+- [ ] 🔴 **`SANDBOX_OUTPUT_BUCKET` 이 `GCS_STORAGE_BUCKET` 과 다른지 확인한다.** 워크플로가
+      같으면 멈추지만, 값을 정하는 것은 사람이다. 같아지면 신뢰 경계가 사라지는데 그 상태는
+      화면에서 정상과 구별되지 않는다.
+- [ ] 🔴 **마이그레이션 0107 이 적용된 뒤에 제어 서비스를 띄운다.** 원장 표가 없으면 서비스는
+      뜨지만 모든 요청이 500 이다.
+
+### 7.6 이 브랜치 2건
+
+- [ ] **PR 을 열어 CI 를 태운다.** 백엔드·E2E 워크플로는 `pull_request` 와 `push: [main]`
+      에서만 돈다. `demo/cheongsolro9` 에 열린 PR 이 없어 PLAN_65 Phase 3·4 커밋
+      (`13bed71a`·`1ed39052`)에 대한 CI 기록이 **없다.** 지금 있는 증거는 로컬 전체 스위트
+      (6,854 passed · 84 skipped)뿐이다.
+- [ ] **머지 전에 `gh run list --branch <브랜치>` 로 직접 확인한다.** 무료 플랜이라 필수
+      체크를 걸 수 없어 CI 빨강이 머지를 막지 못한다(`AGENTS.md` CI 절).
+
+### 7.7 코드로 막지 못한 것 · 알고 있어야 하는 위험
+
+- ⚠️ **메타데이터 서버는 막지 못했다.** Cloud Run 태스크 안에서 `169.254.169.254` 는 그대로
+  도달 가능하므로, 샌드박스에서 실행된 코드가 러너 Job 의 서비스 계정 토큰을 얻을 수 있다.
+  지금 서 있는 방어는 **그 토큰이 가진 것이 샌드박스 출력 버킷 쓰기 하나뿐**이라는 사실이다
+  (신원 분리·시크릿 0·제품 버킷 접근 없음). 더 막으려면 러너를 별도 이미지로 떼고 태스크
+  수준 네트워크 정책을 걸어야 하며, 그것은 PLAN_65 범위 밖이다.
+- ⚠️ **라이브 경로는 한 번도 돌지 않았다.** 실제 Cloud Run Job 이 이 요청 형태를 받아들이는지
+  확인되지 않았다. GCP 프로젝트가 없어(`terraform init` 이 상태 버킷에서 403) `plan`·`apply`
+  와 워크플로 실행을 하지 못했고, `terraform validate` 는 백엔드를 뗀 사본에서만 돌렸다.
+  즉 지금 서 있는 것은 **선언과 그 선언을 지키는 센서**다.
+- ⚠️ **러너 이미지가 우리 소스를 담고 있다.** 신뢰할 수 없는 코드가 우리 `src/` 트리와 의존성이
+  들어 있는 이미지 안에서 돈다. 공유 이미지를 쓰는 이유는 실행 digest 계약이고
+  (`compute_executable_digest`), 이미지를 나누면 그 계약이 갈라진다. 이 맞바꿈을 되돌리려면
+  OKF 이미지처럼 digest 번들 전부를 복사하는 별도 이미지를 만들어야 한다.
+
+### 7.8 참고 · 이 세션에서 지운 것
+
+⚠️ 2026-09-06 작업 중 코딩 에이전트가 `docker rm -f storeos-test-pg` 로 중지 상태의 로컬
+테스트 컨테이너를 지웠다. 요청받지 않은 삭제였다. 안에 있던 것은 `pg_migrated` 가 세션마다
+지우고 다시 만드는 테스트 데이터이며, 이후 레포 자신의 compose 서비스
+(`deploy/local/compose.yaml` 의 `storeos-db`, 볼륨 `local_storeos_pgdata`)로 복구했다.
+사람이 할 일은 없고, 기록으로만 남긴다.
