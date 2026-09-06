@@ -96,5 +96,19 @@
 
 ## 5. 진행
 
-- Phase 1: 착수
+- Phase 1: **완료** (2026-09-06). `test/integration/test_sandbox_control_contract.py` 가
+  실 `httpx.Client` 를 `ASGITransport` 로 실 앱에 연결하고, 계약 시나리오 4건을
+  `awaiting_impl("PLAN_65 Phase 2")` 로 세웠다. 대조 2건은 마커 없이 상시 실행된다.
+  `TESTING.md` 의 활성 RED 개수를 0에서 4로 고쳤다(센서
+  `test_the_documented_red_count_matches_the_tree` 가 실제로 발화해 갱신을 강제했다).
 - Phase 2~4: 대기
+
+### 5.1 Phase 1 이 남긴 것
+
+🔒 **RED 4건은 검증을 중단시키지 않는다.** 마커가 붙은 것은 실 앱을 요구하는 시나리오
+4건뿐이고, 두 대조는 계속 돈다. 따라서 단위 대역과 실물 대조가 같은 시나리오 목록을
+다루는지는 Phase 2 이전에도 매 실행마다 확인된다.
+
+⚠️ **앱 임포트를 모듈 수준에서 하면 안 된다.** `_build_app()` 안에서 늦게 임포트하는
+이유는, 모듈 수준 임포트가 수집 단계에서 `ImportError` 를 내고 그것은 skip 이 아니라
+**오류**이기 때문이다. 마커는 오류를 막아 주지 못한다.
