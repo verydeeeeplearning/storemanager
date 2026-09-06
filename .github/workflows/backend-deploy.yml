@@ -73,6 +73,20 @@ jobs:
       #    · 파기: 파기 요청이 접수·표시되지만 KP 인덱스의 문서는 **남는다**(GDPR)
       OKF_INGEST_JOB: ${{ vars.GCP_OKF_INGEST_JOB || 'store-os-okf-ingest' }}
       OKF_PURGE_JOB: ${{ vars.GCP_OKF_PURGE_JOB || 'store-os-okf-purge' }}
+      # 🔴 **샌드박스 제어 서비스와 러너 Job** (PLAN_65 Phase 4). 그전까지 `SANDBOX_ENABLED=true`
+      #    가 런타임 env 에 고정으로 실렸는데 그 값이 가리킬 제어 서비스가 **없었다.** 그
+      #    부재는 오류가 아니라 *"에이전트가 도구를 아무것도 쓰지 않는다"* 로 나타난다.
+      # 🔒 신원이 둘이다. 제어 평면은 원장을 적고 Job 을 치며, 러너는 신뢰할 수 없는 코드가
+      #    실제로 도는 쪽이다. 하나로 합치면 실행된 코드가 얻은 토큰이 원장까지 들고 있게 된다.
+      SANDBOX_CONTROL_SERVICE: ${{ vars.GCP_SANDBOX_CONTROL_SERVICE || 'store-os-sandbox-control' }}
+      SANDBOX_RUNNER_JOB: ${{ vars.GCP_SANDBOX_RUNNER_JOB || 'store-os-sandbox-runner' }}
+      SANDBOX_CONTROL_SERVICE_ACCOUNT: ${{ vars.GCP_SANDBOX_CONTROL_SERVICE_ACCOUNT }}
+      SANDBOX_RUNNER_SERVICE_ACCOUNT: ${{ vars.GCP_SANDBOX_RUNNER_SERVICE_ACCOUNT }}
+      SANDBOX_CONTROL_SECRET_MAP: ${{ vars.GCP_SANDBOX_CONTROL_SECRET_MAP }}
+      # 🔴 `GCS_STORAGE_BUCKET` 과 **달라야 한다.** 러너 Job 안에서 도는 코드는 그 Job 의
+      #    서비스 계정 토큰을 얻을 수 있고, 그 계정에 제품 버킷 쓰기가 있으면 샌드박스
+      #    하나가 남의 테넌트 산출물을 덮어쓸 수 있다.
+      SANDBOX_OUTPUT_BUCKET: ${{ vars.SANDBOX_OUTPUT_BUCKET }}
       # 인입은 모델을 부르고 분 단위로 걸린다 — 자주 쳐도 claim 이 0건이면 즉시 끝나지만,
       # 인스턴스가 매번 새로 뜨므로(콜드 스타트) 10분이 비용과 체감의 타협점이다.
       OKF_INGEST_SCHEDULE: ${{ vars.GCP_OKF_INGEST_SCHEDULE || '*/10 * * * *' }}
@@ -158,6 +172,9 @@ jobs:
             PLAN40_ENABLED_FEATURE_FLAGS PLAN40_ENABLED_CONNECTOR_FLAGS \
             SANDBOX_CONTROL_CREDENTIAL_REF SANDBOX_ALLOWED_NETWORK_HOSTS_JSON \
             SANDBOX_ALLOWED_SECRET_REFS_JSON SANDBOX_EXECUTION_PROFILES_JSON \
+            SANDBOX_CONTROL_SERVICE SANDBOX_RUNNER_JOB \
+            SANDBOX_CONTROL_SERVICE_ACCOUNT SANDBOX_RUNNER_SERVICE_ACCOUNT \
+            SANDBOX_CONTROL_SECRET_MAP SANDBOX_OUTPUT_BUCKET \
             RUNTIME_LIVE_DEPENDENCY_PROBES_JSON \
             RUNTIME_ARTIFACTS_JSON RUNTIME_BASELINE_ROUTES_JSON; do
             if [ -z "${!name:-}" ]; then
@@ -165,6 +182,12 @@ jobs:
               exit 1
             fi
           done
+          # 🔒 두 버킷이 같으면 여기서 멈춘다. 같아지는 순간 신뢰 경계가 사라지는데,
+          #    그 상태는 화면에서 정상과 구별되지 않는다.
+          if [[ "$SANDBOX_OUTPUT_BUCKET" == "$GCS_STORAGE_BUCKET" ]]; then
+            echo "::error::SANDBOX_OUTPUT_BUCKET must differ from GCS_STORAGE_BUCKET"
+            exit 1
+          fi
           if [[ "$TICK_AUDIENCE" != https://* || "$TICK_AUDIENCE" == *","* ]]; then
             echo "::error::TICK_AUDIENCE must be an HTTPS custom audience without commas"
             exit 1
@@ -1013,6 +1036,74 @@ jobs:
           else
             gcloud scheduler jobs create http "$AUTOMATION_JOB" "${auto_args[@]}"
           fi
+
+      - name: Deploy the sandbox runner job and its control service
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔴 **러너 Job 안에서 신뢰할 수 없는 코드가 돈다** (PLAN_65 Phase 4).
+          #
+          # 🔒 그래서 시크릿을 **하나도** 주지 않는다. Cloud Run 태스크에서는 메타데이터
+          #    서버가 도달 가능하므로 실행된 코드가 이 Job 의 서비스 계정 토큰을 얻을 수
+          #    있다. 그 계정이 가진 것은 샌드박스 출력 버킷 쓰기 하나뿐이다.
+          #
+          # 🔴 **재시도 0.** 재시도는 같은 요청을 두 번 실행하는데 원장은 한 번으로 본다.
+          #
+          # ⚠️ `--command` 로 러너 진입점을 고정한다. 제어 서비스는 실행마다
+          #    `overrides.args` 만 바꾸므로, 여기 args 를 두면 그것이 밀려 사라진다.
+          # ⚠️ 태스크 시한(15m)이 러너의 자식 시한(870s)보다 길어야 한다. 짧으면 Cloud Run
+          #    이 먼저 끊고 러너가 매니페스트를 남기지 못해 **판정 없음**이 된다.
+          runner_env="^|^APP_ENV=prod|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+          runner_env="${runner_env}|SANDBOX_OUTPUT_BUCKET=${SANDBOX_OUTPUT_BUCKET}"
+          runner_env="${runner_env}|SANDBOX_TASK_TIMEOUT_SECONDS=870"
+          gcloud run jobs deploy "$SANDBOX_RUNNER_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$SANDBOX_RUNNER_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args /app/scripts/workers/run_sandbox_task.py \
+            --set-env-vars "$runner_env" \
+            --cpu 1 --memory 2Gi \
+            --tasks 1 --max-retries 0 --task-timeout 15m --quiet
+          # 🔴 **제어 서비스는 제품 시크릿을 하나도 받지 않는다.** 이 서비스가 지휘하는
+          #    것이 신뢰할 수 없는 코드의 실행이므로, 제품 자격증명이 같은 프로세스에
+          #    있으면 그 코드가 무언가를 얻었을 때 테넌트 데이터가 같은 자리에 있다.
+          #    원장 DSN 도 제품 `app` 역할이 아니라 전용 역할의 것이다(마이그레이션 0107).
+          #
+          # 🔒 `--ingress internal` 이다. 공개로 열면 이 서비스가 인터넷에서 도달 가능한
+          #    **임의 코드 실행 요청 표면**이 된다.
+          #
+          # ⚠️ `SANDBOX_API_VERSION` 을 여기서 설정하지 않는다. 클라이언트(api·worker)도
+          #    설정하지 않으므로 양쪽이 같은 기본값 `v1` 을 쓴다. **한쪽만** 설정하면 모든
+          #    요청이 `sandbox_api_version_drift` 로 거절되고, 그 증상은 배포가 아니라
+          #    도구 실행에서만 보인다.
+          control_env="^|^APP_ENV=prod|SERVICE_VERSION=${GITHUB_SHA}"
+          control_env="${control_env}|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+          control_env="${control_env}|GCS_STORAGE_BUCKET=${GCS_STORAGE_BUCKET}"
+          control_env="${control_env}|SANDBOX_OUTPUT_BUCKET=${SANDBOX_OUTPUT_BUCKET}"
+          control_env="${control_env}|SANDBOX_EXECUTOR=cloud_run"
+          control_env="${control_env}|SANDBOX_RUNNER_JOB=${SANDBOX_RUNNER_JOB}"
+          control_env="${control_env}|SANDBOX_RUNNER_REGION=${REGION}"
+          gcloud run deploy "$SANDBOX_CONTROL_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$SANDBOX_CONTROL_SERVICE_ACCOUNT" \
+            --ingress internal --no-allow-unauthenticated \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command uvicorn \
+            --args src.infrastructure.api.sandbox_control_main:app,--host,0.0.0.0,--port,8080 \
+            --set-env-vars "$control_env" \
+            --set-secrets "$SANDBOX_CONTROL_SECRET_MAP" \
+            --port 8080 --cpu 1 --memory 1Gi \
+            --max-instances 3 --concurrency 8 --timeout 900 --quiet
+          # 🔒 **호출 권한은 여기서 만지지 않는다.** `roles/run.invoker` 바인딩은
+          #    Terraform 이 소유한다(`modules/runtime/main.tf` 의
+          #    `sandbox_control_invoker`·`sandbox_control_callers`). 워크플로가 IAM 을
+          #    바꾸면 두 곳이 같은 정책을 소유하게 되고, 나중에 돈 쪽이 조용히 이긴다.
 
       - name: Restore production after failure or cancellation
         if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.contract.outcome != 'success' && steps.drain.outputs.irreversible != 'true' }}

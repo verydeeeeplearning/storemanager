@@ -232,8 +232,27 @@ Identity Platform 으로 옮긴다. 정본은 `PLAN_63` 이고 근거는 그 문
 | `worker` | **공유(api-image)** | `/tick` 전용 앱 | `worker-runtime` | min=0 max=5 | 자율 실행 루프. outbox 발송 |
 | `ops` | 전용(ops-image) | ops-relay | `ops-runtime` | min=0 max=2 | 결함 정규화·원장 기록·자동 대응. **제품 런타임과 격리** |
 | `web` | 전용(web-image) | `node web/server.js` | `web-runtime` | min=0 max=10 | Next.js 대시보드·모바일웹 |
+| `sandbox-control` | **공유(api-image)** | `uvicorn src.infrastructure.api.sandbox_control_main:app` | `sandbox-control` | min=0 max=3 | 샌드박스 요청 원장·러너 Job 지휘. **내부 전용, 제품 시크릿 없음** |
 
-Cloud Run Job 9개는 현행 구조를 유지한다. 이미 공유 이미지에 진입점만 덮어쓰는 방식이고, 이 계획이 바꿀 이유가 없다.
+Cloud Run Job 은 10개다. 이미 공유 이미지에 진입점만 덮어쓰는 방식이고, 이 계획이 바꿀
+이유가 없다.
+
+🔴 **2026-09-06 추가 (PLAN_65 Phase 4).** 서비스 하나와 Job 하나가 늘었고, 그와 함께
+서비스 계정이 7종에서 **9종**이 됐다. 늘어난 둘은 `sandbox-control` 과 `sandbox-runner`
+이며, 나눈 이유가 이 절의 다른 분리와 다르다.
+
+- `sandbox-control` 은 원장을 적고 러너 Job 을 친다. 제품 시크릿을 **하나도** 받지
+  않으며, 원장 DSN 도 제품 `app` 역할이 아니라 전용 역할 `sandbox_control` 의 것이다
+  (마이그레이션 0107). 수신은 내부 전용이고 부르는 신원은 `api` 와 `worker` 뿐이다.
+- `sandbox-runner` Job 안에서는 **신뢰할 수 없는 코드가 실제로 돈다.** 그래서 시크릿을
+  하나도 주지 않는다 — 그 컨테이너의 env 는 실행된 코드가 전부 읽을 수 있으므로, 거기
+  실린 시크릿은 그 코드에게 준 것과 같다.
+
+⚠️ **메타데이터 서버까지 막지는 못했다.** Cloud Run 태스크 안에서 `169.254.169.254` 는
+그대로 도달 가능하므로, 실행된 코드가 러너 서비스 계정의 토큰을 얻을 수 있다. 그래서
+그 계정이 가진 권한을 **샌드박스 출력 버킷 쓰기 하나**로 좁혔고, 그 버킷에는 그 실행이
+만든 것 외에 아무것도 없다. 제어 서비스가 바이트를 제품 버킷으로 옮긴 뒤에야 참조가
+원장에 적힌다.
 
 ### 4.2 Terraform 레이아웃
 

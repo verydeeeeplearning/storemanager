@@ -21,6 +21,7 @@ COPY scripts/workers/refresh_agent_observations.py /app/scripts/workers/refresh_
 COPY scripts/workers/run_automation_scheduler.py /app/scripts/workers/run_automation_scheduler.py
 COPY scripts/workers/run_dossier_worker.py /app/scripts/workers/run_dossier_worker.py
 COPY scripts/workers/run_grants_ingest.py /app/scripts/workers/run_grants_ingest.py
+COPY scripts/workers/run_sandbox_task.py /app/scripts/workers/run_sandbox_task.py
 COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
 COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01

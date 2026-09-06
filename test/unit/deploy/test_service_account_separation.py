@@ -43,11 +43,30 @@ IDENTITY_MAIN = Path("infra/terraform/modules/identity/main.tf")
 #: 🔒 **`kp` 가 읽어도 되는 시크릿은 하나도 없다.** 그 VM 은 Postgres 만 돌린다.
 #:    아래 `test_secretless_accounts_read_nothing` 이 그것을 지킨다.
 EXPECTED_ROLES: frozenset[str] = frozenset(
-    {"deploy", "api", "worker", "ops", "web", "migrate", "tick", "kp"}
+    {
+        "deploy",
+        "api",
+        "worker",
+        "ops",
+        "web",
+        "migrate",
+        "tick",
+        "kp",
+        # 🔴 **샌드박스 두 신원** (PLAN_65 Phase 4). 제어 평면과 실행 평면을 나눈다.
+        #    `sandbox_control` 은 원장을 적고 Job 을 치고, `sandbox_runner` 안에서는
+        #    신뢰할 수 없는 코드가 돈다. 하나로 합치면 그 코드가 얻은 토큰이 원장
+        #    데이터베이스와 Job 실행 권한까지 함께 들고 있게 된다.
+        "sandbox_control",
+        "sandbox_runner",
+    }
 )
 
 #: 🔒 시크릿을 하나도 읽어서는 안 되는 주체. 목록이 아니라 **금지**다.
-SECRETLESS_ROLES: frozenset[str] = frozenset({"kp"})
+#:
+#: 🔴 `sandbox_runner` 가 여기 있는 이유는 `kp` 와 다르다. `kp` 는 시크릿이 필요 없고,
+#:    러너는 **시크릿을 주면 안 된다** - 그 컨테이너 안에서 도는 코드가 컨테이너의 env 를
+#:    전부 읽을 수 있으므로, 거기 실린 시크릿은 실행된 코드에게 준 것과 같다.
+SECRETLESS_ROLES: frozenset[str] = frozenset({"kp", "sandbox_runner"})
 
 #: 제품 런타임 주체. 이들이 ops 전용 시크릿을 읽으면 안 된다.
 PRODUCT_ROLES: frozenset[str] = frozenset({"api", "worker", "web", "migrate", "tick"})

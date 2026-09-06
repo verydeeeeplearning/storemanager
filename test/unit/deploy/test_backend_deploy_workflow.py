@@ -368,7 +368,9 @@ def test_private_backends_use_direct_vpc_egress() -> None:
     # ✅ 2026-08-29 에 실제로 그렇게 동작했다 — 관측 투영 Job(A7)·자동화 스케줄러 Job(A4)
     #    ·**OKF 인입/파기 Job 둘**(A10)을 더할 때마다 여기가 빨개졌고, 그 덕에 새
     #    명령의 VPC 3종을 확인하고 넘어갔다.
-    assert len(deploy_commands) == 12
+    # ✅ 2026-09-06 에 또 그렇게 동작했다 — 샌드박스 러너 Job 과 제어 서비스를 더하며
+    #    12→14 로 빨개졌고, 두 명령의 VPC 3종을 확인했다(PLAN_65 Phase 4).
+    assert len(deploy_commands) == 14
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command
@@ -376,9 +378,22 @@ def test_private_backends_use_direct_vpc_egress() -> None:
 
 
 def test_public_product_api_keeps_exact_tick_oidc_and_discord_cannot_mutate() -> None:
+    """🔴 **공개 여부는 파일 전체가 아니라 구간마다 다르다** (2026-09-06 정정).
+
+    예전에는 `--no-allow-unauthenticated` 가 파일 어디에도 없어야 한다고 적었다. 그 규칙은
+    배포되는 서비스가 **제품 API 하나뿐일 때** 옳았다. 샌드박스 제어 서비스가 생기면서
+    그 전제가 깨졌고, 금지를 그대로 두면 반드시 비공개여야 하는 서비스가 **비공개라고
+    선언하지 못한 채** 배포된다 - 규칙의 목적과 정반대다.
+
+    🔒 그래서 판정을 구간으로 나눈다. 제품 API 후보 배포 구간은 공개여야 하고, 샌드박스
+       제어 구간은 비공개여야 한다. 양쪽을 함께 재야 한쪽만 뒤집히는 것을 잡는다.
+    """
     source = _source()
-    assert "--allow-unauthenticated" in source
-    assert "--no-allow-unauthenticated" not in source
+    rollout = source.split("- name: Deploy a zero-traffic candidate", 1)[1].split(
+        "- name: Promote candidate", 1
+    )[0]
+    assert "--allow-unauthenticated" in rollout
+    assert "--no-allow-unauthenticated" not in rollout
     assert "--oidc-service-account-email" in source
     assert "--oidc-token-audience" in source
     assert "TICK_AUTH_MODE=google_oidc" in source
@@ -560,3 +575,34 @@ def test_the_smoke_and_the_deploy_build_the_same_worker_image() -> None:
     smoke = INGEST_SMOKE_WORKFLOW.read_text(encoding="utf-8")
     assert dockerfile in smoke, "스모크가 워커 Dockerfile 을 빌드하지 않는다"
     assert dockerfile in _source(), "배포가 스모크와 다른 이미지를 만든다"
+
+
+def test_the_sandbox_control_service_is_deployed_private() -> None:
+    """🚨 **정본 규칙**: 제어 서비스는 인터넷에서 도달할 수 없어야 한다.
+
+    🔴 이 서비스는 신뢰할 수 없는 코드의 실행을 지휘한다. 공개로 열리면 그것은 인터넷에서
+       도달 가능한 **임의 코드 실행 요청 표면**이 된다. 공유 비밀이 앞에 있지만, 비밀 하나가
+       유일한 방어가 되는 상태와 네트워크에서 도달조차 못 하는 상태는 다르다.
+
+    🔒 러너 Job 이 시크릿을 하나도 받지 않는 것도 함께 잰다. 그 Job 안에서 도는 코드는
+       컨테이너의 env 를 전부 읽을 수 있으므로, 거기 실린 시크릿은 실행된 코드에게 준 것과
+       같다.
+    """
+    source = _source()
+    step = source.split("- name: Deploy the sandbox runner job and its control service", 1)[
+        1
+    ].split("- name: Restore production", 1)[0]
+
+    control = step.split('gcloud run deploy "$SANDBOX_CONTROL_SERVICE"', 1)[1]
+    assert "--ingress internal" in control
+    assert "--no-allow-unauthenticated" in control
+    assert '--set-secrets "$SANDBOX_CONTROL_SECRET_MAP"' in control
+    assert "$RUNTIME_SECRET_MAP" not in control, (
+        "제어 서비스가 제품 시크릿 전체를 마운트한다 - 프로세스를 나눈 의미가 사라진다"
+    )
+
+    runner = step.split('gcloud run jobs deploy "$SANDBOX_RUNNER_JOB"', 1)[1].split("--quiet", 1)[0]
+    assert "--set-secrets" not in runner, "러너 Job 에 시크릿이 실렸다"
+    assert "--max-retries 0" in runner, (
+        "재시도가 켜지면 같은 요청이 두 번 실행되는데 원장은 한 번으로 본다"
+    )

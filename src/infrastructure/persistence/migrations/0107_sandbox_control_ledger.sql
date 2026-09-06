@@ -23,8 +23,16 @@
 --    있다. 그 기본값을 그대로 둔다.
 --
 -- ⚠️ 아래 평문 비밀번호는 `0002_rls.sql` 의 `app` 역할과 같은 이유로 **로컬·CI 부트스트랩
---    전용**이다. 운영에서는 Cloud SQL IAM 인증으로 서비스 계정이 접속하며, 그 사용자에게
---    같은 GRANT 를 다시 걸어야 한다(PLAN_65 Phase 4).
+--    전용**이다. 운영에서는 `app` 과 **같은 방식**으로 접속한다 - 운영자가
+--    `ALTER ROLE sandbox_control PASSWORD ...` 로 실제 비밀번호를 걸고, 그 DSN 을
+--    Secret Manager `sandbox-control-dsn` 에 넣으면 제어 서비스가
+--    `SANDBOX_CONTROL_DATABASE_URL` 로 읽는다(PLAN_65 Phase 4).
+--
+-- 🔴 **Cloud SQL IAM 인증이 아니다.** 이 레포에는 IAM 사용자에게 GRANT 를 거는 단계가
+--    어디에도 없고(`bootstrap_storeos_runtime.py` 에 그런 코드가 없다), `api`·`worker` 도
+--    실제로는 비밀번호 DSN(`storeos-app-dsn`)으로 붙는다. IAM 사용자는 만들어져 있지만
+--    권한이 없다. 그 사실을 모른 채 IAM 을 쓴다고 적으면, 접속이 안 되는 원인을
+--    비밀번호가 아니라 IAM 설정에서 찾게 된다.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_control') THEN

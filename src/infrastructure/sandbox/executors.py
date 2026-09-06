@@ -206,6 +206,7 @@ class CloudRunJobSandboxExecutor:
         self,
         *,
         storage: _Storage,
+        job_storage: _Storage,
         client: Any,
         token_provider: Callable[[], str],
         project_id: str,
@@ -216,6 +217,7 @@ class CloudRunJobSandboxExecutor:
         sleep: Callable[[float], None] | None = None,
     ) -> None:
         self._storage = storage
+        self._job_storage = job_storage
         self._client = client
         self._token_provider = token_provider
         self._project_id = project_id
@@ -236,7 +238,7 @@ class CloudRunJobSandboxExecutor:
     ) -> ExecutionOutcome:
         operation = self._trigger(record, argv, timeout_ms, max_output_bytes, max_artifact_bytes)
         self._await_completion(operation, timeout_ms)
-        return self._read_manifest(record)
+        return self._read_manifest(record, max_output_bytes, max_artifact_bytes)
 
     # ── 트리거 ──────────────────────────────────────────────────────────────
 
@@ -326,14 +328,16 @@ class CloudRunJobSandboxExecutor:
             record.tenant_id, record.run_id, f"{_output_prefix(record)}/manifest.json"
         )
 
-    def _read_manifest(self, record: WorkspaceRecord) -> ExecutionOutcome:
+    def _read_manifest(
+        self, record: WorkspaceRecord, max_output_bytes: int, max_artifact_bytes: int
+    ) -> ExecutionOutcome:
         """러너가 적은 판정을 읽는다.
 
         🔴 매니페스트가 없으면 **판정이 없다.** 그것을 성공으로 읽으면 아무 일도 하지 않은
            실행이 성공과 구별되지 않는다.
         """
         try:
-            raw = self._storage.get(storage_key_for(self._manifest_ref(record)))
+            raw = self._job_storage.get(storage_key_for(self._manifest_ref(record)))
         except LookupError as missing:
             raise SandboxExecutionError("sandbox_job_manifest_missing") from missing
         if len(raw) > MAX_MANIFEST_BYTES:
@@ -344,9 +348,15 @@ class CloudRunJobSandboxExecutor:
             raise SandboxExecutionError("sandbox_job_manifest_invalid") from broken
         if not isinstance(manifest, Mapping):
             raise SandboxExecutionError("sandbox_job_manifest_invalid")
-        return self._outcome(record, manifest)
+        return self._outcome(record, manifest, max_output_bytes, max_artifact_bytes)
 
-    def _outcome(self, record: WorkspaceRecord, manifest: Mapping[str, Any]) -> ExecutionOutcome:
+    def _outcome(
+        self,
+        record: WorkspaceRecord,
+        manifest: Mapping[str, Any],
+        max_output_bytes: int,
+        max_artifact_bytes: int,
+    ) -> ExecutionOutcome:
         exit_code = manifest.get("exit_code")
         if not isinstance(exit_code, int) or isinstance(exit_code, bool):
             raise SandboxExecutionError("sandbox_job_exit_code_invalid")
@@ -358,22 +368,51 @@ class CloudRunJobSandboxExecutor:
         for name in names:
             if not isinstance(name, str) or not name or "\\" in name or name.startswith("/"):
                 raise SandboxExecutionError("sandbox_job_artifacts_invalid")
+        budget = max_artifact_bytes
+        artifact_refs: list[str] = []
+        for name in names:
+            data = self._fetch(record, f"artifacts/{name}")
+            if len(data) > budget:
+                # ⚠️ 상한을 넘는 산출물은 **옮기지 않는다.** 옮기면 상한이 상한이 아니다.
+                continue
+            budget -= len(data)
+            artifact_refs.append(_store(self._storage, record, f"artifacts/{name}", data))
         return ExecutionOutcome(
             exit_code=exit_code,
-            stdout_ref=self._named_ref(record, "stdout"),
-            stderr_ref=self._named_ref(record, "stderr"),
-            artifact_refs=tuple(self._named_ref(record, f"artifacts/{name}") for name in names),
+            stdout_ref=self._copy(record, "stdout", max_output_bytes),
+            stderr_ref=self._copy(record, "stderr", max_output_bytes),
+            artifact_refs=tuple(artifact_refs),
         )
 
-    def _named_ref(self, record: WorkspaceRecord, name: str) -> str:
-        ref = sandbox_artifact_ref(
-            record.tenant_id, record.run_id, f"{_output_prefix(record)}/{name}"
+    def _fetch(self, record: WorkspaceRecord, name: str) -> bytes:
+        """러너 버킷에서 바이트 하나를 읽는다.
+
+        ⚠️ **크기를 미리 묻지 못한다.** `StoragePort` 에 그런 연산이 없어서, 상한 검사는
+           읽은 뒤에 온다. 즉 러너가 거대한 파일을 올리면 이 프로세스가 그것을 한 번
+           메모리에 담는다. 그 노출을 줄이는 것은 러너 버킷의 수명 정책과 Job 의 디스크
+           상한이며, 이 자리에서는 막지 못한다.
+        """
+        key = storage_key_for(
+            sandbox_artifact_ref(
+                record.tenant_id, record.run_id, f"{_output_prefix(record)}/{name}"
+            )
         )
-        if len(ref) > MAX_REF_LENGTH or not artifact_ref_is_valid(
-            ref, record.tenant_id, record.run_id
-        ):
-            raise SandboxExecutionError("sandbox_artifact_ref_invalid")
-        return ref
+        try:
+            return self._job_storage.get(key)
+        except LookupError as missing:
+            raise SandboxExecutionError("sandbox_job_output_missing") from missing
+
+    def _copy(self, record: WorkspaceRecord, name: str, limit: int) -> str:
+        """러너가 쓴 바이트를 **우리 버킷으로** 옮기고 참조를 만든다.
+
+        🔴 옮기는 것이 핵심이다. 러너 버킷은 신뢰 경계의 안쪽이라 그 안의 객체는 실행된
+           코드가 다시 쓸 수 있다. 참조를 그 버킷으로 내보내면, 원장에 적힌 뒤에도 내용이
+           바뀔 수 있는 값을 증거라고 부르게 된다.
+
+        🔒 상한도 여기서 건다. 러너가 자기 안에서 건 상한은 러너를 장악한 코드가 지우면
+           그만이므로, 강제는 경계 바깥에서만 성립한다.
+        """
+        return _store(self._storage, record, name, _bounded(self._fetch(record, name), limit))
 
 
 def _json_body(response: Any) -> Mapping[str, Any]:

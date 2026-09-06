@@ -64,17 +64,27 @@ UNDERIVABLE: dict[str, str] = {
     "LANGFUSE_OTLP_HOSTS": "위와 같다. 송신 허용 호스트 목록이다.",
     "LANGFUSE_PUBLIC_KEY": "위와 같다. Langfuse 프로젝트에서 발급된다.",
     "SANDBOX_CONTROL_CREDENTIAL_REF": (
-        "샌드박스 실행 백엔드가 아직 없다(D63-05 로 Cloud Run Jobs 로 짓기로 했으나 "
-        "미착수). 백엔드가 서면 그 자격증명 참조를 넣는다."
+        "🔴 2026-09-06 정정 — 이 자리는 오래 *'샌드박스 실행 백엔드가 아직 없다'* 고 "
+        "적혀 있었다. PLAN_65 가 그 백엔드를 세웠으므로 그 사유는 더 이상 사실이 아니다. "
+        "그래도 파생되지 않는데, 이유가 달라졌다: 이 값은 리소스 이름이 아니라 "
+        "`STOREOS_SCOPED_CREDENTIALS_JSON` 안에서 공유 비밀을 가리키는 **참조 키**이고, "
+        "그 키 이름과 비밀 값은 둘 다 사람이 정한다.\n"
+        "      ⚠️ 그 비밀은 **두 곳에 같아야 한다** — 서버는 Secret Manager "
+        "`sandbox-control-shared-secret` 을 읽고, 클라이언트는 이 참조가 가리키는 자리를 "
+        "읽는다. 한쪽만 회전하면 모든 도구 실행이 401 로 죽는데, 증상은 "
+        "*'에이전트가 도구를 안 쓴다'* 로 보인다."
     ),
-    "SANDBOX_ALLOWED_NETWORK_HOSTS_JSON": "위와 같다. 검토를 거친 허용 목록이어야 한다.",
+    "SANDBOX_ALLOWED_NETWORK_HOSTS_JSON": (
+        "검토를 거친 허용 목록이어야 한다. 목록을 넓히는 것은 격리를 넓히는 것이므로 "
+        "Terraform 출력에서 파생시키지 않는다."
+    ),
     "SANDBOX_ALLOWED_SECRET_REFS_JSON": (
         "위와 같다. 샌드박스가 읽어도 되는 시크릿 **참조** 목록이라 사람의 검토를 "
         "거쳐야 한다 — 목록을 넓히는 것은 격리를 넓히는 것이다."
     ),
     "SANDBOX_EXECUTION_PROFILES_JSON": (
-        "위와 같다. 워크플로가 `jq` 로 **정확한 계약**인지 검사하므로 "
-        "(`backend-deploy.yml:172-176`) 임의값을 넣으면 배포가 거부된다."
+        "서버가 인정하는 프로파일 지도이며 한도·이미지·자격증명 참조를 사람이 정한다. "
+        "워크플로가 `jq` 로 **정확한 계약**인지 검사하므로 임의값을 넣으면 배포가 거부된다."
     ),
     "RUNTIME_LIVE_DEPENDENCY_PROBES_JSON": (
         "샌드박스 프로파일과 교차 검증되는 계약이다(`backend-deploy.yml:179-212`). "
@@ -211,6 +221,23 @@ def derive(out: dict[str, Any]) -> dict[str, str]:
         #    만들어졌는데 이름이 런타임에 닿지 않아 조립이 GCS 어댑터를 고르지 못했다.
         #    이 줄이 그 유일한 통로다.
         "GCS_STORAGE_BUCKET": _required(out, "storage_bucket_name"),
+        # 🔴 **샌드박스 출력 버킷은 제품 버킷과 달라야 한다** (PLAN_65 Phase 4). 러너 Job
+        #    안에서 도는 코드는 그 Job 의 서비스 계정 토큰을 얻을 수 있고, 그 계정에 제품
+        #    버킷 쓰기가 있으면 샌드박스 하나가 남의 테넌트 산출물을 덮어쓸 수 있다.
+        #    배포 워크플로가 두 값이 같으면 멈춘다.
+        "SANDBOX_OUTPUT_BUCKET": _required(out, "sandbox_output_bucket_name"),
+        # ── 샌드박스 제어 평면 ────────────────────────────────────────────
+        "GCP_SANDBOX_CONTROL_SERVICE": services["sandbox-control"],
+        "GCP_SANDBOX_RUNNER_JOB": jobs["sandbox-runner"],
+        "GCP_SANDBOX_CONTROL_SERVICE_ACCOUNT": accounts["sandbox_control"],
+        "GCP_SANDBOX_RUNNER_SERVICE_ACCOUNT": accounts["sandbox_runner"],
+        # 🔒 제어 서비스가 마운트할 시크릿은 이 둘뿐이다. `GCP_RUNTIME_SECRET_MAP` 을
+        #    여기에 쓰면 제어 서비스가 제품 시크릿 전부를 들고 뜨고, 프로세스를 나눈
+        #    의미가 사라진다.
+        "GCP_SANDBOX_CONTROL_SECRET_MAP": (
+            "SANDBOX_CONTROL_SHARED_SECRET=sandbox-control-shared-secret:latest,"
+            "SANDBOX_CONTROL_DATABASE_URL=sandbox-control-dsn:latest"
+        ),
         # ── 시크릿 **참조** (값이 아니다) ─────────────────────────────────
         "GCP_MIGRATION_SECRET_REF": _secret_ref(project, "storeos-migration-dsn"),
         "GCP_APP_DSN_SECRET_REF": _secret_ref(project, "storeos-app-dsn"),

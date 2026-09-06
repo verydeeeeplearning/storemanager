@@ -33,7 +33,7 @@ RUNTIME_TF = Path("infra/terraform/modules/runtime/main.tf")
 TFVARS = Path("infra/terraform/envs/prod/terraform.tfvars")
 
 # 워크플로 env 에서 리소스 이름을 담는 키. 이름이 `vars.X || 'default'` 형태다.
-_SERVICE_KEYS = ("API_SERVICE",)
+_SERVICE_KEYS = ("API_SERVICE", "SANDBOX_CONTROL_SERVICE")
 _JOB_KEYS = (
     "MIGRATION_JOB",
     "CHECKPOINTER_SETUP_JOB",
@@ -44,6 +44,7 @@ _JOB_KEYS = (
     "AUTOMATION_JOB",
     "OKF_INGEST_JOB",
     "OKF_PURGE_JOB",
+    "SANDBOX_RUNNER_JOB",
 )
 # Scheduler 는 Job 과 같은 이름을 쓴다. 예외는 tick 하나로, 그것만 서비스를 친다.
 _SCHEDULER_ONLY_KEYS = ("TICK_JOB",)
@@ -53,7 +54,16 @@ _SCHEDULER_ONLY_KEYS = ("TICK_JOB",)
 _DEPLOY_TIME_JOB_KEYS = frozenset(
     {"MIGRATION_JOB", "CHECKPOINTER_SETUP_JOB", "RUNTIME_BOOTSTRAP_JOB"}
 )
-_SCHEDULED_JOB_KEYS = tuple(key for key in _JOB_KEYS if key not in _DEPLOY_TIME_JOB_KEYS)
+
+#: 🔴 **세 번째 범주다** (PLAN_65 Phase 4). 샌드박스 러너는 배포 시점 Job 도 주기 Job 도
+#:    아니다 - 제어 서비스가 요청을 받을 때마다 친다. 이 범주를 만들지 않으면 아래
+#:    `_SCHEDULED_JOB_KEYS` 가 그 Job 에도 Scheduler 를 요구하고, 그 요구를 만족시키면
+#:    **아무도 요청하지 않은 샌드박스 실행이 주기적으로 돈다.**
+_ON_DEMAND_JOB_KEYS = frozenset({"SANDBOX_RUNNER_JOB"})
+
+_SCHEDULED_JOB_KEYS = tuple(
+    key for key in _JOB_KEYS if key not in _DEPLOY_TIME_JOB_KEYS | _ON_DEMAND_JOB_KEYS
+)
 
 
 def _workflow_default(source: str, key: str) -> str:
@@ -181,3 +191,22 @@ def test_the_deploy_time_jobs_are_deliberately_unscheduled(
         assert name not in terraform_names["schedulers"], (
             f"{name} 에 Scheduler 가 붙었다. 이 Job 은 배포 순서 안에서만 돌아야 한다."
         )
+
+
+def test_the_on_demand_job_is_deliberately_unscheduled(
+    terraform_names: dict[str, set[str]], prefix: str
+) -> None:
+    """샌드박스 러너에 Scheduler 가 없는 것이 누락이 아니라 설계인가.
+
+    🚨 여기 Scheduler 가 붙으면 **아무도 요청하지 않은 샌드박스 실행이 주기적으로 돈다.**
+       그 Job 은 신뢰할 수 없는 코드를 돌리는 자리이므로, 주기 실행은 비용 문제가 아니라
+       실행 표면이 스스로 열리는 문제다.
+
+    🥇 산문으로만 적어 두면 누가 *"이 Job 만 스케줄이 없네"* 하고 붙일 때 아무것도 막지
+       않는다([[register-gaps-as-sensors]]).
+    """
+    name = f"{prefix}-sandbox-runner"
+    assert name in terraform_names["jobs"], f"{name} Job 선언이 사라졌다"
+    assert name not in terraform_names["schedulers"], (
+        f"{name} 에 Scheduler 가 붙었다. 이 Job 은 제어 서비스가 요청마다 친다."
+    )

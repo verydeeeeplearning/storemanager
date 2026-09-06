@@ -116,6 +116,16 @@ output "region" {
   value       = var.region
 }
 
+output "sandbox_output_bucket_name" {
+  description = <<-EOT
+    샌드박스 러너가 출력을 쓰는 버킷.
+
+    🔴 제품 업로드 버킷(`storage_bucket_name`)과 **다른 값**이어야 한다. 같으면 신뢰할 수
+    없는 코드를 돌리는 Job 의 신원이 제품 산출물을 쓸 수 있게 된다.
+  EOT
+  value       = module.sandbox_storage.bucket_name
+}
+
 output "runtime_service_names" {
   description = "Cloud Run 서비스 이름 3종."
   value       = module.runtime.service_names

@@ -51,8 +51,12 @@ def _record() -> WorkspaceRecord:
     )
 
 
+def _key(name: str) -> str:
+    return storage_key_for(sandbox_artifact_ref(_TENANT, _RUN, f"sandbox/{_REQUEST}/{name}"))
+
+
 def _manifest_key() -> str:
-    return storage_key_for(sandbox_artifact_ref(_TENANT, _RUN, f"sandbox/{_REQUEST}/manifest.json"))
+    return _key("manifest.json")
 
 
 class _Response:
@@ -91,9 +95,11 @@ class _StubRunApi:
         return _Response(body)
 
 
-def _executor(storage: Any, client: Any, **kwargs: Any) -> CloudRunJobSandboxExecutor:
+def _executor(job_storage: Any, client: Any, **kwargs: Any) -> CloudRunJobSandboxExecutor:
+    """🔒 버킷이 둘이다. 러너가 쓰는 곳과 제어 서비스가 증거를 두는 곳은 같지 않다."""
     values: dict[str, Any] = {
-        "storage": storage,
+        "storage": kwargs.pop("product_storage", None) or InMemoryPhotoStorage({}),
+        "job_storage": job_storage,
         "client": client,
         "token_provider": lambda: "job-control-token",
         "project_id": "store-os-prod",
@@ -116,9 +122,24 @@ def _run(executor: Any) -> Any:
     )
 
 
-def _storage_with_manifest(manifest: Any) -> InMemoryPhotoStorage:
+def _storage_with_manifest(manifest: Any, **overrides: bytes) -> InMemoryPhotoStorage:
+    """러너 버킷을 만든다 — 매니페스트와 러너가 실제로 올렸을 바이트를 함께 둔다.
+
+    🔒 stdout·stderr 를 기본으로 심는 이유는, 제어 서비스가 그 둘을 **옮기기 때문**이다.
+       없으면 `sandbox_job_output_missing` 이 나며, 그 거절은 별도 시험이 따로 잰다.
+    """
     raw = manifest if isinstance(manifest, bytes) else json.dumps(manifest).encode("utf-8")
-    return InMemoryPhotoStorage({_manifest_key(): raw})
+    blobs: dict[str, bytes] = {
+        _manifest_key(): raw,
+        _key("stdout"): b"runner stdout",
+        _key("stderr"): b"runner stderr",
+    }
+    if isinstance(manifest, dict):
+        for name in manifest.get("artifacts", []):
+            if isinstance(name, str) and name:
+                blobs[_key(f"artifacts/{name}")] = f"body of {name}".encode()
+    blobs.update({_key(name): data for name, data in overrides.items()})
+    return InMemoryPhotoStorage(blobs)
 
 
 # ---------------------------------------------------------------------------
@@ -264,3 +285,59 @@ def test_a_manifest_that_is_not_json_is_refused() -> None:
     client = _StubRunApi()
     with pytest.raises(SandboxExecutionError, match="sandbox_job_manifest_invalid"):
         _run(_executor(_storage_with_manifest(b"not json at all"), client))
+
+
+# ---------------------------------------------------------------------------
+# 옮김 — 러너 버킷은 신뢰 경계의 안쪽이다
+# ---------------------------------------------------------------------------
+
+
+def test_the_evidence_is_moved_out_of_the_runner_bucket() -> None:
+    """🚨 **정본 규칙**: 원장이 가리키는 바이트는 러너가 다시 쓸 수 없는 곳에 있어야 한다.
+
+    🔴 러너 버킷의 객체는 실행된 코드가 덮어쓸 수 있다. 그 자리를 가리키는 참조를 원장에
+       적으면, 나중에 그 참조를 따라간 사람이 보는 것은 실행 당시의 출력이 아니라 **그
+       뒤에 바뀐 값**일 수 있다. 그러면 증거라는 말이 성립하지 않는다.
+    """
+    product = InMemoryPhotoStorage({})
+    job = _storage_with_manifest({"exit_code": 0, "artifacts": ["result.json"]})
+    outcome = _run(_executor(job, _StubRunApi(), product_storage=product))
+
+    for ref in (outcome.stdout_ref, outcome.stderr_ref, *outcome.artifact_refs):
+        assert ref is not None
+        assert storage_key_for(ref) in product.blobs, f"{ref} 가 제품 버킷에 없다"
+    assert product.blobs[storage_key_for(outcome.stdout_ref)] == b"runner stdout"
+
+
+def test_a_missing_output_is_refused_rather_than_read_as_empty() -> None:
+    """🔒 없는 출력을 빈 출력으로 읽으면, 아무것도 올리지 않은 실행이 성공과 같아진다."""
+    job = _storage_with_manifest({"exit_code": 0, "artifacts": []})
+    del job.blobs[_key("stdout")]
+    with pytest.raises(SandboxExecutionError, match="sandbox_job_output_missing"):
+        _run(_executor(job, _StubRunApi()))
+
+
+def test_the_output_limit_is_enforced_outside_the_sandbox() -> None:
+    """🚨 러너 안에서 건 상한은 상한이 아니다 — 러너를 장악한 코드가 지우면 그만이다.
+
+    🔴 그래서 상한을 경계 바깥에서 다시 건다. 이 시험은 러너가 상한을 **무시했을 때**를
+       재며, 그때도 원장에 들어가는 바이트가 잘려 있는지 본다.
+    """
+    product = InMemoryPhotoStorage({})
+    job = _storage_with_manifest({"exit_code": 0, "artifacts": []}, stdout=b"x" * 500_000)
+    outcome = _run(_executor(job, _StubRunApi(), product_storage=product))
+
+    stored = product.blobs[storage_key_for(outcome.stdout_ref)]
+    assert len(stored) <= _LIMITS.max_output_bytes
+    assert b"truncated" in stored
+
+
+def test_an_artifact_above_the_budget_is_not_moved() -> None:
+    """⚠️ 상한을 넘는 산출물은 옮기지 않는다. 옮기면 상한이 상한이 아니다."""
+    product = InMemoryPhotoStorage({})
+    job = _storage_with_manifest({"exit_code": 0, "artifacts": ["huge.bin"]})
+    job.blobs[_key("artifacts/huge.bin")] = b"y" * (_LIMITS.max_artifact_bytes + 1)
+    outcome = _run(_executor(job, _StubRunApi(), product_storage=product))
+
+    assert outcome.artifact_refs == ()
+    assert not [key for key in product.blobs if key.endswith("huge.bin")]

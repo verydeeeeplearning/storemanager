@@ -58,22 +58,45 @@ def _tf_default(path: Path, name: str) -> str:
     return match.group(1).strip()
 
 
-def _job_count() -> int:
+#: 🔒 **데이터베이스에 붙지 않는 Job.** 세면 예산이 없는 커넥션을 있다고 세게 된다.
+#:    샌드박스 러너에는 DSN 이 아예 주어지지 않는다 - 그 Job 의 배포 명령에는
+#:    `--set-secrets` 가 없고, 그 사실은
+#:    `test_backend_deploy_workflow.py::test_the_sandbox_control_service_is_deployed_private`
+#:    가 잰다. 이 목록에 이름을 더하려면 그 Job 에도 같은 시험을 먼저 붙여라.
+_JOBS_WITHOUT_A_DATABASE = frozenset({"sandbox-runner"})
+
+
+def _job_names() -> list[str]:
+    """`local.jobs` 의 최상위 키.
+
+    🔴 **이 파서는 지도를 하나 더 세고 있었다** (2026-09-06 실측). 여는 중괄호에서 깊이를
+       0 으로 시작했기 때문에 `jobs` 의 닫는 중괄호가 종료로 읽히지 않았고, 스캔이 다음
+       지도인 `job_schedules` 까지 삼켰다. 그래서 Job 이 9개일 때 15개로 셌다.
+
+    ⚠️ 그 오차는 예산을 **보수적인 쪽으로** 틀리게 했으므로 아무 신호도 내지 않았다. 값이
+       상한(100)에 정확히 걸려 있었고, Job 을 하나 더하자 그때서야 빨개졌다. 즉 이 파일이
+       그동안 지킨 것은 자기가 지킨다고 말한 것과 달랐다
+       ([[list-agreement-is-not-correctness]]).
+    """
     text = RUNTIME_MAIN.read_text(encoding="utf-8")
-    start = text.index("\n  jobs = {")
-    depth, end = 0, None
-    for index in range(start + 10, len(text)):
+    opening = text.index("{", text.index("\n  jobs = {"))
+    depth, end = 1, None
+    for index in range(opening + 1, len(text)):
         if text[index] == "{":
             depth += 1
         elif text[index] == "}":
+            depth -= 1
             if depth == 0:
                 end = index
                 break
-            depth -= 1
     assert end is not None, "local.jobs 의 끝을 찾지 못했다"
-    names = re.findall(r'^\s{4}"([a-z0-9-]+)"\s*=\s*\{', text[start:end], re.MULTILINE)
+    names = re.findall(r'^\s{4}"([a-z0-9-]+)"\s*=\s*\{', text[opening:end], re.MULTILINE)
     assert len(names) >= 5, f"Job 파서가 {names} 만 찾았다 — 표현이 바뀌었다면 이 추출기를 고쳐라"
-    return len(names)
+    return names
+
+
+def _database_job_count() -> int:
+    return len([name for name in _job_names() if name not in _JOBS_WITHOUT_A_DATABASE])
 
 
 def _workflow_pool_max() -> int:
@@ -102,13 +125,17 @@ def test_worst_case_connections_fit_under_the_tier_limit() -> None:
 
     api = int(_tf_default(RUNTIME_VARIABLES, "api_max_instances"))
     worker = int(_tf_default(RUNTIME_VARIABLES, "worker_max_instances"))
-    jobs = _job_count()
+    # 🔒 제어 서비스도 자기 원장에 붙는다. 역할과 DSN 이 다를 뿐 커넥션은 같은 인스턴스에서
+    #    센다 - 등급 상한은 데이터베이스 하나의 것이지 역할별이 아니다.
+    control = int(_tf_default(RUNTIME_VARIABLES, "sandbox_control_max_instances"))
+    jobs = _database_job_count()
     pool = _workflow_pool_max()
 
-    worst = (api + worker + jobs) * pool
+    worst = (api + worker + control + jobs) * pool
     assert worst + _HEADROOM <= limit, (
         f"최악의 동시 커넥션 {worst} + 여유 {_HEADROOM} 이 등급 {tier} 의 상한 {limit} 을 넘는다.\n"
-        f"  api {api} × {pool} + worker {worker} × {pool} + Job {jobs} × {pool}\n"
+        f"  api {api} × {pool} + worker {worker} × {pool} + 제어 {control} × {pool}"
+        f" + Job {jobs} × {pool}\n"
         "🔴 api 하나만 상한까지 확장해도 나머지가 *'remaining connection slots are reserved'* "
         "로 붙지 못한다 — 사용자 요청이 몰리는 바로 그때 자율 루프와 배치가 함께 죽는다.\n"
         "셋 중 하나를 하라: 풀을 줄이거나, 인스턴스 상한을 줄이거나, "
@@ -122,10 +149,24 @@ def test_the_budget_check_would_catch_the_original_defect() -> None:
     limit = _MAX_CONNECTIONS_BY_TIER[tier]
     api = int(_tf_default(RUNTIME_VARIABLES, "api_max_instances"))
     worker = int(_tf_default(RUNTIME_VARIABLES, "worker_max_instances"))
-    jobs = _job_count()
+    control = int(_tf_default(RUNTIME_VARIABLES, "sandbox_control_max_instances"))
+    jobs = _database_job_count()
 
-    original = (api + worker + jobs) * 10
+    original = (api + worker + control + jobs) * 10
     assert original > limit, (
         f"코드 기본값 10 으로도 상한 안이다({original} ≤ {limit}). 그러면 이 파일은 아무것도 "
         "지키지 않는다 — 등급이나 인스턴스 수가 바뀌었다면 머리말의 근거를 다시 써라."
     )
+
+
+def test_the_job_parser_stops_at_the_end_of_the_jobs_map() -> None:
+    """🔒 파서 대조 — 이것이 없으면 위 예산이 **틀린 수**로 통과한다.
+
+    🔴 실제로 그랬다. 스캔이 `job_schedules` 까지 삼켜 Job 9개를 15개로 셌고, 그 오차는
+       예산을 보수적으로 만들었기 때문에 어떤 시험도 빨개지지 않았다. 같은 이름이 두 번
+       나오는지 보면 그 종류의 조용한 삼킴이 다시 서지 않는다 - 두 지도의 키가 겹치기
+       때문이다(`grants-ingest` 등 6개가 양쪽에 있다).
+    """
+    names = _job_names()
+    assert "sandbox-runner" in names, "러너 Job 이 목록에서 사라졌다"
+    assert len(names) == len(set(names)), f"같은 이름이 두 번 나온다 - 지도를 더 삼켰다: {names}"

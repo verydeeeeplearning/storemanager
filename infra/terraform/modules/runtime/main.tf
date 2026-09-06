@@ -40,6 +40,11 @@ locals {
       memory           = "2Gi"
       timeout_seconds  = 900
       custom_audiences = []
+      # 🔴 **항목마다 따로 적는다.** 예전에는 모든 서비스가 `var.runtime_secret_refs` 를
+      #    통째로 받았는데, 그러면 제어 서비스를 더하는 순간 그것도 제품 시크릿 18개를
+      #    전부 마운트하게 된다. 프로세스를 나눈 이유가 사라지는 자리다.
+      env         = var.runtime_env
+      secret_refs = var.runtime_secret_refs
     }
     worker = {
       command = ["uvicorn"]
@@ -59,6 +64,34 @@ locals {
       # 🔴 OIDC 대상 청중은 서비스에 등록돼 있어야 검증된다. `/tick` 을 옮기면서 이것을
       #    api 에 남겨 두면 Scheduler 토큰의 청중이 worker 와 맞지 않아 **401** 이 된다.
       custom_audiences = [var.tick_audience]
+      env              = var.runtime_env
+      secret_refs      = var.runtime_secret_refs
+    }
+    # 🔴 **샌드박스 제어 서비스는 제품 시크릿을 하나도 받지 않는다** (PLAN_65 Phase 4).
+    #    이 서비스는 신뢰할 수 없는 코드의 실행을 지휘한다. 제품 자격증명이 같은 프로세스에
+    #    있으면, 그 코드가 무언가를 얻었을 때 테넌트 데이터가 같은 자리에 있다. 원장 DSN 도
+    #    제품 `app` 역할이 아니라 전용 역할 `sandbox_control` 의 것이다(마이그레이션 0107).
+    "sandbox-control" = {
+      command = ["uvicorn"]
+      args = [
+        "src.infrastructure.api.sandbox_control_main:app",
+        "--host", "0.0.0.0",
+        "--port", "8080",
+      ]
+      # 🔒 외부에서 도달할 수 없다. 부르는 쪽은 api 와 worker 뿐이다.
+      ingress          = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+      max_instances    = var.sandbox_control_max_instances
+      concurrency      = 8
+      service_account  = var.service_accounts["sandbox_control"]
+      cpu              = "1"
+      memory           = "1Gi"
+      timeout_seconds  = 900
+      custom_audiences = []
+      env              = var.sandbox_control_env
+      secret_refs = {
+        SANDBOX_CONTROL_SHARED_SECRET = var.named_secret_ids["sandbox_control_secret"]
+        SANDBOX_CONTROL_DATABASE_URL  = var.named_secret_ids["sandbox_control_dsn"]
+      }
     }
   }
 
@@ -68,6 +101,7 @@ locals {
   jobs = {
     "migrate" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["migrate"]
       args            = ["scripts/db/migrate_storeos.py"]
       cpu             = "1"
@@ -83,6 +117,7 @@ locals {
     }
     "checkpointer-setup" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["migrate"]
       args            = ["scripts/db/setup_storeos_checkpointer.py"]
       cpu             = "1"
@@ -96,6 +131,7 @@ locals {
     }
     "runtime-bootstrap" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["migrate"]
       args            = ["scripts/db/bootstrap_storeos_runtime.py"]
       cpu             = "1"
@@ -111,6 +147,7 @@ locals {
     # 🔴 공고 인입은 **전역 행**을 쓴다. app 역할로는 못 돌아서 migrate 신원을 쓴다.
     "grants-ingest" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["migrate"]
       args            = ["scripts/workers/run_grants_ingest.py"]
       cpu             = "1"
@@ -127,6 +164,7 @@ locals {
     #    갈라지지 않게 하기 위해서다.
     "dossier-worker" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["api"]
       args            = ["scripts/workers/run_dossier_worker.py"]
       cpu             = "2"
@@ -138,6 +176,7 @@ locals {
     }
     "observation-projection" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["api"]
       args            = ["scripts/workers/refresh_agent_observations.py"]
       cpu             = "1"
@@ -151,6 +190,7 @@ locals {
     #    `actor_id=점주` 라 그 승인 요청이 검토함에서 제외된다(직무분리).
     "automation-scheduler" = {
       image           = var.image
+      command         = ["python"]
       service_account = var.service_accounts["api"]
       args            = ["scripts/workers/run_automation_scheduler.py"]
       cpu             = "1"
@@ -168,6 +208,7 @@ locals {
     #    digest 번들을 전부 복사하므로 실행 digest 는 같다.
     "okf-ingest" = {
       image           = var.okf_image
+      command         = ["python"]
       service_account = var.service_accounts["api"]
       args            = ["/app/scripts/workers/run_okf_ingest_worker.py"]
       cpu             = "4"
@@ -180,8 +221,40 @@ locals {
         KP_DATABASE_URL       = var.named_secret_ids["kp_ingest"]
       })
     }
+    # 🔴 **샌드박스 러너 — 이 Job 안에서 신뢰할 수 없는 코드가 돈다** (PLAN_65 Phase 4).
+    #
+    #    제어 서비스가 `overrides.args` 로 argv 를 실행마다 넘기므로, 러너 진입점은
+    #    `command` 에 고정된다. Job 정의 자체를 고치는 방식이었다면 동시에 도는 다른
+    #    실행이 남의 인자를 물려받는다.
+    #
+    # 🔒 **시크릿을 하나도 주지 않고, 신원도 따로 쓴다.** Cloud Run 태스크 안에서는
+    #    메타데이터 서버가 도달 가능하므로 실행된 코드가 이 Job 의 서비스 계정 토큰을
+    #    얻을 수 있다. 그 계정이 가진 것은 샌드박스 출력 버킷 쓰기 하나뿐이며, 그 버킷에는
+    #    이 실행이 만든 것 외에 아무것도 없다.
+    #
+    # 🔴 **재시도 0.** 재시도는 같은 요청을 두 번 실행하는데 원장은 그것을 한 번으로 본다.
+    "sandbox-runner" = {
+      image           = var.image
+      service_account = var.service_accounts["sandbox_runner"]
+      command         = ["python", "/app/scripts/workers/run_sandbox_task.py"]
+      args            = []
+      cpu             = "1"
+      memory          = "2Gi"
+      max_retries     = 0
+      timeout_seconds = 900
+      env = {
+        APP_ENV = "prod"
+        # ⚠️ Job 시한(900s)보다 짧아야 한다. 같거나 길면 Cloud Run 이 먼저 태스크를 끊고,
+        #    러너는 매니페스트를 남기지 못한다 - 그러면 시한 초과가 **판정 없음**이 된다.
+        SANDBOX_TASK_TIMEOUT_SECONDS = "870"
+        SANDBOX_OUTPUT_BUCKET        = var.sandbox_output_bucket
+        GOOGLE_CLOUD_PROJECT         = var.project_id
+      }
+      secret_refs = {}
+    }
     "okf-purge" = {
       image           = var.okf_image
+      command         = ["python"]
       service_account = var.service_accounts["api"]
       args            = ["/app/scripts/workers/run_okf_purge_worker.py"]
       cpu             = "1"
@@ -308,7 +381,7 @@ resource "google_cloud_run_v2_service" "shared_image" {
       }
 
       dynamic "env" {
-        for_each = var.runtime_env
+        for_each = each.value.env
         content {
           name  = env.key
           value = env.value
@@ -317,7 +390,7 @@ resource "google_cloud_run_v2_service" "shared_image" {
 
       # 값이 아니라 참조다. 시크릿 본문은 Terraform state 에 들어가지 않는다.
       dynamic "env" {
-        for_each = var.runtime_secret_refs
+        for_each = each.value.secret_refs
         content {
           name = env.key
           value_source {
@@ -487,8 +560,11 @@ resource "google_cloud_run_v2_job" "this" {
       }
 
       containers {
-        image   = each.value.image
-        command = ["python"]
+        image = each.value.image
+        # 🔴 진입점을 **항목이 정한다.** 샌드박스 러너는 `args` 를 실행마다 재정의로 받으므로
+        #    (신뢰할 수 없는 argv 가 거기 온다), 러너 스크립트는 `command` 에 고정돼야 한다.
+        #    여기 `["python"]` 을 박아 두면 러너의 진입점이 argv 첫 칸에 밀려 사라진다.
+        command = each.value.command
         args    = each.value.args
 
         resources {
@@ -540,6 +616,30 @@ resource "google_cloud_run_v2_job_iam_member" "scheduler_invoker" {
   #    건너뛰어진다. Job 이름은 전부 `${var.service_prefix}-${each.key}` 로 파생된다.
   name   = "${var.service_prefix}-${each.key}"
   member = "serviceAccount:${var.service_accounts["tick"]}"
+}
+
+# 🔒 러너 Job 을 부를 수 있는 신원은 **제어 서비스 하나뿐**이다. Scheduler 는 이 Job 을
+#    치지 않는다 - 주기 실행이 아니라 요청에 따라 도는 Job 이기 때문이다.
+resource "google_cloud_run_v2_job_iam_member" "sandbox_control_invoker" {
+  project  = var.project_id
+  location = var.region
+  role     = "roles/run.invoker"
+
+  name   = "${var.service_prefix}-sandbox-runner"
+  member = "serviceAccount:${var.service_accounts["sandbox_control"]}"
+}
+
+# 🔒 제어 서비스는 내부 전용이며, 부르는 쪽은 api 와 worker 뿐이다. 공개로 열면 이 서비스가
+#    인터넷에서 도달 가능한 **임의 코드 실행 요청 표면**이 된다.
+resource "google_cloud_run_v2_service_iam_member" "sandbox_control_callers" {
+  for_each = toset(["api", "worker"])
+
+  project  = var.project_id
+  location = var.region
+  role     = "roles/run.invoker"
+
+  name   = "${var.service_prefix}-sandbox-control"
+  member = "serviceAccount:${var.service_accounts[each.value]}"
 }
 
 # ── 자율 루프 구동 ───────────────────────────────────────────────────────────

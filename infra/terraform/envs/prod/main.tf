@@ -188,10 +188,25 @@ locals {
   #    주면 제품 런타임이 결함 원장을 쓸 수 있게 되고 격리가 사라진다.
   ops_only_secret_ids = ["ops-issue-tracker-token"]
 
+  # 🔴 **샌드박스 제어 서비스 전용** (PLAN_65 Phase 4). 런타임 목록에 얹지 않는다 — 얹으면
+  #    공개 API 서비스가 제어 자격증명과 원장 DSN 을 함께 마운트하게 되고, 프로세스를
+  #    나눈 의미가 사라진다.
+  #
+  # ⚠️ `sandbox-control-shared-secret` 의 값은 **두 곳에 같아야 한다.** 서버는 이 항목을
+  #    `SANDBOX_CONTROL_SHARED_SECRET` 로 읽고, 클라이언트(api·worker)는 같은 값을
+  #    `STOREOS_SCOPED_CREDENTIALS_JSON` 안에서 `SANDBOX_CONTROL_CREDENTIAL_REF` 가
+  #    가리키는 자리로 읽는다. 한쪽만 회전하면 모든 도구 실행이 401 로 죽는데, 그 증상은
+  #    *"에이전트가 도구를 안 쓴다"* 로 보인다.
+  sandbox_control_secret_ids = [
+    "sandbox-control-shared-secret",
+    "sandbox-control-dsn",
+  ]
+
   all_secret_ids = concat(
     local.runtime_secret_ids,
     local.migration_only_secret_ids,
     local.ops_only_secret_ids,
+    local.sandbox_control_secret_ids,
   )
 
   accessor_by_secret = merge(
@@ -200,6 +215,10 @@ locals {
     { for id in local.runtime_secret_ids : id => [local.sa["api"], local.sa["worker"]] },
     { for id in local.migration_only_secret_ids : id => [local.sa["migrate"]] },
     { for id in local.ops_only_secret_ids : id => [local.sa["ops"]] },
+    {
+      for id in local.sandbox_control_secret_ids :
+      id => [local.sa["sandbox_control"]]
+    },
     {
       for id in local.migration_extra_secret_ids :
       id => [local.sa["api"], local.sa["worker"], local.sa["migrate"]]
@@ -280,6 +299,32 @@ module "storage" {
   ]
 }
 
+# ── 샌드박스 출력 버킷 ───────────────────────────────────────────────────────
+# 🔴 **제품 업로드 버킷과 반드시 분리한다** (PLAN_65 Phase 4).
+#
+# 러너 Job 안에서는 신뢰할 수 없는 코드가 돌고, Cloud Run 태스크에서는 메타데이터 서버가
+# 도달 가능하다. 즉 그 코드가 러너 서비스 계정의 토큰을 얻을 수 있다. 그 계정에 제품 버킷
+# 쓰기가 있으면 샌드박스 하나가 **다른 테넌트의 산출물을 덮어쓸 수 있는 권한**을 얻는다.
+#
+# 🔒 제어 서비스는 이 버킷에서 바이트를 읽어 제품 버킷으로 옮긴 뒤 참조를 원장에 적는다.
+#    옮기지 않으면 원장이 가리키는 값이 나중에 바뀔 수 있고, 그러면 증거가 아니다.
+#
+# 🔒 서명 URL 목록이 비어 있다. 이 버킷의 객체는 사용자에게 직접 주어지지 않는다.
+module "sandbox_storage" {
+  source = "../../modules/storage"
+
+  project_id  = var.project_id
+  region      = var.region
+  bucket_name = "${var.project_id}-sandbox-outputs"
+
+  object_admin_members = [
+    local.sa["sandbox_runner"],
+    local.sa["sandbox_control"],
+  ]
+
+  signing_service_accounts = []
+}
+
 module "runtime" {
   source = "../../modules/runtime"
 
@@ -316,7 +361,13 @@ module "runtime" {
     mcp_manifest    = "mcp-manifest-json"
     bizinfo_key     = "bizinfo-crtfc-key"
     kp_ingest       = "kp-database-url"
+
+    # 🔒 제어 서비스만 읽는다. `runtime_secret_refs` 에 넣으면 api·worker 도 마운트한다.
+    sandbox_control_secret = "sandbox-control-shared-secret"
+    sandbox_control_dsn    = "sandbox-control-dsn"
   }
+
+  sandbox_output_bucket = module.sandbox_storage.bucket_name
 
   tick_audience = var.tick_audience
 

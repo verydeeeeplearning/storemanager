@@ -2827,12 +2827,43 @@ def _build_sandbox_executor(storage: Any) -> Any:
 
     return CloudRunJobSandboxExecutor(
         storage=storage,
+        job_storage=_sandbox_job_storage(storage),
         client=httpx.Client(timeout=30.0),
         token_provider=_google_access_token,
         project_id=project_id,
         region=region,
         job_name=job_name,
     )
+
+
+def _sandbox_job_storage(storage: Any) -> Any:
+    """러너가 출력을 쓰는 버킷.
+
+    ## 🔴 제품 버킷과 같아서는 안 된다
+
+    러너 Job 은 신뢰할 수 없는 코드를 돌리고, Cloud Run 태스크 안에서는 메타데이터 서버가
+    그대로 도달 가능하다. 즉 실행된 코드가 그 Job 의 서비스 계정 토큰을 얻을 수 있다.
+    그 계정에 제품 버킷 쓰기가 있으면, 샌드박스 하나가 **다른 테넌트의 산출물을 덮어쓸 수
+    있는 권한**을 얻는다. 그래서 러너에게는 자기 버킷 하나만 준다.
+
+    🔒 제어 서비스가 그 버킷에서 바이트를 읽어 **제품 버킷으로 옮긴 뒤에** 참조를 원장에
+       적는다. 옮기지 않으면 원장이 가리키는 값이 나중에 바뀔 수 있다.
+
+    ⚠️ 개발에서는 버킷을 둘 만들 이유가 없으므로 같은 어댑터로 접는다. 운영에서 접히면
+       경계가 사라지므로 조립이 거부된다.
+    """
+    bucket = env_text("SANDBOX_OUTPUT_BUCKET", "")
+    product = env_text("GCS_STORAGE_BUCKET", "")
+    if bucket and product and bucket == product:
+        raise RuntimeError("SANDBOX_OUTPUT_BUCKET must not equal GCS_STORAGE_BUCKET")
+    if not bucket:
+        if config._is_prod():
+            raise RuntimeError("SANDBOX_EXECUTOR=cloud_run requires SANDBOX_OUTPUT_BUCKET")
+        return storage
+
+    from src.infrastructure.storage.gcs_storage import GcsStorageAdapter
+
+    return GcsStorageAdapter(bucket=bucket, project_id=env_text("GOOGLE_CLOUD_PROJECT", "") or None)
 
 
 def _google_access_token() -> str:

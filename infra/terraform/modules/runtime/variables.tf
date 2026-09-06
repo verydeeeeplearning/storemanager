@@ -98,7 +98,11 @@ variable "named_secret_ids" {
   description = <<-EOT
     Job 이 개별로 요구하는 Secret Manager 항목 ID.
 
-    키: migration_dsn · app_dsn · lab_review_keys · mcp_manifest · bizinfo_key · kp_ingest
+    키: migration_dsn · app_dsn · lab_review_keys · mcp_manifest · bizinfo_key · kp_ingest ·
+    sandbox_control_secret · sandbox_control_dsn
+
+    🔒 뒤의 둘은 **샌드박스 제어 서비스만** 읽는다. 런타임 목록에 얹으면 공개 API 서비스가
+    제어 자격증명을 함께 마운트하게 되고, 그 순간 프로세스를 나눈 의미가 사라진다.
   EOT
   type        = map(string)
 
@@ -107,9 +111,10 @@ variable "named_secret_ids" {
       for key in [
         "migration_dsn", "app_dsn", "lab_review_keys",
         "mcp_manifest", "bizinfo_key", "kp_ingest",
+        "sandbox_control_secret", "sandbox_control_dsn",
       ] : contains(keys(var.named_secret_ids), key)
     ])
-    error_message = "Job 이 요구하는 시크릿 항목 6종이 모두 필요하다."
+    error_message = "Job·서비스가 요구하는 시크릿 항목 8종이 모두 필요하다."
   }
 }
 
@@ -134,6 +139,39 @@ variable "worker_max_instances" {
   EOT
   type        = number
   default     = 5
+}
+
+variable "sandbox_control_max_instances" {
+  description = <<-EOT
+    샌드박스 제어 서비스 최대 인스턴스.
+
+    🔒 작게 잡는다. 이 서비스가 하는 일은 Job 을 치고 원장을 적는 것이며, 실제 계산은
+    러너 Job 이 한다. 여기를 넓혀도 처리량이 늘지 않고 동시 실행만 늘어난다.
+  EOT
+  type        = number
+  default     = 3
+}
+
+variable "sandbox_control_env" {
+  description = <<-EOT
+    샌드박스 제어 서비스의 부트스트랩 env.
+
+    ⚠️ **런타임 정본이 아니다.** 컨테이너 안쪽은 배포 워크플로가 소유한다
+    (`main.tf` 의 `ignore_changes`). 여기 값은 첫 리비전이 뜨기 위한 씨앗이다.
+  EOT
+  type        = map(string)
+  default     = {}
+}
+
+variable "sandbox_output_bucket" {
+  description = <<-EOT
+    샌드박스 러너가 출력을 쓰는 버킷 이름.
+
+    🔴 제품 업로드 버킷과 **달라야 한다.** 러너 안에서 도는 코드는 그 Job 의 서비스 계정
+    토큰을 얻을 수 있으므로, 그 계정에 제품 버킷 쓰기가 있으면 샌드박스 하나가 남의
+    산출물을 덮어쓸 수 있다.
+  EOT
+  type        = string
 }
 
 variable "web_max_instances" {

@@ -31,6 +31,23 @@ locals {
     #    것뿐이고 GCP API 를 부를 이유가 없다. 나중에 로그 전송이 필요해지면
     #    `roles/logging.logWriter` 하나만 더한다.
     kp = { id = "store-os-kp-db", display = "Store OS knowledge-plane database host" }
+
+    # 🔴 **샌드박스 두 신원** (PLAN_65 Phase 4). 제어 평면과 실행 평면을 나눈다.
+    #
+    #    `sandbox_control` 은 원장을 적고 Job 을 치는 쪽이고, `sandbox_runner` 는 신뢰할 수
+    #    없는 코드가 실제로 도는 쪽이다. 하나로 합치면 실행된 코드가 얻은 토큰이 원장
+    #    데이터베이스와 Job 실행 권한까지 함께 들고 있게 된다.
+    #
+    # 🔒 `sandbox_runner` 에는 프로젝트 역할을 하나도 주지 않는다. 필요한 것은 샌드박스
+    #    출력 버킷 쓰기 하나뿐이고, 그것은 버킷 수준 바인딩으로 준다(`envs/prod/main.tf`).
+    sandbox_control = {
+      id      = "store-os-sandbox-control"
+      display = "Store OS sandbox control plane"
+    }
+    sandbox_runner = {
+      id      = "store-os-sandbox-runner"
+      display = "Store OS sandbox task runner (runs untrusted code)"
+    }
   }
 
   # 배포 주체가 프로젝트 수준에서 필요한 역할. 부트스트랩과 같은 집합이다.
@@ -41,7 +58,10 @@ locals {
   ]
 
   # 배포 주체가 대신 행세할 수 있어야 하는 런타임 계정.
-  impersonated = ["api", "worker", "ops", "web", "migrate", "tick"]
+  impersonated = [
+    "api", "worker", "ops", "web", "migrate", "tick",
+    "sandbox_control", "sandbox_runner",
+  ]
 }
 
 resource "google_service_account" "accounts" {
