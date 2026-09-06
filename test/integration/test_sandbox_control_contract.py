@@ -1,4 +1,4 @@
-"""샌드박스 제어 서비스 계약 — 실 클라이언트를 실 ASGI 앱에 꽂아 잰다 (PLAN_65 Phase 1).
+"""샌드박스 제어 서비스 계약 — 실 클라이언트를 실 ASGI 앱에 꽂아 잰다 (PLAN_65).
 
 ## 🔴 왜 새 스위트가 필요한가 — 단위 대역은 자기가 쓴 답을 채점한다
 
@@ -8,9 +8,15 @@
 `FakeClient.delete(url, json=…)` 는 파이썬 함수라 본문 있는 DELETE 를 아무 문제 없이 받지만,
 실제 HTTP 계층에서는 그것이 되는지가 별개의 질문이다.
 
-🔒 그래서 이 스위트는 **실 `httpx.Client` 를 `ASGITransport` 로 실 앱에 붙인다.** 클라이언트는
-`_request_json` 에서 `client.stream(...)` 이 있으면 그 경로를 타므로, 여기서는 단위 테스트가
-타지 않는 스트리밍 경로와 실제 요청·응답 직렬화가 함께 검증된다.
+🔒 그래서 이 스위트는 **실 `httpx.Client` 를 실 앱에 붙인다.** `fastapi.testclient.TestClient`
+는 `httpx.Client` 의 하위 클래스이고, 요청을 실제 httpx 요청으로 만든 뒤 ASGI 규약으로 앱에
+넘긴다. 따라서 라우팅, 본문 파싱, 응답 직렬화가 모두 실물이며, 클라이언트가
+`_request_json` 에서 타는 `client.stream(...)` 경로도 함께 지난다.
+
+⚠️ `httpx.ASGITransport` 를 **동기** 클라이언트에 꽂을 수는 없다(비동기 전용이라
+   `__enter__` 가 없다). 실측으로 확인한 사실이며, 그래서 같은 일을 하는 `TestClient` 를 쓴다.
+   소켓을 지나지는 않으므로 이 스위트가 재는 것은 **앱 경계까지**다. 네트워크 계층의 행동
+   (연결 실패·타임아웃)은 단위 스위트가 대역으로 잰다.
 
 ## 🔒 `FakeClient` 를 지우지 않는다
 
@@ -18,13 +24,18 @@
 주장해야** 하므로, 아래 `test_the_scenarios_match_the_unit_level_double` 이 두 스위트가 같은
 시나리오 이름을 다루는지 대조한다. 한쪽만 늘어나면 그 순간 빨개진다.
 
-## ⚠️ RED 인 이유와 푸는 방법
+## 🔒 감사 저장소 대역은 재생을 하지 않는다
 
-`src/infrastructure/api/sandbox_control.py` 가 아직 없다. 마커가 자동 skip 하므로 CI 는
-초록이고, PLAN_65 Phase 2 가 앱을 세우면 마커를 떼며 GREEN 으로 넘어간다.
+단위 스위트의 `FakeAudit` 는 두 번째 `admit` 에서 `replay_result` 를 돌려주므로, 재생
+테스트가 **지역 감사 원장**을 재게 된다. 이 파일이 재려는 것은 그 반대편, 즉 **원격 원장이
+멱등성의 출처인가**다. 그래서 여기 대역은 언제나 새로 받아들이고, 두 번째 실행이 같은 답을
+내는 근거를 서버의 원장에서만 얻게 한다.
 
-🔒 앱 임포트를 **함수 안에서** 한다. 모듈 수준에서 하면 수집 단계에서 ImportError 가 나고,
-   그것은 skip 이 아니라 **오류**다 — 마커가 막아 주지 못한다.
+## 🔒 대역은 둘뿐이다 — 원장과 실행 엔진
+
+응답의 모양, phase 전이, 되울림, 참조 판정은 전부 실 앱(`src/infrastructure/api/
+sandbox_control.py`)이 만든다. 실제 프로세스 실행은 PLAN_65 Phase 3 이 소유하므로 여기서는
+참조만 돌려주는 대역을 꽂는다.
 """
 
 from __future__ import annotations
@@ -33,11 +44,13 @@ import re
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
+from fastapi.testclient import TestClient
 from src.domain.interfaces.ports import PolicySnapshot, PolicySnapshotRef, SandboxLimits
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.sandbox import build_remote_sandbox_adapter
+from src.infrastructure.sandbox.refs import sandbox_artifact_ref
+from src.infrastructure.sandbox.remote import _request_digest
 
 from test.builders import make_identity, make_policy
 
@@ -49,6 +62,7 @@ _API_VERSION = "sandbox.v1"
 _IMAGE = "registry.example.com/storeos/runner@sha256:" + "a" * 64
 _LIMITS = SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576)
 _MAX_LIMITS = SandboxLimits(4000, 4096, 64, 60_000, 1_048_576, 8_388_608)
+_CONTROL_SECRET = "sandbox-control-secret"
 
 #: 🔒 이 파일과 단위 스위트가 **함께** 다뤄야 하는 계약 시나리오.
 #:    이름은 두 파일의 테스트 이름에서 공통으로 찾을 수 있는 조각이어야 한다.
@@ -68,28 +82,63 @@ class _StubCredentials:
 
     def resolve(self, credential_ref: str, tenant_id: str) -> str:
         self.calls.append((credential_ref, tenant_id))
-        return "sandbox-control-secret"
+        return _CONTROL_SECRET
 
 
 class _StubAudit:
-    """감사 저장소 대역 — 이 파일이 재는 것은 원격 계약이지 감사 영속이 아니다."""
+    """감사 저장소 대역.
+
+    ⚠️ **재생을 하지 않는다.** `replay_result` 를 돌려주면 두 번째 `execute` 가 서버에
+       닿지 못하고, 그러면 재생 테스트가 원격 원장이 아니라 이 대역을 재게 된다.
+    """
 
     def __init__(self) -> None:
         self.begun: list[Any] = []
-        self.finished: list[Any] = []
+        self.finished: list[dict[str, Any]] = []
+        self.execute_submitted = False
 
-    def admit(self, *args: Any, **kwargs: Any) -> Any:
+    def admit(self, request: Any, policy: Any, *, lease_owner: str, lease_seconds: int) -> Any:
         from src.infrastructure.sandbox import SandboxAdmission
 
-        self.begun.append(kwargs or args)
-        return SandboxAdmission("execution-1", None)
+        self.begun.append(request)
+        return SandboxAdmission(
+            "execution-1",
+            "audit:sandbox:execution-1",
+            lease_owner,
+            False,
+        )
 
-    def mark_execute_submitted(self, *args: Any, **kwargs: Any) -> None:
-        return None
+    def mark_execute_submitted(self, admission: Any, *, tenant_id: str) -> None:
+        self.execute_submitted = True
 
-    def finish(self, *args: Any, **kwargs: Any) -> str:
-        self.finished.append(kwargs or args)
-        return "audit:sandbox:execution-1"
+    def finish(self, admission: Any, **values: Any) -> Any:
+        self.finished.append({"execution_id": admission.execution_id, **values})
+        return values["result"]
+
+
+class _RefOnlyExecutor:
+    """실행 엔진 대역 — 참조만 돌려준다."""
+
+    def __init__(self) -> None:
+        self.runs: list[str] = []
+
+    def run(
+        self,
+        record: Any,
+        *,
+        argv: Any,
+        max_output_bytes: int,
+        max_artifact_bytes: int,
+    ) -> Any:
+        from src.infrastructure.api.sandbox_control import ExecutionOutcome
+
+        self.runs.append(record.request_id)
+        return ExecutionOutcome(
+            exit_code=0,
+            stdout_ref=sandbox_artifact_ref(record.tenant_id, record.run_id, "stdout"),
+            stderr_ref=sandbox_artifact_ref(record.tenant_id, record.run_id, "stderr"),
+            artifact_refs=(),
+        )
 
 
 def _policy_ref(policy: PolicySnapshot) -> PolicySnapshotRef:
@@ -132,15 +181,15 @@ def _request(policy: PolicySnapshot, **overrides: Any) -> Any:
     return SandboxRequest(**values)
 
 
-def _adapter_over(app: Any) -> tuple[Any, _StubAudit, _StubCredentials, httpx.Client]:
+def _adapter_over(app: Any) -> tuple[Any, _StubAudit, _StubCredentials, TestClient]:
     """실 클라이언트를 실 앱에 붙인다.
 
-    🔒 `ASGITransport` 를 쓰는 이유는 네트워크 없이 **진짜 HTTP 직렬화**를 지나기 위해서다.
-       테스트 클라이언트가 함수 호출로 단락하면 이 파일이 단위 스위트와 같은 것을 재게 된다.
+    🔒 `TestClient` 는 `httpx.Client` 다. 요청을 실제로 직렬화해 ASGI 앱에 넘기므로,
+       함수 호출로 단락하는 대역과 달리 **서버가 이 응답을 만들 수 있는가**를 묻는다.
     """
     audit = _StubAudit()
     credentials = _StubCredentials()
-    client = httpx.Client(transport=httpx.ASGITransport(app=app), base_url=_ENDPOINT)
+    client = TestClient(app, base_url=_ENDPOINT)
     adapter = build_remote_sandbox_adapter(
         endpoint=_ENDPOINT,
         api_version=_API_VERSION,
@@ -155,11 +204,20 @@ def _adapter_over(app: Any) -> tuple[Any, _StubAudit, _StubCredentials, httpx.Cl
     return adapter, audit, credentials, client
 
 
-def _build_app() -> Any:
-    """🔴 PLAN_65 Phase 2 가 이 함수를 실재하게 만든다."""
-    from src.infrastructure.api.sandbox_control import build_sandbox_control_app
+def _build_app(executor: Any | None = None) -> Any:
+    """제어 서비스 앱을 조립한다 — 원장과 실행 엔진만 대역이다."""
+    from src.infrastructure.api.sandbox_control import (
+        InMemorySandboxControlLedger,
+        build_sandbox_control_app,
+    )
 
-    return build_sandbox_control_app()
+    return build_sandbox_control_app(
+        ledger=InMemorySandboxControlLedger(),
+        executor=executor or _RefOnlyExecutor(),
+        authenticate=lambda token, tenant_id: token == _CONTROL_SECRET,
+        max_limits=_MAX_LIMITS,
+        api_version=_API_VERSION,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +240,7 @@ def test_the_unit_level_double_still_exists() -> None:
 
 
 def test_the_scenarios_match_the_unit_level_double() -> None:
-    """🚨 **정본 RED**: 실물 대조와 단위 대역이 같은 계약을 주장해야 한다.
+    """🚨 **정본 규칙**: 실물 대조와 단위 대역이 같은 계약을 주장해야 한다.
 
     🔴 한쪽만 늘어나면 그 순간 두 스위트가 다른 것을 말하기 시작한다. 그런데 둘 다 초록이라
        증상이 없다 - 읽는 사람은 계약이 두 층에서 확인됐다고 믿는다.
@@ -204,28 +262,42 @@ def test_the_scenarios_match_the_unit_level_double() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 실물 대조 — PLAN_65 Phase 2 가 앱을 세우면 마커를 뗀다
+# 실물 대조 — 실 클라이언트가 실 앱을 향해 돈다
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.security
-@pytest.mark.awaiting_impl("PLAN_65 Phase 2")
 def test_ephemeral_workspace_round_trips_over_real_http() -> None:
     """생성 → 실행 → 철거가 실 HTTP 를 지나 끝나고, 출력은 참조로만 온다."""
-    adapter, audit, _credentials, client = _adapter_over(_build_app())
+    executor = _RefOnlyExecutor()
+    adapter, audit, credentials, client = _adapter_over(_build_app(executor))
     with client:
         policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
-        result = adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
+        request = _request(policy)
+        result = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
 
-    assert result.success is True
+    assert result.success is True, f"실행이 실패했다: {result.error_code}"
+    assert result.exit_code == 0
     assert result.stdout_ref is not None and result.stdout_ref.startswith("artifact:sandbox:")
+    assert result.stderr_ref is not None and result.stderr_ref.startswith("artifact:sandbox:")
     assert audit.finished, "감사 종료가 기록되지 않았다"
+    assert executor.runs == [request.request_id], (
+        f"실행 엔진 호출이 {executor.runs} 다. 한 번이어야 한다."
+    )
+    # 🔒 제어 자격증명은 **참조로** 해석된다. 값이 요청에 실리지 않는 것이 이 계약의 전제다.
+    assert credentials.calls and all(
+        ref.startswith("cred://") for ref, _tenant in credentials.calls
+    )
 
 
-@pytest.mark.awaiting_impl("PLAN_65 Phase 2")
 def test_replay_of_the_same_request_id_does_not_execute_twice() -> None:
-    """같은 `request_id` 재생이 두 번째 실행을 만들지 않는다 — 원장이 정본이다."""
-    adapter, _audit, _credentials, client = _adapter_over(_build_app())
+    """같은 `request_id` 재생이 두 번째 실행을 만들지 않는다 — 원장이 정본이다.
+
+    🔒 지역 감사 대역이 재생을 하지 않으므로, 두 번째 호출은 실제로 서버에 닿는다. 따라서
+       같은 답이 나오는 근거는 **원격 원장**뿐이다.
+    """
+    executor = _RefOnlyExecutor()
+    adapter, _audit, _credentials, client = _adapter_over(_build_app(executor))
     with client:
         policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
         request = _request(policy)
@@ -233,9 +305,11 @@ def test_replay_of_the_same_request_id_does_not_execute_twice() -> None:
         second = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
 
     assert second == first
+    assert executor.runs == [request.request_id], (
+        f"실행 엔진이 {len(executor.runs)}번 불렸다. 재생이 두 번째 실행을 만들었다."
+    )
 
 
-@pytest.mark.awaiting_impl("PLAN_65 Phase 2")
 def test_recover_reads_the_ledger_before_replaying_any_effect() -> None:
     """`GET /v1/executions/by-request/{id}` 가 phase 를 정확히 보고한다."""
     adapter, _audit, _credentials, client = _adapter_over(_build_app())
@@ -246,24 +320,79 @@ def test_recover_reads_the_ledger_before_replaying_any_effect() -> None:
         probe = client.get(
             f"/v1/executions/by-request/{request.request_id}",
             headers={
+                "Authorization": f"Bearer {_CONTROL_SECRET}",
                 "X-StoreOS-Tenant-ID": policy.tenant_id,
                 "X-StoreOS-Run-ID": request.identity.run_id,
+                "X-StoreOS-Request-Digest": _request_digest(request),
             },
         )
 
-    assert probe.status_code == 200
-    assert probe.json()["phase"] == "torn_down"
+    assert probe.status_code == 200, probe.text
+    payload = probe.json()
+    assert payload["phase"] == "torn_down"
+    assert payload["request_digest"] == _request_digest(request)
+    assert payload["teardown_ref"].startswith("teardown:sandbox:")
+    # 🔒 출력은 참조로만 온다. 인라인 본문이 섞이면 클라이언트가 계약 위반으로 거절한다.
+    assert not any(key in payload for key in ("stdout", "stderr", "output", "content"))
+
+
+def test_the_recovery_probe_reports_not_found_with_exactly_six_fields() -> None:
+    """🔒 준비상태 검사는 이 응답과 **완전 일치**를 요구한다.
+
+    ⚠️ 칸을 하나 더하면 `readiness_probe` 가 `sandbox_recovery_evidence_invalid` 로 죽는데,
+       그 실패는 새 칸과 아무 관계 없어 보이는 자리에서 나타난다.
+    """
+    _adapter, _audit, _credentials, client = _adapter_over(_build_app())
+    with client:
+        probe = client.get(
+            "/v1/executions/by-request/never-seen-1",
+            headers={
+                "Authorization": f"Bearer {_CONTROL_SECRET}",
+                "X-StoreOS-Tenant-ID": "t1",
+                "X-StoreOS-Run-ID": "r1",
+                "X-StoreOS-Request-Digest": "sha256:" + "0" * 64,
+            },
+        )
+
+    assert probe.status_code == 200, probe.text
+    assert set(probe.json()) == {
+        "api_version",
+        "tenant_id",
+        "run_id",
+        "request_id",
+        "request_digest",
+        "phase",
+    }
+    assert probe.json()["phase"] == "not_found"
 
 
 @pytest.mark.security
-@pytest.mark.awaiting_impl("PLAN_65 Phase 2")
-def test_a_response_whose_digest_does_not_echo_the_request_is_refused() -> None:
-    """🔒 권위 되울림이 이 계약의 중심이다 — 없으면 남의 실행 결과를 받고도 모른다."""
+def test_a_reused_request_id_with_a_different_digest_is_refused() -> None:
+    """🔒 권위 되울림이 이 계약의 중심이다 — 없으면 남의 실행 결과를 받고도 모른다.
+
+    🔴 서버가 **원장에 적힌** 되울림 값을 돌려주기 때문에, 같은 `request_id` 를 다른 내용으로
+       다시 쓰면 클라이언트가 그것을 알아채고 영구 거절한다. 헤더를 그대로 메아리치는
+       구현이었다면 이 재사용은 조용히 통과하고, 앞선 실행의 결과가 새 요청의 답이 된다.
+    """
     from src.infrastructure.sandbox import SandboxContractError
 
-    adapter, _audit, _credentials, client = _adapter_over(_build_app())
+    executor = _RefOnlyExecutor()
+    adapter, _audit, _credentials, client = _adapter_over(_build_app(executor))
     with client:
         policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
-        request = _request(policy, request_id="sandbox-request-digest-drift")
+        settled = _request(policy, request_id="sandbox-request-digest-drift")
+        adapter.execute(settled, policy, GucTenantScope(policy.tenant_id))
+        drifted = _request(
+            policy,
+            request_id="sandbox-request-digest-drift",
+            argv=("python", "-I", "another-job.py"),
+        )
+        assert _request_digest(drifted) != _request_digest(settled), (
+            "두 요청의 다이제스트가 같다 - 이 테스트가 재려는 어긋남이 만들어지지 않았다."
+        )
         with pytest.raises(SandboxContractError):
-            adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+            adapter.execute(drifted, policy, GucTenantScope(policy.tenant_id))
+
+    assert executor.runs == [settled.request_id], (
+        f"실행 엔진이 {executor.runs} 로 불렸다. 거절된 요청이 실행을 만들면 안 된다."
+    )

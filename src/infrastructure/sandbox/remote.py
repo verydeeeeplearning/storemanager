@@ -27,11 +27,14 @@ from src.domain.interfaces.ports import (
 )
 from src.infrastructure.mcp.secure_runtime import CredentialResolver
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.sandbox.refs import OPAQUE_ID, artifact_ref_is_valid
 
 ConnFactory = Callable[[], Connection]
 _EXECUTION_NAMESPACE = uuid.UUID("ff98d869-b80b-54bb-8cd8-0e1318679cc4")
 _IMAGE = re.compile(r"^[A-Za-z0-9._:/-]+@sha256:[0-9a-f]{64}$")
-_OPAQUE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$")
+#: 🔒 형식 판정은 `refs` 한 벌만 둔다. 제어 서비스가 만드는 쪽이고 여기가 거절하는
+#:    쪽이라, 규칙을 각자 적으면 한쪽만 고쳐지는 순간 서버가 만든 값을 우리가 거절한다.
+_OPAQUE_ID = OPAQUE_ID
 _PROBE_PATH = re.compile(r"^/[A-Za-z0-9._~!$&'()*+,;=:@/-]{1,255}$")
 _EVIDENCE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,63}:[^\x00-\x1f\x7f]{1,255}$")
 _MAX_ARGV_ITEMS = 256
@@ -1267,23 +1270,8 @@ def _optional_artifact(value: Any, request: SandboxRequest) -> str | None:
 
 
 def _artifact_ref(value: str, tenant_id: str, run_id: str) -> bool:
-    prefixes = (
-        f"artifact:mcp:{tenant_id}/agent-runs/{run_id}/",
-        f"artifact:sandbox:{tenant_id}/agent-runs/{run_id}/",
-        f"artifact://{tenant_id}/{run_id}/",
-    )
-    if (
-        len(value) > 2048
-        or any(char in value for char in ("\\", "?", "#", "%"))
-        or any(ord(char) < 32 or ord(char) == 127 for char in value)
-    ):
-        return False
-    prefix = next((item for item in prefixes if value.startswith(item)), None)
-    if prefix is None:
-        return False
-    tail = value.removeprefix(prefix)
-    return bool(tail) and all(part not in {"", ".", ".."} for part in tail.split("/"))
-
+    """산출물 참조 판정 - 정본은 `src/infrastructure/sandbox/refs.py` 다."""
+    return artifact_ref_is_valid(value, tenant_id, run_id)
 
 def _network_host(value: str) -> str:
     if not isinstance(value, str) or not value or value != value.lower():
