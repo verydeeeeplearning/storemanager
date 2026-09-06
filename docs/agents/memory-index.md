@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-09-06: 고유 슬러그 **74종**, 인용 **871건**. 🔒 이 숫자와 아래 표의 인용 수는
+> 실측 2026-09-06: 고유 슬러그 **75종**, 인용 **874건**. 🔒 이 숫자와 아래 표의 인용 수는
 > `test/harness/test_memory_citations_resolve.py` 가 실물과 대조한다 — 손으로 세지 않는다.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
@@ -47,8 +47,8 @@
 | `prose-rule-is-not-a-guard` | 5 | conftest 머리말의 '동시 실행 금지'를 나도 알고 있었는데 겹쳤다 - 규칙을 아는 것은 규칙을 어길 수 있는 쪽이 내가 아닐 때 아무 소용이 없다 |
 | `register-gaps-as-sensors` | 77 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
 | `register-is-not-falsifiable` | 6 | 등재 대장의 산문 사유는 아무도 돌려 보지 않으므로 작문으로도 통과한다 - 네 묶음을 '못 돈다'고 등재했는데 넷 다 맨 체크아웃에서 초록이었다 |
-| `control-must-call-the-real-predicate` | 2 | 대조가 판정을 손으로 다시 적으면 정본과 갈라진다 - env 파리티 센서가 `{"get","getenv"}` 를 손으로 적어 자기 파일이 선언한 헬퍼 셋을 못 봤다 |
-| `empty-criteria-reads-as-pass` | 8 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
+| `control-must-call-the-real-predicate` | 3 | 대조가 판정을 손으로 다시 적으면 정본과 갈라진다 - env 파리티 센서가 `{"get","getenv"}` 를 손으로 적어 자기 파일이 선언한 헬퍼 셋을 못 봤다 |
+| `empty-criteria-reads-as-pass` | 9 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
 | `existence-check-is-not-correctness` | 26 | 링크·참조 검증이 '대상이 존재하는가'만 물으면 엉뚱한 대상을 가리켜도 통과한다 - 목적지가 맞는지까지 물어야 한다 |
 | `assertion-shape-is-not-firing` | 1 | 단언의 모양으로 센 '공허 통과 방지 없는 센서 12개' 중 실제로 조용히 통과한 것은 셋뿐이었다 - 물어야 할 것은 모양이 아니라 열거를 비웠을 때 빨개지는가이고, 그것은 뮤테이션으로만 답한다 |
 | `clipped-layout-passes-every-sensor` | 1 | 화면 밖으로 잘린 요소는 build·tsc·유닛·E2E 를 전부 통과한다 - Playwright 가 잘린 요소도 조작하기 때문이다. 좁은 폭 검증은 눈이 아니라 자손들의 right 좌표로 한다 |
@@ -65,6 +65,7 @@
 | `same-terminal-value-two-paths` | 1 | 라이브 테스트가 통과했는데 사유가 틀렸다 - 근거 0건(모델 미호출)과 근거 1건(모델 호출)이 같은 종료 사유를 낸다 |
 | `seam-verification-both-sides` | 11 | 접합부(seam)는 계약의 **양쪽**에 붙여봐야 검증된다 - fake·실 게이트웨이를 다 통과하고도 실제 소비자에 못 꽂히는 일이 PLAN_45에서 3층에 걸쳐 반복됐다 |
 | `narrow-test-runs-hide-broken-doubles` | 20 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
+| `green-without-its-scope-is-not-evidence` | 1 | '전체 게이트'라 이름 붙은 실행이 실제로 무엇을 돌렸는지 말하지 않으면, 통과는 증거가 아니다 - `pnpm run verify` 가 test/harness 와 test/unit/deploy 만 돌아 test/security 의 빨강을 두 번 지나쳤고, 추적 전 파일은 `git ls-files` 기반 센서에 아예 보이지 않는다 |
 | `service-role-fixture-skips-rls` | 2 | 실 DB 를 쓰는 통합테스트도 admin_conn_factory 면 RLS 층이 미실행이다 - 제품은 app 역할로 열리고 GUC 는 트랜잭션 로컬이라, 어댑터가 새 연결을 열면 0행이 오고 그 화면은 정상 상태와 글자 하나 다르지 않다 |
 | `self-reported-progress-slips-one-step` | 13 | 자기신고 진척표는 인접한 사실로 한 칸 미끄러진다 - '게이트 해제'를 '기능 열람'으로, '셸 교체'를 '표면 이관'으로. 앞 절은 참이라 쓰는 사람도 못 느낀다 |
 | **테스트 환경 · 주변 상태** |  | 테스트가 대량으로 실패하거나 같은 커밋이 기계마다 다른 결과를 낼 때. |

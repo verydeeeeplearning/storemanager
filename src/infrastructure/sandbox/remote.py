@@ -1273,6 +1273,7 @@ def _artifact_ref(value: str, tenant_id: str, run_id: str) -> bool:
     """산출물 참조 판정 - 정본은 `src/infrastructure/sandbox/refs.py` 다."""
     return artifact_ref_is_valid(value, tenant_id, run_id)
 
+
 def _network_host(value: str) -> str:
     if not isinstance(value, str) or not value or value != value.lower():
         raise SandboxContractError("sandbox_network_host_invalid")

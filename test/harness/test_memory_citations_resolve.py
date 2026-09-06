@@ -53,6 +53,12 @@ def _tracked_text_files() -> list[str]:
 
     🔒 `-z` 로 읽는다. 이 레포에는 한글·공백 경로가 409개 있고, 그것 없이는 `git ls-files`
        가 경로를 따옴표로 감싸 파일을 열지 못한다(`AGENTS.md` 검색 규약).
+
+    🔴 **추적 중인 파일만 본다. 그래서 `git add` 전의 전체 실행은 이 규칙에 대해 초록이다**
+       (실측 2026-09-06). 새 파일에 인용을 쓰고 커밋 전에 전체 스위트를 돌리면 통과하는데,
+       커밋한 뒤 CI 에서 같은 스위트가 빨개진다. 원인이 코드가 아니라 **추적 여부**라서
+       실패 메시지만으로는 그 차이가 보이지 않는다. 인용을 새로 쓴 파일이 있으면
+       `git add` 를 먼저 하고 이 센서를 돌려라([[green-without-its-scope-is-not-evidence]]).
     """
     listed = subprocess.run(  # noqa: S603
         ["git", "ls-files", "-z"],  # noqa: S607
