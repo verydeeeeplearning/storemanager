@@ -204,8 +204,27 @@ def _constant_env_reads(tree: ast.Module) -> set[str]:
             continue
         func = node.func
         name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
-        # `.get(...)`·`getenv(...)` 만 본다 — 임의 함수의 첫 인자까지 세면 오탐이 는다.
-        if name not in {"get", "getenv"}:
+        # `.get(...)`·`getenv(...)` 와 **우리 헬퍼**만 본다 — 임의 함수의 첫 인자까지
+        # 세면 오탐이 는다.
+        #
+        # 🔴 **헬퍼를 더한 이유** (2026-09-06 실측). 처음에는 이름 집합 둘만 봤는데, 같은
+        #    파일이 바로 위에서 `_HELPER_GETTERS` 로 `env_text`·`env_int`·`env_float` 도
+        #    env 읽기라고 **이미 선언하고 있었다.** 그래서 상수를 그 헬퍼에 넘기는 형태가
+        #    조용히 빠졌다. 즉 사각지대를 한 번 막으면서 그 확장이 **자기 파일의 판정을
+        #    부르지 않아** 바로 옆에 같은 모양의 구멍을 남겼다
+        #    ([[control-must-call-the-real-predicate]]).
+        #
+        # 🔴 대가가 실제로 발생해 있었다. `env_text(OKF_INGEST_TENANT_ENV, "")` 로 읽는
+        #    `OKF_INGEST_TENANT_ID` 가 `.env.example` 에 없었고, 그 키는 `APP_ENV=prod`
+        #    에서 비면 인입 조립이 `RuntimeError` 로 죽는다. 즉 okf-ingest Cloud Run Job
+        #    이 10분마다 예외로 끝나는데, 파리티 센서는 초록이었다. 확장으로 드러난 미문서
+        #    키는 넷이다(`OKF_INGEST_TENANT_ID`·`OKF_INGEST_CEILING_KRW`·
+        #    `KNOWLEDGE_UPLOAD_MAX_BYTES`·`KNOWLEDGE_TENANT_MAX_UPLOADS_PER_HOUR`).
+        #
+        # 🔒 이름 집합을 **지우지 않고 합집합으로** 넓힌다. `_is_env_getter` 는
+        #    `values.get(...)` 처럼 `os.environ` 을 지역 이름에 담아 부르는 형태를 거부하는데,
+        #    결제 어댑터가 정확히 그 형태다. 판정을 갈아 끼우면 그 셋을 잃는다.
+        if name not in {"get", "getenv"} and not _is_env_getter(func):
             continue
         key = consts[first.id]
         if key and key == key.upper() and key.replace("_", "").isalnum():
@@ -413,6 +432,60 @@ def test_arbitrary_first_arguments_are_not_counted_as_env_reads() -> None:
         'SOME_LABEL = "NOT_AN_ENV_KEY"\ndef f(registry):\n    return registry.lookup(SOME_LABEL)\n'
     )
     assert _constant_env_reads(tree) == set()
+
+
+def test_helper_getters_also_resolve_module_constants() -> None:
+    """🔴 **바로 옆에 남아 있던 같은 모양의 구멍** (2026-09-06 실측).
+
+    상수 경유 읽기를 잡도록 한 번 넓혔는데, 그 확장이 `{"get", "getenv"}` 라는 손으로 적은
+    이름 집합을 썼다. 그런데 같은 파일이 `_HELPER_GETTERS` 로 `env_text`·`env_int`·
+    `env_float` 도 env 읽기라고 이미 선언하고 있었으므로, **헬퍼 + 상수** 조합이 그대로
+    빠져 있었다.
+
+    🔒 양성 대조를 여기 고정한다. 셋 다 우리 헬퍼이고 셋 다 실제로 쓰인다.
+    """
+    tree = ast.parse(
+        'KEY_A = "HELPER_CONST_TEXT"\n'
+        'KEY_B = "HELPER_CONST_INT"\n'
+        'KEY_C = "HELPER_CONST_FLOAT"\n'
+        'a = env_text(KEY_A, "")\n'
+        "b = env_int(KEY_B, 1)\n"
+        "c = env_float(KEY_C, 1.0)\n"
+    )
+    assert _constant_env_reads(tree) == {
+        "HELPER_CONST_TEXT",
+        "HELPER_CONST_INT",
+        "HELPER_CONST_FLOAT",
+    }
+
+
+def test_the_environ_alias_constant_path_is_not_lost() -> None:
+    """🔒 음성 대조의 짝. 확장이 **기존 경로를 갈아 끼우지 않았다**는 것을 고정한다.
+
+    `_is_env_getter` 는 `values.get(...)` 을 거부한다 — `values` 는 `os.environ` 이 아니라
+    지역 이름이기 때문이다. 그런데 결제 어댑터가 정확히 그 형태다. 그래서 판정을
+    갈아 끼우지 않고 **합집합으로** 넓혔고, 이 대조가 그 합집합을 지킨다.
+    """
+    tree = ast.parse(
+        'VENDOR = "ALIASED_CONST_VENDOR"\n'
+        "def f(env=None):\n"
+        "    values = os.environ if env is None else env\n"
+        "    return values.get(VENDOR)\n"
+    )
+    assert _constant_env_reads(tree) == {"ALIASED_CONST_VENDOR"}
+
+
+def test_the_prod_fail_closed_ingest_key_is_seen() -> None:
+    """🚨 **정본 RED 의 회귀 고정.** 이 키가 문서 밖에 있어도 센서가 초록이었다.
+
+    `OKF_INGEST_TENANT_ID` 는 `env_text(OKF_INGEST_TENANT_ENV, "")` 로 읽히고,
+    `APP_ENV=prod` 에서 비면 인입 조립이 `RuntimeError` 로 죽는다. 즉 okf-ingest
+    Cloud Run Job 이 10분마다 예외로 끝나는데, **증상이 배포 시점에 나타나지 않는다** —
+    조립이 잡 안에서 죽으므로 배포는 성공으로 보인다.
+    """
+    assert "OKF_INGEST_TENANT_ID" in _src_env_reads(), (
+        "헬퍼 + 상수 경유 읽기가 다시 미탐지다 — `_constant_env_reads` 의 확장이 되돌려졌다."
+    )
 
 
 # ---------------------------------------------------------------------------
