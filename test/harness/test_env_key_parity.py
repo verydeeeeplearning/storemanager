@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import re
 import subprocess
+import textwrap
 from pathlib import Path
 
 from test.support.deployed_code import shipped_scripts_outside_src
@@ -232,6 +233,22 @@ def _constant_env_reads(tree: ast.Module) -> set[str]:
     return reads
 
 
+#: 🔴 **운영체제가 주는 값이지 운영자가 설정하는 값이 아니다.**
+#:
+#: 이 센서의 판정은 *"코드가 읽는 키는 `.env.example` 에 있어야 한다"* 인데, 그 규칙의
+#: 목적은 **운영자가 설정해야 할 키가 템플릿에서 빠지는 것**을 막는 것이다. 프로세스
+#: 환경이 이미 들고 있는 값은 그 목적 밖에 있고, 오히려 **문서화하면 해롭다**:
+#: `.env.example` 을 복사해 `.env` 로 쓰는 것이 이 레포의 규약이고
+#: (`uv run --env-file .env`), 거기 `PATH=` 가 빈 값으로 들어가면 그 프로세스가 실행하는
+#: 모든 하위 명령이 실행 파일을 찾지 못한다. 즉 이 목록에 이름을 더하는 것은 예외를
+#: 봐주는 것이 아니라 **다른 종류의 값**이라고 말하는 것이다.
+#:
+#: ⚠️ 좁게 유지한다. 아래 `test_process_env_names_are_not_operator_keys` 가 이 목록의
+#:    이름들이 `.env.example` 에 **없다는 것**을 강제하므로, 운영자 설정 키를 여기 넣어
+#:    센서를 조용히 통과시키려 하면 그 시도 자체가 빨개진다.
+_PROCESS_ENV_NAMES = frozenset({"PATH"})
+
+
 def _src_env_reads() -> set[str]:
     reads: set[str] = set()
     trees = [ast.parse(py.read_text(encoding="utf-8")) for py in _runtime_python()]
@@ -244,7 +261,7 @@ def _src_env_reads() -> set[str]:
         reads |= visitor.reads
         reads |= _wrapper_call_reads(tree, wrappers)
         reads |= _constant_env_reads(tree)
-    return reads
+    return reads - _PROCESS_ENV_NAMES
 
 
 def test_src_env_reads_are_documented_in_env_example():
@@ -254,6 +271,42 @@ def test_src_env_reads_are_documented_in_env_example():
         f"src/가 읽지만 .env.example에 미문서된 env 키: {undocumented} — "
         ".env.example에 추가하라(운영자 설정 키 누락·코드↔문서 drift 방지)"
     )
+
+
+def test_process_env_names_are_not_operator_keys():
+    """🚨 제외 목록은 **반증 가능해야 한다.**
+
+    🔴 `_PROCESS_ENV_NAMES` 는 파리티 판정에서 이름을 빼는 장치다. 그 장치에 운영자
+       설정 키를 넣으면 센서가 조용해지고, 조용해진 센서는 초록과 구별되지 않는다. 그래서
+       반대 방향을 강제한다 - 여기 적힌 이름은 `.env.example` 에 **있으면 안 된다.**
+       운영자가 설정하는 키라면 문서에 있어야 하고, 문서에 있다면 제외할 이유가 없다.
+    """
+    documented = _documented_keys()
+    leaked = sorted(_PROCESS_ENV_NAMES & documented)
+    assert not leaked, (
+        f"프로세스 환경 이름이 .env.example 에 문서화됐다: {leaked} — "
+        "둘 중 하나가 틀렸다. 운영자 설정 키면 _PROCESS_ENV_NAMES 에서 빼고, "
+        "운영체제가 주는 값이면 .env.example 에서 빼라"
+    )
+
+
+def test_the_exclusion_does_not_swallow_a_real_key():
+    """🔒 양성 대조. 제외를 넣은 뒤에도 미문서 키가 여전히 잡히는지 본다.
+
+    ⚠️ 이것이 없으면 위 제외가 *"아무것도 안 잡는다"* 로 넓어져도 스위트가 초록이다.
+    """
+    source = textwrap.dedent(
+        """
+        import os
+
+        x = os.environ.get("PATH")
+        y = os.environ.get("SO_FAKE")
+        """
+    )
+    visitor = _EnvReadVisitor()
+    visitor.visit(ast.parse(source))
+    assert {"PATH", "SO_FAKE"} <= visitor.reads, "수집 단계는 두 이름을 모두 봐야 한다"
+    assert (visitor.reads - _PROCESS_ENV_NAMES) == {"SO_FAKE"}
 
 
 def test_writes_are_not_treated_as_reads():

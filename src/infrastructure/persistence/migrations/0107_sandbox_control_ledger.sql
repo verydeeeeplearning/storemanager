@@ -54,6 +54,18 @@ CREATE TABLE sandbox_control_requests (
 
   request_digest text NOT NULL CHECK (request_digest ~ '^sha256:[0-9a-f]+$'),
 
+  -- 🔴 **한도는 생성 요청에만 실려 온다.** 클라이언트의 실행 요청에는 출력·산출물 상한만
+  --    있고 타임아웃이 없다. 원장이 들고 있지 않으면 서버는 실행을 시작하면서 언제
+  --    끊어야 하는지 모르고, 그러면 상한이 있는 것처럼 보이는데 실제로는 없다.
+  -- 🔒 여섯 칸이 **모두** 있어야 한다. 하나라도 없으면 그 자리에 기본값이 들어가는데,
+  --    자원 상한의 기본값은 운영자가 건 값보다 넓을 수 있다.
+  limits jsonb NOT NULL
+    CHECK (jsonb_typeof(limits) = 'object')
+    CHECK (limits ?& array[
+      'cpu_millis', 'memory_mb', 'max_processes',
+      'timeout_ms', 'max_output_bytes', 'max_artifact_bytes'
+    ]),
+
   -- 🔒 `not_found` 는 여기 없다. **행의 부재**가 그 상태이고, 저장할 수 있는 값으로 두면
   --    "없음" 을 적은 행과 정말 없는 행이 두 가지 다른 답을 준다.
   phase text NOT NULL CHECK (phase IN ('created', 'executing', 'executed', 'torn_down')),
@@ -101,6 +113,7 @@ BEGIN
     OR NEW.run_id <> OLD.run_id
     OR NEW.workspace_id <> OLD.workspace_id
     OR NEW.request_digest <> OLD.request_digest
+    OR NEW.limits <> OLD.limits
     OR NEW.created_at <> OLD.created_at THEN
     RAISE EXCEPTION 'sandbox control identity is immutable' USING ERRCODE = '42501';
   END IF;

@@ -24,6 +24,11 @@ OPAQUE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$")
 #: 철거 증거 참조의 접두사. 클라이언트가 이 접두사로 시작하지 않는 값을 거절한다.
 TEARDOWN_REF_PREFIX = "teardown:sandbox:"
 
+#: 산출물 참조가 오브젝트 저장소 키로 바뀔 때 떨어져 나가는 접두사.
+#: 🔒 만드는 쪽과 되돌리는 쪽이 **같은 상수**를 쓴다. 문자열을 따로 적으면 한쪽만
+#:    고쳐졌을 때 저장한 자리와 가리키는 자리가 갈린다.
+SANDBOX_REF_PREFIX = "artifact:sandbox:"
+
 #: 참조 하나의 최대 길이. 저장소 키 길이 상한과 로그 폭주를 함께 막는다.
 MAX_REF_LENGTH = 2048
 
@@ -59,4 +64,19 @@ def sandbox_artifact_ref(tenant_id: str, run_id: str, name: str) -> str:
 
     ⚠️ 조립을 호출자마다 하면 접두사가 갈라진다. 만드는 쪽도 한 함수를 지나게 한다.
     """
-    return f"artifact:sandbox:{tenant_id}/agent-runs/{run_id}/{name}"
+    return f"{SANDBOX_REF_PREFIX}{tenant_id}/agent-runs/{run_id}/{name}"
+
+
+def storage_key_for(ref: str) -> str:
+    """참조에서 오브젝트 저장소 키를 얻는다.
+
+    🔒 **참조와 키는 접두사 하나 차이여야 한다.** 둘을 따로 조립하면 저장한 자리와 가리키는
+       자리가 갈리고, 그 어긋남은 저장 시점에 아무 신호도 내지 않는다. 나중에 그 참조를
+       따라간 쪽이 `LookupError` 를 받고, 원인이 조립이라는 것은 어디에도 보이지 않는다.
+
+    ⚠️ 키의 첫 조각은 테넌트여야 한다(`_normalize_storage_key` 가 요구한다). 참조 형식이
+       이미 그것을 보장하므로 여기서 다시 검사하지 않는다.
+    """
+    if not ref.startswith(SANDBOX_REF_PREFIX):
+        raise ValueError("sandbox_ref_prefix_invalid")
+    return ref.removeprefix(SANDBOX_REF_PREFIX)

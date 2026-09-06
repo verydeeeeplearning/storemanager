@@ -31,10 +31,15 @@ _MINE = "tenant-mine"
 _THEIRS = "tenant-theirs"
 _DIGEST = "sha256:" + "a" * 64
 
+_LIMITS_JSON = (
+    '{"cpu_millis":1000,"memory_mb":512,"max_processes":16,'
+    '"timeout_ms":10000,"max_output_bytes":32768,"max_artifact_bytes":1048576}'
+)
+
 _SEED = (
     "INSERT INTO sandbox_control_requests "
-    "(tenant_id, run_id, request_id, request_digest, workspace_id, phase) "
-    "VALUES (%s, %s, %s, %s, %s, 'created')"
+    "(tenant_id, run_id, request_id, request_digest, workspace_id, phase, limits) "
+    "VALUES (%s, %s, %s, %s, %s, 'created', %s::jsonb)"
 )
 
 
@@ -42,7 +47,10 @@ _SEED = (
 def seeded(pg_admin: Any) -> Any:
     """두 테넌트의 행을 superuser 로 심는다(RLS 우회)."""
     for tenant in (_MINE, _THEIRS):
-        pg_admin.execute(_SEED, (tenant, "run-1", f"request-{tenant}", _DIGEST, f"ws-{tenant}"))
+        pg_admin.execute(
+            _SEED,
+            (tenant, "run-1", f"request-{tenant}", _DIGEST, f"ws-{tenant}", _LIMITS_JSON),
+        )
     return pg_admin
 
 
@@ -172,4 +180,7 @@ def test_a_tenant_cannot_write_a_row_for_another_tenant(
         pytest.raises(psycopg.errors.InsufficientPrivilege),
     ):
         conn.execute("SELECT set_config('sandbox.tenant_id', %s, true)", (_MINE,))
-        conn.execute(_SEED, (_THEIRS, "run-2", "planted", _DIGEST, "ws-planted"))
+        conn.execute(
+            _SEED,
+            (_THEIRS, "run-2", "planted", _DIGEST, "ws-planted", _LIMITS_JSON),
+        )

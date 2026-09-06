@@ -33,6 +33,7 @@ import threading
 from typing import Any
 
 import pytest
+from src.domain.interfaces.ports import SandboxLimits
 from src.infrastructure.persistence.sandbox_control_ledger import (
     PostgresSandboxControlLedger,
 )
@@ -48,6 +49,8 @@ _OTHER_TENANT = "tenant-beta"
 _RUN = "run-alpha"
 _REQUEST = "sandbox-request-1"
 _DIGEST = "sha256:" + "b" * 64
+#: 🔒 원장은 한도 없는 요청을 저장할 수 없다. 실행기가 타임아웃을 여기서 읽는다.
+_LIMITS = SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576)
 
 #: 🔒 계약을 지나야 하는 구현. 새 구현이 생기면 여기 한 줄을 더한다.
 _IMPLEMENTATIONS = ("in-memory", "postgres")
@@ -75,6 +78,7 @@ def _record(**overrides: Any) -> WorkspaceRecord:
         "request_digest": _DIGEST,
         "workspace_id": "ws-first",
         "phase": "created",
+        "limits": _LIMITS,
     }
     values.update(overrides)
     return WorkspaceRecord(**values)

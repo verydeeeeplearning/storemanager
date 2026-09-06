@@ -33,6 +33,7 @@ from typing import Any
 from psycopg import Connection
 from psycopg.types.json import Json
 
+from src.domain.interfaces.ports import SandboxLimits
 from src.infrastructure.sandbox.control_ledger import (
     ExecutionClaim,
     ExecutionOutcome,
@@ -44,7 +45,7 @@ from src.infrastructure.sandbox.refs import OPAQUE_ID
 ConnFactory = Callable[[], Connection]
 
 _COLUMNS = (
-    "tenant_id, run_id, request_id, request_digest, workspace_id, phase, "
+    "tenant_id, run_id, request_id, request_digest, workspace_id, phase, limits, "
     "exit_code, stdout_ref, stderr_ref, artifact_refs, teardown_ref"
 )
 
@@ -62,6 +63,7 @@ def _record(row: Any) -> WorkspaceRecord | None:
         request_digest,
         workspace_id,
         phase,
+        limits,
         exit_code,
         stdout_ref,
         stderr_ref,
@@ -75,12 +77,31 @@ def _record(row: Any) -> WorkspaceRecord | None:
         request_digest=request_digest,
         workspace_id=workspace_id,
         phase=phase,
+        limits=SandboxLimits(**limits),
         exit_code=exit_code,
         stdout_ref=stdout_ref,
         stderr_ref=stderr_ref,
         artifact_refs=tuple(artifact_refs or ()),
         teardown_ref=teardown_ref,
     )
+
+
+def _limits_payload(record: WorkspaceRecord) -> dict[str, int]:
+    """🔒 한도 없는 요청은 저장할 수 없다.
+
+    🔴 여기서 기본값을 채우면 운영자가 건 상한보다 넓은 값이 조용히 들어간다. 자원 상한은
+       blast radius 이므로 그 방향의 오차가 나쁘다.
+    """
+    if record.limits is None:
+        raise ValueError("sandbox_limits_required")
+    return {
+        "cpu_millis": record.limits.cpu_millis,
+        "memory_mb": record.limits.memory_mb,
+        "max_processes": record.limits.max_processes,
+        "timeout_ms": record.limits.timeout_ms,
+        "max_output_bytes": record.limits.max_output_bytes,
+        "max_artifact_bytes": record.limits.max_artifact_bytes,
+    }
 
 
 def _scoped(conn: Connection, tenant_id: str) -> None:
@@ -118,8 +139,9 @@ class PostgresSandboxControlLedger:
             _scoped(conn, record.tenant_id)
             inserted = conn.execute(
                 "INSERT INTO sandbox_control_requests "
-                "(tenant_id, run_id, request_id, request_digest, workspace_id, phase) "
-                "VALUES (%(tenant)s, %(run)s, %(request)s, %(digest)s, %(workspace)s, 'created') "
+                "(tenant_id, run_id, request_id, request_digest, workspace_id, phase, limits) "
+                "VALUES (%(tenant)s, %(run)s, %(request)s, %(digest)s, %(workspace)s, "
+                "'created', %(limits)s) "
                 "ON CONFLICT (tenant_id, request_id) DO NOTHING "
                 f"RETURNING {_COLUMNS}",
                 {
@@ -128,6 +150,7 @@ class PostgresSandboxControlLedger:
                     "request": record.request_id,
                     "digest": record.request_digest,
                     "workspace": record.workspace_id,
+                    "limits": Json(_limits_payload(record)),
                 },
             ).fetchone()
             if inserted is None:

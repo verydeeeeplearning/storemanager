@@ -45,7 +45,9 @@ from collections.abc import Callable
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
-from fastapi import Body, FastAPI, Header, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -177,6 +179,17 @@ def _bearer(authorization: str | None) -> str:
     return token.strip()
 
 
+def _bearer_or_empty(authorization: str | None) -> str:
+    """토큰을 **던지지 않고** 읽는다.
+
+    🔒 `_bearer` 는 없으면 `HTTPException` 을 던진다. 그 동작은 라우트 안에서는 옳지만
+       예외 처리기 안에서는 쓸 수 없다 - 처리기가 던진 예외는 다시 처리되지 않고
+       traceback 으로 새어 나간다.
+    """
+    scheme, _, token = (authorization or "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else ""
+
+
 def _workspace_id_for(tenant_id: str, request_id: str, request_digest: str) -> str:
     """작업공간 식별자를 **결정론적으로** 만든다.
 
@@ -201,6 +214,18 @@ def _credential_ref_is_valid(value: str) -> bool:
         and not parsed.query
         and not parsed.fragment
     )
+
+
+def _timeout_for(record: WorkspaceRecord) -> int:
+    """실행 시한을 원장에서 읽는다.
+
+    🔴 클라이언트는 타임아웃을 **생성 요청에만** 싣는다. 원장이 그 값을 들고 있지 않으면
+       서버는 언제 끊어야 하는지 모르고, 그러면 상한이 있는 것처럼 보이는데 실제로는 없다.
+       그래서 없을 때 기본값을 쓰지 않고 거절한다.
+    """
+    if record.limits is None:
+        raise SandboxControlError("sandbox_limits_missing_from_ledger", status_code=500)
+    return record.limits.timeout_ms
 
 
 def build_sandbox_control_app(
@@ -318,6 +343,40 @@ def build_sandbox_control_app(
     async def _control_error(_request: Any, exc: SandboxControlError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content={"error_code": exc.code})
 
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        """🚨 **정본 규칙**: 인증되지 않은 호출자에게 바디 형식을 설명하지 않는다.
+
+        🔴 `_authority_guard` 는 인증을 먼저 하지만, FastAPI 의 바디 검증은 **그 함수가
+           불리기 전에** 끝난다. 그래서 토큰 없는 호출자가 빈 바디를 보내면 422 응답이
+           필수 필드를 하나하나 알려 준다 - 그 함수가 막으려던 바로 그 누출이 한 겹 위에서
+           열려 있었다(실측 2026-09-06, PLAN_65 Phase 3).
+
+        🔒 401 의 몸통은 `_authority_guard` 가 주는 것과 **글자까지 같다.** 다르면 두 거절을
+           구별할 수 있고, 구별할 수 있으면 바디가 형식을 통과했는지를 알아낼 수 있다.
+
+        ⚠️ 인증된 호출자에게는 원래의 422 를 그대로 준다. 그 사람에게 형식을 숨기면
+           클라이언트를 고칠 방법이 없어진다.
+        """
+        try:
+            payload = await request.json()
+        except Exception:  # noqa: BLE001 - JSON 이 아니면 테넌트를 알 길이 없다.
+            payload = None
+        tenant = payload.get("tenant_id") if isinstance(payload, dict) else None
+        token = _bearer_or_empty(request.headers.get("authorization"))
+        # 🔒 `_bearer` 와 **같은 두 코드**를 쓴다. 토큰 없음과 토큰 틀림을 여기서만 하나로
+        #    합치면, 바디 형식이 맞았는지가 그 차이로 드러난다 - 형식이 맞으면 라우트가
+        #    `_missing` 을, 틀리면 이 처리기가 `_rejected` 를 주기 때문이다(실측으로 잡혔다).
+        if not token:
+            return JSONResponse(
+                status_code=401, content={"detail": "sandbox_control_credential_missing"}
+            )
+        if not authenticate(token, tenant if isinstance(tenant, str) else ""):
+            return JSONResponse(
+                status_code=401, content={"detail": "sandbox_control_credential_rejected"}
+            )
+        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
+
     @app.post("/v1/workspaces")
     def create_workspace(
         body: _CreateBody,
@@ -373,6 +432,7 @@ def build_sandbox_control_app(
                     body.tenant_id, body.request_id, body.request_digest
                 ),
                 phase="created",
+                limits=requested,
             )
         )
         return {**_echo(record), "workspace_id": record.workspace_id}
@@ -404,6 +464,7 @@ def build_sandbox_control_app(
             executor.run(
                 claim.record,
                 argv=tuple(body.argv),
+                timeout_ms=_timeout_for(claim.record),
                 max_output_bytes=body.max_output_bytes,
                 max_artifact_bytes=body.max_artifact_bytes,
             ),

@@ -121,18 +121,21 @@ class _RefOnlyExecutor:
 
     def __init__(self) -> None:
         self.runs: list[str] = []
+        self.timeouts: list[int] = []
 
     def run(
         self,
         record: Any,
         *,
         argv: Any,
+        timeout_ms: int,
         max_output_bytes: int,
         max_artifact_bytes: int,
     ) -> Any:
         from src.infrastructure.api.sandbox_control import ExecutionOutcome
 
         self.runs.append(record.request_id)
+        self.timeouts.append(timeout_ms)
         return ExecutionOutcome(
             exit_code=0,
             stdout_ref=sandbox_artifact_ref(record.tenant_id, record.run_id, "stdout"),
@@ -283,6 +286,12 @@ def test_ephemeral_workspace_round_trips_over_real_http() -> None:
     assert audit.finished, "감사 종료가 기록되지 않았다"
     assert executor.runs == [request.request_id], (
         f"실행 엔진 호출이 {executor.runs} 다. 한 번이어야 한다."
+    )
+    # 🔒 **타임아웃은 원장에서 온다.** 클라이언트는 그 값을 생성 요청에만 싣고 실행 요청에는
+    #    싣지 않으므로, 서버가 원장에 적어 두지 않으면 언제 끊어야 하는지 모른다.
+    assert executor.timeouts == [_LIMITS.timeout_ms], (
+        f"실행기가 받은 시한이 {executor.timeouts} 다. 원장에 적힌 "
+        f"{_LIMITS.timeout_ms} 이어야 한다 - 상한이 있는 것처럼 보이는데 실제로는 없다."
     )
     # 🔒 제어 자격증명은 **참조로** 해석된다. 값이 요청에 실리지 않는 것이 이 계약의 전제다.
     assert credentials.calls and all(

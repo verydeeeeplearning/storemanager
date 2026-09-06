@@ -19,6 +19,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from src.domain.interfaces.ports import SandboxLimits
+
 #: 원장이 인정하는 다섯 상태. 클라이언트가 같은 집합을 알고 있다.
 PHASES = ("not_found", "created", "executing", "executed", "torn_down")
 
@@ -33,6 +35,8 @@ class WorkspaceRecord:
     request_digest: str
     workspace_id: str
     phase: str
+    #: 🔒 생성 시점의 자원 상한. 실행기가 타임아웃을 여기서 읽는다.
+    limits: SandboxLimits | None = None
     exit_code: int | None = None
     stdout_ref: str | None = None
     stderr_ref: str | None = None
@@ -96,6 +100,7 @@ class SandboxExecutor(Protocol):
         record: WorkspaceRecord,
         *,
         argv: Sequence[str],
+        timeout_ms: int,
         max_output_bytes: int,
         max_artifact_bytes: int,
     ) -> ExecutionOutcome: ...

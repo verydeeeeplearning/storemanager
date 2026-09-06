@@ -43,12 +43,20 @@ _AUTH = {"Authorization": f"Bearer {_SECRET}", "X-StoreOS-Sandbox-Version": _API
 class _RefOnlyExecutor:
     def __init__(self, *, foreign_tenant: bool = False) -> None:
         self.runs: list[str] = []
+        self.timeouts: list[int] = []
         self._foreign_tenant = foreign_tenant
 
     def run(
-        self, record: Any, *, argv: Any, max_output_bytes: int, max_artifact_bytes: int
+        self,
+        record: Any,
+        *,
+        argv: Any,
+        timeout_ms: int,
+        max_output_bytes: int,
+        max_artifact_bytes: int,
     ) -> ExecutionOutcome:
         self.runs.append(record.request_id)
+        self.timeouts.append(timeout_ms)
         tenant = "someone-else" if self._foreign_tenant else record.tenant_id
         return ExecutionOutcome(
             exit_code=0,
@@ -172,6 +180,43 @@ def test_a_wrong_bearer_token_is_refused() -> None:
         )
 
     assert response.status_code == 401, response.text
+
+
+def test_a_malformed_body_without_a_token_is_refused_before_it_is_explained() -> None:
+    """🚨 **정본 규칙**: 인증 없는 호출자는 바디 형식을 배우지 못한다.
+
+    🔴 `_authority_guard` 는 인증을 먼저 하지만 FastAPI 의 바디 검증은 **그 함수보다 앞서**
+       끝난다. 그래서 토큰 없는 호출이 빈 바디를 보내면 422 가 필수 필드를 하나하나
+       알려 주었다(실측 2026-09-06). 즉 그 함수가 막으려던 누출이 한 겹 위에서 열려 있었다.
+
+    🔒 답의 몸통이 `_authority_guard` 의 401 과 **글자까지 같아야** 한다. 다르면 두 거절을
+       구별할 수 있고, 구별할 수 있으면 바디가 형식을 통과했는지를 알아낼 수 있다.
+    """
+    with TestClient(_app()) as client:
+        blind = client.post("/v1/workspaces", json={})
+        named = client.post("/v1/workspaces", json=_create_body(), headers={})
+
+    assert blind.status_code == 401, blind.text
+    assert blind.json() == {"detail": "sandbox_control_credential_missing"}
+    assert named.status_code == 401
+    assert blind.json() == named.json(), "형식이 맞는 요청과 틀린 요청의 거절이 구별된다"
+    for leaked in ("request_digest", "image_ref", "limits", "field required"):
+        assert leaked not in blind.text, f"거절이 계약의 모양을 알려 준다: {blind.text}"
+
+    wrong = {"Authorization": "Bearer not-the-secret"}
+    with TestClient(_app()) as client:
+        bad_blind = client.post("/v1/workspaces", json={}, headers=wrong)
+        bad_named = client.post("/v1/workspaces", json=_create_body(), headers=wrong)
+    assert bad_blind.status_code == bad_named.status_code == 401
+    assert bad_blind.json() == bad_named.json(), "틀린 토큰에서도 두 거절이 구별된다"
+
+
+def test_an_authenticated_caller_still_learns_what_was_wrong() -> None:
+    """🔒 양성 대조. 위 규칙이 *"항상 401"* 로 넓어지면 정상 클라이언트가 고칠 수 없다."""
+    with TestClient(_app()) as client:
+        response = client.post("/v1/workspaces", json={"api_version": _API_VERSION}, headers=_AUTH)
+    assert response.status_code == 422, response.text
+    assert "tenant_id" in response.text
 
 
 def test_an_api_version_drift_is_refused() -> None:

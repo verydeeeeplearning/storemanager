@@ -2717,3 +2717,138 @@ def _readiness_check(name: str, check: Callable[[], bool]) -> bool:
     except Exception:  # noqa: BLE001 -- dependency failures must produce 503, not a 500
         _log.warning("readiness dependency check failed: %s", name)
         return False
+
+
+def build_sandbox_control_from_env() -> Any | None:
+    """샌드박스 제어 서비스를 조립한다 (PLAN_65 Phase 3).
+
+    ## 🔴 이것은 **서버 쪽**이다
+
+    `build_remote_sandbox_from_env` 는 도구 실행을 위임하는 **클라이언트**를 만들고, 이
+    함수는 그 위임을 받는 **서비스**를 만든다. 둘은 같은 프로세스에 있지 않다.
+
+    ## 🔒 버전 문자열은 한 출처에서 온다
+
+    양쪽이 `SANDBOX_API_VERSION` 을 읽는다. 서버에 자기 기본값을 두면 둘 다 기본값으로 뜬
+    배포에서 값이 갈릴 수 있고, 그때 모든 요청이 `sandbox_api_version_drift` 로 거절된다.
+
+    ## 🔴 실행기 선택이 곧 격리 여부다
+
+    `SANDBOX_EXECUTOR=local_process` 는 요청이 준 argv 를 그 기계에서 그대로 돌린다. 운영은
+    `cloud_run` 만 허용하며, 그 판정은 실행기 자신도 다시 한 번 한다.
+    """
+    from src.infrastructure.api.sandbox_control import build_sandbox_control_app
+    from src.infrastructure.persistence.sandbox_control_ledger import (
+        PostgresSandboxControlLedger,
+    )
+
+    secret = env_text("SANDBOX_CONTROL_SHARED_SECRET", "")
+    dsn = env_text("SANDBOX_CONTROL_DATABASE_URL", "")
+    if not secret or not dsn:
+        if config._is_prod():
+            raise RuntimeError(
+                "APP_ENV=prod requires SANDBOX_CONTROL_SHARED_SECRET and "
+                "SANDBOX_CONTROL_DATABASE_URL"
+            )
+        return None
+
+    storage = build_storage_adapter()
+    if storage is None:
+        # 🔴 저장소가 없으면 출력을 **참조로 돌려줄 수 없다.** 그 상태로 뜨면 실행은 되는데
+        #    결과가 아무 데도 없고, 그것은 실패가 아니라 빈 성공으로 보인다.
+        raise RuntimeError("sandbox control requires object storage (GCS_STORAGE_BUCKET)")
+
+    return build_sandbox_control_app(
+        ledger=PostgresSandboxControlLedger(config._conn_factory(dsn)),
+        executor=_build_sandbox_executor(storage),
+        authenticate=_sandbox_control_authenticator(secret),
+        max_limits=_sandbox_server_limits(),
+        api_version=os.environ.get("SANDBOX_API_VERSION", "v1"),
+        health_evidence_ref=env_text("SANDBOX_HEALTH_EVIDENCE_REF", "") or None,
+        execution_evidence_ref=env_text("SANDBOX_EXECUTION_EVIDENCE_REF", "") or None,
+    )
+
+
+def _sandbox_server_limits() -> Any:
+    """서버가 인정하는 최대치. 클라이언트와 **같은 키**를 읽는다."""
+    from src.domain.interfaces.ports import SandboxLimits
+
+    return SandboxLimits(
+        cpu_millis=env_int("SANDBOX_MAX_CPU_MILLIS", 2000),
+        memory_mb=env_int("SANDBOX_MAX_MEMORY_MB", 1024),
+        max_processes=env_int("SANDBOX_MAX_PROCESSES", 32),
+        timeout_ms=env_int("SANDBOX_MAX_TIMEOUT_MS", 120000),
+        max_output_bytes=env_int("SANDBOX_MAX_OUTPUT_BYTES", 1048576),
+        max_artifact_bytes=env_int("SANDBOX_MAX_ARTIFACT_BYTES", 8388608),
+    )
+
+
+def _sandbox_control_authenticator(secret: str) -> Any:
+    """제어 자격증명 검사기.
+
+    🔒 `compare_digest` 를 쓴다. `==` 는 첫 다른 바이트에서 멈추므로 응답 시간이 맞은
+       접두사의 길이를 알려 준다 - 그 누출은 원격에서도 통계적으로 읽힌다.
+    """
+    import hmac
+
+    def _authenticate(token: str, tenant_id: str) -> bool:
+        del tenant_id  # 공유 비밀은 테넌트별이 아니다. 테넌트 경계는 원장이 건다.
+        return hmac.compare_digest(token, secret)
+
+    return _authenticate
+
+
+def _build_sandbox_executor(storage: Any) -> Any:
+    """실행 엔진을 고른다."""
+    from src.infrastructure.sandbox.executors import (
+        CloudRunJobSandboxExecutor,
+        LocalProcessSandboxExecutor,
+    )
+
+    choice = env_text("SANDBOX_EXECUTOR", "cloud_run")
+    if choice == "local_process":
+        # 🔴 격리가 없다. 실행기 자신이 운영에서 생성을 거부하지만, 여기서도 한 번 더
+        #    막는다 - 조립을 읽는 사람이 그 사실을 여기서 보게 하려는 것이다.
+        if config._is_prod():
+            raise RuntimeError("APP_ENV=prod refuses SANDBOX_EXECUTOR=local_process")
+        return LocalProcessSandboxExecutor(storage=storage, acknowledged_unsafe=True)
+    if choice != "cloud_run":
+        raise RuntimeError(f"SANDBOX_EXECUTOR must be cloud_run or local_process, got {choice!r}")
+
+    project_id = env_text("GOOGLE_CLOUD_PROJECT", "")
+    region = env_text("SANDBOX_RUNNER_REGION", "")
+    job_name = env_text("SANDBOX_RUNNER_JOB", "")
+    if not project_id or not region or not job_name:
+        raise RuntimeError(
+            "SANDBOX_EXECUTOR=cloud_run requires GOOGLE_CLOUD_PROJECT, "
+            "SANDBOX_RUNNER_REGION and SANDBOX_RUNNER_JOB"
+        )
+    import httpx
+
+    return CloudRunJobSandboxExecutor(
+        storage=storage,
+        client=httpx.Client(timeout=30.0),
+        token_provider=_google_access_token,
+        project_id=project_id,
+        region=region,
+        job_name=job_name,
+    )
+
+
+def _google_access_token() -> str:
+    """Cloud Run Admin API 용 토큰.
+
+    ⚠️ 매번 새로 받는다. 한 번 받아 두고 재사용하면 만료 뒤부터 조용히 실패한다
+       (`gcs_storage.py` 가 서명 토큰에서 같은 실측을 적어 두었다).
+    """
+    import google.auth
+    import google.auth.transport.requests
+
+    credentials, _project = google.auth.default(
+        scopes=("https://www.googleapis.com/auth/cloud-platform",)
+    )
+    credentials.refresh(google.auth.transport.requests.Request())
+    token = getattr(credentials, "token", None)
+    if not isinstance(token, str) or not token:
+        raise RuntimeError("google application default credentials produced no access token")
+    return token
