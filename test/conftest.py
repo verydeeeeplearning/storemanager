@@ -23,6 +23,12 @@ _ADMIN_DSN = os.environ.get(
     "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
 _APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.1:5433/storeos")
+#: 🔒 제어 평면은 **다른 역할**로 접속한다. `app` 은 이 표에 아무 권한이 없다
+#:    (마이그레이션 0107). 같은 역할로 재면 그 분리가 재지지 않는다.
+_SANDBOX_CONTROL_DSN = os.environ.get(
+    "STOREOS_TEST_SANDBOX_CONTROL_DSN",
+    "postgresql://sandbox_control:sandbox_control@127.0.0.1:5433/storeos",
+)
 #: 🔒 **동시 실행 금지를 문장이 아니라 자물쇠로 집행한다** (2026-08-23).
 #:
 #: 위 주석은 2026-07-18 부터 "동시 실행 금지" 라고 적혀 있었지만 **아무것도 강제하지
@@ -192,6 +198,7 @@ _DB_TABLES = (
     "inquiry_threads",
     "telemetry",
     "sales_snapshots",
+    "sandbox_control_requests",
     "sales",
     "menu_costs",
     "shifts",
@@ -371,6 +378,17 @@ def app_conn_factory(clean_db: bool) -> Callable[[], Any]:
 
     def _factory() -> Any:
         return psycopg.connect(_APP_DSN)
+
+    return _factory
+
+
+@pytest.fixture
+def sandbox_control_conn_factory(clean_db: bool) -> Callable[[], Any]:
+    """`sandbox_control` role 커넥션 팩토리 — 제어 서비스의 요청 원장이 쓴다."""
+    import psycopg
+
+    def _factory() -> Any:
+        return psycopg.connect(_SANDBOX_CONTROL_DSN)
 
     return _factory
 

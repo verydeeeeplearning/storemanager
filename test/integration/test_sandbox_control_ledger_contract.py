@@ -10,6 +10,16 @@
 한 줄을 더하고, 그 순간부터 같은 규칙 전부를 지나야 한다. 픽스처만 교체하면 되는 형태다
 (`CLAUDE.md` 클린 아키텍처 규약).
 
+## 🔒 두 구현을 **같은 스위트**로 돌린다
+
+`in-memory` 는 항상 돌고, `postgres` 는 로컬 Postgres 가 있을 때만 돈다(없으면 그 파라미터만
+skip 된다). 그래서 DB 없이도 계약의 절반은 매 실행마다 확인되고, DB 가 있으면 두 구현이
+같은 답을 내는지까지 확인된다.
+
+⚠️ 이 파일이 `test/unit/` 이 아니라 `test/integration/` 에 있는 이유는 파라미터 하나가
+   실제 데이터베이스를 요구하기 때문이다. 단위 디렉터리에 DB 를 요구하는 파일을 두면
+   *"단위 테스트는 DB 없이 돈다"* 가 더 이상 참이 아니게 된다.
+
 ## 🔒 선점은 스레드로 잰다
 
 `begin_execution` 이 *"선점했는가"* 를 말하는 이유는 동시에 도착한 재시도 둘이 모두
@@ -20,32 +30,41 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
 from typing import Any
 
 import pytest
-from src.infrastructure.api.sandbox_control import (
+from src.infrastructure.persistence.sandbox_control_ledger import (
+    PostgresSandboxControlLedger,
+)
+from src.infrastructure.sandbox.control_ledger import (
     ExecutionOutcome,
     InMemorySandboxControlLedger,
     WorkspaceRecord,
 )
 from src.infrastructure.sandbox.refs import sandbox_artifact_ref
 
-_TENANT = "t1"
-_OTHER_TENANT = "t2"
-_RUN = "r1"
+_TENANT = "tenant-alpha"
+_OTHER_TENANT = "tenant-beta"
+_RUN = "run-alpha"
 _REQUEST = "sandbox-request-1"
 _DIGEST = "sha256:" + "b" * 64
 
-#: 🔒 계약을 지나야 하는 구현. 내구 원장이 생기면 여기 한 줄을 더한다.
-_LEDGERS: dict[str, Callable[[], Any]] = {
-    "in-memory": InMemorySandboxControlLedger,
-}
+#: 🔒 계약을 지나야 하는 구현. 새 구현이 생기면 여기 한 줄을 더한다.
+_IMPLEMENTATIONS = ("in-memory", "postgres")
 
 
-@pytest.fixture(params=sorted(_LEDGERS), ids=sorted(_LEDGERS))
+@pytest.fixture(params=_IMPLEMENTATIONS, ids=_IMPLEMENTATIONS)
 def ledger(request: pytest.FixtureRequest) -> Any:
-    return _LEDGERS[request.param]()
+    """구현 하나를 준다.
+
+    🔒 Postgres 픽스처를 **분기 안에서** 요청한다. 함수 인자로 받으면 DB 가 없을 때
+       `in-memory` 파라미터까지 함께 skip 되고, 그러면 DB 없는 기계에서 이 계약이
+       한 건도 돌지 않는다 - 그 상태는 "통과" 와 화면에서 구별되지 않는다.
+    """
+    if request.param == "in-memory":
+        return InMemorySandboxControlLedger()
+    factory = request.getfixturevalue("sandbox_control_conn_factory")
+    return PostgresSandboxControlLedger(factory)
 
 
 def _record(**overrides: Any) -> WorkspaceRecord:
@@ -200,3 +219,34 @@ def test_the_same_request_id_under_two_tenants_is_two_records(ledger: Any) -> No
     ledger.begin_execution(tenant_id=_TENANT, request_id=_REQUEST)
     still_created = ledger.read(tenant_id=_OTHER_TENANT, request_id=_REQUEST)
     assert still_created.phase == "created", "한쪽 테넌트의 전이가 다른 쪽을 움직였다"
+
+
+def test_completing_twice_keeps_the_first_outcome(ledger: Any) -> None:
+    """🔒 완료도 멱등이다.
+
+    🔴 두 번째 완료가 첫 번째를 덮으면, 이미 그 값을 읽어 간 호출자와 원장이 어긋난다.
+       그 어긋남은 오류가 아니라 **다른 답**으로 나타나므로 아무 신호도 내지 않는다.
+    """
+    ledger.open(_record())
+    ledger.begin_execution(tenant_id=_TENANT, request_id=_REQUEST)
+    first = ledger.complete_execution(tenant_id=_TENANT, request_id=_REQUEST, outcome=_outcome())
+    second = ledger.complete_execution(
+        tenant_id=_TENANT,
+        request_id=_REQUEST,
+        outcome=ExecutionOutcome(exit_code=137, stdout_ref=None, stderr_ref=None),
+    )
+    assert second.exit_code == first.exit_code == 0
+    assert second.stdout_ref == first.stdout_ref
+
+
+def test_the_phase_never_moves_backwards(ledger: Any) -> None:
+    """🔒 뒤로 가는 전이가 있으면 이미 끝난 실행이 다시 선점 가능해진다."""
+    ledger.open(_record())
+    ledger.begin_execution(tenant_id=_TENANT, request_id=_REQUEST)
+    ledger.complete_execution(tenant_id=_TENANT, request_id=_REQUEST, outcome=_outcome())
+    ledger.tear_down(
+        tenant_id=_TENANT, request_id=_REQUEST, teardown_ref="teardown:sandbox:ws-first"
+    )
+    claim = ledger.begin_execution(tenant_id=_TENANT, request_id=_REQUEST)
+    assert claim is not None and claim.claimed is False
+    assert ledger.read(tenant_id=_TENANT, request_id=_REQUEST).phase == "torn_down"

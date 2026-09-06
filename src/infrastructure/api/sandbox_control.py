@@ -41,10 +41,8 @@
 from __future__ import annotations
 
 import hashlib
-import threading
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
-from typing import Annotated, Any, Protocol
+from collections.abc import Callable
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 from fastapi import Body, FastAPI, Header, HTTPException
@@ -52,14 +50,34 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.domain.interfaces.ports import SandboxLimits
+from src.infrastructure.sandbox.control_ledger import (
+    PHASES,
+    ExecutionClaim,
+    ExecutionOutcome,
+    InMemorySandboxControlLedger,
+    SandboxControlLedger,
+    SandboxExecutor,
+    WorkspaceRecord,
+)
 from src.infrastructure.sandbox.refs import (
     OPAQUE_ID,
     TEARDOWN_REF_PREFIX,
     artifact_ref_is_valid,
 )
 
-#: 원장이 인정하는 다섯 상태. 클라이언트가 같은 집합을 알고 있다.
-PHASES = ("not_found", "created", "executing", "executed", "torn_down")
+#: 🔒 원장 계약은 `control_ledger` 가 소유하고 여기서 **다시 내보낸다.** 기존 호출자가
+#:    `sandbox_control` 에서 들여오고 있으므로, 옮긴 것이 호출자에게 보이지 않게 한다.
+__all__ = [
+    "PHASES",
+    "ExecutionClaim",
+    "ExecutionOutcome",
+    "InMemorySandboxControlLedger",
+    "SandboxControlError",
+    "SandboxControlLedger",
+    "SandboxExecutor",
+    "WorkspaceRecord",
+    "build_sandbox_control_app",
+]
 
 #: 응답에 있어서는 안 되는 인라인 출력 키. 클라이언트가 이 키를 보면 거절한다.
 _INLINE_OUTPUT_KEYS = ("stdout", "stderr", "output", "content")
@@ -75,149 +93,6 @@ class SandboxControlError(Exception):
         super().__init__(code)
         self.code = code
         self.status_code = status_code
-
-
-@dataclass(frozen=True)
-class WorkspaceRecord:
-    """원장 한 줄. 되울림 값과 phase 가 여기서 나온다."""
-
-    tenant_id: str
-    run_id: str
-    request_id: str
-    request_digest: str
-    workspace_id: str
-    phase: str
-    exit_code: int | None = None
-    stdout_ref: str | None = None
-    stderr_ref: str | None = None
-    artifact_refs: tuple[str, ...] = ()
-    teardown_ref: str | None = None
-
-
-@dataclass(frozen=True)
-class ExecutionClaim:
-    """실행 선점 결과. `claimed` 가 참인 호출만 실행 엔진을 부른다."""
-
-    record: WorkspaceRecord
-    claimed: bool
-
-
-@dataclass(frozen=True)
-class ExecutionOutcome:
-    """실행 엔진이 돌려주는 것 — 값이 아니라 **참조**다."""
-
-    exit_code: int
-    stdout_ref: str | None = None
-    stderr_ref: str | None = None
-    artifact_refs: tuple[str, ...] = ()
-
-
-class SandboxControlLedger(Protocol):
-    """요청 원장.
-
-    🔒 상태 전이는 **원장 구현이 원자적으로** 해야 한다. 읽고 나서 쓰는 형태로 나누면
-       동시에 도착한 재시도 둘이 모두 `created` 를 읽고 **둘 다 실행**한다.
-    """
-
-    def read(self, *, tenant_id: str, request_id: str) -> WorkspaceRecord | None: ...
-
-    def open(self, record: WorkspaceRecord) -> WorkspaceRecord:
-        """없으면 넣고, 있으면 있는 것을 돌려준다(삽입 멱등)."""
-        ...
-
-    def begin_execution(self, *, tenant_id: str, request_id: str) -> ExecutionClaim | None:
-        """`created` 를 `executing` 으로 **원자적으로** 옮기고 선점 여부를 함께 말한다.
-
-        🔴 선점 여부를 원장이 말해야 한다. 호출자가 앞서 읽은 phase 로 판단하면, 읽기와
-           쓰기 사이에 도착한 재시도가 같은 결론에 이르러 **둘 다 실행**한다.
-        """
-        ...
-
-    def complete_execution(
-        self, *, tenant_id: str, request_id: str, outcome: ExecutionOutcome
-    ) -> WorkspaceRecord: ...
-
-    def tear_down(
-        self, *, tenant_id: str, request_id: str, teardown_ref: str
-    ) -> WorkspaceRecord: ...
-
-
-class SandboxExecutor(Protocol):
-    """실행 엔진 포트. PLAN_65 Phase 3 이 Cloud Run Job 과 로컬 프로세스로 구현한다."""
-
-    def run(
-        self,
-        record: WorkspaceRecord,
-        *,
-        argv: Sequence[str],
-        max_output_bytes: int,
-        max_artifact_bytes: int,
-    ) -> ExecutionOutcome: ...
-
-
-class InMemorySandboxControlLedger:
-    """단일 프로세스 원장.
-
-    🔴 **운영에 쓰면 안 된다.** 인스턴스가 둘이면 원장도 둘이고, 그러면 재시도가 다른
-       인스턴스에 닿는 순간 멱등성이 사라진다. 이 구현은 로컬 관통 검증과 계약 대조용이며,
-       내구 원장은 PLAN_65 Phase 2 후속(Postgres)이 소유한다.
-    """
-
-    def __init__(self) -> None:
-        self._rows: dict[tuple[str, str], WorkspaceRecord] = {}
-        self._lock = threading.Lock()
-
-    def read(self, *, tenant_id: str, request_id: str) -> WorkspaceRecord | None:
-        with self._lock:
-            return self._rows.get((tenant_id, request_id))
-
-    def open(self, record: WorkspaceRecord) -> WorkspaceRecord:
-        key = (record.tenant_id, record.request_id)
-        with self._lock:
-            existing = self._rows.get(key)
-            if existing is not None:
-                return existing
-            self._rows[key] = record
-            return record
-
-    def begin_execution(self, *, tenant_id: str, request_id: str) -> ExecutionClaim | None:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = self._rows.get(key)
-            if existing is None:
-                return None
-            if existing.phase != "created":
-                return ExecutionClaim(existing, claimed=False)
-            moved = replace(existing, phase="executing")
-            self._rows[key] = moved
-            return ExecutionClaim(moved, claimed=True)
-
-    def complete_execution(
-        self, *, tenant_id: str, request_id: str, outcome: ExecutionOutcome
-    ) -> WorkspaceRecord:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = self._rows[key]
-            finished = replace(
-                existing,
-                phase="executed",
-                exit_code=outcome.exit_code,
-                stdout_ref=outcome.stdout_ref,
-                stderr_ref=outcome.stderr_ref,
-                artifact_refs=tuple(outcome.artifact_refs),
-            )
-            self._rows[key] = finished
-            return finished
-
-    def tear_down(self, *, tenant_id: str, request_id: str, teardown_ref: str) -> WorkspaceRecord:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = self._rows[key]
-            if existing.phase == "torn_down" and existing.teardown_ref is not None:
-                return existing
-            removed = replace(existing, phase="torn_down", teardown_ref=teardown_ref)
-            self._rows[key] = removed
-            return removed
 
 
 class _WorkspaceSpec(BaseModel):
