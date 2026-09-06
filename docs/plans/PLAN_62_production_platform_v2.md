@@ -75,8 +75,8 @@
 | G-02 | 배포 토폴로지 | Cloud Run 서비스 2 + Job 9 + Scheduler 7. Job은 api 이미지를 `--command`로 덮어쓴다 | `backend-deploy.yml:43-75` |
 | G-03 | 관리 리소스 총계 | **49개** (서비스 2 + Job 9 + Scheduler 7 + SA 5 + Secret 21 + AR 1 + VPC 2 + WIF 2). IAM 바인딩 제외. ⚠ 워크플로가 **만들 것들의 정의**이고 실재하는 리소스가 아니다(G-15). 🔴 시크릿 수는 Phase 2에서 17에서 21로 정정했다. 종전 값은 2026-08-07 스펙의 추정치였다 | 워크플로·부트스트랩 집계 |
 | G-04 | IaC | **0개.** 명령형 bash 전용 (`bootstrap-production.sh` 591줄 + `backend-deploy.yml` 1,024줄) | 레포 전역 |
-| G-05 | 배포 게이트 | `deploy`는 `needs: gate`, `gate`는 `backend-tests.yml` 전체. 그 안의 `release-readiness`가 **지금 실패한다** | `backend-deploy.yml:15-19` |
-| G-06 | blocking 공백 | **3건.** `lab01_calc_accuracy`·`lab01_eligibility_exposure`(사람 서명) + `prod_assembly_from_reviewed_artifacts`(벤더 결정) | `test_readiness_manifest.py:170` |
+| G-05 | 배포 게이트 | `deploy`는 `needs: gate`, `gate`는 `backend-tests.yml` 전체. 그 안의 `release-readiness`는 **2026-09-06 부터 초록이다**(G-06 참조). 종전 값은 *"지금 실패한다"* 였다 | `backend-deploy.yml:15-19` |
+| G-06 | blocking 공백 | **2건.** `lab01_calc_accuracy`·`lab01_eligibility_exposure` 둘 다 외부 노무 전문가 서명 대기이고 코드 잔여가 아니다. 🔴 **2026-09-06 정정 — 종전 3건은 실물과 달랐다.** `prod_assembly_from_reviewed_artifacts` 를 *"벤더 결정 대기"* 로 적었으나 그 결정은 2026-09-04 에 토스페이먼츠로 끝났고 해당 테스트는 통과하고 있었다. 소유자 승인으로 매니페스트를 실물에 맞췄고, 그 결과 실패 집합이 정확히 LAB01 둘이 되어 기술 CI 의 외부승인 지연 허용이 성립한다 | `test_readiness_manifest.py:168` |
 | G-07 | api 부팅 차단 | `create_app` → `build_onboarding_service` → `build_payment_gateway_adapter`가 prod에서 `RuntimeError`. `VENDOR_TRANSPORTS`가 빈 dict | `composition.py:966-1010`, `payment_gateway.py:218` |
 | G-08 | 워커 진입점 | `build_dossier_worker`·`build_automation_scheduler`·`build_observation_projection_worker`·`ingest_bizinfo_grants`를 부른다. **`create_app`을 부르지 않는다** | `scripts/workers/*.py` |
 | G-09 | 실행 digest 범위 | `src/` 트리 전체 + 파일 8개(`pyproject.toml`·`uv.lock`·`deploy/api/Dockerfile`·`scripts/db/*` 4·`scripts/checks/*` 1) | `executable_digest.py:20-32` |

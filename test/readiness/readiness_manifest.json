@@ -668,11 +668,11 @@
     "active_now": true,
     "blocking": true,
     "command": "pytest -m readiness",
-    "implementation_state": "awaiting_impl",
-    "awaiting_impl_source": "PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백; 그 '유일함' 은 prod_assembly_nothing_behind_the_vendor 가 측정한다)",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
     "collected_by_readiness": true,
-    "last_result": "blocked",
-    "release_claim_allowed": false
+    "last_result": "passing",
+    "release_claim_allowed": true
   },
   {
     "test_id": "test/readiness/test_external_absence_matrix.py::test_every_case_actually_ran",

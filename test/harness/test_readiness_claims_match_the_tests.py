@@ -53,23 +53,22 @@ _TESTING_MD = _ROOT / "TESTING.md"
 #: `TESTING.md` 가 적은 활성 RED 개수. 문장을 바꾸면 이 정규식도 함께 바꾼다.
 _DOCUMENTED_RED_COUNT = re.compile(r"활성 `awaiting_impl` RED는 \*\*(\d+)개\*\*")
 
-_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION = {
-    "prod_assembly_from_reviewed_artifacts": (
-        "매니페스트는 `awaiting_impl` 이라 적지만 해당 테스트는 실제로 통과한다"
-        "(2026-09-04 실측, `1 passed in 28.64s`). 🔴 2026-09-05 정정 — 종전 사유는 "
-        "`PAYMENT_GATEWAY_VENDOR` **결정 대기**라고 적었지만 그 결정은 2026-09-04 에 "
-        "토스페이먼츠로 끝났고 `VENDOR_TRANSPORTS['toss']` 로 배선까지 됐다. 즉 남은 것은 "
-        "판단이 아니라 **매니페스트 값 한 칸을 사람이 뒤집는 일**이다. 코딩 에이전트는 그 "
-        "값을 바꿀 수 없다(PLAN_00_index §1.1 *'readiness 값을 바꾸는 것은 금지'*). "
-        "뒤집으면 `blocking` 이 False 가 되고 `_BLOCKING_GAPS_TODAY` 가 LAB01 둘만 남아 "
-        "CI 4단계의 외부승인 지연 허용이 참이 된다 — 즉 기술 게이트가 초록이 된다. "
-        "소유 계획은 PLAN_60."
-    ),
-}
-"""근거 없는 공백 주장인데 **아직 고치지 않은** 항목.
+_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION: dict[str, str] = {}
+"""근거 없는 공백 주장인데 **아직 고치지 않은** 항목. 지금은 **비어 있다**.
 
 🔒 면제가 아니라 **미해소 선언**이다. 여기 넣으려면 왜 지금 고칠 수 없는지 적어야 한다.
    고칠 수 있으면 넣지 말고 고쳐라.
+
+✅ **2026-09-06 에 비었다.** 유일한 항목이던 `prod_assembly_from_reviewed_artifacts` 는
+매니페스트가 `awaiting_impl` 이라 적으면서 해당 테스트는 통과하는 상태였다. 등재 사유가
+지목한 `PAYMENT_GATEWAY_VENDOR` 결정은 2026-09-04 에 토스페이먼츠로 끝나 있었으므로 남은
+것은 판단이 아니라 매니페스트 값 한 칸이었고, 그것은 사람만 바꿀 수 있다
+(PLAN_00_index §1.1). 소유자가 승인해 뒤집었고 그 순간 이 등재가
+`test_the_stale_claim_register_does_not_outlive_the_claim` 로 발화해 스스로를 지우게 했다.
+
+⚠️ **비었다고 아래 규칙이 공허해지지는 않는다.** 판정을 `_reasons_naming_a_settled_vendor`
+로 뽑아 두었고, 대조가 심어 둔 입력으로 그 함수를 직접 시험한다
+([[empty-criteria-reads-as-pass]]).
 """
 
 
@@ -180,6 +179,26 @@ def test_the_stale_claim_register_does_not_outlive_the_claim() -> None:
     )
 
 
+def _reasons_naming_a_settled_vendor(register: dict[str, str]) -> list[str]:
+    """벤더 결정을 차단으로 말하면서 **이미 정해진 벤더를 적지 않는** 등재 이름.
+
+    🔒 *"이 낱말을 쓰지 마라"* 가 아니라 *"현재 상태를 적어라"* 로 묻는다. 금지형은 표현만
+       바꿔서 빠져나갈 수 있고, 정정문이 옛 문구를 인용하면 오탐이 난다. 실제로 첫 판이
+       그렇게 실패했다 - 고친 사유가 종전 문구를 인용했기 때문이다.
+
+    🔒 판정을 함수로 뽑아 두는 이유는 대장이 비어도 대조가 이 함수를 직접 시험할 수 있게
+       하기 위해서다([[control-must-call-the-real-predicate]]).
+    """
+    from src.infrastructure.drivers.payment_gateway import VENDOR_TRANSPORTS
+
+    return sorted(
+        name
+        for name, why in register.items()
+        if "PAYMENT_GATEWAY_VENDOR" in why
+        and not any(vendor in why for vendor in VENDOR_TRANSPORTS)
+    )
+
+
 def test_the_registered_reason_does_not_name_a_settled_blocker() -> None:
     """🚨 **정본 RED**: 등재 사유가 지목한 차단이 아직 실재해야 한다.
 
@@ -198,19 +217,39 @@ def test_the_registered_reason_does_not_name_a_settled_blocker() -> None:
     """
     from src.infrastructure.drivers.payment_gateway import VENDOR_TRANSPORTS
 
-    #: 🔒 *"이 낱말을 쓰지 마라"* 가 아니라 *"현재 상태를 적어라"* 로 묻는다. 금지형은
-    #:    표현만 바꿔서 빠져나갈 수 있고, 정정문이 옛 문구를 인용하면 오탐이 난다.
-    #:    실제로 첫 판이 그렇게 실패했다 - 고친 사유가 종전 문구를 인용했기 때문이다.
-    unacknowledged = sorted(
-        name
-        for name, why in _STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION.items()
-        if "PAYMENT_GATEWAY_VENDOR" in why
-        and not any(vendor in why for vendor in VENDOR_TRANSPORTS)
-    )
+    unacknowledged = _reasons_naming_a_settled_vendor(_STALE_GAP_CLAIMS_AWAITING_HUMAN_DECISION)
     assert not unacknowledged, (
         f"등재 사유가 벤더 결정을 차단으로 말하면서 이미 정해진 벤더를 적지 않는다: "
         f"{unacknowledged}. 등록된 벤더는 {sorted(VENDOR_TRANSPORTS)} 다. 사유에 그 사실과 "
         "**지금 남은 것**을 적어라 - 끝난 차단을 지목한 사유는 다음 사람에게 없는 벽을 만든다."
+    )
+
+
+def test_the_settled_vendor_probe_still_fires_on_a_planted_reason() -> None:
+    """🔒 양성·음성 대조. 위 대장이 **비어 있으므로** 이것 없이는 규칙이 공허하다.
+
+    🔴 등재가 하나였다가 2026-09-06 에 비었다. 빈 dict 를 순회하는 단언은 언제나 통과하고,
+       그 통과는 *"사유가 전부 사실이다"* 와 구별되지 않는다([[empty-criteria-reads-as-pass]]).
+       그래서 판정을 함수로 뽑아 심어 둔 입력으로 직접 시험한다.
+    """
+    from src.infrastructure.drivers.payment_gateway import VENDOR_TRANSPORTS
+
+    assert VENDOR_TRANSPORTS, "등록된 결제 벤더가 0개다 - 이 대조의 전제가 사라졌다"
+    vendor = sorted(VENDOR_TRANSPORTS)[0]
+
+    stale = {"planted": "`PAYMENT_GATEWAY_VENDOR` 결정 대기라 지금은 고칠 수 없다"}
+    assert _reasons_naming_a_settled_vendor(stale) == ["planted"], (
+        "이미 정해진 벤더를 지목하지 않는 사유를 못 잡는다 - 판정이 깨졌다."
+    )
+
+    honest = {"planted": f"벤더는 {vendor} 로 정해졌고 남은 것은 매니페스트 값 한 칸이다"}
+    assert _reasons_naming_a_settled_vendor(honest) == [], (
+        "현재 벤더를 적은 사유까지 잡는다 - 규칙이 너무 넓어 정정문을 오탐한다."
+    )
+
+    unrelated = {"planted": "외부 노무 전문가 서명 대기"}
+    assert _reasons_naming_a_settled_vendor(unrelated) == [], (
+        "벤더와 무관한 사유를 잡는다 - 규칙이 자기 주제를 벗어났다."
     )
 
 
