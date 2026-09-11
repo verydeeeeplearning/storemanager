@@ -106,8 +106,14 @@ class WorkPlanWriterPort(Protocol):
     ([[zero-firings-looks-like-idle]]).
     """
 
-    def plant(self, plan: WorkPlan) -> tuple[str, ...]:
-        """이미 있으면 아무것도 하지 않는다(**수렴**). 반환 = 그 선언의 `item_id` 전부."""
+    def plant(
+        self, plan: WorkPlan, *, preserve_initial_effective_from: bool = False
+    ) -> tuple[str, ...]:
+        """같은 내용·시각이면 수렴하고 그 선언의 `item_id`를 반환한다.
+
+        최초 매장 업종 기본값을 재시도할 때만 `preserve_initial_effective_from=True`로
+        이미 저장된 효력시각을 유지한다. 내용 변경은 이 경우에도 거절한다.
+        """
         ...
 
 

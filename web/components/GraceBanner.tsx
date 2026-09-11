@@ -17,8 +17,27 @@ import { BLOCKED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { formatDday, graceState, type OnboardingStatus } from '@/lib/onboarding-status';
 
+const BILLING_ALERTS: Record<string, string> = {
+  CANCELLED: '구독이 해지됐습니다.',
+  PAYMENT_DECLINED: '카드 결제가 거절됐습니다.',
+  PAST_DUE: '결제가 연체됐습니다.',
+};
+
 export function GraceBanner({ status }: { status: OnboardingStatus | null }) {
   if (!status) return null;
+  const billingAlert = BILLING_ALERTS[status.billingState];
+  if (billingAlert) {
+    return (
+      <div className="grace-banner grace-banner--locked" role="status" aria-label="체험·결제 상태">
+        <span aria-hidden="true">{BLOCKED}</span>
+        <p>
+          <b>{billingAlert}</b>
+          <span> 기록은 그대로 보관됩니다. 결제·구독에서 현재 상태와 복구 방법을 확인해 주세요.</span>
+        </p>
+        <Link className="grace-banner-cta" href="/settings/billing">결제 상태 확인</Link>
+      </div>
+    );
+  }
   const state = graceState(status);
   if (state === 'ACTIVE') return null;
 

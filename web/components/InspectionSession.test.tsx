@@ -67,7 +67,7 @@ afterEach(() => {
 describe('InspectionSession — 면제', () => {
   it('면제 버튼을 누르면 정해진 사유만 고를 수 있다 — 자유 서술은 없다', async () => {
     stubFetch(() => {});
-    render(<InspectionSession sessionId={SESSION} storeId={STORE} />);
+    render(<InspectionSession canManage sessionId={SESSION} storeId={STORE} />);
     await openWaivePanel();
 
     expect(screen.getByRole('button', { name: '설비 고장으로 점검할 수 없었음' })).toBeTruthy();
@@ -83,7 +83,7 @@ describe('InspectionSession — 면제', () => {
       posts.push({ url, body });
       setCurrent(makeSession({ status: 'waived', version: 2 }));
     });
-    render(<InspectionSession sessionId={SESSION} storeId={STORE} />);
+    render(<InspectionSession canManage sessionId={SESSION} storeId={STORE} />);
     await openWaivePanel();
 
     fireEvent.click(screen.getByRole('button', { name: '다른 방법으로 확인함' }));
@@ -108,13 +108,13 @@ describe('InspectionSession — 면제', () => {
       }
       return { ok: false, status: 409, json: async () => null };
     });
-    render(<InspectionSession sessionId={SESSION} storeId={STORE} />);
+    render(<InspectionSession canManage sessionId={SESSION} storeId={STORE} />);
     await openWaivePanel();
 
     fireEvent.click(screen.getByRole('button', { name: '설비 고장으로 점검할 수 없었음' }));
 
     expect(
-      await screen.findByText('이 점검이 그 사이 바뀌었습니다. 새로 불러온 뒤 다시 시도해 주세요.'),
+      await screen.findByText('선행 항목 또는 점검 상태가 바뀌었습니다. 새로 불러온 항목 상태를 확인한 뒤 다시 시도해 주세요.'),
     ).toBeTruthy();
   });
 });

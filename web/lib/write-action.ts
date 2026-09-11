@@ -54,6 +54,14 @@ export type WriteSubject = {
  * `test/harness/test_write_envelope_parity.py` 가 그 우회를 막는다.
  */
 export const WRITE_SUBJECTS = {
+  member: {
+    changed: '구성원 소속이',
+    recheck: '현재 소속을',
+    retry: '시도',
+    object: '구성원 소속을',
+    feature: '구성원 관리',
+    failedVerb: '처리',
+  },
   // 🔴 PLAN_57 Phase 4 — 점검 사진 판정. 409 는 대개 *"누가 먼저 판정했다"* 이므로
   //    다시 읽으라고 말하는 것이 맞다(재시도가 아니라).
   manualCheck: {

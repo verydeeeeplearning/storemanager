@@ -10,6 +10,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
+from src.infrastructure.governance.consent import lock_consent_subject
 from src.infrastructure.outbox.aggregate_saga import (
     AggregateSagaConflict,
     ClaimedApprovedActionStep,
@@ -367,8 +368,13 @@ class PostgresAggregateDispatchAuthorizer:
     ) -> None:
         if spec.consent_purpose is None:
             return
+        if spec.consent_channel is None:
+            raise AggregateDispatchAuthorizationDenied("aggregate_consent_channel_missing")
+        lock_consent_subject(
+            cur, claim.tenant_id, claim.target_ref, spec.consent_purpose, spec.consent_channel
+        )
         cur.execute(
-            "SELECT status FROM consent_records WHERE tenant_id=%s AND subject_id=%s "
+            "SELECT status FROM current_consent_records WHERE tenant_id=%s AND subject_id=%s "
             "AND purpose=%s AND channel=%s ORDER BY recorded_at DESC,id DESC "
             "LIMIT 1 FOR SHARE",
             (

@@ -31,6 +31,7 @@ class MaintenanceSweepTotals:
 
     hitl_approvals_timed_out: int = 0
     hitl_expiry_invalid_policy_runs: int = 0
+    hitl_orphan_runs_requeued: int = 0
     checkpoint_threads_pruned: int = 0
     soft_memory_expired: int = 0
     hitl_expiry_errors: list[str] = field(default_factory=list)
@@ -60,6 +61,7 @@ def run_maintenance_sweeps(
             expiry_report = hitl_expiry.sweep(tenant_id)
             totals.hitl_approvals_timed_out += int(expiry_report.timed_out_runs)
             totals.hitl_expiry_invalid_policy_runs += int(expiry_report.invalid_policy_runs)
+            totals.hitl_orphan_runs_requeued += int(expiry_report.orphan_requeued_runs)
             if expiry_report.backlog_may_remain:
                 totals.hitl_expiry_backlog_tenants.append(tenant_id)
         except Exception as exc:

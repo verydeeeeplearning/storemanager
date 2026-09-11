@@ -16,12 +16,14 @@ driver는 `ClaimedRun`(run_id·version·status·lease_owner)만 받는다. 나�
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from langgraph.store.memory import InMemoryStore
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RunContext
+from src.infrastructure.agents.tick_driver import ApprovalStagingFailure
 from src.infrastructure.composition import build_agent_tick_driver
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
@@ -243,7 +245,10 @@ class _RecordingGraph:
         created = "2026-08-14" if self._ran else None
         return type("S", (), {"next": (), "created_at": created, "tasks": ()})()
 
-    def invoke(self, payload: Any, _config: dict, context: Any = None) -> None:
+    def invoke(
+        self, payload: Any, _config: dict, context: Any = None, *, durability: str = "async"
+    ) -> None:
+        assert durability == "sync"
         self._ran = True
         self.invocations.append((payload, context))
 
@@ -658,7 +663,9 @@ class _RecordingExecutor:
         return "approval:stub"
 
 
-def _executing_driver(*, executes: Any, executor: Any, graph: Any) -> Any:
+def _executing_driver(
+    *, executes: Any, executor: Any, graph: Any, with_resume_bridge: bool = True
+) -> Any:
     asked: list[Any] = []
 
     def executor_for(ctx: Any, scope: Any) -> Any:
@@ -681,9 +688,37 @@ def _executing_driver(*, executes: Any, executor: Any, graph: Any) -> Any:
         grounding_for=lambda _ctx: _StubGrounding(),
         executes=executes,
         executor_for=executor_for,
+        approval_resume=(
+            SimpleNamespace(prepare=lambda *_: None, acknowledge=lambda *_: None)
+            if with_resume_bridge
+            else None
+        ),
         kernel_tools_for=lambda _c, _s: ((), None),
     )
     return driver, asked
+
+
+def test_execution_requires_an_explicit_resume_acknowledgement_bridge() -> None:
+    driver, _ = _executing_driver(
+        executes=lambda _: True,
+        executor=_RecordingExecutor(),
+        graph=_InterruptingGraph(),
+        with_resume_bridge=False,
+    )
+    with pytest.raises(InvalidValue, match="acknowledgement bridge"):
+        driver(_claimed(), _Scope())
+
+
+def test_production_driver_supplies_the_approval_resume_acknowledger(monkeypatch) -> None:
+    import src.infrastructure.composition as comp
+    from src.infrastructure.kernel.approval_resume import PostgresApprovalResumeAcknowledger
+
+    captured = {}
+    monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", lambda **kw: captured.update(kw))
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
+    assert isinstance(captured["approval_resume"], PostgresApprovalResumeAcknowledger)
 
 
 def test_the_assembled_driver_turns_an_interrupt_into_a_staged_approval() -> None:
@@ -718,7 +753,10 @@ def test_a_non_executing_capability_never_stages_an_approval() -> None:
     executor = _RecordingExecutor()
     driver, asked = _executing_driver(executes=lambda _c: False, executor=executor, graph=graph)
 
-    driver(_claimed(), _Scope())
+    # 대역이 production의 non-executing 그래프에 없는 agent_execute interrupt를
+    # 강제로 만든다. 새 executor를 공급하지 않고 조립 모순을 명시적으로 거절한다.
+    with pytest.raises(ApprovalStagingFailure, match="missing_bridge"):
+        driver(_claimed(), _Scope())
 
     assert executor.staged == []
     assert asked == [], "집행하지 않기로 한 run 에서 executor 를 만들었다"

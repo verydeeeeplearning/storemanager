@@ -147,7 +147,7 @@ class TossBillingKeyTransport:
     비워 두면 `base_url`·`timeout_s` 로 직접 만든다.
     """
 
-    secret_key: str
+    secret_key: str = field(repr=False)
     client: Any = None
     timeout_s: float = 10.0
     base_url: str = TOSS_API_BASE_URL

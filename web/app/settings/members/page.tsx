@@ -68,7 +68,7 @@ export default async function SettingsMembersPage() {
       {/* 🔴 2026-08-23 (C4 Phase 6): 이 자리에 있던 *"명부는 아직 조회할 수 없습니다"* 가
           사라졌다 — `GET /v1/control/members` 가 생겼기 때문이다. 그 문장은 **거짓말이
           아니라 정확한 진단**이었고, 그래서 여기 남겨 두는 것이 아니라 지운다. */}
-      <MemberRoster />
+      <MemberRoster currentRole={identity.role} />
     </AppShell>
   );
 }

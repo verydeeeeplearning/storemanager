@@ -1,7 +1,9 @@
 'use client';
 
 import { displayDateTime } from '@/lib/display-date';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { isUuid } from '@/lib/bff-input';
+import { approvedTerm, parseConsentTerms, parseCurrentConsents, termCommand, type ConsentCommand, type CurrentConsent, type PublishedConsentTerm } from '@/lib/consent-contract';
 import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import { SurfaceHero } from '@/components/SurfaceHero';
@@ -32,12 +34,12 @@ type ProposalItem = {
   preview_ref?: string;
 };
 type StoreOption = { id: string; name: string };
-type ConsentItem = {
+type ConsentItem = CurrentConsent & {
   id: string;
-  purpose: string;
-  channel: string;
-  version: string;
-  status: 'granted' | 'objected' | 'revoked';
+};
+type PendingConsent = {
+  method: 'DELETE' | 'POST';
+  body: ConsentCommand | { consentId: string; expectedEventId: string | null; idempotencyKey: string };
 };
 type InquiryItem = {
   id: string;
@@ -86,11 +88,30 @@ type DashboardOverview = {
 };
 const dashboardSurfaces = new Set<SurfaceKey>(['owner', 'hq', 'agent-ops']);
 const consentDefinitions = [
-  { purpose: 'attendance_tracking', channel: 'web', version: '2026-07-13' },
-  { purpose: 'location_verification', channel: 'web', version: '2026-07-13' },
-  { purpose: 'photo_evidence', channel: 'web', version: '2026-07-13' },
-  { purpose: 'work_notifications', channel: 'web', version: '2026-07-13' },
+  { purpose: 'attendance_tracking', channel: 'web' },
+  { purpose: 'location_verification', channel: 'web' },
+  { purpose: 'photo_evidence', channel: 'web' },
+  { purpose: 'work_notifications', channel: 'web' },
 ] as const;
+
+function consentItems(payload: unknown): ConsentItem[] | null {
+  const items = parseCurrentConsents(payload);
+  return items?.every((item) => isUuid((item as { id?: unknown }).id)) ? items as ConsentItem[] : null;
+}
+
+async function loadSurfaceConsents(signal?: AbortSignal) {
+  const [records, terms] = await Promise.all([
+    fetch('/api/consents?view=mine', { cache: 'no-store', signal }).then(async (response) => {
+      const items = response.ok ? consentItems(await response.json()) : null;
+      if (!items) throw new Error('consent load failed');
+      return items;
+    }),
+    fetch('/api/consents?view=terms', { cache: 'no-store', signal })
+      .then(async (response) => response.ok ? parseConsentTerms(await response.json()) ?? [] : [])
+      .catch(() => [] as PublishedConsentTerm[]),
+  ]);
+  return { records, terms };
+}
 const riskTiers = ['R0', 'R1', 'R2', 'R3', 'R4'] as const;
 const outboxStates = [
   ['pending', '대기'],
@@ -251,7 +272,10 @@ export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) 
   const [message, setMessage] = useState('');
   const [staffConsented, setStaffConsented] = useState(false);
   const [consents, setConsents] = useState<ConsentItem[]>([]);
+  const [consentTerms, setConsentTerms] = useState<PublishedConsentTerm[]>([]);
   const [consentLoading, setConsentLoading] = useState(surface === 'consent');
+  const [consentLoaded, setConsentLoaded] = useState(false);
+  const pendingConsents = useRef(new Map<number, PendingConsent>());
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
   const [inquiryListVisible, setInquiryListVisible] = useState(false);
@@ -369,10 +393,13 @@ export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) 
   useEffect(() => {
     if (surface !== 'consent') return;
     const controller = new AbortController();
-    fetch('/api/consents', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error('consent load failed')))
-      .then((data: { items?: ConsentItem[] }) => {
-        if (!controller.signal.aborted) setConsents(data.items ?? []);
+    loadSurfaceConsents(controller.signal)
+      .then(({ records, terms }) => {
+        if (!controller.signal.aborted) {
+          setConsents(records);
+          setConsentTerms(terms);
+          setConsentLoaded(true);
+        }
       })
       .catch((error: unknown) => {
         if (!isAbortError(error)) setMessage('동의 현황을 불러오지 못했습니다.');
@@ -388,40 +415,58 @@ export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) 
     return consentDefinition && consents.find((item) => (
       item.purpose === consentDefinition.purpose
       && item.channel === consentDefinition.channel
-      && item.version === consentDefinition.version
     ));
+  }
+
+  function approvedTermFor(index: number) {
+    const consentDefinition = consentDefinitions[index];
+    const term = consentDefinition && consentTerms.find((item) => (
+      item.purpose === consentDefinition.purpose && item.channel === consentDefinition.channel
+    ));
+    return term && approvedTerm(term) ? term : undefined;
   }
 
   function toggleConsent(index: number) {
     const consent = consentFor(index);
     const consentDefinition = consentDefinitions[index];
     const section = definition.sections[index];
-    if (!consentDefinition || !section) return;
+    const term = approvedTermFor(index);
+    const revoking = consent?.status === 'granted';
+    if (!consentDefinition || !section || !consentLoaded || pending || (!revoking && !term)) return;
     startTransition(async () => {
       setMessage('');
       try {
-        const revoking = consent?.status === 'granted';
+        const command: PendingConsent = pendingConsents.current.get(index) ?? (revoking ? {
+          method: 'DELETE', body: { consentId: consent.id, expectedEventId: consent.event_id,
+            idempotencyKey: crypto.randomUUID() },
+        } : { method: 'POST', body: termCommand(term!, consents, 'granted', crypto.randomUUID()) });
+        pendingConsents.current.set(index, command);
         const response = await fetch('/api/consents', {
-          method: revoking ? 'DELETE' : 'POST',
+          method: command.method,
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(revoking ? { consentId: consent.id } : {
-            ...consentDefinition,
-            status: 'granted',
-          }),
+          body: JSON.stringify(command.body),
         });
-        const data = await response.json().catch(() => ({})) as { detail?: string; item?: ConsentItem };
-        const item = data.item;
+        const data = await response.json().catch(() => ({})) as { detail?: string; item?: unknown };
+        const item = consentItems({ items: [data.item] })?.[0];
         if (response.ok && item) {
+          pendingConsents.current.delete(index);
           setConsents((current) => [
             ...current.filter((item) => !(
               item.purpose === consentDefinition.purpose
               && item.channel === consentDefinition.channel
-              && item.version === consentDefinition.version
             )),
             item,
           ]);
         }
-        setMessage(response.ok
+        if (response.status === 409 || response.status === 422) {
+          pendingConsents.current.clear();
+          setConsentLoaded(false);
+          const context = await loadSurfaceConsents();
+          setConsents(context.records);
+          setConsentTerms(context.terms);
+          setConsentLoaded(true);
+        }
+        setMessage(response.ok && item
           ? (data.detail ?? `${section.title} 동의가 ${revoking ? '철회되었습니다.' : '저장되었습니다.'}`)
           : (data.detail ?? '동의 상태를 변경하지 못했습니다.'));
       } catch {
@@ -548,13 +593,22 @@ export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) 
           )}
           {displayedSections.map((section, index) => (
             <article className="list-row" key={section.key}>
-              <div><h3>{section.title}</h3><p>{section.body}</p></div>
+              <div><h3>{section.title}</h3><p>{section.body}</p>
+                {isConsent && approvedTermFor(index) && (
+                  <p><a href={approvedTermFor(index)!.source_ref} target="_blank" rel="noopener noreferrer"
+                    aria-label={`승인된 문안 읽기 · ${approvedTermFor(index)!.version} (새 창)`}>
+                    승인된 문안 읽기 · {approvedTermFor(index)!.version}
+                    <span className="sr-only"> (새 창)</span>
+                  </a></p>
+                )}
+                {isConsent && !consentLoading && !approvedTermFor(index) && <p>승인된 문안 확인 대기</p>}
+              </div>
               {isConsent ? (
                 <button
                   className="toggle"
                   data-on={consentFor(index)?.status === 'granted'}
                   aria-label={`${section.title} ${consentFor(index)?.status === 'granted' ? '동의함' : '동의 안 함'}`}
-                  disabled={pending || consentLoading}
+                  disabled={pending || consentLoading || !consentLoaded || (consentFor(index)?.status !== 'granted' && !approvedTermFor(index))}
                   onClick={() => toggleConsent(index)}
                 />
               ) : isStaff ? (

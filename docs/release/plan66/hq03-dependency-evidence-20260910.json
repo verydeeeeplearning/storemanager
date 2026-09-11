@@ -1,0 +1,62 @@
+{
+  "id": "hq03-dependencies-integrated-20260910",
+  "at": "2026-09-10T16:53:20.308226+09:00",
+  "checks": "Dependency execution repair integrated after independent review: isolated final147passed/0skip. Effective GET preserved by three-way API merge; generated API refreshed and merged source Ruff/format passed.",
+  "artifact": "docs/release/plan66/hq03-runtime-verification-20260910.md",
+  "limitation": "Combined 3678-file snapshot refreshed/verified but final whole-project test remains pending. Additional independent UI review found missing start/close UI and manager close rejection after all staff complete; separate repairs ongoing.",
+  "source": [
+    {
+      "path": "src/domain/entities/operation_session.py",
+      "previous_sha256": "bb1903dcfdab21791b0f9ee27c7f1ddbbe0f21b6151a02e93f7029f4839baa8b",
+      "candidate_sha256": "7fc38470c7b5e2e49b5ec010afd243c27826d7f0ead79931ec057f2732d22a4c",
+      "integrated_sha256": "7fc38470c7b5e2e49b5ec010afd243c27826d7f0ead79931ec057f2732d22a4c"
+    },
+    {
+      "path": "src/infrastructure/api/operation_sessions.py",
+      "previous_sha256": "8c7aa826446db487bf66a9f1ce9a608442c4c7e74aaef7814c33211f3659a6b1",
+      "candidate_sha256": "39c8cd20ba7c268ae94853f3032643c180f78353d3a6859d4d347f4aa9df03c4",
+      "integrated_sha256": "7f4e87039a11ddadc9396572e833b182c0b3a35184e27319a0e4330be546d5da"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0131_operation_item_dependencies.sql",
+      "previous_sha256": null,
+      "candidate_sha256": "11853d26f6fdc6353665b81a4912c9497aee554f473f49a35d4e4102a1a88659",
+      "integrated_sha256": "11853d26f6fdc6353665b81a4912c9497aee554f473f49a35d4e4102a1a88659"
+    },
+    {
+      "path": "test/integration/test_operation_session_dependencies_pg.py",
+      "previous_sha256": null,
+      "candidate_sha256": "bf92d2306513760234a03f74f994c3984f74ed7511d2dd337e00a5408c55356a",
+      "integrated_sha256": "bf92d2306513760234a03f74f994c3984f74ed7511d2dd337e00a5408c55356a"
+    },
+    {
+      "path": "test/unit/exe/test_operation_session_dependencies.py",
+      "previous_sha256": null,
+      "candidate_sha256": "0f433c39468b9d76deff4aed6f056f52bb77d384c9ba94396bff4a2a58af4b4d",
+      "integrated_sha256": "0f433c39468b9d76deff4aed6f056f52bb77d384c9ba94396bff4a2a58af4b4d"
+    }
+  ],
+  "generated_sha256": "8486deaed68f9826c8ed64815eb569699f13f66034844c112153ce119e30e677",
+  "tests": {
+    "tests": 147,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "tested_candidate": ".omx/plan66/hq03-dependency-stage/candidate-export-v2/manifest.json",
+  "red_artifacts": [
+    "domain-red.xml",
+    "http-red.xml",
+    "unaudited-waiver-red.xml",
+    "snapshot-tamper-red.xml"
+  ],
+  "verified_behavior": [
+    "Same/split-assignee dependency completion enforcement",
+    "Boolean-only readiness for visible items",
+    "Matching audited WAIVED required",
+    "Legacy/rich JSON cannot erase sealed declaration dependencies",
+    "Raw SQL NOWAIT rollback/retry, API CAS serialization"
+  ],
+  "task_promotions": [],
+  "gate_promotions": []
+}

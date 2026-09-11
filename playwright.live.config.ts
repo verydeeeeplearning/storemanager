@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { LIVE_API_PORT, LIVE_BASE_URL, LIVE_WEB_PORT } from './e2e/live/harness';
+import { LIVE_ADMIN_DSN, LIVE_API_PORT, LIVE_BASE_URL, LIVE_WEB_PORT } from './e2e/live/harness';
 
 /**
  * 실 백엔드 관통 E2E — 브라우저 → BFF → FastAPI → 실 Postgres (PLAN_53 Phase 7).
@@ -48,8 +48,9 @@ import { LIVE_API_PORT, LIVE_BASE_URL, LIVE_WEB_PORT } from './e2e/live/harness'
  * 실제로 **두 번** 파괴했다. `reset_live_e2e.guard_foreign_stores` 가 이제 그것을 막고,
  * 이 두 줄이 막힌 뒤에 갈 곳을 준다.
  */
-const DEV_DSN_APP = 'postgresql://app:app@127.0.0.1:5433/storeos_live';
-const DEV_DSN_ADMIN = 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_live';
+const DEV_DSN_APP = process.env.STOREOS_LIVE_APP_DSN
+  ?? 'postgresql://app:app@127.0.0.1:5433/storeos_live';
+const DEV_DSN_ADMIN = LIVE_ADMIN_DSN;
 
 export default defineConfig({
   testDir: './e2e/live',

@@ -144,8 +144,9 @@ class TestProvisioning:
 
         assert second["tenantId"] == first["tenantId"]
         assert _tenant_count(pg_admin) == before
-        # 두 번째 호출은 디렉터리도 다시 건드리지 않는다.
-        assert len(directory.calls) == 1
+        # 기존 사용자도 user-scope 로그인 때 현재 DB 소속을 provider에 동기화한다.
+        assert len(directory.calls) == 2
+        assert directory.calls[0] == directory.calls[1]
 
     def test_the_client_cannot_choose_its_tenant(self, admin_conn_factory, actor: str) -> None:
         """🔒 바디로 테넌트를 지목할 수 있으면 남의 워크스페이스에 붙을 수 있다."""
@@ -382,7 +383,7 @@ class TestTheOwnerReachesStoreScopedSurfaces:
     결정(태환, 2026-08-17): **Owner = 테넌트 전 매장. 매장 지정 행은 매니저·직원용.**
     """
 
-    def test_a_freshly_provisioned_owner_can_read_a_store_scoped_surface(
+    def test_a_freshly_provisioned_owner_can_read_a_paid_store_scoped_surface(
         self, admin_conn_factory, app_conn_factory, pg_admin, actor: str
     ) -> None:
         """🔒 **이것이 결함의 정본이다.** 위 클래스의 control-plane 단언은 통과하면서도
@@ -401,8 +402,14 @@ class TestTheOwnerReachesStoreScopedSurfaces:
         ]
         store_id = str(uuid4())
         pg_admin.execute(
-            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'1호점')",
+            "INSERT INTO stores(id,tenant_id,name,onboarding_state) "
+            "VALUES (%s,%s,'1호점','STORE_ACTIVE')",
             (store_id, tenant_id),
+        )
+        # BIL-01: this tests the NULL-store owner membership, with paid eligibility satisfied.
+        pg_admin.execute(
+            "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+            (str(uuid4()), tenant_id),
         )
 
         client = TestClient(

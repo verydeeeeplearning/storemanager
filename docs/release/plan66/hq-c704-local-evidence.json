@@ -1,0 +1,967 @@
+{
+  "scope": "HQ revision/keep/switch in c704",
+  "at": "2026-09-10T15:52:19.582761+00:00",
+  "commands": {
+    "full_backend": {
+      "command": "pnpm run verify:sensors --junitxml=.omx/plan66/hq-delivery/verification/final-backend-complete.xml",
+      "runtime": "/hq-native",
+      "exit_code": 1,
+      "passed": 8332,
+      "failed": 15,
+      "errors": 3,
+      "skipped": 40,
+      "seconds": 2381.97,
+      "source_snapshot": "full-run-source-shas.json",
+      "note": "Complete raw run before the final receipt/request validation repair. See post_full_run_resolution; not a clean full-backend pass."
+    },
+    "security": {
+      "command": "uv run --frozen --no-sync pytest -m security --junitxml=.omx/plan66/hq-delivery/verification/final-security.xml",
+      "runtime": "/hq-s2; separate loopback PostgreSQL 5434 and KP 5436",
+      "exit_code": 1,
+      "passed": 976,
+      "failed": 1,
+      "deselected": 7413,
+      "seconds": 327.28,
+      "remaining": "Approved deploy/local/langfuse/.env.example absent from the copied worktree Git index"
+    },
+    "global_static": {
+      "command": "pnpm run verify:static",
+      "exit_code": 1,
+      "remaining": "25 pre-existing E501 findings in docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py"
+    },
+    "program_static": {
+      "commands": [
+        "uv run --frozen --no-sync ruff check src scripts test",
+        "uv run --frozen --no-sync ruff format --check src scripts test",
+        "uv run --frozen --no-sync mypy",
+        "pnpm run typecheck",
+        "pnpm run api:check"
+      ],
+      "exit_code": 0
+    },
+    "full_web": {
+      "command": "pnpm run verify:web",
+      "exit_code": 0,
+      "vitest_passed": 2583,
+      "vitest_skipped": 6,
+      "mobile_passed": 61
+    },
+    "build": {
+      "command": "pnpm --dir web build",
+      "exit_code": 0,
+      "artifact": "final-build-after-reset.log"
+    },
+    "s1_browser": {
+      "command": "pnpm run e2e:hq-revision",
+      "exit_code": 0,
+      "reset_passed": 1,
+      "customer_flow_passed": 1,
+      "retries": 0,
+      "seconds": 27.8
+    },
+    "s2_independent_cli_runs": [
+      {
+        "command": "pnpm run e2e:hq-switch",
+        "exit_code": 0,
+        "reset_passed": 1,
+        "customer_flow_passed": 1,
+        "retries": 0,
+        "seconds": 37.6,
+        "artifact": "s2-independent-cli-1.xml"
+      },
+      {
+        "command": "pnpm run e2e:hq-switch",
+        "exit_code": 0,
+        "reset_passed": 1,
+        "customer_flow_passed": 1,
+        "retries": 0,
+        "seconds": 38.0,
+        "artifact": "s2-independent-cli-2.xml"
+      }
+    ],
+    "post_gate_checks": [
+      {
+        "artifact": "legacy-receipt-final.xml",
+        "passed": 60,
+        "exit_code": 0
+      },
+      {
+        "artifact": "final-authoring-api.xml",
+        "passed": 24,
+        "exit_code": 0
+      },
+      {
+        "artifact": "reset-and-api-final.xml",
+        "passed": 75,
+        "exit_code": 0
+      },
+      {
+        "artifact": "reset-ledger-guard.xml",
+        "passed": 42,
+        "exit_code": 0
+      }
+    ]
+  },
+  "backend": {
+    "tests": 8390,
+    "passed": 8332,
+    "skipped": 40,
+    "failures": [
+      {
+        "class": "test.e2e.test_cold_start_tenant",
+        "name": "test_bootstrapping_twice_does_not_duplicate",
+        "message": "src.domain.errors.InvalidValue: declaration identity already belongs to different content"
+      },
+      {
+        "class": "test.integration.test_consent_upgrade_consumers_pg",
+        "name": "test_pre119_event_is_visible_and_revocable_without_inventing_its_digest[None]",
+        "message": "failed on setup with \"AssertionError: assert 'hqpg' in {'127.0.0.1', 'localhost'}\""
+      },
+      {
+        "class": "test.integration.test_consent_upgrade_consumers_pg",
+        "name": "test_pre119_event_is_visible_and_revocable_without_inventing_its_digest[granted]",
+        "message": "failed on setup with \"AssertionError: assert 'hqpg' in {'127.0.0.1', 'localhost'}\""
+      },
+      {
+        "class": "test.integration.test_consent_upgrade_consumers_pg",
+        "name": "test_pre119_event_is_visible_and_revocable_without_inventing_its_digest[revoked]",
+        "message": "failed on setup with \"AssertionError: assert 'hqpg' in {'127.0.0.1', 'localhost'}\""
+      },
+      {
+        "class": "test.integration.test_hq_author_order_pg",
+        "name": "test_stored_legacy_review_still_publishes_the_exact_original_sorted_pin",
+        "message": "AssertionError: assert {'draftId': '...:00:00Z', ...} == {'draftId': '...:00:00Z', ...}\n  \n  Omitting 12 identical items, use -vv to show\n  Left contains 1 more item:\n  {'replacementSessions': []}\n  Use -v to get more diff"
+      },
+      {
+        "class": "test.integration.test_hq_author_order_pg",
+        "name": "test_already_published_legacy_receipt_and_declaration_are_not_rewritten",
+        "message": "AssertionError: assert {'draftId': '...:00:00Z', ...} == {'draftId': '...:00:00Z', ...}\n  \n  Omitting 12 identical items, use -vv to show\n  Left contains 1 more item:\n  {'replacementSessions': []}\n  Use -v to get more diff"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_enough_samples_produce_an_observed_grounding",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_too_few_samples_do_not",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_samples_outside_the_window_do_not_count",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_recomputing_the_same_range_does_not_append",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_a_changed_range_is_a_new_row_and_the_old_one_stays",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_one_store_cannot_observe_another",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_the_periodic_job_actually_walks_this_path",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.integration.test_observation_to_grounding",
+        "name": "test_a_store_still_in_onboarding_is_not_observed",
+        "message": "psycopg.errors.InsufficientPrivilege: operation item dependencies are unresolved\nCONTEXT:  PL/pgSQL function guard_operation_item_dependencies() line 12 at RAISE"
+      },
+      {
+        "class": "test.security.test_no_secret_files_tracked",
+        "name": "test_enumeration_is_not_vacuous",
+        "message": "AssertionError: 알려진 env 템플릿을 열거하지 못했다: ['deploy/local/langfuse/.env.example']. 매칭 규칙이나 git 호출이 깨졌다 — 이 상태에서 아래 테스트의 초록은 무의미하다\nassert frozenset({'....env.example'}) <= {'.env.exampl....env.example'}\n  \n  Extra items in the left set:\n  'deploy/local/langfuse/.env.example'"
+      },
+      {
+        "class": "test.unit.api.test_operation_standards_api",
+        "name": "test_review_rejects_unbound_or_unsupported_request_fields[patch1]",
+        "message": "pydantic_core._pydantic_core.ValidationError: 1 validation error for DraftReviewView\n  Input should be a valid dictionary or instance of DraftReviewView [type=model_type, input_value=<Mock name='mock.review()' id='137118146229840'>, input_type=Mock]\n    For further information visit https://errors.pydantic.dev/2.13/v/model_type"
+      },
+      {
+        "class": "test.unit.api.test_operation_standards_api",
+        "name": "test_publication_recovery_returns_the_typed_receipt_or_null[True]",
+        "message": "AssertionError: assert {'draftId': '...:00:00Z', ...} == {'draftId': '...1111111', ...}\n  \n  Omitting 12 identical items, use -vv to show\n  Left contains 1 more item:\n  {'replacementSessions': []}\n  Use -v to get more diff"
+      },
+      {
+        "class": "test.unit.test_qa_screen_manifest",
+        "name": "test_manifest_covers_every_real_screen",
+        "message": "AssertionError: manifest 에 없는 실 화면 5개: ['/notifications/standards', '/ops/distributions', '/ops/standards', '/work/inspections/[sessionId]', '/work/standards']\n  새 화면을 만들었으면 e2e/qa/screens.manifest.ts 에 한 줄 더한다 — 목록에 없는 화면은 **검사되지 않는다**.\nassert not ['/notifications/standards', '/ops/distributions', '/ops/standards', '/work/inspections/[sessionId]', '/work/standards']"
+      }
+    ],
+    "artifact": "final-backend-complete.xml"
+  },
+  "security": {
+    "tests": 977,
+    "passed": 976,
+    "skipped": 0,
+    "failures": [
+      {
+        "class": "test.security.test_no_secret_files_tracked",
+        "name": "test_enumeration_is_not_vacuous",
+        "message": "AssertionError: 알려진 env 템플릿을 열거하지 못했다: ['deploy/local/langfuse/.env.example']. 매칭 규칙이나 git 호출이 깨졌다 — 이 상태에서 아래 테스트의 초록은 무의미하다\nassert frozenset({'....env.example'}) <= {'.env.exampl....env.example'}\n  \n  Extra items in the left set:\n  'deploy/local/langfuse/.env.example'"
+      }
+    ],
+    "artifact": "final-security.xml"
+  },
+  "browser_s1": {
+    "tests": 2,
+    "passed": 2,
+    "skipped": 0,
+    "failures": [],
+    "artifact": "s1-browser.xml"
+  },
+  "browser_s2": {
+    "tests": 2,
+    "passed": 2,
+    "skipped": 0,
+    "failures": [],
+    "artifact": "s2-browser.xml"
+  },
+  "integrated_pg": {
+    "passed": 158,
+    "artifact": "s2-integrated-pg.xml"
+  },
+  "final_replay_guards": {
+    "passed": 5,
+    "artifact": "final-switch-replay-guards.xml"
+  },
+  "full_web": {
+    "passed": 2583,
+    "skipped": 6,
+    "mobile_passed": 61,
+    "artifact": "final-web-repaired.log"
+  },
+  "global_static": {
+    "exit_code": 1,
+    "existing_E501_count": 25,
+    "file": "docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py"
+  },
+  "baseline_cold_start": [
+    {
+      "path": "src/application/use_cases/bootstrap_standards.py",
+      "sha256": "bf9f0d8df78ca6577d03bc9f6fd4f1eb82f62de87d907b5ee0d5080030f3bd7a",
+      "baseline_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/standards_writer.py",
+      "sha256": "522fbbc9ae032bbe59c6b8742d20bf9420fd0ce9170dd327ad6243f55438b5fd",
+      "baseline_equal": true
+    },
+    {
+      "path": "test/e2e/test_cold_start_tenant.py",
+      "sha256": "72f9a2aa0fe6a06173eb0087eae299b0f8a6c6bf9cf873a2a7732df564e5ba13",
+      "baseline_equal": true
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "e2e/hq/hq03-execution-steps.ts",
+      "owner": "root",
+      "sha256": "bc7b516c87effa09827ad10c9c0b44aab718edc6f304e905aed633ee68273e3c"
+    },
+    {
+      "path": "web/components/InspectionSession.module.css",
+      "owner": "root",
+      "sha256": "21e78fe8c73fe19ed4e01283fa6bad883c4821bcf56ac48c1726f407cfa62cf3"
+    },
+    {
+      "path": "web/components/InspectionSession.tsx",
+      "owner": "root",
+      "sha256": "a3ec50878b7910f25acde174a328e0fb77bb8b9549ccf93a94cfd4e692509f38"
+    }
+  ],
+  "release_gates_promoted": false,
+  "post_full_run_resolution": {
+    "legacy_receipt_fields": {
+      "status": "fixed",
+      "postgres_passed": 60,
+      "artifact": "legacy-receipt-final.xml"
+    },
+    "bound_switch_request_and_receipt_api": {
+      "status": "fixed",
+      "passed": 24,
+      "artifact": "final-authoring-api.xml"
+    },
+    "consent_upgrade_loopback": {
+      "status": "environment_corrected",
+      "passed": 3,
+      "artifact": "legacy-environment-red.xml"
+    },
+    "remaining_root_conditions": [
+      "Root cold-start convergence repair must join the candidate",
+      "Root observation fixture authority repair must join; keep migration 0131 guard",
+      "Register the five existing HQ screens in the QA manifest",
+      "Track the approved deploy/local/langfuse/.env.example template in the integration index"
+    ],
+    "clean_full_backend_claimed": false
+  },
+  "independent_cli_reset": {
+    "red": "s2-reset-red.log",
+    "green": "s2-reset-green.log",
+    "runs": [
+      {
+        "tests": 2,
+        "passed": 2,
+        "skipped": 0,
+        "failures": [],
+        "artifact": "s2-independent-cli-1.xml"
+      },
+      {
+        "tests": 2,
+        "passed": 2,
+        "skipped": 0,
+        "failures": [],
+        "artifact": "s2-independent-cli-2.xml"
+      }
+    ],
+    "note": "Each run is one guarded reset plus one real customer flow; no database recreation between runs.",
+    "trigger_guard": "reset-ledger-guard.xml"
+  },
+  "full_run_source_files": [
+    {
+      "path": "docs/agents/e2e-control.md",
+      "sha256": "ec213f9758e85a19d68633b9f8b92fd6de6e4357f37597942e46697de9a3488f",
+      "runtime_equal": true
+    },
+    {
+      "path": "e2e/hq/hq-revision.spec.ts",
+      "sha256": "d3407c4f3a5ba003a14c1223c643311675871142c6479568901f568ba17ff8d9",
+      "runtime_equal": true
+    },
+    {
+      "path": "e2e/hq/hq03-execution-steps.ts",
+      "sha256": "bc7b516c87effa09827ad10c9c0b44aab718edc6f304e905aed633ee68273e3c",
+      "runtime_equal": true
+    },
+    {
+      "path": "e2e/SSOT.md",
+      "sha256": "d72a0f8d859cfb7d5c89d47367ff756ce48cb2f7930f66bdb31bce7d8fa556c6",
+      "runtime_equal": true
+    },
+    {
+      "path": "package.json",
+      "sha256": "6ff1f735dd75c7628a5d5f5cfb8345eef6daee4bd08b3d809c936af322b6a580",
+      "runtime_equal": true
+    },
+    {
+      "path": "playwright.hq-revision.config.ts",
+      "sha256": "2042d431261a58e1a9cb2585428a4e2694f2712727abbd42f3a42ed65d5c3632",
+      "runtime_equal": true
+    },
+    {
+      "path": "playwright.hq-switch.config.ts",
+      "sha256": "dc4d355de4f9eaa616933e4b3930b47b146f12eae83f6cca15d8109e1b319be7",
+      "runtime_equal": true
+    },
+    {
+      "path": "scripts/e2e/hq_revision_probe.py",
+      "sha256": "22ac37bcf312c5350cbe5f9922a1ccad1cc00127e6d15168dd75c117c7fedab2",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/domain/entities/operation_session.py",
+      "sha256": "3caaf1bf6d8ce034c3eb33e22e39c88294c924907e0dd1bd7614dca73960ee43",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/domain/entities/work_plan_draft.py",
+      "sha256": "61f2b9d360c3854a234c16a3229a0eb423d37b408767485253b1bb4a357f7939",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/domain/interfaces/ports/work_plan_authoring.py",
+      "sha256": "0830cc6eb9e1b53f99bad8ec8973f620ba06b8ca30d57b9be7275ba4d72d9428",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/api/operation_sessions.py",
+      "sha256": "c511c2d8057ced0a2db161d1c8f9b73add8728b3a7e2ed0b73df321ebbfc313a",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/api/operation_standards.py",
+      "sha256": "68337491b2d576cebe78dec534f662426ec7e0e3b088e7ad5d7769aba7d40228",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0133_operation_session_declaration_identity.sql",
+      "sha256": "d8c1f36823b3a7f4966ca38effce664ee65a3dce8198582bd60a80cf3babc10d",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0134_hq_session_replacements.sql",
+      "sha256": "bac78196f4b151e8792a86688dade860eac69acee1c2cbb0475693d7d39e30f2",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_creation.py",
+      "sha256": "d258b70a4511c82b94aaae19b654970b2638783694ab552d6be96182a0c64f82",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_versions.py",
+      "sha256": "0475187c2c25d11facc5416632df330133bdab909bed3b6a5397bc992acb67bc",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_authoring.py",
+      "sha256": "62f963c03104b9b398163508fce17e4c4c7248a0944f8396cafc2271cd8b9db7",
+      "runtime_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_drafts.py",
+      "sha256": "8369f186da8f52733332cc6141f987a7738ed575d355199fcd9cd832a348d414",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/conftest.py",
+      "sha256": "b14dcc3e4542df05ef9190839ed511df3b21ae218d87a1e384b53c0b876474de",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/harness/test_bff_backend_path_parity.py",
+      "sha256": "26fc9c842cb394fb91c0afba9f442e7e1bd08c1860a6b68d1bc84c3c046d5e39",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/integration/test_hq_revision_reads_pg.py",
+      "sha256": "ae60af5056cf192822f73d348c762f0a7da9ff74f42d7f4cf13919aec403f3d6",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_guard_pg.py",
+      "sha256": "40350bc167979043181a7b72d537f0b83a6b207cf5cc5c9563f0f1b14e4f642b",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_pg.py",
+      "sha256": "71c815a27041ecc8daead8d70404549e3358eb0c8802e2af9ac2cfc948b05f2f",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/integration/test_operation_session_declaration_pg.py",
+      "sha256": "32be05a348848ccdf3005d386b0410e2e130a7319e6de43f600178df019541d5",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/unit/api/test_hq_revision_reads_api.py",
+      "sha256": "07438527c1db244ad3d3b0139a129e2839ba60e4c8e7feacdedac9f349f8abf4",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "sha256": "3e8df1615b708f4e198e212e7d383fe7749db05f930fafbc54ab38b898b1ed06",
+      "runtime_equal": true
+    },
+    {
+      "path": "test/unit/exe/test_operation_session.py",
+      "sha256": "afb10c41a0b16d2a66e1ddc75592d7df5d4c5e112afb100eb6625494b7ba0831",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.test.ts",
+      "sha256": "1e488ff8b6b5ff732c7a8002bd35d858ecde244759846231762cf350c3bf8aff",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.ts",
+      "sha256": "a40e3eced4d85acc01df492991095a0345e1bb277983d03d4c9bf189a379832d",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/app/ops/sessions/[sessionId]/page.tsx",
+      "sha256": "716470cdd2c30698d14031972cdd1c7c61b0c208662d971c6fce56bc4056150a",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/InspectionSession.module.css",
+      "sha256": "21e78fe8c73fe19ed4e01283fa6bad883c4821bcf56ac48c1726f407cfa62cf3",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/InspectionSession.tsx",
+      "sha256": "a3ec50878b7910f25acde174a328e0fb77bb8b9549ccf93a94cfd4e692509f38",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.test.tsx",
+      "sha256": "01d75e481bc7d3cd79de38ac3f9377c21d41c5057bf7f0d6006892a428f322a1",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.tsx",
+      "sha256": "77056689cc14fdebacc14741d0944d32ea215299dcc1878cc039454dcadcf7b8",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationSessionTransitions.tsx",
+      "sha256": "7b58752cdc2391f27c8452d9fac0cc1efeda24a146999839071cfd4ce24d1f82",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationStandardsAuthor.tsx",
+      "sha256": "11d4885ba8156646501640d47908cc30e29fd1a5afef7b8d6132e609804ea2db",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.test.tsx",
+      "sha256": "730406abf4516f2994948c534844f893f8cc20d57eb711e746a91dfd2907a3e2",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.tsx",
+      "sha256": "f6a71c20ec4cbb2ff307df2ab40349d0c5235bc29c8574674463410163500fa2",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.test.tsx",
+      "sha256": "94f2902132468414f099cb7ae9b1151f9f7813f2a1a061c514af1d388b519ea0",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.tsx",
+      "sha256": "27b26174a4efe9dd1e0665bbace8a1b1532b02dc785af3301d9b75d7b8e9a927",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "sha256": "cdf0ae35b5cafed599250c28d4362c4271241b0f4184fbb0275beae97febdef2",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/lib/operation-session-transitions.ts",
+      "sha256": "f6ea0e757b2b5f5ca11730fa4212e176df077c18da438b3ddab235bfa25cd8df",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/lib/operation-session.ts",
+      "sha256": "d7e5e9c9c0f444a68f299944cc92878a5754e53b310529c32430fe760f12a21e",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/lib/operation-standards-revision.test.ts",
+      "sha256": "83f79371923cf387afaf213384026dd3f8a99d3c340926e58f31c403d5a2ce19",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/lib/operation-standards.ts",
+      "sha256": "222d276b5a547be4260d4642e690784608c57436b4e481fdbdc3bff1edad5eed",
+      "runtime_equal": true
+    },
+    {
+      "path": "web/test/operation-standards-revision-fixtures.ts",
+      "sha256": "fca45204b9f27237bc443e05d55a010b570383b2700596ea1ce57b286d0e0b00",
+      "runtime_equal": true
+    }
+  ],
+  "security_source_files": [
+    {
+      "path": "docs/agents/e2e-control.md",
+      "sha256": "ec213f9758e85a19d68633b9f8b92fd6de6e4357f37597942e46697de9a3488f"
+    },
+    {
+      "path": "e2e/hq/hq-revision.spec.ts",
+      "sha256": "d3407c4f3a5ba003a14c1223c643311675871142c6479568901f568ba17ff8d9"
+    },
+    {
+      "path": "e2e/hq/hq03-execution-steps.ts",
+      "sha256": "bc7b516c87effa09827ad10c9c0b44aab718edc6f304e905aed633ee68273e3c"
+    },
+    {
+      "path": "e2e/SSOT.md",
+      "sha256": "d72a0f8d859cfb7d5c89d47367ff756ce48cb2f7930f66bdb31bce7d8fa556c6"
+    },
+    {
+      "path": "package.json",
+      "sha256": "6ff1f735dd75c7628a5d5f5cfb8345eef6daee4bd08b3d809c936af322b6a580"
+    },
+    {
+      "path": "playwright.hq-revision.config.ts",
+      "sha256": "2042d431261a58e1a9cb2585428a4e2694f2712727abbd42f3a42ed65d5c3632"
+    },
+    {
+      "path": "playwright.hq-switch.config.ts",
+      "sha256": "dc4d355de4f9eaa616933e4b3930b47b146f12eae83f6cca15d8109e1b319be7"
+    },
+    {
+      "path": "scripts/e2e/hq_revision_probe.py",
+      "sha256": "22ac37bcf312c5350cbe5f9922a1ccad1cc00127e6d15168dd75c117c7fedab2"
+    },
+    {
+      "path": "scripts/e2e/reset_live_e2e.py",
+      "sha256": "9fd9fc652c52d488bbf1868d08447981fabf89a107e5d0e1f169ed9fbba0954e"
+    },
+    {
+      "path": "src/domain/entities/operation_session.py",
+      "sha256": "3caaf1bf6d8ce034c3eb33e22e39c88294c924907e0dd1bd7614dca73960ee43"
+    },
+    {
+      "path": "src/domain/entities/work_plan_draft.py",
+      "sha256": "61f2b9d360c3854a234c16a3229a0eb423d37b408767485253b1bb4a357f7939"
+    },
+    {
+      "path": "src/domain/interfaces/ports/work_plan_authoring.py",
+      "sha256": "0830cc6eb9e1b53f99bad8ec8973f620ba06b8ca30d57b9be7275ba4d72d9428"
+    },
+    {
+      "path": "src/infrastructure/api/operation_sessions.py",
+      "sha256": "c511c2d8057ced0a2db161d1c8f9b73add8728b3a7e2ed0b73df321ebbfc313a"
+    },
+    {
+      "path": "src/infrastructure/api/operation_standards.py",
+      "sha256": "1232eb733c985ce3596c3b57588145e945f6ab2236e524b971a500afad493dfe"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0133_operation_session_declaration_identity.sql",
+      "sha256": "d8c1f36823b3a7f4966ca38effce664ee65a3dce8198582bd60a80cf3babc10d"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0134_hq_session_replacements.sql",
+      "sha256": "bac78196f4b151e8792a86688dade860eac69acee1c2cbb0475693d7d39e30f2"
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_creation.py",
+      "sha256": "d258b70a4511c82b94aaae19b654970b2638783694ab552d6be96182a0c64f82"
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_versions.py",
+      "sha256": "0475187c2c25d11facc5416632df330133bdab909bed3b6a5397bc992acb67bc"
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_authoring.py",
+      "sha256": "ca92b58eba16e8d69f15c7407e9ba8d5f40bc1387fd2e8d10b3f1023fce3270a"
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_drafts.py",
+      "sha256": "8369f186da8f52733332cc6141f987a7738ed575d355199fcd9cd832a348d414"
+    },
+    {
+      "path": "test/conftest.py",
+      "sha256": "b14dcc3e4542df05ef9190839ed511df3b21ae218d87a1e384b53c0b876474de"
+    },
+    {
+      "path": "test/harness/test_bff_backend_path_parity.py",
+      "sha256": "26fc9c842cb394fb91c0afba9f442e7e1bd08c1860a6b68d1bc84c3c046d5e39"
+    },
+    {
+      "path": "test/integration/test_hq_revision_reads_pg.py",
+      "sha256": "ae60af5056cf192822f73d348c762f0a7da9ff74f42d7f4cf13919aec403f3d6"
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_guard_pg.py",
+      "sha256": "40350bc167979043181a7b72d537f0b83a6b207cf5cc5c9563f0f1b14e4f642b"
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_pg.py",
+      "sha256": "71c815a27041ecc8daead8d70404549e3358eb0c8802e2af9ac2cfc948b05f2f"
+    },
+    {
+      "path": "test/integration/test_operation_session_declaration_pg.py",
+      "sha256": "32be05a348848ccdf3005d386b0410e2e130a7319e6de43f600178df019541d5"
+    },
+    {
+      "path": "test/unit/api/test_hq_revision_reads_api.py",
+      "sha256": "07438527c1db244ad3d3b0139a129e2839ba60e4c8e7feacdedac9f349f8abf4"
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "sha256": "3e8df1615b708f4e198e212e7d383fe7749db05f930fafbc54ab38b898b1ed06"
+    },
+    {
+      "path": "test/unit/exe/test_operation_session.py",
+      "sha256": "afb10c41a0b16d2a66e1ddc75592d7df5d4c5e112afb100eb6625494b7ba0831"
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.test.ts",
+      "sha256": "1e488ff8b6b5ff732c7a8002bd35d858ecde244759846231762cf350c3bf8aff"
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.ts",
+      "sha256": "a40e3eced4d85acc01df492991095a0345e1bb277983d03d4c9bf189a379832d"
+    },
+    {
+      "path": "web/app/ops/sessions/[sessionId]/page.tsx",
+      "sha256": "716470cdd2c30698d14031972cdd1c7c61b0c208662d971c6fce56bc4056150a"
+    },
+    {
+      "path": "web/components/InspectionSession.module.css",
+      "sha256": "21e78fe8c73fe19ed4e01283fa6bad883c4821bcf56ac48c1726f407cfa62cf3"
+    },
+    {
+      "path": "web/components/InspectionSession.tsx",
+      "sha256": "a3ec50878b7910f25acde174a328e0fb77bb8b9549ccf93a94cfd4e692509f38"
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.test.tsx",
+      "sha256": "01d75e481bc7d3cd79de38ac3f9377c21d41c5057bf7f0d6006892a428f322a1"
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.tsx",
+      "sha256": "77056689cc14fdebacc14741d0944d32ea215299dcc1878cc039454dcadcf7b8"
+    },
+    {
+      "path": "web/components/OperationSessionTransitions.tsx",
+      "sha256": "7b58752cdc2391f27c8452d9fac0cc1efeda24a146999839071cfd4ce24d1f82"
+    },
+    {
+      "path": "web/components/OperationStandardsAuthor.tsx",
+      "sha256": "11d4885ba8156646501640d47908cc30e29fd1a5afef7b8d6132e609804ea2db"
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.test.tsx",
+      "sha256": "730406abf4516f2994948c534844f893f8cc20d57eb711e746a91dfd2907a3e2"
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.tsx",
+      "sha256": "f6a71c20ec4cbb2ff307df2ab40349d0c5235bc29c8574674463410163500fa2"
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.test.tsx",
+      "sha256": "94f2902132468414f099cb7ae9b1151f9f7813f2a1a061c514af1d388b519ea0"
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.tsx",
+      "sha256": "27b26174a4efe9dd1e0665bbace8a1b1532b02dc785af3301d9b75d7b8e9a927"
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "sha256": "cdf0ae35b5cafed599250c28d4362c4271241b0f4184fbb0275beae97febdef2"
+    },
+    {
+      "path": "web/lib/operation-session-transitions.ts",
+      "sha256": "f6ea0e757b2b5f5ca11730fa4212e176df077c18da438b3ddab235bfa25cd8df"
+    },
+    {
+      "path": "web/lib/operation-session.ts",
+      "sha256": "d7e5e9c9c0f444a68f299944cc92878a5754e53b310529c32430fe760f12a21e"
+    },
+    {
+      "path": "web/lib/operation-standards-revision.test.ts",
+      "sha256": "83f79371923cf387afaf213384026dd3f8a99d3c340926e58f31c403d5a2ce19"
+    },
+    {
+      "path": "web/lib/operation-standards.ts",
+      "sha256": "222d276b5a547be4260d4642e690784608c57436b4e481fdbdc3bff1edad5eed"
+    },
+    {
+      "path": "web/test/operation-standards-revision-fixtures.ts",
+      "sha256": "fca45204b9f27237bc443e05d55a010b570383b2700596ea1ce57b286d0e0b00"
+    }
+  ],
+  "baseline_observation": [
+    {
+      "path": "test/integration/test_observation_to_grounding.py",
+      "sha256": "a45c9f5a72f677d042d9d6ea84b646856b5a4741b3c6b724fa86e104c9c85bb3",
+      "baseline_equal": true
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0131_operation_item_dependencies.sql",
+      "sha256": "11853d26f6fdc6353665b81a4912c9497aee554f473f49a35d4e4102a1a88659",
+      "baseline_equal": true
+    }
+  ],
+  "source_files": [
+    {
+      "path": "docs/agents/e2e-control.md",
+      "sha256": "ec213f9758e85a19d68633b9f8b92fd6de6e4357f37597942e46697de9a3488f"
+    },
+    {
+      "path": "e2e/hq/hq-revision.spec.ts",
+      "sha256": "d3407c4f3a5ba003a14c1223c643311675871142c6479568901f568ba17ff8d9"
+    },
+    {
+      "path": "e2e/hq/hq03-execution-steps.ts",
+      "sha256": "bc7b516c87effa09827ad10c9c0b44aab718edc6f304e905aed633ee68273e3c"
+    },
+    {
+      "path": "e2e/SSOT.md",
+      "sha256": "d72a0f8d859cfb7d5c89d47367ff756ce48cb2f7930f66bdb31bce7d8fa556c6"
+    },
+    {
+      "path": "package.json",
+      "sha256": "6ff1f735dd75c7628a5d5f5cfb8345eef6daee4bd08b3d809c936af322b6a580"
+    },
+    {
+      "path": "playwright.hq-revision.config.ts",
+      "sha256": "929804a2b4622ca0047dad4a9e2ac7bb835b7594cf7c547415e57eb3ab19abfa"
+    },
+    {
+      "path": "playwright.hq-switch.config.ts",
+      "sha256": "dc4d355de4f9eaa616933e4b3930b47b146f12eae83f6cca15d8109e1b319be7"
+    },
+    {
+      "path": "scripts/e2e/hq_revision_probe.py",
+      "sha256": "1d509728c2fc38120ae43c65e179f1f44a3702bf9ee9411ba5cda5dbb7ac20e1"
+    },
+    {
+      "path": "scripts/e2e/reset_live_e2e.py",
+      "sha256": "4fb7ba0921eb5412640a76fe19b0615524697eaa781b97fa95659149253221bc"
+    },
+    {
+      "path": "src/domain/entities/operation_session.py",
+      "sha256": "3caaf1bf6d8ce034c3eb33e22e39c88294c924907e0dd1bd7614dca73960ee43"
+    },
+    {
+      "path": "src/domain/entities/work_plan_draft.py",
+      "sha256": "61f2b9d360c3854a234c16a3229a0eb423d37b408767485253b1bb4a357f7939"
+    },
+    {
+      "path": "src/domain/interfaces/ports/work_plan_authoring.py",
+      "sha256": "0830cc6eb9e1b53f99bad8ec8973f620ba06b8ca30d57b9be7275ba4d72d9428"
+    },
+    {
+      "path": "src/infrastructure/api/operation_sessions.py",
+      "sha256": "c511c2d8057ced0a2db161d1c8f9b73add8728b3a7e2ed0b73df321ebbfc313a"
+    },
+    {
+      "path": "src/infrastructure/api/operation_standards.py",
+      "sha256": "93572f9c76db75d4b639aeb41b78f393cb3d9e4c36ad1f312c26c543471f8759"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0133_operation_session_declaration_identity.sql",
+      "sha256": "d8c1f36823b3a7f4966ca38effce664ee65a3dce8198582bd60a80cf3babc10d"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0134_hq_session_replacements.sql",
+      "sha256": "bac78196f4b151e8792a86688dade860eac69acee1c2cbb0475693d7d39e30f2"
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_creation.py",
+      "sha256": "d258b70a4511c82b94aaae19b654970b2638783694ab552d6be96182a0c64f82"
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_versions.py",
+      "sha256": "0475187c2c25d11facc5416632df330133bdab909bed3b6a5397bc992acb67bc"
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_authoring.py",
+      "sha256": "ca92b58eba16e8d69f15c7407e9ba8d5f40bc1387fd2e8d10b3f1023fce3270a"
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_drafts.py",
+      "sha256": "8369f186da8f52733332cc6141f987a7738ed575d355199fcd9cd832a348d414"
+    },
+    {
+      "path": "test/conftest.py",
+      "sha256": "b14dcc3e4542df05ef9190839ed511df3b21ae218d87a1e384b53c0b876474de"
+    },
+    {
+      "path": "test/harness/test_bff_backend_path_parity.py",
+      "sha256": "26fc9c842cb394fb91c0afba9f442e7e1bd08c1860a6b68d1bc84c3c046d5e39"
+    },
+    {
+      "path": "test/integration/test_hq_revision_reads_pg.py",
+      "sha256": "ae60af5056cf192822f73d348c762f0a7da9ff74f42d7f4cf13919aec403f3d6"
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_guard_pg.py",
+      "sha256": "0554a9629b32619bc588d3f0391058f05a925595604d63e1a6e2f31b238fcfab"
+    },
+    {
+      "path": "test/integration/test_hq_session_switch_pg.py",
+      "sha256": "71c815a27041ecc8daead8d70404549e3358eb0c8802e2af9ac2cfc948b05f2f"
+    },
+    {
+      "path": "test/integration/test_operation_session_declaration_pg.py",
+      "sha256": "32be05a348848ccdf3005d386b0410e2e130a7319e6de43f600178df019541d5"
+    },
+    {
+      "path": "test/unit/api/test_hq_revision_reads_api.py",
+      "sha256": "07438527c1db244ad3d3b0139a129e2839ba60e4c8e7feacdedac9f349f8abf4"
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "sha256": "3e8df1615b708f4e198e212e7d383fe7749db05f930fafbc54ab38b898b1ed06"
+    },
+    {
+      "path": "test/unit/exe/test_operation_session.py",
+      "sha256": "afb10c41a0b16d2a66e1ddc75592d7df5d4c5e112afb100eb6625494b7ba0831"
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.test.ts",
+      "sha256": "1e488ff8b6b5ff732c7a8002bd35d858ecde244759846231762cf350c3bf8aff"
+    },
+    {
+      "path": "web/app/api/operation-standards/[[...operation]]/route.ts",
+      "sha256": "a40e3eced4d85acc01df492991095a0345e1bb277983d03d4c9bf189a379832d"
+    },
+    {
+      "path": "web/app/ops/sessions/[sessionId]/page.tsx",
+      "sha256": "716470cdd2c30698d14031972cdd1c7c61b0c208662d971c6fce56bc4056150a"
+    },
+    {
+      "path": "web/components/InspectionSession.module.css",
+      "sha256": "21e78fe8c73fe19ed4e01283fa6bad883c4821bcf56ac48c1726f407cfa62cf3"
+    },
+    {
+      "path": "web/components/InspectionSession.tsx",
+      "sha256": "a3ec50878b7910f25acde174a328e0fb77bb8b9549ccf93a94cfd4e692509f38"
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.test.tsx",
+      "sha256": "01d75e481bc7d3cd79de38ac3f9377c21d41c5057bf7f0d6006892a428f322a1"
+    },
+    {
+      "path": "web/components/OperationSessionScopeGate.tsx",
+      "sha256": "77056689cc14fdebacc14741d0944d32ea215299dcc1878cc039454dcadcf7b8"
+    },
+    {
+      "path": "web/components/OperationSessionTransitions.tsx",
+      "sha256": "7b58752cdc2391f27c8452d9fac0cc1efeda24a146999839071cfd4ce24d1f82"
+    },
+    {
+      "path": "web/components/OperationStandardsAuthor.tsx",
+      "sha256": "11d4885ba8156646501640d47908cc30e29fd1a5afef7b8d6132e609804ea2db"
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.test.tsx",
+      "sha256": "730406abf4516f2994948c534844f893f8cc20d57eb711e746a91dfd2907a3e2"
+    },
+    {
+      "path": "web/components/OperationStandardsImpact.tsx",
+      "sha256": "f6a71c20ec4cbb2ff307df2ab40349d0c5235bc29c8574674463410163500fa2"
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.test.tsx",
+      "sha256": "94f2902132468414f099cb7ae9b1151f9f7813f2a1a061c514af1d388b519ea0"
+    },
+    {
+      "path": "web/components/OperationStandardsRevision.tsx",
+      "sha256": "27b26174a4efe9dd1e0665bbace8a1b1532b02dc785af3301d9b75d7b8e9a927"
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "sha256": "cdf0ae35b5cafed599250c28d4362c4271241b0f4184fbb0275beae97febdef2"
+    },
+    {
+      "path": "web/lib/operation-session-transitions.ts",
+      "sha256": "f6ea0e757b2b5f5ca11730fa4212e176df077c18da438b3ddab235bfa25cd8df"
+    },
+    {
+      "path": "web/lib/operation-session.ts",
+      "sha256": "d7e5e9c9c0f444a68f299944cc92878a5754e53b310529c32430fe760f12a21e"
+    },
+    {
+      "path": "web/lib/operation-standards-revision.test.ts",
+      "sha256": "83f79371923cf387afaf213384026dd3f8a99d3c340926e58f31c403d5a2ce19"
+    },
+    {
+      "path": "web/lib/operation-standards.ts",
+      "sha256": "222d276b5a547be4260d4642e690784608c57436b4e481fdbdc3bff1edad5eed"
+    },
+    {
+      "path": "web/test/operation-standards-revision-fixtures.ts",
+      "sha256": "fca45204b9f27237bc443e05d55a010b570383b2700596ea1ce57b286d0e0b00"
+    }
+  ]
+}

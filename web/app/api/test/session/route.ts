@@ -7,7 +7,7 @@ import { signE2ESession } from '@/lib/e2e-session';
  *
  * 🔒 **발급할 수 있는 토큰은 허용목록이다** (PLAN_54 C4 Phase 2). 요청 본문이 토큰을
  *    자유롭게 정하게 두면, 게이트가 열린 인스턴스에서 이 라우트가 **임의 토큰을 쿠키에
- *    싣는 장치**가 된다. 아는 두 개(점주·초대받는 사람)만 싣는다 — 그 둘은
+ *    싣는 장치**가 된다. 아는 네 개(점주·매장 A 직원·매니저·매장 B 직원)만 싣는다 — 넷은
  *    `scripts/dev/run_local_dev_api.py` 가 받는 값과 같아야 하고,
  *    `test/unit/test_live_e2e_harness_contract.py` 가 그 일치를 상시 고정한다.
  */
@@ -16,7 +16,16 @@ import { signE2ESession } from '@/lib/e2e-session';
 const DEFAULT_ACCESS_TOKEN = 'e2e-mock-access-token';
 // `run_local_dev_api.DEV_INVITEE_TOKEN` 과 같은 값이어야 한다.
 const INVITEE_ACCESS_TOKEN = 'e2e-mock-invitee-token';
-const ISSUABLE_TOKENS = new Set([DEFAULT_ACCESS_TOKEN, INVITEE_ACCESS_TOKEN]);
+// `run_local_dev_api.DEV_MANAGER_TOKEN` 과 같은 값이어야 한다.
+const MANAGER_ACCESS_TOKEN = 'e2e-mock-manager-token';
+// run_local_dev_api.DEV_STAFF_B_TOKEN: fixed second-store staff principal.
+const STAFF_B_ACCESS_TOKEN = 'e2e-mock-staff-b-token';
+const ISSUABLE_TOKENS = new Set([
+  DEFAULT_ACCESS_TOKEN,
+  INVITEE_ACCESS_TOKEN,
+  MANAGER_ACCESS_TOKEN,
+  STAFF_B_ACCESS_TOKEN,
+]);
 
 function equal(left: string, right: string) {
   const a = Buffer.from(left); const b = Buffer.from(right);

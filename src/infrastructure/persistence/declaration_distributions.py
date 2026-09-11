@@ -17,9 +17,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
-from psycopg import Connection
+from psycopg import Connection, Cursor
+from psycopg.rows import dict_row
+
+from src.domain.errors import InvalidValue
+from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlanRepository
 
 if TYPE_CHECKING:
     from src.domain.services.revision_impact import StandardRevisionReview
@@ -31,8 +36,8 @@ _KNOWN_TARGETS = "SELECT id::text FROM stores WHERE tenant_id = %s AND id::text 
 _INSERT_DISTRIBUTION = (
     "INSERT INTO declaration_distributions("
     "tenant_id, distribution_id, template_id, template_version, "
-    "effective_from, in_flight_policy, distributed_by) "
-    "VALUES (%s,%s,%s,%s,%s,%s,%s) "
+    "effective_from, in_flight_policy, distributed_by, notification_store_ids) "
+    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s::uuid[]) "
     "ON CONFLICT (tenant_id, distribution_id) DO NOTHING"
 )
 
@@ -54,7 +59,8 @@ _INSERT_REVIEW = (
     "tenant_id, review_id, template_id, template_version, item_id, "
     "doc_id, page_idx, old_excerpt_hash, new_excerpt_hash) "
     "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
-    "ON CONFLICT (tenant_id, template_id, template_version, item_id, new_excerpt_hash) "
+    "ON CONFLICT (tenant_id, template_id, template_version, item_id, doc_id, page_idx, "
+    "new_excerpt_hash) "
     "DO NOTHING "
     "RETURNING review_id::text"
 )
@@ -87,7 +93,36 @@ class PostgresDeclarationDistributions:
         distributed_by: str,
         target_store_ids: Sequence[str],
     ) -> None:
-        with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
+        targets = sorted({str(UUID(store_id)) for store_id in target_store_ids})
+        with self._connect() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            # Legacy plant() and record() calls may use separate transactions.
+            # Lock before re-reading: no new child can slip between this digest
+            # verification and the immutable distribution header.
+            cur.execute(
+                "SELECT app.lock_declaration_content(%s,%s,%s)",
+                (tenant_id, template_id, template_version),
+            )
+            plan = PostgresWorkPlanRepository.find_pinned_in_transaction(
+                cur,
+                tenant_id=tenant_id,
+                declaration_ref=f"template:{template_id}@{template_version}",
+            )
+            cur.execute(
+                "SELECT content_sha256,effective_from FROM operation_templates "
+                "WHERE tenant_id=%s AND template_id=%s AND version=%s",
+                (tenant_id, template_id, template_version),
+            )
+            parent = cur.fetchone()
+            if (
+                plan is None
+                or parent is None
+                or plan.content_sha256 != parent["content_sha256"]
+                or plan.effective_from != effective_from
+                or parent["effective_from"] != effective_from
+            ):
+                raise InvalidValue(
+                    "locked declaration differs from its pinned digest or effective time"
+                )
             cur.execute(
                 _INSERT_DISTRIBUTION,
                 (
@@ -98,14 +133,41 @@ class PostgresDeclarationDistributions:
                     effective_from,
                     in_flight_policy,
                     distributed_by,
+                    targets,
                 ),
             )
-            for store_id in target_store_ids:
+            cur.execute(
+                "SELECT template_id::text,template_version,effective_from,in_flight_policy,"
+                "distributed_by,notification_store_ids::text[] FROM declaration_distributions "
+                "WHERE tenant_id=%s AND distribution_id=%s",
+                (tenant_id, distribution_id),
+            )
+            if cur.fetchone() != {
+                "template_id": str(UUID(template_id)),
+                "template_version": template_version,
+                "effective_from": effective_from,
+                "in_flight_policy": in_flight_policy,
+                "distributed_by": distributed_by,
+                "notification_store_ids": targets,
+            }:
+                raise InvalidValue("distribution identity already belongs to another event")
+            for store_id in targets:
                 cur.execute(_INSERT_TARGET, (tenant_id, distribution_id, store_id))
 
     def mark_reached(
-        self, *, tenant_id: str, distribution_id: str, store_id: str, at: datetime
+        self,
+        *,
+        tenant_id: str,
+        distribution_id: str,
+        store_id: str,
+        at: datetime,
+        cursor: Cursor[Any] | None = None,
     ) -> None:
+        # HQ02 receipt insertion and the legacy reached projection commit together.
+        # The public port remains compatible; cursor is infrastructure composition.
+        if cursor is not None:
+            cursor.execute(_MARK_REACHED, (at, tenant_id, distribution_id, store_id))
+            return
         with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
             cur.execute(_MARK_REACHED, (at, tenant_id, distribution_id, store_id))
 

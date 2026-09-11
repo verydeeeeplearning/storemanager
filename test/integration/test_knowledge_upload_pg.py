@@ -294,7 +294,11 @@ class TestTheUploadRateLimit:
         지웠다* 를 반복하는 남용이 카운터에서 사라진다 — 막으려던 것이 안 세진다.
         보유량 상한도 통과한다(재고가 0이니까). 흐름만 그것을 본다.
         """
-        from src.infrastructure.okf.ingest_processor import finish_purge
+        from src.infrastructure.okf.ingest_processor import (
+            admit_purge_job,
+            claim_pending_purge_job,
+            finish_purge,
+        )
 
         actor = self._owner(pg_admin, tenant)
         client = _client(
@@ -306,7 +310,10 @@ class TestTheUploadRateLimit:
         item = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).json()
 
         client.delete(f"/v1/knowledge/documents/{item['docId']}", headers=_auth())
-        finish_purge(pg_admin, item["trackId"])  # 워커가 끝냈다 — 행이 사라진다
+        claimed = claim_pending_purge_job(pg_admin, "upload-rate-test-worker")
+        assert claimed is not None and str(claimed["track_id"]) == item["trackId"]
+        admission = admit_purge_job(pg_admin, claimed, worker_id="upload-rate-test-worker")
+        finish_purge(pg_admin, item["trackId"], admission_id=admission)
 
         remaining = pg_admin.execute(
             "SELECT count(*) AS n FROM okf_ingest_jobs WHERE tenant_id = %s", (tenant,)

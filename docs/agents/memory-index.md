@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-09-06: 고유 슬러그 **75종**, 인용 **882건**. 🔒 이 숫자와 아래 표의 인용 수는
+> 실측 2026-09-10: 고유 슬러그 **75종**, 인용 **873건**. 🔒 이 숫자와 아래 표의 인용 수는
 > `test/harness/test_memory_citations_resolve.py` 가 실물과 대조한다 — 손으로 세지 않는다.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
@@ -29,7 +29,7 @@
 | `working-tree-is-not-mine-alone` | 5 | 다른 Claude 세션이 같은 작업 트리를 동시에 편집한다 - `git show HEAD:` 는 before 가 아니고, write/restore 하는 내 스크립트는 남의 미커밋 편집을 덮어쓴다 |
 | `checkout-head-destroys-session-work` | 2 | git checkout HEAD -- <path> 로 스타일을 되돌리면 그 파일의 미커밋 세션 작업이 함께 사라진다. 유일한 흔적은 스위트 수. 회수처는 트랜스크립트 jsonl |
 | **도구가 조용히 틀리는 자리** |  | Edit·grep·일괄 치환·파이프·heredoc·파일 쓰기를 쓰기 전에. |
-| `grep-shaped-conclusions` | 59 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
+| `grep-shaped-conclusions` | 58 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
 | `blind-bulk-replace` | 2 | 일괄 치환의 검색어·플레이스홀더는 본문에 이미 존재한다고 가정하라 - 한 세션에 같은 사고를 두 번 냈다 |
 | `pipe-eats-the-exit-code` | 3 | `pytest · tail` 은 실패를 exit 0 으로 보고하고 진단까지 버린다 - 파이프라인의 상태값은 마지막 명령의 것이다 |
 | `heredoc-eats-backslashes` | 2 | Bash 도구의 heredoc은 인용 구분자(<<'EOF')에서도 백슬래시를 한 겹 먹는다 - 문자열 안의 \\n 하나면 파이썬이 SyntaxError로 죽는다. 패치는 Write 도구로 쓰거나 chr(10)으로 조립하라. |
@@ -45,10 +45,10 @@
 | `sensor-fires-boundary-may-be-wrong` | 3 | 센서가 빨개지면 코드보다 먼저 '내가 그은 경계'를 의심하라 - 금지 목록은 손으로 적지 말고 도메인에서 파생시킨다 |
 | `sync-list-cannot-count-itself` | 66 | '함께 고쳐야 할 곳' 을 열거한 주석은 스스로가 불완전하다 - 셋인데 둘만 적혀 있었고, 그 둘을 다 고치고도 깨졌다. 목록을 믿지 말고 소비자에서 역추적하라 |
 | `prose-rule-is-not-a-guard` | 5 | conftest 머리말의 '동시 실행 금지'를 나도 알고 있었는데 겹쳤다 - 규칙을 아는 것은 규칙을 어길 수 있는 쪽이 내가 아닐 때 아무 소용이 없다 |
-| `register-gaps-as-sensors` | 78 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
+| `register-gaps-as-sensors` | 77 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
 | `register-is-not-falsifiable` | 7 | 등재 대장의 산문 사유는 아무도 돌려 보지 않으므로 작문으로도 통과한다 - 네 묶음을 '못 돈다'고 등재했는데 넷 다 맨 체크아웃에서 초록이었다 |
 | `control-must-call-the-real-predicate` | 3 | 대조가 판정을 손으로 다시 적으면 정본과 갈라진다 - env 파리티 센서가 `{"get","getenv"}` 를 손으로 적어 자기 파일이 선언한 헬퍼 셋을 못 봤다 |
-| `empty-criteria-reads-as-pass` | 9 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
+| `empty-criteria-reads-as-pass` | 8 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
 | `existence-check-is-not-correctness` | 26 | 링크·참조 검증이 '대상이 존재하는가'만 물으면 엉뚱한 대상을 가리켜도 통과한다 - 목적지가 맞는지까지 물어야 한다 |
 | `assertion-shape-is-not-firing` | 1 | 단언의 모양으로 센 '공허 통과 방지 없는 센서 12개' 중 실제로 조용히 통과한 것은 셋뿐이었다 - 물어야 할 것은 모양이 아니라 열거를 비웠을 때 빨개지는가이고, 그것은 뮤테이션으로만 답한다 |
 | `clipped-layout-passes-every-sensor` | 1 | 화면 밖으로 잘린 요소는 build·tsc·유닛·E2E 를 전부 통과한다 - Playwright 가 잘린 요소도 조작하기 때문이다. 좁은 폭 검증은 눈이 아니라 자손들의 right 좌표로 한다 |
@@ -64,7 +64,7 @@
 | `enumerating-state-cannot-see-the-door` | 1 | '추적 중인 것 전수'는 '들어올 수 있는 것'을 못 본다 - git ls-files 가 0건이라 안전해 보였고, git check-ignore 를 묻자 79MB+JWT 가 열려 있었다 |
 | `same-terminal-value-two-paths` | 1 | 라이브 테스트가 통과했는데 사유가 틀렸다 - 근거 0건(모델 미호출)과 근거 1건(모델 호출)이 같은 종료 사유를 낸다 |
 | `seam-verification-both-sides` | 11 | 접합부(seam)는 계약의 **양쪽**에 붙여봐야 검증된다 - fake·실 게이트웨이를 다 통과하고도 실제 소비자에 못 꽂히는 일이 PLAN_45에서 3층에 걸쳐 반복됐다 |
-| `narrow-test-runs-hide-broken-doubles` | 20 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
+| `narrow-test-runs-hide-broken-doubles` | 19 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
 | `green-without-its-scope-is-not-evidence` | 1 | '전체 게이트'라 이름 붙은 실행이 실제로 무엇을 돌렸는지 말하지 않으면, 통과는 증거가 아니다 - `pnpm run verify` 가 test/harness 와 test/unit/deploy 만 돌아 test/security 의 빨강을 두 번 지나쳤고, 추적 전 파일은 `git ls-files` 기반 센서에 아예 보이지 않는다 |
 | `service-role-fixture-skips-rls` | 2 | 실 DB 를 쓰는 통합테스트도 admin_conn_factory 면 RLS 층이 미실행이다 - 제품은 app 역할로 열리고 GUC 는 트랜잭션 로컬이라, 어댑터가 새 연결을 열면 0행이 오고 그 화면은 정상 상태와 글자 하나 다르지 않다 |
 | `self-reported-progress-slips-one-step` | 13 | 자기신고 진척표는 인접한 사실로 한 칸 미끄러진다 - '게이트 해제'를 '기능 열람'으로, '셸 교체'를 '표면 이관'으로. 앞 절은 참이라 쓰는 사람도 못 느낀다 |
@@ -79,16 +79,16 @@
 | `ambient-state-makes-local-green-lie` | 11 | 로컬 full run 초록 + CI 7건 실패 - 테스트 전제를 내가 예전에 수동으로 만들어 뒀었다(라이브러리가 런타임에 만드는 테이블) |
 | `windows-loopback-splitbrain-20260718` | 3 | test_b 플레이크 최종 결론 - 주원인=uuid4가 PII 전화 휴리스틱에 ~0.3% 오탐(sense 무음 실패, hex 마스킹으로 수정). 로컬 추가 교란=같은 docker DB를 만지는 동시 pytest 세션 간섭(split-brain 아님) |
 | **설계 결함의 모양** |  | 포트·라우트·상태 전이·인가 경계를 새로 설계하거나 고칠 때. |
-| `readers-without-a-writer` | 61 | 인가 근거 행을 읽는 곳만 있고 만드는 곳이 없었다 - 고친 뒤에도 readers 가 요구하는 행의 '모양'이 달라 절반만 열렸다 |
+| `readers-without-a-writer` | 60 | 인가 근거 행을 읽는 곳만 있고 만드는 곳이 없었다 - 고친 뒤에도 readers 가 요구하는 행의 '모양'이 달라 절반만 열렸다 |
 | `one-field-two-questions` | 16 | 한 필드가 두 축에 함께 답하면, 두 축이 정당하게 갈리는 경로 하나만 통과 불가가 된다 - 검사 둘 다 개별로는 옳아 보인다 |
-| `two-guards-cancel-each-other` | 13 | 승인 경계가 둘이면 앞의 것이 뒤의 것을 실행 못 하게 막아 교착이 된다 - 양쪽 다 자기 관점에서 참을 보고해 화면으로는 진단 불가 |
+| `two-guards-cancel-each-other` | 12 | 승인 경계가 둘이면 앞의 것이 뒤의 것을 실행 못 하게 막아 교착이 된다 - 양쪽 다 자기 관점에서 참을 보고해 화면으로는 진단 불가 |
 | `permanent-block-vs-transient-failure` | 10 | 영구 차단(기능 플래그 꺼짐·권한 없음)을 일시 장애로 접으면 '잠시 후 다시' 라는 거짓말이 나간다 - 로드 결과는 2상태가 아니라 3상태다 |
-| `ui-capability-vs-backend-authority` | 15 | 화면이 표현한 능력과 백엔드 권한 계약이 어긋나면 렌더·타입체크·유닛이 전부 통과하고 **클릭할 때만** 실패한다. 안 쓰이던 라우트의 첫 소비자가 그 결함을 다 떠안는다 |
+| `ui-capability-vs-backend-authority` | 14 | 화면이 표현한 능력과 백엔드 권한 계약이 어긋나면 렌더·타입체크·유닛이 전부 통과하고 **클릭할 때만** 실패한다. 안 쓰이던 라우트의 첫 소비자가 그 결함을 다 떠안는다 |
 | `auto-provisioning-door-conflict` | 1 | 로그인 콜백이 자동으로 무언가를 만들면, 다른 결과를 원하는 모든 흐름과 싸운다 - 그리고 그 손상은 되돌릴 수 없을 수 있다 |
 | `import-order-decides-the-cycle` | 3 | 순환 import 는 어느 모듈을 먼저 import 하느냐로 터지거나 안 터진다 - 유닛·mypy 둘 다 못 본다. 서브프로세스로 각 진입점을 '첫 import' 로 세워라 |
 | `package-split-misses-the-patch-target` | 1 | 모듈을 패키지로 가르면 monkeypatch.setattr(모듈, '이름', ...) 이 조용히 빗나간다 - 정의가 하위 조각으로 옮겨 갔기 때문이고, 일부는 빨개지지만 일부는 초록인 채로 아무것도 검증하지 않는다 |
 | `parser-discards-what-backend-sends` | 8 | 화면이 얇으면 백엔드를 의심하기 전에 파서를 봐라 - 배정 상세를 다 받아 놓고 length 하나만 남기고 버리고 있었다 |
-| `hard-fail-default-needs-a-supplier` | 50 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
+| `hard-fail-default-needs-a-supplier` | 48 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
 | `dotenv-two-sources` | 1 | Store OS의 .env는 파서가 셋이고 서로 다르게 읽는다 - Settings만 파일을 보고, 빈 값+꼬리주석은 절반이 주석을 값으로 읽는다 |
 | `timezone-boundary-defects` | 32 | 서버 UTC × 매장 서울 - 하루 중 9시간만 틀리는 결함을 이 레포에서 여덟 번 찾았다. 낮에 확인하면 영원히 정상이다 |
 | `clock-dependent-defects` | 3 | 시드는 UTC 날짜, 화면은 서울 날짜 - 하루 중 9시간만 어긋나는 결함. 그리고 verify()가 세는 대상이 화면이 읽는 대상과 달라 ✅가 무의미했다 |
@@ -105,4 +105,4 @@
 | `github-free-tier-silent-walls` | 3 | 빈 값 시크릿은 조용히 저장된다 - 그리고 나는 그 원인을 구조 차이(environment 선언)로 두 번 오진했다. 대조군을 같은 것으로 재라 |
 | `gcp-project-id-is-burned-on-delete` | 1 | GCP 프로젝트를 지우면 그 ID 는 30일 복구 기간이 지나도 재사용할 수 없다. 이름이 코드에 고정돼 있으면 삭제가 곧 파일 수정을 강제한다. |
 
-합계 72종 · 인용 857건.
+합계 75종 · 인용 878건.

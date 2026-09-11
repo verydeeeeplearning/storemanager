@@ -34,6 +34,7 @@ const KINDS: WriteOutcome['kind'][] = [
  *    검사만 통과하는 상태가 생기지 않는다.
  */
 const FOREIGN: Record<SubjectName, readonly string[]> = {
+  member: ['발주', '사고 상태', '홍보 계획', '지원사업'],
   incident: ['발주', '고객', '홍보', '지원사업'],
   order: ['사고', '고객', '홍보', '지원사업'],
   inventory: ['사고', '고객', '홍보', '지원사업'],

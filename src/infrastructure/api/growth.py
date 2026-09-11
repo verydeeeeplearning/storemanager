@@ -79,6 +79,7 @@ from src.infrastructure.api.manager_contracts import (
     FreshnessDTO,
     SourceEvidenceDTO,
 )
+from src.infrastructure.governance.consent import lock_consent_subject
 from src.infrastructure.persistence.manager_case_projector import (
     PostgresFeatureCaseProjector,
 )
@@ -637,7 +638,7 @@ class PostgresGrowthService:
             "SELECT profile.id::text AS profile_id, profile.customer_ref, profile.visits, "
             "profile.opted_out, profile.sends_in_period, profile.updated_at, "
             "CASE WHEN profile.consent_record_id IS NOT NULL AND EXISTS ("
-            "SELECT 1 FROM consent_records consent "
+            "SELECT 1 FROM current_consent_records consent "
             "WHERE consent.tenant_id=profile.tenant_id "
             "AND consent.id=profile.consent_record_id "
             "AND consent.subject_id=profile.customer_ref "
@@ -645,7 +646,7 @@ class PostgresGrowthService:
             "AND consent.channel='kakao_friendtalk' "
             "AND consent.status='granted') "
             "THEN profile.consent_record_id::text ELSE '' END AS consent_ref, "
-            "(SELECT consent.recorded_at FROM consent_records consent "
+            "(SELECT consent.recorded_at FROM current_consent_records consent "
             "WHERE consent.tenant_id=profile.tenant_id "
             "AND consent.id=profile.consent_record_id "
             "AND consent.subject_id=profile.customer_ref "
@@ -968,8 +969,9 @@ class PostgresGrowthService:
     ) -> str | None:
         if consent_id is None:
             return None
+        lock_consent_subject(cur, identity.tenant_id, customer_ref, "marketing", "kakao_friendtalk")
         cur.execute(
-            "SELECT id FROM consent_records WHERE tenant_id=%s AND id=%s "
+            "SELECT id FROM current_consent_records WHERE tenant_id=%s AND id=%s "
             "AND subject_id=%s AND purpose='marketing' AND channel='kakao_friendtalk' "
             "AND status='granted' FOR SHARE",
             (identity.tenant_id, consent_id, customer_ref),

@@ -73,7 +73,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
         "부른다. 즉 소비자 미정이 아니라 **같은 관심사의 구현이 둘**이고, 이 쪽이 안 불리는 "
         "쪽이다. 배선하면 도는 경로를 갈아 끼우게 되므로 제품 판정이다"
     ),
-    # ── ② 제품 표면이 **아직 없다** (5건) ──────────────────────────────────────────
+    # ── ② 제품 표면이 **아직 없다** (4건; 2026-09-10 HQ resolver 연결 후) ─────────
     #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
     #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
     #
@@ -91,7 +91,8 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #       🔴 이 센서는 **모듈 단위**로 소비를 센다. 모듈이 import 되면 그 안의 함수가
     #          전부 도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다 - 위가 그 예다.
     "suggest_parking_reserve": "라우트 0개. 주차 적립 표면이 제품에 없다",
-    "resolve_work_plan": "라우트 0개. 업무계획 표면이 제품에 없다",
+    # HQ01 manual authoring review now calls resolve_work_plan through
+    # work_plan_authoring.py; real two-store preview/publication is verified.
     "distribute_declaration": "라우트 0개. 신고 배포 표면이 제품에 없다",
     "draft_declaration_from_document": "라우트 0개. 문서→신고 초안 표면이 제품에 없다",
     "notify_payment_obligation": "라우트 0개. 지급의무 통지 표면이 제품에 없다",
@@ -136,7 +137,6 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     "improve_scheduling": "스케줄 개선. 배치 학습 주기가 정해지지 않았다",
     "notify_deadline": "마감 통지. 알림 주기 Job 소유 미정",
     "notify_missing": "누락 통지. 알림 주기 Job 소유가 정해지지 않았다",
-    "flag_revised_standards": "기준 개정 표시. 소비자 미정",
 }
 """`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 → **왜 안 불리는가** (실측 2026-09-05).
 
@@ -147,7 +147,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
    로 읽히는데, 실측하면 넷 다 다른 결정을 요구한다.
 
    ① 제품 API 가 같은 판정을 이미 한다(8) - 배선은 **도는 경로를 갈아 끼우는 것**이다
-   ② 제품 표면이 없다(5) - 배선이 아니라 **기능 신설**이다
+   ② 제품 표면이 없다(4) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
    ④ 소비자가 미정이다(7) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
 

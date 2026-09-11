@@ -6,23 +6,15 @@ import { getVerifiedIdentity } from '@/lib/auth';
 import {
   CONSENT_VERSION,
   REQUIRED_PURPOSES,
-  consentSatisfied,
   type ConsentRecord,
 } from '@/lib/consent-terms';
+import { approvedConsentSatisfied, parseConsentTerms, parseCurrentConsents, type CurrentConsent } from '@/lib/consent-contract';
 import { e2eBranch } from '@/lib/e2e-branch';
 import { shouldServeFixture } from '@/lib/e2e-mock';
 
-/**
- * `B1a` 진입 게이트가 쓰는 **내 동의 기록** 조회 (`SPEC_화면_배선` §7.7).
- *
- * 🔒 **읽기 실패에 사람을 가두지 않는다.** 동의 기록은 인가 경계가 아니라 준수 기록이다.
- *    상류가 한 번 삐끗했을 때 fail-closed 로 두면 **모든 사용자가 제품에서 잠긴다** —
- *    잃는 것(전면 차단)이 얻는 것(동의 한 건 지연)보다 훨씬 크다. 그래서 못 읽으면
- *    "이미 받은 것으로" 보고 통과시키고, 다음 진입에서 다시 묻는다.
- *
- * 🔒 **반대로 "기록이 비었다"는 통과가 아니다.** 200 인데 목록이 비어 있으면 그것은 정말
- *    동의를 받은 적이 없다는 **사실**이므로 게이트가 작동해야 한다. 실패와 빈 목록을 같은
- *    값으로 접으면 둘 중 하나는 반드시 틀린다.
+/** Missing, revoked, outdated or unreadable consent remains gated.
+ * Approved terms come from the same backend catalog used by the product form.
+ * No unavailable response is interpreted as a grant.
  */
 
 const TIMEOUT_MS = 8_000;
@@ -36,28 +28,8 @@ const GRANTED_FIXTURE: ConsentRecord[] = REQUIRED_PURPOSES.map((purpose) => ({
   status: 'granted',
 }));
 
-function parseRecords(payload: unknown): ConsentRecord[] | null {
-  if (typeof payload !== 'object' || payload === null) return null;
-  const items = (payload as { items?: unknown }).items;
-  if (!Array.isArray(items)) return null;
-  const records: ConsentRecord[] = [];
-  for (const item of items) {
-    if (typeof item !== 'object' || item === null) return null;
-    const row = item as Record<string, unknown>;
-    if (
-      typeof row.purpose !== 'string'
-      || typeof row.version !== 'string'
-      || typeof row.status !== 'string'
-    ) {
-      return null;
-    }
-    records.push({ purpose: row.purpose, version: row.version, status: row.status });
-  }
-  return records;
-}
-
 /** 내 동의 기록. `null` = **읽지 못했다**(빈 배열과 다르다). */
-export async function loadMyConsents(): Promise<ConsentRecord[] | null> {
+export async function loadMyConsents(): Promise<CurrentConsent[] | null> {
   const identity = await getVerifiedIdentity();
   if (!identity?.accessToken) return null;
 
@@ -72,7 +44,7 @@ export async function loadMyConsents(): Promise<ConsentRecord[] | null> {
     //    때 정확히 그 모양이 된다.
     const stamped = (await cookies()).get(E2E_CONSENT_COOKIE)?.value === 'granted';
     if (branch === 'consent:required' && !stamped) return [];
-    return GRANTED_FIXTURE;
+    return GRANTED_FIXTURE.map((item) => ({ ...item, channel: 'web', event_id: null, content_digest: null }));
   }
 
   const apiUrl = process.env.STOREOS_API_URL;
@@ -88,15 +60,30 @@ export async function loadMyConsents(): Promise<ConsentRecord[] | null> {
       },
     );
     if (!response.ok) return null;
-    return parseRecords(await response.json().catch(() => null));
+    return parseCurrentConsents(await response.json().catch(() => null));
   } catch {
     return null;
   }
 }
 
-/** 진입 게이트 판정. 🔒 못 읽었으면 **막지 않는다**(위 주석). */
+/** Product gate: only current approved terms with a ledger-backed grant satisfy it. */
 export async function requiresConsent(): Promise<boolean> {
+  if (shouldServeFixture(await e2eBranch())) {
+    const records = await loadMyConsents();
+    return records === null || records.length === 0;
+  }
   const records = await loadMyConsents();
-  if (records === null) return false;
-  return !consentSatisfied(records);
+  if (records === null) return true;
+  const identity = await getVerifiedIdentity();
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken || !apiUrl) return true;
+  try {
+    const response = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/control/consents/terms`, {
+      headers: { authorization: `Bearer ${identity.accessToken}` },
+      cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return true;
+    const terms = parseConsentTerms(await response.json());
+    return terms === null || !approvedConsentSatisfied(records, terms);
+  } catch { return true; }
 }

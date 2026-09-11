@@ -118,7 +118,14 @@ def test_tenant_policy_is_durable_and_owner_hq_only(client):
     )
 
 
-def test_consent_is_self_managed_and_tenant_admins_can_only_read(client):
+def test_consent_is_self_managed_and_tenant_admins_can_only_read(client, pg_admin):
+    pg_admin.execute(
+        "INSERT INTO consent_term_revisions(id,tenant_id,purpose,channel,version,content_digest,"
+        "source_ref,approval_ref,approval_state,approved_by,approved_at) "
+        "VALUES (%s,%s,'attendance','mobile_web','2026-07',%s,"
+        "'https://terms.test/attendance','test-only-approval','approved','test-operator',now())",
+        (uuid4(), DB_TENANT_A, "a" * 64),
+    )
     created = client.post(
         "/v1/control/consents",
         headers=_auth("staff"),
@@ -127,6 +134,9 @@ def test_consent_is_self_managed_and_tenant_admins_can_only_read(client):
             "purpose": "attendance",
             "channel": "mobile_web",
             "version": "2026-07",
+            "contentDigest": "a" * 64,
+            "idempotencyKey": "test-consent",
+            "expectedEventId": None,
             "status": "granted",
         },
     )
@@ -155,13 +165,23 @@ def test_consent_is_self_managed_and_tenant_admins_can_only_read(client):
                 "purpose": "attendance",
                 "channel": "mobile_web",
                 "version": "2026-07",
+                "contentDigest": "a" * 64,
+                "idempotencyKey": "test-consent",
+                "expectedEventId": None,
                 "status": "granted",
             },
         ).status_code
         == 403
     )
 
-    revoked = client.post(f"/v1/control/consents/{consent_id}/revoke", headers=_auth("staff"))
+    revoked = client.post(
+        f"/v1/control/consents/{consent_id}/revoke",
+        headers=_auth("staff"),
+        json={
+            "idempotencyKey": "revoke-consent",
+            "expectedEventId": created.json()["item"]["event_id"],
+        },
+    )
     assert revoked.status_code == 200
     assert revoked.json()["item"]["status"] == "revoked"
     assert client.get("/v1/control/consents", headers=_auth("tenant-b")).json()["items"] == []

@@ -34,7 +34,11 @@ from src.infrastructure.composition import config
 from src.infrastructure.onboarding_config import grace_policy_from_env
 
 if TYPE_CHECKING:
-    from src.domain.interfaces.ports import ToolRegistryPort
+    from src.domain.interfaces.ports import (
+        DeclarationInboxPort,
+        ToolRegistryPort,
+        WorkPlanAuthoringPort,
+    )
     from src.infrastructure.api.automation import PostgresAutomationService
     from src.infrastructure.api.control_plane import PostgresControlPlaneService
     from src.infrastructure.api.customer_cases import PostgresCustomerCaseService
@@ -46,8 +50,10 @@ if TYPE_CHECKING:
     from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
     from src.infrastructure.api.manager import PostgresManagerService
     from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
+    from src.infrastructure.api.pos_reconciliation import PostgresPosReconciliationService
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
     from src.infrastructure.api.schedules import PostgresScheduleService
+    from src.infrastructure.governance.store import PostgresGovernanceService
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
@@ -370,6 +376,23 @@ def build_control_plane_service() -> PostgresControlPlaneService | None:
     return PostgresControlPlaneService(lambda: psycopg.connect(dsn))
 
 
+def build_governance_service() -> PostgresGovernanceService | None:
+    """PLAN_66 GOV-01~03 governance ledger; DB 미설정 시 API는 fail-closed한다."""
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.governance.store import PostgresGovernanceService
+
+    service_dsn = resolve_service_dsn()
+    return PostgresGovernanceService(
+        lambda: psycopg.connect(dsn),
+        service_conn_factory=ServiceConnFactory(service_dsn) if service_dsn else None,
+        storage=cast(Any, build_storage_adapter() or build_local_file_storage()),
+    )
+
+
 def build_redacted_summary_service() -> Any:
     """PLAN_50 정제 요약 저장소; DB 미설정 시 fail-closed(503)."""
     dsn = config.state_db_dsn()
@@ -380,6 +403,42 @@ def build_redacted_summary_service() -> Any:
     from src.infrastructure.api.redacted_summaries import PostgresRedactedSummaryService
 
     return PostgresRedactedSummaryService(lambda: psycopg.connect(dsn))
+
+
+def build_declaration_inbox_service() -> DeclarationInboxPort | None:
+    """Build the actor-scoped distribution inbox with app-role RLS."""
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.persistence.declaration_inbox import PostgresDeclarationInboxService
+
+    return PostgresDeclarationInboxService(lambda: psycopg.connect(dsn))
+
+
+def build_work_plan_authoring_service() -> WorkPlanAuthoringPort | None:
+    """HQ manual authoring under the authenticated actor and app-role RLS."""
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.persistence.work_plan_authoring import PostgresWorkPlanAuthoringService
+
+    return PostgresWorkPlanAuthoringService(lambda: psycopg.connect(dsn))
+
+
+def build_document_revision_service():
+    """Human source/review operations use the same app-role identity boundary."""
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.persistence.document_revisions import PostgresDocumentRevisions
+
+    return PostgresDocumentRevisions(lambda: psycopg.connect(dsn))
 
 
 def build_standard_card_service() -> Any:
@@ -449,6 +508,23 @@ def build_pos_webhook_service() -> PostgresPosWebhookService | None:
             _log.warning("POS_SECRET_REFS_JSON is invalid JSON")
     resolver = (lambda ref: secrets.get(ref)) if secrets else None
     return PostgresPosWebhookService(lambda: psycopg.connect(dsn), secret_resolver=resolver)
+
+
+def build_pos_reconciliation_service() -> PostgresPosReconciliationService | None:
+    """PLAN_66 POS-04 append-only operator reconciliation service.
+
+    The reconciliation ledger is a State Plane capability and is composed only
+    when the application database is configured.  The API router remains
+    fail-closed (503) when the DSN is absent.
+    """
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.pos_reconciliation import PostgresPosReconciliationService
+
+    return PostgresPosReconciliationService(lambda: psycopg.connect(dsn))
 
 
 def build_review_webhook_service() -> Any | None:

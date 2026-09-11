@@ -93,6 +93,27 @@ def _blank(value: str | None) -> bool:
     return not (value or "").strip()
 
 
+def evaluate_store_feature_access(
+    *, feature: str, store_onboarding_state: str, billing_state: str
+) -> GateDecision:
+    """매장·결제 자격만 평가한다. 호출자가 역할·tenant/store 인가를 먼저 강제한다.
+
+    API의 ProductIdentity 역할과 화면의 AccountRole은 다른 계약이다. 이 1단을
+    공유하되 API의 기존 매니저·감사자 권한을 화면 역할로 다시 판정하지 않는다.
+    """
+    if feature not in _KNOWN_FEATURES:
+        return GateDecision(False, "unknown_feature")
+    if feature in ALWAYS_OPEN_FEATURES:
+        return _ALLOWED
+    if store_onboarding_state != StoreOnboardingState.ACTIVE:
+        return GateDecision(False, "store_not_active")
+    if feature in LITE_FEATURES:
+        return _ALLOWED
+    if billing_state != BillingState.ACTIVE:
+        return GateDecision(False, "payment_required")
+    return _ALLOWED
+
+
 def evaluate_feature_access(
     *,
     feature: str,
@@ -124,20 +145,11 @@ def evaluate_feature_access(
     if role == AccountRole.OPERATOR and feature not in _OPERATOR_FEATURES:
         return GateDecision(False, "role_not_allowed")
 
-    if feature in ALWAYS_OPEN_FEATURES:
-        return _ALLOWED
-
-    # 1단 — 매장 잠금 해제. D10 으로 술어가 교체된 자리다.
-    if store_onboarding_state != StoreOnboardingState.ACTIVE:
-        return GateDecision(False, "store_not_active")
-
-    if feature in LITE_FEATURES:
-        return _ALLOWED
-
-    if billing_state != BillingState.ACTIVE:
-        return GateDecision(False, "payment_required")
-
-    return _ALLOWED
+    return evaluate_store_feature_access(
+        feature=feature,
+        store_onboarding_state=store_onboarding_state,
+        billing_state=billing_state,
+    )
 
 
 _LOCK_KIND: Final[dict[str, EntitlementState]] = {

@@ -42,6 +42,12 @@ export type StaffMoreLink = {
  */
 export const staffMoreLinks: readonly StaffMoreLink[] = [
   {
+    href: '/work/standards',
+    label: '본사 기준 수신함',
+    description: '배포된 기준을 읽고 내 수신 확인을 기록합니다',
+    screen: 'HQ-02',
+  },
+  {
     href: '/work/account',
     label: '내 계정 · 소속',
     description: '이름과 역할, 소속된 매장',
@@ -100,6 +106,6 @@ export const staffPending: readonly StaffPendingItem[] = [
 /** 현재 경로에 해당하는 탭. 하위 경로(`/work/attendance`)도 자기 탭으로 잡는다. */
 export function activeStaffTab(pathname: string): StaffNavKey {
   if (pathname.startsWith('/work/attendance')) return 'attendance';
-  if (pathname === '/work') return 'today';
+  if (pathname === '/work'||pathname.startsWith('/work/inspections/')) return 'today';
   return 'more';
 }

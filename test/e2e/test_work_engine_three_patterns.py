@@ -168,6 +168,7 @@ def _run(plan: WorkPlan, *, target_date: date | None = None, **ctx: Any) -> dict
         "at": _NOW,
         "target_date": target_date,
         "violated": (),
+        "gate_evaluation_sha256": plan.content_sha256,
         "confirmed_items": frozenset(),
         "approval_ref": "approval-1",
     }

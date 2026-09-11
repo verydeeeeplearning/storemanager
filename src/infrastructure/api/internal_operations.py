@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,11 +46,18 @@ from src.domain.entities.phase2_operations import (
     OrderRecommendation,
     RoadmapStage,
 )
-from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
+from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.services.support_inquiry import (
+    InquiryEventKind,
+    InquiryState,
+    inquiry_target_for,
+    require_idempotency_key,
+    require_inquiry_transition,
+)
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
     CaseLifecycle,
@@ -286,8 +295,32 @@ class InquiryBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     store_id: UUID = Field(alias="storeId")
-    subject: str = Field(min_length=1, max_length=300)
-    message: str = Field(min_length=1, max_length=4000)
+    subject: str = Field(min_length=1, max_length=120)
+    message: str = Field(min_length=1, max_length=2000)
+    idempotency_key: str | None = Field(default=None, alias="idempotencyKey", max_length=200)
+
+
+class InquiryAssignBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    assignee_actor_id: str | None = Field(default=None, alias="assigneeActorId", max_length=200)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+
+class InquiryReplyBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    message: str = Field(min_length=1, max_length=2000)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+
+class InquiryTransitionBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
 
 
 @dataclass(frozen=True)
@@ -1559,41 +1592,107 @@ class PostgresInternalOperationsService:
         store_id: str,
         subject: str,
         message: str,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         self._require_role(identity, _INQUIRY_CREATE_ROLES)
-        if not subject.strip() or not message.strip():
+        subject = subject.strip()
+        message = message.strip()
+        if not subject or not message:
             raise InvalidValue("inquiry subject and message are required")
-        to_role = _inquiry_target(identity.role)
+        if len(subject) > 120 or len(message) > 2000:
+            raise InvalidValue("inquiry subject/message exceeds its bounded length")
+        key = require_idempotency_key(idempotency_key, required=False) or None
+        request_hash = _support_request_hash(
+            {
+                "store_id": store_id,
+                "subject": subject,
+                "message": message,
+                "actor_id": identity.actor_id,
+                "from_role": identity.role,
+            }
+        )
+        # Legacy callers omitted a key.  Bind their exact actor/request shape
+        # to a deterministic compatibility key so a retried POST does not
+        # silently create a second support case.
+        actor_fingerprint = hashlib.sha256(identity.actor_id.encode("utf-8")).hexdigest()[:16]
+        storage_key = key or f"legacy:{actor_fingerprint}:{request_hash}"
+        to_role = inquiry_target_for(identity.role)
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._store_access(cur, identity, store_id)
+                if storage_key is not None:
+                    cur.execute(
+                        "SELECT * FROM inquiry_threads WHERE tenant_id=%s "
+                        "AND idempotency_key=%s FOR UPDATE",
+                        (identity.tenant_id, storage_key),
+                    )
+                    existing = cur.fetchone()
+                    if existing is not None:
+                        if existing["request_hash"] != request_hash:
+                            raise InternalOperationsConflict(
+                                "inquiry idempotency key is bound to another request"
+                            )
+                        return dict(existing)
+                inquiry_id = str(uuid4())
+                case_number = _support_case_number(inquiry_id)
                 cur.execute(
                     "INSERT INTO inquiry_threads("
-                    "id, tenant_id, store_id, actor_id, from_role, to_role, subject, messages) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    "id, tenant_id, store_id, actor_id, from_role, to_role, subject, messages, "
+                    "status, case_number, idempotency_key, request_hash, version, updated_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'received',%s,%s,%s,1,%s) "
+                    "ON CONFLICT DO NOTHING RETURNING *",
                     (
-                        str(uuid4()),
+                        inquiry_id,
                         identity.tenant_id,
                         store_id,
                         identity.actor_id,
                         identity.role,
                         to_role,
-                        subject.strip(),
+                        subject,
                         Jsonb(
                             [
                                 {
                                     "from_actor_id": identity.actor_id,
                                     "from_role": identity.role,
-                                    "body": message.strip(),
+                                    "body": message,
                                 }
                             ]
                         ),
+                        case_number,
+                        storage_key,
+                        request_hash,
+                        self._now(),
                     ),
                 )
                 row = cur.fetchone()
-                assert row is not None
+                if row is None:
+                    cur.execute(
+                        "SELECT * FROM inquiry_threads WHERE tenant_id=%s "
+                        "AND idempotency_key=%s FOR UPDATE",
+                        (identity.tenant_id, storage_key),
+                    )
+                    row = cur.fetchone()
+                    if row is None or row["request_hash"] != request_hash:
+                        raise InternalOperationsConflict("inquiry idempotency conflict")
+                    return dict(row)
+                event_key = storage_key
+                self._insert_inquiry_event(
+                    cur,
+                    row=row,
+                    identity=identity,
+                    kind=InquiryEventKind.RECEIVED,
+                    idempotency_key=event_key,
+                    payload={"command_hash": request_hash, "to_role": to_role},
+                )
+                self._insert_inquiry_message(
+                    cur,
+                    row=row,
+                    identity=identity,
+                    body=message,
+                    idempotency_key=event_key,
+                )
                 return dict(row)
 
     def list_inquiries(self, identity: ProductIdentity, *, store_id: str) -> list[dict[str, Any]]:
@@ -1603,32 +1702,515 @@ class PostgresInternalOperationsService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._store_access(cur, identity, store_id)
-                if identity.role in {"owner", "store_manager"}:
-                    recipient_clause = "OR to_role='store_manager'"
-                elif identity.role == "hq_admin":
-                    recipient_clause = "OR to_role='hq_admin'"
-                else:
-                    recipient_clause = ""
+                recipient_roles = _inquiry_recipient_roles(identity.role)
+                recipient_clause = (
+                    "FALSE"
+                    if not recipient_roles
+                    else f"to_role IN ({','.join('%s' for _ in recipient_roles)})"
+                )
                 cur.execute(
                     "SELECT * FROM inquiry_threads WHERE tenant_id=%s AND store_id=%s "
-                    f"AND (actor_id=%s {recipient_clause}) "
+                    f"AND (actor_id=%s OR assigned_actor_id=%s OR {recipient_clause}) "
                     "ORDER BY created_at DESC, id DESC LIMIT 100",
-                    (identity.tenant_id, store_id, identity.actor_id),
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        identity.actor_id,
+                        identity.actor_id,
+                        *recipient_roles,
+                    ),
                 )
                 return [dict(row) for row in cur.fetchall()]
 
+    def get_inquiry(
+        self, identity: ProductIdentity, *, store_id: str, case_id: str
+    ) -> dict[str, Any]:
+        """Return one support incident and its append-only history."""
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id)
+                self._require_inquiry_visibility(identity, row)
+                return self._inquiry_detail(cur, row)
+
+    def assign_inquiry(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        case_id: str,
+        expected_version: int,
+        assignee_actor_id: str | None,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Assign a received inquiry to an active recipient-role member."""
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES - {"staff"})
+        key = require_idempotency_key(idempotency_key)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id, lock=True)
+                self._require_inquiry_recipient(identity, row)
+                selected_actor = (assignee_actor_id or identity.actor_id).strip()
+                if not selected_actor:
+                    raise InvalidValue("assignee_actor_id is required")
+                if row["to_role"] == "platform":
+                    raise PermissionDenied("platform support assignment is not configured")
+                self._require_active_assignee(cur, identity, row, selected_actor)
+                command_hash = _support_request_hash(
+                    {
+                        "action": "assign",
+                        "case_id": str(row["id"]),
+                        "expected_version": expected_version,
+                        "assignee_actor_id": selected_actor,
+                    }
+                )
+                replay = self._replayed_inquiry_event(cur, row, identity, key, command_hash)
+                if replay is not None:
+                    return self._inquiry_detail(cur, replay)
+                require_inquiry_transition(row["status"], InquiryState.ASSIGNED)
+                if int(row["version"]) != expected_version:
+                    raise InternalOperationsConflict("inquiry version conflict")
+                now = self._now()
+                updated = self._update_inquiry_projection(
+                    cur,
+                    row=row,
+                    expected_version=expected_version,
+                    status=InquiryState.ASSIGNED,
+                    now=now,
+                    assigned_actor_id=selected_actor,
+                    assigned_role=row["to_role"],
+                    assigned_at=now,
+                )
+                self._insert_inquiry_event(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    kind=InquiryEventKind.ASSIGNED,
+                    idempotency_key=key,
+                    payload={
+                        "command_hash": command_hash,
+                        "assigned_actor_id": selected_actor,
+                        "assigned_role": row["to_role"],
+                    },
+                )
+                return self._inquiry_detail(cur, updated)
+
+    def reply_to_inquiry(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        case_id: str,
+        expected_version: int,
+        message: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Record one assigned support response exactly once."""
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES - {"staff"})
+        body = message.strip()
+        if not body:
+            raise InvalidValue("inquiry reply is required")
+        if len(body) > 2000:
+            raise InvalidValue("inquiry reply exceeds its bounded length")
+        key = require_idempotency_key(idempotency_key)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id, lock=True)
+                self._require_inquiry_recipient(identity, row)
+                if row["assigned_actor_id"] != identity.actor_id:
+                    raise PermissionDenied("only the assigned support actor may reply")
+                command_hash = _support_request_hash(
+                    {
+                        "action": "reply",
+                        "case_id": str(row["id"]),
+                        "expected_version": expected_version,
+                        "message": body,
+                    }
+                )
+                replay = self._replayed_inquiry_event(cur, row, identity, key, command_hash)
+                if replay is not None:
+                    return self._inquiry_detail(cur, replay)
+                require_inquiry_transition(row["status"], InquiryState.ANSWERED)
+                if int(row["version"]) != expected_version:
+                    raise InternalOperationsConflict("inquiry version conflict")
+                now = self._now()
+                updated = self._update_inquiry_projection(
+                    cur,
+                    row=row,
+                    expected_version=expected_version,
+                    status=InquiryState.ANSWERED,
+                    now=now,
+                    answered_at=now,
+                )
+                self._insert_inquiry_event(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    kind=InquiryEventKind.REPLIED,
+                    idempotency_key=key,
+                    payload={"command_hash": command_hash},
+                )
+                self._insert_inquiry_message(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    body=body,
+                    idempotency_key=key,
+                )
+                return self._inquiry_detail(cur, updated)
+
+    def confirm_inquiry(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        case_id: str,
+        expected_version: int,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Let the submitting customer confirm that the answer was received."""
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES)
+        key = require_idempotency_key(idempotency_key)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id, lock=True)
+                if row["actor_id"] != identity.actor_id:
+                    raise PermissionDenied("only the inquiry sender may confirm the answer")
+                command_hash = _support_request_hash(
+                    {
+                        "action": "confirm",
+                        "case_id": str(row["id"]),
+                        "expected_version": expected_version,
+                    }
+                )
+                replay = self._replayed_inquiry_event(cur, row, identity, key, command_hash)
+                if replay is not None:
+                    return self._inquiry_detail(cur, replay)
+                require_inquiry_transition(row["status"], InquiryState.CUSTOMER_CONFIRMED)
+                if int(row["version"]) != expected_version:
+                    raise InternalOperationsConflict("inquiry version conflict")
+                now = self._now()
+                updated = self._update_inquiry_projection(
+                    cur,
+                    row=row,
+                    expected_version=expected_version,
+                    status=InquiryState.CUSTOMER_CONFIRMED,
+                    now=now,
+                    customer_confirmed_at=now,
+                )
+                self._insert_inquiry_event(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    kind=InquiryEventKind.CUSTOMER_CONFIRMED,
+                    idempotency_key=key,
+                    payload={"command_hash": command_hash},
+                )
+                return self._inquiry_detail(cur, updated)
+
+    def close_inquiry(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        case_id: str,
+        expected_version: int,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Close an answered inquiry only after customer confirmation."""
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES - {"staff"})
+        key = require_idempotency_key(idempotency_key)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id, lock=True)
+                self._require_inquiry_recipient(identity, row)
+                if row["assigned_actor_id"] != identity.actor_id:
+                    raise PermissionDenied("only the assigned support actor may close")
+                command_hash = _support_request_hash(
+                    {
+                        "action": "close",
+                        "case_id": str(row["id"]),
+                        "expected_version": expected_version,
+                    }
+                )
+                replay = self._replayed_inquiry_event(cur, row, identity, key, command_hash)
+                if replay is not None:
+                    return self._inquiry_detail(cur, replay)
+                require_inquiry_transition(row["status"], InquiryState.CLOSED)
+                if int(row["version"]) != expected_version:
+                    raise InternalOperationsConflict("inquiry version conflict")
+                now = self._now()
+                updated = self._update_inquiry_projection(
+                    cur,
+                    row=row,
+                    expected_version=expected_version,
+                    status=InquiryState.CLOSED,
+                    now=now,
+                    closed_at=now,
+                )
+                self._insert_inquiry_event(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    kind=InquiryEventKind.CLOSED,
+                    idempotency_key=key,
+                    payload={"command_hash": command_hash},
+                )
+                return self._inquiry_detail(cur, updated)
+
+    @staticmethod
+    def _load_inquiry(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        case_id: str,
+        *,
+        lock: bool = False,
+    ) -> dict[str, Any]:
+        lock_sql = " FOR UPDATE" if lock else ""
+        cur.execute(
+            "SELECT * FROM inquiry_threads WHERE tenant_id=%s AND store_id=%s "
+            "AND (id::text=%s OR case_number=%s)" + lock_sql,
+            (identity.tenant_id, store_id, case_id, case_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise PermissionDenied("inquiry is outside the current scope")
+        return dict(row)
+
+    @staticmethod
+    def _require_inquiry_visibility(identity: ProductIdentity, row: dict[str, Any]) -> None:
+        if (
+            row["actor_id"] != identity.actor_id
+            and row.get("assigned_actor_id") != identity.actor_id
+            and row["to_role"] not in _inquiry_recipient_roles(identity.role)
+        ):
+            raise PermissionDenied("inquiry is not visible to this actor")
+
+    @classmethod
+    def _require_inquiry_recipient(cls, identity: ProductIdentity, row: dict[str, Any]) -> None:
+        cls._require_inquiry_visibility(identity, row)
+        if row["to_role"] not in _inquiry_recipient_roles(identity.role):
+            raise PermissionDenied("inquiry recipient role is required")
+
+    @staticmethod
+    def _require_active_assignee(
+        cur: Any, identity: ProductIdentity, row: dict[str, Any], actor_id: str
+    ) -> None:
+        cur.execute(
+            "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+            "AND role=%s AND status='active' "
+            "AND (store_id=%s OR store_id IS NULL) LIMIT 1",
+            (identity.tenant_id, actor_id, row["to_role"], row["store_id"]),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("assignee is not an active recipient-role member")
+
+    @staticmethod
+    def _replayed_inquiry_event(
+        cur: Any,
+        row: dict[str, Any],
+        identity: ProductIdentity,
+        idempotency_key: str,
+        command_hash: str,
+    ) -> dict[str, Any] | None:
+        cur.execute(
+            "SELECT payload, actor_id FROM inquiry_events WHERE tenant_id=%s "
+            "AND inquiry_id=%s AND idempotency_key=%s",
+            (row["tenant_id"], row["id"], idempotency_key),
+        )
+        event = cur.fetchone()
+        if event is None:
+            return None
+        payload = event["payload"] or {}
+        if event["actor_id"] != identity.actor_id or payload.get("command_hash") != command_hash:
+            raise InternalOperationsConflict("inquiry idempotency key is bound to another command")
+        return row
+
+    @staticmethod
+    def _update_inquiry_projection(
+        cur: Any,
+        *,
+        row: dict[str, Any],
+        expected_version: int,
+        status: InquiryState,
+        now: datetime,
+        assigned_actor_id: str | None = None,
+        assigned_role: str | None = None,
+        assigned_at: datetime | None = None,
+        answered_at: datetime | None = None,
+        customer_confirmed_at: datetime | None = None,
+        closed_at: datetime | None = None,
+    ) -> dict[str, Any]:
+        cur.execute(
+            "UPDATE inquiry_threads SET status=%s, version=version+1, updated_at=%s, "
+            "assigned_actor_id=COALESCE(%s, assigned_actor_id), "
+            "assigned_role=COALESCE(%s, assigned_role), "
+            "assigned_at=COALESCE(%s, assigned_at), "
+            "answered_at=COALESCE(%s, answered_at), "
+            "customer_confirmed_at=COALESCE(%s, customer_confirmed_at), "
+            "closed_at=COALESCE(%s, closed_at) "
+            "WHERE tenant_id=%s AND store_id=%s AND id=%s AND version=%s RETURNING *",
+            (
+                status.value,
+                now,
+                assigned_actor_id,
+                assigned_role,
+                assigned_at,
+                answered_at,
+                customer_confirmed_at,
+                closed_at,
+                row["tenant_id"],
+                row["store_id"],
+                row["id"],
+                expected_version,
+            ),
+        )
+        updated = cur.fetchone()
+        if updated is None:
+            raise InternalOperationsConflict("inquiry version conflict")
+        return dict(updated)
+
+    @staticmethod
+    def _insert_inquiry_event(
+        cur: Any,
+        *,
+        row: dict[str, Any],
+        identity: ProductIdentity,
+        kind: InquiryEventKind,
+        idempotency_key: str,
+        payload: dict[str, Any],
+    ) -> None:
+        cur.execute(
+            "INSERT INTO inquiry_events(id,tenant_id,store_id,inquiry_id,kind,actor_id,actor_role,"
+            "idempotency_key,payload) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                row["tenant_id"],
+                row["store_id"],
+                row["id"],
+                kind.value,
+                identity.actor_id,
+                identity.role,
+                idempotency_key,
+                Jsonb(payload),
+            ),
+        )
+
+    @staticmethod
+    def _insert_inquiry_message(
+        cur: Any,
+        *,
+        row: dict[str, Any],
+        identity: ProductIdentity,
+        body: str,
+        idempotency_key: str,
+    ) -> None:
+        cur.execute(
+            "INSERT INTO inquiry_messages(id,tenant_id,store_id,inquiry_id,actor_id,actor_role,"
+            "body,idempotency_key) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                row["tenant_id"],
+                row["store_id"],
+                row["id"],
+                identity.actor_id,
+                identity.role,
+                body,
+                idempotency_key,
+            ),
+        )
+
+    @staticmethod
+    def _inquiry_detail(cur: Any, row: dict[str, Any]) -> dict[str, Any]:
+        key = (row["tenant_id"], row["store_id"], row["id"])
+        cur.execute(
+            "SELECT id,actor_id,actor_role,body,idempotency_key,created_at "
+            "FROM inquiry_messages WHERE tenant_id=%s AND store_id=%s AND inquiry_id=%s "
+            "ORDER BY created_at,id",
+            key,
+        )
+        messages = [dict(item) for item in cur.fetchall()]
+        if not messages and isinstance(row.get("messages"), list):
+            # Legacy rows predate the normalized history table.  Preserve the
+            # original body as a visibly legacy message rather than claiming
+            # that the incident has no history.
+            messages = [
+                {
+                    "id": f"legacy:{row['id']}:{index}",
+                    "actor_id": item.get("from_actor_id", row["actor_id"]),
+                    "actor_role": item.get("from_role", row["from_role"] or ""),
+                    "body": item.get("body", ""),
+                    "idempotency_key": f"legacy:{row['id']}:{index}",
+                    "created_at": row.get("created_at"),
+                }
+                for index, item in enumerate(row["messages"])
+                if isinstance(item, dict) and str(item.get("body", "")).strip()
+            ]
+        cur.execute(
+            "SELECT id,kind,actor_id,actor_role,idempotency_key,payload,created_at "
+            "FROM inquiry_events WHERE tenant_id=%s AND store_id=%s AND inquiry_id=%s "
+            "ORDER BY created_at,id",
+            key,
+        )
+        events = [dict(item) for item in cur.fetchall()]
+        return {**row, "messages": messages, "events": events}
+
 
 def _inquiry_target(role: str) -> str:
-    targets = {
-        "staff": "store_manager",
-        "store_manager": "hq_admin",
-        "owner": "hq_admin",
-        "hq_admin": "platform",
-    }
+    """Compatibility alias for callers that used the pre-SUP target helper."""
+
+    return inquiry_target_for(role)
+
+
+def _support_request_hash(payload: dict[str, Any]) -> str:
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _support_case_number(inquiry_id: str) -> str:
     try:
-        return targets[role]
-    except KeyError as exc:
-        raise PermissionDenied(f"role={role!r} cannot create inquiries") from exc
+        value = UUID(inquiry_id)
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise InvalidValue("inquiry id must be a UUID") from exc
+    return f"SUP-{value.hex[:12].upper()}"
+
+
+def _inquiry_recipient_roles(role: str) -> tuple[str, ...]:
+    """Return support queue roles visible to this verified role.
+
+    Owner and HQ are organization-wide oversight roles.  The latter includes
+    the explicit ``platform`` placeholder used when no external support
+    integration has been configured yet; it does not invent a human assignee.
+    """
+
+    if role == "owner":
+        return ("store_manager", "hq_admin", "platform")
+    if role == "hq_admin":
+        return ("hq_admin", "platform")
+    if role == "store_manager":
+        return ("store_manager",)
+    return ()
 
 
 def _snapshot_item(snapshot: MonitorSnapshot) -> dict[str, Any]:
@@ -1764,7 +2346,7 @@ def create_internal_operations_router(
     def _translate(exc: Exception) -> NoReturn:
         if isinstance(exc, PermissionDenied | CrossTenantAccess):
             raise HTTPException(status_code=403, detail="forbidden") from exc
-        if isinstance(exc, InternalOperationsConflict):
+        if isinstance(exc, InternalOperationsConflict | IllegalTransition):
             raise HTTPException(status_code=409, detail="record_conflict") from exc
         if isinstance(exc, InvalidValue):
             raise HTTPException(status_code=422, detail="invalid_input") from exc
@@ -2110,6 +2692,7 @@ def create_internal_operations_router(
                 store_id=str(body.store_id),
                 subject=body.subject,
                 message=body.message,
+                idempotency_key=body.idempotency_key,
             )
         except Exception as exc:
             _translate(exc)
@@ -2124,5 +2707,97 @@ def create_internal_operations_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}
+
+    @router.get("/v1/inquiries/{case_id}")
+    def get_inquiry(
+        case_id: str,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().get_inquiry(
+                _identity(request), store_id=str(store_id), case_id=case_id
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "item": item}
+
+    @router.post("/v1/inquiries/{case_id}/assign")
+    def assign_inquiry(
+        case_id: str,
+        body: InquiryAssignBody,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().assign_inquiry(
+                _identity(request),
+                store_id=str(store_id),
+                case_id=case_id,
+                expected_version=body.expected_version,
+                assignee_actor_id=body.assignee_actor_id,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "updated", "item": item}
+
+    @router.post("/v1/inquiries/{case_id}/reply")
+    def reply_to_inquiry(
+        case_id: str,
+        body: InquiryReplyBody,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().reply_to_inquiry(
+                _identity(request),
+                store_id=str(store_id),
+                case_id=case_id,
+                expected_version=body.expected_version,
+                message=body.message,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "updated", "item": item}
+
+    @router.post("/v1/inquiries/{case_id}/confirm")
+    def confirm_inquiry(
+        case_id: str,
+        body: InquiryTransitionBody,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().confirm_inquiry(
+                _identity(request),
+                store_id=str(store_id),
+                case_id=case_id,
+                expected_version=body.expected_version,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "updated", "item": item}
+
+    @router.post("/v1/inquiries/{case_id}/close")
+    def close_inquiry(
+        case_id: str,
+        body: InquiryTransitionBody,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().close_inquiry(
+                _identity(request),
+                store_id=str(store_id),
+                case_id=case_id,
+                expected_version=body.expected_version,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "updated", "item": item}
 
     return router

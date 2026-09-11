@@ -67,6 +67,8 @@ _SCHEDULE_RESOURCES = re.compile(r"parts\[0\] === '([a-z]+)'")
 def _segments(path: str) -> tuple[str, ...]:
     """경로를 세그먼트 튜플로. 파라미터(`{x}`·`${x}`)는 `*`로 접는다."""
 
+    # Query parameters are not path segments; their schema is checked by BFF/API tests.
+    path = path.split("?", 1)[0]
     out: list[str] = []
     for segment in path.strip("/").split("/"):
         if segment.startswith("{") or segment.startswith("$") or "${" in segment:
@@ -74,6 +76,16 @@ def _segments(path: str) -> tuple[str, ...]:
         else:
             out.append(segment)
     return tuple(out)
+
+
+def test_query_interpolation_does_not_turn_a_literal_route_into_a_path_parameter() -> None:
+    assert _segments("/v1/operations/standards/head?${allowed}") == (
+        "v1",
+        "operations",
+        "standards",
+        "head",
+    )
+    assert _segments("/v1/operations/missing-head?${allowed}") not in _backend_segments()
 
 
 def _case_commands() -> frozenset[str]:

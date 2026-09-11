@@ -12,6 +12,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from src.domain.errors import DriverError
@@ -41,6 +42,8 @@ class DriverRequest:
     # HTTP method — 기본 GET(기존 드라이버 회귀 없음). POST 소스(CODEF·국세청 진위)는 body 동반.
     method: Literal["GET", "POST"] = "GET"
     body: Mapping[str, Any] | None = None
+    # POS opts in before response decoding; other sources retain their JSON/text contract.
+    exact_json_numbers: bool = False
 
 
 @dataclass(frozen=True)
@@ -297,7 +300,9 @@ class HttpxTransport:
         if resp.status_code == 429 or resp.status_code >= 500:
             raise TransportServerError(resp.status_code)
         try:
-            body = resp.json()
-        except ValueError:
+            body = resp.json(parse_float=Decimal) if request.exact_json_numbers else resp.json()
+        except (ValueError, InvalidOperation):
+            if request.exact_json_numbers:
+                raise DriverError("invalid exact-numeric JSON response") from None
             body = resp.text
         return DriverResponse(status_code=resp.status_code, body=body)

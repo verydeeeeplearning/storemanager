@@ -1,4 +1,4 @@
-# Langfuse self-host (로컬 개발) — PLAN_46 Phase 8.0b
+# Langfuse self-host (로컬 개발) — PLAN_46 Phase 8.0b / PLAN_66 OBS-01·02
 #
 # ✅ **기동 검증 완료 (2026-08-15)** — 이 파일로 실제로 떴고, 그 위에서 8.3 실험이 돌았다.
 #    health: {"status":"OK","version":"3.225.2"} · headless init 키로 프로젝트 조회 성공
@@ -23,35 +23,56 @@
 #
 # ## 왜 self-host인가 (8.0 H-9)
 #
-# Langfuse Cloud를 쓰면 평가 데이터가 외부 사업자로 나간다 — 국외이전 검토(동의서·DPA)가
-# 필요해진다. self-host면 그 논점 자체가 없다. 그리고 MIT라 코어 기능에 비용·제약이 없다.
+# 평가 데이터의 저장 위치와 전송 경로를 우리가 관리하기 위해 자체 호스팅한다.
+# 실제 호스팅 지역·하위 서비스·egress는 별도로 확인한다. 자체 호스팅이라는 이유만으로
+# 데이터 이전 검토나 인프라 운영 비용이 없어지는 것은 아니다.
 #
 # ## 왜 EE 라이선스가 없나 (8.0a)
 #
-# 우리가 쓰는 것(eval·dataset·experiment·score)은 전부 MIT 코어다. EE는 SCIM·확장 audit·
-# **retention 정책**·프로젝트 RBAC인데, 보존은 우리 쪽에서 통제한다 — 데이터셋 입구의
-# redaction 게이트(`FeedbackFlywheelEntry`)가 그 지점이다.
+# eval·dataset·experiment·score의 OSS 사용을 전제로 한다. 선택 버전의 라이선스·기능
+# 범위는 업그레이드 검토에서 확인한다. 데이터셋 입구의 redaction은 입력 최소화이며,
+# 저장된 trace·관측·객체·백업의 보존 기간과 실제 삭제를 대신하지 않는다(OBS-04).
 # `LANGFUSE_EE_LICENSE_KEY`를 설정하지 않으면 EE 코드 경로가 실행되지 않는다.
 #
 # ## 포트가 3001인 이유
 #
 # 3000은 Next.js 웹 대시보드(`pnpm dev`)가 쓴다. 충돌하면 개발 중 조용히 엉뚱한 데로 붙는다.
+#
+# 🔒 이미지 태그는 major/latest를 쓰지 않는다. 아래 x-image-pins가 이 파일의 유일한
+#    이미지 목록이고, 배포를 재현하려면 네 서비스를 함께 갱신하고
+#    `test/unit/deploy/test_langfuse_selfhost_bindings.py`와 `docker compose config`를
+#    다시 실행한다. 실제 운영 후보는 이 로컬 선언을 그대로 복사하지 않고, 선택한
+#    OSS 버전의 digest와 저장소/백업 증거를 별도로 고정한다.
+#
+# 🔒 Langfuse 프로젝트 키와 Langfuse 서버 내부 비밀은 서로 다른 계약이다.
+#    `LANGFUSE_INIT_PROJECT_*`는 이 컨테이너의 첫 초기화 입력이고, Store OS가 쓰는
+#    `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`는 루트 `.env` 또는 Secret Manager에서
+#    주입한다. 두 이름을 합치거나 Secret key를 GitHub variable로 올리지 않는다.
+
+x-image-pins:
+  # health 실측 version=3.225.2와 동일한 OSS web/worker 버전으로 고정한다.
+  langfuse-web: &langfuse-web-image "langfuse/langfuse:3.225.2"
+  langfuse-worker: &langfuse-worker-image "langfuse/langfuse-worker:3.225.2"
+  postgres: &postgres-image "postgres:16.4"
+  clickhouse: &clickhouse-image "clickhouse/clickhouse-server:24.3.6.48"
+  redis: &redis-image "redis:7.2.5"
+  minio: &minio-image "minio/minio:RELEASE.2024-06-13T22-53-53Z"
 
 name: storeos-langfuse
 
 services:
   langfuse-web:
-    image: langfuse/langfuse:3
+    image: *langfuse-web-image
     depends_on:
       postgres: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
-      DATABASE_URL: postgresql://langfuse:langfuse@postgres:5432/langfuse
+      DATABASE_URL: postgresql://langfuse:${LANGFUSE_POSTGRES_PASSWORD:-langfuse}@postgres:5432/langfuse
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-langfuse}
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       # 🚨 **단일 노드에는 필수다** (2026-08-15 실측으로 배웠다).
       # 없으면 ClickHouse 마이그레이션이 `ON CLUSTER default` + `ReplicatedMergeTree`로
@@ -64,13 +85,13 @@ services:
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
       LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
-      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
       LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
       LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
       # 로컬 전용 값이다. prod는 Secret Manager에서 온다(PLAN_34).
-      NEXTAUTH_SECRET: local-dev-only-not-a-secret
-      SALT: local-dev-only-not-a-secret
-      ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # 64자 hex. **따옴표 필수**: 전부 숫자면
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-local-dev-only-not-a-secret}
+      SALT: ${LANGFUSE_SALT:-local-dev-only-not-a-secret}
+      ENCRYPTION_KEY: "${LANGFUSE_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"  # 64자 hex. **따옴표 필수**: 전부 숫자면
       # YAML이 정수로 파싱해 "0" 한 글자가 되고 worker가 too_small로 죽는다(실측).
       NEXTAUTH_URL: http://localhost:3001
       TELEMETRY_ENABLED: "false"  # 사용 통계를 밖으로 보내지 않는다
@@ -82,47 +103,48 @@ services:
       LANGFUSE_INIT_ORG_NAME: Store OS
       LANGFUSE_INIT_PROJECT_ID: storeos-eval
       LANGFUSE_INIT_PROJECT_NAME: Store OS Eval
-      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-local-dev-0000
-      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-local-dev-0000
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-local-dev-0000}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-local-dev-0000}
       LANGFUSE_INIT_USER_EMAIL: dev@storeos.local
       LANGFUSE_INIT_USER_NAME: Local Dev
-      LANGFUSE_INIT_USER_PASSWORD: local-dev-only-not-a-secret
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-local-dev-only-not-a-secret}
       # `LANGFUSE_INIT_PROJECT_RETENTION`은 **설정하지 않는다.** 보존 정책은 EE 기능이라
       # 여기 값을 넣어도 실제로 강제되는지 확인하지 못했다 — 강제되지 않는데 설정돼 있으면
-      # "보존이 걸려 있다"는 **거짓 안심**이 된다. 우리 통제 지점은 데이터셋 입구의
-      # redaction(`require_ref_only`·`FeedbackFlywheelEntry`)이다(8.0a).
+      # "보존이 걸려 있다"고 오판하게 된다. redaction은 보존 기간을 강제하지 않는다.
+      # 실제 저장소별 삭제·백업 만료 검증은 OBS-04의 남은 작업이다.
 
   langfuse-worker:
-    image: langfuse/langfuse-worker:3
+    image: *langfuse-worker-image
     depends_on:
       postgres: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
     environment:
-      DATABASE_URL: postgresql://langfuse:langfuse@postgres:5432/langfuse
+      DATABASE_URL: postgresql://langfuse:${LANGFUSE_POSTGRES_PASSWORD:-langfuse}@postgres:5432/langfuse
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-langfuse}
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_CLUSTER_ENABLED: "false"  # web과 같은 이유 — 단일 노드 필수
+      TELEMETRY_ENABLED: "false"
       REDIS_CONNECTION_STRING: redis://redis:6379
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
       LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
-      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
       LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
       LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
-      SALT: local-dev-only-not-a-secret
-      ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # 64자 hex. **따옴표 필수**: 전부 숫자면
+      SALT: ${LANGFUSE_SALT:-local-dev-only-not-a-secret}
+      ENCRYPTION_KEY: "${LANGFUSE_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"  # 64자 hex. **따옴표 필수**: 전부 숫자면
       # YAML이 정수로 파싱해 "0" 한 글자가 되고 worker가 too_small로 죽는다(실측).
 
   # ⚠️ Store OS 상태 평면 Postgres(5433)와 **다른 인스턴스**다. 같은 DB에 얹으면
   #    평가 데이터가 테넌트 데이터와 같은 RLS 경계를 공유하게 되고, Langfuse는
   #    tenant_id 개념이 없어 그 경계를 지키지 못한다.
   postgres:
-    image: postgres:16
+    image: *postgres-image
     environment:
       POSTGRES_USER: langfuse
-      POSTGRES_PASSWORD: langfuse
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:-langfuse}
       POSTGRES_DB: langfuse
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U langfuse"]
@@ -132,10 +154,10 @@ services:
       - langfuse-pg:/var/lib/postgresql/data
 
   clickhouse:
-    image: clickhouse/clickhouse-server:24.3
+    image: *clickhouse-image
     environment:
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-langfuse}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping || exit 1"]
       interval: 5s
@@ -144,11 +166,14 @@ services:
       - langfuse-ch:/var/lib/clickhouse
 
   redis:
-    image: redis:7
-    command: --requirepass ""
+    image: *redis-image
+    # 로컬 내부 네트워크 전용. AOF everysec는 전원 장애 시 최근 약 1초 손실 가능.
+    command: ["redis-server", "--requirepass", "", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - langfuse-redis:/data
 
   minio:
-    image: minio/minio
+    image: *minio-image
     # 🚨 버킷을 **먼저 만든다**. 공식 compose가 이렇게 하는 이유가 있다 —
     # Langfuse는 `langfuse` 버킷이 이미 있다고 가정하고, 없으면 이벤트 업로드에서
     # 죽는다. 기동은 되고 나중에 조용히 실패하는 부류라 더 나쁘다.
@@ -156,7 +181,7 @@ services:
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
       MINIO_ROOT_USER: minio
-      MINIO_ROOT_PASSWORD: miniosecret
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 3s
@@ -168,3 +193,4 @@ volumes:
   langfuse-pg:
   langfuse-ch:
   langfuse-minio:
+  langfuse-redis:

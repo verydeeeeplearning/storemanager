@@ -21,9 +21,13 @@ COPY scripts/workers/refresh_agent_observations.py /app/scripts/workers/refresh_
 COPY scripts/workers/run_automation_scheduler.py /app/scripts/workers/run_automation_scheduler.py
 COPY scripts/workers/run_dossier_worker.py /app/scripts/workers/run_dossier_worker.py
 COPY scripts/workers/run_grants_ingest.py /app/scripts/workers/run_grants_ingest.py
+COPY scripts/workers/run_recurring_billing.py /app/scripts/workers/run_recurring_billing.py
+COPY scripts/ops/manage_cost_evidence.py /app/scripts/ops/manage_cost_evidence.py
+COPY scripts/ops/reconcile_model_budget.py /app/scripts/ops/reconcile_model_budget.py
 COPY scripts/workers/run_sandbox_task.py /app/scripts/workers/run_sandbox_task.py
 COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
 COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
+COPY scripts/checks/smoke_worker_route.py /app/scripts/checks/smoke_worker_route.py
 COPY docs/release/lab01 /app/docs/release/lab01
 # Startup recomputes the executable digest from image bytes.  Keep the exact
 # dependency contract in the runtime image instead of trusting an env claim.

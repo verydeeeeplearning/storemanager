@@ -74,13 +74,30 @@ def test_isolated_llm_directive_even_without_system_prompt():
 
 
 def _install_fake_lightrag(
-    monkeypatch, captured: dict, *, raise_on_lightrag_init: bool = False
+    monkeypatch,
+    captured: dict,
+    *,
+    raise_on_lightrag_init: bool = False,
+    initial_document_ids: tuple[str, ...] = (),
 ) -> None:
     """ingest_text_job이 함수-레벨 import하는 lightrag 심볼을 fake로 주입(docker 불요)."""
 
     class _FakeEmbeddingFunc:
         def __init__(self, **kw):
             pass
+
+    class _FakeDocumentStore:
+        def __init__(self, name, rows):
+            self.name = name
+            self.rows = rows
+
+        async def get_by_id(self, key):
+            row = self.rows.get(key)
+            captured.setdefault("presence_probes", []).append((self.name, key, row is not None))
+            return row
+
+        async def get_by_ids(self, keys):
+            return [await self.get_by_id(key) for key in keys]
 
     class _FakeLightRAG:
         def __init__(self, *, working_dir, workspace, llm_model_func, embedding_func, **kw):
@@ -89,17 +106,41 @@ def _install_fake_lightrag(
             captured["working_dir"] = working_dir
             if raise_on_lightrag_init:
                 raise RuntimeError("constructor failed")
+            self.doc_status = _FakeDocumentStore(
+                "doc_status",
+                {doc: {"chunks_list": [f"chunk:{doc}"]} for doc in initial_document_ids},
+            )
+            self.full_docs = _FakeDocumentStore(
+                "full_docs",
+                {doc: {"content": "synthetic document"} for doc in initial_document_ids},
+            )
+            self.text_chunks = _FakeDocumentStore(
+                "text_chunks",
+                {f"chunk:{doc}": {"full_doc_id": doc} for doc in initial_document_ids},
+            )
 
         async def initialize_storages(self):
             pass
 
-        async def adelete_by_doc_id(self, doc_id):
+        async def adelete_by_doc_id(self, doc_id, delete_llm_cache=False):
             captured.setdefault("calls", []).append(("adelete_by_doc_id", doc_id))
+            captured.setdefault("cache_deletion_requested", []).append(delete_llm_cache)
+            previous = self.doc_status.rows.pop(doc_id, None)
+            for chunk in (previous or {}).get("chunks_list", []):
+                self.text_chunks.rows.pop(chunk, None)
+            self.full_docs.rows.pop(doc_id, None)
+            return types.SimpleNamespace(
+                status="success" if previous is not None else "not_found", doc_id=doc_id
+            )
 
         async def ainsert(self, content, ids=None, file_paths=None):
             captured["content"] = content
             captured["ids"] = ids
             captured.setdefault("calls", []).append(("ainsert", ids))
+            for doc_id in ids or []:
+                self.full_docs.rows[doc_id] = {"content": content}
+                self.doc_status.rows[doc_id] = {"chunks_list": [f"chunk:{doc_id}"]}
+                self.text_chunks.rows[f"chunk:{doc_id}"] = {"full_doc_id": doc_id}
 
         async def finalize_storages(self):
             pass
@@ -233,7 +274,7 @@ def test_purge_doc_index_job_wires_delete_and_d9(monkeypatch, tmp_path):
        사실은 `test_okf_at_rest_wiring.py` 의 AST 센서가 따로 고정한다.
     """
     captured: dict = {}
-    _install_fake_lightrag(monkeypatch, captured)
+    _install_fake_lightrag(monkeypatch, captured, initial_document_ids=("dX",))
     archived: list[tuple[str, str, str]] = []
     monkeypatch.setattr(
         ingest_processor,
@@ -263,6 +304,13 @@ def test_purge_doc_index_job_wires_delete_and_d9(monkeypatch, tmp_path):
     )
     assert captured["workspace"] == "tenant_x"  # workspace 격리로 파기
     assert captured["calls"] == [("adelete_by_doc_id", "dX")]  # 인입 없음 — 파기만
+    assert captured["presence_probes"] == [
+        ("doc_status", "dX", True),
+        ("doc_status", "dX", False),
+        ("full_docs", "dX", False),
+        ("text_chunks", "chunk:dX", False),
+    ]
+    assert captured["cache_deletion_requested"] == [True]
     # 🔒 인덱스만 지우고 끝나지 않는다 — 암호화 보관본도 같은 잡에서 지운다.
     assert archived == [("postgresql://kp:kp@127.0.0.1:5432/kp", "dX", "t-1")]
     assert not os.path.exists(work)  # D9

@@ -36,6 +36,8 @@ describe('철회 권한', () => {
 
   it('이미 철회된 기록에는 버튼을 달지 않는다', () => {
     expect(canRevokeConsent({ subject_id: OWNER, status: 'revoked' }, OWNER)).toBe(false);
+    expect(canRevokeConsent({ subject_id: OWNER, status: 'objected' }, OWNER)).toBe(false);
+    expect(canRevokeConsent({ subject_id: OWNER, status: 'unknown' }, OWNER)).toBe(false);
   });
 
   it('🔒 신원을 모르면 철회할 수 없다 — 모름을 허용으로 접지 않는다', () => {

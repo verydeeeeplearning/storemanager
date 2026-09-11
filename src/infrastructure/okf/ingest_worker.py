@@ -39,7 +39,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from src.domain.entities.document_revision import DocumentManifest
 from src.infrastructure.okf.ingest_processor import (
+    admit_purge_job,
     claim_pending_job,
     claim_pending_purge_job,
     finish_purge,
@@ -51,7 +53,7 @@ from src.infrastructure.okf.ingest_processor import (
 # 실제 KP 인입·파기 — LightRAG 호출은 워커 이미지에만 있으므로 주입 경계로 둔다
 # (그래야 루프를 lightrag 없이 실 DB 로 테스트할 수 있다).
 PurgeHandler = Callable[[Mapping[str, Any]], None]
-IngestHandler = Callable[[Mapping[str, Any]], None]
+IngestHandler = Callable[[Mapping[str, Any]], DocumentManifest | None]
 
 # 🔒 재시도 예산. `attempts` 컬럼이 이미 있고 claim 이 그것을 올린다 — 이 숫자는 *몇 번*
 #    시도한 뒤 종단 실패로 볼지를 정한다. 일시 장애(네트워크·모델 5xx)를 영구 실패로
@@ -101,12 +103,13 @@ def drain_purge_jobs(
             break
         claimed += 1
         try:
+            admission_id = admit_purge_job(conn, job, worker_id=worker_id)
             purge(job)
         except Exception as exc:  # noqa: BLE001 - 한 잡의 실패가 drain 전체를 죽이지 않는다
             failed += 1
             record_purge_failure(conn, str(job["track_id"]), exc)
             continue
-        finish_purge(conn, str(job["track_id"]))
+        finish_purge(conn, str(job["track_id"]), admission_id=admission_id)
         purged += 1
     return PurgeDrainResult(claimed=claimed, purged=purged, failed=failed)
 
@@ -152,7 +155,8 @@ def drain_ingest_jobs(
         claimed += 1
         track_id = str(job["track_id"])
         try:
-            ingest(job)
+            manifest = ingest(job)
+            mark_ingest_processed(conn, track_id, manifest=manifest, worker_id=worker_id)
         except Exception as exc:  # noqa: BLE001 - 한 잡의 실패가 전체를 죽이지 않는다
             reason = type(exc).__name__
             # `attempts` 는 claim 이 이미 올렸다 — 이 값이 "지금까지 몇 번 시도했나" 다.
@@ -164,7 +168,6 @@ def drain_ingest_jobs(
                 retryable += 1
                 record_ingest_retry(conn, track_id, reason)
             continue
-        mark_ingest_processed(conn, track_id)
         processed += 1
     return IngestDrainResult(
         claimed=claimed, processed=processed, retryable=retryable, failed=failed

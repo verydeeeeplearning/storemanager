@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "hq03-basic-two-store-browser-20260910",
+  "recorded_at": "2026-09-10T23:14:44.111167+09:00",
+  "status": "local_basic_flow_pass",
+  "tasks": [
+    "HQ-03",
+    "HQ-04"
+  ],
+  "release_claim_allowed": false,
+  "source": {
+    "files": 3724,
+    "archive_sha256": "4ba19f4ddfd2a4d889ff9074324b1fdd049251e9d80110904ffdd7768772e3fd",
+    "source_head": "440817a6e8737261938f9e8890ef5fef90c7c167",
+    "scope": "HQ03 seventh-run and five burn-a runs, before other sessions are integrated"
+  },
+  "source_worktree_content_sha256": "35995b5bdb656530f1f7646b6ee0371228edb5514dbcb086f0602908b085815b",
+  "scope": "Five repetitions of one customer flow plus ten setup checks",
+  "independent_initializations": 5,
+  "customer_scenarios": 1,
+  "customer_flow_repetitions": 5,
+  "setup_checks": 10,
+  "per_run_observations": {
+    "closed_sessions": 2,
+    "distinct_staff_actors": 2,
+    "staff_acknowledgements": 4,
+    "narrow_viewport_px": 375
+  },
+  "artifacts": {
+    ".omx/plan66/hq03-browser/burn-a-summary.json": "e1c53c888a0763150860886e20e7f876c798f463f3ea9b780645f717931f67c3",
+    ".omx/plan66/hq03-browser/burn-a-1.xml": "0658a45885d5a69430510f08e6c5be67930c44a332bdfd8cae4975105e60d3d0",
+    ".omx/plan66/hq03-browser/burn-a-2.xml": "b308224541ee90cf90d96edc7776e8b9bcb87d9052c82cf041b38203ae7b435e",
+    ".omx/plan66/hq03-browser/burn-a-3.xml": "8e99a25e77d54e28448277b3d340dd00b40899f4d89018c524ec14c763a31281",
+    ".omx/plan66/hq03-browser/burn-a-4.xml": "ae2748351fe50c00c6a8ce58ee97fa294afae231490dd7cf4ae53e320c627e2c",
+    ".omx/plan66/hq03-browser/burn-a-5.xml": "8b1e5784eb9afbe6628f5e3ca77872415b54d0c077db36c7ba34cfc8a50c3c07"
+  },
+  "prior_failures_preserved": true,
+  "remaining": [
+    "Revision and store-override acceptance",
+    "Keep/switch and relation authorization",
+    "Combined-candidate HQ-04 acceptance",
+    "Existing external authentication/rollout holds"
+  ]
+}

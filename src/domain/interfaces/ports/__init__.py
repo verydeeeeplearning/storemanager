@@ -43,6 +43,13 @@ from src.domain.interfaces.ports.assistant import (
     StoreQueryReaderPort,
     StoreRef,
 )
+from src.domain.interfaces.ports.billing import (
+    ChargeOutcome,
+    PaymentChargeGatewayPort,
+    PaymentChargeOutcome,
+    PaymentChargeResult,
+    RecurringChargeGatewayPort,
+)
 from src.domain.interfaces.ports.capability_runtime import DecideResult
 from src.domain.interfaces.ports.common import (
     ApprovalRequestId,
@@ -56,6 +63,8 @@ from src.domain.interfaces.ports.common import (
     Row,
     UserRef,
 )
+from src.domain.interfaces.ports.declaration_inbox import DeclarationInboxPort
+from src.domain.interfaces.ports.document_revision import DocumentRevisionPort
 from src.domain.interfaces.ports.eval_automation import (
     Automation,
     AutomationInbox,
@@ -181,6 +190,10 @@ from src.domain.interfaces.ports.work_plan import (
     WorkPlanRepositoryPort,
     WorkPlanWriterPort,
 )
+from src.domain.interfaces.ports.work_plan_authoring import (
+    AuthoringIdentity,
+    WorkPlanAuthoringPort,
+)
 from src.domain.interfaces.ports.workflow import WorkflowBinding
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
@@ -195,6 +208,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "DocumentRevisionPort",
     "AnswerPhrasingPort",
     "DecideResult",
     "ActionRiskTier",
@@ -205,6 +219,7 @@ __all__ = [
     "ApprovalRequestId",
     "AuditSink",
     "AuthDirectoryPort",
+    "AuthoringIdentity",
     "Automation",
     "AutomationInbox",
     "BudgetLedger",
@@ -221,6 +236,7 @@ __all__ = [
     "StoreQueryReaderPort",
     "StoreRef",
     "Checkpointer",
+    "ChargeOutcome",
     "Clock",
     "CommitResult",
     "ContextFact",
@@ -278,6 +294,9 @@ __all__ = [
     "Outbox",
     "Payload",
     "PaymentGatewayPort",
+    "PaymentChargeGatewayPort",
+    "PaymentChargeOutcome",
+    "PaymentChargeResult",
     "PaymentOutcome",
     "PaymentRegistration",
     "PaymentSetup",
@@ -289,12 +308,14 @@ __all__ = [
     "PrivacyDecision",
     "PromotionProposal",
     "RenderedResultStore",
+    "RecurringChargeGatewayPort",
     "RetryPolicy",
     "ReviewJob",
     "Row",
     "RunContext",
     "ConfirmationCandidatesPort",
     "DeclarationDistributionPort",
+    "DeclarationInboxPort",
     "DocumentGroundingReaderPort",
     "GroundingRepositoryPort",
     "GroundingWriterPort",
@@ -305,6 +326,7 @@ __all__ = [
     "StandardRevisionReviewPort",
     "WorkItemRef",
     "WorkPlanRepositoryPort",
+    "WorkPlanAuthoringPort",
     "WorkPlanWriterPort",
     "WorkflowBinding",
     "RunStateStore",

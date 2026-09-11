@@ -89,15 +89,15 @@ export async function FeatureScreenShell({
         <DeepSurfaceState load={load} />
       )}
       {/*
-        🔒 **저하 상태에서도 그린다.** 마진이 `blocked` 일 때가 입력이 가장 필요한
-           순간인데, 성공 분기에만 두면 정확히 그때 사라진다 — 빈 상태가 권하는 길이
-           빈 상태에서만 안 보이는 셈이다.
+        Authorized read models may be incomplete and still need input recovery.
+        HTTP denial, missing authentication and closed features must not render actions.
       */}
       {store
+        && load?.kind === 'ok'
         && footer?.({
           storeId: store.id,
           businessDate,
-          view: load?.kind === 'ok' ? load.data : undefined,
+          view: load.data,
         })}
     </AppShell>
   );

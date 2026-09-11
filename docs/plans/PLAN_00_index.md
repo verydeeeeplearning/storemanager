@@ -21,6 +21,12 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 
 ### 1.1 Active Plan Registry
 
+**2026-09-11 로컬 후속 구현:** 문서 개정 재검토·정확한 후속 발행·두 매장 수행,
+승인 원천 목록에 결속된 자료 반환, 삭제 권한 경계와 로컬 수기 CSV 도구를 추가했다.
+현재 검증·미완 조건은 [실행 대장](../release/plan66/implementation-status.json)과
+[후속 구현 기록](../release/plan66/local-continuation-20260911.md)을 따른다.
+실환경·GCP 제외 범위이며 작업/출시 게이트의 자동 완료 전환은 없다.
+
 > ### 🔴 사용자 결정 3건 — 외부·인프라 작업 보류 (2026-08-19)
 >
 > | 항목 | 결정 | 뜻 |
@@ -125,6 +131,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_63 | Draft | 미착수 · 총 5 Phase · 7 개발일 | Open | Q63-01(카카오·네이버 OIDC 실연동)이 Phase A 에서 풀린다 | 🔴 **Supabase 의존을 0 으로 만들고 GCP 로 일원화한다.** 사용자 결정(2026-09-03)으로 D62-09 의 *'인증은 Supabase 유지'* 조항을 대체한다. 착수 전 실측 4건이 방향을 정했다: ① 카카오(`kauth.kakao.com`)·네이버(`nid.naver.com`) **둘 다 완전한 OIDC discovery 와 jwks 를 제공한다**(code flow · RS256, 직접 조회) ② Identity Platform 기본 공급자 6종에 카카오·네이버가 **없으므로** generic OIDC 로 등록해야 한다 ③ 설치본 `hashicorp/google v6.50.0` 이 Identity Platform 리소스 **8종**을 제공하고 매직링크는 `sign_in.email.password_required=false` 로 켠다(스키마 덤프) ④ 교체 대상은 백엔드 4파일 · 웹 12파일 39참조 · 역할 claim 5종. 🥇 **네이버 조사가 결론을 뒤집었다** — 조사 전 가정은 *'네이버는 OAuth2 위주라 못 붙는다'* 였고, 그대로 갔으면 이 계획을 접었다. Phase **A**(공급자 등록·실로그인) → **B**(백엔드 어댑터) → **C**(웹) → **D**(GCS 스토리지, Q62-06 닫음) → **E**(잔재 제거·Supabase 폐기). 🔴 **E 는 되돌릴 수 없다**(프로젝트 폐기) 이므로 A~D 가 전부 초록인 뒤에 착수한다. 부수 효과로 노출된 Supabase 키 3종이 **회전 대상에서 폐기 대상으로** 바뀐다 | supersedes PLAN_62 D62-09 의 인증 조항 · Q62-06 을 D63-04 로 닫는다 | 2026-09-03 |
 | PLAN_64 | Accepted | **§2.1~§2.4 Complete (2026-09-04~05)** · 잔여는 제품 판정 1묶음(미배선 use case 21건)과 사람 개입 2건 | Open | — | ✅ **§2.3** 미배정 23건 분류(고침 10·기각 4·이월 9). ✅ **§2.4** 센서 9/9. ✅ **§2.1** MISS-1 - 전문 이관이 아니라 색인을 골랐다(`docs/agents/memory-index.md` 73종 858건 + 센서 6건). ✅ **§2.2** ARCH-5 - `composition.py` 6,148줄을 호출 계층 셋(`config`·`parts`·`runtime`)으로 갈랐다. 🔴 감사 처방 아홉 중 **일곱**의 전제가 실측과 달라 그때마다 규모를 다시 적었다(`ARCH-2`·`ARCH-3`·`ARCH-5`·`CFG-6`·`SENSOR-8`·`SKL-2`·`TST-3`·`TST-6`). 잔여 = 미배선 use case 21건(제품 표면 판정이 먼저다. §2.5) · 키 회전 B·C·E 8건(외부 콘솔, 사용자만 가능) · `prod_assembly`(결제 벤더 결정 대기, 올바르게 열려 있다) | 근거는 `docs/audits/AUDIT_agent_ready_20260904.md` (감사 문서이며 계획이 아니다) | 2026-09-05 |
 | PLAN_65 | Draft | **Phase 1~4 Complete (2026-09-06)** · 총 4 Phase | Blocking | 🔴 **차단 사유가 바뀌었다(2026-09-06).** 제어 서비스는 섰다 — 코드·내구 원장(0107)·Terraform 선언·워크플로 배선이 모두 들어갔다. 지금 막는 것은 **값과 배포**다: 공유 비밀·원장 DSN·엔드포인트 시크릿 3종, 사람이 검토해 정하는 정책값 4종, 그리고 GCP 3단계. 목록은 `docs/operations/REMAINING_WORK_20260906.md` §7 | ✅ Phase 1 계약 스위트 · ✅ Phase 2 원장과 다섯 엔드포인트 · ✅ Phase 3 내구 원장(전용 역할·RLS·전이 트리거)과 실행 엔진 둘과 진입점 · ✅ Phase 4 러너·Terraform·워크플로. 🔴 Phase 3 에서 **인증 전 형식 누출**을 실측으로 잡아 고쳤다(FastAPI 바디 검증이 `_authority_guard` 보다 앞서 끝나 미인증 호출에 필수 필드가 새고 있었다). 🔴 Phase 4 에서 **Phase 3 의 설계 결함**을 고쳤다 — 러너 버킷을 제품 버킷과 분리하고 제어 서비스가 바이트를 옮기며 상한을 다시 건다. 러너 안에서 건 상한은 러너를 장악한 코드가 지우면 그만이므로 강제는 경계 바깥에서만 성립한다. ⚠️ 라이브 경로(실 Cloud Run Job)는 아직 한 번도 돌지 않았다 | 실행 엔진=Cloud Run Job(D63-05). 배포 배선=PLAN_34/62. MCP 는 PLAN_45 Phase 5 소유 | 2026-09-06 |
+| PLAN_66 | Accepted | 구현 진행 중(2026-09-10) · 7 Phase·13묶음·45작업 · QA/RUN/POS/BIL/BUD 국소 구현·실 PG 검증, 상태는 PLAN_66 §14.5/§14.8·실행 대장 참조 | Blocking | 프랜차이즈 본사·다점포 상용 출시 증거 미충족. 실제 provider·GCP·CS·고객 파일럿·LAB 사인오프 보류 유지 | [프랜차이즈 B2B 상용화 보강](PLAN_66_franchise_b2b_commercial_readiness.md). 9관점 리뷰 기반. P0에서 재현·증거 구분 → RUN/POS/권한/과금 자격 결함 → 배포·Langfuse OSS 자체 호스팅·월 예산 → HQ 도입·수금·지원·데이터 생명주기 → 실제 인수·복원·파일럿. 문서 검증과 후속 구현 완료·출시 증거는 구분한다. Langfuse 프로젝트 API 키는 자체 호스팅 인증이며 Cloud·EE 라이선스 도입 아님 | 기존 SPEC·ports·PLAN_27/28/29·60~65 소유권 유지, 보강 범위·순서·수용 증거를 연결 | 2026-09-10 |
 
 **열 값 규약** — 이 표에만 적용된다. 값을 늘리기 전에 `test/harness/test_plans_are_registered.py` 를 함께 고친다.
 

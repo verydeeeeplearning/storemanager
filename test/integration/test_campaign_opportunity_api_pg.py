@@ -31,8 +31,12 @@ _PROFILE_2 = "61000000-0000-4000-8000-000000000006"
 def client(pg_admin, app_conn_factory):
     pg_admin.execute("INSERT INTO tenants(id,name) VALUES (%s,'A')", (DB_TENANT_A,))
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A1')",
+        "INSERT INTO stores(id,tenant_id,name,onboarding_state) VALUES (%s,%s,'A1','STORE_ACTIVE')",
         (DB_STORE_A, DB_TENANT_A),
+    )
+    pg_admin.execute(
+        "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+        (str(uuid4()), DB_TENANT_A),
     )
     pg_admin.execute(
         "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "

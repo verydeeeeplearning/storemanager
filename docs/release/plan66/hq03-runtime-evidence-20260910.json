@@ -1,0 +1,156 @@
+{
+  "at": "2026-09-10T16:19:11.935660+09:00",
+  "id": "hq03-runtime-integrated-20260910",
+  "scope": "Integrated first F02 explicit declaration pin and unavailable-gate runtime repair; not complete HQ03/HQ04/PLAN66 acceptance",
+  "integrated_tests": {
+    "tests": 781,
+    "errors": 0,
+    "failures": 2,
+    "skipped": 2
+  },
+  "failed_cases": [
+    "test.harness.test_memory_citations_resolve::test_the_index_counts_match_the_citations",
+    "test.harness.test_memory_citations_resolve::test_the_header_totals_match_the_rows"
+  ],
+  "registry_followup": {
+    "tests": {
+      "tests": 8,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "artifact": ".omx/plan66/hq03-citation-registry-green.xml",
+    "scope": "Measured citation counts refreshed after obsolete sensor prose changed; no sensor weakened"
+  },
+  "integrated_artifact": ".omx/plan66/hq03-runtime-harness-integrated.xml",
+  "windows_gate_tests": {
+    "tests": 57,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "source": [
+    {
+      "path": "src/domain/entities/operation_session.py",
+      "sha256": "bb1903dcfdab21791b0f9ee27c7f1ddbbe0f21b6151a02e93f7029f4839baa8b"
+    },
+    {
+      "path": "src/infrastructure/api/declaration_contracts.py",
+      "sha256": "eb4e674e24a383fd6d88b06900abe4820f72312d7525371c33c42809dfcacb88"
+    },
+    {
+      "path": "src/infrastructure/api/declaration_inbox.py",
+      "sha256": "4b0a56b7bd4ef3f25d866c092ca306c045ba1ae7c8cb0968bb47b4b0f2074183"
+    },
+    {
+      "path": "src/infrastructure/api/operation_sessions.py",
+      "sha256": "31b4a36c30a025bdc3abcb833b875f544f2c810a656a37fd1c4db3291bbb3de9"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0130_operation_session_declaration_pin.sql",
+      "sha256": "39a51073004ba306c5e9b5820317efe23b47a96a0abd6920bdbc4ff9a841a9ff"
+    },
+    {
+      "path": "src/infrastructure/persistence/operation_session_snapshot.py",
+      "sha256": "82e0e062901e03b21155de028d0c3488daea9ccbaa6e3b37055bf0425a1a1a79"
+    },
+    {
+      "path": "src/infrastructure/persistence/work_plan_repository.py",
+      "sha256": "e844052ec51e28678a30b47d1eaa7727a8c28410ebb16e2d29c80278c9f82f01"
+    },
+    {
+      "path": "test/integration/test_operation_session_declaration_authority_pg.py",
+      "sha256": "b45409f5a7db38511cdddc0ce5b97cda6ab662ed65af3312a5d6b5da1f2df8b6"
+    },
+    {
+      "path": "test/integration/test_operation_session_declaration_pg.py",
+      "sha256": "793fb65b480545bf7bf51cf48006bcdab225df88e5949bcc70976f8d504cfe4f"
+    },
+    {
+      "path": "test/integration/test_operation_session_legacy_order_pg.py",
+      "sha256": "2d07e12661f09f4f4c6ddb3df85f4cdd5d49dd04f69444aa361ef424cd8eabcc"
+    },
+    {
+      "path": "test/integration/test_operation_session_list_pg.py",
+      "sha256": "e23f2add137352520c26ee6eb745ce354c02089cef2868bf1f83952511771626"
+    },
+    {
+      "path": "test/unit/exe/test_operation_session_work_plan.py",
+      "sha256": "710f43f59428e07e4fa35682746b68472db84198fec2c13ccf682ac347a72410"
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "sha256": "742d48ecf79848fcc4d40e64bbf302c12575988175718876bc8011bd3ba770d7"
+    },
+    {
+      "path": "src/domain/services/work_plan_expansion.py",
+      "sha256": "acff389e9c61d322e50e70254a1b9d9cdafdd06d2365e4f76165ad9f1ba06bf0"
+    },
+    {
+      "path": "src/infrastructure/agents/work_engine.py",
+      "sha256": "752fbf69c1a61a2cec09bd2e0c99d25db00c346f2753ecca4b6dbb90a60b3538"
+    },
+    {
+      "path": "src/infrastructure/agents/work_engine_cutover.py",
+      "sha256": "a0bacad5fb030103c195dd9fdb2bf2b4ba9ed9298cd608939332ecb58bb4d2bd"
+    },
+    {
+      "path": "src/infrastructure/composition/runtime.py",
+      "sha256": "b02056e8813685f2c303fb0ba632c8aec4aa13b19165fdd8b5b139b3c2ac72e5"
+    },
+    {
+      "path": "test/e2e/test_work_engine_three_patterns.py",
+      "sha256": "f4bc4544aa3e458527767dc9a0dbda1445b1fb5fafe4c25c3ada847a5b8d6a2b"
+    },
+    {
+      "path": "test/e2e/test_work_engine_unevaluated_gates.py",
+      "sha256": "865fe38472694516e3c90dd4e0a565caf0ab85f2da07dbf3a8306541dbba7e03"
+    },
+    {
+      "path": "test/harness/test_work_engine_context_gaps.py",
+      "sha256": "0f8c4fdc19fbd88fd73e8796355de606399d675ecffec93a9bcb1ac61f375e20"
+    },
+    {
+      "path": "test/integration/test_tick_selects_the_work_engine.py",
+      "sha256": "021bb5563d337131f8d90bf474778309b1ef43c19a67c0b224bdb578761f7fe9"
+    },
+    {
+      "path": "test/integration/test_work_engine_gate_outcome_pg.py",
+      "sha256": "cb67f5e85aab7fa9b5f5c18f65c1db8849a5bf74748081c7d60343501baaadc6"
+    }
+  ],
+  "isolated_phases": [
+    {
+      "tests": 272,
+      "artifact": ".omx/plan66/hq03-schedule-stage/final-scoped.xml",
+      "scope": "HQ03 v2, before final legacy order correction"
+    },
+    {
+      "tests": 47,
+      "artifact": ".omx/plan66/hq03-schedule-stage/legacy-order-final-green.xml",
+      "scope": "HQ03 final legacy order / open-close two-store admission correction"
+    },
+    {
+      "tests": 158,
+      "artifact": ".omx/plan66/gate-evaluation-stage/green-final.xml",
+      "scope": "Unavailable gate writer/repository/production supplier/real LangGraph/app-role PG tick"
+    }
+  ],
+  "counts_are_not_additive": true,
+  "remaining": [
+    "Effective-declaration GET and actual UI caller",
+    "Keep/switch and replacement relationship",
+    "Store exception authoring and return through a new version",
+    "Full two-store staff browser acceptance",
+    "Final combined full backend/security/web/build",
+    "All eight release gates"
+  ],
+  "release_claim_allowed": false,
+  "known_open_findings": [
+    {
+      "severity": "P2",
+      "issue": "F02 preserves depends_on but does not yet enforce predecessor completion at submit; confirmed in additional independent review",
+      "repair_owner": "hq03_dependency_execution"
+    }
+  ]
+}

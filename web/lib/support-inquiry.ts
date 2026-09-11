@@ -21,13 +21,14 @@
  */
 
 import { ROLE_LABEL } from './role-label';
+import { isUuid } from '@/lib/bff-input';
 
 /** 백엔드 `_inquiry_target` 과 **같은 표**다. 어긋나면 안내가 거짓말이 된다. */
 const INQUIRY_TARGET: Readonly<Record<string, string>> = {
   staff: 'store_manager',
   store_manager: 'hq_admin',
   owner: 'hq_admin',
-  hq_admin: 'hq_admin',
+  hq_admin: 'platform',
 };
 
 /**
@@ -38,6 +39,7 @@ const INQUIRY_TARGET: Readonly<Record<string, string>> = {
  *    아니라 화면 문구가 말할 일이다.
  */
 export function roleLabel(role: string): string {
+  if (role === 'platform') return '플랫폼 지원 (담당자 미연결)';
   return ROLE_LABEL[role] ?? role;
 }
 
@@ -54,6 +56,18 @@ export function inquiryDestination(role: string): string | null {
 
 export const SUBJECT_MAX = 120;
 export const MESSAGE_MAX = 2000;
+const SUPPORT_CASE_NUMBER = /^SUP-[A-Z0-9]{12}$/i;
+
+/** UUID is retained for legacy links; new support links expose the incident number. */
+export function supportCaseId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const candidate = value.trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)
+    ? candidate
+    : SUPPORT_CASE_NUMBER.test(candidate)
+      ? candidate.toUpperCase()
+      : null;
+}
 
 export type InquiryDraft = {
   readonly subject: string;
@@ -79,12 +93,29 @@ export function inquiryDraftIssues(draft: InquiryDraft): readonly string[] {
 
 export type InquiryThread = {
   readonly id: string;
+  readonly caseNumber: string | null;
   readonly subject: string;
   /** 내가 보낸 것인가. 🔒 목록에 남의 문의도 섞여 오므로 이 구분이 필요하다. */
   readonly mine: boolean;
   readonly fromRole: string;
   readonly toRole: string;
+  readonly status: string;
+  readonly version: number | null;
+  readonly assignedActorId: string | null;
   readonly createdAt: string | null;
+};
+
+export type InquiryMessage = {
+  readonly id: string;
+  readonly actorId: string;
+  readonly actorRole: string;
+  readonly body: string;
+  readonly createdAt: string | null;
+};
+
+export type InquiryDetail = {
+  readonly thread: InquiryThread;
+  readonly messages: readonly InquiryMessage[];
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -115,19 +146,53 @@ export function parseInquiryList(payload: unknown, actorId: string | null): Inqu
     if (!id || !subject) continue;
     threads.push({
       id,
+      caseNumber: text(item.case_number),
       subject,
       // 🔒 `actorId` 를 모르면 `false` 다 — "내 것" 이라고 잘못 말하는 쪽이 더 나쁘다.
       mine: Boolean(actorId) && text(item.actor_id) === actorId,
       fromRole: text(item.from_role) ?? '',
       toRole: text(item.to_role) ?? '',
+      status: text(item.status) ?? 'received',
+      version: typeof item.version === 'number' ? item.version : null,
+      assignedActorId: text(item.assigned_actor_id),
       createdAt: text(item.created_at),
     });
   }
   return threads;
 }
 
+/** Detail parser keeps malformed history visible as a load failure. */
+export function parseInquiryDetail(payload: unknown, actorId: string | null): InquiryDetail | null {
+  const envelope = record(payload);
+  const item = record(envelope?.item);
+  if (!item) return null;
+  const list = parseInquiryList({ items: [item] }, actorId);
+  if (!list || list.length !== 1 || !Array.isArray(item.messages)) return null;
+  const messages: InquiryMessage[] = [];
+  for (const raw of item.messages) {
+    const message = record(raw);
+    const id = text(message?.id);
+    const actorIdValue = text(message?.actor_id);
+    const body = text(message?.body);
+    if (!id || !actorIdValue || !body) return null;
+    messages.push({
+      id,
+      actorId: actorIdValue,
+      actorRole: text(message?.actor_role) ?? '',
+      body,
+      createdAt: text(message?.created_at),
+    });
+  }
+  return { thread: list[0], messages };
+}
+
+type InquiryReceipt = { readonly id: string; readonly caseNumber: string; readonly toRole: string };
+
 export type InquiryOutcome =
-  | { readonly kind: 'sent'; readonly id: string | null }
+  | ({ readonly kind: 'sent' } & InquiryReceipt)
+  | ({ readonly kind: 'unassigned' } & InquiryReceipt)
+  | { readonly kind: 'unconfirmed' }
+  | { readonly kind: 'storage_unavailable' }
   | { readonly kind: 'invalid'; readonly detail: string }
   | { readonly kind: 'denied' }
   | { readonly kind: 'signed_out' }
@@ -144,7 +209,11 @@ export function inquiryOutcome(status: number, payload: unknown): InquiryOutcome
   const body = record(payload);
   if (status === 201 || status === 200) {
     const item = record(body?.item);
-    return { kind: 'sent', id: item ? text(item.id) : null };
+    const caseNumber = text(item?.case_number);
+    const toRole = text(item?.to_role);
+    if (!item || !isUuid(item.id) || !caseNumber || !SUPPORT_CASE_NUMBER.test(caseNumber)
+      || !toRole || !['store_manager', 'hq_admin', 'platform'].includes(toRole)) return { kind: 'unconfirmed' };
+    return { kind: toRole === 'platform' ? 'unassigned' : 'sent', id: item.id, caseNumber, toRole };
   }
   if (status === 401) return { kind: 'signed_out' };
   if (status === 403) return { kind: 'denied' };
@@ -166,7 +235,17 @@ export function inquiryOutcomeCopy(outcome: InquiryOutcome): {
 } {
   switch (outcome.kind) {
     case 'sent':
-      return { tone: 'good', text: '문의를 접수했습니다. 답변은 이 화면에서 확인할 수 있습니다.', retryable: false };
+      return { tone: 'good', text: `${outcome.caseNumber} 문의를 접수했습니다. 문의 내역에서 접수 기록과 처리 상태를 확인할 수 있습니다.`, retryable: false };
+    case 'unassigned':
+      return {
+        tone: 'warn',
+        text: `${outcome.caseNumber} 문의는 저장됐지만 플랫폼 지원 담당자가 아직 연결되지 않아 답변 일정은 확정되지 않았습니다.`,
+        retryable: false,
+      };
+    case 'unconfirmed':
+      return { tone: 'warn', text: '접수 결과를 확인하지 못했습니다. 원래 문의의 접수 결과를 다시 확인해 주세요.', retryable: true };
+    case 'storage_unavailable':
+      return { tone: 'risk', text: '임시 문의 기록을 보관하거나 읽을 수 없어 새 요청을 보내지 않았습니다. 브라우저 저장공간과 문의 내역을 확인해 주세요.', retryable: false };
     case 'invalid':
       return { tone: 'warn', text: outcome.detail, retryable: false };
     case 'denied':

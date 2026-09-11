@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 from src.infrastructure.composition import build_tick_runtime
 from src.infrastructure.kernel.approval_expiry import ApprovalExpiryReport
+from src.infrastructure.runtime.tick import TickReport
 
 TENANT_A = "11111111-1111-1111-1111-111111111111"
 TENANT_B = "22222222-2222-2222-2222-222222222222"
@@ -23,15 +22,10 @@ def test_tick_reports_bounded_hitl_expiry_and_failure(
     monkeypatch.setattr(
         tick_module,
         "run_tick",
-        lambda **_kwargs: SimpleNamespace(
+        lambda **_kwargs: TickReport(
             advanced=(),
             completed=(),
             dispatched=0,
-            quota_denied=(),
-            claimed=(),
-            driven=(),
-            lease_lost=(),
-            deadline_exhausted=False,
         ),
     )
 
@@ -43,6 +37,7 @@ def test_tick_reports_bounded_hitl_expiry_and_failure(
                 timed_out_runs=2,
                 invalid_policy_runs=1,
                 backlog_may_remain=True,
+                orphan_requeued_runs=3,
             )
 
     runner = build_tick_runtime(
@@ -58,6 +53,7 @@ def test_tick_reports_bounded_hitl_expiry_and_failure(
     assert report["hitl_expiry_configured"] is True
     assert report["hitl_approvals_timed_out"] == 2
     assert report["hitl_expiry_invalid_policy_runs"] == 1
+    assert report["hitl_orphan_runs_requeued"] == 3
     assert report["hitl_expiry_errors"] == [TENANT_A]
     assert report["hitl_expiry_backlog_tenants"] == [TENANT_B]
     assert report["errors"] == [f"hitl-expiry:{TENANT_A}"]

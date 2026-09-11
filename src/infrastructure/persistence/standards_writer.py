@@ -5,9 +5,8 @@
 
 ## 🔒 삽입이 아니라 **수렴**이다 — 그리고 DB 가 그것을 강요한다
 
-세 표 모두 `GRANT SELECT, INSERT` 뿐이다(`0062`·`0101`). 선언은 append-only 라 고치는
-것이 아니라 **새 버전**을 넣는다. 그래서 재실행은 `ON CONFLICT DO NOTHING` 으로만 수렴할
-수 있고, 그러려면 **id 가 결정론적**이어야 한다:
+선언은 append-only 라 고치는 것이 아니라 **새 버전**을 넣는다. 재실행은 기존 내용과
+발효 시각을 대조한 뒤 수렴하며 **id 가 결정론적**이어야 한다:
 
     template_id     use case 가 `uuid5(tenant:store:kind)` 로 만든다
     grounding_id    여기서 `uuid5(tenant:template:version:item:default)` 로 만든다
@@ -21,13 +20,12 @@
 갈라 쓰면 선언은 있는데 근거가 없는 상태가 생긴다. 그 항목은 M0 라 판정에 못 쓰이는데,
 화면에는 **보인다** — *"에이전트가 아무 말도 안 한다"* 로 보이고 원인과 닮지 않는다.
 
-## ⚠️ service-role 로 쓴다
+## 호출자가 쓰기 역할을 정한다
 
-`operation_templates` 의 INSERT 정책은 `f02_has_store_role` 을 요구하는데, 부트스트랩에는
-**행위자가 없다**(등록 직후 또는 프로비저너). `AutomationProvisioner._ensure_principal` 이
-같은 이유로 `admin_factory` 를 쓴다. 대신 RLS 를 우회하므로 tenant 를 지어내면 남의 칸에
-쓰게 된다 — 그 경계는 DB 가 지킨다:
-`operation_templates FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)`.
+부트스트랩은 행위자가 없어 service-role connection을 사용한다. HQ 수기 발행은
+인증된 사람의 app-role connection과 RLS를 사용한다. `plant_in_transaction`은 호출자가
+검증한 커서를 받아 선언·항목·게이트·근거를 같은 트랜잭션에 기록한다.
+
 """
 
 from __future__ import annotations
@@ -36,7 +34,11 @@ import uuid
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from psycopg import Connection
+from psycopg import Connection, Cursor
+from psycopg.rows import dict_row
+
+from src.domain.errors import InvalidValue
+from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlanRepository
 
 if TYPE_CHECKING:
     from src.domain.entities.grounding import Grounding
@@ -61,6 +63,11 @@ _PLAN_COLUMNS = (
     "calendar_rule",
     "content_sha256",
     "created_by",
+    "recurrence",
+    "recurrence_expr",
+    "trigger_kind",
+    "anchor",
+    "lead_days",
 )
 _INSERT_PLAN = (
     f"INSERT INTO operation_templates({','.join(_PLAN_COLUMNS)}) "
@@ -86,11 +93,18 @@ _ITEM_COLUMNS = (
     "standard_text",
     "provisional",
     "default_source",
+    "declaration_position",
 )
 _INSERT_ITEM = (
     f"INSERT INTO operation_template_items({','.join(_ITEM_COLUMNS)}) "
     f"VALUES ({','.join('%s' for _ in _ITEM_COLUMNS)}) "
     "ON CONFLICT (tenant_id, template_id, template_version, item_id) DO NOTHING"
+)
+
+_INSERT_GATE = (
+    "INSERT INTO work_plan_gates(tenant_id, template_id, template_version, "
+    "gate_id, condition, on_violation, declaration_position) "
+    "VALUES (%s,%s,%s,%s,%s,%s,%s)"
 )
 
 _INSERT_GROUNDING = (
@@ -120,20 +134,95 @@ class PostgresStandardsWriter:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
-    def plant(self, plan: WorkPlan) -> tuple[str, ...]:
-        with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
-            cur.execute(_INSERT_PLAN, self._plan_row(plan))
-            for item in plan.items:
-                cur.execute(_INSERT_ITEM, self._item_row(plan, item))
-                # 🔴 `default` 근거는 **임시 기준에만** 붙는다. 사람이 저작한 항목(Phase 8)은
-                #    출처가 우리가 아니므로 `default_source` 가 없고, 여기에 넣으면 DB 의
-                #    `..._default_complete` CHECK 가 심기 전체를 거부한다.
-                #
-                # 🔒 반대 방향은 도메인이 막는다 — `provisional` 인데 출처가 없으면
-                #    `OperationItemDefinition` 이 생성 자체를 거부한다. 그래서 이 분기는
-                #    "근거 없는 임시 기준" 을 만들 수 없다.
+    def plant(
+        self, plan: WorkPlan, *, preserve_initial_effective_from: bool = False
+    ) -> tuple[str, ...]:
+        with self._connect() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            if preserve_initial_effective_from:
+                return self.plant_in_transaction(cur, plan, preserve_initial_effective_from=True)
+            return self.plant_in_transaction(cur, plan)
+
+    @staticmethod
+    def plant_in_transaction(
+        cur: Cursor[dict[str, Any]],
+        plan: WorkPlan,
+        *,
+        preserve_initial_effective_from: bool = False,
+    ) -> tuple[str, ...]:
+        """Write and verify within the caller's transaction; never commit or open a connection."""
+        if preserve_initial_effective_from and (
+            plan.version != 1
+            or plan.store_id is None
+            or not plan.items
+            or any(
+                not item.provisional
+                or item.default_source is None
+                or not item.default_source.startswith("industry:")
+                for item in plan.items
+            )
+        ):
+            raise InvalidValue("only initial store industry defaults may preserve effective time")
+        expected_effective_from = plan.effective_from
+        # HQ review/publish and legacy WorkPlanWriterPort callers share this scope
+        # lock, including the absent first version and future scheduled versions.
+        tenant_id = str(uuid.UUID(plan.tenant_id))
+        store_scope = str(uuid.UUID(plan.store_id)) if plan.store_id is not None else "brand"
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,6601))",
+            (f"{tenant_id}:{store_scope}:{plan.operation_kind}",),
+        )
+        cur.execute(_INSERT_PLAN, PostgresStandardsWriter._plan_row(plan))
+        inserted = bool(cur.rowcount)
+        if not inserted:
+            cur.execute(
+                "SELECT content_sha256, effective_from FROM operation_templates "
+                "WHERE tenant_id=%s AND template_id=%s AND version=%s",
+                (plan.tenant_id, plan.template_id, plan.version),
+            )
+            existing = cur.fetchone()
+            if (
+                existing is None
+                or existing["content_sha256"] != plan.content_sha256
+                or (
+                    not preserve_initial_effective_from
+                    and existing["effective_from"] != plan.effective_from
+                )
+            ):
+                raise InvalidValue("declaration identity already belongs to different content")
+            if preserve_initial_effective_from:
+                expected_effective_from = existing["effective_from"]
+        else:
+            for position, item in enumerate(plan.items):
+                cur.execute(_INSERT_ITEM, PostgresStandardsWriter._item_row(plan, item, position))
+                # A manual item has no manufactured default evidence or blocking authority.
                 if item.provisional:
-                    cur.execute(_INSERT_GROUNDING, self._grounding_row(plan, item))
+                    cur.execute(
+                        _INSERT_GROUNDING, PostgresStandardsWriter._grounding_row(plan, item)
+                    )
+            for position, gate in enumerate(plan.gates):
+                cur.execute(
+                    _INSERT_GATE,
+                    (
+                        plan.tenant_id,
+                        plan.template_id,
+                        plan.version,
+                        gate.gate_id,
+                        gate.condition,
+                        gate.on_violation,
+                        position,
+                    ),
+                )
+        saved = PostgresWorkPlanRepository.find_pinned_in_transaction(
+            cur,
+            tenant_id=plan.tenant_id,
+            declaration_ref=f"template:{plan.template_id}@{plan.version}",
+        )
+        if (
+            saved is None
+            or saved.content_sha256 != plan.content_sha256
+            or saved.effective_from != expected_effective_from
+        ):
+            raise InvalidValue("stored declaration does not match its content digest")
         return tuple(item.item_id for item in plan.items)
 
     @staticmethod
@@ -149,10 +238,15 @@ class PostgresStandardsWriter:
             plan.calendar_rule,
             plan.content_sha256,
             plan.created_by,
+            plan.recurrence.value if plan.recurrence is not None else None,
+            plan.recurrence_expr,
+            plan.trigger_kind.value,
+            plan.anchor.value,
+            list(plan.lead_days),
         )
 
     @staticmethod
-    def _item_row(plan: WorkPlan, item: OperationItemDefinition) -> tuple[Any, ...]:
+    def _item_row(plan: WorkPlan, item: OperationItemDefinition, position: int) -> tuple[Any, ...]:
         rule = item.evidence_rule
         return (
             plan.tenant_id,
@@ -174,6 +268,7 @@ class PostgresStandardsWriter:
             item.standard_text,
             item.provisional,
             item.default_source,
+            position,
         )
 
     @staticmethod

@@ -1,14 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { approvedTerm, loadConsentContext, termCommand, type ConsentCommand } from '@/lib/consent-contract';
 
 import {
   CONSENT_TERMS,
   CONSENT_VERSION,
   canSubmitConsent,
-  consentSubmission,
-  isDraftTerms,
 } from '@/lib/consent-terms';
 
 /**
@@ -29,11 +28,24 @@ export function ConsentTermsForm() {
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
 
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadConsentContext>>>(null);
+  const [loading, setLoading] = useState(true);
+  const pending = useRef<readonly ConsentCommand[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadConsentContext().then((result) => { if (alive) { setCatalog(result); setLoading(false); } });
+    return () => { alive = false; };
+  }, []);
+  const published = CONSENT_TERMS.map((term) => ({ ...term,
+    revision: catalog?.terms.find((item) => item.purpose === term.purpose && item.channel === 'web'),
+  }));
+  const approved = published.every((term) => term.revision && approvedTerm(term.revision));
   const allOn = CONSENT_TERMS.every((term) => accepted.has(term.purpose));
-  const ready = canSubmitConsent(accepted);
+  const ready = approved && canSubmitConsent(accepted);
   const missing = CONSENT_TERMS.filter((term) => term.required && !accepted.has(term.purpose));
 
   function toggle(purpose: string) {
+    pending.current = null;
     setAccepted((prev) => {
       const next = new Set(prev);
       if (next.has(purpose)) next.delete(purpose);
@@ -43,16 +55,20 @@ export function ConsentTermsForm() {
   }
 
   function toggleAll() {
+    pending.current = null;
     setAccepted(allOn ? new Set() : new Set(CONSENT_TERMS.map((term) => term.purpose)));
   }
 
   async function send() {
-    const body = consentSubmission(accepted);
-    if (!body) return;
+    if (!ready || !catalog) return;
+    const body = pending.current ?? published.map((term) => termCommand(
+      term.revision!, catalog.records, accepted.has(term.purpose) ? 'granted' : 'objected',
+      crypto.randomUUID(),
+    ));
+    pending.current = body;
     setSubmit({ kind: 'sending' });
     try {
-      // 🔒 항목마다 한 건씩 보낸다 — 백엔드 계약이 동의 **한 건**을 받는다. 같은
-      //    (주체·목적·채널·버전)은 upsert 라 중간에 끊겨 다시 눌러도 중복되지 않는다.
+      // Retries replay the same immutable commands, including after a partial response.
       for (const item of body) {
         const response = await fetch('/api/consents', {
           method: 'POST',
@@ -60,6 +76,11 @@ export function ConsentTermsForm() {
           body: JSON.stringify(item),
         });
         if (!response.ok) {
+          if (response.status === 409 || response.status === 422) {
+            pending.current = null;
+            setCatalog(await loadConsentContext());
+            setAccepted(new Set());
+          }
           setSubmit({ kind: 'failed', message: '동의를 저장하지 못했습니다. 다시 시도해 주세요.' });
           return;
         }
@@ -77,28 +98,29 @@ export function ConsentTermsForm() {
       <h1 className="consent-gate-title">시작하기 전에</h1>
       <p className="consent-gate-lead">필수 항목에 동의하면 바로 이용할 수 있습니다.</p>
 
-      {isDraftTerms() && (
-        <p className="state-badge state-badge--policy">
-          문구 확정 대기 — 확정 문안이 오면 다시 안내합니다 ({CONSENT_VERSION})
+      {!approved && (
+        <p className="state-badge state-badge--policy" role="status" aria-busy={loading}>
+          {loading ? '동의 문안을 확인하는 중입니다.' : `승인된 문안 확인 대기 — 문안을 확인할 수 있을 때 동의할 수 있습니다. (${CONSENT_VERSION})`}
         </p>
       )}
 
       <ul className="consent-list">
         <li className="consent-row">
           <label>
-            <input type="checkbox" checked={allOn} onChange={toggleAll} />
+            <input type="checkbox" checked={allOn} onChange={toggleAll} disabled={!approved || submit.kind === 'sending'} />
             <span>
               <b>전체 동의</b>
               <span className="reg-hint">선택 항목 포함</span>
             </span>
           </label>
         </li>
-        {CONSENT_TERMS.map((term) => (
+        {published.map((term) => (
           <li key={term.purpose} className="consent-row">
             <label>
               <input
                 type="checkbox"
                 checked={accepted.has(term.purpose)}
+                disabled={!approved || submit.kind === 'sending'}
                 onChange={() => toggle(term.purpose)}
               />
               <span>
@@ -106,6 +128,13 @@ export function ConsentTermsForm() {
                   [{term.required ? '필수' : '선택'}] {term.label}
                 </b>
                 <span className="reg-hint">{term.detail}</span>
+                {term.revision && approvedTerm(term.revision) && (
+                  <a href={term.revision.source_ref} target="_blank" rel="noopener noreferrer"
+                    aria-label={`승인된 문안 읽기 · ${term.revision.version} (새 창)`}>
+                    승인된 문안 읽기 · {term.revision.version}
+                    <span className="sr-only"> (새 창)</span>
+                  </a>
+                )}
               </span>
             </label>
           </li>

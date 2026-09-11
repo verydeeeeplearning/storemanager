@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { billingView, isFirstRegistration } from '@/lib/billing-state';
+import { CHARGE_LABELS, type BillingDetails } from '@/lib/billing-details';
 import {
   isTossClientKey,
   TOSS_SDK_URL,
@@ -80,7 +81,11 @@ async function readCustomerKey(): Promise<{ vendor: string; customerKey: string 
   return vendor && customerKey ? { vendor, customerKey } : null;
 }
 
-export function BillingPanel({ state, billableStores }: { state: string; billableStores: number }) {
+export function BillingPanel({ state, billableStores, subscription }: {
+  state: string;
+  billableStores: number;
+  subscription?: BillingDetails | null;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState('');
@@ -88,15 +93,23 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
   // 🔴 예전에는 `state === 'PAYMENT_ACTIVE'` 한 줄이 전부였다 (PLAN_54 C4 Phase 4).
   //    그래서 **연체·해지·카드거절** 점주가 신규 점주와 같은 안내를 받았다 —
   //    "결제를 등록하면 매장 등록이 확정되고…" 는 그들에게 *이미 한 일을 하라는 말*이다.
-  const view = billingView(state, billableStores);
+  const currentState = subscription?.state ?? state;
+  const view = billingView(currentState, subscription?.billableStores ?? billableStores);
+  const operationPending = subscription?.operationState === 'PENDING' ||
+    subscription?.operationState === 'UNKNOWN';
+  const registrationPending = operationPending &&
+    subscription?.operationKind !== 'SUBSCRIPTION_CANCEL';
   const mockEnabled = process.env.NEXT_PUBLIC_MOCK_BILLING === '1';
   const tossEnabled = isTossClientKey(TOSS_CLIENT_KEY);
 
   function cancel() {
     startTransition(async () => {
       setNotice('');
-      const response = await fetch('/api/billing/subscriptions/cancel', { method: 'POST' });
-      if (response.status === 409) {
+      const response = await fetch('/api/billing/subscriptions/cancel', { method: 'POST' })
+        .catch(() => null);
+      if (!response) {
+        setNotice('해지 결과를 확인하지 못했습니다. 중복 요청 전에 새로고침한 상태를 확인해 주세요.');
+      } else if (response.status === 409) {
         // 🔒 이미 해지된 것과 방금 해지한 것을 구별한다 — 뭉치면 언제 끊겼는지 알 수 없다.
         setNotice('이미 해지된 구독입니다.');
       } else if (response.status === 403) {
@@ -152,11 +165,18 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
       <p className={view.tone === 'done' ? 'reg-hint' : 'shell-warn'} role="status">
         {view.what}
       </p>
-      {view.canRegister || isFirstRegistration(state) ? (
+      {operationPending ? (
+        <p className="shell-warn" role="status">
+          {subscription?.operationKind === 'SUBSCRIPTION_CANCEL'
+            ? '해지는 적용됐고, 결제사 확인이 남아 있습니다. 확인 전에는 환불 완료로 표시하지 않습니다.'
+            : '카드 등록 결과를 확인하고 있습니다. 중복 등록하지 말고 잠시 후 상태를 확인해 주세요.'}
+        </p>
+      ) : null}
+      {!registrationPending && (view.canRegister || isFirstRegistration(currentState)) ? (
         <>
           {/* 🔒 "무엇이 열리는가" 는 **아직 한 번도 등록하지 않은 사람**에게만 하는 말이다.
               연체·해지 점주는 이미 그것을 겪었으므로 여기서 다시 설명하지 않는다. */}
-          {isFirstRegistration(state) ? (
+          {isFirstRegistration(currentState) ? (
             <p className="reg-hint">
               {/* 🔒 [P3] — 잠금이지 삭제가 아니다. 여기서도 같은 약속을 지킨다. */}
               결제를 등록하면 매장 등록이 확정되고 마진·재고·지원사업 기능이 열립니다.
@@ -229,6 +249,39 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
             </button>
           </>
         )
+      ) : null}
+      {subscription === null ? (
+        <p className="shell-warn">청구 내역을 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.</p>
+      ) : subscription ? (
+        <section aria-labelledby="billing-history-title">
+          <h3 id="billing-history-title">청구 내역</h3>
+          <p className="reg-hint">카드 등록과 실제 수금은 별도로 확인합니다. 최근 12건을 표시합니다.</p>
+          {subscription.pendingChargeCount > 0 ? (
+            <p className="shell-warn" role="status">확인이 필요한 청구 {subscription.pendingChargeCount}건</p>
+          ) : null}
+          {subscription.adjustmentRequiredCount > 0 ? (
+            <p className="shell-warn" role="status">
+              환불·정산 검토가 필요한 청구 {subscription.adjustmentRequiredCount}건. 검토 결과는 아직 확정되지 않았습니다.
+            </p>
+          ) : null}
+          {subscription.recentCharges.length === 0 ? <p className="reg-hint">기록된 청구가 없습니다.</p> : (
+            <ul>
+              {subscription.recentCharges.map((charge) => (
+                <li key={charge.chargeId}>
+                  <strong>{charge.billingPeriod} · <span>{CHARGE_LABELS[charge.status] ?? '상태 미확인'}</span></strong>
+                  <p>당시 과금 대상 {charge.billableStores}곳 · {charge.amountMinor === null || charge.currency !== 'KRW'
+                    ? '확정 청구 금액 미확인'
+                    : `${charge.amountMinor.toLocaleString('ko-KR')}원`}</p>
+                  {charge.adjustmentRequired ? <p className="reg-hint">환불·정산 검토 중</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+      {subscription !== undefined ? (
+        <button type="button" className="button" disabled={pending}
+          onClick={() => startTransition(() => router.refresh())}>결제 상태 새로고침</button>
       ) : null}
       {notice && (
         <div className="reg-notice" role="status">

@@ -25,10 +25,14 @@ from pathlib import Path
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_SESSION_ROUTE = _REPO_ROOT / "web" / "app" / "api" / "test" / "session" / "route.ts"
-_HARNESS_TS = _REPO_ROOT / "e2e" / "live" / "harness.ts"
-_RESET_SETUP_TS = _REPO_ROOT / "e2e" / "live" / "fixtures" / "reset.setup.ts"
-_LIVE_CONFIG = _REPO_ROOT / "playwright.live.config.ts"
+
+_SESSION_ROUTE = _REPO_ROOT.joinpath("web", "app", "api", "test", "session", "route.ts")
+_HARNESS_TS = _REPO_ROOT.joinpath("e2e", "live", "harness.ts")
+_RESET_SETUP_TS = _REPO_ROOT.joinpath("e2e", "live", "fixtures", "reset.setup.ts")
+_LIVE_CONFIG = _REPO_ROOT.joinpath("playwright.live.config.ts")
+_HQ02_PROBE = _REPO_ROOT.joinpath("scripts", "e2e", "hq02_distribution_probe.py")
+_HQ02_HELPER_TS = _REPO_ROOT.joinpath("e2e", "hq", "hq02-distribution-helper.ts")
+_HQ02_SPEC_TS = _REPO_ROOT.joinpath("e2e", "hq", "hq02-distribution-inbox.spec.ts")
 
 
 def _strip_ts_comments(source: str) -> str:
@@ -67,7 +71,9 @@ def _load(name: str):
     return module
 
 
-_RESET_SOURCE = (_REPO_ROOT / "scripts" / "e2e" / "reset_live_e2e.py").read_text(encoding="utf-8")
+_RESET_SOURCE = _REPO_ROOT.joinpath("scripts", "e2e", "reset_live_e2e.py").read_text(
+    encoding="utf-8"
+)
 
 
 def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
@@ -86,9 +92,18 @@ def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
     # 🔒 **두 사람 몫을 각각 센다** (PLAN_54 C4 Phase 2). 초대 흐름에는 점주와 초대받는
     #    사람 둘이 필요하고, 한쪽만 맞아도 다른 쪽은 통째로 401 이 된다.
     issued = dict(
-        re.findall(r"const (DEFAULT_ACCESS_TOKEN|INVITEE_ACCESS_TOKEN) = '([^']+)'", source)
+        re.findall(
+            r"const (DEFAULT_ACCESS_TOKEN|INVITEE_ACCESS_TOKEN|MANAGER_ACCESS_TOKEN|"
+            r"STAFF_B_ACCESS_TOKEN) = '([^']+)'",
+            source,
+        )
     )
-    assert set(issued) == {"DEFAULT_ACCESS_TOKEN", "INVITEE_ACCESS_TOKEN"}, (
+    assert set(issued) == {
+        "DEFAULT_ACCESS_TOKEN",
+        "INVITEE_ACCESS_TOKEN",
+        "MANAGER_ACCESS_TOKEN",
+        "STAFF_B_ACCESS_TOKEN",
+    }, (
         f"{_SESSION_ROUTE.name} 에서 발급 토큰 상수를 {sorted(issued)} 만 찾았다 — "
         "세션 발급 형태가 바뀌었다면 이 센서도 함께 갱신하라"
     )
@@ -98,7 +113,7 @@ def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
     )
     # ⚠️ **사본이 셋이다.** spec 이 세션을 심을 때 쓰는 하네스 상수까지 같아야 한다 —
     #    셋 중 둘만 맞으면 수락 단계에서만 401 이 나고, 그 실패는 제품 결함처럼 보인다.
-    harness = (_REPO_ROOT / "e2e" / "live" / "harness.ts").read_text(encoding="utf-8")
+    harness = _REPO_ROOT.joinpath("e2e", "live", "harness.ts").read_text(encoding="utf-8")
     in_harness = re.search(r"INVITEE_ACCESS_TOKEN = '([^']+)'", harness)
     assert in_harness, "라이브 하네스에서 초대 토큰 상수를 찾지 못했다"
     assert in_harness.group(1) == dev_api.DEV_INVITEE_TOKEN, (
@@ -110,6 +125,19 @@ def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
         f"토큰({dev_api.DEV_INVITEE_TOKEN!r})이 다르다 — 수락만 401 이 되고, 화면에는 "
         f"'초대를 수락할 수 없습니다' 로만 보인다."
     )
+    in_manager_harness = re.search(r"MANAGER_ACCESS_TOKEN = '([^']+)'", harness)
+    assert in_manager_harness, "라이브 하네스에서 manager 토큰 상수를 찾지 못했다"
+    assert in_manager_harness.group(1) == dev_api.DEV_MANAGER_TOKEN
+    assert issued["MANAGER_ACCESS_TOKEN"] == dev_api.DEV_MANAGER_TOKEN, (
+        f"웹이 발급하는 manager 토큰({issued['MANAGER_ACCESS_TOKEN']!r})과 로컬 dev API 가 받는 "
+        f"토큰({dev_api.DEV_MANAGER_TOKEN!r})이 다르다 — "
+        "manager 브라우저 경로가 백엔드에서 401 이 된다"
+    )
+
+    in_staff_b_harness = re.search(r"STAFF_B_ACCESS_TOKEN = '([^']+)'", harness)
+    assert in_staff_b_harness, "store B staff token is missing from the live harness"
+    assert in_staff_b_harness.group(1) == dev_api.DEV_STAFF_B_TOKEN
+    assert issued["STAFF_B_ACCESS_TOKEN"] == dev_api.DEV_STAFF_B_TOKEN
 
 
 def test_the_session_route_mints_only_known_tokens() -> None:
@@ -139,7 +167,7 @@ def test_the_scripts_the_harness_shells_out_to_exist() -> None:
     # 🔒 공허한 통과 방지 — 열거가 0건이면 아래 루프가 전부 통과한다.
     assert len(referenced) >= 2, f"하네스가 부르는 스크립트를 찾지 못했다: {referenced}"
     for path in sorted(referenced):
-        assert (_REPO_ROOT / path).is_file(), f"하네스가 부르는 {path} 가 없다"
+        assert _REPO_ROOT.joinpath(*path.split("/")).is_file(), f"하네스가 부르는 {path} 가 없다"
 
 
 @pytest.mark.parametrize(
@@ -239,7 +267,7 @@ def test_the_mock_suite_does_not_depend_on_an_untracked_local_env_file() -> None
     🔒 이 한 줄이 사라지면 CI 는 여전히 초록이고 **로컬만** 깨진다 — CI 가 볼 수 없는
     사실이므로 여기서 붙잡는다.
     """
-    config = _strip_ts_comments((_REPO_ROOT / "playwright.config.ts").read_text("utf-8"))
+    config = _strip_ts_comments(_REPO_ROOT.joinpath("playwright.config.ts").read_text("utf-8"))
     assert "STOREOS_API_URL: ''" in config, (
         "playwright.config.ts 의 webServer 가 STOREOS_API_URL 을 무력화하지 않는다 — "
         "web/.env.local 이 있는 기계에서만 fixture 가 꺼져 스위트가 대량 실패한다"
@@ -259,7 +287,7 @@ def _probe_return_keys() -> frozenset[str]:
 
     import ast
 
-    probe_path = _REPO_ROOT / "scripts" / "e2e" / "live_e2e_probe.py"
+    probe_path = _REPO_ROOT.joinpath("scripts", "e2e", "live_e2e_probe.py")
     tree = ast.parse(probe_path.read_text(encoding="utf-8"))
     function = next(
         node
@@ -353,7 +381,7 @@ def test_the_live_suite_and_the_demo_do_not_share_a_database() -> None:
        두 번 파괴되는 동안 아무것도 막지 못했다.
     """
 
-    live = (_REPO_ROOT / "playwright.live.config.ts").read_text(encoding="utf-8")
+    live = _REPO_ROOT.joinpath("playwright.live.config.ts").read_text(encoding="utf-8")
     # 🔴 **DSN 정본이 옮겨 다닌다.** 2026-08-25 에 데모 DSN 이 설정 파일에서
     #    `e2e/demo/harness.ts` 로 내려갔다(리셋 setup 과 같은 값을 써야 해서). 그러자 이
     #    검사가 데모 쪽에서 **0개**를 뽑았다 — 위반이 없어진 것이 아니라 눈이 감긴 것이다
@@ -362,8 +390,8 @@ def test_the_live_suite_and_the_demo_do_not_share_a_database() -> None:
     demo = "\n".join(
         path.read_text(encoding="utf-8")
         for path in (
-            _REPO_ROOT / "playwright.demo.config.ts",
-            _REPO_ROOT / "e2e" / "demo" / "harness.ts",
+            _REPO_ROOT.joinpath("playwright.demo.config.ts"),
+            _REPO_ROOT.joinpath("e2e", "demo", "harness.ts"),
         )
     )
 
@@ -414,13 +442,13 @@ def test_every_declared_qa_project_owns_at_least_one_spec() -> None:
     ⚠️ 이 센서는 QA 스위트 **밖**(상시 도는 pytest)에 둔다. 자기가 설명하는 잡 안에 두면
        그 잡이 안 돌 때 함께 침묵한다.
     """
-    config = (_REPO_ROOT / "playwright.qa.config.ts").read_text(encoding="utf-8")
+    config = _REPO_ROOT.joinpath("playwright.qa.config.ts").read_text(encoding="utf-8")
     declared = set(re.findall(r"name: '([a-z0-9-]+)'", config))
     assert declared, "project 를 하나도 못 읽었다 — 정규식이 형태를 놓쳤다(양성 대조 실패)"
 
     # `setup` 은 픽스처 전용이고 `agent-live` 는 승인 없이는 목록에 나타나지도 않는다.
     exempt = {"setup", "agent-live"}
-    qa_root = _REPO_ROOT / "e2e" / "qa"
+    qa_root = _REPO_ROOT.joinpath("e2e", "qa")
 
     populated = {path.parent.name for path in qa_root.rglob("*.spec.ts")}
     # project 이름과 디렉터리 이름이 1:1 이라는 규약에 기댄다. 어긋나면 아래가 알려 준다.
@@ -480,7 +508,7 @@ def test_both_demo_suites_reset_before_they_log_in() -> None:
        실행은 없는 상태가 가장 조용하다.
     """
     for name in ("playwright.demo.config.ts", "playwright.rehearsal.config.ts"):
-        stripped = _strip_ts_comments((_REPO_ROOT / name).read_text(encoding="utf-8"))
+        stripped = _strip_ts_comments(_REPO_ROOT.joinpath(name).read_text(encoding="utf-8"))
         assert "name: 'reset'" in stripped, f"{name} 에 reset 프로젝트가 없다"
         assert re.search(_AUTH_NEEDS_RESET, stripped, re.S), (
             f"{name} 의 auth 가 reset 에 매달리지 않는다 — 선언만 있고 안 돈다"
@@ -502,12 +530,14 @@ def test_the_capture_server_hides_the_next_dev_badge() -> None:
     """
     flag = "STOREOS_HIDE_DEV_INDICATOR"
     demo = _strip_ts_comments(
-        (_REPO_ROOT / "playwright.demo.config.ts").read_text(encoding="utf-8")
+        (_REPO_ROOT.joinpath("playwright.demo.config.ts")).read_text(encoding="utf-8")
     )
     assert f"{flag}: '1'" in demo, (
         f"시연 설정이 {flag} 를 켜지 않는다 — 캡처에 Next 개발 배지가 남는다"
     )
-    config = _strip_ts_comments((_REPO_ROOT / "web/next.config.ts").read_text(encoding="utf-8"))
+    config = _strip_ts_comments(
+        _REPO_ROOT.joinpath("web", "next.config.ts").read_text(encoding="utf-8")
+    )
     assert flag in config and "devIndicators" in config, (
         f"`web/next.config.ts` 가 {flag} 를 읽지 않는다 — 설정만 켜고 아무 일도 안 일어난다"
     )
@@ -556,7 +586,7 @@ def test_the_demo_reset_clears_everything_the_suites_write() -> None:
     🔒 각 책임은 **한 임자**가 계산하고 리셋은 그것을 부른다. 사본을 만들면 다음에
        한쪽만 고쳐지고 둘 다 맞아 보인다.
     """
-    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = _REPO_ROOT.joinpath("scripts", "e2e", "reset_demo_runs.py").read_text(encoding="utf-8")
     missing = [(fn, why) for fn, why in _DEMO_RESET_DUTIES if f"{fn}(" not in source]
     assert not missing, "데모 리셋이 안 하는 일: " + " · ".join(
         f"{fn} ({why})" for fn, why in missing
@@ -573,7 +603,7 @@ def test_the_demo_reset_leaves_the_seeded_demo_data_alone() -> None:
     🥇 이 검사는 이름을 세지 않고 **부재를 단언한다** — 나중에 누가 "정리를 더 하자" 며
        테넌트 단위 삭제를 늘리면 여기서 걸린다.
     """
-    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = _REPO_ROOT.joinpath("scripts", "e2e", "reset_demo_runs.py").read_text(encoding="utf-8")
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#"))
     # 🔴 시연 시드는 이제 **살아 있는 에이전트 run 하나**도 만든다(PLAN_58 Phase 7).
     #    그것을 취소하면 검토함의 에이전트 요청이 사라져 시연에서 가장 중요한 한 줄이
@@ -615,7 +645,7 @@ def test_the_reset_keep_list_covers_every_task_the_seed_creates() -> None:
     for title in seed.SEED_MANUAL_TASK_TITLES:
         assert title in seed.SEED_TASK_TITLES, f"시드 업무 {title!r} 가 리셋 보존 목록에 없다"
 
-    seed_path = _REPO_ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_cheongsolro9_demo.py")
     source = seed_path.read_text(encoding="utf-8")
     literal = f'"{seed.AUTO_ASSIGNED_TASK_TITLE}"'
     assert source.count(literal) == 1, (
@@ -623,7 +653,7 @@ def test_the_reset_keep_list_covers_every_task_the_seed_creates() -> None:
         "두 곳이 되면 목록은 옛 제목을 지키고 실제 행은 새 제목이 되어 다시 지워진다"
     )
 
-    reset_path = _REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py"
+    reset_path = _REPO_ROOT.joinpath("scripts", "e2e", "reset_demo_runs.py")
     reset_source = reset_path.read_text(encoding="utf-8")
     assert "keep_titles=SEED_TASK_TITLES" in reset_source, (
         "리셋이 공유 목록이 아니라 자기 목록으로 업무를 남긴다 — 두 목록은 반드시 갈린다"
@@ -650,7 +680,7 @@ def test_the_demo_suite_targets_the_store_the_seed_actually_fills() -> None:
     seed = _load("seed_cheongsolro9_demo")
     declared = re.findall(
         r"^export const DEMO_STORE_ID = '([0-9a-f-]{36})';$",
-        (_REPO_ROOT / "e2e" / "demo" / "harness.ts").read_text(encoding="utf-8"),
+        (_REPO_ROOT.joinpath("e2e", "demo", "harness.ts")).read_text(encoding="utf-8"),
         flags=re.MULTILINE,
     )
 
@@ -678,7 +708,7 @@ def test_the_demo_reset_spares_what_the_seed_planted() -> None:
     ⚠️ 라이브 리셋은 반대다 — 그 DB(`storeos_live`)에는 시연 시드가 없어야 하고,
        있으면 `test_the_live_suite_and_the_demo_do_not_share_a_database` 가 먼저 잡는다.
     """
-    source = (_REPO_ROOT / "scripts" / "e2e" / "reset_demo_runs.py").read_text(encoding="utf-8")
+    source = _REPO_ROOT.joinpath("scripts", "e2e", "reset_demo_runs.py").read_text(encoding="utf-8")
 
     calls = re.findall(r"reset_schedules\((.*?)\)\n", source, flags=re.DOTALL)
     assert len(calls) == 1, f"데모 리셋의 `reset_schedules` 호출이 {len(calls)}개다"
@@ -701,7 +731,7 @@ def test_the_seed_and_the_reset_agree_on_how_seeded_cycles_are_recognised() -> N
     assert reset.SEED_CYCLE_PREFIX == seed.SEED_CYCLE_PREFIX
     # 🥇 양성 대조 — 접두사가 시드의 실제 멱등키와 맞는가(상수만 같고 사용처가 다르면
     #    두 값은 일치하면서 아무것도 가리키지 않는다).
-    seed_path = _REPO_ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_cheongsolro9_demo.py")
     source = seed_path.read_text(encoding="utf-8")
     assert 'f"{SEED_CYCLE_PREFIX}' in source, "시드가 그 접두사로 멱등키를 만들지 않는다"
 
@@ -785,7 +815,7 @@ def test_the_seed_notices_a_run_that_was_left_open() -> None:
 # PLAN_60 P6.6 · 진단 R4 — B등급 sweep 이 **실재하는 문구**를 세는가
 # ---------------------------------------------------------------------------
 
-_SWEEP_SPEC = _REPO_ROOT / "e2e" / "live" / "tests" / "13-screen-sweep.spec.ts"
+_SWEEP_SPEC = _REPO_ROOT.joinpath("e2e", "live", "tests", "13-screen-sweep.spec.ts")
 _WEB_SOURCE_DIRS = ("app", "components", "lib")
 
 
@@ -861,7 +891,7 @@ def test_no_e2e_spec_pins_a_docker_container_name() -> None:
        막는다 — 두 곳이 각자 이름을 박으면 한쪽만 고쳐지고 둘 다 맞아 보인다
        ([[sync-list-cannot-count-itself]]).
     """
-    owner = _REPO_ROOT / "e2e" / "fixtures" / "db.ts"
+    owner = _REPO_ROOT.joinpath("e2e", "fixtures", "db.ts")
     assert owner.exists(), (
         "`e2e/fixtures/db.ts` 가 없다 — 컨테이너 조회의 단일 소유자가 사라졌다. "
         "이 센서가 지키려는 대상 자체가 없으므로 아래 단언은 공허하다."
@@ -895,3 +925,55 @@ def test_the_container_name_sensor_can_fail() -> None:
     assert pattern.search('["exec", "storeos-db"]')
     # 소유자가 쓰는 모양(변수)은 잡지 않는다.
     assert not pattern.search("['exec', dbContainer(), 'psql']")
+
+
+def test_hq02_distribution_probe_matches_the_actual_persistence_contract() -> None:
+    source = _HQ02_PROBE.read_text(encoding="utf-8")
+
+    assert "from scripts.dev.run_local_dev_api import" in source
+    assert "DEV_MANAGER_ACTOR_ID as MANAGER_ACTOR_ID" in source
+    assert "DEV_STORE_ID as STORE_A_ID" in source
+    assert "conninfo_to_dict" in source
+    assert source.index("_validate_admin_dsn(ADMIN_DSN)") < source.index(
+        "psycopg.connect(ADMIN_DSN"
+    ), "HQ02 probe must reject non-local DSNs before opening a connection"
+    assert "tpl.version = d.template_version" in source
+    assert "tpl.template_version" not in source
+    assert '"scope": "distribution_receipt"' in source
+    assert 'row["scope"]' not in source and "row['scope']" not in source
+    assert '"membershipId": str(row["membership_id"])' in source
+
+
+def test_hq02_manager_browser_path_uses_a_real_store_manager_identity() -> None:
+    helper = _HQ02_HELPER_TS.read_text(encoding="utf-8")
+    spec = _HQ02_SPEC_TS.read_text(encoding="utf-8")
+
+    assert "MANAGER_ACCESS_TOKEN" in helper
+    assert "HQ02_MANAGER_ACTOR_ID" in helper
+    assert "role: 'store_manager'" in helper
+    assert "export async function newManagerPage" in helper
+    assert "myManagerReceipt" in helper
+    assert "expectedActor: { actorId: string; role: 'owner' | 'store_manager' | 'staff' }" in helper
+    assert "/notifications/standards?distribution=" in spec
+    assert "expectForeignStoreDenied(managerPage" in spec
+    assert "expect(afterAck.receiptCount).toBe(2)" in spec
+    assert "expect(storeATarget?.confirmationCount).toBe(2)" in spec
+    assert "expect(storeATarget?.myManagerReceipt?.actorId).toBe(HQ02_MANAGER_ACTOR_ID)" in spec
+
+
+def test_hq04_staff_b_helper_uses_the_distinct_fixed_product_principal() -> None:
+    dev = _load("run_local_dev_api")
+    helper = _strip_ts_comments((_REPO_ROOT / "e2e/hq/hq04-staff-b-helper.ts").read_text("utf-8"))
+    actor = re.search(r"HQ04_STAFF_B_ACTOR_ID = '([^']+)'", helper)
+    assert actor and actor.group(1) == dev.DEV_STAFF_B_ACTOR_ID
+    assert "accessToken: STAFF_B_ACCESS_TOKEN" in helper
+    assert "email: HQ04_STAFF_B_ACTOR_ID" in helper
+    assert "HQ04_STAFF_B_STORE_ID = HQ02_STORE_B_ID" in helper
+    assert "scripts/e2e/hq04_staff_b_probe.py" in helper
+    probe = _load("hq04_staff_b_probe")
+    assert probe.DEV_STAFF_B_STORE_ID == _load("hq02_distribution_probe").STORE_B_ID
+    dockerfile = (_REPO_ROOT / "deploy/api/Dockerfile").read_text("utf-8")
+    copied = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("COPY ")]
+    assert "scripts" not in copied
+    assert "scripts/e2e" not in copied
+    assert "scripts/e2e/hq04_staff_b_probe.py" not in copied

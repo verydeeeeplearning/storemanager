@@ -26,8 +26,6 @@ C4 Phase 2 가 초대 링크를 열어 사람이 실제로 합류할 수 있게 
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
 from uuid import uuid4
 
 import jwt
@@ -123,6 +121,14 @@ def _roster(client: TestClient, token: str) -> list[dict[str, object]]:
     return items
 
 
+def _stores(client: TestClient, token: str) -> list[dict[str, object]]:
+    response = client.get("/v1/control/stores", headers=_auth(token))
+    assert response.status_code == 200, response.text
+    items = response.json()["items"]
+    assert isinstance(items, list)
+    return items
+
+
 def test_the_roster_shows_everyone_not_just_the_caller(client):
     """🔴 이것이 없어서 점주는 **자기 워크스페이스에 누가 있는지** 볼 수 없었다."""
 
@@ -205,6 +211,101 @@ def test_a_store_manager_sees_only_their_own_store(client):
     assert any(item["name"] == "박이호" for item in _roster(client, "owner"))
 
 
+def test_scope_partition_is_explicit_for_hq_owner_manager_staff_and_auditor(client):
+    """IAM-03: tenant-wide and store-bound roles have different store sets.
+
+    The roster is readable only by admins/managers, so `/stores` is the positive
+    scope surface for staff and auditors.  Keeping both surfaces here prevents a
+    future role-table change from widening one while the other stays narrow.
+    """
+
+    expected = {
+        "owner": {DB_STORE_A, _STORE_A2},
+        "hq": {DB_STORE_A, _STORE_A2},
+        "manager": {DB_STORE_A},
+        "staff": {DB_STORE_A},
+        "auditor": {DB_STORE_A},
+        "tenant-b": {DB_STORE_B},
+    }
+
+    for token, store_ids in expected.items():
+        assert {str(item["id"]) for item in _stores(client, token)} == store_ids
+
+    # A manager's roster follows the same store boundary as their store list.
+    assert {item["store_id"] for item in _roster(client, "manager")} == {DB_STORE_A}
+    # HQ is tenant-wide even though its membership row has no store_id.
+    assert {item["store_id"] for item in _roster(client, "hq")} == {
+        DB_STORE_A,
+        _STORE_A2,
+        None,
+    }
+
+
+def test_other_store_and_other_tenant_lifecycle_requests_have_zero_effect(client):
+    """IAM-03: a scope miss is a hard denial and leaves the target unchanged."""
+
+    before = _roster(client, "owner")
+    other_store_member = next(item for item in before if item["name"] == "박이호")
+    response = client.post(
+        f"/v1/control/members/{other_store_member['id']}/end",
+        headers=_auth("manager"),
+        json={"reason": "타 매장 종료 시도"},
+    )
+    assert response.status_code == 403, response.text
+
+    # A tenant-B principal cannot even address a tenant-A membership id.
+    response = client.post(
+        f"/v1/control/members/{other_store_member['id']}/end",
+        headers=_auth("tenant-b"),
+        json={"reason": "타 테넌트 종료 시도"},
+    )
+    assert response.status_code == 404, response.text
+
+    after = _roster(client, "owner")
+    unchanged = next(item for item in after if item["id"] == other_store_member["id"])
+    assert unchanged["status"] == "active"
+
+
+def test_last_tenant_owner_cannot_be_ended_from_the_roster(client):
+    """IAM-03: owner protection counts people, not duplicate grant rows."""
+
+    owner = next(item for item in _roster(client, "owner") if item["role"] == "owner")
+    response = client.post(
+        f"/v1/control/members/{owner['id']}/end",
+        headers=_auth("owner"),
+        json={"reason": "마지막 owner 종료 시도"},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"] == "last_tenant_owner"
+
+    still_active = next(item for item in _roster(client, "owner") if item["id"] == owner["id"])
+    assert still_active["status"] == "active"
+
+
+def test_group_brand_transfer_fields_and_roles_are_not_an_implicit_scope_change(client):
+    """IAM-03: Group/brand transfer needs a separately approved contract."""
+
+    member = next(item for item in _roster(client, "owner") if item["name"] == "김직원")
+    base = {"expectedRole": "staff", "role": "staff", "reason": "조직 범위 확인"}
+
+    unsupported_role = client.post(
+        f"/v1/control/members/{member['id']}/role",
+        headers=_auth("owner"),
+        json={**base, "role": "group_admin"},
+    )
+    assert unsupported_role.status_code == 422, unsupported_role.text
+
+    unsupported_transfer = client.post(
+        f"/v1/control/members/{member['id']}/role",
+        headers=_auth("owner"),
+        json={**base, "brandId": "brand-transfer", "groupId": "group-transfer"},
+    )
+    assert unsupported_transfer.status_code == 422, unsupported_transfer.text
+
+    unchanged = next(item for item in _roster(client, "owner") if item["id"] == member["id"])
+    assert unchanged["role"] == "staff" and unchanged["status"] == "active"
+
+
 def test_the_caller_always_sees_themselves(client, pg_admin):
     """🔒 매장 범위로 좁힐 때 **본인 행이 빠질 수 있다.**
 
@@ -252,32 +353,17 @@ def test_the_payload_never_carries_the_auth_actor_id(client):
     )
 
 
-def test_nothing_in_production_ends_a_membership_and_that_gap_is_registered() -> None:
-    """⬜ **등재된 공백** — 명부는 지금 *늘어나기만 한다.*
-
-    `tenant_memberships` 를 쓰는 production 코드는 INSERT 둘(가입·초대수락)과
-    `SET status='active'`(재수락) 뿐이다. **내보내기가 없다.** 그래서 이 Phase 는 명부를
-    *보여 주기만* 하고 화면에도 "내보내기" 버튼을 만들지 않는다 — 없는 능력에 버튼을
-    달면 누른 사람이 100% 실패한다([[ui-capability-vs-backend-authority]]).
-
-    🔒 문서가 아니라 단언으로 둔다. 탈퇴/해임 경로가 생기는 순간 이 검사가 빨개지고,
-       그때 **명부가 그 사람을 어떻게 그릴지**(사라지는가·"종료됨"으로 남는가)를 정하는
-       것이 그 작업의 일부가 된다.
-    """
-
-    root = Path(__file__).resolve().parents[2] / "src"
-    writes: set[str] = set()
-    for path in root.rglob("*.py"):
-        source = path.read_text(encoding="utf-8")
-        for match in re.finditer(
-            r"(UPDATE tenant_memberships SET status=('[a-z]+'|%s)|DELETE FROM tenant_memberships)",
-            source,
-        ):
-            writes.add(f"{path.relative_to(root.parent).as_posix()}: {match.group(0)}")
-
-    assert writes == {
-        "src/infrastructure/api/invitations.py: UPDATE tenant_memberships SET status='active'"
-    }, (
-        f"멤버십 상태를 바꾸는 곳이 달라졌다: {sorted(writes)}. 종료 경로가 생겼다면 명부가 "
-        f"그 사람을 어떻게 그리는지 정하고 이 등재를 갱신해라."
+def test_ended_membership_remains_visible_as_inactive(client) -> None:
+    """PLAN_66 IAM-01 replaces the missing-writer sensor with its real API consumer."""
+    before = _roster(client, "owner")
+    member = next(row for row in before if row["name"] == "김직원")
+    response = client.post(
+        f"/v1/control/members/{member['id']}/end",
+        headers=_auth("owner"),
+        json={"reason": "매장 소속 종료"},
     )
+    assert response.status_code == 200, response.text
+    after = _roster(client, "owner")
+    ended = next(row for row in after if row["id"] == member["id"])
+    assert ended["status"] == "inactive"
+    assert len(after) == len(before)

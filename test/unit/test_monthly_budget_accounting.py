@@ -103,8 +103,8 @@ def test_the_scanner_actually_walks_the_tree() -> None:
     ), f"{_COLUMN} 를 질의하는 곳이 src 어디에도 없다 — 컬럼 이름이 바뀌었는지 확인하라"
 
 
-def test_the_monthly_column_has_exactly_two_readers() -> None:
-    """소비자가 늘어난다는 것은 *"누가 이 값으로 무언가를 시작했다"* 는 뜻이다."""
+def test_the_monthly_column_has_exactly_three_readers() -> None:
+    """정책 표시·호출당 fold·월 admission은 각각 다른 소비자다."""
     # ⚠️ 컬럼은 **SQL 문자열 안**에 있으므로 여기서는 원문을 본다. 대신 주석·docstring 을
     #    가려내려고 `#` 로 시작하는 줄과 `"""` 블록 밖만 센다 — 그것을 정확히 하려면
     #    코드/산문 구분이 필요하고, 그 구분은 `_mentions_in_sql` 이 한다.
@@ -115,7 +115,7 @@ def test_the_monthly_column_has_exactly_two_readers() -> None:
         and path.name not in _WRITERS
         and _mentions_in_sql(path.read_text(encoding="utf-8"))
     )
-    assert readers == ["dashboard.py", "postgres_policy_provider.py"], (
+    assert readers == ["dashboard.py", "monthly_budget.py", "postgres_policy_provider.py"], (
         f"{_COLUMN} 를 읽는 곳이 바뀌었다: {readers}. "
         "새 소비자가 생겼다면 그것이 집행인지 표시인지 확인하고 이 파일을 갱신하라."
     )

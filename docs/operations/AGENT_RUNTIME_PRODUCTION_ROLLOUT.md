@@ -119,6 +119,12 @@ bootstrap script가 GitHub environment `production`을 만들고 아래 variable
 > production configuration" 스텝에서 즉시 실패한다**(개수 비교 + 존재 검사, `:271-283`).
 > 코드(`bootstrap-production.sh`)는 처음부터 정확했다 — 낡은 것은 이 문서 하나였다.
 
+> 🔒 **PLAN_66 OBS-01 현재 계약** — Langfuse OSS 프로젝트 `LANGFUSE_SECRET_KEY`는 실제
+> OTLP 인증에 사용되므로 `GCP_RUNTIME_SECRET_MAP`으로 Secret Manager에서 API·worker에
+> 주입한다. `LANGFUSE_PUBLIC_KEY`는 비밀이 아니므로 GitHub environment variable로 공급한다.
+> 서버 내부 세션/암호화 비밀 및 Enterprise license와 혼용하지 않는다.
+>
+> 🗃️ 아래는 2026-09-04의 미배포 상태 정정 기록이다. 현재 배선은 위 계약과 목록을 따른다.
 > ⚠️ **2026-09-04 정정** — `LANGFUSE_SECRET_KEY` 를 이 목록에서 뺐다. Terraform 은 09-03 에
 > 그것을 마운트에서 빼고 시크릿 항목도 없앴는데(앱이 읽는 경로가 없고, 빈 시크릿을 마운트하면
 > 컨테이너가 뜨지 않는다) 부트스트랩·워크플로·이 런북은 여전히 18개를 말하고 있었다. 워크플로가
@@ -130,6 +136,7 @@ bootstrap script가 GitHub environment `production`을 만들고 아래 variable
 STOREOS_APP_DSN,DEEPSEEK_API_KEY,OPENAI_API_KEY,
 KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
 SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_SERVICE_ROLE_KEY,
+LANGFUSE_SECRET_KEY,
 MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
 SANDBOX_CONTROL_ENDPOINT,OUTBOX_DISPATCH_HMAC_KEY,BIZINFO_CRTFC_KEY,
 AT_REST_KEY,STOREOS_PHONE_HASH_PEPPER,

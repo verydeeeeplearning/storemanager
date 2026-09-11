@@ -22,9 +22,11 @@ const SURFACES = [
   '/login', '/consent',
   '/today', '/ops', '/margin', '/labor', '/schedule', '/staff', '/orders',
   '/ops/schedule', '/ops/attendance', '/ops/tasks', '/ops/checklist-status',
+  '/ops/standards', '/ops/standards/rechecks', '/settings/data-return', '/ops/distributions', '/notifications/standards', '/work/standards',
   '/grants', '/inquiries', '/approvals', '/notifications', '/settings',
   '/hq', '/owner', '/agent-ops', '/store-onboarding',
   '/work', '/work/attendance',
+  '/work/inspections/00000000-0000-4000-8000-000000000001',
   /*
    * 🔴 **여덟 화면이 목록 밖에 있었다** (PLAN_55 Phase 6.1 · 실측 2026-08-25).
    *    위 목록의 `/margin`·`/labor`·`/orders` 등은 구 `[surface]` 프로토타입이고,

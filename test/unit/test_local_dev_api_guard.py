@@ -115,9 +115,23 @@ def test_only_the_fixed_tokens_pass() -> None:
         module.DEV_BEARER_TOKEN + "x",
         "Bearer " + module.DEV_BEARER_TOKEN,
         module.DEV_INVITEE_TOKEN + "x",
+        module.DEV_MANAGER_TOKEN + "x",
     ]:
         with pytest.raises(jwt.InvalidTokenError):
             resolve(rejected)
+
+
+def test_the_store_manager_gets_a_distinct_store_scoped_identity() -> None:
+    module = _load()
+    resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
+
+    manager = resolve(module.DEV_MANAGER_TOKEN)
+    assert manager.actor_id == module.DEV_MANAGER_ACTOR_ID
+    assert manager.tenant_id == module.DEV_TENANT_ID
+    assert manager.role == "store_manager"
+    assert manager.store_id == module.DEV_STORE_ID
+    assert manager.actor_id != resolve(module.DEV_BEARER_TOKEN).actor_id
+    assert manager.actor_id != resolve(module.DEV_INVITEE_TOKEN).actor_id
 
 
 def test_the_joined_staff_gets_a_tenant_scoped_identity() -> None:
@@ -225,7 +239,13 @@ def test_only_the_two_fixed_tokens_pass_user_scope() -> None:
     module = _load()
     resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
 
-    for rejected in ["", "not-the-token", module.DEV_INVITEE_TOKEN + "x", "Bearer x"]:
+    for rejected in [
+        "",
+        "not-the-token",
+        module.DEV_INVITEE_TOKEN + "x",
+        module.DEV_MANAGER_TOKEN,
+        "Bearer x",
+    ]:
         with pytest.raises(jwt.InvalidTokenError):
             resolve(rejected)
 
@@ -341,3 +361,36 @@ def test_the_app_injects_the_local_invitation_service() -> None:
     assert "invitation_acceptance=build_local_dev_invitation_acceptance()" in body, (
         "로컬 조립이 초대 수락 서비스를 주입하지 않는다 — 초대 미리보기·수락이 503 이다."
     )
+
+
+def test_staff_b_is_a_distinct_product_identity_fixed_to_store_b() -> None:
+    module = _load()
+    resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
+    identity = resolve(module.DEV_STAFF_B_TOKEN)
+    assert identity.actor_id == module.DEV_STAFF_B_ACTOR_ID
+    assert identity.role == "staff"
+    assert identity.tenant_id == module.DEV_TENANT_ID
+    assert identity.store_id == module.DEV_STAFF_B_STORE_ID
+    assert identity.store_id == "66666666-6666-4666-8666-666666666622"
+    assert identity.store_id != module.DEV_STORE_ID
+    assert (
+        len(
+            {
+                identity.actor_id,
+                module.DEV_ACTOR_ID,
+                module.DEV_INVITEE_ACTOR_ID,
+                module.DEV_MANAGER_ACTOR_ID,
+            }
+        )
+        == 4
+    )
+    for unknown in (module.DEV_STAFF_B_TOKEN + "x", "Bearer " + module.DEV_STAFF_B_TOKEN):
+        with pytest.raises(jwt.InvalidTokenError):
+            resolve(unknown)
+
+
+def test_staff_b_does_not_expand_invitation_user_scope() -> None:
+    module = _load()
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+    with pytest.raises(jwt.InvalidTokenError):
+        resolve(module.DEV_STAFF_B_TOKEN)

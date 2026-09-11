@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { approvedTerm, loadConsentContext, termCommand, type ConsentCommand } from '@/lib/consent-contract';
 
 import {
   DOSSIER_CONSENT,
@@ -43,6 +44,16 @@ export function GrantDossierStart({
     subject: WRITE_SUBJECTS.dossierStart,
   });
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadConsentContext>>>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const consentCommandRef = useRef<ConsentCommand | null>(null);
+  const term = catalog?.terms.find((item) => item.purpose === DOSSIER_CONSENT.purpose && item.channel === DOSSIER_CONSENT.channel);
+  async function openConsent() {
+    setOpen(true);
+    const loaded = await loadConsentContext();
+    setCatalog(loaded);
+    setCatalogFailed(!loaded);
+  }
 
   // 🔒 준비할 수 없는 공고에는 버튼을 만들지 않는다 — 눌러 봐야 거부다.
   if (!context) return null;
@@ -50,7 +61,7 @@ export function GrantDossierStart({
   if (issues.length > 0) return null;
 
   async function submit() {
-    if (!context) return;
+    if (!context || !catalog || !term || !approvedTerm(term)) return;
     // 🔒 동의는 이 흐름의 **다른 계열**이다(`{item}` 봉투). 그래서 요청 단위로 봉투를
     //    덮어쓰고, 실패 문장도 여기서 따로 말한다 — 동의 실패와 생성 실패를
     //    **구별해서** 말해야 점주가 무엇을 고쳐야 하는지 알 수 있다.
@@ -58,15 +69,18 @@ export function GrantDossierStart({
       url: '/api/consents',
       envelope: 'item',
       action: 'consent',
-      body: {
-        purpose: DOSSIER_CONSENT.purpose,
-        channel: DOSSIER_CONSENT.channel,
-        version: DOSSIER_CONSENT.version,
-        status: DOSSIER_CONSENT.status,
-      },
+      body: consentCommandRef.current ?? (consentCommandRef.current = termCommand(
+        term, catalog.records, 'granted', crypto.randomUUID(),
+      )),
     });
     const consentId = consentIdOf(consent.payload);
     if (consent.outcome.kind !== 'applied' || !consentId) {
+      if (consent.outcome.kind === 'conflict' || consent.outcome.kind === 'invalid') {
+        consentCommandRef.current = null;
+        setCatalog(await loadConsentContext());
+        write.block('동의 문안 또는 상태가 변경됐습니다. 다시 확인해 주세요.');
+        return;
+      }
       write.block('동의 기록을 남기지 못했습니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
@@ -92,7 +106,7 @@ export function GrantDossierStart({
   if (!open) {
     return (
       <div className="actions">
-        <button className="button" type="button" onClick={() => setOpen(true)}>
+        <button className="button" type="button" onClick={() => void openConsent()}>
           서류 준비 시작
         </button>
       </div>
@@ -107,6 +121,14 @@ export function GrantDossierStart({
         시작하면 이 공고의 서류를 준비하는 목적으로 매장 정보를 쓰는 데 동의하시게 됩니다.
         준비한 자료는 보존 기한까지만 남고, 접수는 점주가 직접 하셔야 합니다.
       </p>
+      {term && approvedTerm(term) ? (
+        <a href={term.source_ref} target="_blank" rel="noopener noreferrer"
+          aria-label={`승인된 동의 문안 읽기 · ${term.version} (새 창)`}>
+          승인된 동의 문안 읽기 · {term.version}<span className="sr-only"> (새 창)</span>
+        </a>
+      ) : (
+        <p role="status">{catalogFailed ? '동의 기록과 승인된 문안을 불러오지 못했습니다.' : '승인된 동의 문안 확인 대기'}</p>
+      )}
       {write.notice && (
         <p className="shell-warn" role="status">
           {write.notice}
@@ -116,7 +138,7 @@ export function GrantDossierStart({
         <button
           className="button"
           type="button"
-          disabled={write.sending}
+          disabled={write.sending || !term || !approvedTerm(term)}
           onClick={submit}
         >
           {write.sending ? '시작하는 중…' : '동의하고 시작'}

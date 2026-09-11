@@ -168,6 +168,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 🔴 차단 · 코드 구현 · 1~2일
   - 남은 것: Terraform 은 worker 서비스를 선언하고 tick Scheduler 의 대상을 worker 의 /tick 으로 잡는데, 배포 워크플로에는 worker 를 만드는 단계가 한 줄도 없고 같은 이름의 Scheduler 를 api 서비스 URL 로 다시 설정한다. 그런데 코드는 /tick 을 api 에서 떼어 worker 로 옮겨 두었으므로, 워크플로를 그대로 돌리면 승격 단계의 `POST {api}/tick` 스모크가 404 로 실패하고 배포가 중단된다. 또한 worker 가 서지 않으면 그 URL 에서 파생되는 OUTBOX_DISPATCH_ENDPOINT 도 만들 수 없다. 워크플로에 worker 배포 단계를 더하고 Scheduler 대상을 worker 로 바꾸는 작업이 남았다.
   - 근거: `grep -rn "store-os-worker\|WORKER_SERVICE" .github/workflows/` → 0건. infra/terraform/modules/runtime/main.tf:566 `uri = "${google_cloud_run_v2_service.shared_image["worker"].uri}/tick"`. .github/workflows/backend-deploy.yml:712,719,749 는 `${{ steps.rollout.outputs.service_url }}/tick` 이고 그 service_url 은 :665 `gcloud run deploy "$API_SERVICE"` 의 출력이다. src/infrastructure/api/worker_main.py:138 `@app.post("/tick")`. 공백 등재 센서: test/unit/deploy/test_runtime_definition_parity.py:128-141
+  - ✅ 2026-09-10 로컬 코드 경로 보강: backend workflow가 `WORKER_SERVICE` candidate를 API와 동일 digest·`SERVICE_VERSION`·manifest로 배포하고, Scheduler/active tick smoke를 worker URL에 결속한다. worker `internal` ingress 호출은 같은 VPC 임시 Cloud Run Job(`scripts/checks/smoke_worker_route.py`)에서 scheduler OIDC로 수행하고 EXIT trap으로 정리한다. API·worker·Scheduler snapshot/restore 및 parity/bootstrap/emitter 센서를 추가했다. 실제 GCP candidate/traffic/IAM 도달성은 아직 실행하지 않았다.
 
 - [ ] **[gcp-deploy-5] 배포 워크플로가 요구하는 GitHub 변수 47개 중 실재하는 것이 2개다**
   - 🔴 차단 · 외부 인프라 · 0.5일(단, gcp-deploy-2 선행)

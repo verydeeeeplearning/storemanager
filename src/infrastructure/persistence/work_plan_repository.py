@@ -26,7 +26,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from psycopg import Connection
+from psycopg import Connection, Cursor
 from psycopg.rows import dict_row
 
 from src.domain.entities.operation_session import (
@@ -34,7 +34,7 @@ from src.domain.entities.operation_session import (
     OperationEvidenceRule,
     OperationItemDefinition,
 )
-from src.domain.entities.work_plan import Anchor, Recurrence, TriggerKind, WorkPlan
+from src.domain.entities.work_plan import Anchor, Recurrence, TriggerKind, WorkGate, WorkPlan
 
 ConnFactory = Callable[[], Connection]
 
@@ -78,13 +78,21 @@ SELECT item_id, label, required_role, due_offset_minutes, severity_on_miss,
        privacy_class, depends_on, standard_text, provisional, default_source
 FROM operation_template_items
 WHERE tenant_id = %(tenant)s AND template_id = %(template)s AND template_version = %(version)s
-ORDER BY item_id
+ORDER BY declaration_position NULLS LAST, item_id
 """
 
 _OPTIONS = """
 SELECT recurrence, recurrence_expr, trigger_kind, anchor, lead_days
 FROM operation_templates
 WHERE tenant_id = %(tenant)s AND template_id = %(template)s AND version = %(version)s
+"""
+
+
+_GATES = """
+SELECT gate_id, condition, on_violation
+FROM work_plan_gates
+WHERE tenant_id = %(tenant)s AND template_id = %(template)s AND template_version = %(version)s
+ORDER BY declaration_position NULLS LAST, gate_id
 """
 
 
@@ -97,17 +105,41 @@ class PostgresWorkPlanRepository:
     def find(
         self, *, tenant_id: str, store_id: str | None, operation_kind: str, at: datetime
     ) -> WorkPlan | None:
-        params = {"tenant": tenant_id, "store": store_id, "kind": operation_kind, "at": at}
-        sql = _FIND_BRAND if store_id is None else _FIND_STORE
-        return self._one(sql, params)
+        with self._connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            return self.find_in_transaction(
+                cur, tenant_id=tenant_id, store_id=store_id, operation_kind=operation_kind, at=at
+            )
 
     def find_pinned(self, *, tenant_id: str, declaration_ref: str) -> WorkPlan | None:
-        match = _REF.match(declaration_ref.strip())
-        if match is None:
-            # 🔒 모양이 아니면 **찾지 않는다.** 억지로 파싱하면 남의 uuid 를 그럴듯하게
-            #    질의하게 되고, 그 결과가 0행이라 실패가 아니라 침묵으로 보인다.
+        if _REF.fullmatch(declaration_ref.strip()) is None:
             return None
-        return self._one(
+        with self._connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            return self.find_pinned_in_transaction(
+                cur, tenant_id=tenant_id, declaration_ref=declaration_ref
+            )
+
+    @staticmethod
+    def find_in_transaction(
+        cur: Cursor[dict[str, Any]],
+        *,
+        tenant_id: str,
+        store_id: str | None,
+        operation_kind: str,
+        at: datetime,
+    ) -> WorkPlan | None:
+        params = {"tenant": tenant_id, "store": store_id, "kind": operation_kind, "at": at}
+        sql = _FIND_BRAND if store_id is None else _FIND_STORE
+        return PostgresWorkPlanRepository._one_in_transaction(cur, sql, params)
+
+    @staticmethod
+    def find_pinned_in_transaction(
+        cur: Cursor[dict[str, Any]], *, tenant_id: str, declaration_ref: str
+    ) -> WorkPlan | None:
+        match = _REF.fullmatch(declaration_ref.strip())
+        if match is None:
+            return None
+        return PostgresWorkPlanRepository._one_in_transaction(
+            cur,
             _FIND_PINNED,
             {
                 "tenant": tenant_id,
@@ -116,27 +148,35 @@ class PostgresWorkPlanRepository:
             },
         )
 
-    def _one(self, sql: str, params: dict[str, Any]) -> WorkPlan | None:
-        with self._connect() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(sql, params)
-            head = cur.fetchone()
-            if head is None:
-                return None
-            item_params = {
-                "tenant": head["tenant_id"],
-                "template": head["template_id"],
-                "version": head["version"],
-            }
-            cur.execute(_ITEMS, item_params)
-            item_rows = cur.fetchall()
-            cur.execute(_OPTIONS, item_params)
-            options = cur.fetchone() or {}
-        # 🔴 항목이 0개면 `WorkPlan` 생성자가 거부한다(1..100). 그것이 옳다 — 항목 없는
-        #    선언은 *"전부 통과"* 로 읽히고, 그 결함이 이 계획을 만든 이유다.
-        return _plan(head, item_rows, options)
+    @staticmethod
+    def _one_in_transaction(
+        cur: Cursor[dict[str, Any]], sql: str, params: dict[str, Any]
+    ) -> WorkPlan | None:
+        cur.execute(sql, params)
+        head = cur.fetchone()
+        if head is None:
+            return None
+        item_params = {
+            "tenant": head["tenant_id"],
+            "template": head["template_id"],
+            "version": head["version"],
+        }
+        cur.execute(_ITEMS, item_params)
+        item_rows = cur.fetchall()
+        cur.execute(_OPTIONS, item_params)
+        options = cur.fetchone() or {}
+        cur.execute(_GATES, item_params)
+        gates = cur.fetchall()
+        # Empty or inconsistent declarations fail the domain constructor.
+        return _plan(head, item_rows, options, gates)
 
 
-def _plan(head: dict[str, Any], items: list[dict[str, Any]], options: dict[str, Any]) -> WorkPlan:
+def _plan(
+    head: dict[str, Any],
+    items: list[dict[str, Any]],
+    options: dict[str, Any],
+    gates: list[dict[str, Any]],
+) -> WorkPlan:
     return WorkPlan(
         template_id=head["template_id"],
         tenant_id=head["tenant_id"],
@@ -155,6 +195,14 @@ def _plan(head: dict[str, Any], items: list[dict[str, Any]], options: dict[str, 
         else TriggerKind.SCHEDULE,
         anchor=Anchor(options["anchor"]) if options.get("anchor") else Anchor.FORWARD,
         lead_days=tuple(options.get("lead_days") or ()),
+        gates=tuple(
+            WorkGate(
+                gate_id=gate["gate_id"],
+                condition=gate["condition"],
+                on_violation=gate["on_violation"],
+            )
+            for gate in gates
+        ),
     )
 
 
@@ -176,3 +224,28 @@ def _item(row: dict[str, Any]) -> OperationItemDefinition:
         provisional=bool(row.get("provisional")),
         default_source=row.get("default_source"),
     )
+
+
+class CursorWorkPlanRepository:
+    """Resolve and pin on the caller's scoped transaction, without opening a connection."""
+
+    def __init__(self, cur: Cursor[dict[str, Any]]) -> None:
+        self._cur = cur
+
+    def find(
+        self, *, tenant_id: str, store_id: str | None, operation_kind: str, at: datetime
+    ) -> WorkPlan | None:
+        return PostgresWorkPlanRepository.find_in_transaction(
+            self._cur,
+            tenant_id=tenant_id,
+            store_id=store_id,
+            operation_kind=operation_kind,
+            at=at,
+        )
+
+    def find_pinned(self, *, tenant_id: str, declaration_ref: str) -> WorkPlan | None:
+        return PostgresWorkPlanRepository.find_pinned_in_transaction(
+            self._cur,
+            tenant_id=tenant_id,
+            declaration_ref=declaration_ref,
+        )

@@ -1,0 +1,668 @@
+{
+  "schema_version": 1,
+  "id": "plan66-integrated-local-closure-20260911",
+  "recorded_at": "2026-09-11T02:34:18.517963+09:00",
+  "status": "local_integration_verified_with_known_global_static_failure",
+  "release_claim_allowed": false,
+  "counts_from_overlapping_runs_must_not_be_added": true,
+  "source": {
+    "head": "440817a6e8737261938f9e8890ef5fef90c7c167",
+    "files": 3778,
+    "full_backend_snapshot_sha256": "2c0fee55ee9eae447598c6ac978a36841d01701f5dbb7e449a9dc06ae1aa1800",
+    "security_build_snapshot_sha256": "2a5276cc976176a5e35f5f0c01598a61ca1d1244e2635a7fa2c1e7a966602808",
+    "runtime_files_identical_between_full_backend_and_final_checks": true,
+    "only_intervening_change": {
+      "changes": [
+        {
+          "path": "test/unit/test_qa_grant_seed_access.py",
+          "base_sha256": "e29501bc7defa4d4cd55eb19ce7801b38966147aeb7d882026a8c2f24d24cde9",
+          "candidate_sha256": "6d2eee514609aa4fdc765af21233031d286ce9f7ebde1b0164e378486d4838e0"
+        }
+      ],
+      "ast_identical": true,
+      "active_source_unchanged": true
+    },
+    "build_generated_file_handling": {
+      "path": "web/next-env.d.ts",
+      "source_sha256": "083e23c4c5e7761db151134ea1ef7896120c86c5888cdc8a861f534f7e86d6fd",
+      "post_build_sha256": "4e4da12aa061aac172fb1bcb48e9b6e4b293080d2f494327925fdba8f39632ac",
+      "post_typecheck_sha256": "4e4da12aa061aac172fb1bcb48e9b6e4b293080d2f494327925fdba8f39632ac",
+      "restored_to_source": true
+    },
+    "full_source_archive": ".omx/plan66/session-dispatch-20260911/source.tar.gz",
+    "full_source_archive_sha256": "5aeae320ec5edc6e447230df69a021c09b73dc88d21f2fdce0447f9405ad28d4"
+  },
+  "full_backend": {
+    "record": ".omx/plan66/commercial-merge-20260911/final-backend.json",
+    "record_sha256": "4f75e22b2942e6743b0c56100a64ccf1b3673e70f93f8317ba78284f1c12a04a",
+    "xml_sha256": "70e233e1ed1b7988f67328ededf5e1a23c7bb0da5a832e8e525ab63e10417b04",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test",
+      "--junitxml=.omx/plan66/commercial-merge-20260911/final-backend.xml"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 2679.853436231613,
+    "snapshot_manifest_sha256": "2c0fee55ee9eae447598c6ac978a36841d01701f5dbb7e449a9dc06ae1aa1800",
+    "counts": {
+      "tests": 8497,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 39
+    }
+  },
+  "separate_security": {
+    "record": ".omx/plan66/commercial-merge-20260911/final-security.json",
+    "record_sha256": "320b0ad8170bf9614224cf34e8d4ca60e4ae3a65935fab9b14627e0163d12071",
+    "xml_sha256": "47c2eba65f9ce8cd3ec8bbedce6952c16e65559e5d1de64bf5791d6322c779b1",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "-m",
+      "security",
+      "--junitxml=.omx/plan66/commercial-merge-20260911/final-security.xml"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 364.81556463241577,
+    "snapshot_manifest_sha256": "2a5276cc976176a5e35f5f0c01598a61ca1d1244e2635a7fa2c1e7a966602808",
+    "counts": {
+      "tests": 989,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "combined_repair_regression": {
+    "record": ".omx/plan66/commercial-merge-20260911/repaired-combined-root.json",
+    "record_sha256": "46c68ed7349d9a5305d3143f7ada83d1916047851998600a439cc34a8b818f75",
+    "xml_sha256": "309dc66878ff5b303a6838002e1fbac59b57239d32f343875c236de9feef62b6",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/integration/test_hq_session_switch_cases_pg.py",
+      "test/integration/test_hq_replacement_publication_binding_pg.py",
+      "test/security/test_manager_case_control_authority.py",
+      "test/security/test_manager_case_persistence_security.py",
+      "test/unit/domain/test_runtime_contracts.py",
+      "test/harness/test_clean_arch_boundaries.py",
+      "--junitxml=.omx/plan66/commercial-merge-20260911/repaired-combined-root.xml"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 71.3673346042633,
+    "snapshot_manifest_sha256": "2c0fee55ee9eae447598c6ac978a36841d01701f5dbb7e449a9dc06ae1aa1800",
+    "counts": {
+      "tests": 61,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "build": {
+    "command": [
+      "pnpm",
+      "--dir",
+      "web",
+      "build"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 19.523926496505737,
+    "snapshot_manifest_sha256": "2a5276cc976176a5e35f5f0c01598a61ca1d1244e2635a7fa2c1e7a966602808"
+  },
+  "post_build_types": {
+    "command": [
+      "pnpm",
+      "run",
+      "typecheck"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 14.83768892288208,
+    "source_snapshot_base_sha256": "2a5276cc976176a5e35f5f0c01598a61ca1d1244e2635a7fa2c1e7a966602808",
+    "generator_output": {
+      "path": "web/next-env.d.ts",
+      "source_sha256": "083e23c4c5e7761db151134ea1ef7896120c86c5888cdc8a861f534f7e86d6fd",
+      "post_build_sha256": "4e4da12aa061aac172fb1bcb48e9b6e4b293080d2f494327925fdba8f39632ac",
+      "post_typecheck_sha256": "4e4da12aa061aac172fb1bcb48e9b6e4b293080d2f494327925fdba8f39632ac",
+      "restored_to_source": true
+    },
+    "cache_after_build": "production",
+    "dev_route_types_still_present": true
+  },
+  "static": {
+    "source_snapshot_sha256": "2a5276cc976176a5e35f5f0c01598a61ca1d1244e2635a7fa2c1e7a966602808",
+    "checks": [
+      {
+        "name": "global",
+        "command": [
+          "pnpm",
+          "run",
+          "verify:static"
+        ],
+        "exit_code": 1
+      },
+      {
+        "name": "program",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "ruff",
+          "check",
+          "src",
+          "test",
+          "scripts"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "ruff",
+          "format",
+          "--check",
+          "src",
+          "test",
+          "scripts"
+        ],
+        "exit_code": 0
+      }
+    ],
+    "global_failure": "Only the 25 existing E501 findings in the unrelated business report script remain.",
+    "prior_program_mypy": "630 source files passed before the AST-identical test import whitespace fix.",
+    "prior_api_contract": "passed; production API and generated.ts unchanged by the test whitespace fix",
+    "full_backend": {
+      "passed": 8458,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [
+        {
+          "class": "test.e2e.agents.test_analyst_structured_output_live",
+          "name": "test_the_production_analyst_assembly_honours_the_judgment_schema",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_analyst_structured_output_live",
+          "name": "test_the_analyst_spec_carries_the_gateway_model_not_a_raw_string",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_assistant_phrasing_live",
+          "name": "test_the_real_model_quotes_instead_of_inventing",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_assistant_phrasing_live",
+          "name": "test_two_runs_of_the_same_question_differ",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_gateway_tool_calls_live.TestToolCallsActuallyCrossTheChannel",
+          "name": "test_the_model_asks_for_the_tool_it_needs",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_gateway_tool_calls_live.TestToolCallsActuallyCrossTheChannel",
+          "name": "test_a_call_without_schemas_stays_a_two_tuple",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_grounding_live",
+          "name": "test_claim_supported_by_the_quote_is_grounded",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_grounding_live",
+          "name": "test_claim_unsupported_by_the_quote_is_ungrounded",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.agents.test_grounding_strictness_live",
+          "name": "test_measure_grounding_strictness",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheWholeChainReachesTheServer",
+          "name": "test_an_experiment_actually_runs_and_scores_come_back",
+          "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+        },
+        {
+          "class": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheWholeChainReachesTheServer",
+          "name": "test_every_item_runs_not_just_the_first",
+          "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+        },
+        {
+          "class": "test.e2e.evaluation.test_langfuse_experiment_live.TestSilentSkipIsRefused",
+          "name": "test_a_malformed_item_is_refused_before_it_reaches_the_server",
+          "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+        },
+        {
+          "class": "test.e2e.evaluation.test_langfuse_experiment_live.TestSilentSkipIsRefused",
+          "name": "test_a_skipped_item_surfaces_as_a_failure_not_an_empty_pass",
+          "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+        },
+        {
+          "class": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheAdapterPortStillSpeaksTheContract",
+          "name": "test_run_backtest_returns_an_eval_backtest_run_against_the_real_server",
+          "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+        },
+        {
+          "class": "test.e2e.test_deepseek_vision_live",
+          "name": "test_the_vision_model_still_exists",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_deepseek_vision_live",
+          "name": "test_our_provider_actually_gets_the_image_read",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_deepseek_vision_live",
+          "name": "test_the_text_model_refuses_an_image_out_loud",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_judge_against_standard_live",
+          "name": "test_the_real_model_signals_instead_of_asserting_on_m1_evidence",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_judge_against_standard_live",
+          "name": "test_the_real_model_cannot_smuggle_an_unadmitted_grounding",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_judge_against_standard_live",
+          "name": "test_the_gateway_path_returns_a_usable_answer",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_live",
+          "name": "test_the_engine_completes_a_full_turn",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_live",
+          "name": "test_the_real_model_actually_answered",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_live",
+          "name": "test_the_verdict_reflects_the_standard_it_was_given",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_live",
+          "name": "test_arithmetic_stays_with_the_tool_against_a_real_model",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_live",
+          "name": "test_the_run_left_a_real_checkpoint",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_tick_live",
+          "name": "test_a_bound_run_is_driven_by_the_work_engine_through_tick",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.e2e.test_work_engine_tick_live",
+          "name": "test_an_automation_creates_the_bound_run_and_it_rides_the_engine",
+          "reason": "DEEPSEEK_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.harness.test_legacy_inventory",
+          "name": "test_nothing_is_deleted_before_its_replacement_exists[deploy/gcp/bootstrap-production.sh-infra/terraform/envs/prod/main.tf-\\uc178 \\ubd80\\ud2b8\\uc2a4\\ud2b8\\ub7a9\\uc758 \\uc790\\uc6d0 \\uc0dd\\uc131\\uc744 Terraform \\uc774 \\ub300\\uccb4\\ud55c\\ub2e4]",
+          "reason": "deploy/gcp/bootstrap-production.sh 가 아직 있다. 이행 중인 정상 상태다"
+        },
+        {
+          "class": "test.harness.test_legacy_inventory",
+          "name": "test_nothing_is_deleted_before_its_replacement_exists[deploy/gcp/production.env.example-infra/terraform/envs/prod/terraform.tfvars-\\ud658\\uacbd \\uc2dd\\ubcc4\\uc790\\uc758 \\uc815\\ubcf8\\uc774 tfvars \\ub85c \\uc62e\\uaca8\\uc84c\\ub2e4]",
+          "reason": "deploy/gcp/production.env.example 가 아직 있다. 이행 중인 정상 상태다"
+        },
+        {
+          "class": "test.integration.agents.test_tavily_searcher",
+          "name": "test_tavily_search_returns_hits_with_urls",
+          "reason": "TAVILY_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.integration.agents.test_tavily_searcher",
+          "name": "test_max_results_caps_the_hit_count",
+          "reason": "TAVILY_API_KEY가 없습니다"
+        },
+        {
+          "class": "test.integration.test_bizinfo_ingest_live",
+          "name": "test_ingest_bizinfo_grants_live_to_real_pg",
+          "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 수집 skip"
+        },
+        {
+          "class": "test.integration.test_bizinfo_live",
+          "name": "test_bizinfo_live_fetch_page",
+          "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 스모크 skip"
+        },
+        {
+          "class": "test.integration.test_corpus_ingest_live",
+          "name": "test_corpus_ingest_live_core_labor",
+          "reason": "LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip"
+        },
+        {
+          "class": "test.integration.test_datagokr_grant_driver",
+          "name": "test_datagokr_grant_live_fetch",
+          "reason": "DATA_GO_KR_API_KEY 미설정 — 라이브 skip"
+        },
+        {
+          "class": "test.integration.test_law_ingest_live",
+          "name": "test_law_ingest_live_geunrobeop",
+          "reason": "LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip"
+        },
+        {
+          "class": "test.integration.test_pos_sales_driver",
+          "name": "test_pos_sales_live_smoke",
+          "reason": "TOSSPLACE_ACCESS_TOKEN/CODEF_ACCESS_TOKEN 미설정 — 라이브 skip"
+        },
+        {
+          "class": "test.integration.test_source_watch_live",
+          "name": "test_source_watch_assembly_makes_the_source_fresh",
+          "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 수집 skip"
+        },
+        {
+          "class": "test.integration.test_supabase_storage",
+          "name": "test_supabase_storage_live_roundtrip",
+          "reason": "SUPABASE_URL/SERVICE_ROLE_KEY 미설정 — 라이브 skip"
+        }
+      ]
+    }
+  },
+  "whole_web": {
+    "artifact": ".omx/plan66/commercial-merge-20260911/merged-s2-web.json",
+    "passed": 2605,
+    "skipped": 6,
+    "scope": "Whole web/types/lint/mobile61/OpenAPI on earlier S2 source. Subsequent changes were backend projection, a SQL guard, and QA Python files; current actual HQ browsers cover the combined behavior."
+  },
+  "hq_revision_switch_browsers": {
+    "snapshot_manifest_sha256": "2c0fee55ee9eae447598c6ac978a36841d01701f5dbb7e449a9dc06ae1aa1800",
+    "runs": [
+      {
+        "scenario": "revision",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq-revision.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-s2-import-20260911/repaired-revision-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 42.31836414337158,
+        "counts": {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "scenario": "switch-1",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq-switch.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-s2-import-20260911/repaired-switch-1-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 46.01717758178711,
+        "counts": {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "scenario": "switch-2",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq-switch.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-s2-import-20260911/repaired-switch-2-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 47.00593638420105,
+        "counts": {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "database": "storeos_live"
+  },
+  "hq_current_receipt_execution_browsers": {
+    "snapshot_manifest_sha256": "2c0fee55ee9eae447598c6ac978a36841d01701f5dbb7e449a9dc06ae1aa1800",
+    "runs": [
+      {
+        "label": "partial-receipt",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq02.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/partial-receipt-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 21.302172422409058,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "label": "basic-1",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq03.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/basic-1-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 33.82250785827637,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "label": "basic-2",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq03.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/basic-2-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 33.72354078292847,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "label": "basic-3",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq03.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/basic-3-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 36.88756704330444,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "label": "basic-4",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq03.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/basic-4-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 36.435908794403076,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "label": "basic-5",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.hq03.config.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/hq-current-browsers-20260911/basic-5-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 34.79433608055115,
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "scope": "One partial-receipt customer flow; five independent initializations of one two-store receipt/execution customer flow. Two setup checks per run."
+  },
+  "qa_actual_seed_content_browsers": {
+    "snapshot_manifest_sha256": "ec1bbba2e7f276a65a39fd63e13f959fb7e3e79300a2253c1cbefe2b1f5bdfc3",
+    "database": "storeos_qa",
+    "preparation": "preparation.json",
+    "steps": [
+      {
+        "step": "API screen seed",
+        "exit_code": 0,
+        "elapsed_seconds": 1.0009210109710693
+      },
+      {
+        "step": "five read-only content browsers",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.qa.config.ts",
+          "--project=frontend",
+          "e2e/qa/frontend/hq-content.spec.ts",
+          "--workers=1",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/qa-root-20260911/second-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 26.622208833694458,
+        "counts": {
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "billing_actual_browsers": {
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--config=.omx/plan66/billing-root-20260911/evidence/playwright.config.ts"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 14.240761518478394,
+    "snapshot_manifest_sha256": "ec1bbba2e7f276a65a39fd63e13f959fb7e3e79300a2253c1cbefe2b1f5bdfc3",
+    "counts": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "repair_manifests": {
+    ".omx/plan66/hq-s2-import-20260911/integrated-manifest.json": "74a77f82ca3f25e0a5b56eb890f2b5cda4e2f81f21e4fb21ad8d8448d36c7e8b",
+    ".omx/plan66/hq-v2-import-20260911/integrated-manifest.json": "2c0404a68ef633c1e12c9ae19630ef68edeba0bb10d844a5a79454e43e493fe1",
+    ".omx/plan66/hq-publication-binding-stage/candidate-export/integrated-manifest.json": "09222a85b0b02ffe7039f8dd8f355bcb6b22e93b5ba01af953cb376ecb8b646b"
+  },
+  "local_task_closures": {
+    "RUN-01": "Actual installed framework/checkpoint, PostgreSQL and hard-process recovery; completed node/effect replay is prevented.",
+    "RUN-02": "Canonical approval/outbox recovery, exact staging/replay, decision/authority gates and post-driver atomic settlement.",
+    "IAM-01": "Real membership termination/role writer and roster UI; scope/last-admin/retry/race/audit invariants and revoked prior effect checks.",
+    "BIL-01": "Direct F05 API/BFF and UI eligibility across active/cancelled/declined; billing/onboarding retained history and recovery remain accessible. Not GOV export acceptance.",
+    "BIL-02": "Durable operation/revision/CAS, cancel/late response preservation, explicit rejoin, duplicate/lost response convergence.",
+    "BUD-02": "Durable conservative UNKNOWN/usage evidence, exact settlement retry, real PostgreSQL operator queue/reconciliation and attention exit signal. No notification-delivery claim."
+  },
+  "independent_completion_reviews": [
+    ".omx/plan66/runtime-completion-audit-20260911.md",
+    ".omx/plan66/hq-completion-audit-20260911.md",
+    ".omx/plan66/iam-billing-budget-completion-audit-20260911.md"
+  ],
+  "remaining": {
+    "HQ-02_HQ-04": "Document change to affected-standard re-review production caller and owner review surface; manual revision/keep/switch and current receipt/execution are verified.",
+    "IAM-02": "Actual identity-provider login/claim refresh/token roundtrip required by PLAN66 6.4.",
+    "RUN-03": "D66-10 defined processing window and its evaluation.",
+    "BIL-03_BIL-04": "Actual vendor test-account/contract acceptance and agreed commercial/tax/invoice/refund-credit policy/effects.",
+    "BUD-03": "P4 verification-data acceptance exists; BIL-04 completion dependency remains. Real customer financial evidence is REL-03.",
+    "global_static": "The unrelated business report script retains its pre-existing 25 E501 findings.",
+    "other_lanes": "T5 POS/import, T6 support, T7 governance, T8 deployment/OSS observation and T9 cross-system/release acceptance remain assigned."
+  }
+}

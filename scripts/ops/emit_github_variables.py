@@ -190,6 +190,7 @@ def derive(out: dict[str, Any]) -> dict[str, str]:
         "GCP_SCHEDULER_SERVICE_ACCOUNT": accounts["tick"],
         # ── 서비스·Job 이름 ───────────────────────────────────────────────
         "GCP_API_SERVICE": services["api"],
+        "GCP_WORKER_SERVICE": services["worker"],
         "GCP_WEB_SERVICE": services["web"],
         "GCP_MIGRATION_JOB": jobs["migrate"],
         "GCP_CHECKPOINTER_SETUP_JOB": jobs["checkpointer-setup"],

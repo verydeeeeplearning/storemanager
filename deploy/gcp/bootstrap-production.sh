@@ -9,6 +9,7 @@ readonly VPC_NETWORK="store-os-prod"
 readonly VPC_SUBNET="store-os-prod-run"
 readonly ARTIFACT_REPOSITORY="store-os"
 readonly API_SERVICE="store-os-api"
+readonly WORKER_SERVICE="store-os-worker"
 readonly MIGRATION_JOB="store-os-migrate"
 readonly CHECKPOINTER_SETUP_JOB="store-os-checkpointer-setup"
 readonly RUNTIME_BOOTSTRAP_JOB="store-os-runtime-bootstrap"
@@ -25,8 +26,9 @@ readonly SCHEDULER_SA_ID="store-os-scheduler"
 # 🔴 두 배열은 **같은 첨자**로 이어진다. 한쪽에만 끼워 넣으면 그 뒤가 한 칸씩 밀린다.
 #    Terraform 의 `runtime_secret_by_env` 가 같은 지도의 정본이고, 네 출처의 합의는
 #    `test_runtime_secret_parity.py` 가 고정한다.
-# 🔴 LANGFUSE_SECRET_KEY 는 2026-09-04 에 뺐다 — Terraform 이 09-03 에 마운트에서 빼며
-#    시크릿 항목도 없앴는데 이 배열만 남아 있었다. Langfuse 를 세우는 날 네 곳을 함께 되살린다.
+# 🔒 Langfuse OSS 프로젝트 secret key는 실제 OTLP Basic 인증에 쓰이는 런타임 시크릿이다.
+#    public key는 비밀이 아니므로 GitHub variable로 공급하고, 이 secret key만 Secret
+#    Manager에서 API·worker에 주입한다. 서버 내부 암호화/세션 비밀과도 분리한다(OBS-01).
 # ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 시크릿 키 (B1 결정 2026-09-04). 맨 뒤에 더한다.
 readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_APP_DSN
@@ -37,6 +39,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
   SUPABASE_URL
   SUPABASE_PUBLISHABLE_KEY
   SUPABASE_SERVICE_ROLE_KEY
+  LANGFUSE_SECRET_KEY
   MCP_MANIFEST_JSON
   STOREOS_SCOPED_CREDENTIALS_JSON
   SANDBOX_CONTROL_ENDPOINT
@@ -57,6 +60,7 @@ readonly -a RUNTIME_SECRET_IDS=(
   supabase-url
   supabase-publishable-key
   supabase-service-role-key
+  langfuse-secret-key
   mcp-manifest-json
   storeos-scoped-credentials-json
   sandbox-control-endpoint
@@ -547,6 +551,7 @@ GCP_ARTIFACT_REPOSITORY	${ARTIFACT_REPOSITORY}
 GCP_VPC_NETWORK	${VPC_NETWORK}
 GCP_VPC_SUBNET	${VPC_SUBNET}
 GCP_API_SERVICE	${API_SERVICE}
+GCP_WORKER_SERVICE	${WORKER_SERVICE}
 GCP_MIGRATION_JOB	${MIGRATION_JOB}
 GCP_CHECKPOINTER_SETUP_JOB	${CHECKPOINTER_SETUP_JOB}
 GCP_RUNTIME_BOOTSTRAP_JOB	${RUNTIME_BOOTSTRAP_JOB}

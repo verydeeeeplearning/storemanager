@@ -22,6 +22,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from src.infrastructure.persistence.data_migration import (
     OWNER,
     SKIPPED_TABLES,
@@ -38,13 +39,17 @@ from src.infrastructure.persistence.data_migration import (
     verify,
 )
 
+from test.conftest import _ADMIN_DSN, _APP_DSN
+
 pytestmark = pytest.mark.usefixtures("pg_migrated")
 
-_ADMIN = "postgresql://postgres:postgres@127.0.0.1:5433"
-_APP = "postgresql://app:app@127.0.0.1:5433"
-_SOURCE_DB = "storeos"
+# Use the same cluster/database that pg_migrated actually prepares.
+# conninfo preserves host, port, SSL and connection options from the explicit test DSNs.
+_ADMIN = _ADMIN_DSN
+_APP = _APP_DSN
+_SOURCE_DB = conninfo_to_dict(_ADMIN)["dbname"]
 #: 🔒 이 이름은 이 파일만 쓴다. 공유 DB 를 대상으로 삼으면 이전이 그것을 채운다.
-_TARGET_DB = "storeos_migration_target"
+_TARGET_DB = f"storeos_migration_target_{uuid4().hex[:12]}"
 
 _MIGRATIONS = Path("src/infrastructure/persistence/migrations")
 _CONTRACTS = Path("src/infrastructure/persistence/contracts")
@@ -53,7 +58,7 @@ _CONTRACTS = Path("src/infrastructure/persistence/contracts")
 def _connect(dbname: str, *, dsn: str = _ADMIN) -> Any:
     import psycopg
 
-    return psycopg.connect(f"{dsn}/{dbname}", autocommit=True)
+    return psycopg.connect(make_conninfo(dsn, dbname=dbname), autocommit=True)
 
 
 @pytest.fixture
@@ -61,7 +66,7 @@ def target_db() -> Any:
     """실 스키마가 적용된 빈 대상 DB 를 만들고, 끝나면 지운다."""
     import psycopg
 
-    with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as maintenance:
+    with psycopg.connect(make_conninfo(_ADMIN, dbname="postgres"), autocommit=True) as maintenance:
         maintenance.execute(f"DROP DATABASE IF EXISTS {_TARGET_DB} WITH (FORCE)")
         maintenance.execute(f"CREATE DATABASE {_TARGET_DB}")
     try:
@@ -72,7 +77,9 @@ def target_db() -> Any:
                 conn.execute(sql_file.read_text(encoding="utf-8"))
         yield
     finally:
-        with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as maintenance:
+        with psycopg.connect(
+            make_conninfo(_ADMIN, dbname="postgres"), autocommit=True
+        ) as maintenance:
             maintenance.execute(f"DROP DATABASE IF EXISTS {_TARGET_DB} WITH (FORCE)")
 
 
@@ -206,8 +213,8 @@ def test_a_row_count_mismatch_is_reported_per_table() -> None:
 
 
 # ── 소유자 경로 (감사 2026-09-03 · 치명적 #9) ─────────────────────────────────
-_OWNER_ROLE = "storeos_migration_owner_test"
-_OWNER_DSN = f"postgresql://{_OWNER_ROLE}:{_OWNER_ROLE}@127.0.0.1:5433"
+_OWNER_ROLE = f"storeos_migration_owner_test_{uuid4().hex[:12]}"
+_OWNER_DSN = make_conninfo(_ADMIN, user=_OWNER_ROLE, password=_OWNER_ROLE)
 
 _FORCED_COUNT_SQL = (
     "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -230,7 +237,7 @@ def test_a_table_owner_without_bypassrls_can_still_migrate_and_force_is_restored
     """
     import psycopg
 
-    with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as cluster:
+    with psycopg.connect(make_conninfo(_ADMIN, dbname="postgres"), autocommit=True) as cluster:
         cluster.execute(f"DROP ROLE IF EXISTS {_OWNER_ROLE}")
         # NOSUPERUSER NOBYPASSRLS 가 요점이다 — Cloud SQL 이 주는 것과 같은 모양이다.
         cluster.execute(
@@ -271,7 +278,9 @@ def test_a_table_owner_without_bypassrls_can_still_migrate_and_force_is_restored
         # 불가능하다.
         with (
             _connect(_SOURCE_DB) as source,
-            psycopg.connect(f"{_OWNER_DSN}/{_TARGET_DB}", autocommit=False) as target,
+            psycopg.connect(
+                make_conninfo(_OWNER_DSN, dbname=_TARGET_DB), autocommit=False
+            ) as target,
         ):
             tables = assert_schemas_match(source, target)
             access = assert_target_can_write_everything(target, tables)
@@ -297,7 +306,9 @@ def test_a_table_owner_without_bypassrls_can_still_migrate_and_force_is_restored
                 f"FORCE RLS 가 되돌아오지 않았다: 전 {forced_before}, 후 {forced_after}"
             )
         # 그리고 소유자가 다시 정책에 걸리는지 — 풀림이 정말 끝났는지 — 를 행으로 확인한다.
-        with psycopg.connect(f"{_OWNER_DSN}/{_TARGET_DB}", autocommit=True) as owner_again:
+        with psycopg.connect(
+            make_conninfo(_OWNER_DSN, dbname=_TARGET_DB), autocommit=True
+        ) as owner_again:
             visible = owner_again.execute("SELECT count(*) FROM tenants").fetchone()[0]
             assert visible == 0, (
                 f"FORCE 가 복원됐는데 소유자가 tenants 를 {visible}행 본다 — 정책이 적용되지 않는다"
@@ -306,5 +317,5 @@ def test_a_table_owner_without_bypassrls_can_still_migrate_and_force_is_restored
         with _connect(_TARGET_DB) as admin_target:
             admin_target.execute(f"REASSIGN OWNED BY {_OWNER_ROLE} TO postgres")
             admin_target.execute(f"DROP OWNED BY {_OWNER_ROLE}")
-        with psycopg.connect(f"{_ADMIN}/postgres", autocommit=True) as cluster:
+        with psycopg.connect(make_conninfo(_ADMIN, dbname="postgres"), autocommit=True) as cluster:
             cluster.execute(f"DROP ROLE IF EXISTS {_OWNER_ROLE}")

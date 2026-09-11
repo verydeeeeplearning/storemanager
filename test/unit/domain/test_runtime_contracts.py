@@ -48,6 +48,9 @@ def test_runtime_contract_names_exist():
         # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
         # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
         "WorkPlanWriterPort",
+        "AuthoringIdentity",
+        "WorkPlanAuthoringPort",
+        "DocumentRevisionPort",
         # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
         # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
         "ObservationSeriesPort",
@@ -64,6 +67,7 @@ def test_runtime_contract_names_exist():
         # PLAN_61 Phase 7: 본사 배포. 🔴 `WorkPlanWriterPort` 와 갈라 둔다 — 부트스트랩
         # (사람 없이 도는 프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻으면 안 된다.
         "DeclarationDistributionPort",
+        "DeclarationInboxPort",
         # PLAN_61 Phase 7.2: 진행 중 세션. 🔴 전환은 고쳐 쓰기가 아니라 **취소**다 —
         # `operation_sessions` 가 자기가 든 판을 트리거로 동결한다(`0062`).
         "InFlightSessionPort",
@@ -129,6 +133,9 @@ def test_runtime_contract_names_exist():
         "PaymentOutcome",
         # 토스 연동(2026-09-04) — 결제창을 열기 전에 클라이언트가 받는 것(벤더·customer key)
         "PaymentSetup",
+        "RecurringChargeGatewayPort",
+        "PaymentChargeResult",
+        "ChargeOutcome",
         # PLAN_49 M1.1 — 인증 디렉터리(가입 직후 tenant 부여). 벤더는 어댑터에 갇힌다.
         "AuthDirectoryPort",
     ):
@@ -188,6 +195,13 @@ def test_runtime_contract_names_exist():
     assert ports.PaymentRegistration(
         outcome=ports.PaymentOutcome.SUCCEEDED, customer_ref="cus_1"
     ).opens_the_gate
+    assert hasattr(ports.RecurringChargeGatewayPort, "charge")
+    assert hasattr(ports.RecurringChargeGatewayPort, "query_charge")
+    assert {member.name for member in ports.ChargeOutcome} == {
+        "SUCCEEDED",
+        "DECLINED",
+        "UNKNOWN",
+    }
 
 
 def test_fd2_run_context_substrate_contracts():
@@ -239,6 +253,11 @@ def test_fd2_run_context_substrate_contracts():
     # 🔒 선언과 근거는 **한 호출**이다. 갈라 두면 선언만 있고 근거가 없는 항목이 생기고,
     #    그것은 화면에 보이는데 아무 말도 못 하는 M0 항목이 된다.
     assert hasattr(ports.WorkPlanWriterPort, "plant")
+    preserve = inspect.signature(ports.WorkPlanWriterPort.plant).parameters[
+        "preserve_initial_effective_from"
+    ]
+    assert preserve.kind is inspect.Parameter.KEYWORD_ONLY
+    assert preserve.default is False
     # 🔒 관측 근거를 남기는 쪽은 **새 행을 썼는지**를 답해야 한다 — 표가 append-only 라
     #    매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다.
     assert hasattr(ports.GroundingWriterPort, "record_observed")
@@ -926,6 +945,7 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
     }
     assert set(get_args(get_type_hints(ports.FailureEnvelope)["failure_class"])) == {
         "provider_error",
+        "storage_error",
         "tool_error",
         "policy_denied",
         "timeout",
@@ -1315,3 +1335,69 @@ def test_model_result_carries_a_tool_call_channel():
     assert "tool_calls" in _field_names(ports.ModelResult)
     tool_calls = next(f for f in fields(ports.ModelResult) if f.name == "tool_calls")
     assert tool_calls.default == (), "차단 경로가 기본값으로 fail-closed 해야 한다"
+
+
+def test_hq_work_plan_authoring_port_binds_review_and_publication():
+    """PLAN_66 HQ-01: publication uses a sealed review, never a replacement body."""
+    signatures = {
+        "head": {"self", "identity", "store_id", "operation_kind"},
+        "source": {"self", "identity", "template_id", "version"},
+        "create": {"self", "identity", "draft_id", "store_id", "body", "expected_base_version"},
+        "get": {"self", "identity", "draft_id"},
+        "publication": {"self", "identity", "draft_id"},
+        "edit": {"self", "identity", "draft_id", "expected_revision", "body"},
+        "review": {
+            "self",
+            "identity",
+            "draft_id",
+            "expected_revision",
+            "expected_body_digest",
+            "effective_from",
+            "notification_store_ids",
+            "in_flight_policy",
+            "expected_impact_digest",
+            "replacements",
+            "switch_reason",
+        },
+        "publish": {
+            "self",
+            "identity",
+            "draft_id",
+            "review_id",
+            "expected_draft_revision",
+            "expected_review_digest",
+            "expected_base_version",
+        },
+    }
+    for method, expected in signatures.items():
+        assert (
+            set(inspect.signature(getattr(ports.WorkPlanAuthoringPort, method)).parameters)
+            == expected
+        )
+    assert all(
+        isinstance(getattr(ports.AuthoringIdentity, name), property)
+        for name in ("tenant_id", "actor_id", "role", "store_id")
+    )
+
+
+def test_declaration_inbox_port_separates_recipients_from_actor_receipts():
+    signatures = {
+        "list_distributions": {"self", "identity", "limit", "cursor"},
+        "store_inbox": {"self", "identity", "store_id", "limit", "cursor"},
+        "detail": {"self", "identity", "distribution_id", "store_id"},
+        "acknowledge": {
+            "self",
+            "identity",
+            "distribution_id",
+            "store_id",
+            "expected_content_sha256",
+        },
+        "acknowledgements": {"self", "identity", "distribution_id", "store_id", "limit", "cursor"},
+    }
+    for method, expected in signatures.items():
+        actual = inspect.signature(getattr(ports.DeclarationInboxPort, method))
+        assert set(actual.parameters) == expected
+    for method in ("list_distributions", "store_inbox", "acknowledgements"):
+        actual = inspect.signature(getattr(ports.DeclarationInboxPort, method))
+        assert actual.parameters["limit"].default == 50
+        assert actual.parameters["cursor"].default is None

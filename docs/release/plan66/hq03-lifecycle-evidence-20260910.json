@@ -1,0 +1,51 @@
+{
+  "event_id": "hq03-lifecycle-owner-scope-integrated-20260910",
+  "at": "2026-09-10T18:02:36.470835+09:00",
+  "checks": [
+    {
+      "artifact": ".omx/plan66/hq03-close-stage/final-green-v2.xml",
+      "passed": 189,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "isolated final close/legacy candidate",
+      "sha256": "1de841155e036eaecc3d48bcaa10929a1083cb790ab57e770b95f87e918935d5"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-merged-lifecycle-pg.xml",
+      "passed": 172,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "merged native 3682 files; before owner roster and web v4",
+      "sha256": "32a93fe1fd537cd7bc4538b0d99c1043169b2c34a8959e3609295ffc820bb544"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-owner-scope-stage/assignees-final-green.xml",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "isolated final F02 owner/HQ roster and admission",
+      "sha256": "5a034c0ec151b40f9418b6adb3b883b4a6d18547c5879b9f485fdb2ec0b15202"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-owner-scope-stage/assignees-regression.xml",
+      "passed": 160,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "separate existing authority and session regression",
+      "sha256": "0d5fd72a24d258516e182aa82f919e12d52c809c8240bd31bdefb05a0db006a3"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-owner-scope-integrated-unit.xml",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "active typed API/router",
+      "sha256": "547d2fc119b478ead01df3066e1cceb2de4be1905af977a8c60fe13667c56e55"
+    }
+  ],
+  "limits": "Overlapping scopes must not be added. No combined v4 browser, full HQ03/HQ04, deployment, or release-gate acceptance.",
+  "manifests": [
+    ".omx/plan66/hq03-close-stage/candidate-export-v2/integrated-manifest.json",
+    ".omx/plan66/hq03-owner-scope-stage/candidate-export/integrated-manifest.json"
+  ]
+}

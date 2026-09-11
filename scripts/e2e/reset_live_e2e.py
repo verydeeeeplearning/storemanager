@@ -47,11 +47,15 @@ sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 from scripts.dev.run_local_dev_api import (  # noqa: E402
     DEV_ACTOR_ID,
     DEV_INVITEE_ACTOR_ID,
+    DEV_STAFF_B_ACTOR_ID,
+    DEV_STAFF_B_STORE_ID,
     DEV_STORE_ID,
     DEV_TENANT_ID,
     LOCAL_DEV_DATABASES,
     refresh_runtime_routes,
 )
+from scripts.e2e import hq04_staff_b_probe as hq04_fixture  # noqa: E402
+from scripts.e2e.hq02_distribution_probe import STORE_B_NAME  # noqa: E402
 
 # 🔴 라이브 E2E 는 **자기 DB** 를 쓴다 — 데모(`storeos_dev`)와 섞이면 서로를 지운다.
 ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_live"
@@ -66,8 +70,12 @@ class UnsafeReset(SystemExit):
 
 def guard_dsn(dsn: str) -> None:
     """pytest 공유 DB(`storeos`)를 건드리지 않는다 — `seed_local_dev` 와 같은 규칙."""
-    if dsn.rsplit("/", 1)[-1] not in LOCAL_DEV_DATABASES:
-        raise UnsafeReset(f"거부: {dsn!r} 은 dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
+    try:
+        database = psycopg.conninfo.conninfo_to_dict(dsn).get("dbname")
+    except psycopg.ProgrammingError:
+        raise UnsafeReset("거부: 올바른 PostgreSQL 연결 정보가 아니다") from None
+    if database not in LOCAL_DEV_DATABASES:
+        raise UnsafeReset("거부: dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
 
 
 def guard_prefix(prefix: str) -> str:
@@ -322,11 +330,23 @@ FOREIGN_DATA_OVERRIDE_ENV = "LIVE_E2E_ALLOW_FOREIGN_DATA"
 #:    `_APPEND_ONLY` 와 같은 방식으로 잠깐 내려야 한다 — 그것이 이 스크립트가 **테스트
 #:    전용이고 dev DB 로 못박혀 있는** 이유다. `staff_tasks` 만 트리거가 없다.
 _OPERATION_TABLES: tuple[tuple[str, str | None], ...] = (
+    # HQ switch links reference both publication and old/new sessions.
+    ("operation_session_replacements", "session_replacement_immutable"),
+    # HQ receipt/review/draft and notification rows precede their declaration FK.
+    ("hq_work_plan_publications", "hq_publication_immutable"),
+    ("hq_work_plan_reviews", "hq_review_immutable"),
+    ("hq_work_plan_drafts", None),
+    ("declaration_acknowledgements", "declaration_acknowledgements_immutable"),
+    # reset() commits each DELETE separately; the normal deferred target-set
+    # guard must be restored after the local-only child/header cleanup too.
+    ("declaration_distribution_targets", "distribution_target_changes_atomic"),
+    ("declaration_distributions", "distribution_header_immutable"),
     ("operation_item_evidence", "operation_item_evidence_append_only"),
     ("operation_notification_previews", "operation_notification_previews_append_only"),
     ("operation_session_audit_events", "operation_session_audit_append_only"),
     ("operation_session_items", "operation_session_items_no_delete"),
     ("operation_sessions", "operation_sessions_no_delete"),
+    ("work_plan_gates", "work_plan_gates_immutable"),
     ("operation_template_items", "operation_template_items_append_only"),
     ("operation_templates", "operation_templates_append_only"),
     ("staff_tasks", None),
@@ -516,9 +536,107 @@ def guard_foreign_stores(count: int, *, allow: bool) -> None:
     )
 
 
+def _hq04_staff_b_cleanup_ready(cur: Any, prefix: str) -> bool:
+    """Refuse identity collisions; repeat this preflight in the deletion transaction."""
+    prefix = guard_prefix(prefix)
+    if DEV_STAFF_B_STORE_ID == DEV_STORE_ID:
+        raise UnsafeReset("거부: HQ04 staff B cleanup cannot target the seed store")
+    cur.execute(
+        "SELECT tenant_id::text,name FROM stores WHERE id=%s FOR UPDATE", (DEV_STAFF_B_STORE_ID,)
+    )
+    store = cur.fetchone()
+    if store is None or not (store[1] or "").startswith(prefix):
+        return False
+    if store != (DEV_TENANT_ID, STORE_B_NAME) or not store[1].startswith("E2E-LIVE-"):
+        raise UnsafeReset("거부: HQ04 staff B store identity collision")
+    cur.execute(
+        "SELECT tenant_id::text,store_id::text,role FROM users WHERE id=%s FOR UPDATE",
+        (DEV_STAFF_B_ACTOR_ID,),
+    )
+    user = cur.fetchone()
+    cur.execute(
+        "SELECT id::text,tenant_id::text,user_id,store_id::text,role,status "
+        "FROM tenant_memberships WHERE user_id=%s OR id=%s ORDER BY id FOR UPDATE",
+        (DEV_STAFF_B_ACTOR_ID, hq04_fixture.MEMBERSHIP_ID),
+    )
+    memberships = cur.fetchall()
+    cur.execute(
+        "SELECT id::text,tenant_id::text,staff_id,name,role "
+        "FROM staff WHERE staff_id=%s OR id=%s ORDER BY id FOR UPDATE",
+        (DEV_STAFF_B_ACTOR_ID, hq04_fixture.STAFF_ROW_ID),
+    )
+    staff = cur.fetchall()
+    if user is None and not memberships and not staff:
+        return False
+    expected_member = (
+        hq04_fixture.MEMBERSHIP_ID,
+        DEV_TENANT_ID,
+        DEV_STAFF_B_ACTOR_ID,
+        DEV_STAFF_B_STORE_ID,
+        "staff",
+    )
+    if (
+        user != (DEV_TENANT_ID, DEV_STAFF_B_STORE_ID, "staff")
+        or len(memberships) != 1
+        or memberships[0][:5] != expected_member
+        or memberships[0][5] not in {"active", "revoked"}
+        or staff
+        != [
+            (
+                hq04_fixture.STAFF_ROW_ID,
+                DEV_TENANT_ID,
+                DEV_STAFF_B_ACTOR_ID,
+                hq04_fixture.STAFF_NAME,
+                "staff",
+            )
+        ]
+    ):
+        raise UnsafeReset("거부: HQ04 staff B account identity collision or incomplete fixture")
+    return True
+
+
+def _reset_hq04_staff_b(cur: Any, prefix: str) -> int:
+    """Delete only the fixed fixture, atomically even on reset's autocommit connection."""
+    with cur.connection.transaction():
+        if not _hq04_staff_b_cleanup_ready(cur, prefix):
+            return 0
+        statements = (
+            (
+                "DELETE FROM tenant_memberships WHERE id=%s AND tenant_id=%s AND user_id=%s "
+                "AND store_id=%s AND role='staff' AND status IN ('active','revoked')",
+                (
+                    hq04_fixture.MEMBERSHIP_ID,
+                    DEV_TENANT_ID,
+                    DEV_STAFF_B_ACTOR_ID,
+                    DEV_STAFF_B_STORE_ID,
+                ),
+            ),
+            (
+                "DELETE FROM staff WHERE id=%s AND tenant_id=%s AND staff_id=%s "
+                "AND name=%s AND role='staff'",
+                (
+                    hq04_fixture.STAFF_ROW_ID,
+                    DEV_TENANT_ID,
+                    DEV_STAFF_B_ACTOR_ID,
+                    hq04_fixture.STAFF_NAME,
+                ),
+            ),
+            (
+                "DELETE FROM users WHERE id=%s AND tenant_id=%s AND store_id=%s AND role='staff'",
+                (DEV_STAFF_B_ACTOR_ID, DEV_TENANT_ID, DEV_STAFF_B_STORE_ID),
+            ),
+        )
+        for statement, parameters in statements:
+            cur.execute(statement, parameters)
+            if cur.rowcount != 1:
+                raise UnsafeReset("거부: HQ04 staff B fixture changed during cleanup")
+    return 3
+
+
 def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int, int, int]:
     """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적, F03 흔적,
     라우트 갱신, F07 흔적) 각 건수."""
+    prefix = guard_prefix(prefix)
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
         cur.execute(
@@ -534,6 +652,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
             int(counted[0]),
             allow=os.environ.get(FOREIGN_DATA_OVERRIDE_ENV, "") == "1",
         )
+        _hq04_staff_b_cleanup_ready(cur, prefix)
         # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면
         #    FK 위반으로 리셋 자체가 죽는다(그리고 그 실패는 "기능이 깨졌다"처럼 보인다).
         evidence = _reset_margin_evidence(cur)
@@ -558,6 +677,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
         #    `orders`·`order_proposal_versions` 등이 그대로 있으면 아래 삭제가 FK 위반으로
         #    죽는다(2026-08-24 실측, `_reset_inventory_evidence` 참조).
         inventory_evidence = _reset_inventory_evidence(cur, prefix)
+        _reset_hq04_staff_b(cur, prefix)
         # 🔒 시드 매장은 이름이 아니라 **id 로** 제외한다. 누군가 시드 매장 이름을
         #    접두사와 겹치게 바꿔도 지워지지 않는다.
         cur.execute(

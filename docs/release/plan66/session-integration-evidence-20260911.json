@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "id": "parallel-session-integration-20260911",
+  "recorded_at": "2026-09-11T01:05:22.113777+09:00",
+  "status": "integration_in_progress",
+  "release_claim_allowed": false,
+  "baseline_commit": "440817a6e8737261938f9e8890ef5fef90c7c167",
+  "counts_must_not_be_added_across_overlapping_runs": true,
+  "iam": {
+    "final_candidate_files": 9,
+    "manifest": ".omx/plan66/iam-import-20260910/integrated-manifest.json",
+    "kernel_and_harness": {
+      "artifact": ".omx/plan66/iam-import-20260910/root-kernel.json",
+      "artifact_sha256": "9851af800910ebc93418d9efd6f8af59a48b488db935c2a6f2133ec2a28eefd0",
+      "junit_sha256": "cfef900796f2cac54b54fda3b75f71db7f2bb805fed5e0ab3c0af4ea96f1eabd",
+      "passed": 865,
+      "skipped": 2,
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/harness",
+        "test/unit/test_live_e2e_harness_contract.py",
+        "test/unit/test_live_e2e_dsn_guard.py",
+        "test/unit/api/test_member_lifecycle.py",
+        "test/unit/api/test_member_role_change.py",
+        "test/unit/api/test_authz_membership_scope.py",
+        "test/integration/test_member_roster_pg.py",
+        "test/integration/test_member_lifecycle_pg.py",
+        "test/integration/test_member_role_change_pg.py",
+        "test/integration/test_assignable_members_pg.py",
+        "test/integration/test_hq04_staff_b_reset_pg.py",
+        "test/security/test_dispatch_revoked_membership.py",
+        "test/security/test_member_mutation_dispatch.py",
+        "--junitxml=.omx/plan66/iam-import-20260910/root-kernel.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 288.7496201992035,
+      "snapshot_manifest_sha256": "ec825df44143db7aeac0b52294ae8725a9427ccd81880334b7d5b8da21bb8567",
+      "counts": {
+        "tests": 867,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 2
+      }
+    },
+    "full_web": {
+      "command": [
+        "pnpm",
+        "run",
+        "verify:web"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 81.03160881996155,
+      "snapshot_manifest_sha256": "ec825df44143db7aeac0b52294ae8725a9427ccd81880334b7d5b8da21bb8567"
+    },
+    "web_vitest_passed": 2548,
+    "web_vitest_skipped": 6,
+    "browser": [
+      {
+        "scenario": "member-lifecycle",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.live.config.ts",
+          "--project=live",
+          "e2e/live/tests/member-lifecycle.spec.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/iam-import-20260910/root-browser-member-lifecycle-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 19.76097297668457,
+        "snapshot_manifest_sha256": "ec825df44143db7aeac0b52294ae8725a9427ccd81880334b7d5b8da21bb8567",
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "scenario": "member-role-change",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.live.config.ts",
+          "--project=live",
+          "e2e/live/tests/member-role-change.spec.ts",
+          "--reporter=list,junit",
+          "--output=.omx/plan66/iam-import-20260910/root-browser-member-role-change-results"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 20.82624077796936,
+        "snapshot_manifest_sha256": "ec825df44143db7aeac0b52294ae8725a9427ccd81880334b7d5b8da21bb8567",
+        "counts": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "distinct_customer_flows": 2,
+    "setup_checks": 4,
+    "preserved_skips": [
+      "legacy bootstrap-production.sh inventory",
+      "legacy production.env.example inventory"
+    ],
+    "behavior": "Revoked/changed membership rechecked by real API/dispatch; stale UI blocks mutation; query-bearing local DSN reset uses shell-free argv and libpq database parsing."
+  },
+  "bootstrap": {
+    "validation": {
+      "artifact": ".omx/plan66/bootstrap-convergence-20260910/green2.json",
+      "artifact_sha256": "8d2d170c2355a66b7cf122a62647c2fb651e2e6269b73db21eae849de0d56679",
+      "junit_sha256": "cba704a50bbb7b556d11065455753c2eb8e8c1eea1c1a17fcdbc6f131d43a9aa",
+      "passed": 125,
+      "skipped": 0,
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/integration/test_bootstrap_standards_convergence_pg.py",
+        "test/e2e/test_cold_start_tenant.py",
+        "test/integration/test_standards_writer_pg.py",
+        "test/integration/test_hq_work_plan_authoring_pg.py",
+        "test/unit/domain/test_runtime_contracts.py",
+        "test/integration/test_automation_provisioning_pg.py",
+        "test/integration/test_declaration_distribution.py",
+        "test/security/test_declaration_distribution_authority.py",
+        "test/security/test_maturity_promotion_authority.py",
+        "test/integration/test_criteria_maturity.py",
+        "test/integration/test_standards_api_pg.py",
+        "--junitxml=.omx/plan66/bootstrap-convergence-20260910/green2.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 131.9537148475647,
+      "snapshot_manifest_sha256": "6329310a07def099a76d086ed4c50be9330f66f09ee77977761663b656b97c13",
+      "counts": {
+        "tests": 125,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "manifest": ".omx/plan66/bootstrap-convergence-20260910/candidate-manifest.json",
+    "independent_review": "No P1/P2; existing public writer boolean is a non-blocking design watch.",
+    "behavior": "Repeated provisional industry version1 bootstrap preserves the first effectivity timestamp; regular/HQ content and effectivity immutability remains strict.",
+    "prior_red_and_incomplete_green_retained": true
+  },
+  "hq_s1_and_billing": {
+    "manifest": ".omx/plan66/commercial-merge-20260911/final-integrated-manifest.json",
+    "candidate_files": 44,
+    "combined_focused": {
+      "artifact": ".omx/plan66/commercial-merge-20260911/combined-kernel.json",
+      "artifact_sha256": "49cc831f55e3174f8c90bfd40e7c2ccc6df0719a89e5e608f7590cb2f9e6c840",
+      "junit_sha256": "447577d077965a52cd4e7f92f75db1da3fa03acea918fc21092a5729fc2b0ada",
+      "passed": 229,
+      "skipped": 0,
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/integration/test_billing_customer_status_pg.py",
+        "test/integration/test_budget_recovery_operator_pg.py",
+        "test/integration/test_billing_http_acceptance_pg.py",
+        "test/integration/test_billing_methods_pg.py",
+        "test/unit/api/test_billing_cancellation_serialization.py",
+        "test/unit/deploy/test_recurring_worker_packaging.py",
+        "test/unit/billing",
+        "test/integration/test_billing_policy_pg.py",
+        "test/integration/test_recurring_billing_pg.py",
+        "test/integration/test_billing_worker_pg.py",
+        "test/integration/test_billing_cancellation_pg.py",
+        "test/integration/test_billing_admission_pg.py",
+        "test/integration/test_model_budget_ledger.py",
+        "test/unit/model/test_budget_reconciliation.py",
+        "test/integration/test_cost_evidence_pg.py",
+        "test/integration/test_cost_evidence_cli_pg.py",
+        "test/unit/domain/test_runtime_contracts.py",
+        "test/unit/api/test_hq_revision_reads_api.py",
+        "test/integration/test_hq_revision_reads_pg.py",
+        "test/integration/test_hq_work_plan_authoring_pg.py",
+        "test/integration/test_operation_session_declaration_pg.py",
+        "--junitxml=.omx/plan66/commercial-merge-20260911/combined-kernel.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 238.15463614463806,
+      "snapshot_manifest_sha256": "d19411d0e25a3c8c536c3ae7b3ea04a82941dd67cf1c3867e806aae347234827",
+      "counts": {
+        "tests": 229,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "billing_independent_review": "APPROVE; no P1/P2 on the 24-file export.",
+    "initial_full_web": {
+      "command": [
+        "pnpm",
+        "run",
+        "verify:web"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 50.55188751220703,
+      "snapshot_manifest_sha256": "d19411d0e25a3c8c536c3ae7b3ea04a82941dd67cf1c3867e806aae347234827"
+    },
+    "web_failure": "New OperationStandardsRevision loading paragraph lacked aria-busy.",
+    "corrective_focused": {
+      "artifact": ".omx/plan66/commercial-merge-20260911/aria-green.json",
+      "artifact_sha256": "ebaf84359f58ce603d86590926b7563e482f9a5d37df1693fa14d186aeeaeb5a",
+      "junit_sha256": "cac2d943f548d1e3a4eba35757e3c0089d841a313082ac5fabdfd1a1c8fb6ea4",
+      "passed": 19,
+      "skipped": 0,
+      "command": [
+        "pnpm",
+        "--dir",
+        "web",
+        "test:unit",
+        "lib/live-region.test.ts",
+        "components/OperationStandardsRevision.test.tsx",
+        "--reporter=default",
+        "--reporter=junit",
+        "--outputFile=../.omx/plan66/commercial-merge-20260911/aria-green.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.072897434234619,
+      "snapshot_manifest_sha256": "b1e0992745b0039e008f5e9670006e398e655ff3e85c135b814ec03175ae5413",
+      "counts": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "corrected_full_web_pending": true
+  },
+  "observation_fixture": {
+    "validation": {
+      "artifact": ".omx/plan66/commercial-merge-20260911/observation-green.json",
+      "artifact_sha256": "54cf229052e27fd0d8005f62485fda5384db99cad09a83e3d854c7c2957c105c",
+      "junit_sha256": "f0e12b5350a42f07eb358a1324c5d8fc24ca622c15a969a844fca8d28d63781a",
+      "passed": 49,
+      "skipped": 0,
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/integration/test_observation_to_grounding.py",
+        "test/integration/test_operation_session_dependencies_pg.py",
+        "--junitxml=.omx/plan66/commercial-merge-20260911/observation-green.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 57.42829942703247,
+      "snapshot_manifest_sha256": "952b1e32332792269bb7290217c107a3b3da321e10e33617d9fd25e7c719b7de",
+      "counts": {
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "production_policy_0131_unchanged": true,
+    "behavior": "Synthetic historical samples use a real seeded staff membership and transaction-local tenant/actor GUC; raw out-of-scope insertion is not permitted."
+  },
+  "qa_screen_coverage": {
+    "unit_validation": {
+      "artifact": ".omx/plan66/commercial-merge-20260911/qa-manifest-green.json",
+      "artifact_sha256": "3ef095890b1351ea6a147581318e5b3dfb366b96137da166effe4cc16a067d7c",
+      "junit_sha256": "c3b484766bd3ecbc178ae3adccb5b08ee9d2c8d514a83a6c3e4f724e12addddd",
+      "passed": 15,
+      "skipped": 0,
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/unit/test_qa_screen_manifest.py",
+        "test/unit/test_qa_operation_screens_seed.py",
+        "--junitxml=.omx/plan66/commercial-merge-20260911/qa-manifest-green.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.285726547241211,
+      "snapshot_manifest_sha256": "d19411d0e25a3c8c536c3ae7b3ea04a82941dd67cf1c3867e806aae347234827",
+      "counts": {
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "actual_preparation": {
+      "database": "storeos_qa",
+      "port": 5433,
+      "steps": [
+        {
+          "step": "migrate",
+          "exit_code": 0,
+          "elapsed_seconds": 1.7264025211334229
+        },
+        {
+          "step": "checkpointer",
+          "exit_code": 0,
+          "elapsed_seconds": 0.45637083053588867
+        },
+        {
+          "step": "local-seed",
+          "exit_code": 0,
+          "elapsed_seconds": 0.48958587646484375
+        },
+        {
+          "step": "foreign-seed",
+          "exit_code": 0,
+          "elapsed_seconds": 0.22451329231262207
+        }
+      ]
+    },
+    "actual_screen_seed": {
+      "snapshot_manifest_sha256": "b1e0992745b0039e008f5e9670006e398e655ff3e85c135b814ec03175ae5413",
+      "database": "storeos_qa",
+      "preparation": "preparation.json",
+      "steps": [
+        {
+          "step": "API screen seed",
+          "exit_code": 1,
+          "elapsed_seconds": 0.9748787879943848
+        }
+      ]
+    },
+    "browser_has_not_run": true,
+    "seed_failure": "grantDossierCaseId missing after grants opportunity 403; no partial-seed acceptance.",
+    "hq_api_preparation_succeeded": "Real draft/review/keep publication/session creation/open and owner+staff scoped content reads returned expected statuses."
+  },
+  "hq_s2": {
+    "status": "integrated_awaiting_root_validation",
+    "integrated_files": 39,
+    "source_manifest_sha256": "23317cbc85e9fa9983b94d51f96b85ef87ec4d9842bfd7556212ca072dd0f72d",
+    "manifest": ".omx/plan66/hq-s2-import-20260911/integrated-manifest.json",
+    "shared_generated_sha256": "f7b8bd7c97f94c55abcb0f2a43a806db7a13f134a6d84841e7ca023cfdc9067b",
+    "merges": [
+      "Preserve IAM v2 guard_dsn; prepend replacement child ledger cleanup only.",
+      "Preserve bootstrap contract assertions; add four HQ review arguments.",
+      "Global registry not replaced; generated API contains billing and HQ contracts.",
+      "Apply root-owned InspectionSession transition insertion with S2 dependencies."
+    ],
+    "worker_evidence": "docs/release/plan66/hq-c704-local-evidence.json",
+    "worker_results_are_not_root_results": true,
+    "reserved_migrations": [
+      "0133",
+      "0134"
+    ],
+    "root_database_application_pending": true
+  },
+  "remaining": [
+    "HQ S2 root PG/browser and independent review",
+    "QA actual successful seed and five content browsers",
+    "Final combined web/backend/security/build",
+    "Existing unrelated global-static business-script 25 E501",
+    "All remaining task-specific product/operator/real-environment acceptance conditions"
+  ]
+}

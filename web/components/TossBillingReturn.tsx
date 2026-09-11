@@ -28,6 +28,7 @@ import {
 type Phase =
   | { readonly kind: 'working' }
   | { readonly kind: 'done' }
+  | { readonly kind: 'pending'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string };
 
 const RETURN_TO = '/settings/billing';
@@ -86,16 +87,28 @@ export function TossBillingReturn() {
       }).catch(() => null);
       if (!response || !response.ok) {
         setPhase({
-          kind: 'failed',
+          kind: response?.status === 403 ? 'failed' : 'pending',
           message:
             response?.status === 403
               ? '결제 등록은 계정 관리자만 할 수 있습니다.'
-              : '카드를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+              : '등록 요청 결과를 확인하지 못했습니다. 중복 등록 전에 결제 화면에서 현재 상태를 확인해 주세요.',
         });
         return;
       }
 
       const body = await readJson(response);
+      if (body?.state === 'CANCELLED') {
+        setPhase({ kind: 'pending', message: '구독 해지가 유지되고 있습니다. 결제 화면에서 현재 상태를 확인해 주세요.' });
+        return;
+      }
+      if (!body || body.operationState === 'PENDING' || body.operationState === 'UNKNOWN') {
+        setPhase({ kind: 'pending', message: '카드 등록 결과를 확인하고 있습니다. 중복 등록하지 말고 결제 화면에서 상태를 확인해 주세요.' });
+        return;
+      }
+      if (body.operationState === 'DECLINED') {
+        setPhase({ kind: 'failed', message: '카드사가 등록을 거절했습니다. 다른 카드로 다시 시도해 주세요.' });
+        return;
+      }
       if (body?.state !== 'PAYMENT_ACTIVE') {
         // 🔒 거절과 연결 실패를 가른다 — 백엔드는 거절일 때만 `declineReason` 을 싣는다.
         const reason = typeof body?.declineReason === 'string' ? body.declineReason : '';

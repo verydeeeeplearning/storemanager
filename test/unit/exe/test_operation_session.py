@@ -103,7 +103,9 @@ def test_session_freezes_template_version_and_content_digest() -> None:
         template.store_id,
         OperationKind.OPEN,
         date(2026, 7, 14),
+        template.template_id,
         1,
+        None,
     )
 
 

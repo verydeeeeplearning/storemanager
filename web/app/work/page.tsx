@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 import { displayDateWeekday } from '@/lib/display-date';
 import { StaffShell } from '@/components/StaffShell';
+import { StaffInspections } from '@/components/StaffInspections';
+import { canReadStaffInspections, staffInspectionLocation } from '@/lib/staff-inspections';
 import { StaffToday } from '@/components/StaffToday';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -18,17 +20,38 @@ import { loadShellIdentity } from '@/lib/shell-identity';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '오늘 근무' };
 
-export default async function WorkPage() {
-  const [identity, shellIdentity] = await Promise.all([
+export default async function WorkPage({
+  searchParams = Promise.resolve({}),
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const [identity, shellIdentity, query] = await Promise.all([
     getVerifiedIdentity(),
     loadShellIdentity(),
+    searchParams,
   ]);
 
+  const location = staffInspectionLocation(query);
   const date = displayDateWeekday(new Date(), { weekday: 'long' }) ?? '';
+  let inspections = (
+    <p className="reg-hint">직원 계정에서 내 점검을 확인할 수 있습니다.</p>
+  );
+  if (identity && canReadStaffInspections(identity.role)) {
+    inspections = location ? (
+      <StaffInspections
+        key={`${identity.tenantId}:${identity.actorId}:${location.storeId ?? ''}`}
+        role={identity.role}
+        initialStoreId={location.storeId}
+      />
+    ) : (
+      <p role="alert">점검 매장 주소를 확인해 주세요.</p>
+    );
+  }
 
   return (
     <StaffShell title="오늘 근무" subtitle={date} identity={shellIdentity} active="today">
       <StaffToday role={identity?.role ?? null} />
+      {inspections}
     </StaffShell>
   );
 }

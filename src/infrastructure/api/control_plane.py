@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from typing import Annotated, Any, Literal, NoReturn
@@ -13,7 +14,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.application.use_cases.product_actions import ProductIdentity
+from src.application.use_cases.product_actions import ProductIdentity, ProductRole
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
     DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
@@ -23,6 +24,11 @@ from src.domain.interfaces.ports import (
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import is_tenant_wide, require_store_in_scope
 from src.infrastructure.api.operations import TASK_UPDATE_ROLES
+from src.infrastructure.governance.consent import (
+    ConsentConflict,
+    ConsentNotFound,
+    PostgresConsentStore,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.control_plane")
@@ -37,6 +43,30 @@ _ROSTER_READER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 
 class ControlPlaneNotFound(Exception):
     """A tenant-scoped control-plane record does not exist."""
+
+
+class MemberLifecycleConflict(Exception):
+    """A membership lifecycle request conflicts with its current grant or scope."""
+
+
+class EndMembershipBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=1, max_length=500, strict=True)
+
+    @field_validator("reason")
+    @classmethod
+    def _nonblank_reason(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("a membership termination reason is required")
+        return value.strip()
+
+
+class ChangeMemberRoleBody(EndMembershipBody):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_role: ProductRole = Field(alias="expectedRole")
+    role: ProductRole
 
 
 class TenantPolicyBody(BaseModel):
@@ -79,6 +109,15 @@ class ConsentBody(BaseModel):
     channel: str = Field(min_length=1, max_length=100)
     version: str = Field(min_length=1, max_length=100)
     status: Literal["granted", "objected"]
+    content_digest: str = Field(alias="contentDigest", pattern="^[0-9a-f]{64}$")
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+    expected_event_id: UUID | None = Field(alias="expectedEventId")
+
+
+class ConsentRevokeBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+    expected_event_id: UUID | None = Field(alias="expectedEventId")
 
 
 def _policy_item(row: dict[str, Any] | None, tenant_id: str) -> dict[str, Any]:
@@ -106,6 +145,11 @@ def _consent_item(row: dict[str, Any]) -> dict[str, Any]:
         "version": row["version"],
         "status": row["status"],
         "recorded_at": row["recorded_at"],
+        "event_id": str(row["current_event_id"]) if row.get("current_event_id") else None,
+        "content_digest": row.get("content_digest"),
+        "source_ref": row.get("source_ref"),
+        "approval_ref": row.get("approval_ref"),
+        "event_sequence": row.get("event_sequence"),
     }
 
 
@@ -259,17 +303,25 @@ class PostgresControlPlaneService:
                     if subject_id not in {None, identity.actor_id}:
                         raise PermissionDenied("consent records are self-scoped")
                     subject_id = identity.actor_id
-                if subject_id is None:
-                    cur.execute(
-                        "SELECT * FROM consent_records WHERE tenant_id=%s ORDER BY recorded_at, id",
-                        (identity.tenant_id,),
-                    )
-                else:
-                    cur.execute(
-                        "SELECT * FROM consent_records WHERE tenant_id=%s AND subject_id=%s "
-                        "ORDER BY recorded_at, id",
-                        (identity.tenant_id, subject_id),
-                    )
+                cur.execute(
+                    "SELECT DISTINCT ON (record.subject_id,record.purpose,record.channel) "
+                    "record.*,COALESCE(record.current_event_id,projection.event_id) "
+                    "AS current_event_id,"
+                    "event.content_digest,event.source_ref,event.approval_ref,"
+                    "event.event_sequence "
+                    "FROM consent_records record LEFT JOIN consent_event_history event "
+                    "ON event.tenant_id=record.tenant_id "
+                    "AND event.event_id=record.current_event_id "
+                    "LEFT JOIN consent_current_projection projection "
+                    "ON projection.tenant_id=record.tenant_id "
+                    "AND projection.subject_id=record.subject_id "
+                    "AND projection.purpose=record.purpose "
+                    "AND projection.channel=record.channel "
+                    "WHERE record.tenant_id=%s AND (%s::text IS NULL OR record.subject_id=%s) "
+                    "ORDER BY record.subject_id,record.purpose,record.channel,"
+                    "event.event_sequence DESC NULLS LAST,record.recorded_at DESC,record.id DESC",
+                    (identity.tenant_id, subject_id, subject_id),
+                )
                 return [_consent_item(dict(row)) for row in cur.fetchall()]
 
     def record_consent(
@@ -281,57 +333,46 @@ class PostgresControlPlaneService:
         channel: str,
         version: str,
         status: Literal["granted", "objected"],
+        content_digest: str,
+        idempotency_key: str,
+        expected_event_id: str | None,
     ) -> dict[str, Any]:
-        if subject_id != identity.actor_id:
-            raise PermissionDenied("consent may only be recorded by its subject")
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._active_memberships(cur, identity)
-                cur.execute(
-                    "INSERT INTO consent_records("
-                    "id, tenant_id, subject_id, purpose, channel, status, version) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s) "
-                    "ON CONFLICT (tenant_id, subject_id, purpose, channel, version) DO UPDATE SET "
-                    "status=EXCLUDED.status, recorded_at=now() RETURNING *",
-                    (
-                        str(uuid4()),
-                        identity.tenant_id,
-                        subject_id,
-                        purpose,
-                        channel,
-                        status,
-                        version,
-                    ),
-                )
-                row = cur.fetchone()
-                assert row is not None
-                return _consent_item(dict(row))
+        store = PostgresConsentStore(self._connect)
+        event = store.append_event(
+            identity,
+            subject_id=subject_id,
+            purpose=purpose,
+            channel=channel,
+            terms_version=version,
+            event_type=status,
+            content_digest=content_digest,
+            idempotency_key=idempotency_key,
+            expected_event_id=expected_event_id,
+        )
+        return store.product_item(identity, event)
 
-    def revoke_consent(self, identity: ProductIdentity, consent_id: str) -> dict[str, Any]:
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._active_memberships(cur, identity)
-                cur.execute(
-                    "SELECT * FROM consent_records WHERE tenant_id=%s AND id=%s FOR UPDATE",
-                    (identity.tenant_id, consent_id),
-                )
-                row = cur.fetchone()
-                if row is None:
-                    raise ControlPlaneNotFound("consent record does not exist")
-                if row["subject_id"] != identity.actor_id:
-                    raise PermissionDenied("consent may only be revoked by its subject")
-                cur.execute(
-                    "UPDATE consent_records SET status='revoked', recorded_at=now() "
-                    "WHERE tenant_id=%s AND id=%s RETURNING *",
-                    (identity.tenant_id, consent_id),
-                )
-                updated = cur.fetchone()
-                assert updated is not None
-                return _consent_item(dict(updated))
+    def revoke_consent(
+        self,
+        identity: ProductIdentity,
+        consent_id: str,
+        *,
+        idempotency_key: str,
+        expected_event_id: str | None,
+    ) -> dict[str, Any]:
+        store = PostgresConsentStore(self._connect)
+        event = store.revoke_record(
+            identity,
+            consent_id,
+            idempotency_key=idempotency_key,
+            expected_event_id=expected_event_id,
+        )
+        return store.product_item(identity, event)
+
+    def consent_terms(self, identity: ProductIdentity) -> list[dict[str, Any]]:
+        return PostgresConsentStore(self._connect).list_terms(identity)
+
+    def consent_history(self, identity: ProductIdentity) -> list[dict[str, Any]]:
+        return PostgresConsentStore(self._connect).history(identity)
 
     def list_stores(self, identity: ProductIdentity) -> list[dict[str, Any]]:
         scope = GucTenantScope(identity.tenant_id)
@@ -452,6 +493,281 @@ class PostgresControlPlaneService:
                     for row in cur.fetchall()
                 ]
 
+    def end_membership(
+        self, identity: ProductIdentity, membership_id: str, *, reason: str
+    ) -> dict[str, Any]:
+        """End one authority grant, including duplicate rows, without deleting the person.
+
+        Owner/HQ grants are tenant-wide even if legacy rows carry a store_id. Other
+        roles retain their independent store grants. Invitations use the same tenant
+        lock so an old link cannot race this revocation back into active membership.
+        """
+        reason = EndMembershipBody(reason=reason).reason
+        if identity.role not in _ROSTER_READER_ROLES:
+            raise PermissionDenied("ending membership requires an owner or manager role")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                # Lock before membership FOR SHARE: two admins must not deadlock by
+                # first holding read locks on each other's rows. Shared with invitations.
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"membership-lifecycle:{identity.tenant_id}",),
+                )
+                self._active_memberships(cur, identity)
+                cur.execute(
+                    "SELECT id, user_id, role, status, store_id FROM tenant_memberships "
+                    "WHERE tenant_id=%s AND id=%s FOR UPDATE",
+                    (identity.tenant_id, membership_id),
+                )
+                target = cur.fetchone()
+                if target is None:
+                    raise ControlPlaneNotFound("membership not found")
+                role = str(target["role"])
+                store_id = str(target["store_id"]) if target["store_id"] is not None else None
+                if identity.role == "hq_admin" and role == "owner":
+                    raise PermissionDenied("HQ administrators cannot end an owner grant")
+                if identity.role == "store_manager":
+                    if role != "staff" or store_id is None:
+                        raise PermissionDenied("store managers may only end store staff grants")
+                    require_store_in_scope(cur, identity, store_id)
+                elif store_id is not None:
+                    require_store_in_scope(cur, identity, store_id)
+                tenant_wide = role in _TENANT_ADMIN_ROLES
+                grant = (identity.tenant_id, target["user_id"], role, tenant_wide, store_id)
+                cur.execute(
+                    "SELECT id, status, store_id FROM tenant_memberships WHERE tenant_id=%s "
+                    "AND user_id=%s AND role=%s AND (%s OR store_id IS NOT DISTINCT FROM %s) "
+                    "FOR UPDATE",
+                    grant,
+                )
+                changing = [dict(row) for row in cur.fetchall() if row["status"] != "inactive"]
+                result = {
+                    "status": "ok",
+                    "item": {
+                        "id": membership_id,
+                        "role": role,
+                        "store_id": store_id,
+                        "status": "inactive",
+                    },
+                    "changed": bool(changing),
+                    "affected_memberships": len(changing),
+                }
+                if not changing:
+                    return result
+                if tenant_wide:
+                    cur.execute(
+                        "SELECT count(DISTINCT user_id) FILTER (WHERE role='owner') AS owners, "
+                        "count(DISTINCT user_id) FILTER "
+                        "(WHERE role IN ('owner','hq_admin')) AS admins "
+                        "FROM tenant_memberships WHERE tenant_id=%s AND status='active' "
+                        "AND NOT (user_id=%s AND role=%s "
+                        "AND (%s OR store_id IS NOT DISTINCT FROM %s))",
+                        grant,
+                    )
+                    remaining = cur.fetchone()
+                    if remaining is None or (role == "owner" and remaining["owners"] == 0):
+                        raise MemberLifecycleConflict("last_tenant_owner")
+                    if remaining["admins"] == 0:
+                        raise MemberLifecycleConflict("last_tenant_admin")
+                changed_ids = [str(row["id"]) for row in changing]
+                cur.execute(
+                    "UPDATE tenant_memberships SET status='inactive' WHERE tenant_id=%s "
+                    "AND id=ANY(%s::uuid[])",
+                    (identity.tenant_id, changed_ids),
+                )
+                try:
+                    actor_uuid = str(UUID(identity.actor_id))
+                except ValueError:
+                    actor_uuid = None
+                for previous in changing:
+                    event = {
+                        "event": "membership.ended",
+                        "membership_id": str(previous["id"]),
+                        "actor_id": identity.actor_id,
+                        "actor_role": identity.role,
+                        "subject_id": str(target["user_id"]),
+                        "role": role,
+                        "store_id": str(previous["store_id"]) if previous["store_id"] else None,
+                        "previous_status": previous["status"],
+                        "status": "inactive",
+                        "reason": reason,
+                    }
+                    cur.execute(
+                        "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,ts,diff_ref) "
+                        "VALUES (%s,%s,%s,'membership.ended',%s,clock_timestamp(),%s)",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            actor_uuid,
+                            str(previous["id"]),
+                            json.dumps(event, ensure_ascii=False, sort_keys=True),
+                        ),
+                    )
+                return result
+
+    def change_member_role(
+        self,
+        identity: ProductIdentity,
+        membership_id: str,
+        *,
+        expected_role: ProductRole,
+        role: ProductRole,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Replace one grant's role without changing its store or reactivating it.
+
+        Tenant/store conversions need explicit grant replacement semantics. Provider
+        claim refresh is separate: stale role claims lose their old DB authority now.
+        """
+        body = ChangeMemberRoleBody(expectedRole=expected_role, role=role, reason=reason)
+        if identity.role not in _ROSTER_READER_ROLES:
+            raise PermissionDenied("changing membership requires an owner or manager role")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"membership-lifecycle:{identity.tenant_id}",),
+                )
+                self._active_memberships(cur, identity)
+                cur.execute(
+                    "SELECT id, user_id, role, status, store_id FROM tenant_memberships "
+                    "WHERE tenant_id=%s AND id=%s FOR UPDATE",
+                    (identity.tenant_id, membership_id),
+                )
+                target = cur.fetchone()
+                if target is None:
+                    raise ControlPlaneNotFound("membership not found")
+                previous_role = str(target["role"])
+                store_id = str(target["store_id"]) if target["store_id"] is not None else None
+                involved_roles = {previous_role, expected_role, role}
+                if identity.role == "hq_admin" and "owner" in involved_roles:
+                    raise PermissionDenied("HQ administrators cannot change an owner grant")
+                if identity.role == "store_manager":
+                    if involved_roles != {"staff"} or store_id is None:
+                        raise PermissionDenied(
+                            "store managers may only maintain store staff grants"
+                        )
+                    require_store_in_scope(cur, identity, store_id)
+                elif store_id is not None:
+                    require_store_in_scope(cur, identity, store_id)
+                if target["status"] != "active":
+                    raise MemberLifecycleConflict("membership_not_active")
+                tenant_wide = role in _TENANT_ADMIN_ROLES
+                if (expected_role in _TENANT_ADMIN_ROLES) != tenant_wide or (
+                    not tenant_wide and store_id is None
+                ):
+                    raise MemberLifecycleConflict("membership_scope_change_requires_explicit_grant")
+                result = {
+                    "status": "ok",
+                    "item": {
+                        "id": membership_id,
+                        "role": role,
+                        "store_id": store_id,
+                        "status": "active",
+                    },
+                    "changed": False,
+                    "affected_memberships": 0,
+                }
+                if previous_role == role:
+                    return result
+                if previous_role != expected_role:
+                    raise MemberLifecycleConflict("membership_role_conflict")
+                grant = (
+                    identity.tenant_id,
+                    target["user_id"],
+                    previous_role,
+                    tenant_wide,
+                    store_id,
+                )
+                cur.execute(
+                    "SELECT id, status, store_id FROM tenant_memberships WHERE tenant_id=%s "
+                    "AND user_id=%s AND role=%s AND (%s OR store_id IS NOT DISTINCT FROM %s) "
+                    "ORDER BY id FOR UPDATE",
+                    grant,
+                )
+                changing = [dict(row) for row in cur.fetchall() if row["status"] != "inactive"]
+                # An independent target-role grant is not silently merged or overwritten.
+                cur.execute(
+                    "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+                    "AND role=%s AND status<>'inactive' "
+                    "AND (%s OR store_id IS NOT DISTINCT FROM %s) FOR UPDATE",
+                    (identity.tenant_id, target["user_id"], role, tenant_wide, store_id),
+                )
+                if cur.fetchone() is not None:
+                    raise MemberLifecycleConflict("membership_role_already_granted")
+                if previous_role == "owner":
+                    cur.execute(
+                        "SELECT count(DISTINCT user_id) AS owners FROM tenant_memberships "
+                        "WHERE tenant_id=%s AND role='owner' AND status='active' AND user_id<>%s",
+                        (identity.tenant_id, target["user_id"]),
+                    )
+                    remaining = cur.fetchone()
+                    if remaining is None or remaining["owners"] == 0:
+                        raise MemberLifecycleConflict("last_tenant_owner")
+                # Both tenant-wide destination roles remain administrators; a scope
+                # conversion that could remove the last admin was rejected above.
+                changed_ids = sorted(str(row["id"]) for row in changing)
+                cur.execute(
+                    "UPDATE tenant_memberships SET role=%s WHERE tenant_id=%s "
+                    "AND id=ANY(%s::uuid[])",
+                    (role, identity.tenant_id, changed_ids),
+                )
+                # ``users`` is the single current-claim projection consumed by
+                # the user-scope login refresh. Update it only when it still
+                # points at this exact grant; another active store grant must
+                # not be silently selected by an unrelated role change.
+                cur.execute(
+                    "UPDATE users SET role=%s, store_id=%s WHERE id::text=%s "
+                    "AND tenant_id=%s AND role=%s AND store_id IS NOT DISTINCT FROM %s",
+                    (
+                        role,
+                        store_id,
+                        str(target["user_id"]),
+                        identity.tenant_id,
+                        previous_role,
+                        store_id,
+                    ),
+                )
+                claim_projection_updated = cur.rowcount == 1
+                try:
+                    actor_uuid = str(UUID(identity.actor_id))
+                except ValueError:
+                    actor_uuid = None
+                for previous in sorted(changing, key=lambda row: str(row["id"])):
+                    event = {
+                        "event": "membership.role_changed",
+                        "membership_id": str(previous["id"]),
+                        "affected_membership_ids": changed_ids,
+                        "actor_id": identity.actor_id,
+                        "actor_role": identity.role,
+                        "subject_id": str(target["user_id"]),
+                        "previous_role": previous_role,
+                        "role": role,
+                        "scope": "tenant" if tenant_wide else "store",
+                        "store_id": str(previous["store_id"]) if previous["store_id"] else None,
+                        "previous_status": previous["status"],
+                        "status": previous["status"],
+                        "reason": body.reason,
+                        "claim_projection_updated": claim_projection_updated,
+                    }
+                    cur.execute(
+                        "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,ts,diff_ref) "
+                        "VALUES (%s,%s,%s,'membership.role_changed',%s,clock_timestamp(),%s)",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            actor_uuid,
+                            str(previous["id"]),
+                            json.dumps(event, ensure_ascii=False, sort_keys=True),
+                        ),
+                    )
+                result.update(changed=True, affected_memberships=len(changing))
+                return result
+
     def list_assignable_members(
         self, identity: ProductIdentity, *, store_id: str
     ) -> list[dict[str, Any]]:
@@ -539,11 +855,13 @@ def create_control_plane_router(
         return service
 
     def _translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, (MemberLifecycleConflict, ConsentConflict)):
+            raise HTTPException(status_code=409, detail=str(exc)) from None
         if isinstance(exc, PermissionDenied):
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, InvalidValue):
             raise HTTPException(status_code=422, detail="invalid_control_input") from exc
-        if isinstance(exc, ControlPlaneNotFound):
+        if isinstance(exc, (ControlPlaneNotFound, ConsentNotFound)):
             raise HTTPException(status_code=404, detail="control_record_not_found") from exc
         raise exc
 
@@ -590,6 +908,22 @@ def create_control_plane_router(
             _translate(exc)
         return {"status": "ok", "items": items}
 
+    @router.get("/consents/terms")
+    def consent_terms(request: Request) -> dict[str, object]:
+        try:
+            items = _configured().consent_terms(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.get("/consents/history")
+    def consent_history(request: Request) -> dict[str, object]:
+        try:
+            items = _configured().consent_history(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
     @router.post("/consents", status_code=201)
     def record_consent(body: ConsentBody, request: Request) -> dict[str, object]:
         try:
@@ -600,15 +934,25 @@ def create_control_plane_router(
                 channel=body.channel,
                 version=body.version,
                 status=body.status,
+                content_digest=body.content_digest,
+                idempotency_key=body.idempotency_key,
+                expected_event_id=str(body.expected_event_id) if body.expected_event_id else None,
             )
         except Exception as exc:
             _translate(exc)
         return {"status": "created", "item": item}
 
     @router.post("/consents/{consent_id}/revoke")
-    def revoke_consent(consent_id: UUID, request: Request) -> dict[str, object]:
+    def revoke_consent(
+        consent_id: UUID, body: ConsentRevokeBody, request: Request
+    ) -> dict[str, object]:
         try:
-            item = _configured().revoke_consent(_identity(request), str(consent_id))
+            item = _configured().revoke_consent(
+                _identity(request),
+                str(consent_id),
+                idempotency_key=body.idempotency_key,
+                expected_event_id=str(body.expected_event_id) if body.expected_event_id else None,
+            )
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "item": item}
@@ -640,6 +984,32 @@ def create_control_plane_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}
+
+    @router.post("/members/{membership_id}/end")
+    def end_membership(
+        membership_id: UUID, body: EndMembershipBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return _configured().end_membership(
+                _identity(request), str(membership_id), reason=body.reason
+            )
+        except Exception as exc:
+            _translate(exc)
+
+    @router.post("/members/{membership_id}/role")
+    def change_member_role(
+        membership_id: UUID, body: ChangeMemberRoleBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return _configured().change_member_role(
+                _identity(request),
+                str(membership_id),
+                expected_role=body.expected_role,
+                role=body.role,
+                reason=body.reason,
+            )
+        except Exception as exc:
+            _translate(exc)
 
     @router.get("/assignable-members")
     def list_assignable_members(

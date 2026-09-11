@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.infrastructure.api.main import create_app
-from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
+from src.infrastructure.api.pos_webhooks import (
+    POS_WEBHOOK_CONTRACT_VERSION,
+    PostgresPosWebhookService,
+    canonical_pos_webhook_bytes,
+    sign_pos_webhook_envelope,
+)
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 
@@ -55,8 +62,8 @@ def _seed(pg_admin):
     pg_admin.execute(
         "INSERT INTO pos_connections("
         "id, tenant_id, store_id, provider, merchant_ref, credential_ref, "
-        "webhook_secret_ref, consent_version, status) "
-        "VALUES (%s,%s,%s,'tossplace','merchant-a',%s,%s,'consent-v1','active')",
+        "webhook_secret_ref, consent_version, status, contract_version, contract_migration_state) "
+        "VALUES (%s,%s,%s,'tossplace','merchant-a',%s,%s,'consent-v1','active','v2','active')",
         (_CONNECTION_ID, DB_TENANT_A, DB_STORE_A, _ACCESS_REF, _WEBHOOK_REF),
     )
 
@@ -99,11 +106,30 @@ def _signature(raw_body: bytes, secret: str = _WEBHOOK_SECRET) -> str:
 
 
 def _headers(event_id: str, raw_body: bytes, *, occurred_at: str = "2026-07-13T12:00:00Z"):
+    parsed = json.loads(raw_body, parse_float=Decimal)
+    items = parsed.get("items", []) if isinstance(parsed, dict) else []
+    source_row_ids = tuple(
+        str(item["saleId"])
+        for item in items
+        if isinstance(item, dict) and "saleId" in item and item["saleId"] is not None
+    )
+    canonical = canonical_pos_webhook_bytes(
+        contract_version=POS_WEBHOOK_CONTRACT_VERSION,
+        tenant_id=DB_TENANT_A,
+        connection_id=_CONNECTION_ID,
+        store_id=DB_STORE_A,
+        provider="tossplace",
+        event_id=event_id,
+        occurred_at=occurred_at,
+        source_row_ids=source_row_ids,
+        payload=parsed,
+    )
     return {
         "Content-Type": "application/json",
+        "X-POS-Envelope-Version": POS_WEBHOOK_CONTRACT_VERSION,
         "X-POS-Event-Id": event_id,
         "X-POS-Occurred-At": occurred_at,
-        "X-POS-Signature": _signature(raw_body),
+        "X-POS-Signature": sign_pos_webhook_envelope(_WEBHOOK_SECRET, canonical),
     }
 
 
@@ -151,7 +177,7 @@ def test_signed_webhook_is_normalized_idempotent_and_marks_local_downstream(
     )
     assert changed_replay.status_code == 409
 
-    low_raw = b'{"items":[{"saleId":"row-2"}]}'
+    low_raw = b'{"items":[{"saleId":"row-2","quantity":1,"amount":100}]}'
     low = client.post(_webhook_url(), content=low_raw, headers=_headers("event-2", low_raw))
     assert low.status_code == 202
     assert low.json()["quality_score"] < 0.8
@@ -260,5 +286,32 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
     pg_admin.execute("UPDATE pos_connections SET status='inactive' WHERE id=%s", (_CONNECTION_ID,))
     inactive = client.post(_webhook_url(), content=body, headers=_headers("inactive", body))
     assert inactive.status_code == 403
+    assert pg_admin.execute("SELECT count(*) FROM pos_webhook_events").fetchone()["count"] == 0
+    assert pg_admin.execute("SELECT count(*) FROM sales").fetchone()["count"] == 0
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":"private-invalid-value"}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":null}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":true}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":"Infinity"}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":1.5}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":1000000000000000.01}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1.0000000000000000001,"amount":0}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":2147483648,"amount":0}]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":1000},null]}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":1000}],"totalAmount":0}',
+        b'{"items":[{"saleId":"invalid-1","quantity":1,"amount":1000}],"rowCount":2}',
+    ],
+)
+def test_invalid_sales_payload_is_422_and_leaves_no_event_or_sale(client_context, pg_admin, raw):
+    client, _ = client_context
+    response = client.post(_webhook_url(), content=raw, headers=_headers("invalid-sale", raw))
+    assert response.status_code == 422
+    expected_detail = "invalid_pos_envelope" if b",null" in raw else "invalid_pos_sales"
+    assert response.json() == {"detail": expected_detail}
+    assert "private-invalid-value" not in response.text
     assert pg_admin.execute("SELECT count(*) FROM pos_webhook_events").fetchone()["count"] == 0
     assert pg_admin.execute("SELECT count(*) FROM sales").fetchone()["count"] == 0

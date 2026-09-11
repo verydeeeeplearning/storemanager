@@ -102,6 +102,14 @@ def test_resolver_binds_claim_version_and_rejects_stale_worker(
         "UPDATE graph_runs SET lease_expires_at=now() - interval '1 second' WHERE run_id=%s",
         (run_id,),
     )
+    # Expiry recovery now spends a durable outer retry allowance before the
+    # successor may claim.  Exercise that transition, then advance only the
+    # persisted retry deadline for deterministic test timing.
+    assert queue.claim_due("worker-b", scope) == ()
+    pg_admin.execute(
+        "UPDATE graph_runs SET retry_not_before=now() - interval '1 second' WHERE run_id=%s",
+        (run_id,),
+    )
     [second] = queue.claim_due("worker-b", scope)
     assert second.run_version > first.run_version
     with pytest.raises(VersionUnavailable, match="stale run claim"):

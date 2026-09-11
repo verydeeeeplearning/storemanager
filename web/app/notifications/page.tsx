@@ -10,6 +10,8 @@ import { dueSoonCount, inboxItemView } from '@/lib/inbox-item';
 import { inboxInfo, inboxSections } from '@/lib/notification-inbox';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { getVerifiedIdentity } from '@/lib/auth';
+import { canReadDistributionOverview, canReadDistributions } from '@/lib/operation-distributions';
 
 /**
  * 알림함 — 4분류 (PLAN_49 M4 · `42` §5 · 데모 `W-NOTIF`).
@@ -28,7 +30,7 @@ const TONE: Record<string, string> = {
 };
 
 export default async function NotificationsPage() {
-  const [shellIdentity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [shellIdentity, status, identity] = await Promise.all([loadShellIdentity(), loadOnboardingStatus(), getVerifiedIdentity()]);
   // 🔒 셸이 긴급 배너를 그리려고 읽는 것과 **같은 호출**이다 (리뷰 A-20).
   const briefing = await loadTodayBriefing();
   const sections = inboxSections(briefing);
@@ -56,6 +58,12 @@ export default async function NotificationsPage() {
       <p className="pending-wiring-owner">
         <Link href="/notifications/approvals">승인 검토함 — 제안 채택·반려 · 실행 승인 →</Link>
       </p>
+      {identity && canReadDistributions(identity.role) ? <p className="pending-wiring-owner">
+        <Link href={identity.role === 'staff' ? '/work/standards' : '/notifications/standards'}>본사 기준 수신함 — 배포 내용·내 수신 확인 →</Link>
+      </p> : null}
+      {identity && canReadDistributionOverview(identity.role) ? <p className="pending-wiring-owner">
+        <Link href="/ops/distributions">본사 배포 목록 — 매장별 수신 확인 현황 →</Link>
+      </p> : null}
       {!briefing ? (
         <section className="pending-wiring" role="status">
           <p className="pending-wiring-what">알림을 불러오지 못했습니다.</p>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from psycopg import Connection
@@ -45,6 +46,21 @@ class PostgresFeatureCaseProjector:
             actor_ref=actor_ref,
         )
         return self._repository.create(change, scope, store_id=projection.store_id)
+
+    def project_in_transaction(
+        self,
+        cur: Any,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        actor_type: str,
+        actor_ref: str,
+    ) -> ManagerCase:
+        """Keep projection persistence inside the caller's source-state lock."""
+        change = project_feature_case(projection, actor_type=actor_type, actor_ref=actor_ref)
+        return self._repository.create_in_transaction(
+            cur, change, scope, store_id=projection.store_id
+        )
 
     def transition(
         self,

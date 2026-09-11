@@ -5,24 +5,10 @@ import { LIVE_API_PORT, liveStoreName, probeOperations, probeStore, seedStore } 
 /**
  * F02 점검 · 업무 지시 관통 + 다점포 (PLAN_54 C5 Phase 7).
  *
- * ## 🔴 관통의 첫 두 걸음에는 화면이 없다
- *
- * C5 는 점검 세션의 **목록 → 상세 → 면제·재배정 → 증빙**을 다 열었다. 그런데 그 앞의 두
- * 걸음, **점검 템플릿을 만드는 화면**과 **세션을 만드는 화면**은 존재하지 않는다:
- *
- *   · `POST /v1/operations/templates`  BFF 있음(`operation-template`) · 화면 **0장**
- *   · `POST /v1/operations/sessions`   BFF 있음(`operation-session`)  · 화면 **0장**
- *
- * 그래서 점주는 오늘 세션을 만들 수 없고, Phase 5 의 빈 상태 문구가 그 사실을 정확히
- * 설명하면서도 갈 곳을 주지 못한다 — *"점검은 템플릿을 만든 뒤 영업일마다 생성됩니다."*
- *
- * 🔒 **그 화면을 여기서 지어내지 않는다.** `SPEC_화면_배선` 의 F02 인벤토리는 조회 2장
- *    (`E3c`·`F2`)뿐이고, PLAN_54 §0·§6-4 가 그 공백을 **설계 범위**로 규정하며 문구·화면
- *    결정을 황동건(기획·UIUX)에게 배치 선행 작업으로 할당해 두었다. 코딩이 대신할 자리가
- *    아니다. 공백 자체는 `test/harness/test_operation_authoring_surface_gap.py` 가 등재한다.
- *
- * ⇒ 이 spec 은 **없는 걸음을 제품 자신의 API 로 심고**(손으로 INSERT 하지 않는다 — 실
- *    검증·실 트리거를 지나야 한다), 화면이 소유한 구간부터 브라우저로 걷는다.
+ * 이 spec은 기존 template API로 준비한 세션의 목록·상세·증빙 회귀다. PLAN66에서 추가된
+ * 본사 작성·발행→점검 생성·시작→두 매장 직원 수행→마감의 고객 흐름은
+ * `e2e/hq/hq03-execution.spec.ts`가 업무 API seed 없이 화면으로 검증한다.
+ * 아래 beforeAll의 준비 성공을 본사 저작·배포 인수로 계산하지 않는다.
  *
  * ## 🔒 판정은 화면이 아니라 컬럼으로 한다
  *
@@ -79,7 +65,7 @@ test.beforeAll(async ({ playwright }) => {
         {
           itemId: ITEM_ID,
           label: ITEM_LABEL,
-          requiredRole: 'staff',
+          requiredRole: 'owner',
           dueOffsetMinutes: 30,
           severityOnMiss: 'critical',
           // 🔒 `acknowledgment` 하나만 요구한다. 사진을 요구하면 이 항목은 화면에서

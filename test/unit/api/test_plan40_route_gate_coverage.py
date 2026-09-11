@@ -38,6 +38,8 @@ UNGATED_PREFIXES: frozenset[str] = frozenset(
         "/v1/attendance",  # PEO-02 — PLAN_40 분할 대상이 아니다
         "/v1/billing",  # 요금·구독은 기능 게이트 앞에 있어야 한다(못 내면 못 켠다)
         "/v1/control",  # 멤버십·소속 — 게이트에 걸리면 누구인지도 못 읽는다
+        # 권리 행사와 보존 처리는 구독/기능 플래그와 독립이며 자체 인가·승인은 유지한다.
+        "/v1/governance",
         "/v1/evals",  # 내부 운영(Hermes/평가). 제품 표면이 아니다
         "/v1/grants",  # MON-03 본체. F06 은 그 안의 dossier room 만 가른다
         "/v1/growth",  # GRO 본체. F10 은 campaign-opportunities 만 가른다

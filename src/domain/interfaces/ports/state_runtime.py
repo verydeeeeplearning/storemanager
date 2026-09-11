@@ -111,10 +111,11 @@ class BudgetLedger:
 
 @dataclass(frozen=True)
 class FailureEnvelope:
-    """노드/subagent 실패의 구조화 rollup (PLAN_27 §5 Task 7 Step 3)."""
+    """노드/subagent/outer run 실패의 구조화 rollup (PLAN_27, PLAN_66 RUN-03)."""
 
     failure_class: Literal[
         "provider_error",
+        "storage_error",
         "tool_error",
         "policy_denied",
         "timeout",

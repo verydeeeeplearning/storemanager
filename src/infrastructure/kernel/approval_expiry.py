@@ -1,10 +1,11 @@
-"""Bounded tenant-scoped expiry for durable HITL approvals."""
+"""Bounded tenant-scoped expiry and recovery of durable HITL approvals."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -18,6 +19,7 @@ from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VE
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
+_ORPHAN_GRACE = timedelta(minutes=1)
 
 
 @dataclass(frozen=True)
@@ -25,10 +27,15 @@ class ApprovalExpiryReport:
     timed_out_runs: int
     invalid_policy_runs: int = 0
     backlog_may_remain: bool = False
+    orphan_requeued_runs: int = 0
 
 
 class PostgresApprovalExpirySweeper:
-    """Expire pending agent approvals and their waiting runs in one transaction."""
+    """Expire pending approvals and recover bounded zero-approval waiting runs.
+
+    Each category has its own batch bound, so an expiry backlog cannot starve
+    orphan recovery. Requeueing supplies no approval decision or external effect.
+    """
 
     def __init__(self, conn_factory: ConnFactory, *, batch_size: int = 100) -> None:
         if type(batch_size) is not int or not 1 <= batch_size <= 1000:
@@ -148,8 +155,85 @@ class PostgresApprovalExpirySweeper:
                     )
                     timed_out += int(timed_out_candidate)
                     invalid_policy += int(not timed_out_candidate)
+                recovered, unavailable, orphan_candidates = self._recover_orphans(
+                    cur, tenant_id, effective_now
+                )
+                invalid_policy += unavailable
         return ApprovalExpiryReport(
             timed_out_runs=timed_out,
             invalid_policy_runs=invalid_policy,
-            backlog_may_remain=len(candidates) == self._batch_size,
+            backlog_may_remain=(
+                len(candidates) == self._batch_size or orphan_candidates == self._batch_size
+            ),
+            orphan_requeued_runs=recovered,
         )
+
+    def _recover_orphans(self, cur: Any, tenant_id: str, now: datetime) -> tuple[int, int, int]:
+        """Repair only old waiting runs without any durable approval row.
+
+        WAITING_APPROVAL -> RESUMING is an existing queue transition. Here it
+        grants a new staging attempt, never an approval: AgentGraphDriver must
+        retain the interrupt until a real decision exists and must not seed a
+        missing recovery checkpoint. The run lock fences stale workers and
+        conflicts with approval INSERT's parent-row foreign-key lock.
+
+        Lease validity uses the database clock, as claim/renew do. The caller's
+        expiry clock must not invalidate a worker's still-live database lease.
+        """
+        cur.execute(
+            "SELECT run.run_id,run.run_version,run.snapshot_schema_version "
+            "FROM graph_runs AS run "
+            "WHERE run.tenant_id=%s AND run.status='waiting_approval' "
+            "AND run.execution_mode='live' AND run.stop_requested_at IS NULL "
+            "AND run.updated_at <= %s "
+            "AND ((run.lease_owner IS NULL AND run.lease_expires_at IS NULL) "
+            "OR run.lease_expires_at <= now()) "
+            "AND NOT EXISTS (SELECT 1 FROM approval_requests AS approval "
+            "WHERE approval.tenant_id=run.tenant_id AND approval.run_id=run.run_id) "
+            "ORDER BY run.updated_at,run.run_id LIMIT %s FOR UPDATE OF run SKIP LOCKED",
+            (tenant_id, now - _ORPHAN_GRACE, self._batch_size),
+        )
+        candidates = list(cur.fetchall())
+        recovered = 0
+        unavailable = 0
+        for candidate in candidates:
+            resumable = candidate["snapshot_schema_version"] == ACTIVE_SNAPSHOT_SCHEMA_VERSION
+            # Historical snapshot versions are terminalization-only; do not
+            # upgrade or backfill authority merely to recover an approval.
+            status = "resuming" if resumable else "failed"
+            reason = None if resumable else "version_unavailable"
+            cur.execute(
+                "UPDATE graph_runs AS run SET status=%s,termination_reason=%s,"
+                "lease_owner=NULL,lease_expires_at=NULL,run_version=run_version+1,updated_at=%s "
+                "WHERE run.tenant_id=%s AND run.run_id=%s AND run.run_version=%s "
+                "AND run.status='waiting_approval' AND run.execution_mode='live' "
+                "AND run.stop_requested_at IS NULL "
+                "AND ((run.lease_owner IS NULL AND run.lease_expires_at IS NULL) "
+                "OR run.lease_expires_at <= now()) "
+                "AND NOT EXISTS (SELECT 1 FROM approval_requests AS approval "
+                "WHERE approval.tenant_id=run.tenant_id AND approval.run_id=run.run_id)",
+                (
+                    status,
+                    reason,
+                    now,
+                    tenant_id,
+                    candidate["run_id"],
+                    candidate["run_version"],
+                ),
+            )
+            if cur.rowcount != 1:
+                continue
+            cur.execute(
+                "INSERT INTO graph_checkpoints(tenant_id,run_id,event_name,payload_ref) "
+                "VALUES (%s,%s,%s,NULL)",
+                (
+                    tenant_id,
+                    candidate["run_id"],
+                    "approval.orphan_requeued"
+                    if resumable
+                    else "approval.orphan_version_unavailable",
+                ),
+            )
+            recovered += int(resumable)
+            unavailable += int(not resumable)
+        return recovered, unavailable, len(candidates)

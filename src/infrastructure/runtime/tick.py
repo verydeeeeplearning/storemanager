@@ -16,10 +16,62 @@ from threading import Event, Thread
 from time import monotonic
 from typing import Any
 
+from psycopg import InterfaceError, OperationalError
+
+from src.domain.errors import (
+    AgentRuntimeUnavailable,
+    BudgetExhausted,
+    CrossTenantAccess,
+    InvalidValue,
+    PermissionDenied,
+)
+from src.domain.interfaces.ports import FailureEnvelope
 from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.run_queue import ClaimedRun
+from src.infrastructure.model.resilient_provider import _transient_exc_types
 
 _log = logging.getLogger("storeos.runtime.tick")
+
+
+def _safe_failure_detail(exc: Exception) -> str:
+    """Expose only Store OS-authored diagnostics; never copy provider text."""
+    if isinstance(exc, AgentRuntimeUnavailable):
+        return "AgentRuntimeUnavailable (PLAN_45)"
+    if isinstance(exc, InvalidValue) and str(exc).startswith("no agent instruction mapped"):
+        return str(exc)
+    return type(exc).__name__
+
+
+def classify_run_failure(exc: Exception) -> FailureEnvelope:
+    """Typed classification before sanitization; never infer retry from error text.
+
+    An unrecognized error is deterministic for outer retry purposes. A failed
+    provider's own retry loop does not replace the durable outer-run bound.
+    """
+    preserved = getattr(exc, "failure", None)
+    if isinstance(preserved, FailureEnvelope):
+        return preserved
+    kind: Any = "tool_error"
+    if isinstance(exc, (OperationalError, InterfaceError)):
+        kind = "storage_error"
+    elif isinstance(exc, TimeoutError):
+        kind = "timeout"
+    elif isinstance(exc, _transient_exc_types()):
+        kind = "provider_error"
+    elif isinstance(exc, (PermissionDenied, CrossTenantAccess)):
+        kind = "policy_denied"
+    elif isinstance(exc, BudgetExhausted):
+        kind = "budget_exhausted"
+    elif isinstance(exc, VersionUnavailable):
+        kind = "version_unavailable"
+    return FailureEnvelope(
+        failure_class=kind,
+        retryable=kind in {"provider_error", "storage_error", "timeout"},
+        retry_count=0,
+        degraded_mode=False,
+        child_run_id=None,
+        termination_candidate=None,
+    )
 
 
 @dataclass(frozen=True)
@@ -113,6 +165,9 @@ class TickReport:
     driven: tuple[str, ...] = ()
     lease_lost: tuple[str, ...] = ()
     deadline_exhausted: bool = False
+    retry_scheduled: tuple[str, ...] = ()
+    failed: tuple[str, ...] = ()
+    failure_recording_errors: tuple[str, ...] = ()
 
 
 def run_tick(
@@ -129,6 +184,7 @@ def run_tick(
     lease_heartbeat_seconds: float = 60.0,
     deadline_monotonic: float | None = None,
     required_run_window_seconds: float = 0.0,
+    on_drive_started: Callable[[str], None] | None = None,
 ) -> TickReport:
     """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
     if type(limit) is not int or not 0 <= limit <= 100:
@@ -143,6 +199,9 @@ def run_tick(
     claimed_ids: list[str] = []
     driven_ids: list[str] = []
     lease_lost: list[str] = []
+    retry_scheduled: list[str] = []
+    failed: list[str] = []
+    failure_recording_errors: list[str] = []
     deadline_exhausted = False
     # Quota-denied rows do not enter the graph and therefore must not consume the
     # expensive live-run budget.  Bound the admission scan so a tenant with many
@@ -176,14 +235,21 @@ def run_tick(
         )
         reservation = None
         outcome: DriveOutcome | None = None
+        failure: FailureEnvelope | None = None
         try:
             with heartbeat:
                 if quota is not None:
                     reservation = quota.reserve(run.run_id, scope)
                 if reservation is None or reservation.allowed:
                     driven_ids.append(run.run_id)
+                    # Account before invoke, even if a later storage/outbox failure
+                    # prevents this tenant from returning a TickReport.
+                    if on_drive_started is not None:
+                        on_drive_started(run.run_id)
                     try:
                         outcome = driver(run, scope)
+                        if outcome is None:
+                            raise RuntimeError("driver returned no outcome")
                     except VersionUnavailable as exc:
                         # Missing version bundles are deterministic, not retryable.
                         # 무음 terminal 전이 금지 — 진단 가능하도록 사유를 남긴다.
@@ -193,72 +259,78 @@ def run_tick(
                             event_name="runtime.version_unavailable",
                             termination_reason="version_unavailable",
                         )
-        except Exception:
-            # Storage/provider failures remain retryable, but a stale worker must
-            # never release a lease whose ownership is indeterminate.
-            if not heartbeat.lost:
-                queue.release(
-                    run.run_id,
-                    scope,
-                    worker_id=worker_id,
-                    run_version=run.run_version,
-                )
-            raise
-        consume_stop = getattr(queue, "consume_stop_request", None)
-        if callable(consume_stop) and consume_stop(
-            run.run_id,
-            scope,
-            worker_id=worker_id,
-            run_version=run.run_version,
-        ):
-            advanced.append(run.run_id)
-            completed.append(run.run_id)
-            continue
-        if heartbeat.lost:
-            lease_lost.append(run.run_id)
-            continue
-        if reservation is not None and not reservation.allowed:
-            if queue.release(
+        except Exception as exc:
+            failure = classify_run_failure(exc)
+            _log.warning(
+                "tick run failed run=%s failure_class=%s error=%s",
+                run.run_id,
+                failure.failure_class,
+                _safe_failure_detail(exc),
+            )
+        try:
+            consume_stop = getattr(queue, "consume_stop_request", None)
+            if callable(consume_stop) and consume_stop(
                 run.run_id,
                 scope,
                 worker_id=worker_id,
                 run_version=run.run_version,
             ):
-                quota_denied.append(run.run_id)
-            continue
-        if outcome is None:
-            raise RuntimeError("driver returned no outcome")
-        if outcome.done:
-            transitioned = queue.complete(
-                run.run_id,
-                scope,
-                worker_id=worker_id,
-                run_version=run.run_version,
-                termination_reason=outcome.termination_reason,
-            )
-            if transitioned:
-                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
+                advanced.append(run.run_id)
                 completed.append(run.run_id)
-        elif outcome.termination_reason == "waiting_approval":
-            transitioned = queue.park_waiting(
+                continue
+            if not heartbeat.lost and failure is None:
+                if reservation is not None and not reservation.allowed:
+                    if queue.release(
+                        run.run_id, scope, worker_id=worker_id, run_version=run.run_version
+                    ):
+                        quota_denied.append(run.run_id)
+                    continue
+                if outcome is None:
+                    raise RuntimeError("driver returned no outcome")
+                if _settle_outcome(queue, run_store, run, scope, worker_id, outcome):
+                    advanced.append(run.run_id)
+                    if outcome.done:
+                        completed.append(run.run_id)
+                continue
+        except Exception as exc:
+            # Post-driver storage is part of the same bounded attempt. Preserve
+            # the original driver failure if the stop check also becomes unavailable.
+            if failure is None:
+                failure = classify_run_failure(exc)
+            _log.warning(
+                "tick settlement failed run=%s failure_class=%s error=%s",
                 run.run_id,
-                scope,
-                worker_id=worker_id,
-                run_version=run.run_version,
-            )  # gate → 승인 전까지 주차(claim 제외)
-            if transitioned:
-                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
-        else:
-            transitioned = queue.release(
-                run.run_id,
-                scope,
-                worker_id=worker_id,
-                run_version=run.run_version,
-            )  # 부분 진행 → 다음 tick 재개
-            if transitioned:
-                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
-        if transitioned:
-            advanced.append(run.run_id)
+                failure.failure_class,
+                _safe_failure_detail(exc),
+            )
+        if heartbeat.lost:
+            lease_lost.append(run.run_id)
+            continue
+        if failure is not None:
+            try:
+                disposition = queue.record_failure(
+                    run.run_id,
+                    scope,
+                    worker_id=worker_id,
+                    run_version=run.run_version,
+                    failure=failure,
+                )
+            except Exception as exc:
+                # A commit response may have been lost. Do not release or invent
+                # success; the durable row/expired-lease recovery is authoritative.
+                _log.warning(
+                    "tick failure recording failed run=%s (%s)", run.run_id, type(exc).__name__
+                )
+                failure_recording_errors.append(run.run_id)
+                continue
+            if disposition is None:
+                lease_lost.append(run.run_id)
+            elif disposition.terminal:
+                failed.append(run.run_id)
+                completed.append(run.run_id)
+            else:
+                retry_scheduled.append(run.run_id)
+            continue
     dispatched = outbox.dispatch(scope, dispatcher, include_failed=True)
     return TickReport(
         advanced=tuple(advanced),
@@ -269,4 +341,58 @@ def run_tick(
         driven=tuple(driven_ids),
         lease_lost=tuple(lease_lost),
         deadline_exhausted=deadline_exhausted,
+        retry_scheduled=tuple(retry_scheduled),
+        failed=tuple(failed),
+        failure_recording_errors=tuple(failure_recording_errors),
     )
+
+
+def _settle_outcome(
+    queue: Any,
+    run_store: Any,
+    run: ClaimedRun,
+    scope: Any,
+    worker_id: str,
+    outcome: DriveOutcome,
+) -> bool:
+    settle = getattr(queue, "settle", None)
+    if callable(settle):
+        return bool(
+            settle(
+                run.run_id,
+                scope,
+                worker_id=worker_id,
+                run_version=run.run_version,
+                done=outcome.done,
+                termination_reason=outcome.termination_reason,
+                event_name=outcome.event_name,
+                payload_ref=outcome.payload_ref,
+            )
+        )
+    # Compatibility for in-memory queue adapters. Production persists both
+    # records in PostgresRunQueue.settle's single transaction.
+    if outcome.done:
+        transitioned = queue.complete(
+            run.run_id,
+            scope,
+            worker_id=worker_id,
+            run_version=run.run_version,
+            termination_reason=outcome.termination_reason,
+        )
+    elif outcome.termination_reason == "waiting_approval":
+        transitioned = queue.park_waiting(
+            run.run_id,
+            scope,
+            worker_id=worker_id,
+            run_version=run.run_version,
+        )
+    else:
+        transitioned = queue.release(
+            run.run_id,
+            scope,
+            worker_id=worker_id,
+            run_version=run.run_version,
+        )
+    if transitioned:
+        run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
+    return bool(transitioned)

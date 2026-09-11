@@ -52,6 +52,11 @@ export type SettingsEntry = {
 
 export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   {
+    id: 'data-return', screen: 'W-DATA-RETURN', href: '/settings/data-return',
+    label: '이용 종료·자료 반환', description: '매장 이용 종료와 검증한 자료 반환 파일',
+    icon: 'store', group: 'account', upstream: '/api/data-return', state: { kind: 'ready' },
+  },
+  {
     id: 'stores',
     screen: 'W-STORES',
     href: '/settings/stores',

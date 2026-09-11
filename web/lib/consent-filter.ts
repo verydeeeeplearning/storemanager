@@ -49,8 +49,8 @@ const PERIOD_DAYS: Record<Exclude<ConsentPeriod, 'all'>, number> = {
 export type ConsentFilter = {
   readonly purpose: string | 'all';
   readonly period: ConsentPeriod;
-  /** `all` · `granted`(철회 안 된 것) · `revoked`. */
-  readonly status: 'all' | 'granted' | 'revoked';
+  /** 현재 동의·미동의·철회를 각각 구분한다. */
+  readonly status: 'all' | 'granted' | 'objected' | 'revoked';
 };
 
 export const CONSENT_PAGE_SIZE = 20;

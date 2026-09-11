@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { canRevokeConsent, subjectLabel } from '@/lib/consent-scope';
 import {
@@ -30,6 +30,7 @@ import { loadSurface } from '@/lib/surface-load';
 export type ConsentItem = {
   id: string;
   subject_id?: string;
+  event_id?: string | null;
   purpose: string;
   channel: string;
   version: string;
@@ -44,6 +45,50 @@ export type ConsentItem = {
   🔒 문구는 `failureCopy` 가 소유한다. 화면은 **무엇을 불러오는지**만 말한다.
 */
 type Load = { kind: 'loading' } | OpsLoad<ConsentItem[]>;
+
+type ConsentHistoryItem = {
+  eventId: string; purpose: string; termsVersion: string; eventType: string;
+  occurredAt: string; actorId: string; contentDigest: string | null;
+};
+
+function MyConsentHistory() {
+  const [history, setHistory] = useState<ConsentHistoryItem[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function show() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const response = await fetch('/api/consents?view=history', { cache: 'no-store' });
+      const payload: unknown = await response.json();
+      const items = (payload as { items?: unknown } | null)?.items;
+      if (!response.ok || !Array.isArray(items) || !items.every((row) => row &&
+        ['eventId', 'purpose', 'termsVersion', 'eventType', 'occurredAt', 'actorId'].every((key) => typeof row[key] === 'string'))) throw new Error('invalid history');
+      setHistory(items as ConsentHistoryItem[]);
+    } catch { setFailed(true); } finally { setLoading(false); }
+  }
+  return (
+    <section aria-label="내 동의 변경 이력">
+      <button className="button secondary" disabled={loading} onClick={() => void show()}>
+        {loading ? '이력 확인 중…' : '내 동의 변경 이력 보기'}
+      </button>
+      {failed && <p role="alert">동의 변경 이력을 불러오지 못했습니다.</p>}
+      {history !== null && (
+        <>
+          <p className="reg-hint">보관된 변경 사건만 표시합니다. 이전에 저장하지 않은 과거 이력은 복원하지 않습니다.</p>
+          {history.length === 0 ? <p>보관된 동의 변경 사건이 없습니다.</p> : (
+            <ol aria-label="보관된 동의 사건">
+              {history.map((event) => <li key={event.eventId}>
+                {displayDate(event.occurredAt)} · {PURPOSE_LABEL[event.purpose] ?? event.purpose} · 문안 {event.termsVersion} · {event.eventType === 'granted' ? '동의' : event.eventType === 'revoked' ? '철회' : '미동의'}
+                {event.contentDigest === null && ' · 과거 문안 근거 없음'}
+              </li>)}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 /**
  * 🔒 **`B1a` 가입 동의 4종도 여기에 있어야 한다.** 빠지면 fallback 이 `purpose` 코드를
@@ -102,6 +147,7 @@ function parseItems(payload: unknown): ConsentItem[] | null {
 
 export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const revokeKeys = useRef(new Map<string, string>());
   const [pending, setPending] = useState<string | null>(null);
   /** 🔒 **철회 실패는 목록 실패가 아니다.** 따로 들고 있어야 둘이 서로를 지우지 않는다. */
   const [revokeError, setRevokeError] = useState<string | null>(null);
@@ -137,14 +183,22 @@ export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
       const response = await fetch('/api/consents', {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ consentId }),
+        body: JSON.stringify({ consentId,
+          expectedEventId: load.kind === 'ok' ? load.data.find((item) => item.id === consentId)?.event_id ?? null : null,
+          idempotencyKey: revokeKeys.current.get(consentId) ?? (() => { const key = crypto.randomUUID(); revokeKeys.current.set(consentId, key); return key; })(),
+        }),
       });
       if (!response.ok) {
+        if (response.status === 409) {
+          revokeKeys.current.delete(consentId);
+          await refresh();
+        }
         // 🔴 종전에는 이 실패가 **목록을 통째로 지웠다** — 한 건의 철회가 안 됐을 뿐인데
         //    화면에서 동의 기록 전체가 사라졌다. 실패한 것만 실패로 말한다.
         setRevokeError('철회를 처리하지 못했습니다. 기록은 그대로입니다.');
         return;
       }
+      revokeKeys.current.delete(consentId);
       setRevokeError(null);
       await refresh();
     } catch {
@@ -189,12 +243,14 @@ export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
       <section className="pending-wiring">
         <p className="pending-wiring-what">기록된 동의가 없습니다.</p>
         <p className="pending-wiring-owner">동의는 각자 본인이 남깁니다.</p>
+        <MyConsentHistory />
       </section>
     );
   }
 
   return (
     <>
+      <MyConsentHistory />
       {/* 🔒 **실패한 항목 옆에 남긴다.** 리뷰 A-07 이 검토함에서 잰 것이 이 모양이다 —
           안내는 화면 맨 위(top 120)에 뜨는데 누른 버튼은 top 662 로 **542px** 떨어져
           있었고, 어느 항목이 실패했는지도 말하지 않았다(WCAG 2.2 A 3.3.1). 여기서는
@@ -257,6 +313,7 @@ export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
           >
             <option value="all">전체 상태</option>
             <option value="granted">동의함</option>
+            <option value="objected">미동의</option>
             <option value="revoked">철회됨</option>
           </select>
         </label>
@@ -275,9 +332,11 @@ export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
       <ul className="gate-list">
       {shown.items.map((item) => {
         const revoked = item.status === 'revoked';
+        const granted = item.status === 'granted';
+        const objected = item.status === 'objected';
         const subject = subjectLabel(item, viewerId);
         return (
-          <li key={item.id} className="gate-row" data-unlocked={!revoked}>
+          <li key={item.id} className="gate-row" data-unlocked={granted}>
             <div>
               <b>{PURPOSE_LABEL[item.purpose] ?? item.purpose}</b>
               <span className="reg-hint">
@@ -305,13 +364,17 @@ export function ConsentSurface({ viewerId }: { viewerId: string | null }) {
                 🔒 배지는 상태를, 그 아래 한 줄은 **왜 이 행은 못 만지는지**를 말한다.
               */
               <span className="consent-locked">
-                <span className={`state-badge state-badge--${revoked ? 'wait' : 'done'}`}>
-                  {revoked ? '철회됨' : '동의함'}
+                <span className={`state-badge state-badge--${granted ? 'done' : 'wait'}`}>
+                  {granted ? '동의함' : revoked ? '철회됨' : objected ? '미동의' : '상태 확인 필요'}
                 </span>
                 <span className="reg-hint">
                   {revoked
                     ? '이미 철회된 기록입니다.'
-                    : '본인이 남긴 동의만 철회할 수 있습니다.'}
+                    : objected
+                      ? '동의하지 않은 기록입니다.'
+                      : granted
+                        ? '본인이 남긴 동의만 철회할 수 있습니다.'
+                        : '동의 상태를 확인할 수 없습니다.'}
                 </span>
               </span>
             )}

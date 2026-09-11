@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { explicitSessionCommand } from '@/lib/operation-scheduling';
 
 import { upstreamGateFlagOf, type Plan40Flag } from '@/lib/feature-flags';
 
@@ -665,7 +666,9 @@ export function featureMutation(
         observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
         deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'),
       }, { retentionUntil: isoTime, visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
-      case 'operation-session': return shape(value, {
+      case 'operation-session':
+        if (value !== null && typeof value === 'object' && ('declarationRef' in value || 'expectedContentSha256' in value)) return explicitSessionCommand(value);
+        return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), businessDate: isoDate,
         templateVersion: integer(1), dueAt: isoTime,
         assignments: list(sessionAssignment, 1, 100),

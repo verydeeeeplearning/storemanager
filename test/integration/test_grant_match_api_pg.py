@@ -35,9 +35,15 @@ def grant_client(pg_admin, app_conn_factory):
     )
     pg_admin.execute(
         "INSERT INTO stores(id,tenant_id,name,biz_type,region,annual_revenue_krw,"
-        "employee_count) VALUES (%s,%s,'A','음식점','서울',50000000,4),"
-        "(%s,%s,'B','제조업','부산',1000000,1)",
+        "employee_count,onboarding_state) "
+        "VALUES (%s,%s,'A','음식점','서울',50000000,4,'STORE_ACTIVE'),"
+        "(%s,%s,'B','제조업','부산',1000000,1,'STORE_ACTIVE')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
+    )
+    pg_admin.execute(
+        "INSERT INTO billing_subscriptions(id,tenant_id,state,plan_ref,billable_stores) "
+        "VALUES (%s,%s,'PAYMENT_ACTIVE','grant-match-test-contract',1)",
+        (str(uuid4()), DB_TENANT_A),
     )
     for actor, role in ((_OWNER, "owner"), (_MANAGER, "store_manager"), (_STAFF, "staff")):
         pg_admin.execute(

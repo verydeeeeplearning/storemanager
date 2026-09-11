@@ -96,7 +96,9 @@ def test_tick_skips_checkpoint_and_report_when_lease_reclaimed_during_driver(
 
     assert report.advanced == ()
     assert report.completed == ()
-    assert run_store.checkpoints(run_id, scope_a) == []
+    # The stale worker writes no success checkpoint, while the reclaiming queue
+    # durably records the expired lease and consumes one outer retry allowance.
+    assert run_store.checkpoints(run_id, scope_a) == ["runtime.lease_expired.retry_scheduled"]
     row = pg_admin.execute(
         "SELECT status, lease_owner FROM graph_runs WHERE run_id = %s",
         (run_id,),

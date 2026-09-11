@@ -1,4 +1,4 @@
-import { managerError, managerStoreId, proxyManagerGet } from '@/lib/manager-bff';
+import { managerError, proxyManagerGet } from '@/lib/manager-bff';
 import { proxyFeaturePost } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 import { operationsGetTarget, operationsPostTarget } from '@/lib/operation-routes';
@@ -11,11 +11,13 @@ import { operationsGetTarget, operationsPostTarget } from '@/lib/operation-route
  *    상태로 **테스트가 0건**이었다(PLAN_54 C5 Phase 3 에서 꺼냈다).
  */
 
+import { effectiveQuery, operationStoreId } from '@/lib/operation-scheduling';
+
 type Context = { params: Promise<{ operation: string[] }> };
 
 export async function GET(request: Request, { params }: Context) {
   const parts = (await params).operation;
-  const storeId = managerStoreId(new URL(request.url).searchParams);
+  const storeId = operationStoreId(new URL(request.url).searchParams);
   if (!storeId) {
     return managerError(
       400,
@@ -35,9 +37,12 @@ export async function GET(request: Request, { params }: Context) {
       '운영 현황에서 다시 선택해 주세요.',
     );
   }
+  const query = path === '/v1/operations/declarations/effective'
+    ? effectiveQuery(new URL(request.url).searchParams) : { storeId };
+  if (!query) return managerError(400, 'invalid_declaration_query', '현재 기준 조회 범위가 올바르지 않습니다.', false, '매장과 오픈·마감을 다시 선택해 주세요.');
   const context = await managerProxyContext();
   if (!context.ok) return context.response;
-  return proxyManagerGet({ ...context, path, requestSignal: request.signal, query: { storeId } });
+  return proxyManagerGet({ ...context, path, requestSignal: request.signal, query });
 }
 
 export async function POST(request: Request, { params }: Context) {
@@ -55,7 +60,7 @@ export async function POST(request: Request, { params }: Context) {
   if (!target.needsStoreId) {
     return proxyFeaturePost(request, target.path, target.feature);
   }
-  const storeId = managerStoreId(new URL(request.url).searchParams);
+  const storeId = operationStoreId(new URL(request.url).searchParams);
   if (!storeId) {
     return managerError(
       400,

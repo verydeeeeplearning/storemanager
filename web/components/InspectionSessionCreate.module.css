@@ -1,0 +1,14 @@
+.layout { display: grid; gap: 1rem; min-width: 0; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.field { display: grid; gap: .4rem; min-width: 0; }
+.field input, .field select { padding: .7rem; min-width: 0; max-width: 100%; font: inherit; }
+.items { display: grid; gap: 1rem; padding-left: 1.3rem; }
+.items li { min-width: 0; }
+.items h4, .items p { margin: .3rem 0; }
+.instructions { min-width: 0; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.identifiers { overflow-wrap: anywhere; }
+.review { display: flex; align-items: flex-start; gap: .6rem; }
+.review input { margin-top: .25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+@media (max-width: 420px) { .controls { grid-template-columns: 1fr; } }

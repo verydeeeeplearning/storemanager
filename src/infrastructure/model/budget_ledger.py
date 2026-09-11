@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from threading import Lock
 from typing import Any, cast
@@ -22,6 +22,14 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.value_objects.run_state import RunStatus
+from src.infrastructure.model.budget_reconciliation import (
+    PostgresModelBudgetReconciliation,
+    run_reservation_key,
+)
+from src.infrastructure.model.monthly_budget import (
+    reserve_monthly_budget_from_cursor,
+    settle_monthly_budget_from_cursor,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
@@ -318,12 +326,46 @@ class InMemoryModelBudgetLedger:
             ):
                 raise ValueError("model budget already settled with different usage")
 
+    def discard_unsettled(self, request: ModelRequest) -> None:
+        """Rollback a local reservation when a durable monthly admission fails.
+
+        The durable runless source is the authority.  Removing only an
+        un-settled in-memory record lets a transient monthly denial be retried
+        without making the process-local duplicate guard lie about a provider
+        call that never happened.
+        """
+
+        identity = request.identity
+        key = (identity.tenant_id, identity.run_id, request.request_id)
+        with self._lock:
+            record = self._records.get(key)
+            if record is not None and record.usage is None:
+                del self._records[key]
+
 
 class PostgresModelBudgetLedger:
     """Atomic reservation/settlement serialized by the owning graph_runs row."""
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
+        self._reconciliation = PostgresModelBudgetReconciliation(conn_factory)
+
+    def mark_unknown(
+        self,
+        request: ModelRequest,
+        *,
+        reason_code: str,
+        usage: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Persist a provider or settlement uncertainty marker for this run call."""
+
+        self._reconciliation.mark_unknown(
+            tenant_id=request.identity.tenant_id,
+            source="run",
+            reservation_key=run_reservation_key(request.identity.run_id, request.request_id),
+            reason_code=reason_code,
+            usage=usage,
+        )
 
     def reserve(
         self,
@@ -492,6 +534,23 @@ class PostgresModelBudgetLedger:
                     for total, value, cap in zip(totals, reserved, caps, strict=True)
                 ):
                     return ModelBudgetReservation(False, "remaining model budget exhausted")
+                monthly = reserve_monthly_budget_from_cursor(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    source="run",
+                    reservation_key=run_reservation_key(identity.run_id, request.request_id),
+                    request_id=request.request_id,
+                    purpose=str(request.purpose),
+                    run_id=identity.run_id,
+                    store_id=identity.store_id,
+                    model_name=selected_model,
+                    policy=policy,
+                    reserved_input_tokens=reserved[0],
+                    reserved_output_tokens=reserved[1],
+                    reserved_cost_krw=reserved[2],
+                )
+                if not monthly.allowed:
+                    return ModelBudgetReservation(False, monthly.reason)
                 cur.execute(
                     "INSERT INTO model_budget_reservations("
                     "tenant_id,run_id,request_id,policy_snapshot_hash,budget_policy_version,model_name,"
@@ -584,6 +643,15 @@ class PostgresModelBudgetLedger:
                         identity.run_id,
                         request.request_id,
                     ),
+                )
+                settle_monthly_budget_from_cursor(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    source="run",
+                    reservation_key=run_reservation_key(identity.run_id, request.request_id),
+                    actual_input_tokens=charged[0],
+                    actual_output_tokens=charged[1],
+                    actual_cost_krw=charged[2],
                 )
 
     @staticmethod

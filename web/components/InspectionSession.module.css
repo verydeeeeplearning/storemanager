@@ -1,0 +1,17 @@
+/* Each item owns its controls; the global mobile .actions is a fixed footer. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  min-width: 0;
+  margin: var(--s-3) 0;
+}
+
+.item {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.item .actions {
+  margin: 0;
+}

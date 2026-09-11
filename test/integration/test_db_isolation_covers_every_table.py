@@ -29,8 +29,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from langgraph.checkpoint.base import empty_checkpoint
+from langgraph.checkpoint.postgres import PostgresSaver
 
-from test.conftest import _DB_TABLES
+from test.conftest import _DB_TABLES, _RUNTIME_DB_TABLES, clean_db
 
 pytestmark = pytest.mark.integration
 
@@ -38,7 +40,10 @@ pytestmark = pytest.mark.integration
 #:
 #: 🔒 목록이 아니라 **이유**를 적는다 — 다음 사람이 *"이건 왜 없지"* 를 여기서 답 받는다.
 _INTENTIONALLY_NOT_TRUNCATED: dict[str, str] = {
-    # 마이그레이션 러너가 자기 상태를 적는 표가 있다면 여기에 온다. 지금은 없다.
+    "checkpoint_migrations": (
+        "LangGraph setup()이 적용한 스키마 버전 원장이다. 사용자 체크포인트 데이터가 아니며, "
+        "비우면 이미 적용된 마이그레이션을 다시 실행하므로 유지한다."
+    ),
 }
 
 
@@ -57,10 +62,11 @@ def test_every_table_is_either_isolated_or_explicitly_exempt(pg_admin: Any) -> N
     # 🥇 양성 대조 — 카탈로그가 비면 아래 차집합은 전부 공허하다.
     assert len(real) > 50, f"스키마에서 표를 {len(real)}개밖에 못 찾았다 — 질의가 빗나갔다"
 
-    missing = real - set(_DB_TABLES) - set(_INTENTIONALLY_NOT_TRUNCATED)
+    missing = real - set(_DB_TABLES) - set(_RUNTIME_DB_TABLES) - set(_INTENTIONALLY_NOT_TRUNCATED)
     assert missing == set(), (
         f"테스트 격리 목록에 없는 표: {sorted(missing)}\n"
-        "  → `test/conftest.py` 의 `_DB_TABLES` 에 더하거나, 비우면 안 되는 표라면\n"
+        "  → `_DB_TABLES`(필수) 또는 `_RUNTIME_DB_TABLES`(런타임 생성)에 더하거나,\n"
+        "     비우면 안 되는 표라면\n"
         "     `_INTENTIONALLY_NOT_TRUNCATED` 에 **이유와 함께** 등재하라.\n"
         "  ⚠️ 빠뜨리면 그 표의 행이 다음 테스트로 새고, 실패는 무관한 곳에서 난다."
     )
@@ -75,3 +81,36 @@ def test_the_isolation_list_has_no_ghosts(pg_admin: Any) -> None:
     assert ghosts == set(), (
         f"`_DB_TABLES` 에만 있고 스키마에는 없는 이름: {sorted(ghosts)} — 지워라."
     )
+
+
+def test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives(
+    pg_admin: Any, pg_migrated: bool
+) -> None:
+    """setup() 전에는 없어도 되고, 생성된 뒤에는 실제 사용자 데이터를 비워야 한다."""
+    saver = PostgresSaver(pg_admin)
+    saver.setup()
+    checkpoint = empty_checkpoint()
+    # 복합 값은 checkpoint_blobs에 저장된다. 원시 값은 checkpoints에 인라인된다.
+    checkpoint["channel_values"] = {"messages": ["persisted checkpoint"]}
+    checkpoint["channel_versions"] = {"messages": "1"}
+    config = saver.put(
+        {"configurable": {"thread_id": "isolation-regression", "checkpoint_ns": ""}},
+        checkpoint,
+        {"source": "input", "step": -1, "parents": {}},
+        {"messages": "1"},
+    )
+    saver.put_writes(config, [("messages", "pending write")], "isolation-task")
+    tables = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
+    for table in tables:
+        assert pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] > 0
+    ledger = pg_admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall()
+    assert ledger, "프레임워크 setup()이 실제 마이그레이션 원장을 만들어야 한다"
+    test_every_table_is_either_isolated_or_explicitly_exempt(pg_admin)
+
+    # 캐시된 픽스처 값을 재요청하지 않고 다음 테스트가 쓰는 실제 정리 본문을 실행한다.
+    assert clean_db.__wrapped__(pg_migrated)
+
+    for table in tables:
+        assert pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] == 0
+    assert saver.get_tuple(config) is None
+    assert pg_admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall() == ledger

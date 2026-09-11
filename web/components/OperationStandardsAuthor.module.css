@@ -1,0 +1,18 @@
+.layout { display: grid; gap: var(--s-4); min-width: 0; }
+.steps { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: 0; padding: 0; list-style-position: inside; color: var(--sub); }
+.steps [aria-current="step"] { color: var(--ink); font-weight: var(--w-title); }
+.fields { display: grid; gap: var(--s-3); min-width: 0; }
+.field { display: grid; gap: var(--s-1); min-width: 0; }
+.field input, .field select, .field textarea { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; }
+.field textarea { resize: vertical; }
+.item { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.item legend { padding: 0 var(--s-1); font-weight: var(--w-title); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.check { display: flex; align-items: flex-start; gap: var(--s-2); min-height: var(--touch-min); padding: var(--s-2) 0; color: var(--ink); }
+.check input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
+.applications { display: grid; gap: var(--s-2); padding: 0; list-style: none; }
+.applications li { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); overflow-wrap: anywhere; }
+.applications p { margin: var(--s-1) 0 0; }
+.reviewItems { display: grid; gap: var(--s-2); padding-left: 1.5rem; }
+.notice { margin: 0; color: var(--ink); line-height: 1.6; }
+@media (min-width: 760px) { .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

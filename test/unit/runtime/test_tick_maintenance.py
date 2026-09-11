@@ -23,6 +23,7 @@ class _ExpiryReport:
     timed_out_runs: int = 0
     invalid_policy_runs: int = 0
     backlog_may_remain: bool = False
+    orphan_requeued_runs: int = 0
 
 
 @dataclass
@@ -86,12 +87,15 @@ class TestUnconfiguredSweepsAreSkipped:
 class TestAccumulation:
     def test_hitl_and_checkpoint_counters_accumulate(self) -> None:
         totals, errors = _run(
-            hitl_expiry=_Sweeper(_ExpiryReport(timed_out_runs=3, invalid_policy_runs=2)),
+            hitl_expiry=_Sweeper(
+                _ExpiryReport(timed_out_runs=3, invalid_policy_runs=2, orphan_requeued_runs=4)
+            ),
             checkpoint_retention=_Sweeper(_CheckpointReport(deleted_threads=5)),
             retention_sweeper=_RetentionSweeper(expired=7),
         )
         assert totals.hitl_approvals_timed_out == 3
         assert totals.hitl_expiry_invalid_policy_runs == 2
+        assert totals.hitl_orphan_runs_requeued == 4
         assert totals.checkpoint_threads_pruned == 5
         assert totals.soft_memory_expired == 7
         assert errors == []

@@ -1,4 +1,4 @@
-"""run 이 없는 모델 호출의 **지출 원장** (PLAN_60 P5.3 · 진단 §12.2-3).
+"""run 이 없는 모델 호출의 **지출 원장** (PLAN_60 P5.3 · PLAN_66 BUD-01).
 
 ## 🔴 무엇이 비어 있었나
 
@@ -25,19 +25,22 @@ run 이 아니라 그 요구를 만족시킬 수 없고, 만족시키려고 질�
 예산 판정이 다르다"* 뿐이라 출처를 되짚을 수 없다([[sync-list-cannot-count-itself]]).
 이 어댑터가 더하는 것은 **정산의 durable 기록** 하나다.
 
-## ⚠️ 이것은 회계이지 집행이 아니다
+## 🔒 BUD-01 admission
 
-지출이 쌓이는 것과 **넘으면 막는 것**은 다른 일이다. 월 누적으로 막는 자리는 아직 없고
-(지금 막는 것은 `max_runs_per_day` 하나), 그 부재는
-`test/unit/test_monthly_budget_accounting.py` 가 등재한다. 여기서 조용히
-집행까지 하는 척하지 않는다.
+runless 호출도 provider 전에 tenant·KST 월 공통 원장에 cost를 예약한다. 월 원장의
+동시성 잠금은 run 원장과 공유하므로 한 매장의 run이나 대화가 다른 매장의 호출을
+초과시킬 수 없다. 예약은 provider 결과가 불명확할 때도 남겨 두며, 회계 실패와
+정산 대사는 BUD-02의 범위다.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
+
+from psycopg.rows import dict_row
 
 from src.domain.interfaces.ports import (
     ModelBudgetReservation,
@@ -47,6 +50,11 @@ from src.domain.interfaces.ports import (
     TokenBudget,
 )
 from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
+from src.infrastructure.model.budget_reconciliation import PostgresModelBudgetReconciliation
+from src.infrastructure.model.monthly_budget import (
+    reserve_monthly_budget_from_cursor,
+    settle_monthly_budget_from_cursor,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger(__name__)
@@ -60,6 +68,24 @@ class PostgresRunlessSpendLedger:
     def __init__(self, conn_factory: Callable[[], Any]) -> None:
         self._connect = conn_factory
         self._inner = InMemoryModelBudgetLedger()
+        self._reconciliation = PostgresModelBudgetReconciliation(conn_factory)
+
+    def mark_unknown(
+        self,
+        request: ModelRequest,
+        *,
+        reason_code: str,
+        usage: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Persist a provider or settlement uncertainty marker for this chat call."""
+
+        self._reconciliation.mark_unknown(
+            tenant_id=request.identity.tenant_id,
+            source="runless",
+            reservation_key=request.request_id,
+            reason_code=reason_code,
+            usage=usage,
+        )
 
     def reserve(
         self,
@@ -72,7 +98,7 @@ class PostgresRunlessSpendLedger:
         reserved_output_tokens: int,
         reserved_cost_krw: int,
     ) -> ModelBudgetReservation:
-        return self._inner.reserve(
+        local = self._inner.reserve(
             request,
             policy,
             budget,
@@ -81,6 +107,39 @@ class PostgresRunlessSpendLedger:
             reserved_output_tokens=reserved_output_tokens,
             reserved_cost_krw=reserved_cost_krw,
         )
+        if not local.allowed:
+            return local
+        try:
+            with self._connect() as conn, conn.transaction():
+                GucTenantScope(request.identity.tenant_id).apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    monthly = reserve_monthly_budget_from_cursor(
+                        cur,
+                        tenant_id=request.identity.tenant_id,
+                        source="runless",
+                        reservation_key=request.request_id,
+                        request_id=request.request_id,
+                        purpose=str(request.purpose),
+                        run_id=None,
+                        store_id=request.identity.store_id,
+                        model_name=str(request.identity.model_name),
+                        policy=policy,
+                        reserved_input_tokens=estimated_input_tokens,
+                        reserved_output_tokens=reserved_output_tokens,
+                        reserved_cost_krw=reserved_cost_krw,
+                    )
+        except Exception:  # noqa: BLE001 — pre-provider admission is fail-closed
+            self._inner.discard_unsettled(request)
+            _log.warning(
+                "테넌트 월 예산 원장 조회 실패 — provider 호출을 차단 tenant=%s",
+                request.identity.tenant_id,
+                exc_info=True,
+            )
+            return replace(local, allowed=False, reason="tenant monthly model budget unavailable")
+        if not monthly.allowed:
+            self._inner.discard_unsettled(request)
+            return replace(local, allowed=False, reason=monthly.reason)
+        return local
 
     def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
         self._inner.settle(request, usage)
@@ -88,7 +147,7 @@ class PostgresRunlessSpendLedger:
         try:
             with self._connect() as conn, conn.transaction():
                 GucTenantScope(tenant_id).apply(conn)
-                with conn.cursor() as cur:
+                with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
                         "INSERT INTO model_spend_events("
                         "tenant_id, request_id, purpose, model_name, "
@@ -106,11 +165,32 @@ class PostgresRunlessSpendLedger:
                             int(usage["estimated_cost_krw"]),
                         ),
                     )
+                    settle_monthly_budget_from_cursor(
+                        cur,
+                        tenant_id=tenant_id,
+                        source="runless",
+                        reservation_key=request.request_id,
+                        actual_input_tokens=int(usage["input_tokens"]),
+                        actual_output_tokens=int(usage["output_tokens"]),
+                        actual_cost_krw=int(usage["estimated_cost_krw"]),
+                    )
         except Exception as exc:  # noqa: BLE001 — 회계 실패가 사용자의 답변을 막지 않는다
             # 🔴 **돈은 이미 나갔다.** 정산은 provider 호출이 **끝난 뒤**라 비용은 이미
             #    발생했고, 여기서 예외를 올리면 사용자는 답을 못 받는데 요금은 청구된다.
             #    그래서 삼키되 조용하지 않게 — 대가는 대시보드의 월 사용액이 실제보다
             #    작아지는 것이고, 그 사실이 로그에 남는다.
+            try:
+                self.mark_unknown(
+                    request,
+                    reason_code="settlement_failed",
+                    usage=usage,
+                )
+            except Exception as marker_exc:  # noqa: BLE001 — preserve answer boundary
+                _log.warning(
+                    "모델 지출 미확정 표식 기록 실패 tenant=%s — %s",
+                    tenant_id,
+                    type(marker_exc).__name__,
+                )
             _log.warning(
                 "모델 지출 기록 실패(응답은 이미 나갔다) tenant=%s — %s",
                 tenant_id,

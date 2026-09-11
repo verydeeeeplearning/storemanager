@@ -23,6 +23,15 @@
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export function hasSameOrigin(request: Request): boolean {
+  try {
+    const url = new URL(request.url);
+    const host = request.headers.get('host') ?? url.host;
+    if (!['http:', 'https:'].includes(url.protocol) || !host || /[\\/\s,@?#]/.test(host)) return false;
+    return request.headers.get('origin') === new URL(`${url.protocol}//${host}`).origin;
+  } catch { return false; }
+}
+
 /** 🔒 느슨한 `[0-9a-f-]{36}` 은 `------------------------------------` 도 통과시킨다. */
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);

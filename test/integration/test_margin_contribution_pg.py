@@ -61,7 +61,12 @@ _MENUS = (
 def client(pg_admin, app_conn_factory):
     pg_admin.execute("INSERT INTO tenants(id,name) VALUES (%s,'A')", (DB_TENANT_A,))
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A')", (DB_STORE_A, DB_TENANT_A)
+        "INSERT INTO stores(id,tenant_id,name,onboarding_state) VALUES (%s,%s,'A','STORE_ACTIVE')",
+        (DB_STORE_A, DB_TENANT_A),
+    )
+    pg_admin.execute(
+        "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+        (str(uuid4()), DB_TENANT_A),
     )
     pg_admin.execute(
         "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "

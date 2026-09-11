@@ -1,0 +1,10 @@
+.layout { display: grid; gap: var(--s-4); min-width: 0; }
+.fields { display: grid; gap: var(--s-3); min-width: 0; }
+.field { display: grid; gap: var(--s-1); min-width: 0; }
+.field input, .field select { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.check { display: flex; gap: var(--s-2); align-items: flex-start; min-height: var(--touch-min); padding: var(--s-2) 0; }
+.check input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--brand); }
+.scope { display: grid; gap: var(--s-1); border: 1px solid var(--line); padding: var(--s-3); border-radius: var(--r-sm); }
+.digest { overflow-wrap: anywhere; }
+@media (min-width: 760px) { .fields, .scope { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

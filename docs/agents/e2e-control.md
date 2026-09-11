@@ -128,10 +128,17 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 
 | 스위트 | 무엇을 지키나 | 그때 상태 |
 |---|---|---|
+| `pnpm run e2e:hq-document` (`playwright.hq-document.config.ts`) | 실제 업로드·인입 worker·원문 개정·영향 항목 검토·새 기준 발행·두 매장 수행·본사 마감 | 2026-09-11 사설 State/Storage에서 고객 1 + reset/auth 2 통과. 외부 텍스트 색인만 명시적 로컬 대체. `.omx/plan66/local-continuation-20260911/document-final.xml` |
+| `pnpm run e2e:data-return` (`playwright.data-return.config.ts`) | 실제 반환 요청·승인·이용 종료·파일 준비/다운로드·SHA 검증·반환 확인·재접속 | 2026-09-11 사설 State에서 고객 1 + reset/auth 2 통과. `.omx/plan66/local-continuation-20260911/data-return-final.xml`. 합성 매장 정보만 사용 |
 | `pnpm run e2e:test` | fixture 기반 제품 flow | 초록으로 만들었다 |
 | `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
 | `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
 | `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
+| `pnpm run e2e:hq` | HQ01 실 UI 초안 작성→검토→첫 v1 발행→두 매장 적용·새로고침 복구 | 2026-09-10 독립 초기화 5회 통과. 매회 고객 흐름 1건 + reset/auth 2건; 근거 `.omx/plan66/hq-browser-burn/results.json` |
+| `pnpm run e2e:hq-revision` (`playwright.hq-revision.config.ts`) | HQ03 실제 UI 개정·매장 예외·미래 head·과거 원본 복원, 기존 세션/증빙 keep | 전용 `storeos_live`에서 계정·매장만 준비. 2026-09-11 통합 사본의 reset 1 + 고객 흐름 1 통과. 근거 `.omx/plan66/hq-s2-import-20260911/repaired-browsers.json` |
+| `pnpm run e2e:hq-switch` (`playwright.hq-switch.config.ts`) | HQ03 두 매장 진행 기록의 검토된 전환과 새 담당자 수행 | 2026-09-11 통합 사본의 독립 초기화 2회 통과, 매회 reset 1 + 고객 흐름 1. 응답 유실 재전송·구/신 관계·이전 증빙·명시 매장 선택을 대조. 근거 위 `repaired-browsers.json` |
+| `pnpm run e2e:hq02` | HQ02 실 UI 발행→직원·별도 매니저 수신 확인→본사 1매장/2기록 집계·타 매장/권한 철회 거부·375px 가독성 | 이전 2026-09-10 독립 초기화 5회와 별도로, 2026-09-11 통합 사본에서 고객 1 + reset/auth 2 통과. 근거 `.omx/plan66/hq-current-browsers-20260911/results.json`. 문서 개정 재검토 연결 완료로 해석하지 않음 |
+| `pnpm run e2e:hq03` | HQ03 실 UI 작성·발행→두 매장 직원 수신→점검 생성·시작→직원 목록 진입·수행→관리자 마감·DB 대조·375px 가독성 | 2026-09-11 통합 사본에서 독립 초기화 5회 통과. 매회 고객 1 + reset/auth 2, 재시도 0. 근거 위 `results.json`. HQ03/04의 완료 의존성과 출시 판정은 PLAN66 대장을 따름 |
 | `pnpm run e2e:qa` | QA 라운드(api·frontend 46장·**a11y axe**) — 2026-08-30 에 스크립트를 붙였다 | 그때까지 **한 번도 안 돌았다** |
 
 ⚠️ `e2e:demo`·`e2e:live` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면
@@ -430,4 +437,3 @@ STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
 - **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다. **이 미러 불변식은 `test/harness/test_harness_selfcheck.py`의 미러 센서가 코드로 강제한다**(트리 parity + 바이트 동일; 발산하면 pytest 가 실패한다. 다만 그 실패가 머지를 막지는 못한다. 근거는 `CONTRIBUTING.md` §5 다).
-

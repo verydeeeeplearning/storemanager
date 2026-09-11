@@ -1,0 +1,1998 @@
+{
+  "schema_version": 1,
+  "plan": "docs/plans/PLAN_66_franchise_b2b_commercial_readiness.md",
+  "objective": "PLAN_66 계획을 완결성 있게 구현",
+  "scope": "All 45 PLAN_66 tasks and all release gates; local evidence never substitutes for external rollout or customer evidence.",
+  "native_goal_thread": "01a08524-f472-7d80-a152-42bcaf3023ff",
+  "baseline_commit": "440817a6e8737261938f9e8890ef5fef90c7c167",
+  "status": "in_progress",
+  "updated_at": "2026-09-11T13:57:44.087321+09:00",
+  "previous_goal_turn": "Completed the nine-group assignment and integrated all four existing lane deliveries plus two reproduced HQ integrity repairs. Final backend8458P39credential/inventory skips, separate security989P0skip, program static/types/OpenAPI, build and actual HQ/Billing/QA browsers passed. Only unrelated global-static report25E501 remains. Six local tasks RUN01/02,IAM01,BIL01/02,BUD02 closed after independent acceptance review; 11 complete/25 in_progress/9 pending. Document-change re-review, actual provider/operational conditions and all eight release gates remain.",
+  "preserved_holds": [
+    "Actual GCP rollout remains held",
+    "Secret rotations require existing owner authorization",
+    "LAB-01 expert signoff remains external"
+  ],
+  "tasks": [
+    {
+      "id": "QA-01",
+      "phase": "P0",
+      "owner": "QA·BE",
+      "depends_on": [],
+      "external_conditions": "없음",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T10:37:10.315980+00:00",
+          "checks": "fresh-results + readiness manifest + plan registry: 36 passed; scoped ruff/format/mypy passed",
+          "artifact": ".omx/plan66/qa01-registry.xml",
+          "review": "Independent QA-01 APPROVE, current manifest top-level nodeids; human gate/CI waiver unchanged",
+          "sha256": {
+            "scripts/checks/check_readiness_manifest.py": "6fe4f05d1ad3fc1a3ede3b412872219d25524aa4a3ea404561355aa412adf481",
+            "test/readiness/test_readiness_fresh_results.py": "c4813187773607eabdf6256384ad02fcdbcf7e8afac8eb33946bba97ce737007"
+          }
+        }
+      ]
+    },
+    {
+      "id": "QA-02",
+      "phase": "P0",
+      "owner": "QA",
+      "depends_on": [],
+      "external_conditions": "없음",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T10:37:10.315980+00:00",
+          "checks": "25 unique baseline findings, grade/limitations/gap sensors and closure evidence classified; root reviewed inventory and existing readiness reuse boundary",
+          "artifacts": [
+            "docs/release/plan66/review-findings.json",
+            "docs/release/plan66/review-evidence.md"
+          ],
+          "limitation": "Evidence classification complete; new launch evidence integration is QA-03, no product or launch completion implied."
+        }
+      ]
+    },
+    {
+      "id": "IAM-03",
+      "phase": "P0",
+      "owner": "BE·PM",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "D66-01의 이미 확정된 범위 검증. 새로운 승인 대기 아님",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T15:31:49.704538+00:00",
+          "checks": "Fixed tenant-wide/store-bound role partition and explicit denial of Group/brand/tenant transfer payloads: 11 security tests + 13 PostgreSQL roster/scope tests passed",
+          "artifacts": [
+            ".omx/plan66/iam03-roster-final.xml",
+            "test/security/test_iam03_scope_policy.py"
+          ],
+          "limitation": "Existing approved organization policy only; new transfer/group features intentionally remain out of scope. External provider and customer rollout evidence belong to IAM-02/REL gates."
+        }
+      ]
+    },
+    {
+      "id": "RUN-01",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "현재 설치 framework 계약",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T11:06:42.949726+00:00",
+          "checks": "18 actual PG runtime recovery cases passed within combined68; independent review found additional stale ERROR/INTERRUPT pending-write variants still being fixed",
+          "artifact": ".omx/plan66/runtime-iam-pg.xml",
+          "missing": "Retried/resumed successful pendingwrites marker variants; final combined regression and independent review"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "Seven former full-backend failure cases re-run after durability, expiry and safe-diagnostic repairs: 7 passed in 30.29s",
+          "artifact": ".omx/plan66/backend-seven-repair-final.xml",
+          "limitation": "Narrow regression set; clean full backend suite is not claimed."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "id": "hq03-runtime-integrated-20260910",
+          "at": "2026-09-10T16:19:11.93566+09:00",
+          "checks": "Integrated HQ03 first declaration session pin + unavailable-gate runtime repair: 777 passed/2 failed/2 skipped in whole harness and affected PG/framework/domain. Both citation-index failures repaired through measured document counts, targeted8passed. Exact22changedfileSHA checked. No task/gate promoted.",
+          "artifacts": [
+            "docs/release/plan66/hq03-runtime-verification-20260910.md",
+            "docs/release/plan66/hq03-runtime-evidence-20260910.json"
+          ],
+          "limitation": "No effective GET/UI acceptance yet, no keep/switch/store override authoring or whole-project commercial acceptance. Additional independent review confirmed P2 dependency completion ordering gap, under isolated repair."
+        },
+        {
+          "id": "runtime-settlement-integrated-20260910",
+          "at": "2026-09-10T23:14:44.111167+09:00",
+          "checks": "Integrated six files after exact SHA checks; root native focused regression 152 passed, zero failures/errors/skips; scoped Ruff/format/mypy passed. Full repository and release gates not claimed.",
+          "artifact": "docs/release/plan66/runtime-settlement-evidence-20260910.json",
+          "limitation": "Local scope only. Existing task statuses and all release gates are preserved."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Actual installed framework/checkpoint, PostgreSQL and hard-process recovery; completed node/effect replay is prevented.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Actual installed framework/checkpoint, PostgreSQL and hard-process recovery; completed node/effect replay is prevented.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "RUN-02",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "RUN-01"
+      ],
+      "external_conditions": "실제 PG 검증 환경",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T10:47:00.645317+00:00",
+          "checks": "Legacy orphan recovery realPG6passed; clock-skew lease guard additional RED pending; approval resume ack bridge in development",
+          "artifact": ".omx/plan66/run02-orphan-pg.xml",
+          "missing": "Canonical approval resume acknowledgement, staging/crash/ack recovery realPG, relevant combined regression and independent final review"
+        },
+        {
+          "at": "2026-09-09T11:06:42.949726+00:00",
+          "checks": "18 actual PG runtime recovery cases passed within combined68; independent review found additional stale ERROR/INTERRUPT pending-write variants still being fixed",
+          "artifact": ".omx/plan66/runtime-iam-pg.xml",
+          "missing": "Retried/resumed successful pendingwrites marker variants; final combined regression and independent review"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "Approval staging old interrupt marker, expiry recovery and acknowledgement boundary included in final seven-case repair: 7 passed",
+          "artifact": ".omx/plan66/backend-seven-repair-final.xml",
+          "limitation": "External provider/outbox staging and final independent review remain."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "id": "runtime-settlement-integrated-20260910",
+          "at": "2026-09-10T23:14:44.111167+09:00",
+          "checks": "Integrated six files after exact SHA checks; root native focused regression 152 passed, zero failures/errors/skips; scoped Ruff/format/mypy passed. Full repository and release gates not claimed.",
+          "artifact": "docs/release/plan66/runtime-settlement-evidence-20260910.json",
+          "limitation": "Local scope only. Existing task statuses and all release gates are preserved."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Canonical approval/outbox recovery, exact staging/replay, decision/authority gates and post-driver atomic settlement.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Canonical approval/outbox recovery, exact staging/replay, decision/authority gates and post-driver atomic settlement.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "RUN-03",
+      "phase": "P1",
+      "owner": "BE·SRE",
+      "depends_on": [
+        "RUN-01",
+        "RUN-02"
+      ],
+      "external_conditions": "D66-10의 처리 창",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T12:35:34.671317+00:00",
+          "scope": "durable outer retry policy/count/backoff and per-run failure isolation integrated; PG in progress",
+          "artifact": ".omx/plan66/integrated-bil-run.json",
+          "review": "architect WATCH: fairness across production scheduler windows needs explicit bound; acceptance worker active"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "Outer retry durable policy plus opportunity fairness and final lease terminalization: 12 PG tests passed in 22.93s",
+          "artifact": ".omx/plan66/retry-fairness-final.xml",
+          "review": "Fairness test fixes the architect WATCH item within a bounded 60-second synthetic scheduler window; production SLO still open."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "id": "hq03-runtime-integrated-20260910",
+          "at": "2026-09-10T16:19:11.93566+09:00",
+          "checks": "Integrated HQ03 first declaration session pin + unavailable-gate runtime repair: 777 passed/2 failed/2 skipped in whole harness and affected PG/framework/domain. Both citation-index failures repaired through measured document counts, targeted8passed. Exact22changedfileSHA checked. No task/gate promoted.",
+          "artifacts": [
+            "docs/release/plan66/hq03-runtime-verification-20260910.md",
+            "docs/release/plan66/hq03-runtime-evidence-20260910.json"
+          ],
+          "limitation": "No effective GET/UI acceptance yet, no keep/switch/store override authoring or whole-project commercial acceptance. Additional independent review confirmed P2 dependency completion ordering gap, under isolated repair."
+        },
+        {
+          "id": "runtime-settlement-integrated-20260910",
+          "at": "2026-09-10T23:14:44.111167+09:00",
+          "checks": "Integrated six files after exact SHA checks; root native focused regression 152 passed, zero failures/errors/skips; scoped Ruff/format/mypy passed. Full repository and release gates not claimed.",
+          "artifact": "docs/release/plan66/runtime-settlement-evidence-20260910.json",
+          "limitation": "Local scope only. Existing task statuses and all release gates are preserved."
+        }
+      ]
+    },
+    {
+      "id": "POS-01",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "기술적 입력 무결성. 업체별 원천 의미는 POS-03·D66-02",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T10:43:27.340373+00:00",
+          "root_pg": "19 passing POS integration cases, 1 explicit provider-credential live smoke skipped; parsed individual testcases from combined runtime/POS JUnit (runtime failures were separate and not labeled a passing suite)",
+          "artifact": ".omx/plan66/run01-pos01-pg.xml",
+          "worker_unit_report": "299 passed: driver units, POS webhook/date units, credential/egress security; real HTTP transport tested with raw synthetic response bytes",
+          "static": "root ruff lint/format and mypy:4 source files passed",
+          "independent_review": "POS-01 code accepted in read-only review; sole REVISE item was separate RUN-01 input-only checkpoint, not POS",
+          "scope_limit": "Local integer KRW contract, not a verified external vendor/refund contract (POS-02/03 and D66-02 remain pending).",
+          "sha256": {
+            "src/infrastructure/drivers/base.py": "3d980a87e4bca9549c6b1826b43231581005a9922c19909f462c8ba0a4fb39a0",
+            "src/infrastructure/drivers/credential_transport.py": "b137ef8c1bc2809943ce3634718edf251fc309f2c0dd1d50990f67c800ab1e5a",
+            "src/infrastructure/drivers/pos_sales.py": "52d8d4906818695e6fcdde77422d374b6affd0c76dabe12cb0e8aeca512e3e59",
+            "src/infrastructure/api/pos_webhooks.py": "7598ea2ee24eb417077284d2e0ff754c6cd99c02459549d1ca6d42aba4ff2f1e"
+          }
+        }
+      ]
+    },
+    {
+      "id": "POS-02",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "D66-02 서명/전환 계약",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T14:24:01.778275+00:00",
+          "checks": "Versioned v2 signed envelope parser binds tenant/connection/store/provider/event/time/source rows; duplicate/replay and mismatch fail-closed; POS webhook PG 13 passed and normalization unit 21 passed",
+          "artifacts": [
+            ".omx/plan66/pos02-pg-final.xml",
+            ".omx/plan66/unit-commercial-final.xml",
+            "test/security/test_pos_signed_envelope.py"
+          ],
+          "static": "ruff check/format and mypy source gate passed; migration/deploy contract test passed",
+          "scope_limit": "Local HMAC boundary only. D66-02 provider signature/version, connection migration rollout, menu semantics, cancel/refund and reconciliation remain."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        }
+      ]
+    },
+    {
+      "id": "POS-03",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "POS-01",
+        "POS-02"
+      ],
+      "external_conditions": "과거 데이터 교정은 원천 증거 필요",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T15:36:42.893998+00:00",
+          "checks": "POS quality marker eligibility connected to finance normalization and peer baseline: 40 PG margin/finance cases passed; 4 new unit cases passed; quarantined rows excluded with explicit missing_fields while verified/manual rows remain",
+          "artifact": ".omx/plan66/pos03-finance-pg-final.xml",
+          "limitation": "Provider-specific cancel/refund semantics, source reconciliation and backfill remain D66-02/POS-04."
+        }
+      ]
+    },
+    {
+      "id": "IAM-01",
+      "phase": "P1",
+      "owner": "BE·FE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "기존 역할 범위, 마지막 관리자 안전 규칙",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T10:47:00.645317+00:00",
+          "work": "Backend membership ending, audit, last-admin and stale invitation guards delegated; no completion or PG evidence yet. Frontend remains required."
+        },
+        {
+          "at": "2026-09-09T11:06:42.949726+00:00",
+          "checks": "50 actual PG membership/invitation/control-plane cases passed within combined68; new lifecycle14, roster9, existinginvitation24, control3",
+          "artifact": ".omx/plan66/runtime-iam-pg.xml",
+          "missing": "Frontend implementation/role-change scope, browser end-to-end, broader required gates"
+        },
+        {
+          "at": "2026-09-09T11:38:11.694920+00:00",
+          "checks": "Final same-origin/JSON+suspended-role source passed live browser workflow (reset/auth + 1 flow =3 passed), final CSS reuse correction passed targeted34 and full verify:web",
+          "artifacts": [
+            ".omx/plan66/member-live-final.log",
+            ".omx/plan66/web-verify-final.log"
+          ],
+          "review": "Independent membership-ending slice APPROVE; role changes still outstanding",
+          "remaining": "Full backend gate has observed failures; final styled browser screenshot/regression pending"
+        },
+        {
+          "at": "2026-09-09T12:35:34.671317+00:00",
+          "scope": "existing membership end path styled live verification, role changes remain unintegrated",
+          "result": "3 passed (33.4s), server Traceback/UndefinedColumn/UndefinedTable 0; screenshot visually checked",
+          "artifact": ".omx/plan66/member-lifecycle-styled-live.log"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "Role writer and membership lifecycle combined PG: 33 cases passed; role-change live browser reset/auth/flow: 3 passed",
+          "artifacts": [
+            ".omx/plan66/iam02-role-claim-final.xml",
+            ".omx/plan66/member-role-change-live.log"
+          ],
+          "limitation": "Provider claim propagation and CS lifecycle remain outside local DB/browser proof."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Real membership termination/role writer and roster UI; scope/last-admin/retry/race/audit invariants and revoked prior effect checks.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Real membership termination/role writer and roster UI; scope/last-admin/retry/race/audit invariants and revoked prior effect checks.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "IAM-02",
+      "phase": "P1",
+      "owner": "BE·QA",
+      "depends_on": [
+        "IAM-01",
+        "IAM-03"
+      ],
+      "external_conditions": "기존 조직 결정 유지",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "User-scope provider claim sync, stale projection repair, rollback, inactive/ambiguous fail-closed, role projection cross-slice and valid multi-grant selection: 33 combined role/claim PG + 7 claim-sync PG passed",
+          "artifacts": [
+            ".omx/plan66/iam02-role-claim-final.xml",
+            ".omx/plan66/claim-sync-multiprojection-final.xml",
+            ".omx/plan66/member-role-change-live.log",
+            ".omx/plan66/web-verify-final.log"
+          ],
+          "review": "Architect WATCH resolved for backend selection policy; invitation accept now refreshes configured Supabase browser session before redirect.",
+          "remaining": "Actual Identity Platform/Supabase staging round trip and live invite acceptance refresh evidence."
+        },
+        {
+          "at": "2026-09-09T14:24:01.778275+00:00",
+          "checks": "Invitation acceptance now consumes requiresTokenRefresh and refreshes configured browser Supabase session before redirect; refresh failure routes to login. Focused component/lifecycle tests included in web 2288 passed.",
+          "artifact": ".omx/plan66/web-unit-final.log",
+          "limitation": "E2E mock intentionally skips browser provider refresh; real provider round trip remains staging evidence."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        }
+      ]
+    },
+    {
+      "id": "BIL-01",
+      "phase": "P1",
+      "owner": "BE·FE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "D66-03 사용권·유예·보존 읽기",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T12:35:34.671317+00:00",
+          "scope": "backend direct/internal finance entitlement enforcement integrated; actual PG in progress, frontend and remaining policy scope not complete",
+          "artifact": ".omx/plan66/integrated-bil-run.json",
+          "worker_units": "153 passed reported; independent code review pending; architectural split sound"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "F06 grant entitlement direct API/read/write/preparation boundary: 24 PG cases passed; F05 finance/margin entitlement regression included in prior BIL bundle",
+          "artifact": ".omx/plan66/grants-pg-final.xml",
+          "limitation": "Subscription operation ledger, provider charge lifecycle, frontend entitlement and enqueue admission remain BIL-02~04."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Direct F05 API/BFF and UI eligibility across active/cancelled/declined; billing/onboarding retained history and recovery remain accessible. Not GOV export acceptance.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Direct F05 API/BFF and UI eligibility across active/cancelled/declined; billing/onboarding retained history and recovery remain accessible. Not GOV export acceptance.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "BIL-02",
+      "phase": "P1",
+      "owner": "BE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "등록/재가입 정책",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T14:24:01.778275+00:00",
+          "checks": "Durable billing operation intent ledger with revision/operation_id CAS; cancellation closes local entitlement before provider revoke; late success is retained/revoked once; UNKNOWN is reconciled rather than DECLINED; subscription/onboarding PG 29 passed",
+          "artifacts": [
+            ".omx/plan66/bil02-pg-final.xml",
+            ".omx/plan66/unit-commercial-final.xml"
+          ],
+          "static": "ruff check/format and mypy source gate passed; fresh migration suite applied 0110_billing_subscription_operations",
+          "scope_limit": "D66-03 price, tax, recurring charge, refund/credit and payment-provider result-query policies remain BIL-03/04."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Durable operation/revision/CAS, cancel/late response preservation, explicit rejoin, duplicate/lost response convergence.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Durable operation/revision/CAS, cancel/late response preservation, explicit rejoin, duplicate/lost response convergence.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "BUD-01",
+      "phase": "P2",
+      "owner": "BE",
+      "depends_on": [
+        "BIL-01"
+      ],
+      "external_conditions": "D66-04 예산 포함 범위",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-09T15:42:04.819797+00:00",
+          "checks": "Tenant+KST month shared reservation for run/runless, atomic advisory-lock cap, retry identity and cancelled-run isolation: 28 PG/unit cases passed",
+          "artifacts": [
+            ".omx/plan66/bud01-pg-final.xml",
+            "src/infrastructure/persistence/migrations/0111_tenant_monthly_model_budget.sql"
+          ],
+          "static": "ruff check/format and mypy passed",
+          "limitation": "Unknown reservation release/reconciliation and provider result recovery remain BUD-02; no price policy inferred."
+        }
+      ]
+    },
+    {
+      "id": "BUD-02",
+      "phase": "P2",
+      "owner": "BE",
+      "depends_on": [
+        "BUD-01"
+      ],
+      "external_conditions": "미확정 provider 결과 정책",
+      "status": "complete",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:11:59.640828+09:00",
+          "checks": "Durable run/runless UNKNOWN queue, original KST reservation month, bounded usage evidence, retry and exactly-once settlement: 32 shared PostgreSQL budget/model cases passed; focused commercial units 41 passed.",
+          "artifacts": [
+            ".omx/plan66/bud02-shared-bundle.xml",
+            ".omx/plan66/commercial-new-units.xml",
+            "src/infrastructure/persistence/migrations/0112_model_budget_reconciliation.sql"
+          ],
+          "static": "ruff check/format and mypy passed",
+          "limitation": "Provider cost reconciliation policy, operator notification delivery and customer billing cost comparison remain BUD-03/D66-04; local queue pending() is not external provider evidence."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Durable conservative UNKNOWN/usage evidence, exact settlement retry, real PostgreSQL operator queue/reconciliation and attention exit signal. No notification-delivery claim.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "Local task scope only; separate predecessor/external acceptance and all release gates remain enforced."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "미확정 건의 실제 운영 목록/알림 및 복구 인수 연결이 남아 있다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      },
+      "closure": {
+        "at": "2026-09-11T02:34:18.517963+09:00",
+        "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+        "scope": "Durable conservative UNKNOWN/usage evidence, exact settlement retry, real PostgreSQL operator queue/reconciliation and attention exit signal. No notification-delivery claim.",
+        "commercial_release_claim": false
+      }
+    },
+    {
+      "id": "DEP-01",
+      "phase": "P2",
+      "owner": "SRE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "D66-06/11, 실제 GCP 작업 보류",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T12:35:34.671317+00:00",
+          "scope": "fresh Knowledge Plane lacked pgcrypto; added additive 0005 migration. All other deployment scope pending",
+          "red": ".omx/plan66/backend-failure-repair-final.xml: UndefinedFunction pgp_sym_encrypt",
+          "green": ".omx/plan66/backend-failure-repair-complete.xml:66 passed includes migration/RLS/failure repairs",
+          "path": "src/infrastructure/persistence/kp_migrations/0005_source_audit_pgcrypto.sql"
+        },
+        {
+          "at": "2026-09-09T14:10:42.505725+00:00",
+          "checks": "Outer retry migration 0108 applied to isolated live DB; fresh KP pgcrypto migration verified by 66-case repair bundle",
+          "artifacts": [
+            ".omx/plan66/live-migrate-0108.log",
+            ".omx/plan66/backend-failure-repair-complete.xml"
+          ],
+          "limitation": "BIL/POS migrations and actual GCP candidate/rollback/digest/secret rollout remain."
+        },
+        {
+          "at": "2026-09-09T14:24:01.778275+00:00",
+          "checks": "Fresh PG fixture dropped/recreated schema and applied 0109_pos_signed_envelope plus 0110_billing_subscription_operations; deployment migration and plan registry 34 passed",
+          "artifacts": [
+            ".omx/plan66/pos02-pg-final.xml",
+            ".omx/plan66/bil02-pg-final.xml",
+            ".omx/plan66/deploy-plan-registry-final.xml"
+          ],
+          "limitation": "Actual GCP migration candidate, rollback and production secret/role verification remain."
+        },
+        {
+          "at": "2026-09-09T15:22:10.002447+00:00",
+          "checks": "Final clean backend suite after all integrated changes: 7471 passed, 40 skipped, 9 warnings; JUnit failures=0/errors=0 in 1452.50s",
+          "artifact": ".omx/plan66/backend-final-clean.xml",
+          "limitation": "Warnings are existing psycopg_pool destructor logging cleanup; external provider, GCP rollout and full commercial gates remain."
+        },
+        {
+          "at": "2026-09-10T01:33:48.377826+09:00",
+          "checks": "Fresh local migration/config contracts now include 0108~0115; Langfuse OSS secret/image parity and compose parse validated.",
+          "artifacts": [
+            ".omx/plan66/obs01-02-focused.xml",
+            "src/infrastructure/persistence/migrations/0112_model_budget_reconciliation.sql",
+            "src/infrastructure/persistence/migrations/0113_billing_charges.sql",
+            "src/infrastructure/persistence/migrations/0114_pos_reconciliation.sql",
+            "src/infrastructure/persistence/migrations/0115_billing_policy_snapshots.sql"
+          ],
+          "limitation": "No GCP candidate, digest promotion, Secret Manager population, traffic rollback or production restore was performed."
+        },
+        {
+          "at": "2026-09-10T02:03:41.4098687+09:00",
+          "checks": "Fresh local migration/config contracts now include 0108~0116; BUD-03 cost evidence and DEP-02/03 rollback contract tests are green.",
+          "artifacts": [
+            "src/infrastructure/persistence/migrations/0116_commercial_cost_evidence.sql",
+            ".omx/plan66/dep02-03-focused.xml",
+            ".omx/plan66/bud03-cost-pg-shared-final.xml"
+          ],
+          "limitation": "Actual GCP candidate, digest promotion, Secret Manager population, traffic rollback, production restore and external Langfuse/provider evidence remain."
+        }
+      ]
+    },
+    {
+      "id": "DEP-02",
+      "phase": "P2",
+      "owner": "SRE·BE",
+      "depends_on": [
+        "DEP-01"
+      ],
+      "external_conditions": "runtime bundle·manifest",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T17:00:00.324930+00:00",
+          "checks": "API and tick worker zero-traffic candidates now share the resolved image digest, SERVICE_VERSION and runtime manifest; Scheduler and active tick smoke use the worker URL; API/worker traffic and Scheduler are included in the rollback snapshot.",
+          "artifacts": [
+            "test/unit/deploy/test_release_target_reachability.py",
+            "test/unit/deploy/test_runtime_definition_parity.py",
+            ".github/workflows/backend-deploy.yml",
+            "deploy/gcp/restore-production-snapshot.sh"
+          ],
+          "validation": "48 focused deployment tests passed; workflow YAML parse and backend/web restore bash -n passed.",
+          "limitation": "No GCP candidate, Cloud Run service, Scheduler, image registry digest or staging route was executed; external IAM/Cloud Run evidence remains DEP-01/04 and G66-DEPLOY."
+        },
+        {
+          "at": "2026-09-10T02:03:41.4098687+09:00",
+          "checks": "API and tick worker zero-traffic candidates share image digest, SERVICE_VERSION and runtime manifest; promotion and Scheduler/tick smoke target the worker URL; rollback snapshot/restore includes API, worker and Scheduler.",
+          "artifacts": [
+            ".omx/plan66/dep02-03-focused.xml",
+            "test/unit/deploy/test_release_target_reachability.py",
+            "deploy/gcp/restore-production-snapshot.sh",
+            ".github/workflows/backend-deploy.yml"
+          ],
+          "tests": "deployment focused 47 passed; GitHub variable coverage 7 passed; workflow YAML parse and bash -n passed",
+          "static": "ruff check/format and mypy passed",
+          "limitation": "No real GCP candidate, image registry digest promotion, Secret Manager/IAM execution, Scheduler route or measured staging restore."
+        },
+        {
+          "at": "2026-09-09T17:07:51.163156+00:00",
+          "checks": "Because worker ingress is internal, candidate and active /readyz + /tick smoke now run from temporary VPC Cloud Run Jobs using the scheduler service account; the jobs are deleted by EXIT traps.",
+          "artifacts": [
+            "scripts/checks/smoke_worker_route.py",
+            "deploy/api/Dockerfile",
+            ".github/workflows/backend-deploy.yml"
+          ],
+          "validation": "66 deployment/workflow/harness tests passed after the internal smoke path; ruff check and mypy on the smoke script passed.",
+          "limitation": "The Cloud Run Job/VPC path was not executed against GCP; IAM role binding, network routing and candidate route evidence remain staging gates."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "API/worker 국소 배선만으로 필수 Job까지 같은 bundle/manifest 및 관련 복구 범위를 입증하지 못했다. 실제 후보 증거가 없다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "DEP-03",
+      "phase": "P2",
+      "owner": "SRE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "실제 검증은 staging 준비 후",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-09T17:00:00.324930+00:00",
+          "checks": "Web deployment now snapshots service traffic/IAM before candidate mutation and runs an always finalizer for candidate or promotion failure/cancellation; restore preserves traffic/tags/IAM and deletes the failed revision.",
+          "artifacts": [
+            "test/unit/deploy/test_web_rollback_paths.py",
+            ".github/workflows/web-deploy.yml",
+            "deploy/gcp/restore-web-snapshot.sh"
+          ],
+          "validation": "6 focused web rollback tests passed, including fake gcloud execution and surfaced traffic-restore failure; YAML parse and bash -n passed.",
+          "limitation": "No live staging promotion, traffic switch or measured restoration time was executed; Cloud Run IAM and staging rollback evidence remain external G66-DEPLOY."
+        },
+        {
+          "at": "2026-09-10T02:03:41.4098687+09:00",
+          "checks": "Web rollback snapshot is persisted before candidate mutation; failure/cancellation finalizer restores traffic/IAM and removes candidate; fake gcloud success and traffic failure paths execute locally.",
+          "artifacts": [
+            ".omx/plan66/dep02-03-focused.xml",
+            ".omx/plan66/dep03-web-rollback-local.xml",
+            "test/unit/deploy/test_web_rollback_paths.py",
+            "deploy/gcp/restore-web-snapshot.sh"
+          ],
+          "tests": "web rollback 6 passed, including bounded jq shim fake gcloud success/failure",
+          "static": "workflow YAML parse and restore-web-snapshot.sh bash -n passed",
+          "limitation": "No staging Cloud Run traffic switch/cancellation or measured restore-time evidence.",
+          "validation": "6 focused web rollback tests passed, including fake gcloud execution and surfaced traffic-restore failure; YAML parse and bash -n passed."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "실제 후보/승격 실패·취소 staging 복원과 소요 시간 증거가 없다. fake jq 결과는 실제 jq 계약 검증이 아니다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "OBS-01",
+      "phase": "P2",
+      "owner": "SRE·BE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "자체 호스팅 프로젝트 키 계약",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:33:48.377826+09:00",
+          "checks": "Self-host Langfuse OSS project/server key separation, single Secret Manager private-key binding and public-key variable contract verified by focused deployment/security tests.",
+          "artifacts": [
+            ".omx/plan66/obs01-02-focused.xml",
+            "deploy/local/langfuse/.env.example",
+            "deploy/local/langfuse/README.md"
+          ],
+          "static": "terraform fmt -check and docker compose config --quiet passed",
+          "limitation": "Actual key issuance/rotation and staging Secret Manager evidence remain OBS-03/04."
+        },
+        {
+          "at": "2026-09-10T01:41:35.266482+09:00",
+          "checks": "Focused self-host secret/image/allowlist suite rerun: 21 passed; compose config and Terraform format passed.",
+          "artifacts": [
+            ".omx/plan66/obs01-02-focused.xml",
+            "deploy/local/langfuse/compose.yaml"
+          ],
+          "limitation": "No real project key issuance, OTLP ingest/query, rotation or restore."
+        },
+        {
+          "id": "langfuse-local-delivery-recovery-20260910",
+          "at": "2026-09-10T14:33:03.927297+09:00",
+          "checks": "Actual local OSS 3.225.2 exact trace/span query, wrong-key401, ClickHouse fault, six-service restart persistence, pending trace across Redis recreation, and four-volume cold restore passed. 154 final scoped regression tests passed; current real probe matches stored synthetic tenant hash/smoke ref. No task or gate completed.",
+          "artifacts": [
+            "docs/release/plan66/langfuse-local-verification-20260910.md",
+            "docs/release/plan66/langfuse-local-evidence-20260910.json"
+          ],
+          "limitations": [
+            "No production rollout or end-to-end Store OS runtime delivery",
+            "No key rotation, retention deletion, version upgrade or production RPO/RTO acceptance"
+          ]
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "키 공급 선언/센서는 있지만 정상/오류/미설정 키의 실제 프로젝트 인증 결과는 미검증이다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "OBS-02",
+      "phase": "P2",
+      "owner": "SRE",
+      "depends_on": [
+        "DEP-01",
+        "OBS-01"
+      ],
+      "external_conditions": "D66-05/06, 실제 구축 보류",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:33:48.377826+09:00",
+          "checks": "Local Langfuse web/worker/Postgres/ClickHouse/Redis/MinIO images pinned to explicit versions; compose interpolation, separate internal secrets and OSS-only deployment contract verified.",
+          "artifacts": [
+            ".omx/plan66/obs01-02-focused.xml",
+            "deploy/local/langfuse/compose.yaml"
+          ],
+          "static": "focused deployment/security tests 21 passed; terraform fmt -check; docker compose config --quiet passed",
+          "limitation": "Production image digests, storage/backup/restore, network and upgrade evidence require DEP-01 and external OBS-03/04 staging."
+        },
+        {
+          "at": "2026-09-10T01:41:35.266482+09:00",
+          "checks": "Focused self-host secret/image/allowlist suite rerun: 21 passed; explicit version pins and separated server/client key inputs validated.",
+          "artifacts": [
+            ".omx/plan66/obs01-02-focused.xml",
+            "deploy/local/langfuse/README.md"
+          ],
+          "limitation": "Production digest/storage/network/backup/upgrade evidence remains external."
+        },
+        {
+          "id": "langfuse-local-delivery-recovery-20260910",
+          "at": "2026-09-10T14:33:03.927297+09:00",
+          "checks": "Actual local OSS 3.225.2 exact trace/span query, wrong-key401, ClickHouse fault, six-service restart persistence, pending trace across Redis recreation, and four-volume cold restore passed. 154 final scoped regression tests passed; current real probe matches stored synthetic tenant hash/smoke ref. No task or gate completed.",
+          "artifacts": [
+            "docs/release/plan66/langfuse-local-verification-20260910.md",
+            "docs/release/plan66/langfuse-local-evidence-20260910.json"
+          ],
+          "limitations": [
+            "No production rollout or end-to-end Store OS runtime delivery",
+            "No key rotation, retention deletion, version upgrade or production RPO/RTO acceptance"
+          ]
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "compose parse와 버전 태그만 확인했다. 운영 digest·스토리지·네트워크·재기동 후 프로젝트/자료 보존은 미검증이다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "OBS-03",
+      "phase": "P2",
+      "owner": "SRE·QA",
+      "depends_on": [
+        "OBS-02",
+        "DEP-02"
+      ],
+      "external_conditions": "우리 Langfuse의 실제 수신",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:28:25.4345724+09:00",
+          "checks": "Bounded synthetic self-host Langfuse probe separates OTLP accepted, trace received and exact query verification; wrong key, query/storage failure, index lag and missing required span fail closed.",
+          "artifacts": [
+            ".omx/plan66/obs03-04-focused.xml",
+            "src/infrastructure/observability/langfuse_delivery.py",
+            "scripts/checks/smoke_langfuse_delivery.py",
+            "docs/operations/LANGFUSE_SELFHOST_OBSERVABILITY_RUNBOOK.md"
+          ],
+          "tests": "OBS focused 21 passed with fake HTTP transport and redaction checks",
+          "static": "ruff/format/mypy passed",
+          "limitation": "No actual self-host Langfuse staging project key, OTLP ingest/query, or latency evidence."
+        },
+        {
+          "id": "langfuse-local-delivery-recovery-20260910",
+          "at": "2026-09-10T14:33:03.927297+09:00",
+          "checks": "Actual local OSS 3.225.2 exact trace/span query, wrong-key401, ClickHouse fault, six-service restart persistence, pending trace across Redis recreation, and four-volume cold restore passed. 154 final scoped regression tests passed; current real probe matches stored synthetic tenant hash/smoke ref. No task or gate completed.",
+          "artifacts": [
+            "docs/release/plan66/langfuse-local-verification-20260910.md",
+            "docs/release/plan66/langfuse-local-evidence-20260910.json"
+          ],
+          "limitations": [
+            "No production rollout or end-to-end Store OS runtime delivery",
+            "No key rotation, retention deletion, version upgrade or production RPO/RTO acceptance"
+          ]
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "새 합성 probe의 배포 후보 호출 연결 및 실제 프로젝트 OTLP 수신/조회가 미검증이다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "OBS-04",
+      "phase": "P2",
+      "owner": "SRE·PRIV",
+      "depends_on": [
+        "OBS-03"
+      ],
+      "external_conditions": "D66-05/07/11",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:28:25.4345724+09:00",
+          "checks": "Runbook and smoke contract specify new-key-first rotation, old-key rejection, retention/permission separation, multi-store backup/restore, upgrade and failure handling without secret/raw tenant evidence.",
+          "artifacts": [
+            "docs/operations/LANGFUSE_SELFHOST_OBSERVABILITY_RUNBOOK.md",
+            "deploy/local/langfuse/README.md",
+            ".omx/plan66/obs03-04-focused.xml"
+          ],
+          "tests": "OBS focused 21 passed; self-host bindings and production allowlist guard included",
+          "static": "ruff/format/mypy passed",
+          "limitation": "Actual key revoke, retention deletion, storage backup/restore and upgrade require external staging/operator evidence."
+        },
+        {
+          "id": "langfuse-local-delivery-recovery-20260910",
+          "at": "2026-09-10T14:33:03.927297+09:00",
+          "checks": "Actual local OSS 3.225.2 exact trace/span query, wrong-key401, ClickHouse fault, six-service restart persistence, pending trace across Redis recreation, and four-volume cold restore passed. 154 final scoped regression tests passed; current real probe matches stored synthetic tenant hash/smoke ref. No task or gate completed.",
+          "artifacts": [
+            "docs/release/plan66/langfuse-local-verification-20260910.md",
+            "docs/release/plan66/langfuse-local-evidence-20260910.json"
+          ],
+          "limitations": [
+            "No production rollout or end-to-end Store OS runtime delivery",
+            "No key rotation, retention deletion, version upgrade or production RPO/RTO acceptance"
+          ]
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "런북과 fake 시험만 존재한다. 실제 키 폐기·보존 삭제·복원·업그레이드 인수가 남아 있다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "DEP-04",
+      "phase": "P2",
+      "owner": "SRE",
+      "depends_on": [
+        "DEP-02",
+        "OBS-01"
+      ],
+      "external_conditions": "기존 외부 서비스·인증 전환·Secret·사인오프 조건",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "HQ-01",
+      "phase": "P3",
+      "owner": "FE·BE",
+      "depends_on": [
+        "IAM-02",
+        "IAM-03"
+      ],
+      "external_conditions": "D66-12의 저작 정보구조",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "id": "hq01-support-product-flow-20260910",
+          "at": "2026-09-10T13:31:29.829836+09:00",
+          "checks": "HQ first manual draft/review/v1 publication/reload crossed browser/BFF/HTTP/PG and two-store resolver/hash proof in five fresh runs. Integrated backend 57 passed; whole web 2373 passed/6 skipped plus type/lint/mock/mobile61/OpenAPI/build; support 35 fixture flows + setup and adjacent10 + setup passed. Program ruff/format1604 and mypy618 passed.",
+          "artifacts": [
+            "docs/release/plan66/hq-support-verification-20260910.md",
+            ".omx/plan66/hq-browser-burn/results.json",
+            ".omx/plan66/hq-integrated-backend.xml",
+            ".omx/plan66/hq-support-verify-web-complete.log",
+            ".omx/plan66/hq-support-web-build.log",
+            ".omx/plan66/support-browser/support-burn.xml",
+            ".omx/plan66/support-browser/adjacent-green.xml"
+          ],
+          "limitation": "HQ01 first-publication slice only; HQ02 is an isolated candidate, HQ03/04 and real support operations remain. Earlier full backend7700/security845 predate HQ/support changes. Final combined kernel/security pending. No completion promotion."
+        },
+        {
+          "id": "hq02-browser-actual-20260910",
+          "at": "2026-09-10T15:42:01.934308+09:00",
+          "checks": "Actual five fresh browser flows passed with distinct staff/manager identity, two receipts/one confirmed store, replay/reload/foreign-store/revocation denial. Integrated PG94passed, fullweb2420passed/6skipped. Fullharness4F/653P/2skip; three registration issues repaired in51focusedpass, gate-evaluation gap remains under repair.",
+          "artifacts": [
+            "docs/release/plan66/hq02-browser-verification-20260910.md",
+            "docs/release/plan66/hq02-browser-evidence-20260910.json"
+          ],
+          "limitation": "First publication/inbox/receipt slice; no operation execution/standard confirmation, revision re-review, HQ03/HQ04 or production release acceptance. No release gate promoted."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        }
+      ]
+    },
+    {
+      "id": "HQ-02",
+      "phase": "P3",
+      "owner": "BE·FE",
+      "depends_on": [
+        "HQ-01"
+      ],
+      "external_conditions": "기존 상속 의미 유지. 부분 적용 확장은 별도 변경 결정",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "id": "hq02-isolated-candidate-started-20260910",
+          "at": "2026-09-10T13:31:29.829836+09:00",
+          "checks": "Isolated inbox/ack backend and frontend implementation underway; real PG subset21 passed while gate-write permission repair continues.",
+          "artifact": ".omx/plan66/hq02-stage/README.md",
+          "limitation": "Not integrated into active product source; not HQ02 acceptance or completion."
+        },
+        {
+          "id": "hq02-ui-integrated-20260910",
+          "at": "2026-09-10T14:40:36.908861+09:00",
+          "checks": "Integrated17 UI/BFF/navigation files after base/candidate hashes matched. Independent optional-nullable P2 corrected. 66 focused and4 navigation tests passed; whole web2420passed/6skipped plus types/lint/mock/mobile61/OpenAPI.",
+          "artifacts": [
+            ".omx/plan66/hq02-ui-stage/integrated-manifest.json",
+            ".omx/plan66/hq02-integrated-ui.xml",
+            ".omx/plan66/hq02-integrated-navigation.xml",
+            ".omx/plan66/hq02-verify-web.log"
+          ],
+          "limitation": "HQ02 backend is still an isolated candidate undergoing final gate/reset repair. Browser scenario is staged and being repaired/extended with actual manager authentication; no actual HQ02 browser proof yet. No task or release gate completion."
+        },
+        {
+          "id": "hq02-browser-actual-20260910",
+          "at": "2026-09-10T15:42:01.934308+09:00",
+          "checks": "Actual five fresh browser flows passed with distinct staff/manager identity, two receipts/one confirmed store, replay/reload/foreign-store/revocation denial. Integrated PG94passed, fullweb2420passed/6skipped. Fullharness4F/653P/2skip; three registration issues repaired in51focusedpass, gate-evaluation gap remains under repair.",
+          "artifacts": [
+            "docs/release/plan66/hq02-browser-verification-20260910.md",
+            "docs/release/plan66/hq02-browser-evidence-20260910.json"
+          ],
+          "limitation": "First publication/inbox/receipt slice; no operation execution/standard confirmation, revision re-review, HQ03/HQ04 or production release acceptance. No release gate promoted."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        },
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Verified document manifests/provenance, durable revision worker, scoped review decisions and exact successor publication connected.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "HQ-03",
+      "phase": "P3",
+      "owner": "BE·FE",
+      "depends_on": [
+        "HQ-01",
+        "HQ-02"
+      ],
+      "external_conditions": "D66-12의 기준/진행 중 버전 정책",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "id": "hq03-domain-schedule-candidate-20260910",
+          "at": "2026-09-10T15:42:01.934308+09:00",
+          "checks": "Isolated domain candidate9RED ->18domain+7boundaries25passed; mypy/ruff/read-only review noP1/P2. Explicit WorkPlan session API/fullsnapshot candidate started.",
+          "artifact": ".omx/plan66/hq03-domain-stage/README.md",
+          "limitation": "Candidate only; no active HQ03 API/session execution yet."
+        },
+        {
+          "id": "hq03-runtime-integrated-20260910",
+          "at": "2026-09-10T16:19:11.93566+09:00",
+          "checks": "Integrated HQ03 first declaration session pin + unavailable-gate runtime repair: 777 passed/2 failed/2 skipped in whole harness and affected PG/framework/domain. Both citation-index failures repaired through measured document counts, targeted8passed. Exact22changedfileSHA checked. No task/gate promoted.",
+          "artifacts": [
+            "docs/release/plan66/hq03-runtime-verification-20260910.md",
+            "docs/release/plan66/hq03-runtime-evidence-20260910.json"
+          ],
+          "limitation": "No effective GET/UI acceptance yet, no keep/switch/store override authoring or whole-project commercial acceptance. Additional independent review confirmed P2 dependency completion ordering gap, under isolated repair."
+        },
+        {
+          "id": "hq03-effective-integrated-20260910",
+          "at": "2026-09-10T16:24:56.9522222+09:00",
+          "checks": "Current-effective GET integrated after exact4fileSHA: isolated actualHTTP/PG67passed/0skip, active typedASGI4passed. Prior3667snapshot predates this additive endpoint.",
+          "artifact": "docs/release/plan66/hq03-runtime-verification-20260910.md",
+          "limitation": "UI and dependency execution repair still ongoing; no keep/switch or two-store staff acceptance, no release gate promotion."
+        },
+        {
+          "id": "hq03-dependencies-integrated-20260910",
+          "at": "2026-09-10T16:53:20.308226+09:00",
+          "checks": "Dependency execution repair integrated after independent review: isolated final147passed/0skip. Effective GET preserved by three-way API merge; generated API refreshed and merged source Ruff/format passed.",
+          "artifact": "docs/release/plan66/hq03-runtime-verification-20260910.md",
+          "limitation": "Combined 3678-file snapshot refreshed/verified but final whole-project test remains pending. Additional independent UI review found missing start/close UI and manager close rejection after all staff complete; separate repairs ongoing."
+        },
+        {
+          "at": "2026-09-10T18:02:36.470835+09:00",
+          "event_id": "hq03-lifecycle-owner-scope-integrated-20260910",
+          "artifact": "docs/release/plan66/hq03-lifecycle-evidence-20260910.json",
+          "checks": "Closing and legacy integrity merged; dedicated owner/HQ assignment roster merged. Individual XML scopes retained, no aggregate count or completion promotion.",
+          "limitation": "Role-preserving reassignment and staff-entry web v4 under verification; combined real browser not yet run."
+        },
+        {
+          "at": "2026-09-10T18:22:27.545331+09:00",
+          "event_id": "hq03-v4-first-browser-20260910",
+          "artifact": "docs/release/plan66/hq03-first-browser-evidence-20260910.json",
+          "checks": "Integrated UI/backend regression and first real customer browser attempt; actual order defect reproduced after publication.",
+          "limitation": "Browser flow failed before staff receipts/performance. No task or release gate completed."
+        },
+        {
+          "id": "hq03-basic-two-store-browser-20260910",
+          "at": "2026-09-10T23:14:44.111167+09:00",
+          "checks": "Basic two-store customer browser flow passed five independent initializations on the archived 3724-file source: one customer flow repeated five times plus ten reset/auth checks; two closed sessions and four actual staff ACK records per run.",
+          "artifact": "docs/release/plan66/hq03-basic-browser-evidence-20260910.json",
+          "limitation": "Local scope only. Existing task statuses and all release gates are preserved."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        }
+      ]
+    },
+    {
+      "id": "HQ-04",
+      "phase": "P3",
+      "owner": "QA·FE",
+      "depends_on": [
+        "HQ-03",
+        "RUN-03"
+      ],
+      "external_conditions": "본사·별도 매장 직원 시험 계정",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T18:22:27.545331+09:00",
+          "event_id": "hq03-v4-first-browser-20260910",
+          "artifact": "docs/release/plan66/hq03-first-browser-evidence-20260910.json",
+          "checks": "Integrated UI/backend regression and first real customer browser attempt; actual order defect reproduced after publication.",
+          "limitation": "Browser flow failed before staff receipts/performance. No task or release gate completed."
+        },
+        {
+          "id": "hq03-basic-two-store-browser-20260910",
+          "at": "2026-09-10T23:14:44.111167+09:00",
+          "checks": "Basic two-store customer browser flow passed five independent initializations on the archived 3724-file source: one customer flow repeated five times plus ten reset/auth checks; two closed sessions and four actual staff ACK records per run.",
+          "artifact": "docs/release/plan66/hq03-basic-browser-evidence-20260910.json",
+          "limitation": "Local scope only. Existing task statuses and all release gates are preserved."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        },
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Actual local browser document upload/revision/review/publication reached two staff/store execution and HQ closure; external indexing explicitly substituted.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "IMP-01",
+      "phase": "P3",
+      "owner": "BE·CS",
+      "depends_on": [
+        "POS-03",
+        "IAM-02"
+      ],
+      "external_conditions": "D66-02 지원 연결",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "IMP-02",
+      "phase": "P3",
+      "owner": "BE·FE",
+      "depends_on": [
+        "POS-03",
+        "IAM-03"
+      ],
+      "external_conditions": "D66-02/07",
+      "status": "pending",
+      "evidence": [
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Local manual-sales CSV preview helper added using existing manual API; main menu/staff/cost/alias import remains pending provider/policy contract.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "IMP-03",
+      "phase": "P3",
+      "owner": "BE·CS",
+      "depends_on": [
+        "IMP-02",
+        "BUD-01"
+      ],
+      "external_conditions": "실행 한도·보존 정책",
+      "status": "pending",
+      "evidence": [
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Bounded manual-sales API replay helper tested for commit-before-response-loss and partial retry; not the planned multi-store provider import acceptance.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "POS-04",
+      "phase": "P3",
+      "owner": "BE",
+      "depends_on": [
+        "POS-03",
+        "IAM-01"
+      ],
+      "external_conditions": "D66-02/07. 실제 자료 처리는 GOV 완료 후",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:11:59.640828+09:00",
+          "checks": "Production router wiring plus append-only POS reconciliation/backfill: ready replay no-op, pending protection, explicit quarantined correction, empty backfill, read model and manager write denial: 6 shared PostgreSQL cases passed; focused unit/static gates passed.",
+          "artifacts": [
+            ".omx/plan66/pos04-pg-shared.xml",
+            ".omx/plan66/commercial-new-units.xml",
+            "src/infrastructure/persistence/migrations/0114_pos_reconciliation.sql"
+          ],
+          "static": "ruff check/format and mypy passed after Literal boundary casts",
+          "limitation": "Provider-specific cancel/refund semantics, evidence retention/return and post-incident operational runbook remain D66-02/07 and GOV/SRE; local synthetic POS data is not external provider evidence."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "계획의 10분 이상 장애 후 원천 총액/행 수 대사와 지원 업체 원천 계약을 국소 시험만으로 완료하지 못했다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "IMP-04",
+      "phase": "P3",
+      "owner": "PM·CS",
+      "depends_on": [
+        "IMP-01",
+        "POS-04",
+        "DEP-04"
+      ],
+      "external_conditions": "실제 지원 범위·제외 기능 확정",
+      "status": "pending",
+      "evidence": [
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Unapproved customer delivery template includes all required fields and downstream evidence tasks; actual contract/owners/evidence remain unfilled.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "BIL-03",
+      "phase": "P4",
+      "owner": "BE·FIN",
+      "depends_on": [
+        "BIL-02"
+      ],
+      "external_conditions": "D66-03 및 결제 테스트 계정",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:11:59.640828+09:00",
+          "checks": "Durable recurring charge intent/result ledger with worker lease, frozen tenant-period-revision idempotency, UNKNOWN query-first recovery, terminal decline and inactive subscription NOT_SENT: 9 shared PostgreSQL cases passed; focused commercial units 41 passed.",
+          "artifacts": [
+            ".omx/plan66/bil03-recurring-shared.xml",
+            ".omx/plan66/commercial-new-units.xml",
+            "src/infrastructure/persistence/migrations/0113_billing_charges.sql"
+          ],
+          "static": "ruff check/format and mypy passed",
+          "limitation": "amount_ref remains an opaque commercial reference; numeric pricing, tax, invoices, grace, refund/credit and real provider charge/query account remain BIL-04/D66-03."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "새 recurring 원장을 조립/API/worker에서 실행하는 production caller를 확인하지 못했다. 공급자 charge/query·스케줄·취소 경합 연결이 필요하다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "BIL-04",
+      "phase": "P4",
+      "owner": "BE·FIN",
+      "depends_on": [
+        "BIL-01",
+        "BIL-03",
+        "IAM-03"
+      ],
+      "external_conditions": "단가·효력일·청구/취소 경합 정책",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T01:33:48.377826+09:00",
+          "checks": "Explicit versioned commercial policy, effective period and store lifecycle snapshot feeding BIL-03 opaque charge inputs; 3 shared PostgreSQL cases and 8 focused unit cases passed.",
+          "artifacts": [
+            ".omx/plan66/bil04-policy-pg-shared.xml",
+            ".omx/plan66/bil04-policy-unit.xml",
+            "src/infrastructure/persistence/migrations/0115_billing_policy_snapshots.sql"
+          ],
+          "static": "ruff check/format and mypy passed",
+          "limitation": "No production numeric price, tax/invoice, grace, refund/credit or provider semantics are invented; PM/FIN D66-03 policy and real charge activation remain external."
+        },
+        {
+          "at": "2026-09-10T01:41:35.266482+09:00",
+          "checks": "Commercial PG regression including BIL-03/BIL-04/BUD-02/POS-04 and subscription/entitlement/margin paths: 93 passed; BIL-04 admin append-only trigger checks included.",
+          "artifact": ".omx/plan66/commercial-bil04-obs-regression.xml",
+          "limitation": "Local synthetic provider and policy references only; external charge/tax/customer evidence remains."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "정책/roster 구조만 있다. 합의된 단가·효력일·세금·청구서·유예·환불/credit의 실제 수금 연결이 남아 있다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "BUD-03",
+      "phase": "P4",
+      "owner": "FIN·BE",
+      "depends_on": [
+        "BUD-02",
+        "BIL-04"
+      ],
+      "external_conditions": "원가 측정 구조 완성. 실제 고객 실적은 P6",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:03:41.4098687+09:00",
+          "checks": "Immutable versioned cost evidence, explicit allocation bounds, replayable contract-period report, separated model estimate/provider invoice/customer charge/onboarding labor/support labor/contribution categories, and source trace completeness were implemented.",
+          "artifacts": [
+            ".omx/plan66/bud03-cost-pg-shared-final.xml",
+            ".omx/plan66/bud03-cost-unit-final.xml",
+            "src/infrastructure/persistence/migrations/0116_commercial_cost_evidence.sql",
+            "src/domain/services/cost_evidence.py",
+            "src/infrastructure/billing/cost_evidence.py"
+          ],
+          "tests": "shared PostgreSQL 3 passed; pure domain 6 passed",
+          "static": "ruff check/format and mypy src/domain src/application src/infrastructure passed",
+          "limitation": "No real customer invoice, provider settlement, approved labor rate/timesheet, tax/refund/credit policy, or pilot contribution margin; these remain FIN/PM and REL-03 evidence."
+        },
+        {
+          "at": "2026-09-10T10:13:53.585631+09:00",
+          "checks": "Cost source/allocation/report and actual operator CLI: Linux PG 30 passed; billing policy KST/UTC CLI replay 2 passed; billing/governance packaging/env boundaries 30 passed",
+          "artifacts": [
+            ".omx/plan66/cost-operator-linux-final.xml",
+            ".omx/plan66/billing-policy-timezone-green.xml",
+            ".omx/plan66/billing-governance-env-wiring-green.xml",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Targeted repair evidence; latest full regression and remaining PLAN acceptance are outstanding."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "도메인은 최신 배부 version을 선택하나 저장소 상한은 과거 version 전체를 합한다. 저장/집계 의미 일치와 회귀가 필요하다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "SUP-01",
+      "phase": "P4",
+      "owner": "FE·BE",
+      "depends_on": [
+        "IAM-01",
+        "IAM-02"
+      ],
+      "external_conditions": "D66-08 실제 수신 담당",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "Support destination is server-derived from verified sender role; case number, tenant/store scope, status, body and assigned recipient are durable and visible consistently.",
+          "artifacts": [
+            ".omx/plan66/sup-lifecycle-pg-current.xml",
+            "src/infrastructure/persistence/migrations/0118_support_inquiry_lifecycle.sql",
+            "docs/release/plan66/support-operations-handoff.md"
+          ],
+          "tests": "SUP integration 2 passed; support domain/API/web focused tests passed",
+          "static": "ruff/format/mypy and web typecheck passed",
+          "limitation": "Platform/CS destination is an explicit placeholder until a real ticket receiver and owner are supplied."
+        },
+        {
+          "id": "hq01-support-product-flow-20260910",
+          "at": "2026-09-10T13:31:29.829836+09:00",
+          "checks": "HQ first manual draft/review/v1 publication/reload crossed browser/BFF/HTTP/PG and two-store resolver/hash proof in five fresh runs. Integrated backend 57 passed; whole web 2373 passed/6 skipped plus type/lint/mock/mobile61/OpenAPI/build; support 35 fixture flows + setup and adjacent10 + setup passed. Program ruff/format1604 and mypy618 passed.",
+          "artifacts": [
+            "docs/release/plan66/hq-support-verification-20260910.md",
+            ".omx/plan66/hq-browser-burn/results.json",
+            ".omx/plan66/hq-integrated-backend.xml",
+            ".omx/plan66/hq-support-verify-web-complete.log",
+            ".omx/plan66/hq-support-web-build.log",
+            ".omx/plan66/support-browser/support-burn.xml",
+            ".omx/plan66/support-browser/adjacent-green.xml"
+          ],
+          "limitation": "HQ01 first-publication slice only; HQ02 is an isolated candidate, HQ03/04 and real support operations remain. Earlier full backend7700/security845 predate HQ/support changes. Final combined kernel/security pending. No completion promotion."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "HQ 문의의 platform 목적지는 실제 담당자 배정이 not configured로 거절된다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "SUP-02",
+      "phase": "P4",
+      "owner": "FE·BE·CS",
+      "depends_on": [
+        "SUP-01"
+      ],
+      "external_conditions": "D66-08 지원 방식",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "received→assigned→answered→customer_confirmed→closed lifecycle uses version CAS and event/message idempotency; duplicate replay does not duplicate responses.",
+          "artifacts": [
+            ".omx/plan66/sup-lifecycle-pg-current.xml",
+            "test/integration/test_support_inquiry_lifecycle_pg.py",
+            "web/components/SupportInquiry.tsx"
+          ],
+          "tests": "SUP integration 2 passed; support-inquiry web unit 21 passed",
+          "static": "ruff/format/mypy and web typecheck passed",
+          "limitation": "No external ticket provider delivery is claimed; local in-app reply is the verified surface."
+        },
+        {
+          "id": "hq01-support-product-flow-20260910",
+          "at": "2026-09-10T13:31:29.829836+09:00",
+          "checks": "HQ first manual draft/review/v1 publication/reload crossed browser/BFF/HTTP/PG and two-store resolver/hash proof in five fresh runs. Integrated backend 57 passed; whole web 2373 passed/6 skipped plus type/lint/mock/mobile61/OpenAPI/build; support 35 fixture flows + setup and adjacent10 + setup passed. Program ruff/format1604 and mypy618 passed.",
+          "artifacts": [
+            "docs/release/plan66/hq-support-verification-20260910.md",
+            ".omx/plan66/hq-browser-burn/results.json",
+            ".omx/plan66/hq-integrated-backend.xml",
+            ".omx/plan66/hq-support-verify-web-complete.log",
+            ".omx/plan66/hq-support-web-build.log",
+            ".omx/plan66/support-browser/support-burn.xml",
+            ".omx/plan66/support-browser/adjacent-green.xml"
+          ],
+          "limitation": "HQ01 first-publication slice only; HQ02 is an isolated candidate, HQ03/04 and real support operations remain. Earlier full backend7700/security845 predate HQ/support changes. Final combined kernel/security pending. No completion promotion."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "직원→매장 담당자 국소 시험만으로 HQ 문의 종결 및 두 매장 브라우저 인수를 입증하지 못했다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "SUP-03",
+      "phase": "P4",
+      "owner": "CS·SRE",
+      "depends_on": [
+        "SUP-02",
+        "RUN-03",
+        "DEP-02"
+      ],
+      "external_conditions": "지원 접근권·운영 인계",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "CS handoff document distinguishes allowed inquiry actions, assignment, response, escalation and unresolved external receiver; access is tenant/store/role constrained.",
+          "artifacts": [
+            "docs/release/plan66/support-operations-handoff.md",
+            "test/unit/deploy/test_support_operations_handoff.py",
+            "test/integration/test_support_inquiry_lifecycle_pg.py"
+          ],
+          "tests": "handoff sensor passed; SUP integration 2 passed",
+          "static": "ruff/format/mypy passed",
+          "limitation": "Named on-call owner, response SLO and real support queue remain D66-08/operator sign-off."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "런북 센서는 독립 CS 담당자의 실제 인수가 아니다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "GOV-01",
+      "phase": "P4",
+      "owner": "PRIV·BE·FE",
+      "depends_on": [
+        "QA-02"
+      ],
+      "external_conditions": "D66-07 승인 문안·목적",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "Approved terms digest/reference is immutable; consent grant/revoke/object events are append-only and current projection replays the latest event without fabricating history.",
+          "artifacts": [
+            ".omx/plan66/gov-lifecycle-pg-final.xml",
+            "test/unit/domain/test_governance.py",
+            "test/unit/api/test_governance_api.py",
+            "src/infrastructure/persistence/migrations/0117_governance_lifecycle.sql"
+          ],
+          "tests": "GOV integration 4 passed; governance pure/API unit 7 passed",
+          "static": "ruff and mypy passed",
+          "limitation": "Legal wording, retention values, external identity/provider and human approval remain external."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "hq01-support-product-flow-20260910",
+          "at": "2026-09-10T13:31:29.829836+09:00",
+          "checks": "HQ first manual draft/review/v1 publication/reload crossed browser/BFF/HTTP/PG and two-store resolver/hash proof in five fresh runs. Integrated backend 57 passed; whole web 2373 passed/6 skipped plus type/lint/mock/mobile61/OpenAPI/build; support 35 fixture flows + setup and adjacent10 + setup passed. Program ruff/format1604 and mypy618 passed.",
+          "artifacts": [
+            "docs/release/plan66/hq-support-verification-20260910.md",
+            ".omx/plan66/hq-browser-burn/results.json",
+            ".omx/plan66/hq-integrated-backend.xml",
+            ".omx/plan66/hq-support-verify-web-complete.log",
+            ".omx/plan66/hq-support-web-build.log",
+            ".omx/plan66/support-browser/support-burn.xml",
+            ".omx/plan66/support-browser/adjacent-green.xml"
+          ],
+          "limitation": "HQ01 first-publication slice only; HQ02 is an isolated candidate, HQ03/04 and real support operations remain. Earlier full backend7700/security845 predate HQ/support changes. Final combined kernel/security pending. No completion promotion."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "기존 웹 /api/consents 경로는 새 이력 저장소 대신 control_plane의 기존 consent_records UPDATE를 사용한다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "GOV-02",
+      "phase": "P4",
+      "owner": "PRIV·BE·CS",
+      "depends_on": [
+        "IAM-02",
+        "IAM-03",
+        "RUN-03",
+        "POS-03",
+        "BIL-04"
+      ],
+      "external_conditions": "D66-07 반환 권리·범위·이탈 효력시각",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "Store-scoped offboarding request, effective time, return manifest/counts, explicit exclusions and post-effective write fence preserve other stores.",
+          "artifacts": [
+            ".omx/plan66/gov-lifecycle-pg-final.xml",
+            "src/infrastructure/governance/store.py",
+            "src/infrastructure/persistence/migrations/0117_governance_lifecycle.sql"
+          ],
+          "tests": "GOV integration 4 passed",
+          "static": "ruff and mypy passed",
+          "limitation": "Actual object/KP/export delivery and customer-authorized return materials remain external."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Actual scoped return file preparation/download/receipt with approved selection identities, counts and byte seals; source drift rejected.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "기준시점 필터/실제 반출과 진행 run·승인·outbox 종료/늦은 결과 대사의 제품 경로가 완료되지 않았다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "GOV-03",
+      "phase": "P4",
+      "owner": "PRIV·BE·SRE",
+      "depends_on": [
+        "GOV-01",
+        "GOV-02"
+      ],
+      "external_conditions": "보존/파기·실제 실행 권한",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-09-10T02:24:52.0688342+09:00",
+          "checks": "Purge request/item/reconciliation ledger records legal hold, failed→retry transitions, exact bucket counts and append-only tombstones that block same-ID restore.",
+          "artifacts": [
+            ".omx/plan66/gov-lifecycle-pg-final.xml",
+            "src/infrastructure/governance/store.py",
+            "src/infrastructure/persistence/migrations/0117_governance_lifecycle.sql"
+          ],
+          "tests": "GOV integration 4 passed; legal-hold and restore-fence cases included",
+          "static": "ruff and mypy passed",
+          "limitation": "Physical deletion in object/KP/trace/backup stores and post-restore re-purge require SRE/PRIV external run."
+        },
+        {
+          "id": "repair-native-full-security-20260910",
+          "at": "2026-09-10T12:31:09.843890+09:00",
+          "checks": "Frozen repair candidate full backend: 7700 passed, 39 skipped, 0 failures/errors; coverage 89.6%. Separate security: 845 passed, 0 skipped/failures/errors. All 3602 file hashes and Git state verified before and after both runs.",
+          "artifacts": [
+            ".omx/plan66/full-backend-native-final.xml",
+            ".omx/plan66/security-backend-native.xml",
+            ".omx/plan66/repair-validated-snapshot/snapshot-manifest.json",
+            "docs/release/plan66/repair-verification-20260910.md"
+          ],
+          "limitation": "Repair-bundle regression only. External provider/live prerequisites remain skipped; later staged HQ/support changes are not included. No task or launch gate is completed."
+        },
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "All purge commands now recheck explicit store binding and active tenant-wide membership for tenant purge; no customer purge executed.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ],
+      "completion_audit": {
+        "at": "2026-09-10T09:28:31.339868+09:00",
+        "previous_status": "complete",
+        "verdict": "completion_claim_retracted",
+        "basis": "Current source and PLAN_66 acceptance review; no new execution test in this audit.",
+        "remaining_acceptance": "물리 삭제나 영수증 확인 없이 status/tombstone 기록이 가능하다. 현재 PG 시험의 넓은 예외 단언은 실제 복원 차단을 구별하지 못한다.",
+        "artifact": "docs/release/plan66/completion-claim-audit.md"
+      }
+    },
+    {
+      "id": "QA-03",
+      "phase": "P5",
+      "owner": "QA",
+      "depends_on": [
+        "QA-01",
+        "HQ-04",
+        "RUN-03",
+        "BIL-04",
+        "GOV-03",
+        "DEP-03",
+        "OBS-03"
+      ],
+      "external_conditions": "후보·환경별 사전 증거 목록",
+      "status": "pending",
+      "evidence": [
+        {
+          "id": "parallel-session-integration-20260911",
+          "at": "2026-09-11T01:05:22.113777+09:00",
+          "checks": "IAM, billing and HQ S1 integrated with recorded focused/real-browser evidence; bootstrap and scoped historical fixture repaired. HQ S2 integrated pending root gates. QA actual seed stopped on grants 403.",
+          "artifact": "docs/release/plan66/session-integration-evidence-20260911.json",
+          "limitation": "Separate candidates and overlapping tests are not combined into a full pass. Task statuses and release gates remain unchanged."
+        },
+        {
+          "id": "plan66-integrated-local-closure-20260911",
+          "at": "2026-09-11T02:34:18.517963+09:00",
+          "checks": "Final integrated backend/security/build and current HQ browser evidence recorded; task-specific gaps and completion dependencies remain.",
+          "artifact": "docs/release/plan66/integrated-candidate-evidence-20260911.json",
+          "limitation": "No status promotion for this task."
+        },
+        {
+          "id": "plan66-local-continuation-20260911",
+          "at": "2026-09-11T13:57:44.087321+09:00",
+          "checks": "Current local evidence is being captured separately from historic baseline and all external release gates.",
+          "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+          "limitation": "Local implementation verified with full backend/security/static/web/build and scoped browsers. Task and release-gate statuses are preserved; see explicit remaining conditions."
+        }
+      ]
+    },
+    {
+      "id": "REL-01",
+      "phase": "P5",
+      "owner": "QA·SRE",
+      "depends_on": [
+        "QA-03",
+        "DEP-04",
+        "OBS-04",
+        "BUD-03",
+        "IMP-03",
+        "IMP-04",
+        "SUP-03",
+        "REL-02"
+      ],
+      "external_conditions": "AT-01~15 및 파일럿 전 게이트. REL-02의 AT-15 복원 증거를 합쳐 종료. 고객 파일럿 결과는 요구하지 않음",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "REL-02",
+      "phase": "P5",
+      "owner": "SRE·QA",
+      "depends_on": [
+        "DEP-04",
+        "GOV-03",
+        "BIL-03",
+        "RUN-03",
+        "OBS-04"
+      ],
+      "external_conditions": "격리 복원 환경·승인한 시험 효과",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "REL-03",
+      "phase": "P6",
+      "owner": "PM·CS·FIN·SRE",
+      "depends_on": [
+        "REL-01",
+        "REL-02"
+      ],
+      "external_conditions": "실제 파일럿·AT-16·G66-SCALE",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "gates": [
+    {
+      "id": "G66-TRUST",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-RECOVER",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-DEPLOY",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-OBS",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-HQ",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-COMMERCIAL",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-LIFECYCLE",
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "G66-SCALE",
+      "status": "not_run",
+      "evidence": []
+    }
+  ],
+  "planning_revision": {
+    "at": "2026-09-09T12:21:26.380229+00:00",
+    "scope": "문서 보강 및 의존성 동기화만 수행. 기존 작업·출시 게이트 상태는 변경하지 않음.",
+    "acceptance_changes": [
+      "IMP-04 고객사 납품 명세·공통 업그레이드",
+      "SUP-03 독립 CS 인수",
+      "GOV-02/03 이탈 효력시각·진행/미확정 결과 대사",
+      "REL-03 독립 tenant 반복 도입·사전 성과 기준",
+      "POS-01 기술적 파싱과 POS-03 업체별 취소/반품 의미의 수용 책임 명시"
+    ],
+    "dependency_changes": {
+      "QA-03": [
+        "QA-01"
+      ],
+      "SUP-01": [
+        "IAM-02"
+      ],
+      "GOV-02": [
+        "RUN-03",
+        "POS-03",
+        "BIL-04"
+      ]
+    }
+  },
+  "completion_claim_audit": {
+    "at": "2026-09-10T09:28:31.339868+09:00",
+    "artifact": "docs/release/plan66/completion-claim-audit.md",
+    "retracted_tasks": [
+      "BUD-02",
+      "BUD-03",
+      "DEP-02",
+      "DEP-03",
+      "OBS-01",
+      "OBS-02",
+      "OBS-03",
+      "OBS-04",
+      "POS-04",
+      "BIL-03",
+      "BIL-04",
+      "SUP-01",
+      "SUP-02",
+      "SUP-03",
+      "GOV-01",
+      "GOV-02",
+      "GOV-03"
+    ],
+    "other_statuses": "Preserved historical classifications; not newly approved by this audit.",
+    "test_evidence": "Existing per-test execution history preserved; current whole-worktree acceptance not run."
+  },
+  "local_continuation": {
+    "id": "plan66-local-continuation-20260911",
+    "at": "2026-09-11T13:57:44.087321+09:00",
+    "status": "local_verified",
+    "artifact": "docs/release/plan66/local-continuation-evidence-20260911.json",
+    "report": "docs/release/plan66/local-continuation-20260911.md",
+    "task_counts": {
+      "complete": 11,
+      "in_progress": 25,
+      "pending": 9
+    },
+    "release_gates_promoted": [],
+    "excluded": "Actual vendor/customer infrastructure, GCP deployment and owner/expert decisions",
+    "verification": {
+      "backend": {
+        "tests": 8575,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 40,
+        "passed": 8535
+      },
+      "security": {
+        "tests": 989,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 989
+      },
+      "all_gate_group_commands_exit_zero": true
+    }
+  }
+}

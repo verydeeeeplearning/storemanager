@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import asdict
 from typing import Any
 
@@ -16,6 +17,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     HITL_APPROVAL_TIMEOUT_KEY,
     PolicySnapshot,
@@ -425,12 +427,18 @@ class PostgresRunStateStore:
                 return [r[0] for r in cur.fetchall()]
 
     def consume_resume_nonce(
-        self, run_id: str, approval_request_id: str, resume_nonce: str, scope: Any
+        self,
+        run_id: str,
+        approval_request_id: str,
+        resume_nonce: str,
+        scope: Any,
+        *,
+        connection: Connection | None = None,
     ) -> None:
         """graph_resumes UNIQUE로 정확히 한 번만 소비 — 중복 시 ResumeAlreadyConsumed."""
         from psycopg.errors import UniqueViolation
 
-        with self._connect() as conn:
+        with nullcontext(connection) if connection is not None else self._connect() as conn:
             try:
                 with conn.transaction():
                     scope.apply(conn)
@@ -445,6 +453,39 @@ class PostgresRunStateStore:
                     f"resume 재소비 거부: approval={approval_request_id}"
                 ) from exc
 
+    def resume_nonce_matches(
+        self,
+        run_id: str,
+        approval_request_id: str,
+        resume_nonce: str,
+        scope: Any,
+        *,
+        connection: Connection | None = None,
+    ) -> bool:
+        """A UNIQUE conflict is idempotent only for the same fully consumed binding."""
+        with nullcontext(connection) if connection is not None else self._connect() as conn:
+            with conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT tenant_id,run_id,approval_request_id,resume_nonce,consumed_at "
+                        "FROM graph_resumes WHERE tenant_id=%s "
+                        "AND (approval_request_id=%s OR resume_nonce=%s) FOR SHARE",
+                        (scope.tenant_id, approval_request_id, resume_nonce),
+                    )
+                    rows = cur.fetchall()
+        return (
+            len(rows) == 1
+            and (
+                str(rows[0]["tenant_id"]),
+                str(rows[0]["run_id"]),
+                str(rows[0]["approval_request_id"]),
+                rows[0]["resume_nonce"],
+            )
+            == (str(scope.tenant_id), run_id, approval_request_id, resume_nonce)
+            and (rows[0]["consumed_at"] is not None)
+        )
+
 
 class PostgresResumeNonceConsumer:
     """graph_resumes 단일소비 어댑터 — capability 그래프 consume_resume 노드 백킹 (INV-2/INV-6).
@@ -456,10 +497,23 @@ class PostgresResumeNonceConsumer:
     def __init__(self, store: PostgresRunStateStore) -> None:
         self._store = store
 
-    def __call__(self, run_id: str, approval_request_id: str, scope: Any) -> bool:
+    def __call__(
+        self,
+        run_id: str,
+        approval_request_id: str,
+        scope: Any,
+        *,
+        connection: Connection | None = None,
+    ) -> bool:
         nonce = f"{run_id}:resume"
         try:
-            self._store.consume_resume_nonce(run_id, approval_request_id, nonce, scope)
+            self._store.consume_resume_nonce(
+                run_id, approval_request_id, nonce, scope, connection=connection
+            )
             return True
         except ResumeAlreadyConsumed:
+            if not self._store.resume_nonce_matches(
+                run_id, approval_request_id, nonce, scope, connection=connection
+            ):
+                raise InvalidValue("resume nonce binding conflict") from None
             return False

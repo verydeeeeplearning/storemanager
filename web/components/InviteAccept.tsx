@@ -6,9 +6,11 @@ import {
   joinDraftIssues,
   joinOutcome,
   joinOutcomeCopy,
+  requiresInviteTokenRefresh,
   type JoinOutcome,
 } from '@/lib/invite-flow';
 import { roleLabel } from '@/lib/support-inquiry';
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
 /**
  * `F0` 초대 수락 폼 — 결정 D-D(수락만) · D-G(생년월일·입사일·동의 함께).
@@ -64,11 +66,21 @@ export function InviteAccept({
           selfConsentRef: `consent:${CONSENT_VERSION}`,
         }),
       });
-      const result = joinOutcome(response.status, await response.json().catch(() => null));
+      const payload = await response.json().catch(() => null);
+      const result = joinOutcome(response.status, payload);
       setOutcome(result);
       if (result.kind === 'joined') {
-        // 🔒 토큰에 방금 매장이 실렸다 — 새 토큰을 받아야 직원 화면이 열린다. 전체
-        //    새로고침으로 루트에 보내면 `B0` 분기가 역할을 보고 `/work` 으로 넣는다.
+        // 🔒 토큰에 방금 매장이 실렸다 — 새 토큰을 받아야 직원 화면이 열린다.
+        //    E2E mock은 Supabase 브라우저 세션을 쓰지 않으므로 갱신할 대상이 없다.
+        //    실제 Supabase 세션이면 callback과 같은 갱신을 성공 확인한 뒤에만 이동한다.
+        if (requiresInviteTokenRefresh(payload) && isSupabaseConfigured()) {
+          const refreshed = await createClient().auth.refreshSession();
+          if (refreshed.error) {
+            window.location.assign('/login?reason=token_refresh_failed');
+            return;
+          }
+        }
+        // 전체 새로고침으로 루트에 보내면 `B0` 분기가 역할을 보고 `/work` 으로 넣는다.
         window.location.assign('/');
       }
     } catch {

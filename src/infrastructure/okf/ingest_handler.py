@@ -27,13 +27,17 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import logging
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from src.domain.entities.document_revision import DocumentManifest
+from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import StoragePort
+from src.infrastructure.okf.document_manifest import parsed_manifest
 from src.infrastructure.okf.raganything_ingest import DEFAULT_MAX_INDEXED_BLOCKS
 
 _log = logging.getLogger(__name__)
@@ -71,7 +75,7 @@ def build_ingest_handler(
     ingest_parsed: Callable[..., Any] | None = None,
     kp_conn_factory: Callable[[], Any],
     at_rest_key: str | None = None,
-) -> Callable[[Mapping[str, Any]], None]:
+) -> Callable[[Mapping[str, Any]], DocumentManifest | None]:
     """잡 하나를 처리하는 동기 콜러블을 만든다 — `drain_ingest_jobs(ingest=...)` 에 넣는다.
 
     주입 인자 셋(`ingest_text`·`build_rag`·`ingest_parsed`)은 기본값이 **워커 이미지 전용**
@@ -149,13 +153,32 @@ def build_ingest_handler(
         with kp_conn_factory() as conn:
             confirm_ingested(conn, workspace=str(job["workspace"]), doc_id=str(job["doc_id"]))
 
-    def handle(job: Mapping[str, Any]) -> None:
+    def handle(job: Mapping[str, Any]) -> DocumentManifest | None:
         storage_key = str(job["storage_key"])
         data = storage.get(storage_key)
+        expected_hash = job.get("content_hash")
+        if expected_hash is not None and hashlib.sha256(data).hexdigest() != expected_hash:
+            raise InvalidValue("stored document bytes differ from the accepted upload")
         content_type = str(job.get("content_type") or "")
         archive(job, data, content_type)
 
+        already_indexed = False
+        if int(job.get("attempts") or 1) > 1:
+            from src.infrastructure.okf.ingest_processor import (
+                IngestFailedUpstream,
+                IngestNotConfirmed,
+            )
+
+            try:
+                confirm(job)
+                already_indexed = True
+            except (IngestFailedUpstream, IngestNotConfirmed):
+                pass  # A failed/missing KP result still needs normal ingestion.
+
         if content_type in TEXT_CONTENT_TYPES:
+            manifest = DocumentManifest.from_pages({0: data.decode("utf-8")})
+            if already_indexed:
+                return manifest
             text_fn = ingest_text
             if text_fn is None:
                 from src.infrastructure.okf.ingest_processor import ingest_text_job
@@ -173,7 +196,7 @@ def build_ingest_handler(
                 )
             )
             confirm(job)
-            return
+            return manifest
 
         builder = build_rag
         if builder is None:
@@ -201,14 +224,17 @@ def build_ingest_handler(
             )
             # 🔒 **명시적으로 넘긴다.** 기본값에만 맡기면 이 이음매가 무검증으로 남는다 —
             #    테스트가 파서를 대역으로 갈기 때문에, 여기서 인자를 빠뜨려도 아무도 못 본다.
-            asyncio.run(
+            recovery_options: dict[str, Any] = {"skip_index": True} if already_indexed else {}
+            partition = asyncio.run(
                 parser(
                     rag,
                     file_path=str(source),
                     doc_id=str(job["doc_id"]),
                     max_blocks=max_blocks,
+                    **recovery_options,
                 )
             )
         confirm(job)
+        return parsed_manifest(partition)
 
     return handle

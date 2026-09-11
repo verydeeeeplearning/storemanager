@@ -46,7 +46,7 @@ from src.infrastructure.okf.ingest_worker import drain_ingest_jobs  # noqa: E402
 MAX_JOBS_PER_RUN = 20
 
 
-def main() -> int:
+def main(*, revisions_only: bool = False) -> int:
     dsn = resolve_service_dsn()
     if not dsn:
         print(
@@ -55,6 +55,14 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+    from src.infrastructure.persistence.document_revisions import drain_document_revisions
+
+    conn_factory = ServiceConnFactory(dsn)
+    if revisions_only:
+        with conn_factory() as conn:
+            processed = drain_document_revisions(conn, max_jobs=MAX_JOBS_PER_RUN)
+        print(f"document_revisions_handled={processed}")
+        return 0
     kp_dsn = os.environ.get("KP_DATABASE_URL", "").strip()
     if not kp_dsn:
         print("KP_DATABASE_URL 미설정 — 색인할 곳을 못 찾는다.", file=sys.stderr)
@@ -68,7 +76,6 @@ def main() -> int:
         )
         return 2
 
-    conn_factory = ServiceConnFactory(dsn)
     callbacks = build_okf_ingest_callbacks(state_conn_factory=conn_factory)
     if callbacks is None:
         print(
@@ -106,12 +113,14 @@ def main() -> int:
         result = drain_ingest_jobs(
             conn, ingest=handler, worker_id=worker_id, max_jobs=MAX_JOBS_PER_RUN
         )
+        revisions = drain_document_revisions(conn, max_jobs=MAX_JOBS_PER_RUN)
     finally:
         conn.close()
 
     print(
         f"claimed={result.claimed} processed={result.processed} "
-        f"retryable={result.retryable} failed={result.failed}"
+        f"retryable={result.retryable} failed={result.failed} "
+        f"document_revisions_handled={revisions}"
     )
     # 🔒 종단 실패만 비-0이다. `retryable` 은 다음 실행이 다시 집으므로 실패가 아니다 —
     #    여기서 1을 돌려주면 스케줄러가 정상적인 재시도를 장애로 보고한다.
@@ -119,4 +128,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":  # pragma: no cover - 진입점
-    raise SystemExit(main())
+    raise SystemExit(main(revisions_only="--revision-only" in sys.argv[1:]))

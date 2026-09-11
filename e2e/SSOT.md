@@ -5,6 +5,7 @@
 > 백엔드 Agent Kernel 테스트 규칙은 루트 `TESTING.md`.
 
 ## 0. 현재 상태 (중요)
+- PLAN66 로컬 후속 검증(2026-09-11): `pnpm run e2e:hq-document`는 문서 업로드→개정 영향→후속 발행→두 매장 수행을, `pnpm run e2e:data-return`은 승인 목록에 결속된 실제 파일 다운로드·반환 확인을 검증한다. 계정/매장만 준비하고 업무는 UI로 수행한다. 사설 `storeos_live`와 업로드 저장소만 사용하며 GCP·실고객 증거를 대체하지 않는다. 문서 시험의 외부 텍스트 색인 대체는 `scripts/e2e/process_document_revision_fixture.py`에 명시한다.
 - Next.js 웹과 Expo 앱 prototype 코드가 구현됐다. 웹 critical flow는 `e2e/tests/*.spec.ts`가 실제 selector로 검증하며, Expo는 현재 typecheck/RN Web 수준이고 native-device E2E 완료를 뜻하지 않는다.
 - 인증 E2E는 `E2E_MOCK=1` + test secret일 때만 열리며 production에서는 404다.
 - 실행: `pnpm dev` / `pnpm build` / `pnpm e2e:test`. 네이티브 정적 계약은 `pnpm --dir mobile typecheck`.
@@ -18,6 +19,12 @@
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
 | staff-workspace | PEO-02·03 직원 업무/출퇴근 | /staff | 동의 게이트 → 체크리스트 → 출근 기록 |
+| hq-authoring | HQ-01 본사 수기 기준 작성 | /ops/standards | `pnpm e2e:hq`: 별도 초기화에서 초안→검토→첫 v1 발행→두 매장 적용·새로고침 복구. 직원 도달/수행(HQ-02~04) 인수와 구별 |
+| hq-revision | HQ-03 기준 개정·매장 예외·과거 복원 | /ops/standards | `pnpm e2e:hq-revision`: 전용 빈 로컬 DB에서 계정·매장만 준비. 실제 UI v1→v2·매장 v1·미래 head·과거 원본의 최신 CAS 복원, 기존 세션 pin/증빙 보존·375px 가독성·DB 대조. 실행 결과는 HQ delivery 증거를 따름 |
+| hq-switch | HQ-03 진행 중 기준 전환 | /ops/standards → /work | `pnpm e2e:hq-switch`: 실제 두 매장 진행 기록→영향 검토·새 담당자 지정→원자적 취소/새 점검·응답 유실 재전송→직원 목록에서 새 점검 수행·이전 증빙 보존·DB 대조. 매장 링크는 명시 선택 후 전역 매장과 일치시킴 |
+| hq-execution | HQ-03 두 매장 점검 수행 | /ops/standards → /work | `pnpm e2e:hq03`: 본사 작성·발행→두 매장 별도 직원 수신→현재 원문으로 점검 생성·시작→직원 목록에서 발견·수행→관리자 마감과 DB 기록 대조. 2026-09-11 통합 사본에서 독립 초기화 5회, 매회 고객 1 + setup 2 통과. 근거 `.omx/plan66/hq-current-browsers-20260911/results.json`; 완료 의존성·문서 재검토·출시 판정은 별도 |
+
+2026-09-11 통합 후보의 `hq-revision`은 1회, `hq-switch`는 독립 초기화 2회 통과했다(각 reset 1 + 고객 1). 부분 수신 HQ02도 같은 후보에서 고객 1 + setup 2를 통과했다. 전체 범위·이전 실패·외부 조건은 `docs/release/plan66/integrated-candidate-evidence-20260911.json`과 실행 대장을 따른다.
 | owner-approval | 점주 홈·승인·온보딩 | /owner | 확인 필요 → 승인 Inbox → 매장 연결 |
 | owner-briefing | Manager Briefing 보드 | /owner | 결정 필요/진행 중 카드·정상 1줄 요약·정직한 비가용 표시 (동일 표면 /hq). dedupe/folding projection 정본은 pytest |
 | labor-correction | F04 근태 예외·A2 정정 검토 | /labor | 예외 inbox(사실 서술·정상 접힘) → A2 결정 기록(원본 불변) → 미서명 close fail-closed. 체인/maker-checker 정본은 pytest |

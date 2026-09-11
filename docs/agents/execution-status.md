@@ -11,6 +11,11 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
+**2026-09-11 PLAN66 후속:** 문서 manifest/개정 worker/재검토·후속 발행과 자료 반환 파일,
+삭제 명령 전 범위 재확인, 수기 CSV 재실행 도구의 현재 상태는
+[로컬 후속 구현](../release/plan66/local-continuation-20260911.md)에 기록한다.
+국소 및 이전 전체 시험을 최신 후보의 전체 통과로 합산하지 않는다.
+
 **현재 상태**: Phase 1 **mid-flight**, Phase 2 **In Progress**. 기반·드라이버·MVP capability·크로스커팅 readiness/security/observability와 PLAN_39 M0.1~M6의 production code path가 구현됐다. 실제 Cloud Run/Scheduler/Supabase/외부 endpoint rollout은 외부 자원·secret 설정과 배포 run evidence가 별도로 필요하다. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다. `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남으면 그것이 다음 실행 spec이다. ⚠️ **`pytest`가 전부 통과해도 hosted rollout 완료를 뜻하지 않는다.**
 
 **다음 작업을 찾는 절차(결정론적)**:

@@ -121,6 +121,12 @@ class TestCurrentSubscription:
             # 토스 연동(2026-09-04) — 결제창을 열기 전에 받는 것. dev 는 모의 벤더다.
             "paymentVendor": "mock",
             "paymentCustomerKey": "mock-cus-11111111-1111-1111-1111-111111111111",
+            "billingRevision": 0,
+            "operationKind": None,
+            "operationState": "IDLE",
+            "pendingChargeCount": 0,
+            "adjustmentRequiredCount": 0,
+            "recentCharges": [],
         }
 
     def test_it_reflects_an_active_subscription(self, client: TestClient) -> None:

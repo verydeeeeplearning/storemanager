@@ -192,14 +192,14 @@ class TestBilling:
         assert payload["state"] == "PAYMENT_ACTIVE"
 
     def test_an_outage_does_not_activate(self, client: TestClient) -> None:
-        """🔒 PG 장애를 성공으로 읽으면 결제 없이 전 기능이 열린다."""
+        """🔒 PG 장애는 카드 거절로 위장하지 않고 재조정 상태로 남긴다."""
         response = client.post(
             "/v1/billing/subscriptions",
             headers=_auth("owner"),
             json={"paymentMethodToken": "tok_unavailable_1", "planRef": "plan_basic"},
         )
         assert response.status_code == 200
-        assert response.json()["state"] == "PAYMENT_DECLINED"
+        assert response.json()["state"] == "PAYMENT_PENDING"
 
     def test_billable_stores_counts_only_confirmed_stores(self, client: TestClient) -> None:
         """🔒 과금 대상 = **확정된** 매장 수 (`23` §2.5).
@@ -272,7 +272,8 @@ class TestBilling:
                 onboarding_service=service,
             )
         )
-        assert _pay(client)["state"] == "PAYMENT_DECLINED"
+        payment = _pay(client)
+        assert payment["state"] == "PAYMENT_PENDING"
         # 그리고 그 상태로는 commit 도 막혀야 한다 — 게이트가 실제로 닫혀 있는지 확인.
         commit = client.post(f"/v1/onboarding/stores/{DB_STORE_A}/commit", headers=_auth("owner"))
         assert commit.status_code == 409

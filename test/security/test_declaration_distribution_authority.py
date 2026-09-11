@@ -240,9 +240,9 @@ def test_the_distribution_ledger_cannot_be_updated_at_all(
         conn.execute(
             "INSERT INTO declaration_distributions("
             "tenant_id, distribution_id, template_id, template_version, "
-            "effective_from, in_flight_policy, distributed_by) "
-            "VALUES (%s,%s,%s,1,%s,'keep','hq-1')",
-            (tenant, distribution, template, _NOW),
+            "effective_from, in_flight_policy, distributed_by,notification_store_ids) "
+            "VALUES (%s,%s,%s,1,%s,'keep','hq-1',%s::uuid[])",
+            (tenant, distribution, template, _NOW, [store]),
         )
         conn.execute(
             "INSERT INTO declaration_distribution_targets("

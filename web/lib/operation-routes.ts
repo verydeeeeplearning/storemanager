@@ -28,7 +28,11 @@ const TEMPLATE_KINDS = new Set(['open', 'close']);
  *    않는다 — 정확히 이 단어만 본다.
  */
 export function operationsGetTarget(parts: readonly string[]): string | null {
+  if (parts.length === 2 && parts[0] === 'declarations' && parts[1] === 'effective') {
+    return '/v1/operations/declarations/effective';
+  }
   if (parts.length === 1) {
+    if(parts[0]==='assignable-members')return '/v1/operations/assignable-members';
     return parts[0] === 'sessions' ? '/v1/operations/sessions' : null;
   }
   if (parts.length === 2 && parts[0] === 'sessions') {

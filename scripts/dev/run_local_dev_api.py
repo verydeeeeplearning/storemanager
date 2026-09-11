@@ -89,8 +89,20 @@ DEV_INVITEE_TOKEN = "e2e-mock-invitee-token"
    **되돌릴 수 없다**(`[[auto-provisioning-door-conflict]]`).
 """
 
+DEV_STAFF_B_TOKEN = "e2e-mock-staff-b-token"
+"""HQ04 only: the second store's distinct staff principal, never a production JWT."""
+
+DEV_STAFF_B_ACTOR_ID = "00000000-0000-4000-8000-0000000000d2"
+DEV_STAFF_B_STORE_ID = "66666666-6666-4666-8666-666666666622"
+
+DEV_MANAGER_TOKEN = "e2e-mock-manager-token"
+"""HQ02 browser E2E 전용 store_manager 더미 토큰. 실 JWT 정책에는 쓰지 않는다."""
+
 DEV_INVITEE_ACTOR_ID = "00000000-0000-4000-8000-0000000000b1"
 """아직 어느 테넌트에도 없는 사람. 수락이 `users` 행을 **처음** 만든다."""
+
+DEV_MANAGER_ACTOR_ID = "00000000-0000-4000-8000-0000000000c1"
+"""HQ02 browser E2E 전용 매장 관리자 actor. staff actor 와 달라야 한다."""
 
 DEV_STORE_ID = "22222222-2222-4222-8222-222222222222"
 """시드가 쓰는 **첫 매장 id**. 🔴 신원에는 싣지 않는다 — 아래를 보라."""
@@ -155,6 +167,12 @@ def build_local_dev_identity_resolver(env: Mapping[str, str] | None = None):
         DEV_BEARER_TOKEN: ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None),
         DEV_INVITEE_TOKEN: ProductIdentity(
             DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID, "staff", DEV_STORE_ID
+        ),
+        DEV_MANAGER_TOKEN: ProductIdentity(
+            DEV_TENANT_ID, DEV_MANAGER_ACTOR_ID, "store_manager", DEV_STORE_ID
+        ),
+        DEV_STAFF_B_TOKEN: ProductIdentity(
+            DEV_TENANT_ID, DEV_STAFF_B_ACTOR_ID, "staff", DEV_STAFF_B_STORE_ID
         ),
     }
 

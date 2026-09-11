@@ -26,7 +26,7 @@ test('필수만 동의해도 진행할 수 있다 — 선택은 막지 않는다
   await page.goto('/consent-terms');
 
   for (const label of [/서비스 이용약관/, /개인정보 수집/, /만 14세 이상/]) {
-    await page.locator('.consent-row label', { hasText: label }).click();
+    await page.locator('.consent-row label', { hasText: label }).getByRole('checkbox').check();
   }
 
   await expect(page.getByRole('button', { name: '동의하고 시작하기' })).toBeEnabled();
@@ -40,7 +40,7 @@ test('전체 동의는 선택까지 켜고, 다시 누르면 전부 끈다 [B1a]
   await seedTo('consent:required');
   await page.goto('/consent-terms');
 
-  const all = page.locator('.consent-row label', { hasText: '전체 동의' });
+  const all = page.locator('.consent-row label', { hasText: '전체 동의' }).getByRole('checkbox');
   await all.click();
   await expect(page.getByRole('checkbox')).toHaveCount(5);
   for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeChecked();
@@ -53,7 +53,7 @@ test('🔒 동의를 마치면 다시 묻지 않는다 [B1a]', async ({ page, se
   // 저장에 성공했는데 게이트가 또 걸리면 사용자는 같은 화면을 무한히 왕복한다.
   await seedTo('consent:required');
   await page.goto('/consent-terms');
-  await page.locator('.consent-row label', { hasText: '전체 동의' }).click();
+  await page.locator('.consent-row label', { hasText: '전체 동의' }).getByRole('checkbox').check();
   await page.getByRole('button', { name: '동의하고 시작하기' }).click();
 
   await expect(page).not.toHaveURL(/consent-terms/);
@@ -62,14 +62,16 @@ test('🔒 동의를 마치면 다시 묻지 않는다 [B1a]', async ({ page, se
   await expect(page).not.toHaveURL(/consent-terms/);
 });
 
-test('🔒 확정 문안 전에는 초안임을 화면이 밝힌다 [B1a]', async ({ page, seedTo }) => {
+test('🔒 승인 문안이 없으면 동의를 받지 않고 미확정 상태를 밝힌다 [B1a]', async ({ page, seedTo }) => {
   // 문구·범위는 개발 결정사항이 아니다(`PLAN_25` W0.4). 초안을 확정처럼 보이게 두면
   // 감사 기록에는 "확정 약관에 동의했다" 고 남는데 그 약관은 존재하지 않는다.
   await seedTo('consent:required');
+  await page.route('**/api/consents?view=terms', (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/consent-terms');
 
-  await expect(page.getByText(/문구 확정 대기/)).toBeVisible();
+  await expect(page.getByText(/승인된 문안 확인 대기/)).toBeVisible();
   await expect(page.getByText(/draft-/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '동의하고 시작하기' })).toBeDisabled();
 });
 
 test('🔒 [D10] 이 지운 개념을 예고하지 않는다 [B1a]', async ({ page, seedTo }) => {

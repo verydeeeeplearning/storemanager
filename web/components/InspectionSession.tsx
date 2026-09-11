@@ -1,14 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { OperationInstructionPreview } from '@/components/OperationInstructionPreview';
+import { OperationSessionTransitions } from '@/components/OperationSessionTransitions';
+import { displayDateTime } from '@/lib/display-date';
+import styles from './InspectionSession.module.css';
 
 import {
+  acceptsSessionEvidence,
+  canCloseSession,
   blockedReason,
   canCompleteHere,
   canWaive,
   isSessionMutable,
   itemStatusLabel,
   parseSession,
+  orderedSessionItems,
+  sessionDependencyMessage,
   sessionLifecycleLabel,
   type OperationItem,
   type OperationSession,
@@ -102,43 +110,46 @@ type Load =
   | { kind: 'forbidden' }
   | { kind: 'ok'; session: OperationSession };
 
-export function InspectionSession({ sessionId, storeId }: { sessionId: string; storeId: string }) {
+export function InspectionSession({ sessionId, storeId, canManage = false, canSubmitEvidence = false }: { sessionId: string; storeId: string; canManage?: boolean; canSubmitEvidence?: boolean }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [pending, setPending] = useState(false);
+  const mutating = useRef(false);
+  const [uncertainTransition, setUncertainTransition] = useState<'open' | 'close' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openItem, setOpenItem] = useState<string | null>(null);
 
   const scope = `?storeId=${encodeURIComponent(storeId)}`;
 
-  const refresh = useCallback(
-    async (signal?: AbortSignal) => {
-      try {
-        const response = await fetch(
-          `/api/operations/sessions/${encodeURIComponent(sessionId)}${scope}`,
-          { cache: 'no-store', signal },
-        );
-        if (signal?.aborted) return;
-        // 🔒 권한 없음은 장애가 아니다 — 다시 눌러도 달라지지 않는다.
-        if (response.status === 403) return setLoad({ kind: 'forbidden' });
-        if (!response.ok) return setLoad({ kind: 'failed' });
-        const session = parseSession(await response.json().catch(() => null));
-        if (signal?.aborted) return;
-        setLoad(session ? { kind: 'ok', session } : { kind: 'failed' });
-      } catch {
-        if (!signal?.aborted) setLoad({ kind: 'failed' });
-      }
-    },
-    [scope, sessionId],
-  );
+  const requestSession = useCallback(async (signal?: AbortSignal): Promise<Load | null> => {
+    try {
+      const response = await fetch(`/api/operations/sessions/${encodeURIComponent(sessionId)}${scope}`, { cache: 'no-store', signal });
+      if (signal?.aborted) return null;
+      if (response.status === 403) return { kind: 'forbidden' };
+      if (!response.ok) return { kind: 'failed' };
+      const session = parseSession(await response.json().catch(() => null));
+      if (signal?.aborted) return null;
+      return session && session.sessionId === sessionId && session.storeId === storeId
+        ? { kind: 'ok', session } : { kind: 'failed' };
+    } catch { return signal?.aborted ? null : { kind: 'failed' }; }
+  }, [scope, sessionId, storeId]);
+
+  const refresh = useCallback(async () => {
+    const next = await requestSession();
+    if (next) setLoad(next);
+  }, [requestSession]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void refresh(controller.signal);
+    void requestSession(controller.signal).then((next) => {
+      if (next && !controller.signal.aborted) setLoad(next);
+    });
     return () => controller.abort();
-  }, [refresh]);
+  }, [requestSession]);
 
   async function send(path: string, body: Record<string, unknown>, failure: string) {
-    if (pending) return;
+    if (mutating.current || uncertainTransition || load.kind !== 'ok' || !acceptsSessionEvidence(load.session)) return;
+    if (path.endsWith('/evidence') ? !canSubmitEvidence : !canManage) return;
+    mutating.current = true;
     setPending(true);
     setError(null);
     try {
@@ -156,15 +167,78 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
       //    잘못된 줄 알고 같은 것을 다시 넣는다.
       setError(
         response.status === 409
-          ? '이 점검이 그 사이 바뀌었습니다. 새로 불러온 뒤 다시 시도해 주세요.'
+          ? '선행 항목 또는 점검 상태가 바뀌었습니다. 새로 불러온 항목 상태를 확인한 뒤 다시 시도해 주세요.'
           : failure,
       );
       await refresh();
     } catch {
       setError(failure);
     } finally {
+      mutating.current = false;
       setPending(false);
     }
+  }
+
+  async function reconcileTransition(action: 'open' | 'close', status?: number) {
+    const next = await requestSession();
+    if (next?.kind === 'forbidden') { setLoad(next); setUncertainTransition(null); return; }
+    if (next?.kind !== 'ok') {
+      setUncertainTransition(action);
+      setError('요청 결과를 확인하지 못했습니다. 상태를 다시 확인하기 전에는 점검을 변경할 수 없습니다.');
+      return;
+    }
+    setLoad(next); setOpenItem(null);
+    const phase = next.session.lifecycle;
+    const observed = action === 'close' ? phase === 'closed'
+      : ['open', 'collecting', 'assessing', 'exception', 'closed'].includes(phase);
+    if (observed || phase === 'cancelled') {
+      setUncertainTransition(null); setError(null); return;
+    }
+    if (action === 'close' && acceptsSessionEvidence(next.session) && !canCloseSession(next.session)) {
+      // A fresh server read can show that work remains. Keep that actual state
+      // usable (writes still carry its CAS); do not label the old POST successful.
+      setUncertainTransition(null);
+      setError('종료 조건 또는 점검 상태가 바뀌었습니다. 새로 조회한 항목과 상태를 확인해 주세요.');
+      return;
+    }
+    // An HTTP error is not proof of non-commit. Re-read before offering only the
+    // same guarded transition; never create another session or change its pin.
+    if (status === undefined || status === 0 || status >= 500 || (status >= 200 && status < 300)) {
+      setUncertainTransition(action);
+      setError('요청 결과를 확인하지 못했습니다. 상태를 다시 확인하기 전에는 점검을 변경할 수 없습니다.');
+      return;
+    }
+    setUncertainTransition(null);
+    setError(status === 403 || status === 401
+      ? '점검을 관리할 권한을 확인해 주세요.'
+      : action === 'close'
+        ? '종료 조건 또는 점검 상태가 바뀌었습니다. 새로 조회한 항목과 상태를 확인해 주세요.'
+        : '시작 조건 또는 점검 상태가 바뀌었습니다. 새로 조회한 상태를 확인해 주세요.');
+  }
+
+  async function transition(action: 'open' | 'close') {
+    if (!canManage || mutating.current || load.kind !== 'ok') return;
+    if (uncertainTransition && uncertainTransition !== action) return;
+    if (action === 'open' ? load.session.lifecycle !== 'scheduled' : !canCloseSession(load.session)) return;
+    mutating.current = true; setPending(true); setError(null);
+    let status = 0;
+    try {
+      const response = await fetch(`/api/operations/sessions/${encodeURIComponent(sessionId)}/${action}${scope}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+      });
+      status = response.status;
+    } catch { /* The following GET establishes current state after response loss. */ }
+    try { await reconcileTransition(action, status); }
+    finally { mutating.current = false; setPending(false); }
+  }
+
+  async function reloadState() {
+    if (mutating.current) return;
+    mutating.current = true; setPending(true);
+    try {
+      if (uncertainTransition) await reconcileTransition(uncertainTransition);
+      else await refresh();
+    } finally { mutating.current = false; setPending(false); }
   }
 
   if (load.kind === 'loading') {
@@ -178,15 +252,16 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
     return <p className="shell-warn">이 매장의 점검을 볼 권한이 없습니다.</p>;
   }
   if (load.kind === 'failed') {
-    return (
-      <p className="shell-warn">
-        점검을 불러오지 못했습니다. 점검이 없는 것이 아니라 확인하지 못한 것입니다.
-      </p>
-    );
+    return <div>
+      <p className="shell-warn">점검을 불러오지 못했습니다. 점검이 없는 것이 아니라 확인하지 못한 것입니다.</p>
+      <button className="button secondary" type="button" disabled={pending} onClick={() => void reloadState()}>점검 상태 새로 확인</button>
+    </div>;
   }
 
   const { session } = load;
   const mutable = isSessionMutable(session);
+  const accepting = acceptsSessionEvidence(session);
+  const locked = pending || uncertainTransition !== null;
   // 🔒 넘길 수 있는 대상 = **이 점검의 다른 담당자**. 화면 밖에서 id 를 만들지 않는다.
   const others = [
     ...new Set(
@@ -206,14 +281,29 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
         {session.items.length}개
       </p>
 
-      {!mutable ? (
-        /* 🔒 마감된 점검은 기록이다. 조작 버튼을 남기면 고칠 수 있다고 믿게 된다. */
-        <p className="reg-hint">마감된 점검입니다. 기록은 그대로 남고 더 고칠 수 없습니다.</p>
-      ) : null}
+      {session.transitions?.length ? <OperationSessionTransitions sessionId={sessionId} storeId={storeId} transitions={session.transitions} /> : null}
 
+      {session.lifecycle === 'scheduled' ? <p>{canSubmitEvidence ? '관리자가 점검을 시작하면 확인을 제출할 수 있습니다.' : '아직 시작되지 않은 점검입니다.'}</p> : null}
+      {accepting && !canSubmitEvidence ? <p className="reg-hint">현재 역할에서는 증빙을 제출할 수 없습니다.</p> : null}
+      {session.lifecycle === 'closed' ? <p className="reg-hint">마감된 점검입니다. 기록은 그대로 남고 더 고칠 수 없습니다.</p>
+        : session.lifecycle === 'cancelled' ? <p className="reg-hint">취소된 점검입니다. 기록은 그대로 남고 더 고칠 수 없습니다.</p>
+          : !mutable ? <p className="reg-hint">현재 점검 상태를 확인할 수 없어 변경 기능을 제공하지 않습니다.</p> : null}
+      {canManage && session.lifecycle === 'scheduled' ? <button className="button" type="button" disabled={locked} onClick={() => void transition('open')}>점검 시작</button> : null}
+      {canManage && accepting ? <div className={styles.actions}>
+        <button className="button" type="button" disabled={locked || !canCloseSession(session)} onClick={() => void transition('close')}>점검 종료</button>
+        {!canCloseSession(session) ? <p className="reg-hint">모든 항목의 완료 또는 면제와 종료 가능한 단계를 확인해야 종료할 수 있습니다.</p> : null}
+      </div> : null}
+      {uncertainTransition ? <div className={styles.actions}>
+        <button className="button secondary" type="button" disabled={pending} onClick={() => void reloadState()}>요청 결과 다시 조회</button>
+        {canManage && (uncertainTransition === 'open' ? session.lifecycle === 'scheduled' : canCloseSession(session))
+          ? <button className="button secondary" type="button" disabled={pending} onClick={() => void transition(uncertainTransition)}>같은 {uncertainTransition === 'open' ? '시작' : '종료'} 요청 다시 확인</button> : null}
+      </div> : <button className="button secondary" type="button" disabled={locked} onClick={() => void reloadState()}>점검 상태 새로 확인</button>}
+
+      {session.dueAt ? <p>마감 시각: {displayDateTime(session.dueAt) ?? '확인할 수 없음'} (한국 표준시)</p> : null}
+      {session.declaration ? <OperationInstructionPreview declaration={session.declaration} title="이 점검에 고정된 기준" /> : <p className="reg-hint">이전 점검에는 전체 기준 본문이 기록되어 있지 않습니다.</p>}
       <ul className="gate-list">
-        {session.items.map((item) => (
-          <li className="gate-row" key={item.itemId}>
+        {orderedSessionItems(session).map((item) => (
+          <li className={`gate-row ${styles.item}`} key={item.itemId}>
             <div className="support-thread">
               <b>{item.label}</b>
               <span>
@@ -221,16 +311,16 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
                 {item.assigneeId ? ' · 담당 배정됨' : ' · 담당 없음'}
               </span>
             </div>
-            {mutable && canWaive(item) ? (
-              <p className="actions">
+            {accepting && canWaive(item) && (canManage || canSubmitEvidence) ? (
+              <p className={styles.actions}>
                 {/* 🔴 여기가 C5 Phase 4 — 그 전에는 증빙을 낼 자리가 아예 없었다.
                     🔒 낼 수 있는 항목에만 버튼을 준다. 사진이 필요한 항목에 확인 버튼을
                        주면 "제출했다" 고 믿게 되는데 그 항목은 끝나지 않는다. */}
-                {canCompleteHere(item) ? (
+                {canSubmitEvidence && (sessionDependencyMessage(session, item) ? <span className="reg-hint">{sessionDependencyMessage(session, item)}</span> : canCompleteHere(item) ? (
                   <button
                     className="button"
                     type="button"
-                    disabled={pending}
+                    disabled={locked}
                     onClick={() =>
                       void acknowledgmentBody(session, item).then((body) =>
                         send(
@@ -245,33 +335,35 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
                   </button>
                 ) : (
                   <span className="reg-hint">{blockedReason(item)}</span>
-                )}
+                ))}
+                {canManage ? (
                 <button
                   className="button secondary"
                   type="button"
-                  disabled={pending}
+                  disabled={locked}
                   onClick={() => setOpenItem(openItem === item.itemId ? null : item.itemId)}
                 >
                   면제 · 재배정
                 </button>
+                ) : null}
               </p>
             ) : null}
           </li>
         ))}
       </ul>
 
-      {openItem ? (
+      {canManage && accepting && !uncertainTransition && openItem ? (
         <div className="support-form">
           <p className="reg-hint">{FREE_TEXT_REASON_NOTE}</p>
 
           <p className="reg-hint">면제 사유를 고르면 그 항목을 이번 점검에서 제외합니다.</p>
-          <div className="actions">
+          <div className={styles.actions}>
             {WAIVE_REASONS.map((reason) => (
               <button
                 key={reason.ref}
                 className="button secondary"
                 type="button"
-                disabled={pending}
+                disabled={locked}
                 onClick={() =>
                   void send(
                     `items/${encodeURIComponent(openItem)}/waive`,
@@ -290,7 +382,7 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
               <label htmlFor="reassign-to">다른 담당자에게 넘기기</label>
               <select
                 id="reassign-to"
-                disabled={pending}
+                disabled={locked}
                 defaultValue=""
                 onChange={(event) => {
                   const assigneeId = event.target.value;

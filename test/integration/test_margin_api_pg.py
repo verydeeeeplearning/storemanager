@@ -39,9 +39,15 @@ def margin_client(pg_admin, app_conn_factory):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A'),(%s,%s,'B')",
+        "INSERT INTO stores(id,tenant_id,name,onboarding_state) "
+        "VALUES (%s,%s,'A','STORE_ACTIVE'),(%s,%s,'B','STORE_ACTIVE')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
+    for tenant_id in (DB_TENANT_A, DB_TENANT_B):
+        pg_admin.execute(
+            "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+            (str(uuid4()), tenant_id),
+        )
     memberships = (
         (DB_TENANT_A, _OWNER, DB_STORE_A, "owner"),
         (DB_TENANT_A, _MANAGER, DB_STORE_A, "store_manager"),
@@ -302,7 +308,8 @@ class TestTwoStoresOfOneTenantStayApart:
 
     def _seed_second_store(self, admin) -> None:
         admin.execute(
-            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
+            "INSERT INTO stores(id,tenant_id,name,onboarding_state) "
+            "VALUES (%s,%s,'A2','STORE_ACTIVE')",
             (_STORE_A2, DB_TENANT_A),
         )
         admin.execute(

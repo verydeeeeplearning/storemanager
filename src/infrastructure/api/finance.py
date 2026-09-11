@@ -56,6 +56,10 @@ from src.domain.value_objects.manager import (
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import is_tenant_wide, require_store_in_scope
+from src.infrastructure.api.feature_entitlements import (
+    require_store_feature,
+    store_feature_decision,
+)
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -69,6 +73,12 @@ _log = logging.getLogger("storeos.api.finance")
 
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+# These are the source values that can be linked to a durable POS webhook marker.
+# ``pos`` is retained for the direct driver path; its rows have no webhook marker
+# and therefore remain eligible until a source-specific verification contract exists.
+_POS_SOURCE_VALUES = frozenset(
+    {"pos", "live", "pos_partner", "toss", "tossplace", "toss_place", "payhere", "okpos", "codef"}
+)
 
 
 def _snapshot_ownership(snapshot: Mapping[str, Any]) -> CaseOwnership:
@@ -477,7 +487,7 @@ def _source_mode(raw: object) -> DataSourceMode:
     value = str(raw or "user_input").strip().lower()
     if value == "fixture":
         raise InvalidValue("fixture margin inputs are prohibited")
-    if value in {"pos", "live", "toss", "toss_place", "payhere", "okpos"}:
+    if value in _POS_SOURCE_VALUES:
         return DataSourceMode.LIVE
     if value == "csv":
         return DataSourceMode.CSV
@@ -540,7 +550,9 @@ class PostgresFinanceService:
             raise PermissionDenied("finance margin reads are restricted to operations roles")
         if identity.store_id is not None and identity.store_id != store_id:
             raise PermissionDenied("store is outside the verified identity scope")
-        return require_store_in_scope(cur, identity, store_id)
+        member_store_ids = require_store_in_scope(cur, identity, store_id)
+        require_store_feature(cur, identity, store_id, feature="F05")
+        return member_store_ids
 
     @staticmethod
     def _read_inputs(
@@ -557,11 +569,18 @@ class PostgresFinanceService:
         )
         costs = [dict(row) for row in cur.fetchall()]
         cur.execute(
-            "SELECT id::text, menu_id, units_sold, qty, amount, source, source_row_id, "
-            "business_date, sold_at, ingested_at FROM sales WHERE tenant_id=%s "
-            "AND store_id=%s AND COALESCE(business_date, "
-            "timezone('Asia/Seoul', sold_at)::date)=%s ORDER BY ingested_at, id",
-            (identity.tenant_id, store_id, business_date),
+            "SELECT s.id::text, s.menu_id, s.units_sold, s.qty, s.amount, s.source, "
+            "s.source_row_id, s.business_date, s.sold_at, s.ingested_at, ("
+            "lower(COALESCE(s.source,'')) = ANY(%s::text[]) "
+            "AND EXISTS (SELECT 1 FROM pos_webhook_events AS marker "
+            "WHERE marker.tenant_id=s.tenant_id AND marker.store_id=s.store_id "
+            "AND lower(marker.provider)=lower(s.source) "
+            "AND marker.payload_ref=s.raw_payload_ref "
+            "AND COALESCE(marker.downstream_status,'pending') <> 'ready')"
+            ") AS pos_quality_blocked FROM sales AS s WHERE s.tenant_id=%s "
+            "AND s.store_id=%s AND COALESCE(s.business_date, "
+            "timezone('Asia/Seoul', s.sold_at)::date)=%s ORDER BY s.ingested_at, s.id",
+            (sorted(_POS_SOURCE_VALUES), identity.tenant_id, store_id, business_date),
         )
         return costs, [dict(row) for row in cur.fetchall()]
 
@@ -691,7 +710,13 @@ class PostgresFinanceService:
     def _normalize_sales(
         sales_rows: list[dict[str, Any]],
     ) -> tuple[dict[str, int], dict[str, Decimal], dict[str, list[str]], int, list[str]]:
-        """판매 행 → 메뉴별 수량·금액·근거. 읽을 수 없는 행은 `missing` 으로 남긴다."""
+        """판매 행 → 메뉴별 수량·금액·근거. 읽을 수 없는 행은 `missing` 으로 남긴다.
+
+        A POS webhook is persisted before its downstream quality callback runs.  The
+        durable marker therefore travels with the sales row and is treated as an
+        invalid finance input until it is explicitly ``ready``.  Manual rows and
+        legacy/direct POS rows without a linked marker keep their existing meaning.
+        """
         units_by_menu: dict[str, int] = {}
         amount_by_menu: dict[str, Decimal] = {}
         refs_by_menu: dict[str, list[str]] = {}
@@ -699,6 +724,10 @@ class PostgresFinanceService:
         missing: list[str] = []
         for row in sales_rows:
             _source_mode(row.get("source"))
+            if PostgresFinanceService._is_pos_quality_blocked(row):
+                invalid += 1
+                missing.append(f"sales.row:{row['id']}.pos_quality")
+                continue
             menu_id = str(row.get("menu_id") or "").strip()
             units = row.get("units_sold")
             units = row.get("qty") if units is None else units
@@ -716,6 +745,18 @@ class PostgresFinanceService:
         if not sales_rows:
             missing.append("sales")
         return units_by_menu, amount_by_menu, refs_by_menu, invalid, missing
+
+    @staticmethod
+    def _is_pos_quality_blocked(row: Mapping[str, Any]) -> bool:
+        """Return whether a linked POS marker keeps a row out of finance aggregates.
+
+        The SQL reader computes ``pos_quality_blocked`` from the tenant/store/payload
+        relationship to ``pos_webhook_events``.  Keeping this small source guard in
+        the normalizer also protects manual rows if a caller supplies a generic row
+        shape with an unrelated marker field.
+        """
+        source = str(row.get("source") or "").strip().lower()
+        return source in _POS_SOURCE_VALUES and row.get("pos_quality_blocked") is True
 
     @staticmethod
     def _normalize_costs(
@@ -800,10 +841,18 @@ class PostgresFinanceService:
         else:
             peer_ids = [peer for peer in member_store_ids if peer != store_id]
 
+        # A draft peer must not close an eligible primary store. Exclude it from the
+        # comparison sample, using the same entitlement rule as explicit targets;
+        # no eligible peers retains the existing unavailable baseline (never 0%).
+        eligible_peer_ids = tuple(
+            peer
+            for peer in peer_ids[:_PEER_BASELINE_MAX_STORES]
+            if store_feature_decision(cur, identity, peer, feature="F05").allowed
+        )
         rows = self.rate_rows(
             cur,
             identity,
-            store_ids=tuple(peer_ids[:_PEER_BASELINE_MAX_STORES]),
+            store_ids=eligible_peer_ids,
             business_date=business_date,
         )
         return [row.margin_rate for row in rows]
@@ -826,6 +875,7 @@ class PostgresFinanceService:
         """
         rows: list[StoreMarginRate] = []
         for target_id in store_ids:
+            require_store_feature(cur, identity, target_id, feature="F05")
             cost_rows, sales_rows = self._read_inputs(cur, identity, target_id, business_date)
             units_by_menu, _, _, _, _ = self._normalize_sales(sales_rows)
             costs_by_menu, _ = self._normalize_costs(cost_rows)
@@ -1576,6 +1626,7 @@ class PostgresFinanceService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id)
+                require_store_feature(cur, identity, store_id, feature="F05")
                 cur.execute(
                     "INSERT INTO menu_costs("
                     "id,tenant_id,store_id,menu_id,name,unit_cost_krw,sell_price_krw,priced,"
@@ -1639,6 +1690,7 @@ class PostgresFinanceService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id)
+                require_store_feature(cur, identity, store_id, feature="F05")
                 cur.execute(
                     "INSERT INTO menu_variable_costs("
                     "id,tenant_id,store_id,menu_id,packaging_krw,supplies_krw,other_krw,"
@@ -1688,6 +1740,7 @@ class PostgresFinanceService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id)
+                require_store_feature(cur, identity, store_id, feature="F05")
                 cur.execute(
                     "INSERT INTO store_fixed_costs("
                     "id,tenant_id,store_id,monthly_fixed_cost_krw,operating_days_per_month,"
@@ -1731,6 +1784,7 @@ class PostgresFinanceService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id)
+                require_store_feature(cur, identity, store_id, feature="F05")
                 cur.execute(
                     "SELECT id::text AS id, store_id::text AS store_id, menu_id, units_sold, "
                     "business_date FROM sales WHERE tenant_id=%s AND idempotency_key=%s "

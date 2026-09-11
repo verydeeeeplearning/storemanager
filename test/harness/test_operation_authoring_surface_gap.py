@@ -1,26 +1,11 @@
-"""점검을 **만드는** 화면이 없다 — 등재된 공백 (PLAN_54 C5 Phase 7).
+"""PLAN66의 실제 점검 생성 연결과 남은 legacy 작성 경계를 검증한다.
 
-## 🔴 무엇이 있나 (실측 2026-08-23)
+PLAN54 때의 '생성 화면 없음' 센서는 HQ03 통합에서 실제로 실패했다. 이제 본사 수기
+초안 작성과 현재 유효 선언으로 세션을 만드는 고객 경로가 있다. 기존 직접 template
+POST 화면은 여전히 없으며, 새 draft/review/publish 경로와 혼동하지 않는다.
 
-C5 는 점검 세션의 목록·상세·면제·재배정·증빙을 다 열었다. 그런데 그 앞의 두 걸음에는
-화면이 **0장**이다:
-
-    POST /v1/operations/templates   BFF `operation-template` 있음 · 화면 0장
-    POST /v1/operations/sessions    BFF `operation-session`  있음 · 화면 0장
-
-그래서 점주는 오늘 점검을 만들 수 없다. Phase 5 의 빈 상태 문구가 그 사실을 정확히
-설명하면서도 갈 곳을 주지 못한다 — *"점검은 템플릿을 만든 뒤 영업일마다 생성됩니다."*
-
-## 🔒 왜 만들지 않고 등재하는가
-
-`SPEC_화면_배선` 의 F02 인벤토리는 **조회 2장**(`E3c`·`F2`)뿐이다. PLAN_54 §0 이 그것을
-구현 결함이 아니라 **설계 범위**로 규정하고(*"설계가 조회까지만 그려져 있었다"*), §6-4 가
-문구·화면 결정을 황동건(기획·UIUX)의 배치 선행 작업이자 직렬 병목으로 못박는다.
-코딩 에이전트가 대신 정할 자리가 아니다.
-
-⇒ 그래서 **공백을 문서가 아니라 단언으로 적는다.** 주의로는 재발을 못 막고, 문서는
-   상태가 바뀔 때 갱신이 강제되지 않는다. 이 파일은 authoring 화면이 생기는 순간
-   빨개져서, 그때 이 등재를 지우는 것이 그 작업의 일부가 되게 한다.
+이 센서는 연결의 존재만 검사한다. 실제 작성 순서·저장값·두 직원 수행·마감의 인수는
+e2e/hq/hq03-execution.spec.ts가 별도로 검증하며, 실행 결과를 추정하지 않는다.
 """
 
 from __future__ import annotations
@@ -78,15 +63,8 @@ def test_the_search_actually_finds_things() -> None:
     assert "/api/operations/sessions/" in body
 
 
-def test_no_screen_creates_a_template_or_a_session_yet() -> None:
-    """⬜ **등재된 공백** — 점검을 *만드는* 화면은 아직 없다.
-
-    이것이 빨개지면 누군가 authoring 표면을 만든 것이다. 그때 할 일:
-      ① 이 등재를 지운다
-      ② `e2e/live/tests/07-operations-and-tasks.spec.ts` 의 `beforeAll` 이 API 로 심던
-         두 걸음을 **화면으로** 옮긴다 — 그래야 관통이 진짜 관통이 된다
-      ③ `SPEC_화면_배선` 의 F02 인벤토리에 그 화면을 등재한다
-    """
+def test_current_declaration_has_a_session_creation_screen() -> None:
+    """작성 caller가 없어지거나 별도 경로로 늘어나면 다시 검토한다."""
 
     found: dict[str, list[str]] = {}
     for name, pattern in _AUTHORING.items():
@@ -94,19 +72,29 @@ def test_no_screen_creates_a_template_or_a_session_yet() -> None:
         if hits:
             found[name] = sorted(hits)
 
-    assert found == {}, (
-        f"점검 authoring 화면이 생겼다: {found}. 계획대로라면 반가운 일이다 — "
-        f"이 등재를 지우고, live 관통 spec 의 API 시드를 화면 조작으로 바꾸고, "
-        f"`SPEC_화면_배선` F02 인벤토리를 갱신해라."
-    )
+    assert found == {"점검 세션 생성": ["web/components/InspectionSessionCreate.tsx"]}
+    sources = _screen_sources()
+    screen = sources["web/components/InspectionSessionCreate.tsx"]
+    assert "/api/operations/declarations/effective" in screen
+    assert "/api/operations/assignable-members" in screen
+    assert "<InspectionSessionCreate" in sources["web/app/ops/checklist-status/page.tsx"]
 
 
-def test_the_backend_side_is_ready_so_the_gap_is_only_the_screen() -> None:
-    """🔒 **공백의 위치를 못박는다.** *"백엔드가 없어서 못 만든다"* 와 *"화면만 없다"* 는
-    다음 작업이 완전히 다르다. 상류와 BFF 는 둘 다 실재한다 — 남은 것은 화면뿐이다.
+def test_creation_has_a_browser_flow_without_business_api_seed() -> None:
+    """구 legacy API 준비는 고객 저작 인수가 아니다. 새 흐름은 화면에서 작성한다."""
+    browser = (_ROOT / "e2e/hq/hq03-execution.spec.ts").read_text(encoding="utf-8")
+    steps = (_ROOT / "e2e/hq/hq03-execution-steps.ts").read_text(encoding="utf-8")
+    assert "createAndStartInspectionFromCurrentDeclaration(page," in browser
+    assert "name: '초안 저장'" in browser
+    assert "name: '검토한 기준 발행'" in browser
+    assert "name:'이 기준으로 점검 생성'" in steps
+    for source in (browser, steps):
+        assert "test.beforeAll" not in source
+        assert not re.search(r"\.(?:post|put|patch)\(\s*['\"]/.*operations", source)
 
-    ⚠️ 이 단언이 없으면 위 등재가 *"F02 는 아직 아무것도 없다"* 로 잘못 읽힌다.
-    """
+
+def test_existing_template_and_session_api_contracts_remain_available() -> None:
+    """새 화면 연결이 기존 template/session 계약을 삭제하지 않는다."""
 
     generated = (_ROOT / "web" / "lib" / "api" / "generated.ts").read_text(encoding="utf-8")
     assert '"/v1/operations/templates": ["post"]' in generated

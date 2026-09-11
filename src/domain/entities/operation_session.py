@@ -11,11 +11,16 @@ from datetime import date, datetime
 from enum import StrEnum
 from hashlib import sha256
 from json import dumps
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from src.domain.errors import IllegalTransition, InvalidValue
+
+if TYPE_CHECKING:
+    # WorkPlan already imports item definitions here. Type-only import keeps
+    # that runtime dependency one-way while accepting both validated entities.
+    from src.domain.entities.work_plan import WorkPlan
 
 
 class OperationKind(StrEnum):
@@ -39,6 +44,10 @@ class OperationItemStatus(StrEnum):
     UNCERTAIN = "uncertain"
     REJECTED = "rejected"
     WAIVED = "waived"
+
+
+class OperationDependenciesUnresolved(IllegalTransition):
+    """The frozen item's predecessors have not satisfied the completion contract."""
 
 
 #: 🔒 **"예외" 의 정의는 여기 하나다.** 세션 상세(`exception_item_ids`)와 목록 요약이 둘 다
@@ -283,21 +292,38 @@ class OperationSession:
     version: int
     created_at: datetime
     updated_at: datetime
+    predecessor_session_id: str | None = None
 
     @classmethod
     def schedule(
         cls,
         *,
         session_id: str,
-        template: OperationTemplate,
+        template: OperationTemplate | WorkPlan,
         business_date: date,
         due_at: datetime,
         now: datetime,
         assignments: tuple[tuple[str, str], ...],
+        execution_store_id: str | None = None,
+        predecessor_session_id: str | None = None,
     ) -> OperationSession:
         _uuid(session_id, "session_id")
+        if predecessor_session_id is not None:
+            _uuid(predecessor_session_id, "predecessor_session_id")
+            if predecessor_session_id == session_id:
+                raise InvalidValue("a session cannot replace itself")
         _aware(due_at, "due_at")
         _aware(now, "now")
+        actual_store = template.store_id if execution_store_id is None else execution_store_id
+        if actual_store is None:
+            raise InvalidValue("a brand declaration requires an execution store")
+        _uuid(actual_store, "execution_store_id")
+        if template.store_id is not None and actual_store != template.store_id:
+            raise InvalidValue("execution store must match a store-scoped declaration")
+        try:
+            operation_kind = OperationKind(template.operation_kind)
+        except ValueError as exc:
+            raise InvalidValue("F02 sessions support only open and close declarations") from exc
         expected_ids = {item.item_id for item in template.items}
         if {item_id for item_id, _ in assignments} != expected_ids:
             raise InvalidValue("assignments must cover every template item exactly once")
@@ -320,8 +346,8 @@ class OperationSession:
         return cls(
             session_id=session_id,
             tenant_id=template.tenant_id,
-            store_id=template.store_id,
-            operation_kind=template.operation_kind,
+            store_id=actual_store,
+            operation_kind=operation_kind,
             business_date=business_date,
             template_id=template.template_id,
             template_version=template.version,
@@ -335,16 +361,19 @@ class OperationSession:
             version=1,
             created_at=now,
             updated_at=now,
+            predecessor_session_id=predecessor_session_id,
         )
 
     @property
-    def dedupe_key(self) -> tuple[str, str, OperationKind, date, int]:
+    def dedupe_key(self) -> tuple[str, str, OperationKind, date, str, int, str | None]:
         return (
             self.tenant_id,
             self.store_id,
             self.operation_kind,
             self.business_date,
+            self.template_id,
             self.template_version,
+            self.predecessor_session_id,
         )
 
     @property
@@ -374,6 +403,7 @@ class OperationSession:
         result: OperationItemResult,
         now: datetime,
         minimum_vision_confidence: float = 0.8,
+        dependencies_satisfied: bool | None = None,
     ) -> OperationSession:
         if self.lifecycle not in {
             OperationSessionState.OPEN,
@@ -389,6 +419,23 @@ class OperationSession:
         existing = {item.item_id: item for item in self.item_results}
         if result.assignee_id != existing[result.item_id].assignee_id:
             raise InvalidValue("result assignee differs from the frozen assignment")
+        if result.status is OperationItemStatus.DONE and (
+            definition.depends_on or dependencies_satisfied is False
+        ):
+            # The normal aggregate has every result. A staff RLS projection may
+            # instead receive one authoritative, transaction-scoped boolean from
+            # persistence; it must never manufacture another assignee's result.
+            # Match close(): audited WAIVED is exceptional completion, not DONE.
+            ready = dependencies_satisfied
+            if ready is None:
+                ready = all(
+                    dependency in existing
+                    and existing[dependency].status
+                    in {OperationItemStatus.DONE, OperationItemStatus.WAIVED}
+                    for dependency in definition.depends_on
+                )
+            if not ready:
+                raise OperationDependenciesUnresolved("operation dependencies are unresolved")
         if any(item.kind not in definition.evidence_rule.allowed_kinds for item in result.evidence):
             raise InvalidValue("result contains an inadmissible evidence kind")
         if (
@@ -457,9 +504,37 @@ class OperationSession:
                 results.append(result)
         if not found:
             raise InvalidValue("reassignment item is outside the frozen template")
-        return self._advance(
-            now, lifecycle=OperationSessionState.COLLECTING, item_results=tuple(results)
+        # Changing an assignee cannot start scheduled work; open owns that transition.
+        next_lifecycle = (
+            OperationSessionState.SCHEDULED
+            if self.lifecycle is OperationSessionState.SCHEDULED
+            else OperationSessionState.COLLECTING
         )
+        return self._advance(now, lifecycle=next_lifecycle, item_results=tuple(results))
+
+    def _require_complete_items(self) -> None:
+        expected = {item.item_id for item in self.template_items}
+        actual = {item.item_id for item in self.item_results}
+        if not expected or expected != actual or len(actual) != len(self.item_results):
+            raise IllegalTransition("complete frozen item coverage is required")
+        if any(
+            item.status not in {OperationItemStatus.DONE, OperationItemStatus.WAIVED}
+            for item in self.item_results
+        ):
+            raise IllegalTransition("session completion contract is not satisfied")
+
+    def assess_completion(self, *, now: datetime) -> OperationSession:
+        """Assess complete collection using the full pinned aggregate.
+
+        Staff evidence paths deliberately retain COLLECTING because their RLS
+        projection cannot speak for other assignees. The authorized manager
+        caller must supply the full frozen definition and actual result set.
+        This is a real versioned transition, persisted before close.
+        """
+        if self.lifecycle is not OperationSessionState.COLLECTING:
+            raise IllegalTransition("only collected work can enter completion assessment")
+        self._require_complete_items()
+        return self._advance(now, lifecycle=OperationSessionState.ASSESSING)
 
     def close(self, *, now: datetime) -> OperationSession:
         if self.lifecycle not in {
@@ -467,11 +542,7 @@ class OperationSession:
             OperationSessionState.EXCEPTION,
         }:
             raise IllegalTransition("session is not ready for close assessment")
-        if any(
-            item.status not in {OperationItemStatus.DONE, OperationItemStatus.WAIVED}
-            for item in self.item_results
-        ):
-            raise IllegalTransition("session completion contract is not satisfied")
+        self._require_complete_items()
         return self._advance(now, lifecycle=OperationSessionState.CLOSED, closed_at=now)
 
     def cancel(self, *, reason_ref: str, now: datetime) -> OperationSession:

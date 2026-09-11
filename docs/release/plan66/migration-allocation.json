@@ -1,0 +1,35 @@
+{
+  "baseline_last_migration": "0132_scheduled_operation_reassignment.sql",
+  "allocations": [
+    {
+      "numbers": [
+        "0133",
+        "0134"
+      ],
+      "owner_thread": "01a08ad6-f8a5-73a0-8da5-adbbbb87984b",
+      "owner_lane": "hq",
+      "purpose": "선언 정체성을 포함한 세션 중복 키와 append-only keep/switch 전환 관계",
+      "status": "integrated_validated_root_state_live_qa"
+    },
+    {
+      "numbers": [
+        "0135"
+      ],
+      "owner_lane": "integration",
+      "purpose": "전환 원장의 review와 실제 발행 review 결속 반례 검증 및 필요한 DB 불변식 보강",
+      "status": "integrated_validated_root_state_live_qa"
+    }
+  ],
+  "local_continuation": {
+    "numbers": [
+      "0136",
+      "0137",
+      "0138"
+    ],
+    "owner_lane": "local-continuation-20260911",
+    "purpose": "HQ document provenance/reviews, sealed governance returns and approved selection identity binding",
+    "status": "verified_locally_not_deployed"
+  },
+  "next_unallocated": "0139",
+  "rule": "번호 예약은 구현 또는 적용 완료가 아니다. 다른 작업은 통합 담당자에게 추가 번호를 배정받는다."
+}

@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "id": "plan66-local-continuation-20260911",
+  "recorded_at": "2026-09-11T13:57:44.087321+09:00",
+  "status": "local_verified",
+  "release_claim_allowed": false,
+  "counts_from_overlapping_runs_must_not_be_added": true,
+  "scope_report": "docs/release/plan66/local-continuation-20260911.md",
+  "source": {
+    "manifest": {
+      "path": ".omx/plan66/local-continuation-20260911/current-source-manifest.json",
+      "sha256": "4d2ee2d293684e159c1ca937ffc2e41c1db03e771e6daee94ef82db05f90a9d9"
+    },
+    "archive": {
+      "path": ".omx/plan66/local-continuation-20260911/current-source.tar.gz",
+      "sha256": "509d25d594888730dbeb07c922f6e71f1de3802c09c6b8d6cbccee0d90d07511"
+    },
+    "before": {
+      "path": ".omx/plan66/local-continuation-20260911/source-proof-before.json",
+      "sha256": "96c0d6779d4941be68ed6e98cffac658606a1377c65c3c293a10968d9a37ef07"
+    },
+    "after": {
+      "path": ".omx/plan66/local-continuation-20260911/source-proof-after.json",
+      "sha256": "96c0d6779d4941be68ed6e98cffac658606a1377c65c3c293a10968d9a37ef07"
+    },
+    "files": 3821,
+    "baseline_changed_files": 87
+  },
+  "whole_backend": {
+    "path": ".omx/plan66/local-continuation-20260911/full-backend.xml",
+    "sha256": "7fc2d3f8a9747ce18b6cbda89868b03cbc993e470333de175dc204712081ce95",
+    "counts": {
+      "tests": 8575,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 40,
+      "passed": 8535
+    },
+    "skips": [
+      {
+        "test": "test.e2e.agents.test_analyst_structured_output_live.test_the_production_analyst_assembly_honours_the_judgment_schema",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_analyst_structured_output_live.test_the_analyst_spec_carries_the_gateway_model_not_a_raw_string",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_assistant_phrasing_live.test_the_real_model_quotes_instead_of_inventing",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_assistant_phrasing_live.test_two_runs_of_the_same_question_differ",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_gateway_tool_calls_live.TestToolCallsActuallyCrossTheChannel.test_the_model_asks_for_the_tool_it_needs",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_gateway_tool_calls_live.TestToolCallsActuallyCrossTheChannel.test_a_call_without_schemas_stays_a_two_tuple",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_grounding_live.test_claim_supported_by_the_quote_is_grounded",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_grounding_live.test_claim_unsupported_by_the_quote_is_ungrounded",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.agents.test_grounding_strictness_live.test_measure_grounding_strictness",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheWholeChainReachesTheServer.test_an_experiment_actually_runs_and_scores_come_back",
+        "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+      },
+      {
+        "test": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheWholeChainReachesTheServer.test_every_item_runs_not_just_the_first",
+        "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+      },
+      {
+        "test": "test.e2e.evaluation.test_langfuse_experiment_live.TestSilentSkipIsRefused.test_a_malformed_item_is_refused_before_it_reaches_the_server",
+        "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+      },
+      {
+        "test": "test.e2e.evaluation.test_langfuse_experiment_live.TestSilentSkipIsRefused.test_a_skipped_item_surfaces_as_a_failure_not_an_empty_pass",
+        "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+      },
+      {
+        "test": "test.e2e.evaluation.test_langfuse_experiment_live.TestTheAdapterPortStillSpeaksTheContract.test_run_backtest_returns_an_eval_backtest_run_against_the_real_server",
+        "reason": "LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 (compose 기동 후 .env 참조)"
+      },
+      {
+        "test": "test.e2e.test_deepseek_vision_live.test_the_vision_model_still_exists",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_deepseek_vision_live.test_our_provider_actually_gets_the_image_read",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_deepseek_vision_live.test_the_text_model_refuses_an_image_out_loud",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_judge_against_standard_live.test_the_real_model_signals_instead_of_asserting_on_m1_evidence",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_judge_against_standard_live.test_the_real_model_cannot_smuggle_an_unadmitted_grounding",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_judge_against_standard_live.test_the_gateway_path_returns_a_usable_answer",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_live.test_the_engine_completes_a_full_turn",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_live.test_the_real_model_actually_answered",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_live.test_the_verdict_reflects_the_standard_it_was_given",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_live.test_arithmetic_stays_with_the_tool_against_a_real_model",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_live.test_the_run_left_a_real_checkpoint",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_tick_live.test_a_bound_run_is_driven_by_the_work_engine_through_tick",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.e2e.test_work_engine_tick_live.test_an_automation_creates_the_bound_run_and_it_rides_the_engine",
+        "reason": "DEEPSEEK_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.harness.test_legacy_inventory.test_nothing_is_deleted_before_its_replacement_exists[deploy/gcp/bootstrap-production.sh-infra/terraform/envs/prod/main.tf-\\uc178 \\ubd80\\ud2b8\\uc2a4\\ud2b8\\ub7a9\\uc758 \\uc790\\uc6d0 \\uc0dd\\uc131\\uc744 Terraform \\uc774 \\ub300\\uccb4\\ud55c\\ub2e4]",
+        "reason": "deploy/gcp/bootstrap-production.sh 가 아직 있다. 이행 중인 정상 상태다"
+      },
+      {
+        "test": "test.harness.test_legacy_inventory.test_nothing_is_deleted_before_its_replacement_exists[deploy/gcp/production.env.example-infra/terraform/envs/prod/terraform.tfvars-\\ud658\\uacbd \\uc2dd\\ubcc4\\uc790\\uc758 \\uc815\\ubcf8\\uc774 tfvars \\ub85c \\uc62e\\uaca8\\uc84c\\ub2e4]",
+        "reason": "deploy/gcp/production.env.example 가 아직 있다. 이행 중인 정상 상태다"
+      },
+      {
+        "test": "test.integration.agents.test_tavily_searcher.test_tavily_search_returns_hits_with_urls",
+        "reason": "TAVILY_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.integration.agents.test_tavily_searcher.test_max_results_caps_the_hit_count",
+        "reason": "TAVILY_API_KEY가 없습니다"
+      },
+      {
+        "test": "test.integration.test_bizinfo_ingest_live.test_ingest_bizinfo_grants_live_to_real_pg",
+        "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 수집 skip"
+      },
+      {
+        "test": "test.integration.test_bizinfo_live.test_bizinfo_live_fetch_page",
+        "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 스모크 skip"
+      },
+      {
+        "test": "test.integration.test_corpus_ingest_live.test_corpus_ingest_live_core_labor",
+        "reason": "LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip"
+      },
+      {
+        "test": "test.integration.test_datagokr_grant_driver.test_datagokr_grant_live_fetch",
+        "reason": "DATA_GO_KR_API_KEY 미설정 — 라이브 skip"
+      },
+      {
+        "test": "test.integration.test_law_ingest_live.test_law_ingest_live_geunrobeop",
+        "reason": "LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip"
+      },
+      {
+        "test": "test.integration.test_pos_sales_driver.test_pos_sales_live_smoke",
+        "reason": "TOSSPLACE_ACCESS_TOKEN/CODEF_ACCESS_TOKEN 미설정 — 라이브 skip"
+      },
+      {
+        "test": "test.integration.test_source_watch_live.test_source_watch_assembly_makes_the_source_fresh",
+        "reason": "BIZINFO_CRTFC_KEY 미설정 — 라이브 수집 skip"
+      },
+      {
+        "test": "test.integration.test_supabase_storage.test_supabase_storage_live_roundtrip",
+        "reason": "SUPABASE_URL/SERVICE_ROLE_KEY 미설정 — 라이브 skip"
+      },
+      {
+        "test": "test.unit.infrastructure.test_local_env_loading.TestTheRealDotenvIsReachable.test_the_repo_dotenv_parses_when_present",
+        "reason": ".env가 없는 환경(CI 등)"
+      }
+    ]
+  },
+  "separate_security": {
+    "path": ".omx/plan66/local-continuation-20260911/security.xml",
+    "sha256": "93e6cff4bd364101fcb0e98eb8e4eebd95841621c26611fd0f883c2e602d95b2",
+    "counts": {
+      "tests": 989,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 989
+    },
+    "skips": []
+  },
+  "browsers": {
+    "document-current": {
+      "path": ".omx/plan66/local-continuation-20260911/document-current.xml",
+      "sha256": "3228e8fd6f40041ea56993c7fc37de3846fd62c5397ae2e54e646979f056be3f",
+      "counts": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 3
+      },
+      "skips": []
+    },
+    "data-return-current": {
+      "path": ".omx/plan66/local-continuation-20260911/data-return-current.xml",
+      "sha256": "a43d55ad052cae4911d16f8abc7b378a79905dd27d3d03b0a0356f23c49d8dda",
+      "counts": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 3
+      },
+      "skips": []
+    }
+  },
+  "gate_groups": {
+    "backend": [
+      {
+        "check": "backend",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "KP_DATABASE_URL=postgresql://kp:kp@local-kp:5434/kp",
+          "-e",
+          "KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@local-kp:5434/kp",
+          "-e",
+          "STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:5432/storeos_plan66_local",
+          "-e",
+          "STOREOS_REQUIRE_PG=1",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "pytest",
+          "test",
+          "--maxfail=1",
+          "--junitxml=/tmp/local-full-backend.xml"
+        ],
+        "exit_code": 0,
+        "seconds": 2704.05,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-backend.log"
+      },
+      {
+        "check": "security",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "KP_DATABASE_URL=postgresql://kp:kp@local-kp:5434/kp",
+          "-e",
+          "KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@local-kp:5434/kp",
+          "-e",
+          "STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:5432/storeos_plan66_local",
+          "-e",
+          "STOREOS_REQUIRE_PG=1",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "pytest",
+          "-m",
+          "security",
+          "--junitxml=/tmp/local-security.xml"
+        ],
+        "exit_code": 0,
+        "seconds": 357.47,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-security.log"
+      }
+    ],
+    "static": [
+      {
+        "check": "lock",
+        "command": [
+          "docker",
+          "exec",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "lock",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.39,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-lock.log"
+      },
+      {
+        "check": "ruff",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "KP_DATABASE_URL=postgresql://kp:kp@local-kp:5434/kp",
+          "-e",
+          "KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@local-kp:5434/kp",
+          "-e",
+          "STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:5432/storeos_plan66_local",
+          "-e",
+          "STOREOS_REQUIRE_PG=1",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "ruff",
+          "check",
+          "."
+        ],
+        "exit_code": 0,
+        "seconds": 0.49,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-ruff.log"
+      },
+      {
+        "check": "format",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "KP_DATABASE_URL=postgresql://kp:kp@local-kp:5434/kp",
+          "-e",
+          "KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@local-kp:5434/kp",
+          "-e",
+          "STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:5432/storeos_plan66_local",
+          "-e",
+          "STOREOS_REQUIRE_PG=1",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "ruff",
+          "format",
+          "--check",
+          "."
+        ],
+        "exit_code": 0,
+        "seconds": 0.45,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-format.log"
+      },
+      {
+        "check": "mypy",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "KP_DATABASE_URL=postgresql://kp:kp@local-kp:5434/kp",
+          "-e",
+          "KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@local-kp:5434/kp",
+          "-e",
+          "STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:5432/storeos_plan66_local",
+          "-e",
+          "STOREOS_REQUIRE_PG=1",
+          "storeos-plan66-local-verified-runner-20260911",
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "mypy"
+        ],
+        "exit_code": 0,
+        "seconds": 31.67,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-mypy.log"
+      }
+    ],
+    "web": [
+      {
+        "check": "web-types",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "run",
+          "typecheck"
+        ],
+        "exit_code": 0,
+        "seconds": 8.97,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-web-types.log"
+      },
+      {
+        "check": "web-lint",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "--dir",
+          "web",
+          "lint"
+        ],
+        "exit_code": 0,
+        "seconds": 17.82,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-web-lint.log"
+      },
+      {
+        "check": "web-unit",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "--dir",
+          "web",
+          "test:unit"
+        ],
+        "exit_code": 0,
+        "seconds": 32.5,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-web-unit.log"
+      },
+      {
+        "check": "web-mock",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "node",
+          "--test",
+          "web/lib/e2e-mock.test.mjs"
+        ],
+        "exit_code": 0,
+        "seconds": 0.67,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-web-mock.log"
+      },
+      {
+        "check": "mobile-regression",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "--dir",
+          "archive/mobile",
+          "test"
+        ],
+        "exit_code": 0,
+        "seconds": 1.03,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-mobile-regression.log"
+      },
+      {
+        "check": "api-types",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "run",
+          "api:check"
+        ],
+        "exit_code": 0,
+        "seconds": 5.13,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-api-types.log"
+      },
+      {
+        "check": "web-build",
+        "command": [
+          "docker",
+          "exec",
+          "-e",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "storeos-plan66-local-browser-20260911",
+          "pnpm",
+          "--dir",
+          "web",
+          "build"
+        ],
+        "exit_code": 0,
+        "seconds": 21.28,
+        "log": ".omx\\plan66\\local-continuation-20260911\\final-web-build.log"
+      }
+    ]
+  },
+  "gate_logs": {
+    "backend": {
+      "path": ".omx/plan66/local-continuation-20260911/final-backend.log",
+      "sha256": "943190ca39ac21b2872de51fa132a61e47fe0fe2d109d1e14be5a89066b774d1"
+    },
+    "security": {
+      "path": ".omx/plan66/local-continuation-20260911/final-security.log",
+      "sha256": "9c22af8a551107ae00a81af919dafdf23b72fa6bed278756385133e93184fddb"
+    },
+    "lock": {
+      "path": ".omx/plan66/local-continuation-20260911/final-lock.log",
+      "sha256": "8f9cd62f55746861cff6ca7228c091c29b8725e9f75c2e6fb771abd06f8b962a"
+    },
+    "ruff": {
+      "path": ".omx/plan66/local-continuation-20260911/final-ruff.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "format": {
+      "path": ".omx/plan66/local-continuation-20260911/final-format.log",
+      "sha256": "d1e098387d7209b42309bc15a67bc5a05ea806b0cfe116e6668b7b2b944772f0"
+    },
+    "mypy": {
+      "path": ".omx/plan66/local-continuation-20260911/final-mypy.log",
+      "sha256": "7b229dedd2827c8d51dab830da3148cfa4212cd6b0e1f7e09b03ebeab0373f14"
+    },
+    "web-types": {
+      "path": ".omx/plan66/local-continuation-20260911/final-web-types.log",
+      "sha256": "19760c27dd6bf85279bc191db2a0834f09a22f6d18fd898cb668cc8f86c5794f"
+    },
+    "web-lint": {
+      "path": ".omx/plan66/local-continuation-20260911/final-web-lint.log",
+      "sha256": "6d078aac82ea39beef7a8388a0ba37652a3a22a5e2c95891aaf73ee69650e531"
+    },
+    "web-unit": {
+      "path": ".omx/plan66/local-continuation-20260911/final-web-unit.log",
+      "sha256": "9b04b31d040992680c849059550fa5e7559ec6f9bf7ad8eab37f490cfde4bd7b"
+    },
+    "web-mock": {
+      "path": ".omx/plan66/local-continuation-20260911/final-web-mock.log",
+      "sha256": "a236406c09abf99ff9a0c57466cc9433f42d70dac58580d3c244108e2bd0d530"
+    },
+    "mobile-regression": {
+      "path": ".omx/plan66/local-continuation-20260911/final-mobile-regression.log",
+      "sha256": "4e729c8f40ba28fa9133553d23b1091dabe977f7239c1df93fed9c3db06e293f"
+    },
+    "api-types": {
+      "path": ".omx/plan66/local-continuation-20260911/final-api-types.log",
+      "sha256": "541bba082457c7b1458a578dacf00df6c1d2894209286f7b29a2fb721f2c00b7"
+    },
+    "web-build": {
+      "path": ".omx/plan66/local-continuation-20260911/final-web-build.log",
+      "sha256": "a73fb8d0844ee3a089a4ea031bb1be914f3408a42164b739b126a965d58d5832"
+    }
+  },
+  "reviews": {
+    "code": {
+      "path": ".omx/plan66/local-continuation-20260911/review-code.md",
+      "sha256": "39f886644330d226c621212ea465015ce3ec3f72456fbdbab5e01ee96a915caf",
+      "verdict": "APPROVE"
+    },
+    "architecture": {
+      "path": ".omx/plan66/local-continuation-20260911/review-architecture.md",
+      "sha256": "ef54d93b245af5769aa212737998a23427613e085b0e1ae32661ba00b3ea50b9",
+      "verdict": "CLEAR"
+    }
+  },
+  "earlier_counterexample_records": {
+    "attempt1-backend.log": {
+      "path": ".omx/plan66/local-continuation-20260911/attempt1-backend.log",
+      "sha256": "965c1241248789a550cdd15814b0b3ca65d2926b38efb1f85a6b5722845cc3d1"
+    },
+    "attempt1-security.log": {
+      "path": ".omx/plan66/local-continuation-20260911/attempt1-security.log",
+      "sha256": "9021b0d2a96ad3a606713f9b4cd707d47ec7454ae69a4f253c24ca90e33f723e"
+    },
+    "backend-interrupted.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/backend-interrupted.xml",
+      "sha256": "988af46216aac6bbded5d847f5e5a064b01be8aad19943bb644ce7a25e7c8377"
+    },
+    "security-environment-failure.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/security-environment-failure.xml",
+      "sha256": "9f564410efbe87fe49238591628df5c98a88285ca3f8d850d6e00e2e0287edf4"
+    },
+    "environment-and-harness-repairs.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/environment-and-harness-repairs.xml",
+      "sha256": "224208493978b70a420aa4c865ab3d75df0e7ca0d1b05677755837d151e3e98b"
+    },
+    "purge-parent-and-scope.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/purge-parent-and-scope.xml",
+      "sha256": "9239fefea1e94fc6cc7caedf6a2ebe848da8c8f6660bd4b60b128af6d590f2ab"
+    },
+    "consent-loopback-guard.log": {
+      "path": ".omx/plan66/local-continuation-20260911/consent-loopback-guard.log",
+      "sha256": "4bcec324db3f4a59e1a465e81d4d06966827fc1612d282527e6eb0311076d107"
+    },
+    "consent-upgrade-local.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/consent-upgrade-local.xml",
+      "sha256": "4a2b21a3a7ef8cf55f3b43b01f023c946763836aadebf4c99817ca6264c0cf2c"
+    },
+    "governance-test-double-failure.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/governance-test-double-failure.xml",
+      "sha256": "04a061a43cbe0eee5601a1da70517b51be22d568d301a81717b857e171c0f22d"
+    },
+    "governance-test-double-failure.log": {
+      "path": ".omx/plan66/local-continuation-20260911/governance-test-double-failure.log",
+      "sha256": "c49cc4a2ab9c76e01728b851ad8874075f40e5ff0bff828ef4ea93ab233a28b2"
+    },
+    "final-all-unit.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/final-all-unit.xml",
+      "sha256": "a54e53e301bacac6ad4dc1757b7e45de958eced72eba3b4e558db6495d9793a1"
+    },
+    "bff-and-composition.xml": {
+      "path": ".omx/plan66/local-continuation-20260911/bff-and-composition.xml",
+      "sha256": "da258c4e90531d96414cd8fc0cec8d99ac7cf8d4a7c001b90b4c75fa82cddff4"
+    }
+  },
+  "format_only_repair": {
+    "path": ".omx/plan66/local-continuation-20260911/report-format-equivalence.json",
+    "sha256": "06d46befb2c1d5261f373c9505b0a7b097c76712578dcfdc194e2a5c7309cdf9"
+  },
+  "limitations": [
+    "No actual GCP/vendor/customer/secret-rotation/expert-signoff work was performed.",
+    "Document browser substitutes only external text indexing; original-document bytes have separate PG evidence.",
+    "Return artifacts cover the explicit finite sources; operation attachment bytes, external KP indexes and full checkpoints remain separate.",
+    "Manual CSV is a local replay tool using the existing manual sales API, not IMP-02/03 provider/mapping/multi-store acceptance.",
+    "Customer delivery template is unapproved; null contract/owner/evidence fields remain unverified.",
+    "Historical task completion classifications and all eight release gates are preserved."
+  ],
+  "web_test_counts": {
+    "passed": 2620,
+    "skipped": 6,
+    "tests": 2626
+  },
+  "published_report": {
+    "path": "docs/release/plan66/local-continuation-20260911.md",
+    "sha256": "b68a45754cc727d5e16f2d3b41ffc47a98aab9e478c10d0d2fcec6a423dcdced"
+  }
+}

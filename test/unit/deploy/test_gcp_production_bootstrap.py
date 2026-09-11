@@ -62,9 +62,9 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
         "SUPABASE_SERVICE_ROLE_KEY",
-        # 🔴 LANGFUSE_SECRET_KEY 는 여기 없다 (2026-09-04) — Terraform 이 09-03 에 마운트와
-        #    시크릿 항목을 뺐는데 나머지 넷만 남아 있었다. `test_runtime_secret_parity` 가
-        #    부재를 고정한다. Langfuse 를 세우는 날 네 곳을 함께 되살린다.
+        # 🔒 Langfuse OSS 프로젝트 secret key는 API·worker의 Secret Manager binding으로
+        #    주입한다. public key는 비밀이 아니므로 GitHub variable에 남긴다.
+        "LANGFUSE_SECRET_KEY",
         "MCP_MANIFEST_JSON",
         "STOREOS_SCOPED_CREDENTIALS_JSON",
         "SANDBOX_CONTROL_ENDPOINT",
@@ -130,6 +130,7 @@ def test_bootstrap_sets_complete_github_environment_without_secret_values() -> N
         "GCP_VPC_NETWORK",
         "GCP_VPC_SUBNET",
         "GCP_API_SERVICE",
+        "GCP_WORKER_SERVICE",
         "GCP_MIGRATION_JOB",
         "GCP_CHECKPOINTER_SETUP_JOB",
         "GCP_RUNTIME_BOOTSTRAP_JOB",

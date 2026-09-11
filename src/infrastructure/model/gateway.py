@@ -704,6 +704,7 @@ class StaticModelGateway:
                 if isinstance(exc, _EmbeddingCallFailed)
                 else "embedding provider did not return measured usage"
             )
+            self._mark_unknown(request, reason_code=reason)
             self._record_event(
                 "embed.block",
                 request,
@@ -725,6 +726,7 @@ class StaticModelGateway:
             usage, request, self.embedding_model_name, embedding=True
         )
         if usage_reason is not None:
+            self._mark_unknown(request, reason_code=usage_reason)
             self._record_event(
                 "embed.block",
                 request,
@@ -743,7 +745,30 @@ class StaticModelGateway:
                 usage=usage,
                 reason=usage_reason,
             )
-        self.budget_ledger.settle(request, usage)
+        try:
+            self.budget_ledger.settle(request, usage)
+        except Exception:  # noqa: BLE001 — durable reconciliation owns recovery
+            self._mark_unknown(request, reason_code="settlement_failed", usage=usage)
+            settle_reason = "model usage settlement pending reconciliation"
+            self._record_event(
+                "embed.block",
+                request,
+                decision=ModelDecision.BLOCK,
+                reason=settle_reason,
+                usage=usage,
+                usage_status="unknown",
+                estimator_version=estimator_version,
+                reserved_input_tokens=estimated_input,
+                reserved_output_tokens=reserved_output,
+                reserved_cost_krw=reserved_cost,
+            )
+            return EmbeddingResult(
+                request_id=request.request_id,
+                decision=ModelDecision.BLOCK,
+                vector=None,
+                usage=usage,
+                reason=settle_reason,
+            )
         usage_reason = self._usage_budget_reason(usage, budget)
         if usage_reason is not None:
             self._record_event(
@@ -936,6 +961,7 @@ class StaticModelGateway:
                     )
         if failure is not None:
             reason = failure
+            self._mark_unknown(request, reason_code=reason)
             self._record_event(
                 "block",
                 request,
@@ -961,6 +987,7 @@ class StaticModelGateway:
             completion=output_ref,
         )
         if usage_reason is not None:
+            self._mark_unknown(request, reason_code=usage_reason)
             self._record_event(
                 "block",
                 request,
@@ -979,7 +1006,30 @@ class StaticModelGateway:
                 usage=usage,
                 reason=usage_reason,
             )
-        self.budget_ledger.settle(request, usage)
+        try:
+            self.budget_ledger.settle(request, usage)
+        except Exception:  # noqa: BLE001 — durable reconciliation owns recovery
+            self._mark_unknown(request, reason_code="settlement_failed", usage=usage)
+            settle_reason = "model usage settlement pending reconciliation"
+            self._record_event(
+                "block",
+                request,
+                decision=ModelDecision.BLOCK,
+                reason=settle_reason,
+                usage=usage,
+                usage_status="unknown",
+                estimator_version=estimator_version,
+                reserved_input_tokens=estimated_input,
+                reserved_output_tokens=reserved_output,
+                reserved_cost_krw=reserved_cost,
+            )
+            return ModelResult(
+                request_id=request.request_id,
+                decision=ModelDecision.BLOCK,
+                output_ref=None,
+                usage=usage,
+                reason=settle_reason,
+            )
         usage_reason = self._usage_budget_reason(usage, budget)
         if usage_reason is not None:
             self._record_event(
@@ -1068,6 +1118,32 @@ class StaticModelGateway:
             # 기본값 ()을 유지하므로 차단된 호출이 도구 호출을 흘리지 않는다.
             tool_calls=tool_calls,
         )
+
+    def _mark_unknown(
+        self,
+        request: ModelRequest,
+        *,
+        reason_code: str,
+        usage: ModelUsage | None = None,
+    ) -> None:
+        """Best-effort queue handoff for provider/settlement uncertainty.
+
+        In-memory and test ledgers do not expose reconciliation.  Durable
+        ledgers do; an unavailable queue must not turn a provider failure into
+        an exception containing request data.
+        """
+
+        marker = getattr(self.budget_ledger, "mark_unknown", None)
+        if not callable(marker):
+            return
+        try:
+            marker(request, reason_code=reason_code, usage=usage)
+        except Exception as exc:  # noqa: BLE001 — preserve the gateway boundary
+            _log.warning(
+                "모델 호출 미확정 표식 기록 실패 tenant=%s — %s",
+                request.identity.tenant_id,
+                type(exc).__name__,
+            )
 
     def _record_event(
         self,

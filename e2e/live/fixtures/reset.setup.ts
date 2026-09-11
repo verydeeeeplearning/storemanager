@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 
 import { expect, test as reset } from '@playwright/test';
 
-import { LIVE_STORE_PREFIX } from '../harness';
+import { LIVE_ADMIN_DSN, LIVE_STORE_PREFIX } from '../harness';
 
 /**
  * 이 실행의 출발 상태를 만든다 (PLAN_53 Phase 7).
@@ -18,9 +18,9 @@ import { LIVE_STORE_PREFIX } from '../harness';
 
 reset('실 DB 를 이 실행의 출발 상태로 되돌린다', async () => {
   const result = spawnSync(
-    'uv',
-    ['run', 'python', 'scripts/e2e/reset_live_e2e.py', LIVE_STORE_PREFIX],
-    { encoding: 'utf8', shell: process.platform === 'win32' },
+    process.platform === 'win32' ? 'uv.exe' : 'uv',
+    ['run', 'python', 'scripts/e2e/reset_live_e2e.py', LIVE_STORE_PREFIX, LIVE_ADMIN_DSN],
+    { encoding: 'utf8', shell: false, windowsHide: true },
   );
 
   const detail = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();

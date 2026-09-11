@@ -8,8 +8,10 @@ import {
   inquiryDraftIssues,
   inquiryOutcome,
   inquiryOutcomeCopy,
+  parseInquiryDetail,
   parseInquiryList,
   roleLabel,
+  supportCaseId,
 } from './support-inquiry';
 
 describe('G3 문의 — 어디로 가는지', () => {
@@ -32,6 +34,12 @@ describe('G3 문의 — 어디로 가는지', () => {
     //    fallback 을 재면 검사가 조용히 무력해진다([[mutation-instrument-lies]]).
     expect(roleLabel('nonexistent_role')).toBe('nonexistent_role');
     expect(roleLabel('staff')).toBe(ROLE_LABEL.staff);
+  });
+
+  it('사건번호와 legacy UUID 링크만 통과시킨다', () => {
+    expect(supportCaseId('SUP-ABCDEF123456')).toBe('SUP-ABCDEF123456');
+    expect(supportCaseId('sup-abcdef123456')).toBe('SUP-ABCDEF123456');
+    expect(supportCaseId('not-a-case')).toBeNull();
   });
 });
 
@@ -104,13 +112,42 @@ describe('G3 문의 — 목록 파싱', () => {
   it('id·subject 없는 행은 버린다 — 빈 카드를 그리지 않는다', () => {
     expect(parseInquiryList({ items: [{ id: 'x' }, { subject: 'y' }, {}] }, 'me')).toEqual([]);
   });
+
+  it('상세는 사건 메타와 메시지 이력을 함께 파싱한다', () => {
+    const detail = parseInquiryDetail({
+      item: {
+        id: 'i-1',
+        case_number: 'SUP-ABCDEF123456',
+        subject: '근태 정정 절차',
+        actor_id: 'me',
+        from_role: 'staff',
+        to_role: 'store_manager',
+        status: 'answered',
+        version: 3,
+        messages: [{ id: 'm-1', actor_id: 'me', body: '확인해 주세요.' }],
+      },
+    }, 'me');
+    expect(detail?.thread.caseNumber).toBe('SUP-ABCDEF123456');
+    expect(detail?.thread.status).toBe('answered');
+    expect(detail?.messages[0].body).toBe('확인해 주세요.');
+  });
+
+  it('상세 모양이 깨지면 빈 이력으로 접지 않는다', () => {
+    expect(parseInquiryDetail({ item: { id: 'i-1', subject: 'x', messages: [{}] } }, 'me')).toBeNull();
+  });
 });
 
 describe('G3 문의 — 제출 결과', () => {
+  it.each([null, {}, { item: {} }, { item: { id: 'not-a-case', case_number: 'SUP-ABCDEF123456', to_role: 'hq_admin' } }, { item: { id: '00000000-0000-4000-8000-000000000011', to_role: 'hq_admin' } }, { item: { id: '00000000-0000-4000-8000-000000000011', case_number: 'SUP-ABCDEF123456' } }])('does not confirm success without a complete durable receipt: %j', (payload) => {
+    expect(inquiryOutcome(201, payload).kind).toBe('unconfirmed');
+  });
+
   it('201 은 접수다', () => {
-    expect(inquiryOutcome(201, { status: 'created', item: { id: 'i-9' } })).toEqual({
+    expect(inquiryOutcome(201, { status: 'created', item: { id: '00000000-0000-4000-8000-000000000011', case_number: 'SUP-ABCDEF123456', to_role: 'hq_admin' } })).toEqual({
       kind: 'sent',
-      id: 'i-9',
+      id: '00000000-0000-4000-8000-000000000011',
+      caseNumber: 'SUP-ABCDEF123456',
+      toRole: 'hq_admin',
     });
   });
 
@@ -145,11 +182,16 @@ describe('G3 문의 — 제출 결과', () => {
     // 두 신호가 반대를 가리키면 사용자는 문구를 믿는다.
     for (const kind of ['sent', 'denied', 'signed_out'] as const) {
       const copy = inquiryOutcomeCopy(
-        kind === 'sent' ? { kind, id: null } : { kind },
+        kind === 'sent' ? { kind, id: '00000000-0000-4000-8000-000000000011', caseNumber: 'SUP-ABCDEF123456', toRole: 'hq_admin' } : { kind },
       );
       expect(copy.retryable).toBe(false);
       expect(copy.text).not.toContain('잠시 후');
     }
     expect(inquiryOutcomeCopy({ kind: 'failed' }).text).toContain('잠시 후');
+  });
+  it('promises a visible intake record rather than a future answer', () => {
+    const copy = inquiryOutcomeCopy({ kind: 'sent', id: '00000000-0000-4000-8000-000000000011', caseNumber: 'SUP-ABCDEF123456', toRole: 'hq_admin' });
+    expect(copy.text).toContain('접수 기록과 처리 상태');
+    expect(copy.text).not.toContain('답변');
   });
 });

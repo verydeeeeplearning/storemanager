@@ -72,6 +72,7 @@ from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalStager,
     PostgresApprovalStatusReader,
 )
+from src.infrastructure.kernel.approval_resume import PostgresApprovalResumeAcknowledger
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.outbox.worker import OutboxService
@@ -160,6 +161,7 @@ def test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real
         #    아래 ③ 이 테스트 파일 안에 다리를 놓아야 했다(모듈 docstring 참조).
         #    이제 `composition` 이 같은 것을 꽂는다 — 그러니 테스트도 그것을 쓴다.
         stage_for=lambda _c, _s, action, detail: executor.stage(action=action, detail=detail),
+        approval_resume=PostgresApprovalResumeAcknowledger(app_conn_factory),
     )
 
     def tick_runner():

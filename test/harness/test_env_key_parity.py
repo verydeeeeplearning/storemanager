@@ -15,6 +15,7 @@ import subprocess
 import textwrap
 from pathlib import Path
 
+import pytest
 from test.support.deployed_code import shipped_scripts_outside_src
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -585,7 +586,7 @@ _DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION = {
 
 
 def _keys_mentioned_anywhere(keys: set[str]) -> set[str]:
-    """추적 파일(단, `.env*` 자신은 제외) 어딘가에 이름이 등장하는 키.
+    """추적·신규 파일(ignored·문서·`.env*` 제외) 어딘가에 이름이 등장하는 키.
 
     🔴 `src/` 의 env 읽기만으로 역방향을 세면 안 된다. 실측(2026-09-04)으로 그렇게 세면
        59건이 나오는데, 그중 대부분이 오탐이다. 예를 들어 `NEXT_PUBLIC_*` 은 웹 TS 가 읽고,
@@ -601,6 +602,10 @@ def _keys_mentioned_anywhere(keys: set[str]) -> set[str]:
         [
             "git",
             "grep",
+            # Newly implemented consumers must be visible before staging. Git's
+            # ignore rules still exclude local environments and build artifacts.
+            "--untracked",
+            "--exclude-standard",
             "--no-color",
             "-h",
             "-o",
@@ -631,6 +636,8 @@ def _keys_mentioned_anywhere(keys: set[str]) -> set[str]:
         errors="replace",
         cwd=_ROOT,
     )
+    if result.returncode not in (0, 1):
+        raise RuntimeError("git grep failed while checking environment consumers")
     return {line.strip() for line in result.stdout.splitlines() if line.strip() in keys}
 
 
@@ -646,6 +653,23 @@ def test_the_repo_wide_mention_probe_is_not_blind() -> None:
         "파이썬 env 읽기가 아니라 **이름 등장**을 봐야 한다. 기능 플래그 이름을 놓쳤다."
     )
     assert "ZZ_NOT_AN_ENV_KEY_ANYWHERE" not in probe, "없는 이름에 히트를 준다 - 탐침이 너무 넓다."
+
+
+def test_mention_probe_includes_new_consumers_but_excludes_ignored_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (tmp_path / "new_worker.py").write_text('KEY = "NEW_WORKER_KEY"\n', encoding="utf-8")
+    (tmp_path / "ignored.py").write_text('KEY = "IGNORED_KEY"\n', encoding="utf-8")
+    (tmp_path / ".env.example").write_text("ENV_ONLY_KEY=\n", encoding="utf-8")
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "note.md").write_text("DOC_ONLY_KEY\n", encoding="utf-8")
+    monkeypatch.setitem(globals(), "_ROOT", tmp_path)
+    assert _keys_mentioned_anywhere(
+        {"NEW_WORKER_KEY", "IGNORED_KEY", "ENV_ONLY_KEY", "DOC_ONLY_KEY"}
+    ) == {"NEW_WORKER_KEY"}
 
 
 def test_no_new_documented_key_goes_unread() -> None:

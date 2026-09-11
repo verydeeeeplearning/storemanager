@@ -1,0 +1,53 @@
+{
+  "event_id": "hq03-v4-first-browser-20260910",
+  "at": "2026-09-10T18:22:27.545331+09:00",
+  "checks": [
+    {
+      "artifact": ".omx/plan66/hq03-merged-v4-pg-harness.xml",
+      "total": 916,
+      "passed": 913,
+      "failed": 1,
+      "skipped": 2,
+      "sha256": "29d5f2fd057554f1cf0b63676c78d70eea459ed8a29b6d1785838ed6775298e5"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-authoring-registry-green.xml",
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "e5a16a338363e4d011d2056468c9792f147436c04505f86a0c05730ea2cf1b6f"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-merged-v4-web-correction.xml",
+      "total": 48,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "9be701d16714141f0fe3ae41c4c3d2c58a340d4e3eadbba459c540ff9c91831a"
+    },
+    {
+      "artifact": ".omx/plan66/hq03-browser/first-run.xml",
+      "total": 3,
+      "passed": 2,
+      "failed": 1,
+      "skipped": 0,
+      "sha256": "44f56225064627a751e980cb052f0c704d5b39e6ac2e8b5278ac22eb8179159a"
+    }
+  ],
+  "web": {
+    "artifact": ".omx/plan66/hq03-merged-v4-verify-web-corrected.log",
+    "passed": 2541,
+    "skipped": 6,
+    "completed_chain": "web/mobile/e2e types, eslint, vitest, mock guards, archived mobile 61, OpenAPI",
+    "sha256": "32f81d1fc88c07b4e6215d928810187250387685eccd9a3e3e26da6cfec02bff"
+  },
+  "browser": {
+    "status": "failed",
+    "completed": "fresh reset/auth and real UI draft/review/publication",
+    "failure": "WorkPlanDraft.candidate sorts random item IDs; published item order differs from authored order",
+    "not_reached": "two-staff receipts, session creation/start, staff performance, manager close",
+    "product_repair": "separate authored-order and historical-review compatibility candidate in progress"
+  },
+  "limits": "No full HQ03/HQ04 or release acceptance. Passed counts overlap and cannot be summed."
+}

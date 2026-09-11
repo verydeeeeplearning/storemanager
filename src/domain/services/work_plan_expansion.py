@@ -61,10 +61,24 @@ def item_maturity(
     return Maturity.M0
 
 
+class GateEvaluationUnavailable(InvalidValue):
+    """Declared conditions have not been evaluated; this is not a business violation."""
+
+
+def unevaluated_gate_ids(plan: WorkPlan, violated: tuple[str, ...] | None) -> tuple[str, ...]:
+    """None means unknown. An explicit tuple is the caller's evaluated violation set."""
+    return tuple(gate.gate_id for gate in plan.gates) if violated is None else ()
+
+
+def _require_evaluation(plan: WorkPlan, violated: tuple[str, ...] | None) -> None:
+    if unevaluated_gate_ids(plan, violated):
+        raise GateEvaluationUnavailable("gate evaluation unavailable for declared conditions")
+
+
 def blocking_gates(
     plan: WorkPlan,
     *,
-    violated: tuple[str, ...] = (),
+    violated: tuple[str, ...] | None = None,
     confirmed_items: frozenset[str] = frozenset(),
 ) -> tuple[str, ...]:
     """**실제로** 차단하는 게이트. 성숙도 미달로 강등된 것은 여기 없다(Q5).
@@ -76,6 +90,7 @@ def blocking_gates(
     ⚠️ 이 판단의 주인은 **도메인**이다. 바깥에서 다시 세면 규칙이 두 벌이 되고
     한쪽만 바뀐다.
     """
+    _require_evaluation(plan, violated)
     if not violated:
         return ()
     plan_maturity = max(
@@ -162,7 +177,7 @@ def expand(
     at: datetime,
     target_date: date | None = None,
     completed: frozenset[str] = frozenset(),
-    violated: tuple[str, ...] = (),
+    violated: tuple[str, ...] | None = None,
     confirmed_items: frozenset[str] = frozenset(),
 ) -> tuple[Occurrence, ...]:
     """선언 → 이번 회차 할 일. 결정론 — LLM 없음, I/O 없음."""
@@ -173,7 +188,8 @@ def expand(
 
     # ── 게이트: block 은 M2 이상에서만 성립한다(Q5) ─────────────────────────
     plan_maturity = max(maturities.values(), default=Maturity.M0)
-    breached = [gate for gate in plan.gates if gate.gate_id in violated]
+    _require_evaluation(plan, violated)
+    breached = [gate for gate in plan.gates if gate.gate_id in (violated or ())]
     if blocking_gates(plan, violated=violated, confirmed_items=confirmed_items):
         return ()
     demoted = tuple(

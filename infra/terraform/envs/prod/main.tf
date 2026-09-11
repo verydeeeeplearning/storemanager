@@ -115,14 +115,16 @@ module "registry" {
 locals {
   sa = module.identity.service_account_emails
 
-  # 런타임이 읽는 시크릿 18종. 부트스트랩의 RUNTIME_SECRET_IDS 와 같은 집합이다.
+  # 런타임이 읽는 시크릿 19종. 부트스트랩의 RUNTIME_SECRET_IDS 와 같은 집합이다.
   #
   # 🔴 **환경변수 이름과 항목 ID 를 한 지도로 묶는다.** 부트스트랩 스크립트는 이 둘을
   #    `RUNTIME_SECRET_KEYS` 와 `RUNTIME_SECRET_IDS` 라는 **배열 두 개의 같은 첨자**로
   #    잇는다. 한쪽에만 항목을 끼워 넣으면 그 뒤가 통째로 한 칸씩 밀리는데, 실행 시점에는
   #    "값이 이상하다" 로만 보이고 어느 시크릿이 어느 변수에 들어갔는지는 드러나지 않는다.
   #    지도 하나로 두면 그 어긋남이 성립할 수 없다.
-  # 🔴 **`LANGFUSE_SECRET_KEY` 를 여기서 뺐다** (2026-09-03). 앱이 그것을 읽는 자리는 OTLP
+  # 🗃️ 이전 상태 기록(2026-09-03): 당시에는 Langfuse 스택이 미배포라 이 항목을 뺐다.
+  #    현재 OBS-01 배선에서는 아래 지도의 `LANGFUSE_SECRET_KEY`가 활성화되어 있다.
+  # 🔴 **당시 `LANGFUSE_SECRET_KEY` 를 여기서 뺐다** (2026-09-03). 앱이 그것을 읽는 자리는 OTLP
   #    목적지가 Langfuse 일 때 인증 헤더를 파생하는 경로 하나뿐인데
   #    (`composition.py:5880`), Terraform 은 `OTEL_EXPORTER_OTLP_ENDPOINT` 를 설정하지
   #    않는다. 즉 그 값은 마운트되기만 하고 한 번도 읽히지 않았다.
@@ -151,6 +153,7 @@ locals {
     SUPABASE_URL                    = "supabase-url"
     SUPABASE_PUBLISHABLE_KEY        = "supabase-publishable-key"
     SUPABASE_SERVICE_ROLE_KEY       = "supabase-service-role-key"
+    LANGFUSE_SECRET_KEY             = "langfuse-secret-key"
     MCP_MANIFEST_JSON               = "mcp-manifest-json"
     STOREOS_SCOPED_CREDENTIALS_JSON = "storeos-scoped-credentials-json"
     SANDBOX_CONTROL_ENDPOINT        = "sandbox-control-endpoint"

@@ -52,6 +52,9 @@ _SQL_SITES = frozenset(
         "src/infrastructure/api/dashboard.py",  # 같은 usage_date 를 읽는 쪽
         "src/infrastructure/api/finance.py",  # 매출의 영업일 버킷 (sold_at → KST date)
         "src/infrastructure/kernel/tool_quota.py",  # 도구 일일 한도 — "오늘" 이 한국의 하루
+        # BUD-01: DB clock을 서울 시각으로 바꾼 뒤 월 첫날로 절삭한다.
+        # korea_time.KST와 같은 월 경계이며 서버/호출자의 시간대를 사용하지 않는다.
+        "src/infrastructure/model/monthly_budget.py",
         "src/infrastructure/runtime/tenant_quota.py",  # 테넌트 일일 사용량 usage_date
     }
 )

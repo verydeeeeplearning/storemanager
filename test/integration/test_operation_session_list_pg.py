@@ -42,6 +42,7 @@ NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
 OWNER = "f02-list-owner"
 STAFF = "f02-list-staff"
 MANAGER_B = "f02-list-manager-b"
+STAFF_B = "f02-list-staff-b"
 #: 🔒 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 는 테넌트 B 라 RLS 가 먼저 막으므로
 #: 다점포 분리는 그것으로 확인되지 않는다 — 질의의 `AND store_id=%s` 만이 가른다.
 STORE_A2 = "aaaaaaaa-9999-4999-8999-999999999999"
@@ -131,6 +132,7 @@ def f02_list(seed_tenants, pg_admin, app_conn_factory):
         (DB_TENANT_A, OWNER, DB_STORE_A, "owner"),
         (DB_TENANT_A, STAFF, DB_STORE_A, "staff"),
         (DB_TENANT_B, MANAGER_B, DB_STORE_B, "store_manager"),
+        (DB_TENANT_B, STAFF_B, DB_STORE_B, "staff"),
     ):
         pg_admin.execute(
             "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
@@ -276,12 +278,16 @@ def test_the_summary_counts_the_items_without_shipping_them(f02_list, pg_admin):
 def test_the_list_stops_at_the_store_and_tenant_boundary(f02_list):
     """🔒 목록은 매장 운영 상태를 담는다 — 새면 남의 가게가 무엇을 놓쳤는지가 넘어간다."""
 
-    f02_list.post("/v1/operations/sessions", headers=_auth("owner"), json=_schedule_payload())
-    f02_list.post(
+    first = f02_list.post(
+        "/v1/operations/sessions", headers=_auth("owner"), json=_schedule_payload()
+    )
+    second = f02_list.post(
         "/v1/operations/sessions",
         headers=_auth("tenant-b"),
-        json=_schedule_payload(store_id=DB_STORE_B),
+        json=_schedule_payload(store_id=DB_STORE_B, assignee=STAFF_B),
     )
+    assert first.status_code == 201, first.text
+    assert second.status_code == 201, second.text
 
     mine = _sessions(f02_list, "owner")
     theirs = _sessions(f02_list, "tenant-b", store_id=DB_STORE_B)

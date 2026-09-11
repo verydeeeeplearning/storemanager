@@ -38,6 +38,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts.seed._qa_guard import guard_qa_dsn  # noqa: E402
+from scripts.seed._qa_operation_screens import seed_operation_screens  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
@@ -194,65 +195,19 @@ def seed_via_api() -> dict[str, str]:
     else:
         print(f"  ! 직원 멤버십용 초대 실패 {status}: {str(body)[:180]}")
 
-    # 4) 운영 세션 — /ops/sessions/[sessionId]
-    #
-    # ⚠️ 세션은 **템플릿 없이 만들 수 없다.** `assignments` 는 최소 1건이고 그 `itemId` 는
-    #    템플릿 항목을 가리킨다. 이 DB 의 `operation_templates` 는 0행이었다(실측) —
-    #    그래서 템플릿을 먼저 만든다. `assignments: []` 로 보내면 422 이고, 그것을
-    #    "세션 생성 불가" 로 오독하기 쉽다.
-    item_id = f"qa-item-{run}"
-    status, body = call(
-        "POST",
-        "/v1/operations/templates",
-        {
-            "storeId": STORE_A,
-            "operationKind": "open",
-            # ⚠️ `date-time` 이다 — 맨 날짜(`2026-08-24`)를 보내면 422 다.
-            "effectiveFrom": _iso(0),
-            "timezone": "Asia/Seoul",
-            "calendarRule": "daily",
-            "items": [
-                {
-                    "itemId": item_id,
-                    "label": "QA 점검 항목",
-                    "requiredRole": "staff",
-                    "dueOffsetMinutes": 30,
-                    "severityOnMiss": "warning",
-                    # 🔒 `EvidenceRuleBody` 는 `allowedKinds`(1~4) + `minimumCount` 를 요구하고
-                    #    `kind` 는 **금지**한다(`additionalProperties: false`). 짐작한 첫 판이
-                    #    `{"kind": "none"}` 이었고 세 줄짜리 422 를 받았다.
-                    "evidenceRule": {"allowedKinds": ["check"], "minimumCount": 1},
-                    "privacyClass": "internal",
-                }
-            ],
-        },
-    )
-    template_version = (
-        _dig_int(body, "version", "templateVersion", "template_version")
-        if isinstance(body, dict)
-        else None
-    )
-    if template_version is None:
-        who = "응답에서 version 을 못 찾았다" if 200 <= status < 300 else "요청이 거부됐다"
-        print(f"  ! 운영 템플릿 — {who} (status {status}): {str(body)[:200]}")
-    else:
-        status, body = call(
-            "POST",
-            "/v1/operations/sessions",
-            {
-                "storeId": STORE_A,
-                "operationKind": "open",
-                "businessDate": _NOW.date().isoformat(),
-                "templateVersion": template_version,
-                "dueAt": _iso(6),
-                "assignments": [{"itemId": item_id, "assigneeId": DEV_ACTOR}],
-            },
+    # 4) 본사 작성/수신 화면과 직원 점검 상세. 수락한 직원에게 실제로 배정하고
+    #    같은 직원 토큰으로 본문을 되읽은 뒤에만 동적 화면 ID 를 남긴다.
+    #    API 시딩은 읽기 전용 화면 QA 의 준비이며 UI 작성/수행 완료 증거가 아니다.
+    if "staffActorId" in ids:
+        ids.update(
+            seed_operation_screens(
+                call,
+                store_id=STORE_A,
+                staff_actor_id=ids["staffActorId"],
+                staff_token=INVITEE_TOKEN,
+                now=_NOW,
+            )
         )
-        session_id = _dig(body, "sessionId", "session_id", "id") if isinstance(body, dict) else None
-        if session_id:
-            ids["operationSessionId"] = session_id
-        else:
-            print(f"  ! 운영 세션 실패 {status}: {str(body)[:200]}")
 
     return ids
 
@@ -414,6 +369,92 @@ def _existing_dossier(dsn: str, opportunity_id: str) -> str | None:
     return None if row is None else str(row[0])
 
 
+def _prepare_qa_grant_access() -> None:
+    """F06 reads require a committed store and an active local mock subscription.
+
+    Use the existing product transitions; never set entitlement columns by SQL.
+    A non-mock billing vendor is refused before any preparation write.
+    """
+
+    def request(method: str, path: str, body: dict | None = None) -> dict:
+        status, payload = call(method, path, body)
+        if status != 200 or not isinstance(payload, dict):
+            raise RuntimeError(f"QA grant preparation: {method} {path} returned {status}")
+        return payload
+
+    entitlement_path = f"/v1/me/entitlements?storeId={STORE_A}"
+
+    def f06_state() -> str:
+        entitlement = request("GET", entitlement_path)
+        states = [
+            item.get("state")
+            for item in entitlement.get("items", [])
+            if item.get("feature") == "F06"
+        ]
+        if entitlement.get("storeId") != STORE_A or len(states) != 1:
+            raise RuntimeError("QA grant preparation: invalid F06 store entitlement")
+        return str(states[0])
+
+    current = f06_state()
+    if current == "UNLOCKED":
+        return
+    if current not in {"LOCKED_PENDING", "LOCKED_PAYMENT"}:
+        raise RuntimeError("QA grant preparation: F06 is not available to this role")
+
+    billing = request("GET", "/v1/billing/subscriptions/current")
+    if billing.get("paymentVendor") != "mock":
+        raise RuntimeError("QA grant preparation requires the local mock payment vendor")
+    if billing.get("operationState") not in {"IDLE", "SUCCEEDED", "FAILED"}:
+        raise RuntimeError("QA grant preparation: billing operation needs reconciliation")
+
+    stores = request("GET", "/v1/onboarding/stores")
+    matches = [store for store in stores.get("items", []) if store.get("id") == STORE_A]
+    if len(matches) != 1 or matches[0].get("onboardingState") not in {
+        "STORE_DRAFT",
+        "STORE_ACTIVE",
+    }:
+        raise RuntimeError("QA grant preparation: expected QA store is missing or not preparable")
+    store = matches[0]
+    store_path = f"/v1/onboarding/stores/{STORE_A}"
+    if store["onboardingState"] != "STORE_ACTIVE" and store.get("mapState") != "MATCH_CONFIRMED":
+        if store.get("mapState") not in {"MATCH_PENDING", "MATCH_SUGGESTED"}:
+            raise RuntimeError("QA grant preparation: store location requires review")
+        found = request(
+            "POST",
+            f"{store_path}/map-search",
+            {
+                "query": store.get("address") or store["name"],
+            },
+        )
+        candidates = found.get("candidates", [])
+        if found.get("id") != STORE_A or not candidates:
+            raise RuntimeError("QA grant preparation: no location candidate for the QA store")
+        place_ref = candidates[0].get("placeRef")
+        if not isinstance(place_ref, str) or not place_ref.startswith("mock-place-"):
+            raise RuntimeError("QA grant preparation requires a returned mock location candidate")
+        confirmed = request("POST", f"{store_path}/map-confirm", {"placeRef": place_ref})
+        if confirmed.get("id") != STORE_A or confirmed.get("mapState") != "MATCH_CONFIRMED":
+            raise RuntimeError("QA grant preparation: store location was not confirmed")
+
+    if billing.get("state") != "PAYMENT_ACTIVE":
+        paid = request(
+            "POST",
+            "/v1/billing/subscriptions",
+            {
+                "paymentMethodToken": f"tok_qa_grants_{_CONSENT_ID}",
+                "planRef": "qa-screen-local-only",
+            },
+        )
+        if paid.get("state") != "PAYMENT_ACTIVE":
+            raise RuntimeError("QA grant preparation: mock subscription is not active")
+    if store["onboardingState"] != "STORE_ACTIVE":
+        committed = request("POST", f"{store_path}/commit")
+        if committed.get("id") != STORE_A or committed.get("onboardingState") != "STORE_ACTIVE":
+            raise RuntimeError("QA grant preparation: store was not committed")
+    if f06_state() != "UNLOCKED":
+        raise RuntimeError("QA grant preparation: F06 is still locked after preparation")
+
+
 def seed_dossier(opportunity_id: str, dsn: str) -> dict[str, str]:
     """기회가 있어야 만들 수 있으므로 SQL 뒤에 온다 — 이건 제품 API 로 만든다.
 
@@ -421,11 +462,12 @@ def seed_dossier(opportunity_id: str, dsn: str) -> dict[str, str]:
        다시 계산하면(13개 컬럼 · 정렬 · 직렬화 규칙) 그 계산이 계약의 두 번째 사본이 되고,
        계약이 바뀔 때 시드만 조용히 어긋난다. `GET` 이 그 값을 이미 내준다.
 
-    ⚠️ 이 라우트는 **snake_case** 다. 옆 라우트들이 camelCase 여서 짐작이 틀린다.
+    ⚠️ 기회 상세 GET 은 `storeId`, 준비실 POST 본문은 `store_id` 를 쓴다.
 
-    🔒 `store_id` 는 **필수**다(2026-08-27). 상세가 매장 자격까지 판정하도록 바뀌었고,
+    🔒 매장 인자는 **필수**다(2026-08-27). 상세가 매장 자격까지 판정하도록 바뀌었고,
        안 넘기면 422 다 — 그 422 는 여기서 *"기회 조회 실패"* 로만 보인다.
     """
+    _prepare_qa_grant_access()
     status, body = call("GET", f"/v1/grants/opportunities/{opportunity_id}?storeId={STORE_A}")
     version = _dig(body, "source_version") if isinstance(body, dict) else None
     if not version:
@@ -494,6 +536,14 @@ def main() -> int:
             "invitationToken",
             "staffActorId",
             "operationSessionId",
+            "staffOperationSessionId",
+            "operationDraftId",
+            "operationDistributionId",
+            "operationDeclarationRef",
+            "operationContentSha256",
+            "operationItemId",
+            "operationItemLabel",
+            "operationStandardText",
             "grantOpportunityId",
             "orderProposalId",
             "grantDossierCaseId",
@@ -505,7 +555,7 @@ def main() -> int:
         print("   해당 동적 화면은 manifest 에서 `막힘` 으로 남는다 — 가짜 ID 를 넣지 않는다.")
         print("   `staffActorId` 가 빠지면 `/work/*` 화면은 여전히 역할이 틀린 세션으로만 연다.")
         return 1
-    print("\n동적 화면 7종의 실 ID 와 직원 멤버십을 전부 확보했다.")
+    print("\n동적 화면의 실 ID, 직원 배정과 배포 본문을 확보했다. 화면 실행은 별도 QA 로 검증한다.")
     return 0
 
 

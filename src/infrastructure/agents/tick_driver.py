@@ -6,13 +6,15 @@ PLAN: PLAN_45 Phase 3.2 · PLAN_27 A.11 · PLAN_34 A.5
 
     GraphDriver = Callable[[ClaimedRun, TenantScope], DriveOutcome]
 
-**INV-1 3분기는 다시 발명하지 않는다.** PLAN_44가 지운 `runtime/graph_driver.py`가
+**INV-1의 재개 경계는 다시 발명하지 않는다.** PLAN_44가 지운 `runtime/graph_driver.py`가
 크래시창 멱등을 이렇게 풀었고, 그 논리는 그래프 모양에 의존하지 않는다:
 
 | snapshot | 의미 | 처리 |
 |---|---|---|
 | `next != ()` + interrupt | 승인 대기 | 결정 없으면 **재invoke 0**, 있으면 `Command(resume=…)` |
-| `next == ()` ∧ `created_at` 있음 | 이미 완료 | **재invoke 금지** — 멱등 done(중복 0) |
+| `next != ()` + interrupt 없음 | 중간 checkpoint/노드 실패 | `None`으로 저장 지점 재개(재시드 0) |
+| `next == ()` + task 잔존 | 결과와 checkpoint 사이 | 공개 checkpoint 조회 후 최신 상태 재개 |
+| `next == ()` ∧ `created_at` 있음 + task 없음 | 이미 완료 | **재invoke 금지** — 멱등 done(중복 0) |
 | `next == ()` ∧ `created_at` 없음 | 최초 | fresh 초기 입력 invoke |
 
 `next`만으론 never-run과 completed가 둘 다 `()`라 구별할 수 없어 `created_at`으로 나눈다.
@@ -30,18 +32,19 @@ PLAN: PLAN_45 Phase 3.2 · PLAN_27 A.11 · PLAN_34 A.5
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from langgraph.types import Command
 
 from src.domain.errors import DomainError, InvalidValue
+from src.domain.interfaces.ports import FailureEnvelope
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.app_env import env_int
 from src.infrastructure.kernel.run_queue import ClaimedRun
-from src.infrastructure.runtime.tick import DriveOutcome
+from src.infrastructure.runtime.tick import DriveOutcome, classify_run_failure
 
 _log = logging.getLogger(__name__)
 
@@ -84,12 +87,15 @@ class AgentGraphDriver:
     🔒 그래서 다리를 **인터럽트 쪽**에 놓는다. 도구를 실행시켜 행을 만들게 하면
        (HITL 을 끄면) 승인 전에 도구가 도는 것이라 경계 자체가 사라진다.
 
-    🔒 멱등은 `ApprovalBoundExecutor` 가 이미 진다 — `idempotency_key` 가 payload 내용
-       해시라 같은 (action, detail) 은 같은 행이다. 그래서 매 tick 다시 불러도 안전하다.
+    🔒 `PostgresApprovalStager`는 run당 한 행을 만들고 frozen payload의 동일성을
+       확인한다. 동일 요청을 재시도해도 새 행이 생기지 않고, 다른 요청은 거절된다.
 
-    `None` 이면 다리가 없다 — 기본값을 동작으로 두지 않는다
-    ([[hard-fail-default-needs-a-supplier]]).
+    `None`은 집행 요청이 없는 그래프에서만 허용한다. `agent_execute`가 중단됐는데
+    다리가 없으면 승인 행 없는 대기로 주차하지 않고 명시적으로 실패한다.
     """
+
+    approval_resume: Any | None = None
+    """Explicit prepare/acknowledge bridge for canonical execution approval resumes."""
 
     def __call__(self, claimed: ClaimedRun, scope: Any) -> DriveOutcome:
         tenant_id = getattr(scope, "tenant_id", None)
@@ -102,38 +108,51 @@ class AgentGraphDriver:
         }
         context = self.context_for(claimed, scope)
 
-        snapshot = self.graph.get_state(config)
+        snapshot = self._checkpoint_state(config)
+        binding = None
+        if snapshot.created_at is None and claimed.status in {"resuming", "waiting_approval"}:
+            # Requeueing an orphan allows staging repair, never a fresh agent run.
+            return DriveOutcome(
+                done=True, event_name="agent.checkpoint_missing", termination_reason="failed"
+            )
         if snapshot.next:
-            if not _has_interrupt(snapshot):
-                # 진행 중이지만 인터럽트는 아니다 — 다음 tick이 이어받는다.
-                return DriveOutcome(
-                    done=False, event_name="agent.pending", termination_reason="running"
-                )
-            decisions = hitl_decisions(self.resume_for(claimed, scope), _interrupt_count(snapshot))
-            if decisions is None:
-                # 🔒 결정이 없으면 **재invoke하지 않는다**. durable interrupt를 그대로 보존한다 —
-                # 여기서 다시 부르면 승인 없이 루프가 한 발 더 나간다.
-                # 🔴 다만 **승인 행은 만들어 둔다**(PLAN_58 Phase 7). 없으면 사람이 승인할
-                #    것을 보지 못해 이 분기가 영원히 반복된다.
+            if _has_interrupt(snapshot):
+                # PLAN_66 RUN-02: 저장 확인 전에는 대기 또는 재개 어느 쪽도 성공하지 않는다.
+                # 응답 유실 뒤 재claim도 같은 frozen 요청을 멱등 확인한다.
                 self._stage_pending(claimed, scope, snapshot)
-                return DriveOutcome(
-                    done=False,
-                    event_name="agent.waiting",
-                    termination_reason="waiting_approval",
-                )
-            payload: Any = Command(resume=decisions)
+                if self.approval_resume is not None:
+                    binding = self._prepare_resume(claimed, scope)
+                    signal = binding.decision if binding is not None else None
+                else:
+                    if self.stage_for is not None:
+                        raise ApprovalResumeFailure("approval resume failed (missing_bridge)")
+                    signal = self.resume_for(claimed, scope)
+                decisions = hitl_decisions(signal, _interrupt_count(snapshot))
+                if decisions is None:
+                    # 승인 결정 없이 그래프를 전진시키지 않는다.
+                    return DriveOutcome(
+                        done=False,
+                        event_name="agent.waiting",
+                        termination_reason="waiting_approval",
+                    )
+                payload: Any = Command(resume=decisions)
+            else:
+                # PLAN_66 RUN-01: 일반 checkpoint는 다시 claim하는 것만으로 전진하지 않는다.
+                # None은 LangGraph의 durable resume이다. 최초 입력 재주입은 완료 노드를 반복한다.
+                payload = None
         elif snapshot.created_at is not None:
             # INV-1: history는 있는데 next==() → 이미 완료. 재invoke 없이 멱등 종료.
-            return _terminal(snapshot)
+            return self._finish(claimed, scope, snapshot)
         else:
             payload = self.initial_input(claimed, scope)
 
         try:
-            self.graph.invoke(payload, config, context=context)
+            # 다음 노드에 진입하기 전에 checkpoint를 확정하여 hard exit에도 복구점을 남긴다.
+            self.graph.invoke(payload, config, context=context, durability="sync")
         except Exception as exc:
             raise _sanitized(exc) from None
 
-        final = self.graph.get_state(config)
+        final = self._checkpoint_state(config)
         if final.next:
             if _has_interrupt(final):
                 # 🔴 인터럽트가 **처음 생기는** 자리다. 여기서 행을 만들지 않으면 다음
@@ -148,32 +167,95 @@ class AgentGraphDriver:
             return DriveOutcome(
                 done=False, event_name="agent.pending", termination_reason="running"
             )
-        return _terminal(final)
+        return self._finish(claimed, scope, final, binding)
+
+    def _checkpoint_state(self, config: dict[str, Any]) -> Any:
+        """Disambiguate a task-write overlay from a committed graph END checkpoint.
+
+        Public get_state(latest) applies pending results and can hide written tasks
+        from next before their successor checkpoint exists. Old errors/interrupts
+        may coexist with those successful writes. Reading the returned checkpoint_id
+        uses the persisted boundary instead. Never use that pinned config to invoke:
+        latest None/Command resume lets LangGraph reuse writes without time travel.
+        A retained __start__ result is recoverable even when metadata.source is input.
+        """
+        snapshot = self.graph.get_state(config)
+        if snapshot.created_at is None or snapshot.next or not getattr(snapshot, "tasks", ()):
+            return snapshot
+        pinned = getattr(snapshot, "config", None)
+        configurable = pinned.get("configurable") if isinstance(pinned, Mapping) else None
+        if isinstance(configurable, Mapping) and configurable.get("checkpoint_id"):
+            return self.graph.get_state(pinned)
+        return snapshot
+
+    def _prepare_resume(self, claimed: ClaimedRun, scope: Any) -> Any:
+        if self.approval_resume is None:
+            raise ApprovalResumeFailure("approval resume failed (missing_bridge)")
+        try:
+            return self.approval_resume.prepare(claimed, scope)
+        except Exception as exc:
+            raise ApprovalResumeFailure(
+                "approval resume failed (binding_conflict)", failure=classify_run_failure(exc)
+            ) from None
+
+    def _finish(
+        self, claimed: ClaimedRun, scope: Any, snapshot: Any, binding: Any = None
+    ) -> DriveOutcome:
+        outcome = _terminal(snapshot)
+        if outcome.termination_reason != "completed":
+            return outcome
+        if self.approval_resume is None:
+            if self.stage_for is not None and claimed.status == "resuming":
+                raise ApprovalResumeFailure("approval resume failed (missing_bridge)")
+            return outcome
+        if snapshot.created_at is None:
+            raise ApprovalResumeFailure("approval resume failed (missing_terminal_checkpoint)")
+        if binding is None:
+            # A completed checkpoint survives an acknowledgement/response/queue-CAS crash.
+            # Revalidate and acknowledge it without replaying the graph or its effects.
+            binding = self._prepare_resume(claimed, scope)
+        if binding is None:
+            if claimed.status == "resuming":
+                raise ApprovalResumeFailure("approval resume failed (missing_decision)")
+            return outcome
+        if binding.decision == "yes":
+            try:
+                self.approval_resume.acknowledge(claimed, scope, binding)
+            except Exception as exc:
+                raise ApprovalResumeFailure(
+                    "approval resume failed (acknowledgement_error)",
+                    failure=classify_run_failure(exc),
+                ) from None
+        return outcome
 
     def _stage_pending(self, claimed: ClaimedRun, scope: Any, snapshot: Any) -> None:
-        """인터럽트에 걸린 집행 요청을 검토함 행으로 옮긴다 (PLAN_58 Phase 7).
+        """승인 저장 성공 후에만 주차한다 (PLAN_66 RUN-02).
 
-        🔒 **판정을 죽이지 않는다.** 스테이징이 실패해도 run 은 `waiting_approval` 로
-           남는다 — 다음 tick 이 다시 시도한다(멱등). 여기서 예외를 올리면 인터럽트가
-           보존된 채 tick 이 죽어, 증상이 원인을 전혀 안 닮는다.
+        저장 실패는 분류를 보존한 정제된 예외로 전달한다. run_tick의 durable backoff 뒤
+        claim이 같은 interrupt를 재시도한다. 여기서 waiting_approval로 반환하면 큐가
+        claim에서 제외하여, 승인 행 없는 run이 영원히 다시 호출되지 않는다.
         """
-        if self.stage_for is None:
-            return
         pending = pending_executions(snapshot)
         if not pending:
-            # ⚠️ 인터럽트는 있는데 집행 요청이 안 보인다 = 모양이 바뀌었다는 뜻이다.
-            #    조용히 넘어가면 검토함이 영원히 비고 아무도 이유를 모른다.
-            _log.warning(
-                "run %s interrupted but no %s request was found in the snapshot",
-                claimed.run_id,
-                EXECUTE_TOOL,
-            )
-            return
-        for action, detail in pending:
-            try:
-                self.stage_for(claimed, scope, action, detail)
-            except Exception:
-                _log.exception("failed to stage approval for run %s", claimed.run_id)
+            if self.stage_for is None:
+                # 범용 bare interrupt는 외부 resume 공급자가 소유한다.
+                return
+            raise ApprovalStagingFailure("agent approval staging failed (missing_request)")
+        if len(pending) != 1:
+            # 현재 durable stager/decision reader 계약은 run당 승인 한 건이다.
+            # 일부만 저장하거나 최신 한 건의 결정을 여러 요청에 적용하지 않는다.
+            raise ApprovalStagingFailure("agent approval staging failed (multiple_requests)")
+        if self.stage_for is None:
+            raise ApprovalStagingFailure("agent approval staging failed (missing_bridge)")
+        action, detail = pending[0]
+        try:
+            self.stage_for(claimed, scope, action, detail)
+        except Exception as exc:
+            # DB 예외는 본문/컬럼 값을 담을 수 있다. 원본 메시지와 traceback을 내보내지 않는다.
+            raise ApprovalStagingFailure(
+                "agent approval staging failed (persistence_error)",
+                failure=classify_run_failure(exc),
+            ) from None
 
 
 def pending_executions(snapshot: Any) -> list[tuple[str, str]]:
@@ -186,28 +268,41 @@ def pending_executions(snapshot: Any) -> list[tuple[str, str]]:
     🔒 이름이 집행 도구인 것만 고른다. HITL 을 다른 도구로 넓히면 그 인터럽트까지
        승인 행이 되어, 승인 화면에 **집행이 아닌 것**이 섞인다.
 
-    ⚠️ 모양이 어긋나면 조용히 건너뛴다 — 여기서 예외를 내면 tick 전체가 죽고, 증상이
-       "승인이 안 보인다" 가 아니라 "에이전트가 통째로 멈춘다" 가 된다. 대신 빈 목록은
-       호출자가 로그로 남긴다.
+    집행 봉투가 손상되면 명시적으로 실패한다. 공백을 포함한 실제 인자는 보존해야
+    재개한 도구가 같은 승인 payload를 가리킨다. snapshot/task의 중복 노출은 한 번만 읽는다.
     """
     found: list[tuple[str, str]] = []
-    interrupts = list(getattr(snapshot, "interrupts", ()) or ())
-    for task in getattr(snapshot, "tasks", ()) or ():
-        interrupts.extend(getattr(task, "interrupts", ()) or ())
+    # snapshot.interrupts는 task.interrupts를 다시 노출한다. 두 목록을 합치면 같은
+    # 요청을 두 번 센다. 실제 봉투 안의 두 tool call은 인자가 같아도 별개 요청이다.
+    interrupts = [
+        interrupt
+        for task in getattr(snapshot, "tasks", ()) or ()
+        for interrupt in getattr(task, "interrupts", ()) or ()
+    ] or list(getattr(snapshot, "interrupts", ()) or ())
     for interrupt in interrupts:
         value = getattr(interrupt, "value", None)
-        if not isinstance(value, dict):
+        if not isinstance(value, dict) or "action_requests" not in value:
             continue
-        for request in value.get("action_requests") or ():
-            if not isinstance(request, dict) or request.get("name") != EXECUTE_TOOL:
+        requests = value["action_requests"]
+        if not isinstance(requests, (list, tuple)) or not requests:
+            raise ApprovalStagingFailure("agent approval staging failed (malformed_requests)")
+        for request in requests:
+            if not isinstance(request, dict) or not isinstance(request.get("name"), str):
+                raise ApprovalStagingFailure("agent approval staging failed (malformed_request)")
+            if request["name"] != EXECUTE_TOOL:
                 continue
             args = request.get("args")
             if not isinstance(args, dict):
-                continue
-            action = str(args.get("action", "")).strip()
-            detail = str(args.get("detail", "")).strip()
-            if action and detail:
-                found.append((action, detail))
+                raise ApprovalStagingFailure("agent approval staging failed (malformed_args)")
+            action, detail = args.get("action"), args.get("detail")
+            if (
+                not isinstance(action, str)
+                or not action.strip()
+                or not isinstance(detail, str)
+                or not detail.strip()
+            ):
+                raise ApprovalStagingFailure("agent approval staging failed (malformed_args)")
+            found.append((action, detail))
     return found
 
 
@@ -256,6 +351,18 @@ class AgentNodeFailure(DomainError):
     골격 `safe_graph_node`가 같은 이유로 노드 이름만 남기는 것과 같은 규칙이다.
     """
 
+    def __init__(self, message: str, *, failure: FailureEnvelope | None = None) -> None:
+        super().__init__(message)
+        self.failure = failure
+
+
+class ApprovalStagingFailure(AgentNodeFailure):
+    """승인 저장을 확인하지 못했다. checkpoint를 유지하고 기존 큐에서 재처리한다."""
+
+
+class ApprovalResumeFailure(AgentNodeFailure):
+    """Approval acknowledgement did not complete; keep the checkpoint and retry."""
+
 
 def _sanitized(exc: Exception) -> Exception:
     """그래프 밖으로 나가는 예외를 살균한다.
@@ -266,7 +373,10 @@ def _sanitized(exc: Exception) -> Exception:
     """
     if isinstance(exc, DomainError):
         return exc
-    return AgentNodeFailure(f"agent graph failed inside a node ({type(exc).__name__})")
+    return AgentNodeFailure(
+        f"agent graph failed inside a node ({type(exc).__name__})",
+        failure=classify_run_failure(exc),
+    )
 
 
 def _has_interrupt(snapshot: Any) -> bool:
@@ -278,8 +388,16 @@ def _has_interrupt(snapshot: Any) -> bool:
 def _terminal(snapshot: Any) -> DriveOutcome:
     """완료 스냅샷 → terminal outcome.
 
-    실패한 task가 남아 있으면 완료로 위장하지 않는다 — 그러면 오류가 성공으로 기록된다.
+    실패한 task나 불완전한 입력 checkpoint를 완료로 위장하지 않는다.
     """
+    metadata = getattr(snapshot, "metadata", None)
+    if isinstance(metadata, Mapping) and metadata.get("source") == "input":
+        # Legacy async writes can leave only the input checkpoint after a hard exit.
+        # Missing start-channel data can make next empty despite no completed node.
+        # The input/effects cannot be reconstructed safely by reseeding this run.
+        return DriveOutcome(
+            done=True, event_name="agent.checkpoint_incomplete", termination_reason="failed"
+        )
     for task in getattr(snapshot, "tasks", ()):
         error = getattr(task, "error", None)
         if error is not None:

@@ -53,11 +53,16 @@ from src.domain.value_objects.manager import (
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import active_membership_store_ids, is_tenant_wide
+from src.infrastructure.api.feature_entitlements import (
+    require_store_feature,
+    store_feature_decision,
+)
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
     SourceEvidenceDTO,
 )
+from src.infrastructure.governance.consent import lock_consent_reference, lock_consent_subject
 from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -655,7 +660,14 @@ def _preparation_block_reasons(
 
 
 class PostgresGrantService:
-    """Membership-scoped F06 projection over official catalog and store profile."""
+    """F06 admission requires current paid access after membership authorization.
+
+    Matching and new preparation (create, answers, document selection, supplements,
+    product-identity job linking) are paid work. Existing dossier/artifact reads,
+    cancellation, user review and manual submission/result records remain available
+    under their original authority and retention rules. Worker completion is separate
+    from this product admission policy; it must not discard an already produced result.
+    """
 
     def __init__(self, conn_factory: ConnFactory, *, clock: Clock | None = None) -> None:
         self._connect = conn_factory
@@ -969,8 +981,9 @@ class PostgresGrantService:
 
     @staticmethod
     def _require_active_consent(cur: Any, row: dict[str, Any]) -> None:
+        lock_consent_reference(cur, str(row["tenant_id"]), str(row["consent_record_id"]))
         cur.execute(
-            "SELECT 1 FROM consent_records WHERE tenant_id=%s AND id=%s "
+            "SELECT 1 FROM current_consent_records WHERE tenant_id=%s AND id=%s "
             "AND purpose=%s AND channel='product' AND status='granted' FOR SHARE",
             (
                 row["tenant_id"],
@@ -996,6 +1009,7 @@ class PostgresGrantService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_membership(cur, identity, store_id=store_id)
+                require_store_feature(cur, identity, store_id, feature="F06")
                 cur.execute(
                     "SELECT id::text, biz_type, region, annual_revenue_krw, employee_count "
                     "FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
@@ -1152,6 +1166,7 @@ class PostgresGrantService:
             with conn.cursor(row_factory=dict_row) as cur:
                 # 🔒 매장을 **받기만 하고 검사하지 않으면** 요청이 곧 조회 범위가 된다.
                 self._require_membership(cur, identity, store_id=store_id)
+                require_store_feature(cur, identity, store_id, feature="F06")
                 cur.execute(
                     "SELECT id::text, biz_type, region, annual_revenue_krw, employee_count "
                     "FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
@@ -1364,11 +1379,17 @@ class PostgresGrantService:
             job_status = None if job is None else str(job["status"])
 
         actions: list[str] = []
+        # Retained records remain readable after cancellation. Only new preparation
+        # actions require paid access; review/manual records do not enqueue work.
+        paid_preparation = store_feature_decision(
+            cur, identity, entity.store_id, feature="F06"
+        ).allowed
         usable = not source_changed and entity.deadline >= now and row["retention_until"] > now
-        if usable and entity.state is DossierState.FACTS_NEEDED:
+        if paid_preparation and usable and entity.state is DossierState.FACTS_NEEDED:
             actions.append("answer_safe_facts")
         if (
-            usable
+            paid_preparation
+            and usable
             and entity.state
             in {
                 DossierState.FACTS_NEEDED,
@@ -1382,7 +1403,7 @@ class PostgresGrantService:
             actions.append("review_for_manual_submission")
         if usable and entity.state is DossierState.READY_FOR_USER_SUBMISSION:
             actions.append("record_manual_submission")
-        if entity.state is DossierState.SUBMITTED_MANUALLY:
+        if paid_preparation and entity.state is DossierState.SUBMITTED_MANUALLY:
             actions.append("record_supplement_request")
         if entity.state not in {
             DossierState.SUBMITTED_MANUALLY,
@@ -1456,6 +1477,7 @@ class PostgresGrantService:
             with conn.cursor(row_factory=dict_row) as cur:
                 store_id = str(body.store_id)
                 self._require_membership(cur, identity, store_id=store_id)
+                require_store_feature(cur, identity, store_id, feature="F06")
                 cur.execute(
                     "SELECT id::text,biz_type,region,annual_revenue_krw,employee_count "
                     "FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
@@ -1485,8 +1507,15 @@ class PostgresGrantService:
                     or deadline_date < now.date()
                 ):
                     raise InvalidValue("grant is not eligible for dossier preparation")
+                lock_consent_subject(
+                    cur,
+                    identity.tenant_id,
+                    identity.actor_id,
+                    "grant_application_preparation",
+                    "product",
+                )
                 cur.execute(
-                    "SELECT 1 FROM consent_records WHERE tenant_id=%s AND id=%s "
+                    "SELECT 1 FROM current_consent_records WHERE tenant_id=%s AND id=%s "
                     "AND subject_id=%s AND purpose='grant_application_preparation' "
                     "AND channel='product' AND status='granted' FOR SHARE",
                     (identity.tenant_id, consent_id, identity.actor_id),
@@ -1622,6 +1651,7 @@ class PostgresGrantService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 row = self._case_row(cur, identity, case_id, for_update=True)
+                require_store_feature(cur, identity, str(row["store_id"]), feature="F06")
                 if row["retention_until"] <= now:
                     raise GrantDossierConflict("dossier retention expired")
                 self._require_active_consent(cur, row)
@@ -1667,6 +1697,7 @@ class PostgresGrantService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 row = self._case_row(cur, identity, case_id, for_update=True)
+                require_store_feature(cur, identity, str(row["store_id"]), feature="F06")
                 if row["retention_until"] <= now:
                     raise GrantDossierConflict("dossier retention expired")
                 self._require_active_consent(cur, row)
@@ -1878,6 +1909,7 @@ class PostgresGrantService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 row = self._case_row(cur, identity, case_id, for_update=True)
+                require_store_feature(cur, identity, str(row["store_id"]), feature="F06")
                 if row["retention_until"] <= body.recorded_at:
                     raise GrantDossierConflict("dossier retention expired")
                 self._require_active_consent(cur, row)
@@ -1938,7 +1970,7 @@ class PostgresGrantService:
         expected_version: int,
         job_id: str,
     ) -> GrantDossierFeatureEnvelopeDTO:
-        """Outer-runtime hook; never exposed as a product route."""
+        """Product-identity hook; active tick uses its separate dossier link adapter."""
 
         self._require_write(identity)
         canonical_job_id = str(UUID(job_id))
@@ -1950,6 +1982,7 @@ class PostgresGrantService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 row = self._case_row(cur, identity, case_id, for_update=True)
+                require_store_feature(cur, identity, str(row["store_id"]), feature="F06")
                 self._require_current_source(cur, row, now=now)
                 cur.execute(
                     "SELECT 1 FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s "

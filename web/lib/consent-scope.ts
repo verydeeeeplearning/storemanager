@@ -28,7 +28,7 @@ export function canRevokeConsent(
   record: { subject_id?: string; status: string },
   viewerId: string | null,
 ): boolean {
-  if (!viewerId || record.status === 'revoked') return false;
+  if (!viewerId || record.status !== 'granted') return false;
   return record.subject_id === viewerId;
 }
 

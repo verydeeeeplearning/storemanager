@@ -233,6 +233,9 @@ def test_rollback_preserves_full_traffic_and_scheduler_state() -> None:
     assert "service-before.json" in snapshot
     assert "service-before.yaml" in snapshot
     assert "service-iam-before.json" in snapshot
+    assert "worker-before.json" in snapshot
+    assert "worker-before.yaml" in snapshot
+    assert "worker-iam-before.json" in snapshot
     assert 'all($routes[]; ((.revisionName // "") != ""))' in snapshot
     assert "([$routes[].percent] | add) == 100" in snapshot
     assert "sort_by(.percent) | last" not in snapshot
@@ -250,6 +253,10 @@ def test_rollback_preserves_full_traffic_and_scheduler_state() -> None:
     assert '--set-tags "$traffic_tags"' in rollback
     assert "--clear-tags" in rollback
     assert "=100" not in rollback
+    assert 'gcloud run services replace "$worker_yaml"' in rollback
+    assert 'gcloud run services update-traffic "$WORKER_SERVICE"' in rollback
+    assert 'gcloud run services set-iam-policy "$WORKER_SERVICE"' in rollback
+    assert 'gcloud run revisions delete "$WORKER_CANDIDATE_REVISION"' in rollback
 
     assert "scheduler-before.json" in snapshot
     assert 'scheduler_state="$(jq -er' in snapshot
@@ -259,7 +266,7 @@ def test_rollback_preserves_full_traffic_and_scheduler_state() -> None:
     assert 'gcloud scheduler jobs pause "$TICK_JOB"' in promote
     assert 'gcloud scheduler jobs resume "$TICK_JOB"' in promote
     assert '--schedule "0 0 31 2 *"' in promote
-    assert '--uri "${{ steps.rollout.outputs.service_url }}/tick"' in promote
+    assert '--uri "${{ steps.rollout.outputs.worker_service_url }}/tick"' in promote
     assert "example.invalid" not in promote
     first_deploy = promote.split("scheduler_staging_args", 1)[1]
     create = 'gcloud scheduler jobs create http "$TICK_JOB"'
@@ -370,7 +377,7 @@ def test_private_backends_use_direct_vpc_egress() -> None:
     #    명령의 VPC 3종을 확인하고 넘어갔다.
     # ✅ 2026-09-06 에 또 그렇게 동작했다 — 샌드박스 러너 Job 과 제어 서비스를 더하며
     #    12→14 로 빨개졌고, 두 명령의 VPC 3종을 확인했다(PLAN_65 Phase 4).
-    assert len(deploy_commands) == 14
+    assert len(deploy_commands) == 17
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command
@@ -392,8 +399,14 @@ def test_public_product_api_keeps_exact_tick_oidc_and_discord_cannot_mutate() ->
     rollout = source.split("- name: Deploy a zero-traffic candidate", 1)[1].split(
         "- name: Promote candidate", 1
     )[0]
-    assert "--allow-unauthenticated" in rollout
-    assert "--no-allow-unauthenticated" not in rollout
+    api_rollout = rollout.split('gcloud run deploy "$API_SERVICE"', 1)[1].split(
+        'gcloud run deploy "$WORKER_SERVICE"', 1
+    )[0]
+    worker_rollout = rollout.split('gcloud run deploy "$WORKER_SERVICE"', 1)[1]
+    assert "--allow-unauthenticated" in api_rollout
+    assert "--no-allow-unauthenticated" not in api_rollout
+    assert "--no-allow-unauthenticated" in worker_rollout
+    assert "--allow-unauthenticated" not in worker_rollout
     assert "--oidc-service-account-email" in source
     assert "--oidc-token-audience" in source
     assert "TICK_AUTH_MODE=google_oidc" in source
@@ -421,6 +434,7 @@ def test_public_product_api_keeps_exact_tick_oidc_and_discord_cannot_mutate() ->
 
 _PRODUCTION_RUN_TARGETS = (
     "API_SERVICE",
+    "WORKER_SERVICE",
     "MIGRATION_JOB",
     "CHECKPOINTER_SETUP_JOB",
     "RUNTIME_BOOTSTRAP_JOB",

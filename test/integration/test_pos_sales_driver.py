@@ -36,7 +36,7 @@ def _toss_handler(request: httpx.Request) -> httpx.Response:
             "salesFrom": "20260601",
             "salesTo": "20260607",
             "currency": "KRW",
-            "totalAmount": 65000,
+            "totalAmount": 45000,
             "items": [{"menuId": "m1", "quantity": 10, "amount": 45000}],
         },
     )
@@ -72,7 +72,7 @@ def test_tossplace_fetch_normalizes_and_scopes_tenant():
     )
     assert snap.source == "tossplace"
     assert snap.tenant_id == _TENANT
-    assert snap.total_sales_krw == 65000
+    assert snap.total_sales_krw == 45000
     assert snap.lines[0].menu_id == "m1"
 
 

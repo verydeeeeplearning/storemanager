@@ -146,6 +146,7 @@ class PostgresKnowledgeIngestion:
             scope.apply(conn)
             conn.execute(
                 "UPDATE okf_ingest_jobs SET status = 'purge_pending', attempts = 0, "
+                "governance_purge_request_id=NULL, purge_admission_id=NULL, "
                 "error = NULL, lease_owner = NULL, lease_expires_at = NULL, "
                 "updated_at = now() WHERE doc_id = %s AND status <> 'purging'",
                 (doc_id,),

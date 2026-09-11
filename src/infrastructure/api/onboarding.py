@@ -23,12 +23,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, time
 from typing import Any, NoReturn
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 from psycopg.rows import dict_row
@@ -62,6 +64,8 @@ from src.domain.interfaces.ports.onboarding import (
     MapCandidate,
     MapSearchPort,
     PaymentGatewayPort,
+    PaymentOutcome,
+    PaymentRegistration,
 )
 from src.domain.services.feature_gate import AccountRole, entitlements_for
 from src.domain.services.grace_period import GracePolicy, days_remaining, dday
@@ -79,8 +83,24 @@ _log = logging.getLogger("storeos.api.onboarding")
 
 ConnFactory = Callable[[], Any]
 
+
+class MembershipClaimConflict(IllegalTransition):
+    """Provider claim cannot be selected from the user's current DB grants."""
+
+
 _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
 """`32` §3 ADMIN — 업장 등록·결제는 여기만 한다."""
+
+# BIL-02 operation vocabulary.  These are infrastructure values for the
+# durable operation ledger; the entitlement state remains ``BillingState``.
+_SUBSCRIPTION_REGISTER = "SUBSCRIPTION_REGISTER"
+_METHOD_REGISTER = "METHOD_REGISTER"
+_SUBSCRIPTION_CANCEL = "SUBSCRIPTION_CANCEL"
+_OP_PENDING = "PENDING"
+_OP_SUCCEEDED = "SUCCEEDED"
+_OP_DECLINED = "DECLINED"
+_OP_UNKNOWN = "UNKNOWN"
+_OP_IDLE = "IDLE"
 
 
 def _account_role(identity: ProductIdentity) -> AccountRole:
@@ -231,6 +251,9 @@ class SubscriptionDTO(_Model):
     state: BillingState
     billable_stores: int = Field(alias="billableStores")
     decline_reason: str | None = Field(default=None, alias="declineReason")
+    billing_revision: int = Field(default=0, alias="billingRevision", ge=0)
+    operation_kind: str | None = Field(default=None, alias="operationKind")
+    operation_state: str = Field(default="IDLE", alias="operationState")
 
 
 class PaymentMethodBody(_Model):
@@ -251,6 +274,19 @@ class PaymentMethodDTO(_Model):
     decline_reason: str | None = Field(default=None, alias="declineReason")
 
 
+class BillingChargeDTO(_Model):
+    """Customer-safe frozen collection facts; no provider credentials."""
+
+    charge_id: str = Field(alias="chargeId")
+    billing_period: str = Field(alias="billingPeriod")
+    billing_revision: int = Field(alias="billingRevision", ge=0)
+    status: str
+    billable_stores: int = Field(alias="billableStores", ge=0)
+    amount_minor: int | None = Field(default=None, alias="amountMinor", ge=0)
+    currency: str | None = None
+    adjustment_required: bool = Field(alias="adjustmentRequired")
+
+
 class CurrentSubscriptionDTO(_Model):
     state: BillingState
     billable_stores: int = Field(alias="billableStores")
@@ -264,6 +300,90 @@ class CurrentSubscriptionDTO(_Model):
     """🔒 서버가 파생한 customer key. 결제창은 이 값으로 인증값을 만들고 서버는 같은 값으로
     빌링키를 발급받는다 — 클라이언트가 고르면 남의 테넌트 이름으로 등록하는 길이 생긴다.
     비밀은 아니다(`PaymentSetup` docstring)."""
+    billing_revision: int = Field(default=0, alias="billingRevision", ge=0)
+    operation_kind: str | None = Field(default=None, alias="operationKind")
+    operation_state: str = Field(default="IDLE", alias="operationState")
+    pending_charge_count: int = Field(default=0, alias="pendingChargeCount", ge=0)
+    adjustment_required_count: int = Field(default=0, alias="adjustmentRequiredCount", ge=0)
+    recent_charges: tuple[BillingChargeDTO, ...] = Field(default=(), alias="recentCharges")
+
+
+def _row_value(row: Any, name: str, position: int) -> Any:
+    """Read tuple rows from the service connection and mapping rows from tests."""
+    if isinstance(row, Mapping):
+        return row[name]
+    return row[position]
+
+
+_BILLING_OPERATION_NAMESPACE = UUID("f0b0f2f5-0d3b-4ee4-9d0f-6dfecb08a1be")
+
+
+def _operation_id_for(
+    tenant_id: str,
+    *,
+    kind: str,
+    payment_method_token: str,
+    plan_ref: str | None = None,
+    billable_stores: int | None = None,
+) -> UUID:
+    """Derive a stable server-owned operation id without storing raw PG input."""
+    token_digest = hashlib.sha256(payment_method_token.encode("utf-8")).hexdigest()
+    subject = "\0".join(
+        (
+            tenant_id.strip(),
+            kind,
+            token_digest,
+            plan_ref or "",
+            str(billable_stores) if billable_stores is not None else "",
+        )
+    )
+    return uuid5(_BILLING_OPERATION_NAMESPACE, subject)
+
+
+@dataclass(frozen=True)
+class _BillingRow:
+    subscription_id: str
+    state: BillingState
+    billable_stores: int
+    pg_customer_ref: str | None
+    plan_ref: str | None
+    revision: int
+    operation_id: str | None
+    operation_kind: str | None
+    operation_state: str
+    operation_error: str | None
+
+    @classmethod
+    def from_row(cls, row: Any) -> _BillingRow:
+        raw_operation_id = _row_value(row, "operation_id", 6)
+        return cls(
+            subscription_id=str(_row_value(row, "subscription_id", 0)),
+            state=BillingState(_row_value(row, "state", 1)),
+            billable_stores=int(_row_value(row, "billable_stores", 2)),
+            pg_customer_ref=_row_value(row, "pg_customer_ref", 3),
+            plan_ref=_row_value(row, "plan_ref", 4),
+            revision=int(_row_value(row, "revision", 5)),
+            operation_id=str(raw_operation_id) if raw_operation_id is not None else None,
+            operation_kind=_row_value(row, "operation_kind", 7),
+            operation_state=str(_row_value(row, "operation_state", 8) or _OP_IDLE),
+            operation_error=_row_value(row, "operation_error", 9),
+        )
+
+
+@dataclass(frozen=True)
+class _OperationIntent:
+    tenant_id: str
+    subscription_id: str
+    operation_id: str
+    revision: int
+    kind: str
+    state_at_intent: BillingState
+    customer_ref_at_intent: str | None
+    billable_stores_at_intent: int
+    plan_ref_at_intent: str | None
+    requested_plan_ref: str | None
+    deduplicated: bool = False
+    terminal_status: str | None = None
 
 
 class StaffPhoneBody(_Model):
@@ -793,6 +913,403 @@ class PostgresOnboardingService:
         )
         return int(cur.fetchone()["total"])
 
+    @staticmethod
+    def _billing_row(cur: Any, tenant_id: str, *, for_update: bool = False) -> _BillingRow | None:
+        query = (
+            "SELECT id::text AS subscription_id, state, billable_stores, pg_customer_ref, "
+            "plan_ref, revision, operation_id::text AS operation_id, operation_kind, "
+            "operation_state, operation_error FROM billing_subscriptions WHERE tenant_id=%s"
+        )
+        if for_update:
+            query += " FOR UPDATE"
+        cur.execute(query, (tenant_id,))
+        row = cur.fetchone()
+        return None if row is None else _BillingRow.from_row(row)
+
+    @staticmethod
+    def _operation_row(cur: Any, tenant_id: str, operation_id: str) -> tuple[Any, ...] | None:
+        cur.execute(
+            "SELECT operation_kind, status, provider_ref, provider_reason, revision, "
+            "subscription_id::text, requested_plan_ref "
+            "FROM billing_subscription_operations WHERE tenant_id=%s AND operation_id=%s",
+            (tenant_id, operation_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        if isinstance(row, Mapping):
+            return tuple(
+                row[name]
+                for name in (
+                    "operation_kind",
+                    "status",
+                    "provider_ref",
+                    "provider_reason",
+                    "revision",
+                    "subscription_id",
+                    "requested_plan_ref",
+                )
+            )
+        return tuple(row)
+
+    def _ensure_billing_row(self, cur: Any, tenant_id: str, billable_stores: int) -> _BillingRow:
+        """Return the locked subscription row, creating the PENDING baseline once.
+
+        The operation ledger points at this row, so the row is created before the
+        operation intent is committed.  This keeps method registration and
+        subscription registration on the same durable state surface.
+        """
+        current = self._billing_row(cur, tenant_id, for_update=True)
+        if current is not None:
+            return current
+        cur.execute(
+            "INSERT INTO billing_subscriptions"
+            "(id, tenant_id, state, billable_stores, revision, operation_state) "
+            "VALUES (%s,%s,%s,%s,0,%s) ON CONFLICT (tenant_id) DO NOTHING",
+            (str(uuid4()), tenant_id, BillingState.PENDING, billable_stores, _OP_IDLE),
+        )
+        current = self._billing_row(cur, tenant_id, for_update=True)
+        if current is None:  # pragma: no cover - a violated database invariant
+            raise RuntimeError("billing subscription row disappeared during operation start")
+        return current
+
+    def _begin_billing_operation(
+        self,
+        identity: ProductIdentity,
+        *,
+        kind: str,
+        billable_stores: int = 0,
+        requested_plan_ref: str | None = None,
+        operation_id: UUID | None = None,
+        create_if_missing: bool = True,
+    ) -> _OperationIntent:
+        """Record an operation intent and revision before any provider call.
+
+        The subscription pointer is a fence: a response may update it only when
+        both its revision and operation id still match.  A newer operation marks
+        the older pending operation UNKNOWN, preserving it for reconciliation.
+        """
+        requested_id = str(operation_id) if operation_id is not None else None
+        with self._billing_conn() as conn, conn.transaction(), conn.cursor() as cur:
+            current = self._billing_row(cur, identity.tenant_id, for_update=True)
+            if current is None:
+                if not create_if_missing:
+                    raise BillingSubscriptionNotFound("해지할 구독이 없습니다")
+                current = self._ensure_billing_row(cur, identity.tenant_id, billable_stores)
+
+            # A client retry with the same operation id returns the durable
+            # outcome and never calls the provider again.
+            if requested_id is not None:
+                existing = self._operation_row(cur, identity.tenant_id, requested_id)
+                if existing is not None:
+                    existing_kind, existing_status = str(existing[0]), str(existing[1])
+                    if existing_kind != kind:
+                        raise IllegalTransition("billing operation kind does not match")
+                    return _OperationIntent(
+                        tenant_id=identity.tenant_id,
+                        subscription_id=str(existing[5]),
+                        operation_id=requested_id,
+                        revision=int(existing[4]),
+                        kind=kind,
+                        state_at_intent=current.state,
+                        customer_ref_at_intent=current.pg_customer_ref,
+                        billable_stores_at_intent=current.billable_stores,
+                        plan_ref_at_intent=current.plan_ref,
+                        requested_plan_ref=requested_plan_ref,
+                        deduplicated=True,
+                        terminal_status=existing_status,
+                    )
+
+            next_state: BillingState
+            if kind == _SUBSCRIPTION_CANCEL:
+                if current.state is BillingState.CANCELLED:
+                    if not (
+                        current.operation_state == _OP_PENDING
+                        and current.operation_kind != _SUBSCRIPTION_CANCEL
+                    ):
+                        raise BillingAlreadyCancelled("이미 해지된 구독입니다")
+                    # The subscription is already locked; this new operation
+                    # fences a concurrent method registration and reconciles
+                    # its possible late provider key.
+                    next_state = current.state
+                else:
+                    next_state = transition_billing(current.state, BillingEvent.CANCEL)
+            elif kind == _SUBSCRIPTION_REGISTER:
+                # CANCELLED is terminal for the old contract.  An explicit
+                # rejoin starts a new PENDING contract at a new revision.
+                if current.state is BillingState.CANCELLED:
+                    next_state = BillingState.PENDING
+                elif current.state is BillingState.DECLINED:
+                    next_state = transition_billing(current.state, BillingEvent.RETRY)
+                else:
+                    next_state = current.state
+            elif kind == _METHOD_REGISTER:
+                next_state = current.state
+            else:  # pragma: no cover - operation kinds are private constants
+                raise IllegalTransition("unknown billing operation kind")
+
+            if current.operation_id and current.operation_state == _OP_PENDING:
+                # A newer intent fences the old provider response.  Its late
+                # success is stored on that operation and revoked exactly once.
+                cur.execute(
+                    "UPDATE billing_subscription_operations SET status=%s, "
+                    "provider_reason=%s, completed_at=now() "
+                    "WHERE tenant_id=%s AND operation_id=%s AND status=%s",
+                    (
+                        _OP_UNKNOWN,
+                        "superseded",
+                        identity.tenant_id,
+                        current.operation_id,
+                        _OP_PENDING,
+                    ),
+                )
+
+            new_operation_id = requested_id or str(uuid4())
+            revision = current.revision + 1
+            cur.execute(
+                "INSERT INTO billing_subscription_operations "
+                "(operation_id,tenant_id,subscription_id,revision,operation_kind,status,"
+                "requested_plan_ref) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    new_operation_id,
+                    identity.tenant_id,
+                    current.subscription_id,
+                    revision,
+                    kind,
+                    _OP_PENDING,
+                    requested_plan_ref,
+                ),
+            )
+            cur.execute(
+                "UPDATE billing_subscriptions SET state=%s, revision=%s, operation_id=%s, "
+                "operation_kind=%s, operation_state=%s, operation_error=NULL, updated_at=now() "
+                "WHERE tenant_id=%s AND id=%s AND revision=%s",
+                (
+                    next_state,
+                    revision,
+                    new_operation_id,
+                    kind,
+                    _OP_PENDING,
+                    identity.tenant_id,
+                    current.subscription_id,
+                    current.revision,
+                ),
+            )
+            if cur.rowcount != 1:  # pragma: no cover - row lock makes this unreachable
+                raise RuntimeError("billing subscription revision changed during operation start")
+            return _OperationIntent(
+                tenant_id=identity.tenant_id,
+                subscription_id=current.subscription_id,
+                operation_id=new_operation_id,
+                revision=revision,
+                kind=kind,
+                state_at_intent=next_state,
+                customer_ref_at_intent=current.pg_customer_ref,
+                billable_stores_at_intent=current.billable_stores,
+                plan_ref_at_intent=current.plan_ref,
+                requested_plan_ref=requested_plan_ref,
+            )
+
+    @staticmethod
+    def _subscription_dto(row: _BillingRow) -> SubscriptionDTO:
+        return SubscriptionDTO(
+            state=row.state,
+            billableStores=row.billable_stores,
+            declineReason=row.operation_error if row.operation_state == _OP_DECLINED else None,
+            billingRevision=row.revision,
+            operationKind=row.operation_kind,
+            operationState=row.operation_state,
+        )
+
+    @staticmethod
+    def _payment_method_dto(row: _BillingRow) -> PaymentMethodDTO:
+        return PaymentMethodDTO(
+            state=row.state,
+            hasPaymentMethod=bool(row.pg_customer_ref),
+            declineReason=row.operation_error if row.operation_state == _OP_DECLINED else None,
+        )
+
+    def _read_billing_row(self, tenant_id: str) -> _BillingRow:
+        with self._billing_conn() as conn, conn.cursor() as cur:
+            row = self._billing_row(cur, tenant_id)
+        if row is None:  # pragma: no cover - callers use this only after intent creation
+            raise BillingSubscriptionNotFound("구독이 없습니다")
+        return row
+
+    def _revoke_provider_ref(self, tenant_id: str, provider_ref: str) -> None:
+        try:
+            self._payments.cancel(tenant_id=tenant_id, customer_ref=provider_ref)
+        except Exception as exc:  # noqa: BLE001 - unknown provider result is reconciled
+            _log.warning("billing late provider ref revoke failed (%s)", type(exc).__name__)
+
+    def _complete_registration(
+        self,
+        intent: _OperationIntent,
+        registration: PaymentRegistration,
+        *,
+        billable_stores: int,
+        plan_ref: str | None,
+    ) -> SubscriptionDTO | PaymentMethodDTO:
+        has_provider_key = registration.opens_the_gate
+        if has_provider_key:
+            terminal = _OP_SUCCEEDED
+        elif registration.outcome is PaymentOutcome.DECLINED:
+            terminal = _OP_DECLINED
+        else:
+            # UNAVAILABLE (including a tokenless successful response) is not a
+            # card failure.  Keep the entitlement state and mark reconciliation.
+            terminal = _OP_UNKNOWN
+
+        decline_reason = registration.decline_reason if terminal == _OP_DECLINED else None
+        desired_state = intent.state_at_intent
+        if intent.kind == _SUBSCRIPTION_REGISTER:
+            if terminal == _OP_SUCCEEDED and desired_state in {
+                BillingState.PENDING,
+                BillingState.PAST_DUE,
+            }:
+                desired_state = transition_billing(desired_state, BillingEvent.PAYMENT_SUCCEEDED)
+            elif terminal == _OP_DECLINED and desired_state is BillingState.PENDING:
+                desired_state = transition_billing(desired_state, BillingEvent.PAYMENT_DECLINED)
+
+        stale_success = False
+        current: _BillingRow | None = None
+        with self._billing_conn() as conn, conn.transaction(), conn.cursor() as cur:
+            cur.execute(
+                "UPDATE billing_subscription_operations SET status=%s, provider_ref=%s, "
+                "provider_reason=%s, completed_at=now() "
+                "WHERE tenant_id=%s AND operation_id=%s AND status=%s",
+                (
+                    terminal,
+                    registration.customer_ref if has_provider_key else None,
+                    decline_reason,
+                    intent.tenant_id,
+                    intent.operation_id,
+                    _OP_PENDING,
+                ),
+            )
+            operation_recorded = cur.rowcount == 1
+            if not operation_recorded:
+                # Duplicate callback/response: a terminal operation is already
+                # authoritative.  A superseded UNKNOWN operation can receive a
+                # late key once; the helper's CAS suppresses duplicate revoke.
+                if has_provider_key:
+                    cur.execute(
+                        "SELECT status, provider_ref FROM billing_subscription_operations "
+                        "WHERE tenant_id=%s AND operation_id=%s",
+                        (intent.tenant_id, intent.operation_id),
+                    )
+                    old = cur.fetchone()
+                    if old is not None and str(old[0]) == _OP_UNKNOWN and old[1] is None:
+                        cur.execute(
+                            "UPDATE billing_subscription_operations SET provider_ref=%s, "
+                            "provider_reason=COALESCE(provider_reason,%s) "
+                            "WHERE tenant_id=%s AND operation_id=%s AND provider_ref IS NULL",
+                            (
+                                registration.customer_ref,
+                                "late_success",
+                                intent.tenant_id,
+                                intent.operation_id,
+                            ),
+                        )
+                        stale_success = cur.rowcount == 1
+                current = self._billing_row(cur, intent.tenant_id)
+            else:
+                if intent.kind == _SUBSCRIPTION_REGISTER:
+                    cur.execute(
+                        "UPDATE billing_subscriptions SET state=%s, billable_stores=%s, "
+                        "pg_customer_ref=CASE WHEN %s THEN %s ELSE pg_customer_ref END, "
+                        "plan_ref=CASE WHEN %s THEN %s ELSE plan_ref END, operation_state=%s, "
+                        "operation_error=%s, updated_at=now() WHERE tenant_id=%s AND id=%s "
+                        "AND revision=%s AND operation_id=%s AND operation_state=%s",
+                        (
+                            desired_state,
+                            billable_stores
+                            if terminal == _OP_SUCCEEDED
+                            else intent.billable_stores_at_intent,
+                            has_provider_key,
+                            registration.customer_ref,
+                            has_provider_key,
+                            plan_ref,
+                            terminal,
+                            decline_reason,
+                            intent.tenant_id,
+                            intent.subscription_id,
+                            intent.revision,
+                            intent.operation_id,
+                            _OP_PENDING,
+                        ),
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE billing_subscriptions SET pg_customer_ref=CASE WHEN %s THEN %s "
+                        "ELSE pg_customer_ref END, operation_state=%s, operation_error=%s, "
+                        "updated_at=now() WHERE tenant_id=%s AND id=%s AND revision=%s "
+                        "AND operation_id=%s AND operation_state=%s",
+                        (
+                            has_provider_key,
+                            registration.customer_ref,
+                            terminal,
+                            decline_reason,
+                            intent.tenant_id,
+                            intent.subscription_id,
+                            intent.revision,
+                            intent.operation_id,
+                            _OP_PENDING,
+                        ),
+                    )
+                if cur.rowcount != 1:
+                    stale_success = has_provider_key
+                current = self._billing_row(cur, intent.tenant_id)
+
+        if stale_success and registration.customer_ref:
+            # The provider ref was set in the completion transaction itself.
+            # A duplicate response sees that non-NULL ref and cannot enter this
+            # branch, so the revoke has one local caller as well as one durable
+            # provider reference.
+            self._revoke_provider_ref(intent.tenant_id, registration.customer_ref)
+        if current is None:  # pragma: no cover - database invariant
+            current = self._read_billing_row(intent.tenant_id)
+        if intent.kind == _METHOD_REGISTER:
+            return self._payment_method_dto(current)
+        return self._subscription_dto(current)
+
+    def _complete_cancel(
+        self, intent: _OperationIntent, provider_succeeded: bool
+    ) -> SubscriptionDTO:
+        terminal = _OP_SUCCEEDED if provider_succeeded else _OP_UNKNOWN
+        with self._billing_conn() as conn, conn.transaction(), conn.cursor() as cur:
+            cur.execute(
+                "UPDATE billing_subscription_operations SET status=%s, provider_reason=%s, "
+                "completed_at=now() WHERE tenant_id=%s AND operation_id=%s AND status=%s",
+                (
+                    terminal,
+                    None if provider_succeeded else "provider_unknown",
+                    intent.tenant_id,
+                    intent.operation_id,
+                    _OP_PENDING,
+                ),
+            )
+            if cur.rowcount:
+                cur.execute(
+                    "UPDATE billing_subscriptions SET operation_state=%s, operation_error=%s, "
+                    "updated_at=now() WHERE tenant_id=%s AND id=%s AND revision=%s "
+                    "AND operation_id=%s AND operation_state=%s",
+                    (
+                        terminal,
+                        None if provider_succeeded else "provider_unknown",
+                        intent.tenant_id,
+                        intent.subscription_id,
+                        intent.revision,
+                        intent.operation_id,
+                        _OP_PENDING,
+                    ),
+                )
+            current = self._billing_row(cur, intent.tenant_id)
+        if current is None:  # pragma: no cover - database invariant
+            current = self._read_billing_row(intent.tenant_id)
+        return self._subscription_dto(current)
+
     def _sync_billable_stores(self, identity: ProductIdentity, billable: int) -> None:
         """🔒 **`state` 를 건드리지 않는다.** 과금 대상 수를 고치는 일이 구독을 활성화하거나
         해지하면 안 된다 — 매장 하나 추가가 결제 게이트를 통과하는 문이 된다."""
@@ -809,41 +1326,44 @@ class PostgresOnboardingService:
         if _account_role(identity) is not AccountRole.ADMIN:
             raise PermissionDenied("only an account admin registers payment")
 
-        registration = self._payments.register(
-            tenant_id=identity.tenant_id,
-            payment_method_token=body.payment_method_token,
-            plan_ref=body.plan_ref,
-        )
-        # 과금 단위 = 매장. 청구 주체 = tenant (`23` §2.5).
+        # The billable count is an input to the durable intent.  The external
+        # provider is deliberately called only after that intent commits.
         with self._scoped(self._conn, identity) as cur:
             billable = self._billable_count(cur)
-
-        # 🔒 `opens_the_gate` 는 성공 **+ 토큰**을 요구한다. 토큰 없이 활성화하면 다음
-        #    청구가 불가능한 유료 구독이 선다.
-        state = BillingState.ACTIVE if registration.opens_the_gate else BillingState.DECLINED
-        with self._billing_conn() as conn, conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO billing_subscriptions"
-                "(id, tenant_id, state, billable_stores, pg_customer_ref, plan_ref) "
-                "VALUES (%s,%s,%s,%s,%s,%s) "
-                "ON CONFLICT (tenant_id) DO UPDATE SET state=EXCLUDED.state, "
-                "billable_stores=EXCLUDED.billable_stores, "
-                "pg_customer_ref=COALESCE(EXCLUDED.pg_customer_ref, "
-                "billing_subscriptions.pg_customer_ref), "
-                "plan_ref=EXCLUDED.plan_ref, updated_at=now()",
-                (
-                    str(uuid4()),
-                    identity.tenant_id,
-                    state,
-                    billable,
-                    registration.customer_ref,
-                    body.plan_ref,
-                ),
+        intent = self._begin_billing_operation(
+            identity,
+            kind=_SUBSCRIPTION_REGISTER,
+            billable_stores=billable,
+            requested_plan_ref=body.plan_ref,
+            operation_id=_operation_id_for(
+                identity.tenant_id,
+                kind=_SUBSCRIPTION_REGISTER,
+                payment_method_token=body.payment_method_token,
+                plan_ref=body.plan_ref,
+                billable_stores=billable,
+            ),
+        )
+        if intent.deduplicated:
+            return self._subscription_dto(self._read_billing_row(identity.tenant_id))
+        try:
+            registration = self._payments.register(
+                tenant_id=identity.tenant_id,
+                payment_method_token=body.payment_method_token,
+                plan_ref=body.plan_ref,
             )
-        return SubscriptionDTO(
-            state=state,
-            billableStores=billable,
-            declineReason=registration.decline_reason,
+        except Exception as exc:  # noqa: BLE001 - provider timeout is UNKNOWN
+            _log.warning("billing subscription registration failed (%s)", type(exc).__name__)
+            registration = PaymentRegistration(outcome=PaymentOutcome.UNAVAILABLE)
+        result = self._complete_registration(
+            intent,
+            registration,
+            billable_stores=billable,
+            plan_ref=body.plan_ref,
+        )
+        return (
+            result
+            if isinstance(result, SubscriptionDTO)
+            else self._subscription_dto(self._read_billing_row(identity.tenant_id))
         )
 
     def current_subscription(self, identity: ProductIdentity) -> CurrentSubscriptionDTO:
@@ -854,13 +1374,38 @@ class PostgresOnboardingService:
         응답을 읽는다. `setup` 은 벤더를 부르지 않으므로 읽기 전용이라는 약속이 지켜진다.
         """
         setup = self._payments.setup(tenant_id=identity.tenant_id)
+        charges: tuple[BillingChargeDTO, ...] = ()
+        pending_count = adjustment_count = 0
         with self._scoped(self._conn, identity) as cur:
             cur.execute(
-                "SELECT state, billable_stores, plan_ref, pg_customer_ref, next_billing_at "
+                "SELECT state, billable_stores, plan_ref, pg_customer_ref, next_billing_at, "
+                "revision, operation_kind, operation_state "
                 "FROM billing_subscriptions WHERE tenant_id=%s",
                 (identity.tenant_id,),
             )
             row = cur.fetchone()
+            if row is not None and identity.role in _ADMIN_ROLES:
+                # Count unresolved work independently of the bounded history.
+                cur.execute(
+                    "SELECT count(*) FILTER (WHERE status IN ('PENDING','UNKNOWN')) AS pending,"
+                    "count(*) FILTER (WHERE adjustment_required OR "
+                    "provider_reason='late_success_subscription_changed') AS adjustments "
+                    "FROM billing_charges WHERE tenant_id=%s",
+                    (identity.tenant_id,),
+                )
+                counts = cur.fetchone()
+                pending_count, adjustment_count = int(counts["pending"]), int(counts["adjustments"])
+                cur.execute(
+                    "SELECT c.charge_id::text AS charge_id,c.billing_period,c.billing_revision,"
+                    "c.status,c.billable_stores,a.amount_minor,a.currency,"
+                    "(c.adjustment_required OR COALESCE(c.provider_reason="
+                    "'late_success_subscription_changed',false)) AS adjustment_required "
+                    "FROM billing_charges c LEFT JOIN billing_collection_authorizations a "
+                    "USING(tenant_id,billing_period,billing_revision) "
+                    "WHERE c.tenant_id=%s ORDER BY c.created_at DESC,c.charge_id DESC LIMIT 12",
+                    (identity.tenant_id,),
+                )
+                charges = tuple(BillingChargeDTO(**charge) for charge in cur.fetchall())
         # 구독 행이 없으면 **미결제**다. 없음을 열림으로 읽으면 게이트가 무의미해진다.
         if row is None:
             return CurrentSubscriptionDTO(
@@ -878,6 +1423,12 @@ class PostgresOnboardingService:
             nextBillingAt=row["next_billing_at"],
             paymentVendor=setup.vendor,
             paymentCustomerKey=setup.customer_key,
+            billingRevision=row["revision"],
+            operationKind=row["operation_kind"],
+            operationState=row["operation_state"],
+            pendingChargeCount=pending_count,
+            adjustmentRequiredCount=adjustment_count,
+            recentCharges=charges,
         )
 
     def cancel_subscription(self, identity: ProductIdentity) -> SubscriptionDTO:
@@ -899,27 +1450,29 @@ class PostgresOnboardingService:
         if identity.role not in {"owner", "hq_admin"}:
             raise PermissionDenied("구독 해지는 owner 또는 hq_admin 만 할 수 있습니다")
 
-        with self._billing_conn() as conn, conn.cursor() as cur:
-            cur.execute(
-                "SELECT state, billable_stores FROM billing_subscriptions "
-                "WHERE tenant_id=%s FOR UPDATE",
-                (identity.tenant_id,),
+        intent = self._begin_billing_operation(
+            identity,
+            kind=_SUBSCRIPTION_CANCEL,
+            create_if_missing=False,
+        )
+        if intent.deduplicated:
+            return self._subscription_dto(self._read_billing_row(identity.tenant_id))
+
+        # The local CANCELLED transition is committed before the provider call;
+        # this closes paid access even when the provider is slow or unavailable.
+        if not intent.customer_ref_at_intent:
+            return self._complete_cancel(intent, True)
+        try:
+            provider_succeeded = bool(
+                self._payments.cancel(
+                    tenant_id=identity.tenant_id,
+                    customer_ref=intent.customer_ref_at_intent,
+                )
             )
-            row = cur.fetchone()
-            if row is None:
-                # 구독이 없는데 성공하면 화면은 "해지됨" 을 보여 주고 실제로는 아무 일도 없다.
-                raise BillingSubscriptionNotFound("해지할 구독이 없습니다")
-            current = BillingState(row[0])
-            if current is BillingState.CANCELLED:
-                # ⚠️ 두 번 누르는 것은 흔하다. 조용히 성공으로 접으면 "방금 해지됐다" 와
-                #    "이미 해지돼 있었다" 가 같은 화면이 되고, 언제 끊겼는지 알 수 없다.
-                raise BillingAlreadyCancelled("이미 해지된 구독입니다")
-            nxt = transition_billing(current, BillingEvent.CANCEL)
-            cur.execute(
-                "UPDATE billing_subscriptions SET state=%s, updated_at=now() WHERE tenant_id=%s",
-                (nxt, identity.tenant_id),
-            )
-            return SubscriptionDTO(state=nxt, billableStores=int(row[1]))
+        except Exception as exc:  # noqa: BLE001 - provider timeout is UNKNOWN
+            _log.warning("billing subscription cancellation failed (%s)", type(exc).__name__)
+            provider_succeeded = False
+        return self._complete_cancel(intent, provider_succeeded)
 
     def register_payment_method(
         self, identity: ProductIdentity, body: PaymentMethodBody
@@ -936,42 +1489,38 @@ class PostgresOnboardingService:
         if _account_role(identity) is not AccountRole.ADMIN:
             raise PermissionDenied("only an account admin registers payment")
 
-        # 🔒 `register` 에 빈 `plan_ref` 를 넘기지 않는다 — 그건 "플랜 없음"이 아니라
-        #    **누락된 필드**이고 PG 는 그것을 거절로 판정한다. 계약을 넓혀 전용 연산을 쓴다.
-        registration = self._payments.register_method(
-            tenant_id=identity.tenant_id,
-            payment_method_token=body.payment_method_token,
+        # `register_method` is a separate operation: successful card replacement
+        # never changes entitlement state, including after cancellation.
+        intent = self._begin_billing_operation(
+            identity,
+            kind=_METHOD_REGISTER,
+            operation_id=_operation_id_for(
+                identity.tenant_id,
+                kind=_METHOD_REGISTER,
+                payment_method_token=body.payment_method_token,
+            ),
         )
-        if not registration.customer_ref:
-            with self._scoped(self._conn, identity) as cur:
-                cur.execute(
-                    "SELECT state FROM billing_subscriptions WHERE tenant_id=%s",
-                    (identity.tenant_id,),
-                )
-                row = cur.fetchone()
-            return PaymentMethodDTO(
-                state=row["state"] if row else BillingState.PENDING,
-                hasPaymentMethod=False,
-                declineReason=registration.decline_reason,
+        if intent.deduplicated:
+            return self._payment_method_dto(self._read_billing_row(identity.tenant_id))
+        try:
+            registration = self._payments.register_method(
+                tenant_id=identity.tenant_id,
+                payment_method_token=body.payment_method_token,
             )
-
-        with self._billing_conn() as conn, conn.cursor() as cur:
-            # 🔒 `state` 는 `EXCLUDED` 로 덮지 않는다 — 기존 상태를 그대로 둔다.
-            cur.execute(
-                "INSERT INTO billing_subscriptions(id, tenant_id, state, pg_customer_ref) "
-                "VALUES (%s,%s,%s,%s) "
-                "ON CONFLICT (tenant_id) DO UPDATE SET "
-                "pg_customer_ref=EXCLUDED.pg_customer_ref, updated_at=now() "
-                "RETURNING state",
-                (
-                    str(uuid4()),
-                    identity.tenant_id,
-                    BillingState.PENDING,
-                    registration.customer_ref,
-                ),
-            )
-            state = cur.fetchone()[0]
-        return PaymentMethodDTO(state=state, hasPaymentMethod=True)
+        except Exception as exc:  # noqa: BLE001 - provider timeout is UNKNOWN
+            _log.warning("billing payment-method registration failed (%s)", type(exc).__name__)
+            registration = PaymentRegistration(outcome=PaymentOutcome.UNAVAILABLE)
+        result = self._complete_registration(
+            intent,
+            registration,
+            billable_stores=intent.billable_stores_at_intent,
+            plan_ref=None,
+        )
+        return (
+            result
+            if isinstance(result, PaymentMethodDTO)
+            else self._payment_method_dto(self._read_billing_row(identity.tenant_id))
+        )
 
     def record_staff_phone(self, identity: ProductIdentity, body: StaffPhoneBody) -> StaffPhoneDTO:
         """[D4] 전화 해시를 적고 **같은 사람 후보를 알려준다.** 막지 않는다."""
@@ -1099,6 +1648,60 @@ class PostgresWorkspaceProvisioningService:
         with self._conn() as conn, conn.transaction(), conn.cursor() as cur:
             self._grant_membership(cur, actor_id=actor_id, tenant_id=tenant_id)
 
+    def _sync_current_membership(self, user: UserScopeIdentity, tenant_id: str) -> None:
+        """Project one unambiguous active grant into the next provider token.
+
+        ``UserScopeIdentity`` deliberately carries the provider subject but no
+        tenant claim.  The DB is therefore the authority for the grant selected
+        here.  A provider write stays inside the same service transaction as a
+        projection repair; a failed write cannot leave a misleading projection.
+        """
+        with self._conn() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT tenant_id::text AS tenant_id, role, store_id::text AS store_id "
+                "FROM users WHERE id=%s AND tenant_id=%s FOR UPDATE",
+                (user.actor_id, tenant_id),
+            )
+            projection = cur.fetchone()
+            if projection is None:
+                raise MembershipClaimConflict("membership_claim_unavailable")
+            # Only the legacy provisioned owner needs the owner backfill.  Calling
+            # this for an employee would silently add a tenant-wide owner grant
+            # and turn an otherwise unambiguous store role into an ambiguity.
+            if projection["role"] == _PROVISIONED_ROLE:
+                self._grant_membership(cur, actor_id=user.actor_id, tenant_id=tenant_id)
+            cur.execute(
+                "SELECT id::text AS id, role, store_id::text AS store_id "
+                "FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+                "AND status='active' ORDER BY id FOR UPDATE",
+                (tenant_id, user.actor_id),
+            )
+            memberships = [dict(row) for row in cur.fetchall()]
+
+            def matches_projection(row: dict[str, Any]) -> bool:
+                return (
+                    row["role"] == projection["role"] and row["store_id"] == projection["store_id"]
+                )
+
+            selected = next((row for row in memberships if matches_projection(row)), None)
+            if selected is None:
+                if not memberships:
+                    raise MembershipClaimConflict("membership_claim_unavailable")
+                if len(memberships) != 1:
+                    raise MembershipClaimConflict("membership_claim_ambiguous")
+                selected = memberships[0]
+                cur.execute(
+                    "UPDATE users SET role=%s, store_id=%s WHERE id=%s AND tenant_id=%s",
+                    (selected["role"], selected["store_id"], user.actor_id, tenant_id),
+                )
+
+            self._directory.assign_tenant(
+                subject=user.subject,
+                tenant_id=tenant_id,
+                role=str(selected["role"]),
+                store_id=selected["store_id"],
+            )
+
     def provision(self, user: UserScopeIdentity) -> ProvisionalWorkspace:
         existing = self._existing_tenant(user.actor_id)
         if existing is None:
@@ -1108,10 +1711,9 @@ class PostgresWorkspaceProvisioningService:
                 existing = self._existing_tenant(user.actor_id)
                 if existing is None:
                     raise
-        self._backfill_membership(user.actor_id, existing)
-        # 🔒 기존 테넌트여도 `requires_token_refresh` 는 True 다. 이 경로는 사용자의
-        #    현재 토큰이 tenant 를 담고 있는지 **알지 못한다**(app_metadata 를 읽지 않으므로).
-        #    불필요한 갱신은 무해하고, 빠뜨린 갱신은 401 루프다.
+        self._sync_current_membership(user, existing)
+        # 🔒 기존 테넌트여도 `requires_token_refresh` 는 True 다. user-scope 토큰에는
+        #    현재 tenant claim이 없으므로, 성공한 projection을 다음 제품 토큰에 반영한다.
         return ProvisionalWorkspace(tenant_id=existing)
 
 
@@ -1156,6 +1758,10 @@ def create_onboarding_router(
         if isinstance(exc, (PermissionDenied, CrossTenantAccess)):
             # 🔒 404 와 403 을 가르지 않는다 — 가르면 "그 매장이 존재한다"가 샌다.
             raise HTTPException(status_code=403, detail="forbidden") from exc
+        if isinstance(exc, BillingAlreadyCancelled):
+            raise HTTPException(status_code=409, detail="already_cancelled") from exc
+        if isinstance(exc, BillingSubscriptionNotFound):
+            raise HTTPException(status_code=404, detail="subscription_not_found") from exc
         if isinstance(exc, IllegalTransition):
             raise HTTPException(status_code=409, detail=str(exc) or "illegal_transition") from exc
         if isinstance(exc, InvalidValue):

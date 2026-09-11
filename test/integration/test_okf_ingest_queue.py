@@ -7,6 +7,7 @@ DB 미가용 시 fixture가 graceful skip.
 import pytest
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 from src.infrastructure.okf.ingest_processor import (
+    admit_purge_job,
     claim_pending_job,
     claim_pending_purge_job,
     finish_purge,
@@ -158,7 +159,10 @@ def test_purge_claim_and_finish_full_lifecycle(
         assert claim_pending_purge_job(conn, "second-worker") is None  # lease 중 재claim 0
 
     with admin_conn_factory() as conn:
-        finish_purge(conn, tid)
+        admission = admit_purge_job(
+            conn, {"track_id": tid, "tenant_id": DB_TENANT_A}, worker_id="purge-worker"
+        )
+        finish_purge(conn, tid, admission_id=admission)
     with pytest.raises(LookupError):
         q.status(tid, scope)  # 파기 완료 — 행 제거
 

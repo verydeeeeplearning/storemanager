@@ -125,7 +125,8 @@ def flag_affected_items(
             continue
         seed = (
             f"{tenant_id}:{grounding.template_id}:{grounding.template_version}"
-            f":{grounding.item_id}:{_hash(new_hash, 'new_excerpt_hash')}"
+            f":{grounding.item_id}:{grounding.span.doc_id}:{grounding.span.page_idx}"
+            f":{_hash(new_hash, 'new_excerpt_hash')}"
         )
         reviews.append(
             StandardRevisionReview(

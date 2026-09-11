@@ -1,0 +1,847 @@
+{
+  "schema_version": 1,
+  "scope": "Isolated local synthetic OSS validation only",
+  "at": "2026-09-10T14:33:03.927297+09:00",
+  "source_sha256": {
+    "src/infrastructure/observability/langfuse_delivery.py": "022fc8c42bd98920d30eb8a5beee374869785a29bac32fabf9ed2b6e30bb2a86",
+    "test/unit/observability/test_langfuse_delivery_contract.py": "682613b31ef6f222892452b399e6cf0d1bc9821f27b1a7c9db35df5b22e97ad8",
+    "test/unit/deploy/test_langfuse_selfhost_bindings.py": "2826ee2875564cc4c033ebcd1211f589b30a22f0c9b4da33ae0c0b2eb3d0187b",
+    "test/unit/deploy/test_langfuse_delivery_smoke_contract.py": "ab41f33b0df93e2cc873138cd482083efb91f810122c5b7c535afd45b5fc5739",
+    "scripts/checks/smoke_langfuse_delivery.py": "45e9c02e6981925d12554e2b04bfc1d7f091a8a86feb3fd3c87048916eedee6e",
+    "deploy/local/langfuse/compose.yaml": "76ccff117bdd4661a10f9357fb7da21a66f55e4b56089fb6e8ca078c1b49e3b3"
+  },
+  "unit_regression": {
+    "tests": "154",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "13.381"
+  },
+  "initial_real_query_failure": {
+    "accepted": true,
+    "elapsed_ms": 15106,
+    "endpoint_host": "127.0.0.1",
+    "failure_code": "required_span_missing",
+    "ingest_http_status": 200,
+    "kind": "langfuse_delivery_evidence",
+    "observed_span_names": [],
+    "observed_trace_names": [
+      "storeos.obs.synthetic.v1"
+    ],
+    "query_attempts": 16,
+    "query_http_status": 200,
+    "query_verified": false,
+    "received": true,
+    "required_span_name": "storeos.obs.synthetic.required",
+    "schema_version": 1,
+    "state": "failed",
+    "success": false,
+    "tenant_ref_hash": "sha256:5e413b264bad01f9e595cc9cac93cac5e20895f737a533c4d150c6203c2f8849",
+    "trace_name": "storeos.obs.synthetic.v1",
+    "trace_ref": "sha256:4097e22a39c369166ce0a7563e193476fe82f5080616dfb3b7fec235c13d3976"
+  },
+  "actual_v3_query_shape": {
+    "list_status": 200,
+    "row_count": 4,
+    "traces": [
+      {
+        "list_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "list_observation_types": [
+          "str",
+          "str"
+        ],
+        "detail_status": 200,
+        "detail_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "detail_observations": [
+          {
+            "name": "storeos.obs.synthetic.required",
+            "type": "SPAN"
+          },
+          {
+            "name": "storeos.obs.synthetic.v1",
+            "type": "SPAN"
+          }
+        ]
+      },
+      {
+        "list_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "list_observation_types": [
+          "str",
+          "str"
+        ],
+        "detail_status": 200,
+        "detail_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "detail_observations": [
+          {
+            "name": "storeos.obs.synthetic.v1",
+            "type": "SPAN"
+          },
+          {
+            "name": "storeos.obs.synthetic.required",
+            "type": "SPAN"
+          }
+        ]
+      },
+      {
+        "list_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "list_observation_types": [
+          "str",
+          "str"
+        ],
+        "detail_status": 200,
+        "detail_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "detail_observations": [
+          {
+            "name": "storeos.obs.synthetic.required",
+            "type": "SPAN"
+          },
+          {
+            "name": "storeos.obs.synthetic.v1",
+            "type": "SPAN"
+          }
+        ]
+      },
+      {
+        "list_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "list_observation_types": [
+          "str",
+          "str"
+        ],
+        "detail_status": 200,
+        "detail_keys": [
+          "bookmarked",
+          "createdAt",
+          "environment",
+          "externalId",
+          "htmlPath",
+          "id",
+          "input",
+          "latency",
+          "metadata",
+          "name",
+          "observations",
+          "output",
+          "projectId",
+          "public",
+          "release",
+          "scores",
+          "sessionId",
+          "tags",
+          "timestamp",
+          "totalCost",
+          "updatedAt",
+          "userId",
+          "version"
+        ],
+        "detail_observations": [
+          {
+            "name": "storeos.obs.synthetic.required",
+            "type": "SPAN"
+          },
+          {
+            "name": "storeos.obs.synthetic.v1",
+            "type": "SPAN"
+          }
+        ]
+      }
+    ]
+  },
+  "actual_metadata_shape": {
+    "trace_metadata_shape": {
+      "attributes": {
+        "storeos.trace_name": "str",
+        "storeos.smoke_ref": "str"
+      },
+      "resourceAttributes": {
+        "service.name": "str",
+        "storeos.smoke_ref": "str",
+        "storeos.tenant_ref_hash": "str"
+      },
+      "scope": {
+        "name": "str",
+        "version": "str",
+        "attributes": {}
+      }
+    },
+    "observations": [
+      {
+        "name": "storeos.obs.synthetic.v1",
+        "metadata_shape": {
+          "attributes": {
+            "storeos.trace_name": "str",
+            "storeos.smoke_ref": "str"
+          },
+          "resourceAttributes": {
+            "service.name": "str",
+            "storeos.smoke_ref": "str",
+            "storeos.tenant_ref_hash": "str"
+          },
+          "scope": {
+            "name": "str",
+            "version": "str",
+            "attributes": {}
+          }
+        }
+      },
+      {
+        "name": "storeos.obs.synthetic.required",
+        "metadata_shape": {
+          "attributes": {
+            "storeos.smoke_ref": "str"
+          },
+          "resourceAttributes": {
+            "service.name": "str",
+            "storeos.smoke_ref": "str",
+            "storeos.tenant_ref_hash": "str"
+          },
+          "scope": {
+            "name": "str",
+            "version": "str",
+            "attributes": {}
+          }
+        }
+      }
+    ]
+  },
+  "query_verification_contract": "Exact trace/name/required span and stored resourceAttributes tenant_ref_hash plus smoke_ref match; finite timing required",
+  "historical_recovery_contract": "Storage-fault/restart/queue/cold-restore ran before context matching; they verify exact trace/name/span only. Current delivery is a separate actual stronger probe.",
+  "delivery": {
+    "accepted": true,
+    "elapsed_ms": 1183,
+    "endpoint_host": "127.0.0.1",
+    "failure_code": null,
+    "ingest_http_status": 200,
+    "kind": "langfuse_delivery_evidence",
+    "observed_span_names": [
+      "storeos.obs.synthetic.required",
+      "storeos.obs.synthetic.v1"
+    ],
+    "observed_trace_names": [
+      "storeos.obs.synthetic.v1"
+    ],
+    "query_attempts": 2,
+    "query_http_status": 200,
+    "query_verified": true,
+    "received": true,
+    "required_span_name": "storeos.obs.synthetic.required",
+    "schema_version": 1,
+    "state": "query_verified",
+    "success": true,
+    "tenant_ref_hash": "sha256:5e413b264bad01f9e595cc9cac93cac5e20895f737a533c4d150c6203c2f8849",
+    "trace_name": "storeos.obs.synthetic.v1",
+    "trace_ref": "sha256:6bdf3279cd499384c3bbceaddf7276782b2641816d549b8cee7a707b0baad730"
+  },
+  "wrong_key": {
+    "accepted": false,
+    "elapsed_ms": 463,
+    "endpoint_host": "127.0.0.1",
+    "failure_code": "ingest_auth_rejected",
+    "ingest_http_status": 401,
+    "kind": "langfuse_delivery_evidence",
+    "observed_span_names": [],
+    "observed_trace_names": [],
+    "query_attempts": 0,
+    "query_http_status": null,
+    "query_verified": false,
+    "received": false,
+    "required_span_name": "storeos.obs.synthetic.required",
+    "schema_version": 1,
+    "state": "failed",
+    "success": false,
+    "tenant_ref_hash": "sha256:5e413b264bad01f9e595cc9cac93cac5e20895f737a533c4d150c6203c2f8849",
+    "trace_name": "storeos.obs.synthetic.v1",
+    "trace_ref": "sha256:cfcc31bea97c4801fe8c222646aa7b6e9ed93372c95d517d752e619f26a17963"
+  },
+  "storage_fault": {
+    "mode": "storage-fault",
+    "project": "plan66-langfuse-validation",
+    "before_projects": [
+      "plan66-validation"
+    ],
+    "prior_synthetic_trace_hashes": [
+      "sha256:b0c68363ee5f56b2ba689d9b05d2851aecc8e3183e8b3967b2d54e2a794384c1",
+      "sha256:bbdd471dbb30160ecfeac4c7454776a463653cde86f5c88d08015f4c8b3d8df2"
+    ],
+    "during_fault": {
+      "schema_version": 1,
+      "kind": "langfuse_delivery_evidence",
+      "state": "failed",
+      "success": false,
+      "accepted": true,
+      "received": false,
+      "query_verified": false,
+      "failure_code": "query_transport_error",
+      "endpoint_host": "127.0.0.1",
+      "trace_ref": "sha256:015a7272ed21d28cb9c9a528b7c08cd6342302f48e4a5171e10c63f5256a7079",
+      "tenant_ref_hash": "sha256:f815495f017170a85b13d168a558196c80d2b0a073976c39388c88ece954c359",
+      "trace_name": "storeos.obs.synthetic.v1",
+      "required_span_name": "storeos.obs.synthetic.required",
+      "observed_trace_names": [],
+      "observed_span_names": [],
+      "ingest_http_status": 200,
+      "query_http_status": null,
+      "query_attempts": 1,
+      "elapsed_ms": 2072
+    },
+    "after_projects": [
+      "plan66-validation"
+    ],
+    "retained_synthetic_trace_hashes": [
+      "sha256:b0c68363ee5f56b2ba689d9b05d2851aecc8e3183e8b3967b2d54e2a794384c1",
+      "sha256:bbdd471dbb30160ecfeac4c7454776a463653cde86f5c88d08015f4c8b3d8df2"
+    ],
+    "recovered": true
+  },
+  "restart": {
+    "mode": "restart",
+    "project": "plan66-langfuse-validation",
+    "before_projects": [
+      "plan66-validation"
+    ],
+    "prior_synthetic_trace_hashes": [
+      "sha256:c74efeb9a861c4d79dd9d31d0b48b3d553baee94931f584b610f1a3c1934dc13",
+      "sha256:b0c68363ee5f56b2ba689d9b05d2851aecc8e3183e8b3967b2d54e2a794384c1",
+      "sha256:bbdd471dbb30160ecfeac4c7454776a463653cde86f5c88d08015f4c8b3d8df2"
+    ],
+    "after_projects": [
+      "plan66-validation"
+    ],
+    "retained_synthetic_trace_hashes": [
+      "sha256:c74efeb9a861c4d79dd9d31d0b48b3d553baee94931f584b610f1a3c1934dc13",
+      "sha256:b0c68363ee5f56b2ba689d9b05d2851aecc8e3183e8b3967b2d54e2a794384c1",
+      "sha256:bbdd471dbb30160ecfeac4c7454776a463653cde86f5c88d08015f4c8b3d8df2"
+    ],
+    "recovered": true
+  },
+  "queue_recreation": {
+    "scenario": "accepted_trace_survives_redis_container_recreation_with_worker_paused",
+    "trace_ref": "sha256:b810b3159d2c91971a99f45a1c8b144d7d9fc34d8f4c799283b12b4bb78a514d",
+    "ingest_http_status": 200,
+    "query_before_worker_restart": 404,
+    "aof_enabled": true,
+    "redis_container_replaced": true,
+    "recovery_transport_failures": 0,
+    "query_after_worker_restart": 200,
+    "query_verified": true,
+    "trace_name": "storeos.obs.synthetic.v1",
+    "observed_span_names": [
+      "storeos.obs.synthetic.v1",
+      "storeos.obs.synthetic.required"
+    ]
+  },
+  "queue_first_harness_failure": {
+    "scenario": "accepted_trace_survives_redis_container_recreation_with_worker_paused",
+    "result": "probe_harness_error",
+    "completed_steps": [
+      "accepted_200",
+      "not_yet_indexed_404",
+      "aof_enabled",
+      "redis_container_replaced",
+      "worker_started"
+    ],
+    "failure": "First recovery GET raised ReadTimeout outside the planned bounded recovery loop; no final verdict was written.",
+    "subsequent_observation": "The actual query API recovered and listed four complete synthetic traces. This alone is not used as the original exact-trace verification.",
+    "repair": "Catch transient HTTP errors only within the existing 60 second recovery loop and preserve failure count. The smoke delivery probe itself still fails immediately on query transport errors."
+  },
+  "cold_restore": {
+    "scenario": "offline_four_volume_backup_into_new_local_restore_environment",
+    "source_project": "plan66-langfuse-validation",
+    "restore_project": "plan66-langfuse-restore-validation",
+    "before_projects": [
+      "plan66-validation"
+    ],
+    "prior_synthetic_trace_hashes": [
+      "b810b3159d2c91971a99f45a1c8b144d7d9fc34d8f4c799283b12b4bb78a514d",
+      "86217526465b2dd0bfa31a32b18e27904a6ee73293b4d01d2120f152e0c86075",
+      "c74efeb9a861c4d79dd9d31d0b48b3d553baee94931f584b610f1a3c1934dc13",
+      "b0c68363ee5f56b2ba689d9b05d2851aecc8e3183e8b3967b2d54e2a794384c1",
+      "bbdd471dbb30160ecfeac4c7454776a463653cde86f5c88d08015f4c8b3d8df2"
+    ],
+    "backups": [
+      {
+        "volume": "langfuse-pg",
+        "bytes": 8971816,
+        "sha256": "70b05ea40d0b8ee558d910b9b50a6d54a16fd9349673bd775a47b97875402d55"
+      },
+      {
+        "volume": "langfuse-ch",
+        "bytes": 5964030,
+        "sha256": "7b14903dceeab9494cd7962e4b8d48b594ef1904537072fd0554902c6e2f6411"
+      },
+      {
+        "volume": "langfuse-minio",
+        "bytes": 12761,
+        "sha256": "12c38d8c70ea43d3ee929e3ca6d9b05a14082eb1c5a8541ac42bedafdbb6120d"
+      },
+      {
+        "volume": "langfuse-redis",
+        "bytes": 11156,
+        "sha256": "af8c99f3bab7922ad5de68f0e1d21282af0aa3339cbea41c481162651b414555"
+      }
+    ],
+    "restored_projects": [
+      "plan66-validation"
+    ],
+    "all_prior_traces_verified": true,
+    "new_trace": {
+      "schema_version": 1,
+      "kind": "langfuse_delivery_evidence",
+      "state": "query_verified",
+      "success": true,
+      "accepted": true,
+      "received": true,
+      "query_verified": true,
+      "failure_code": null,
+      "endpoint_host": "127.0.0.1",
+      "trace_ref": "sha256:12362322bb2a7e3c2a6cb0d4408ddb7ececc851f3e313f9d3dd5c53d14d591d5",
+      "tenant_ref_hash": "sha256:9997f2f54305860ee846cd1108c478fab61785c266570f1cdc950a38db9fa6f1",
+      "trace_name": "storeos.obs.synthetic.v1",
+      "required_span_name": "storeos.obs.synthetic.required",
+      "observed_trace_names": [
+        "storeos.obs.synthetic.v1"
+      ],
+      "observed_span_names": [
+        "storeos.obs.synthetic.required",
+        "storeos.obs.synthetic.v1"
+      ],
+      "ingest_http_status": 200,
+      "query_http_status": 200,
+      "query_attempts": 3,
+      "elapsed_ms": 2238
+    },
+    "source_recovered": true,
+    "limitations": [
+      "Local cold backup only; no production RPO/RTO promise",
+      "Same isolated test project credentials retained; no key rotation performed",
+      "No retention deletion, license upgrade, or external egress verification"
+    ]
+  },
+  "source_runtime": {
+    "project": "plan66-langfuse-validation",
+    "services": [
+      {
+        "service": "clickhouse",
+        "image": "clickhouse/clickhouse-server:24.3.6.48",
+        "image_id": "sha256:1d211b59afaa968553d7f6639de8193db9f1cf4821bf4ff8a354b49a01e21331",
+        "repository_digests": [
+          "clickhouse/clickhouse-server@sha256:1d211b59afaa968553d7f6639de8193db9f1cf4821bf4ff8a354b49a01e21331"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "8123/tcp": null,
+          "9000/tcp": null,
+          "9009/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-validation_langfuse-ch",
+            "destination": "/var/lib/clickhouse"
+          }
+        ]
+      },
+      {
+        "service": "langfuse-web",
+        "image": "langfuse/langfuse:3.225.2",
+        "image_id": "sha256:60a668b1dd06e2d9a034ba8b2ed5e84303e66c6202d76b288020059a755fd037",
+        "repository_digests": [
+          "langfuse/langfuse@sha256:60a668b1dd06e2d9a034ba8b2ed5e84303e66c6202d76b288020059a755fd037"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": "false",
+        "published_ports": {
+          "3000/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "3301"
+            }
+          ]
+        },
+        "volumes": []
+      },
+      {
+        "service": "langfuse-worker",
+        "image": "langfuse/langfuse-worker:3.225.2",
+        "image_id": "sha256:138a5b510cd76262a2abb02af1ddc563105013fdc9a62e63ccce526140ad05ba",
+        "repository_digests": [
+          "langfuse/langfuse-worker@sha256:138a5b510cd76262a2abb02af1ddc563105013fdc9a62e63ccce526140ad05ba"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": "false",
+        "published_ports": {
+          "3030/tcp": null
+        },
+        "volumes": []
+      },
+      {
+        "service": "minio",
+        "image": "minio/minio:RELEASE.2024-06-13T22-53-53Z",
+        "image_id": "sha256:c7175077d39a8cc10c9fd611cdcc68b6a5b365793e9ac6f4198ffff1ef0fe555",
+        "repository_digests": [
+          "minio/minio@sha256:c7175077d39a8cc10c9fd611cdcc68b6a5b365793e9ac6f4198ffff1ef0fe555"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "9000/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-validation_langfuse-minio",
+            "destination": "/data"
+          }
+        ]
+      },
+      {
+        "service": "postgres",
+        "image": "postgres:16.4",
+        "image_id": "sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412",
+        "repository_digests": [
+          "postgres@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "5432/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-validation_langfuse-pg",
+            "destination": "/var/lib/postgresql/data"
+          }
+        ]
+      },
+      {
+        "service": "redis",
+        "image": "redis:7.2.5",
+        "image_id": "sha256:3aaec283e6e593bde528077d60280ac1589887067a39273348860837c9346d7e",
+        "repository_digests": [
+          "redis@sha256:3aaec283e6e593bde528077d60280ac1589887067a39273348860837c9346d7e"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": null,
+        "published_ports": {
+          "6379/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-validation_langfuse-redis",
+            "destination": "/data"
+          }
+        ]
+      }
+    ]
+  },
+  "restore_runtime": {
+    "project": "plan66-langfuse-restore-validation",
+    "services": [
+      {
+        "service": "clickhouse",
+        "image": "clickhouse/clickhouse-server:24.3.6.48",
+        "image_id": "sha256:1d211b59afaa968553d7f6639de8193db9f1cf4821bf4ff8a354b49a01e21331",
+        "repository_digests": [
+          "clickhouse/clickhouse-server@sha256:1d211b59afaa968553d7f6639de8193db9f1cf4821bf4ff8a354b49a01e21331"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "8123/tcp": null,
+          "9000/tcp": null,
+          "9009/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-restore-validation_langfuse-ch",
+            "destination": "/var/lib/clickhouse"
+          }
+        ]
+      },
+      {
+        "service": "langfuse-web",
+        "image": "langfuse/langfuse:3.225.2",
+        "image_id": "sha256:60a668b1dd06e2d9a034ba8b2ed5e84303e66c6202d76b288020059a755fd037",
+        "repository_digests": [
+          "langfuse/langfuse@sha256:60a668b1dd06e2d9a034ba8b2ed5e84303e66c6202d76b288020059a755fd037"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": "false",
+        "published_ports": {
+          "3000/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "3302"
+            }
+          ]
+        },
+        "volumes": []
+      },
+      {
+        "service": "langfuse-worker",
+        "image": "langfuse/langfuse-worker:3.225.2",
+        "image_id": "sha256:138a5b510cd76262a2abb02af1ddc563105013fdc9a62e63ccce526140ad05ba",
+        "repository_digests": [
+          "langfuse/langfuse-worker@sha256:138a5b510cd76262a2abb02af1ddc563105013fdc9a62e63ccce526140ad05ba"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": "false",
+        "published_ports": {
+          "3030/tcp": null
+        },
+        "volumes": []
+      },
+      {
+        "service": "minio",
+        "image": "minio/minio:RELEASE.2024-06-13T22-53-53Z",
+        "image_id": "sha256:c7175077d39a8cc10c9fd611cdcc68b6a5b365793e9ac6f4198ffff1ef0fe555",
+        "repository_digests": [
+          "minio/minio@sha256:c7175077d39a8cc10c9fd611cdcc68b6a5b365793e9ac6f4198ffff1ef0fe555"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "9000/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-restore-validation_langfuse-minio",
+            "destination": "/data"
+          }
+        ]
+      },
+      {
+        "service": "postgres",
+        "image": "postgres:16.4",
+        "image_id": "sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412",
+        "repository_digests": [
+          "postgres@sha256:e62fbf9d3e2b49816a32c400ed2dba83e3b361e6833e624024309c35d334b412"
+        ],
+        "status": "running",
+        "health": "healthy",
+        "telemetry_enabled": null,
+        "published_ports": {
+          "5432/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-restore-validation_langfuse-pg",
+            "destination": "/var/lib/postgresql/data"
+          }
+        ]
+      },
+      {
+        "service": "redis",
+        "image": "redis:7.2.5",
+        "image_id": "sha256:3aaec283e6e593bde528077d60280ac1589887067a39273348860837c9346d7e",
+        "repository_digests": [
+          "redis@sha256:3aaec283e6e593bde528077d60280ac1589887067a39273348860837c9346d7e"
+        ],
+        "status": "running",
+        "health": null,
+        "telemetry_enabled": null,
+        "published_ports": {
+          "6379/tcp": null
+        },
+        "volumes": [
+          {
+            "name": "plan66-langfuse-restore-validation_langfuse-redis",
+            "destination": "/data"
+          }
+        ]
+      }
+    ]
+  },
+  "cleanup": [
+    {
+      "project": "plan66-langfuse-validation",
+      "running_containers": 0,
+      "volumes_and_backups_preserved": true
+    },
+    {
+      "project": "plan66-langfuse-restore-validation",
+      "running_containers": 0,
+      "volumes_and_backups_preserved": true
+    }
+  ],
+  "limitations": [
+    "No production rollout or end-to-end Store OS runtime delivery",
+    "No key rotation, retention deletion, version upgrade or production RPO/RTO acceptance"
+  ]
+}

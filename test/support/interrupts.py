@@ -87,7 +87,10 @@ class InterruptingGraph:
             created_at="2026-08-26",
         )
 
-    def invoke(self, payload: Any, _config: dict, context: Any = None) -> None:
+    def invoke(
+        self, payload: Any, _config: dict, context: Any = None, *, durability: str = "async"
+    ) -> None:
+        assert durability == "sync"
         del context
         self._ran = True
         self.invocations.append(payload)

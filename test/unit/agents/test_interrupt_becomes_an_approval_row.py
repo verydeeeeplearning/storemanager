@@ -31,18 +31,22 @@
 
 1. 인터럽트 스냅샷에서 집행 요청을 **읽어낼 수 있다** (모양이 바뀌면 빨개진다)
 2. 집행 도구가 **아닌** 인터럽트는 승인 행이 되지 않는다
-3. 다리가 없으면(`stage_for=None`) 조용히 넘어가되, 있으면 반드시 불린다
-4. 스테이징 실패가 tick 을 죽이지 않는다
+3. 집행 요청은 저장 다리가 없거나 손상되면 명시적으로 실패한다
+4. 저장 실패는 승인 대기로 위장하지 않는다 (PLAN_66 RUN-02)
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from src.infrastructure.agents.tick_driver import AgentGraphDriver, pending_executions
+from src.infrastructure.agents.tick_driver import (
+    AgentGraphDriver,
+    AgentNodeFailure,
+    pending_executions,
+)
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
+from src.infrastructure.kernel.run_queue import ClaimedRun
 
 from test.support import interrupts
 
@@ -55,17 +59,10 @@ _Snapshot = interrupts.Snapshot
 _real_interrupt = interrupts.execution_interrupt
 
 
-@dataclass
-class _Claimed:
-    """🔒 `ClaimedRun` 과 **같은 모양**이다.
-
-    처음엔 `object()` 를 넘겼는데, `_stage_pending` 이 경고·예외 경로에서만
-    `claimed.run_id` 를 읽어서 **정상 경로 테스트는 통과하고 실패 경로만 죽었다** —
-    대역이 실물보다 얇으면 그 차이가 정확히 진단하기 어려운 자리에서 드러난다
-    ([[narrow-test-runs-hide-broken-doubles]]).
-    """
-
-    run_id: str = "bf04cc55-055b-5f70-a381-8c7e2c0030a3"
+def _claimed() -> ClaimedRun:
+    return ClaimedRun(
+        run_id="bf04cc55-055b-5f70-a381-8c7e2c0030a3", run_version=0, status="running"
+    )
 
 
 # ── 파서 ────────────────────────────────────────────────────────────────────
@@ -98,19 +95,32 @@ def test_a_non_execution_interrupt_never_becomes_an_approval() -> None:
     [
         None,
         "문자열",
+        {"question": "Approve?"},
+    ],
+)
+def test_a_generic_interrupt_does_not_require_an_execution_bridge(value: Any) -> None:
+    assert pending_executions(_Snapshot(interrupts=(_Interrupt(value=value),))) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
         {"action_requests": None},
+        {"action_requests": []},
+        {"action_requests": "bad-envelope"},
+        {"action_requests": {"name": EXECUTE_TOOL}},
+        {"action_requests": [None]},
         {"action_requests": [{"name": EXECUTE_TOOL, "args": None}]},
         {"action_requests": [{"name": EXECUTE_TOOL, "args": {"action": "", "detail": _DETAIL}}]},
         {"action_requests": [{"name": EXECUTE_TOOL, "args": {"action": _ACTION, "detail": " "}}]},
+        {"action_requests": [{"name": EXECUTE_TOOL, "args": {"action": None, "detail": _DETAIL}}]},
+        {"action_requests": [{"name": EXECUTE_TOOL, "args": {"action": 12, "detail": _DETAIL}}]},
+        {"action_requests": [{"name": EXECUTE_TOOL, "args": {"action": _ACTION, "detail": False}}]},
     ],
 )
-def test_a_malformed_interrupt_is_skipped_rather_than_raising(value: Any) -> None:
-    """⚠️ 여기서 예외를 내면 tick **전체**가 죽는다.
-
-    증상이 *"승인이 안 보인다"* 가 아니라 *"에이전트가 통째로 멈춘다"* 가 되어,
-    원인에서 더 멀어진다. 대신 빈 목록은 호출자가 경고로 남긴다.
-    """
-    assert pending_executions(_Snapshot(interrupts=(_Interrupt(value=value),))) == []
+def test_a_malformed_execution_interrupt_is_an_explicit_failure(value: Any) -> None:
+    with pytest.raises(AgentNodeFailure, match="approval staging"):
+        pending_executions(_Snapshot(interrupts=(_Interrupt(value=value),)))
 
 
 # ── 다리 ────────────────────────────────────────────────────────────────────
@@ -133,53 +143,85 @@ def test_the_bridge_is_called_with_the_agents_own_words() -> None:
     staged: list[tuple[str, str]] = []
     driver = _driver(stage_for=lambda _c, _s, action, detail: staged.append((action, detail)))
 
-    driver._stage_pending(_Claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),)))
+    driver._stage_pending(_claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),)))
 
     assert staged == [(_ACTION, _DETAIL)]
 
 
-def test_without_a_bridge_nothing_happens_and_nothing_raises() -> None:
-    """🔒 기본값은 **동작이 아니다**([[hard-fail-default-needs-a-supplier]]).
-
-    patrol 은 `agent_execute` 자체가 없어 인터럽트가 생기지 않는다. 여기 기본 다리를
-    두면 "집행 안 하는데 승인 행이 생기는" 경로가 열린다.
-    """
+def test_an_execution_request_without_a_bridge_fails_explicitly() -> None:
     assert _driver().stage_for is None
-    _driver()._stage_pending(_Claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),)))
+    with pytest.raises(AgentNodeFailure, match="approval staging"):
+        _driver()._stage_pending(_claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),)))
 
 
-def test_a_failing_bridge_does_not_kill_the_tick() -> None:
-    """🔒 스테이징이 실패해도 run 은 `waiting_approval` 로 남아 다음 tick 이 재시도한다.
-
-    ⚠️ 멱등은 `ApprovalBoundExecutor` 가 진다(내용 해시가 idempotency key) — 그래서
-       재시도가 승인 행을 늘리지 않는다.
-    """
-
-    def boom(_c: Any, _s: Any, _a: str, _d: str) -> None:
-        raise RuntimeError("stager down")
-
-    _driver(stage_for=boom)._stage_pending(
-        _Claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),))
-    )
-
-
-def test_an_interrupt_with_no_execution_request_is_reported_not_swallowed(
+def test_a_failing_bridge_propagates_a_sanitized_retryable_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """🔴 인터럽트는 있는데 집행 요청이 안 보이면 **모양이 바뀌었다는 뜻**이다.
 
-    조용히 넘어가면 검토함이 영원히 비고 아무도 이유를 모른다 — 그것이 이 Phase 가
-    고친 결함의 정확한 형태다.
-    """
+    def boom(_c: Any, _s: Any, _a: str, _d: str) -> None:
+        raise RuntimeError("secret-db-error@example.com")
+
+    with pytest.raises(AgentNodeFailure, match="approval staging") as raised:
+        _driver(stage_for=boom)._stage_pending(
+            _claimed(), object(), _Snapshot(interrupts=(_real_interrupt(),))
+        )
+    assert "secret-db-error" not in str(raised.value)
+    assert "secret-db-error" not in caplog.text
+    assert raised.value.__suppress_context__
+
+
+def test_a_wired_bridge_with_no_execution_request_fails_without_parking() -> None:
     staged: list[Any] = []
     driver = _driver(stage_for=lambda *a: staged.append(a))
 
-    with caplog.at_level("WARNING"):
+    with pytest.raises(AgentNodeFailure, match="approval staging"):
         driver._stage_pending(
-            _Claimed(), object(), _Snapshot(interrupts=(_real_interrupt("draft"),))
+            _claimed(), object(), _Snapshot(interrupts=(_real_interrupt("draft"),))
         )
 
     assert staged == []
-    assert any(EXECUTE_TOOL in record.getMessage() for record in caplog.records), (
-        "집행 요청을 못 찾았는데 경고가 없다 — 다음 사람이 원인에 닿을 방법이 없다"
+
+
+def test_duplicate_snapshot_and_task_interrupts_are_staged_once() -> None:
+    request = _real_interrupt()
+    staged: list[Any] = []
+    _driver(stage_for=lambda *args: staged.append(args))._stage_pending(
+        _claimed(),
+        object(),
+        _Snapshot(interrupts=(request,), tasks=(_Task(interrupts=(request,)),)),
     )
+    assert len(staged) == 1
+
+
+def test_staging_preserves_the_exact_tool_payload_including_whitespace() -> None:
+    staged: list[tuple[str, str]] = []
+    action, detail = f" {_ACTION} ", f"\n{_DETAIL}\n"
+    _driver(stage_for=lambda _c, _s, a, d: staged.append((a, d)))._stage_pending(
+        _claimed(),
+        object(),
+        _Snapshot(interrupts=(_real_interrupt(action=action, detail=detail),)),
+    )
+    assert staged == [(action, detail)]
+
+
+def test_distinct_requests_fail_before_creating_a_partial_single_run_approval() -> None:
+    staged: list[Any] = []
+    snapshot = _Snapshot(
+        interrupts=(_real_interrupt(), _real_interrupt(action="second", detail="second detail"))
+    )
+    with pytest.raises(AgentNodeFailure, match="approval staging"):
+        _driver(stage_for=lambda *args: staged.append(args))._stage_pending(
+            _claimed(), object(), snapshot
+        )
+    assert staged == []
+
+
+def test_two_real_calls_with_equal_arguments_are_not_snapshot_metadata_duplicates() -> None:
+    request = _real_interrupt()
+    request.value["action_requests"].append(dict(request.value["action_requests"][0]))
+    staged: list[Any] = []
+    with pytest.raises(AgentNodeFailure, match="multiple_requests"):
+        _driver(stage_for=lambda *args: staged.append(args))._stage_pending(
+            _claimed(), object(), _Snapshot(interrupts=(request,))
+        )
+    assert staged == []

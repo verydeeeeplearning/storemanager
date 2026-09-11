@@ -41,6 +41,9 @@ jobs:
       GCP_VPC_NETWORK: ${{ vars.GCP_VPC_NETWORK }}
       GCP_VPC_SUBNET: ${{ vars.GCP_VPC_SUBNET }}
       API_SERVICE: ${{ vars.GCP_API_SERVICE || 'store-os-api' }}
+      # API와 tick worker는 같은 candidate bundle로 함께 승격한다. Scheduler가
+      # API에 남아 있으면 `/tick` 없는 표면을 호출하므로 서비스 이름도 별도 계약으로 둔다.
+      WORKER_SERVICE: ${{ vars.GCP_WORKER_SERVICE || 'store-os-worker' }}
       MIGRATION_JOB: ${{ vars.GCP_MIGRATION_JOB || 'store-os-migrate' }}
       CHECKPOINTER_SETUP_JOB: ${{ vars.GCP_CHECKPOINTER_SETUP_JOB || 'store-os-checkpointer-setup' }}
       RUNTIME_BOOTSTRAP_JOB: ${{ vars.GCP_RUNTIME_BOOTSTRAP_JOB || 'store-os-runtime-bootstrap' }}
@@ -156,6 +159,7 @@ jobs:
           for name in PROJECT_ID REGION WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT \
             API_RUNTIME_SERVICE_ACCOUNT MIGRATION_SERVICE_ACCOUNT \
             SCHEDULER_SERVICE_ACCOUNT ARTIFACT_REPOSITORY API_SERVICE \
+            WORKER_SERVICE \
             GCP_VPC_NETWORK GCP_VPC_SUBNET \
             MIGRATION_JOB CHECKPOINTER_SETUP_JOB RUNTIME_BOOTSTRAP_JOB TICK_JOB \
             GRANTS_INGEST_JOB GRANTS_INGEST_SCHEDULE \
@@ -192,11 +196,46 @@ jobs:
             echo "::error::TICK_AUDIENCE must be an HTTPS custom audience without commas"
             exit 1
           fi
+          # 🔒 OBS-01: production OTLP는 우리 Langfuse OSS의 TLS trace route만 받는다.
+          #    런타임 조립에도 같은 검사가 있지만, 여기서 먼저 거절해야 잘못된 목적지에
+          #    인증 헤더를 붙인 candidate가 만들어지지 않는다. endpoint와 host allowlist를
+          #    서로 독립적으로 받아 오타가 자기 자신을 허용하게 만들지 않는다.
+          if [[ "$LANGFUSE_OTLP_ENDPOINT" != https://*/api/public/otel/v1/traces || \
+                "$LANGFUSE_OTLP_ENDPOINT" == *"?"* || "$LANGFUSE_OTLP_ENDPOINT" == *"#"* || \
+                "$LANGFUSE_OTLP_ENDPOINT" == *"@"* || "$LANGFUSE_OTLP_ENDPOINT" == *"cloud.langfuse.com"* ]]; then
+            echo "::error::LANGFUSE_OTLP_ENDPOINT must be our HTTPS self-host trace route"
+            exit 1
+          fi
+          langfuse_endpoint_host="${LANGFUSE_OTLP_ENDPOINT#https://}"
+          langfuse_endpoint_host="${langfuse_endpoint_host%%/*}"
+          if [[ -z "$langfuse_endpoint_host" || "$langfuse_endpoint_host" == *":"* ]]; then
+            echo "::error::LANGFUSE_OTLP_ENDPOINT has an invalid self-host hostname"
+            exit 1
+          fi
+          langfuse_host_found=false
+          IFS=',' read -ra langfuse_allowlist <<<"$LANGFUSE_OTLP_HOSTS"
+          for langfuse_allowed_host in "${langfuse_allowlist[@]}"; do
+            langfuse_allowed_host="$(printf '%s' "$langfuse_allowed_host" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [[ -z "$langfuse_allowed_host" || "$langfuse_allowed_host" == *":"* || \
+                  "$langfuse_allowed_host" == *"cloud.langfuse.com"* ]]; then
+              echo "::error::LANGFUSE_OTLP_HOSTS contains a non-self-host entry"
+              exit 1
+            fi
+            if [[ "$langfuse_allowed_host" == "$langfuse_endpoint_host" ]]; then
+              langfuse_host_found=true
+            fi
+          done
+          if [[ "$langfuse_host_found" != true ]]; then
+            echo "::error::LANGFUSE_OTLP_HOSTS must contain the endpoint hostname"
+            exit 1
+          fi
           if [[ ! "$API_SERVICE" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ || \
+                ! "$WORKER_SERVICE" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ || \
                 ! "$CANDIDATE_REVISION_SUFFIX" =~ ^[a-z][a-z0-9-]*[a-z0-9]$ || \
                 ! "$CANDIDATE_TAG" =~ ^[a-z][a-z0-9-]*[a-z0-9]$ ]] || \
              (( ${#API_SERVICE} + ${#CANDIDATE_REVISION_SUFFIX} + 1 > 63 || \
-                ${#CANDIDATE_TAG} > 63 )); then
+                ${#WORKER_SERVICE} + ${#CANDIDATE_REVISION_SUFFIX} + 1 > 63 || \
+                ${#CANDIDATE_TAG} > 63 || ${#CANDIDATE_TAG} + 7 > 63 )); then
             echo "::error::API_SERVICE/candidate identifiers violate Cloud Run naming bounds"
             exit 1
           fi
@@ -205,6 +244,10 @@ jobs:
                 "$OUTBOX_DISPATCH_ENDPOINT" == *"?"* || \
                 "$OUTBOX_DISPATCH_ENDPOINT" == *"#"* ]]; then
             echo "::error::OUTBOX_DISPATCH_ENDPOINT must be a credential-free HTTPS endpoint without query or fragment"
+            exit 1
+          fi
+          if (( ${#WORKER_SERVICE} + 12 > 63 )); then
+            echo "::error::WORKER_SERVICE is too long for the temporary route smoke Job"
             exit 1
           fi
           if [[ "$SANDBOX_EXECUTION_PROFILES_JSON" == *$'\n'* || \
@@ -328,15 +371,14 @@ jobs:
             fi
             secret_refs[$key]="$ref"
           done
-          # 🔴 LANGFUSE_SECRET_KEY 는 여기 없다 (2026-09-04). Terraform 이 09-03 에 마운트에서
-          #    뺐고(값을 읽는 경로가 없고, 빈 시크릿 마운트는 컨테이너를 못 띄운다) 시크릿
-          #    항목 자체가 없다. 이 목록만 그것을 요구하면 개수 비교에서 배포가 죽는다.
-          #    Langfuse 를 세우는 날 Terraform 지도·bootstrap·런북·여기를 **함께** 되살린다.
+          # 🔒 Langfuse OSS 프로젝트 secret key는 `RUNTIME_SECRET_MAP`으로 Secret Manager에서
+          #    API·worker에 주입한다. public key는 위의 non-secret GitHub variable이다. 이
+          #    둘은 Langfuse 서버 내부 비밀과도 분리되며, Cloud/Enterprise license는 없다.
           # ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 시크릿 키 (B1 결정 2026-09-04).
           required=(STOREOS_APP_DSN DEEPSEEK_API_KEY OPENAI_API_KEY \
             KP_APP_DATABASE_URL \
             TOOL_RECEIPT_HMAC_KEY SUPABASE_URL SUPABASE_PUBLISHABLE_KEY \
-            SUPABASE_SERVICE_ROLE_KEY MCP_MANIFEST_JSON \
+            SUPABASE_SERVICE_ROLE_KEY LANGFUSE_SECRET_KEY MCP_MANIFEST_JSON \
             STOREOS_SCOPED_CREDENTIALS_JSON SANDBOX_CONTROL_ENDPOINT \
             OUTBOX_DISPATCH_HMAC_KEY \
             BIZINFO_CRTFC_KEY \
@@ -601,6 +643,51 @@ jobs:
             printf '{}\n' > "$snapshot_dir/service-iam-before.json"
           fi
 
+          # `/tick`은 worker 서비스에만 있으므로 API와 별도로 worker의 traffic,
+          # revision 설정, IAM을 같은 rollback snapshot에 넣는다. API만 snapshot하면
+          # API 승격 뒤 worker가 반쯤 바뀐 상태에서 실패했을 때 원복할 수 없다.
+          worker_service_existed=false
+          if gcloud run services describe "$WORKER_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --format=json \
+            > "$snapshot_dir/worker-before.json" 2>/dev/null; then
+            worker_service_existed=true
+            gcloud run services describe "$WORKER_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=export \
+              > "$snapshot_dir/worker-before.yaml"
+            gcloud run services get-iam-policy "$WORKER_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/worker-iam-before.json"
+            jq -e '
+              [.status.traffic[]? | select((.percent // 0) > 0)] as $routes
+              | (($routes | length) > 0 and ([$routes[].percent] | add) == 100)
+                and all($routes[]; ((.revisionName // "") != ""))
+                and all(.status.traffic[]? | select((.tag // "") != "");
+                        ((.revisionName // "") != ""))
+                and ((.metadata.annotations["run.googleapis.com/custom-audiences"] // "[]")
+                  | fromjson
+                  | type == "array" and all(.[];
+                      type == "string" and length > 0 and (contains(",") | not)))
+            ' "$snapshot_dir/worker-before.json" >/dev/null || {
+              echo "::error::existing worker Cloud Run traffic or custom audiences cannot be preserved"
+              exit 1
+            }
+            jq -e 'type == "object" and (.bindings // [] | type == "array")' \
+              "$snapshot_dir/worker-iam-before.json" >/dev/null
+          else
+            gcloud run services list \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/worker-services-before.json"
+            if jq -e --arg service "$WORKER_SERVICE" '
+              any(.[]?; (((.metadata.name // .name // "") | split("/") | last) == $service))
+            ' "$snapshot_dir/worker-services-before.json" >/dev/null; then
+              echo "::error::Cloud Run worker service describe failed for an existing service"
+              exit 1
+            fi
+            printf '{}\n' > "$snapshot_dir/worker-before.json"
+            printf '{}\n' > "$snapshot_dir/worker-before.yaml"
+            printf '{}\n' > "$snapshot_dir/worker-iam-before.json"
+          fi
+
           scheduler_existed=false
           scheduler_state=ABSENT
           if gcloud scheduler jobs describe "$TICK_JOB" \
@@ -630,11 +717,15 @@ jobs:
           fi
 
           candidate_revision="${API_SERVICE}-${CANDIDATE_REVISION_SUFFIX}"
+          worker_candidate_revision="${WORKER_SERVICE}-${CANDIDATE_REVISION_SUFFIX}"
           jq -n \
             --arg project_id "$PROJECT_ID" --arg region "$REGION" \
             --arg api_service "$API_SERVICE" --arg tick_job "$TICK_JOB" \
             --arg candidate_revision "$candidate_revision" \
+            --arg worker_candidate_revision "$worker_candidate_revision" \
+            --arg worker_service "$WORKER_SERVICE" \
             --argjson service_existed "$service_existed" \
+            --argjson worker_service_existed "$worker_service_existed" \
             --argjson scheduler_existed "$scheduler_existed" \
             --arg scheduler_state "$scheduler_state" '
               {
@@ -642,27 +733,38 @@ jobs:
                 project_id: $project_id,
                 region: $region,
                 api_service: $api_service,
+                worker_service: $worker_service,
                 tick_job: $tick_job,
                 candidate_revision: $candidate_revision,
+                worker_candidate_revision: $worker_candidate_revision,
                 service_existed: $service_existed,
+                worker_service_existed: $worker_service_existed,
                 scheduler_existed: $scheduler_existed,
                 scheduler_state: $scheduler_state
               }
             ' > "$snapshot_dir/metadata.json"
           (cd "$snapshot_dir" && sha256sum \
-            metadata.json service-before.json service-before.yaml \
-            service-iam-before.json scheduler-before.json > SHA256SUMS)
+            metadata.json service-before.json service-before.yaml service-iam-before.json \
+            worker-before.json worker-before.yaml worker-iam-before.json \
+            scheduler-before.json > SHA256SUMS)
           custom_audiences="$(jq -er --arg audience "$TICK_AUDIENCE" '
             ((.metadata.annotations["run.googleapis.com/custom-audiences"] // "[]")
               | fromjson) + [$audience] | unique | join(",")
           ' "$snapshot_dir/service-before.json")"
+          worker_custom_audiences="$(jq -er --arg audience "$TICK_AUDIENCE" '
+            ((.metadata.annotations["run.googleapis.com/custom-audiences"] // "[]")
+              | fromjson) + [$audience] | unique | join(",")
+          ' "$snapshot_dir/worker-before.json")"
           {
             echo "captured=true"
             echo "service_existed=$service_existed"
+            echo "worker_service_existed=$worker_service_existed"
             echo "scheduler_existed=$scheduler_existed"
             echo "scheduler_state=$scheduler_state"
             echo "candidate_revision=$candidate_revision"
+            echo "worker_candidate_revision=$worker_candidate_revision"
             echo "custom_audiences=$custom_audiences"
+            echo "worker_custom_audiences=$worker_custom_audiences"
           } >> "$GITHUB_OUTPUT"
 
       - name: Persist rollback snapshot before production mutation
@@ -685,7 +787,7 @@ jobs:
       # ⚠️ 이 값은 한때 Terraform `runtime_env` 에 있었다. 그러나 컴테이너 안쪽은 이 워크플로가
       #    소유하므로(`modules/runtime/main.tf` 의 `lifecycle` 주석) 그쪽 값은 런타임에 닿지 않는다.
       #    소유권을 옮기면서 값이 따라오지 않았던 것을 재서 발견했다 — 이 줄이 없으면 그 수정은 죽은 값이다.
-      - name: Deploy a zero-traffic candidate and verify it
+      - name: Deploy a zero-traffic candidate and verify it (API and worker)
         id: rollout
         if: ${{ !cancelled() && steps.snapshot.outputs.captured == 'true' }}
         timeout-minutes: 15
@@ -732,6 +834,63 @@ jobs:
             --header "Authorization: Bearer ${token}" "${candidate_url}/readyz" \
             | jq -e '.status == "ready"' >/dev/null
 
+          # 🔒 API와 worker는 같은 image digest·SERVICE_VERSION·manifest를 받아야 한다.
+          #    worker를 생략하면 API만 새 코드인데 Scheduler는 낡은 worker를 호출하는
+          #    조합이 되어, 배포 성공과 실제 tick 버전이 달라진다.
+          worker_tag="${tag}-worker"
+          worker_candidate="$(gcloud run deploy "$WORKER_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --no-allow-unauthenticated --ingress internal \
+            --set-custom-audiences "${{ steps.snapshot.outputs.worker_custom_audiences }}" \
+            --min-instances 0 --max-instances 5 --concurrency 4 \
+            --cpu 2 --memory 2Gi --timeout 900 \
+            --command uvicorn \
+            --args src.infrastructure.api.worker_main:app,--host,0.0.0.0,--port,8080 \
+            --set-env-vars "$runtime_env" --set-secrets "$RUNTIME_SECRET_MAP" \
+            --revision-suffix "$CANDIDATE_REVISION_SUFFIX" \
+            --no-traffic --tag "$worker_tag" --quiet \
+            --format='value(status.latestCreatedRevisionName)')"
+          test "$worker_candidate" = "${{ steps.snapshot.outputs.worker_candidate_revision }}"
+          echo "worker_candidate=$worker_candidate" >> "$GITHUB_OUTPUT"
+          echo "worker_tag=$worker_tag" >> "$GITHUB_OUTPUT"
+          gcloud run services describe "$WORKER_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --format=json \
+            > /tmp/worker-candidate.json
+          worker_service_url="$(jq -r '.status.url' /tmp/worker-candidate.json)"
+          worker_candidate_url="$(jq -r --arg tag "$worker_tag" \
+            '.status.traffic[] | select(.tag == $tag) | .url' /tmp/worker-candidate.json)"
+          test -n "$worker_service_url" && test -n "$worker_candidate_url"
+          echo "worker_service_url=$worker_service_url" >> "$GITHUB_OUTPUT"
+          echo "worker_url=$worker_candidate_url" >> "$GITHUB_OUTPUT"
+
+          # worker ingress는 internal이므로 GitHub runner에서 직접 curl하지 않는다.
+          # 같은 VPC의 임시 Job이 scheduler 신원으로 candidate의 실제 /readyz·/tick을
+          # 호출한다. 종료 시 Job을 지워 배포 리소스가 남지 않게 한다.
+          worker_smoke_job="${WORKER_SERVICE}-route-smoke"
+          cleanup_worker_smoke() {
+            if gcloud run jobs describe "$worker_smoke_job" \
+              --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+              gcloud run jobs delete "$worker_smoke_job" \
+                --project "$PROJECT_ID" --region "$REGION" --quiet
+            fi
+          }
+          trap cleanup_worker_smoke EXIT
+          gcloud run jobs deploy "$worker_smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$SCHEDULER_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/checks/smoke_worker_route.py \
+            --set-env-vars "^|^TARGET_URL=${worker_candidate_url}|TARGET_AUDIENCE=${TICK_AUDIENCE}" \
+            --tasks 1 --max-retries 0 --task-timeout 15m --quiet
+          gcloud run jobs execute "$worker_smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
       - name: Promote candidate, configure Scheduler, and smoke the active route
         id: promote
         if: ${{ !cancelled() && steps.rollout.outcome == 'success' }}
@@ -741,14 +900,14 @@ jobs:
           set -euo pipefail
           scheduler_args=(--project "$PROJECT_ID" --location "$REGION" \
             --schedule "* * * * *" --time-zone "Asia/Seoul" \
-            --uri "${{ steps.rollout.outputs.service_url }}/tick" --http-method POST \
+            --uri "${{ steps.rollout.outputs.worker_service_url }}/tick" --http-method POST \
             --oidc-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
             --oidc-token-audience "$TICK_AUDIENCE" \
             --attempt-deadline 15m --max-retry-attempts 3 \
             --min-backoff 10s --max-backoff 5m --max-doublings 3 --quiet)
           scheduler_staging_args=(--project "$PROJECT_ID" --location "$REGION" \
             --schedule "0 0 31 2 *" --time-zone "Etc/UTC" \
-            --uri "${{ steps.rollout.outputs.service_url }}/tick" \
+            --uri "${{ steps.rollout.outputs.worker_service_url }}/tick" \
             --http-method POST --attempt-deadline 15s --max-retry-attempts 0 --quiet)
           if [ "${{ steps.snapshot.outputs.scheduler_existed }}" = true ]; then
             if [ "${{ steps.snapshot.outputs.scheduler_state }}" = ENABLED ]; then
@@ -768,6 +927,13 @@ jobs:
             --clear-tags \
             --to-revisions "${{ steps.rollout.outputs.candidate }}=100" --quiet
 
+          # API 트래픽과 worker 트래픽은 같은 digest의 후보로만 함께 바꾼다. 두 번째
+          # 변경이 실패하면 finalizer가 snapshot의 두 서비스 상태를 모두 복원한다.
+          gcloud run services update-traffic "$WORKER_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --clear-tags \
+            --to-revisions "${{ steps.rollout.outputs.worker_candidate }}=100" --quiet
+
           token="$(gcloud auth print-identity-token \
             --impersonate-service-account "$SCHEDULER_SERVICE_ACCOUNT" \
             --audiences "$TICK_AUDIENCE")"
@@ -776,10 +942,27 @@ jobs:
             --header "Authorization: Bearer ${token}" \
             "${{ steps.rollout.outputs.service_url }}/readyz" \
             | jq -e '.status == "ready"' >/dev/null
-          curl --fail --silent --show-error --connect-timeout 5 --max-time 890 \
-            --request POST --header "Authorization: Bearer ${token}" \
-            "${{ steps.rollout.outputs.service_url }}/tick" \
-            | jq -e '.status == "ok"' >/dev/null
+          # worker는 internal ingress이므로 active route도 VPC 안의 임시 Job에서 확인한다.
+          active_worker_smoke_job="${WORKER_SERVICE}-active-smoke"
+          cleanup_active_worker_smoke() {
+            if gcloud run jobs describe "$active_worker_smoke_job" \
+              --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+              gcloud run jobs delete "$active_worker_smoke_job" \
+                --project "$PROJECT_ID" --region "$REGION" --quiet
+            fi
+          }
+          trap cleanup_active_worker_smoke EXIT
+          gcloud run jobs deploy "$active_worker_smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$SCHEDULER_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/checks/smoke_worker_route.py \
+            --set-env-vars "^|^TARGET_URL=${{ steps.rollout.outputs.worker_service_url }}|TARGET_AUDIENCE=${TICK_AUDIENCE}" \
+            --tasks 1 --max-retries 0 --task-timeout 15m --quiet
+          gcloud run jobs execute "$active_worker_smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" --wait --quiet
           if [ "${{ steps.snapshot.outputs.scheduler_existed }}" = false ] \
             || [ "${{ steps.snapshot.outputs.scheduler_state }}" = ENABLED ]; then
             gcloud scheduler jobs resume "$TICK_JOB" \
@@ -1111,7 +1294,8 @@ jobs:
         env:
           SNAPSHOT_DIR: ${{ runner.temp }}/production-rollback
           CANDIDATE_REVISION: ${{ steps.snapshot.outputs.candidate_revision }}
-        shell: bash
+          WORKER_CANDIDATE_REVISION: ${{ steps.snapshot.outputs.worker_candidate_revision }}
+          shell: bash
         run: bash deploy/gcp/restore-production-snapshot.sh
 
       - name: Report a forward-only cutover failure

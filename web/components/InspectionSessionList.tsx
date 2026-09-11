@@ -34,7 +34,8 @@ type Load =
   | { kind: 'forbidden' }
   | { kind: 'ok'; sessions: SessionSummary[] };
 
-export function InspectionSessionList({ storeId }: { storeId: string }) {
+export type InspectionDetailBase='/ops/sessions'|'/work/inspections';
+export function InspectionSessionList({ storeId,detailBase='/ops/sessions' }: { storeId: string;detailBase?:InspectionDetailBase }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
 
   useEffect(() => {
@@ -48,19 +49,20 @@ export function InspectionSessionList({ storeId }: { storeId: string }) {
         // 🔒 권한 없음은 장애가 아니다 — 다시 눌러도 달라지지 않는다.
         if (response.status === 403) return setLoad({ kind: 'forbidden' });
         if (!response.ok) return setLoad({ kind: 'failed' });
-        const sessions = parseSessionList(await response.json().catch(() => null));
+        const sessions = parseSessionList(await response.json().catch(() => null),detailBase==='/work/inspections'?storeId:undefined);
+        if (controller.signal.aborted) return;
         setLoad(sessions === null ? { kind: 'failed' } : { kind: 'ok', sessions });
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ kind: 'failed' });
       });
     return () => controller.abort();
-  }, [storeId]);
+  }, [storeId,detailBase]);
 
   return (
     <section className="staff-card" aria-labelledby="inspection-list-heading">
       <h2 className="section-title" id="inspection-list-heading">
-        점검 세션
+        {detailBase==='/work/inspections'?'내 점검':'점검 세션'}
       </h2>
 
       {load.kind === 'loading' ? (
@@ -76,16 +78,7 @@ export function InspectionSessionList({ storeId }: { storeId: string }) {
         </p>
       ) : load.sessions.length === 0 ? (
         <p className="reg-hint">
-          아직 만들어진 점검이 없습니다. 점검은 점검 항목을 등록한 뒤 영업일마다 생성됩니다.{' '}
-          {/*
-            🔴 *"템플릿을 만든 뒤"* 라고 적었는데 만드는 화면이 **웹에 없다** (리뷰 A-24).
-               없는 화면으로 링크를 보내는 것이 더 나쁘므로
-               ([[existence-check-is-not-correctness]]) 어디서 열리는지를 적고 문의로 보낸다.
-          */}
-          점검 항목 등록은 아직 웹에서 열리지 않았습니다.{' '}
-          <Link className="button secondary" href="/support">
-            문의하기
-          </Link>
+          아직 만들어진 점검이 없습니다. 점검 관리자가 기준과 담당자를 확인해 점검을 만들면 여기에 표시됩니다.
         </p>
       ) : (
         <ul className="gate-list">
@@ -93,7 +86,7 @@ export function InspectionSessionList({ storeId }: { storeId: string }) {
             <li className="gate-row" key={summary.sessionId} data-unlocked={!summary.attentionRequired}>
               <div className="support-thread">
                 {/* 🔴 이 링크가 C5 Phase 5 다 — 그전까지 세션 화면은 주소를 직접 쳐야 했다. */}
-                <Link href={`/ops/sessions/${summary.sessionId}`}>
+                <Link href={`${detailBase}/${encodeURIComponent(summary.sessionId)}${detailBase==='/work/inspections'?`?storeId=${encodeURIComponent(storeId)}`:''}`}>
                   {summary.businessDate} {operationKindLabel(summary.operationKind)}
                 </Link>
                 <span>

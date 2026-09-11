@@ -51,8 +51,8 @@ def bootstrap_standards(
 ) -> tuple[str, ...]:
     """업종 기본값을 `provisional=True` 로 심는다. 반환 = 심은 `item_id` 전부.
 
-    ⚠️ `at` 은 주입 가능하다 — `effective_from` 이 호출 시각이면 테스트가 시계에 매달리고,
-    같은 매장을 두 번 부트스트랩할 때 **다른 선언**이 된다([[clock-dependent-defects]]).
+    `at`은 최초 삽입의 효력시각이다. 재시도는 처음 저장된 시각을 유지하며,
+    호출 시각 차이로 같은 기본값을 다른 선언으로 취급하지 않는다([[clock-dependent-defects]]).
     """
     defaults = catalog.load(industry)
     if not defaults:
@@ -77,5 +77,5 @@ def bootstrap_standards(
             items=tuple(default.as_item() for default in group),
             created_by=PLANTED_BY,
         )
-        planted.extend(writer.plant(plan))
+        planted.extend(writer.plant(plan, preserve_initial_effective_from=True))
     return tuple(planted)

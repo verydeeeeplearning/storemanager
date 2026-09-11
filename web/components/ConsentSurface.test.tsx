@@ -40,6 +40,17 @@ function item(index: number, overrides: Record<string, unknown> = {}) {
 /** 리뷰가 잰 것과 같은 규모로 세운다 — 20행짜리 픽스처는 쪽 나눔을 증명하지 못한다. */
 const NINETY_NINE = Array.from({ length: 99 }, (_, index) => item(index));
 
+it('shows objected as not consented and never offers revocation', async () => {
+  stubApi([item(0, { subject_id: VIEWER, status: 'objected' })]);
+  render(<ConsentSurface viewerId={VIEWER} />);
+  const row = await screen.findByRole('listitem');
+  expect(within(row).getByText('미동의')).toBeTruthy();
+  expect(within(row).queryByRole('button', { name: '철회' })).toBeNull();
+  expect(row.getAttribute('data-unlocked')).toBe('false');
+  fireEvent.change(screen.getByLabelText('상태'), { target: { value: 'objected' } });
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+});
+
 function stubApi(items: unknown[]) {
   vi.stubGlobal('fetch', async () =>
     new Response(JSON.stringify({ items }), {
@@ -50,6 +61,21 @@ function stubApi(items: unknown[]) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it('reads self history and preserves grant, revoke and regrant as separate events', async () => {
+  vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify({ items:
+    url.includes('view=history') ? ['granted', 'revoked', 'granted'].map((eventType, index) => ({
+      eventId: `event-${index}`, purpose: 'service_terms', termsVersion: 'approved-v1',
+      occurredAt: `2026-09-10T00:00:0${index}Z`, actorId: VIEWER, contentDigest: 'a'.repeat(64), eventType,
+    })) : [item(1, { subject_id: VIEWER })],
+  })));
+  render(<ConsentSurface viewerId={VIEWER} />);
+  fireEvent.click(await screen.findByRole('button', { name: '내 동의 변경 이력 보기' }));
+  const history = await screen.findByRole('list', { name: '보관된 동의 사건' });
+  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+  expect(history.textContent).toContain('철회');
+  expect(history.textContent).toContain('approved-v1');
 });
 
 describe('ConsentSurface — 추림과 쪽 나눔 (리뷰 A-01)', () => {

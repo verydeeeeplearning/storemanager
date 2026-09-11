@@ -47,6 +47,10 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    "operation_session_replacements",
+    "hq_work_plan_publications",
+    "hq_work_plan_reviews",
+    "hq_work_plan_drafts",
     # 🔴 **아래 42개는 목록에 없어서 비워지지 않고 있었다** (2026-08-25, PLAN_57 Phase 2).
     #
     #    대부분은 부모 표의 `TRUNCATE ... CASCADE` 에 딸려 우연히 비워졌다 — 그래서
@@ -77,9 +81,15 @@ _DB_TABLES = (
     "okf_upload_events",
     # PLAN_61 Phase 7 (0105). 자식 → 부모 순서로 적는다 — 셋 다 `operation_templates`
     # /`operation_template_items` 를 참조하므로 그 위에 온다.
+    "declaration_acknowledgements",
     "declaration_distribution_targets",
     "declaration_distributions",
     "standard_revision_reviews",
+    "document_page_manifests",
+    "standard_document_sources",
+    "document_revision_requests",
+    "standard_document_review_decisions",
+    "store_return_artifacts",
     "operation_item_evidence",
     "operation_notification_previews",
     "operation_session_audit_events",
@@ -153,6 +163,8 @@ _DB_TABLES = (
     "agent_tool_authorizations",
     "inner_model_results",
     "model_budget_reservations",
+    "tenant_monthly_model_budget_reservations",
+    "model_budget_reconciliation_queue",
     "model_spend_events",
     "runtime_canary_evidence_consumptions",
     "runtime_canary_evidence",
@@ -174,7 +186,19 @@ _DB_TABLES = (
     "proactive_service_principals",
     "automation_registry",
     "automation_inbox",
+    "billing_collection_dispatch_attempts",
+    "billing_collection_authorizations",
+    "billing_charges",
+    "billing_period_charge_inputs",
+    "billing_store_lifecycle_events",
+    "billing_policy_revisions",
+    "billing_subscription_operations",
     "billing_subscriptions",
+    "commercial_cost_evidence",
+    "commercial_cost_allocations",
+    "commercial_cost_reports",
+    "pos_reconciliation_links",
+    "pos_reconciliation_operations",
     "store_map_candidates",
     "notification_deliveries",
     "pos_webhook_events",
@@ -185,6 +209,22 @@ _DB_TABLES = (
     "review_webhook_events",
     "review_connections",
     "consent_records",
+    # PLAN_66 governance children must be cleared before their request/terms
+    # parents; the append-only evidence remains tenant-scoped between tests.
+    "governance_purge_effects",
+    "okf_purge_receipts",
+    "okf_purge_admission_receipts",
+    "okf_purge_admissions",
+    "governance_purge_reconciliations",
+    "governance_purge_tombstones",
+    "governance_purge_items",
+    "governance_purge_requests",
+    "store_offboarding_manifest_items",
+    "store_offboarding_events",
+    "store_offboarding_requests",
+    "consent_current_projection",
+    "consent_event_history",
+    "consent_term_revisions",
     "break_glass_grants",
     "tenant_memberships",
     "tenant_policies",
@@ -196,6 +236,8 @@ _DB_TABLES = (
     "tax_review_packages",
     "staff_tasks",
     "inquiry_threads",
+    "inquiry_events",
+    "inquiry_messages",
     "telemetry",
     "sales_snapshots",
     "sandbox_control_requests",
@@ -246,6 +288,10 @@ DB_TENANT_A = "11111111-1111-1111-1111-111111111111"
 DB_TENANT_B = "22222222-2222-2222-2222-222222222222"
 DB_STORE_A = "aaaaaaaa-1111-1111-1111-111111111111"
 DB_STORE_B = "bbbbbbbb-2222-2222-2222-222222222222"
+
+# LangGraph가 saver.setup() 때만 만드는 사용자 checkpoint 표.  migration으로
+# 고정된 표 목록과 분리해 ghost sensor가 ``setup`` 전의 정상 부재를 오탐하지 않게 한다.
+_RUNTIME_DB_TABLES = ("checkpoint_blobs", "checkpoint_writes", "checkpoints")
 
 
 def _pg_available() -> bool:
@@ -355,6 +401,13 @@ def clean_db(pg_migrated: bool) -> bool:
 
     with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
         dirty = [row[0] for row in conn.execute(_DIRTY_PROBE).fetchall()]
+        # Runtime saver tables are absent on a fresh schema, so they cannot be
+        # part of the static UNION probe above.  Once setup() creates them, they
+        # are user data and must be truncated between tests just like migrated tables.
+        for table in _RUNTIME_DB_TABLES:
+            exists = conn.execute("SELECT to_regclass(%s)", (f"public.{table}",)).fetchone()[0]
+            if exists and conn.execute(f"SELECT EXISTS(SELECT 1 FROM {table})").fetchone()[0]:
+                dirty.append(table)
         if dirty:
             # CASCADE 는 그대로 둔다 — 목록 밖에서 참조하는 표까지 비워야 FK 가 남지 않는다.
             conn.execute(f"TRUNCATE {', '.join(dirty)} RESTART IDENTITY CASCADE")

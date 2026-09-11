@@ -364,36 +364,42 @@ class PostgresManagerCaseRepository:
         self._connect = conn_factory
 
     def create(self, change: CaseChange, scope: Any, *, store_id: str | None) -> ManagerCase:
-        _validate_scope(change.case, scope, store_id)
-        values = _case_values(change.case)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(_INSERT_CASE, tuple(values[column] for column in _CASE_COLUMNS))
-                inserted = cur.fetchone()
-                if inserted is not None:
-                    self._insert_event(cur, change.event)
-                    self._insert_links(cur, change.case)
-                    return _decode_case(inserted)
+                return self.create_in_transaction(cur, change, scope, store_id=store_id)
 
-                cur.execute(
-                    "SELECT * FROM manager_cases WHERE tenant_id=%s "
-                    "AND source_fingerprint=%s AND lifecycle NOT IN ('resolved','cancelled')",
-                    (scope.tenant_id, change.case.source_fingerprint),
-                )
-                existing = cur.fetchone()
-                if existing is None:
-                    cur.execute(
-                        "SELECT * FROM manager_cases WHERE tenant_id=%s AND case_id=%s",
-                        (scope.tenant_id, change.case.case_id),
-                    )
-                    existing = cur.fetchone()
-                if existing is None:
-                    raise ManagerCaseConflict("manager case insert conflicted without a replay row")
-                decoded = _decode_case(existing)
-                if not _dedupe_binding_matches(decoded, change.case):
-                    raise ManagerCaseConflict("source fingerprint replay changed its binding")
-                return decoded
+    def create_in_transaction(
+        self, cur: Any, change: CaseChange, scope: Any, *, store_id: str | None
+    ) -> ManagerCase:
+        """Create/replay snapshot, event and links while the caller retains its locks."""
+        _validate_scope(change.case, scope, store_id)
+        values = _case_values(change.case)
+        cur.execute(_INSERT_CASE, tuple(values[column] for column in _CASE_COLUMNS))
+        inserted = cur.fetchone()
+        if inserted is not None:
+            self._insert_event(cur, change.event)
+            self._insert_links(cur, change.case)
+            return _decode_case(inserted)
+
+        cur.execute(
+            "SELECT * FROM manager_cases WHERE tenant_id=%s "
+            "AND source_fingerprint=%s AND lifecycle NOT IN ('resolved','cancelled')",
+            (scope.tenant_id, change.case.source_fingerprint),
+        )
+        existing = cur.fetchone()
+        if existing is None:
+            cur.execute(
+                "SELECT * FROM manager_cases WHERE tenant_id=%s AND case_id=%s",
+                (scope.tenant_id, change.case.case_id),
+            )
+            existing = cur.fetchone()
+        if existing is None:
+            raise ManagerCaseConflict("manager case insert conflicted without a replay row")
+        decoded = _decode_case(existing)
+        if not _dedupe_binding_matches(decoded, change.case):
+            raise ManagerCaseConflict("source fingerprint replay changed its binding")
+        return decoded
 
     def load(
         self,

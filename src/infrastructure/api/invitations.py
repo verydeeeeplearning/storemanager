@@ -117,6 +117,10 @@ class InvitationNotFound(Exception):
     """
 
 
+class InvitationReactivationConflict(Exception):
+    """Ending a membership invalidates older unused invitations for that person/store."""
+
+
 class InvitationRejected(Exception):
     """초대는 실재하지만 지금 수락할 수 없다 — 이유를 싣는다."""
 
@@ -322,14 +326,20 @@ class PostgresStaffInvitationService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                # Same authority-grant lock as control_plane.end_membership and acceptance.
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"membership-lifecycle:{identity.tenant_id}",),
+                )
                 # 🔒 발급자가 그 매장에 대한 권한이 있는지 — 매니저는 자기 매장만이다.
                 #    `require_store_in_scope` 가 owner/hq_admin 을 tenant-wide 로 통과시키고
                 #    나머지는 멤버십 매장 목록으로 좁힌 뒤, 매장 실재까지 확인한다.
                 require_store_in_scope(cur, identity, store_id, store_lock="share")
                 cur.execute(
                     "INSERT INTO staff_invitations"
-                    "(id,tenant_id,store_id,role,token_hash,invited_by,invitee_label,expires_at) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    "(id,tenant_id,store_id,role,token_hash,invited_by,invitee_label,"
+                    "expires_at,created_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()) RETURNING *",
                     (
                         invitation.invitation_id,
                         invitation.tenant_id,
@@ -484,6 +494,11 @@ class PostgresInvitationAcceptanceService:
         with self._connect() as conn, conn.transaction():
             with conn.cursor(row_factory=dict_row) as cur:
                 invitation = self._claim(cur, token, now=now)
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"membership-lifecycle:{invitation.tenant_id}",),
+                )
+                self._require_fresh_reactivation(cur, user.actor_id, invitation)
                 self._ensure_user(cur, user.actor_id, invitation)
                 self._insert_staff(cur, registration, invitation)
                 self._grant_membership(cur, user.actor_id, invitation)
@@ -522,6 +537,45 @@ class PostgresInvitationAcceptanceService:
         if rejection is not None:
             raise InvitationRejected(rejection)
         return invitation
+
+    @staticmethod
+    def _require_fresh_reactivation(cur: Any, actor_id: str, invitation: StaffInvitation) -> None:
+        """A grant ended or changed after issuance cannot be restored by that old token.
+
+        Audit events remain after a new invitation reactivates the row, so an even
+        older spare token cannot later undo another grant change. Unknown historical
+        inactive rows have no trustworthy end time and require explicit reconciliation.
+        """
+        cur.execute(
+            "SELECT EXISTS (SELECT 1 FROM tenant_memberships membership "
+            "JOIN audit_log audit ON audit.tenant_id=membership.tenant_id "
+            "AND audit.target=membership.id::text "
+            "AND audit.action IN ('membership.ended','membership.role_changed') "
+            "JOIN staff_invitations invitation ON invitation.tenant_id=membership.tenant_id "
+            "AND invitation.id=%s "
+            "WHERE membership.tenant_id=%s AND membership.user_id=%s "
+            "AND membership.store_id=%s AND audit.ts>=invitation.created_at) "
+            "OR EXISTS (SELECT 1 FROM tenant_memberships membership "
+            "WHERE membership.tenant_id=%s AND membership.user_id=%s "
+            "AND membership.store_id=%s AND membership.status<>'active' "
+            "AND NOT EXISTS (SELECT 1 FROM audit_log audit "
+            "WHERE audit.tenant_id=membership.tenant_id AND audit.target=membership.id::text "
+            "AND audit.action='membership.ended')) AS reactivation_blocked",
+            (
+                invitation.invitation_id,
+                invitation.tenant_id,
+                actor_id,
+                invitation.store_id,
+                invitation.tenant_id,
+                actor_id,
+                invitation.store_id,
+            ),
+        )
+        row = cur.fetchone()
+        if row is None or row["reactivation_blocked"]:
+            raise InvitationReactivationConflict(
+                "membership reactivation requires a fresh invitation"
+            )
 
     @staticmethod
     def _ensure_user(cur: Any, actor_id: str, invitation: StaffInvitation) -> None:
@@ -658,6 +712,10 @@ def create_invitation_router(
         return acceptance
 
     def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, InvitationReactivationConflict):
+            raise HTTPException(
+                status_code=409, detail="membership_reactivation_requires_new_invitation"
+            ) from None
         if isinstance(exc, AlreadyInAnotherTenant):
             # 🔒 403 이 아니라 409 다. 권한 문제가 아니라 **상태 충돌**이고, 사용자가 할 일은
             #    권한을 얻는 것이 아니라 **다른 계정으로 로그인**하는 것이다.

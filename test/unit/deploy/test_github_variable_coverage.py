@@ -169,6 +169,16 @@ def test_the_bucket_name_travels_from_terraform_to_the_container() -> None:
     )
 
 
+def test_worker_service_name_is_derived_and_reaches_the_deploy_workflow() -> None:
+    """`/tick` worker의 이름은 Terraform output과 workflow에서 하나의 값이어야 한다."""
+    derived, _ = _covered_names()
+    assert "GCP_WORKER_SERVICE" in derived
+    outputs = Path("infra/terraform/modules/runtime/outputs.tf").read_text(encoding="utf-8")
+    assert 'output "service_names"' in outputs
+    workflow = Path(".github/workflows/backend-deploy.yml").read_text(encoding="utf-8")
+    assert "WORKER_SERVICE: ${{ vars.GCP_WORKER_SERVICE || 'store-os-worker' }}" in workflow
+
+
 def test_the_emitter_refuses_a_stale_terraform_state() -> None:
     """🔒 새 output 이 상태 파일에 없을 때 **무엇을 하라고** 말하는지.
 

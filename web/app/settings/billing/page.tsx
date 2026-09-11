@@ -5,6 +5,7 @@ import { BillingPanel } from '@/components/BillingPanel';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadBillingDetails } from '@/lib/billing-server';
 
 /**
  * 결제 · 구독 — 데모 `W-BILLING` (PLAN_49 M3).
@@ -20,7 +21,9 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '결제 · 구독' };
 
 export default async function SettingsBillingPage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [identity, status, subscription] = await Promise.all([
+    loadShellIdentity(), loadOnboardingStatus(), loadBillingDetails(),
+  ]);
 
   /*
     🔴 **부제와 본문이 같은 사실을 두 번 말했다** (리뷰 A-08) — 본문 4줄 중 둘이
@@ -42,7 +45,8 @@ export default async function SettingsBillingPage() {
           <p className="pending-wiring-owner">잠시 후 다시 시도해 주세요.</p>
         </section>
       ) : (
-        <BillingPanel state={status.billingState} billableStores={status.billableStores} />
+        <BillingPanel state={status.billingState} billableStores={status.billableStores}
+          subscription={subscription} />
       )}
     </AppShell>
   );

@@ -10,6 +10,7 @@ import {
   parseInvitePreview,
   planCallback,
   rejectionCopy,
+  requiresInviteTokenRefresh,
 } from './invite-flow';
 
 const TODAY = '2026-08-18';
@@ -138,6 +139,21 @@ describe('F0 — 합류 폼 제출 판정 (D-G)', () => {
 });
 
 describe('F0 — 수락 결과', () => {
+  it('🔒 requiresTokenRefresh 는 명시적으로 false 일 때만 건너뛴다', () => {
+    expect(requiresInviteTokenRefresh({ requiresTokenRefresh: false })).toBe(false);
+    expect(requiresInviteTokenRefresh({ requiresTokenRefresh: true })).toBe(true);
+    expect(requiresInviteTokenRefresh({})).toBe(true);
+    expect(requiresInviteTokenRefresh(null)).toBe(true);
+  });
+  it('소속 종료 이전 링크에는 새 초대를 요청하도록 안내한다', () => {
+    const code = 'membership_reactivation_requires_new_invitation';
+    const outcome = joinOutcome(409, { detail: code });
+    expect(outcome).toEqual({ kind: 'rejected', reason: code });
+    const copy = joinOutcomeCopy(outcome);
+    expect(copy.text).toContain('새 초대');
+    expect(copy.text).not.toContain(code);
+    expect(copy.retryable).toBe(false);
+  });
   it('200 은 합류다', () => {
     expect(joinOutcome(200, { tenantId: 't', storeId: 's', role: 'staff' })).toEqual({
       kind: 'joined',

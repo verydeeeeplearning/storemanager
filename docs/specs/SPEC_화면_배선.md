@@ -120,7 +120,7 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 
 **전부 소멸 [D10].** `31` §2.3.
 
-### E그룹 — 점주(ADMIN) (21) — **20/21 완료**
+### E그룹 — 점주(ADMIN) (22) — **20/22 완료**
 
 | ID | 화면 | 웹 라우트 | 상태 | 백엔드 | 플래그 |
 |---|---|---|---|---|---|
@@ -131,7 +131,8 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | E3 | 운영 — F02·F03·F04 | `/ops` | ✅ | `/v1/operations/daily-status` | `F02_OPERATION_SESSIONS` |
 | E3a | 근무표 확정 (F03) | `/ops/schedule` | ✅ | `/v1/schedules` | `F03_SCHEDULE_CYCLES` |
 | E3b | 근태 정정·이의 승인 (F04) | `/ops/attendance` | ✅ | `/v1/attendance/exceptions` | `F04_ATTENDANCE_CORRECTIONS` |
-| E3c | 체크리스트 판정 현황 (F02) | `/ops/checklist-status` | ✅ | `/v1/operations/sessions/{id}` | `F02_OPERATION_SESSIONS` |
+| E3c | 현재 기준으로 점검 생성·담당 배정·판정 현황 (F02) | `/ops/checklist-status` | 🟡 생성 연결·회귀 검증, 실제 두 매장 인수 진행 | `/v1/operations/declarations/effective`·`assignable-members`·`POST /v1/operations/sessions`·세션 상세 | `F02_OPERATION_SESSIONS`·관리 역할 |
+| E3d | 본사 점검 기준 초안·검토·발행 (PLAN_66 HQ-01) | `/ops/standards` | 🟡 첫 수기 v1·keep 연결, 브라우저 인수 진행 | `/v1/operations/standards/drafts` 및 review/publish/publication | `F02_OPERATION_SESSIONS`·owner/HQ |
 | E4 | 매장 — 기능 5+ 게이트 | `/store` | ✅ | `/v1/me/entitlements` | — |
 | E4a | 마진 (F05) | `/store/margin` | ✅ | `/v1/finance/margins` | `F05_MARGIN_GUARD` |
 | E4b | 재고·발주 (F07) | `/store/inventory` | ✅ | `/v1/inventory/status` | `F07_ORDER_PROPOSALS` |
@@ -170,7 +171,7 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | F0 | 직원 초대 수락·합류 | `/invite/[token]` | ✅ | `POST`·`GET /v1/invitations` · `GET /v1/invitations/preview` · `POST /v1/invitations/accept` | 발급=owner·hq_admin·store_manager / 수락=**user-scope** |
 | F1 | 직원 홈·출퇴근 | `/work` | ✅ | `POST /v1/attendance/clock-in`·`clock-out` · `GET /v1/attendance/today` | 🔒 `_CLOCK_ROLES={staff}` |
 | F1a | 동기화 상태·실패 항목 | — | ❌ **삭제** | — | **2026-08-18 결정** — 보여줄 대상이 웹에 없다. 오프라인 큐는 동결된 `mobile/` 에만 있고 웹 전환(`PLAN_49`)이 그것을 포기했다. 없는 것의 상태를 그리는 화면은 만들지 않는다 |
-| F2 | 체크리스트 (F02) | `/work` 내부 | ✅ | `GET /v1/operations/daily-status` | `_READ_ROLES` |
+| F2 | 내 점검 목록·고정 기준·수행 (F02) | `/work`·`/work/inspections/[sessionId]` | 🟡 직원 연결·회귀 검증, 실제 두 매장 인수 진행 | `GET /v1/operations/sessions`·세션 상세·증빙 제출 | 검증된 staff·현재 매장·본인 배정 |
 | F3 | 근무표·공석 (F03) | `/work/schedule` | ✅ | **`GET /v1/schedules/me`**(신설) | 🔒 staff **전용** — 기존 5종은 여전히 staff 제외 |
 | F3a | 더보기 | `/work/more` | ✅ | — | nav 전용 |
 | F3b | 근태 이력·정정 신청 | `/work/attendance` | ✅ | `GET /v1/attendance` · `POST /v1/attendance/corrections` | `_READ_ROLES`·`_LABOR_READ_ROLES` — 둘 다 staff 포함 |

@@ -1,0 +1,507 @@
+"""Real PostgreSQL provenance, affected-page processing and human review boundaries."""
+
+from __future__ import annotations
+
+from uuid import uuid4
+
+import pytest
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.document_revision import DocumentManifest
+from src.domain.errors import PermissionDenied
+from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
+
+from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
+from test.integration.test_standard_revision_review import _plan
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def revision_setup(seed_tenants, pg_admin, admin_conn_factory, app_conn_factory):
+    from src.infrastructure.persistence.document_revisions import (
+        PostgresDocumentRevisions,
+        capture_document_manifest,
+    )
+
+    identity = ProductIdentity(DB_TENANT_A, "revision-owner", "owner")
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,role,status) "
+        "VALUES(%s,%s,%s,'owner','active')",
+        (str(uuid4()), DB_TENANT_A, identity.actor_id),
+    )
+    plan = _plan(DB_TENANT_A)
+    PostgresStandardsWriter(admin_conn_factory).plant(plan)
+
+    def document(pages, *, tenant=DB_TENANT_A, store=None, status="processed"):
+        track = str(uuid4())
+        manifest = DocumentManifest.from_pages(pages)
+        pg_admin.execute(
+            "INSERT INTO okf_ingest_jobs(track_id,tenant_id,doc_id,workspace,scope,storage_key,"
+            "content_type,content_hash,source_type,trust_level,review_status,sensitivity,"
+            "idempotency_key,status,store_id) "
+            "VALUES(%s,%s,%s,%s,'tenant','synthetic.txt','text/plain',%s,'manual',"
+            "'L1','pending','internal',%s,%s,%s)",
+            (track, tenant, manifest.digest, tenant, manifest.digest, track, status, store),
+        )
+        with admin_conn_factory() as conn:
+            capture_document_manifest(conn, track_id=track, manifest=manifest)
+        return track, manifest
+
+    service = PostgresDocumentRevisions(app_conn_factory)
+    old = document({0: "old rule", 1: "unchanged"})
+    new = document({0: "new rule", 1: "unchanged"})
+    for item, page in (("fridge_temp", 0), ("floor_clean", 1)):
+        service.link_source(
+            identity,
+            template_id=plan.template_id,
+            template_version=1,
+            item_id=item,
+            track_id=old[0],
+            page_idx=page,
+            manifest_digest=old[1].digest,
+        )
+    return identity, plan, service, document, old, new
+
+
+def submit(setup, **changes):
+    identity, _, service, _, old, new = setup
+    values = dict(
+        revision_id=str(uuid4()),
+        old_track_id=old[0],
+        new_track_id=new[0],
+        old_digest=old[1].digest,
+        new_digest=new[1].digest,
+        page_mapping=((0, 0), (1, 1)),
+    )
+    values.update(changes)
+    return service.submit(identity, **values)
+
+
+def drain(admin_conn_factory):
+    from src.infrastructure.persistence.document_revisions import drain_document_revisions
+
+    with admin_conn_factory() as conn:
+        return drain_document_revisions(conn, max_jobs=10)
+
+
+def test_revision_only_flags_changed_cited_page_and_repeated_worker_is_quiet(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+):
+    identity, _, service, _, _, _ = revision_setup
+    result = submit(revision_setup)
+    assert result["state"] == "pending"
+    assert drain(admin_conn_factory) == 1
+    assert drain(admin_conn_factory) == 0
+    reviews = service.reviews(identity)
+    assert [r["itemId"] for r in reviews] == ["fridge_temp"]
+    assert reviews[0]["oldText"] == "old rule"
+    assert reviews[0]["newText"] == "new rule"
+    assert pg_admin.execute("SELECT count(*) AS n FROM work_item_groundings").fetchone()["n"] == 0
+
+
+def test_retry_with_changed_relation_is_conflict(revision_setup):
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+
+    request = str(uuid4())
+    first = submit(revision_setup, revision_id=request)
+    assert submit(revision_setup, revision_id=request) == first
+    with pytest.raises(DocumentRevisionConflict):
+        submit(revision_setup, revision_id=request, page_mapping=((0, 1), (1, 0)))
+
+
+def test_failed_or_foreign_document_cannot_be_attached(revision_setup):
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+
+    identity, plan, service, document, _, _ = revision_setup
+    for options in ({"tenant": DB_TENANT_B}, {"status": "failed"}, {"store": DB_STORE_B}):
+        track, manifest = document({0: "hidden"}, **options)
+        with pytest.raises((KeyError, PermissionDenied, DocumentRevisionConflict)):
+            service.link_source(
+                identity,
+                template_id=plan.template_id,
+                template_version=1,
+                item_id="fridge_temp",
+                track_id=track,
+                page_idx=0,
+                manifest_digest=manifest.digest,
+            )
+
+
+def test_keep_decision_is_audited_and_exact_retry_preserves_first_time(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+):
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+
+    identity, _, service, _, _, _ = revision_setup
+    submit(revision_setup)
+    drain(admin_conn_factory)
+    review = service.reviews(identity)[0]
+    command = dict(
+        review_id=review["reviewId"],
+        decision_id=str(uuid4()),
+        decision="keep",
+        reason="This source change does not change the store rule.",
+        publication_draft_id=None,
+    )
+    first = service.decide(identity, **command)
+    assert service.decide(identity, **command) == first
+    assert first["state"] == "rejected"
+    assert first["decision"]["reason"] == command["reason"]
+    with pytest.raises(DocumentRevisionConflict):
+        service.decide(identity, **dict(command, reason="different"))
+    pg_admin.execute(
+        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (identity.actor_id,)
+    )
+    with pytest.raises(PermissionDenied):
+        service.decide(identity, **command)
+
+
+def test_replace_cannot_accept_an_unrelated_publication(revision_setup, admin_conn_factory):
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+
+    identity, _, service, _, _, _ = revision_setup
+    submit(revision_setup)
+    drain(admin_conn_factory)
+    review = service.reviews(identity)[0]
+    with pytest.raises(DocumentRevisionConflict):
+        service.decide(
+            identity,
+            review_id=review["reviewId"],
+            decision_id=str(uuid4()),
+            decision="replace",
+            reason="Updated rule",
+            publication_draft_id=str(uuid4()),
+        )
+
+
+def test_manager_cannot_read_a_different_stores_document(revision_setup, pg_admin):
+    identity, _, service, document, _, _ = revision_setup
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES(%s,%s,'revision-manager',%s,'store_manager','active')",
+        (str(uuid4()), DB_TENANT_A, DB_STORE_A),
+    )
+    private, _ = document({0: "private A2"}, store=DB_STORE_B)
+    manager = ProductIdentity(identity.tenant_id, "revision-manager", "store_manager", DB_STORE_A)
+    assert private not in {row["trackId"] for row in service.documents(manager)}
+
+
+def test_store_bound_hq_revision_does_not_flag_brand_or_another_store(
+    revision_setup,
+    pg_admin,
+    admin_conn_factory,
+):
+    from dataclasses import replace
+
+    identity, plan, service, _, old, new = revision_setup
+    other_store = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES(%s,%s,'Other')",
+        (other_store, identity.tenant_id),
+    )
+    plans = [
+        replace(plan, template_id=str(uuid4()), store_id=store)
+        for store in (DB_STORE_A, other_store)
+    ]
+    for value in plans:
+        PostgresStandardsWriter(admin_conn_factory).plant(value)
+        service.link_source(
+            identity,
+            template_id=value.template_id,
+            template_version=1,
+            item_id="fridge_temp",
+            track_id=old[0],
+            page_idx=0,
+            manifest_digest=old[1].digest,
+        )
+    bound = ProductIdentity(identity.tenant_id, "bound-revision-hq", "hq_admin", DB_STORE_A)
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES(%s,%s,%s,%s,'hq_admin','active')",
+        (str(uuid4()), identity.tenant_id, bound.actor_id, DB_STORE_A),
+    )
+    service.submit(
+        bound,
+        revision_id=str(uuid4()),
+        old_track_id=old[0],
+        new_track_id=new[0],
+        old_digest=old[1].digest,
+        new_digest=new[1].digest,
+        page_mapping=((0, 0), (1, 1)),
+    )
+    drain(admin_conn_factory)
+    assert {row["templateId"] for row in service.reviews(identity)} == {plans[0].template_id}
+    assert len(service.requests(bound)) == 1
+    assert not service.requests(replace(bound, store_id=other_store))
+
+
+def test_corrupt_mapping_is_a_visible_failed_request_and_does_not_block_next_tenant_work(
+    revision_setup,
+    pg_admin,
+    admin_conn_factory,
+):
+    failed = submit(revision_setup)
+    pg_admin.execute(
+        "UPDATE document_revision_requests SET page_mapping='[1]'::jsonb WHERE revision_id=%s",
+        (failed["revisionId"],),
+    )
+    good = submit(revision_setup)
+    assert drain(admin_conn_factory) == 2
+    states = {
+        str(row["revision_id"]): row["state"]
+        for row in pg_admin.execute(
+            "SELECT revision_id,state FROM document_revision_requests"
+        ).fetchall()
+    }
+    assert states == {failed["revisionId"]: "failed", good["revisionId"]: "processed"}
+
+
+def test_worker_failure_rolls_back_both_reviews_and_request_completion(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+    monkeypatch,
+):
+    from src.infrastructure.persistence.document_revisions import _RevisionTransaction
+
+    submit(revision_setup)
+    original = _RevisionTransaction.open_reviews
+
+    def fail_after_write(self, reviews):
+        original(self, reviews)
+        raise RuntimeError("simulated worker termination")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_RevisionTransaction, "open_reviews", fail_after_write)
+        with pytest.raises(RuntimeError):
+            drain(admin_conn_factory)
+    assert (
+        pg_admin.execute("SELECT count(*) AS n FROM standard_revision_reviews").fetchone()["n"] == 0
+    )
+    assert (
+        pg_admin.execute("SELECT state FROM document_revision_requests").fetchone()["state"]
+        == "pending"
+    )
+    assert drain(admin_conn_factory) == 1
+
+
+def test_new_source_cannot_silently_miss_an_already_processed_revision(
+    revision_setup,
+    admin_conn_factory,
+):
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+
+    identity, plan, service, _, old, _ = revision_setup
+    submit(revision_setup)
+    drain(admin_conn_factory)
+    with pytest.raises(DocumentRevisionConflict):
+        service.link_source(
+            identity,
+            template_id=plan.template_id,
+            template_version=1,
+            item_id="floor_clean",
+            track_id=old[0],
+            page_idx=0,
+            manifest_digest=old[1].digest,
+        )
+
+
+def test_finished_ingestion_cannot_resurrect_a_document_pending_purge(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+):
+    from src.domain.errors import IllegalTransition
+    from src.infrastructure.okf.ingest_processor import mark_ingest_processed
+
+    _, _, _, document, _, _ = revision_setup
+    track, manifest = document({0: "being removed"}, status="purge_pending")
+    with admin_conn_factory() as conn, pytest.raises(IllegalTransition):
+        mark_ingest_processed(conn, track, manifest=manifest)
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id=%s", (track,)
+        ).fetchone()["status"]
+        == "purge_pending"
+    )
+
+
+def test_source_scope_is_enforced_for_raw_authenticated_reads(revision_setup, pg_admin):
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    _, _, _, document, _, _ = revision_setup
+    foreign, _ = document({0: "foreign"}, tenant=DB_TENANT_B, store=DB_STORE_B)
+    with pg_admin.transaction():
+        GucTenantScope(DB_TENANT_A, actor_id="revision-owner", actor_role="owner").apply(pg_admin)
+        pg_admin.execute("SET LOCAL ROLE authenticated")
+        rows = pg_admin.execute("SELECT track_id::text FROM document_page_manifests").fetchall()
+        assert foreign not in {row["track_id"] for row in rows}
+        assert len(rows) == 2
+
+
+@pytest.mark.parametrize("role", ["store_manager", "auditor"])
+def test_raw_document_review_reads_inherit_parent_store_isolation(
+    revision_setup, pg_admin, admin_conn_factory, role
+):
+    from dataclasses import replace
+
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    identity, brand, service, _, old, _ = revision_setup
+    other_store = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES(%s,%s,'Other')", (other_store, DB_TENANT_A)
+    )
+    own = replace(brand, template_id=str(uuid4()), store_id=DB_STORE_A)
+    foreign = replace(brand, template_id=str(uuid4()), store_id=other_store)
+    for plan in (own, foreign):
+        PostgresStandardsWriter(admin_conn_factory).plant(plan)
+        service.link_source(
+            identity,
+            template_id=plan.template_id,
+            template_version=1,
+            item_id="fridge_temp",
+            track_id=old[0],
+            page_idx=0,
+            manifest_digest=old[1].digest,
+        )
+    submit(revision_setup)
+    drain(admin_conn_factory)
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,role,status,store_id) "
+        "VALUES(%s,%s,'scope-reader',%s,'active',%s)",
+        (str(uuid4()), DB_TENANT_A, role, DB_STORE_A),
+    )
+    with pg_admin.transaction():
+        GucTenantScope(DB_TENANT_A, actor_id="scope-reader", actor_role=role).apply(pg_admin)
+        pg_admin.execute("SET LOCAL ROLE authenticated")
+        for table in ("standard_document_sources", "standard_revision_reviews"):
+            from psycopg import sql
+
+            rows = pg_admin.execute(
+                sql.SQL("SELECT template_id::text FROM {}").format(sql.Identifier(table))
+            ).fetchall()
+            assert {row["template_id"] for row in rows} == {brand.template_id, own.template_id}
+
+
+def test_manifest_write_and_processed_marker_share_one_transaction(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+    monkeypatch,
+):
+    from src.infrastructure.okf.ingest_processor import mark_ingest_processed
+    from src.infrastructure.persistence import document_revisions
+
+    _, _, _, document, _, _ = revision_setup
+    track, manifest = document({0: "next"}, status="processing")
+    pg_admin.execute("DELETE FROM document_page_manifests WHERE track_id=%s", (track,))
+    original = document_revisions.capture_document_manifest
+
+    def fail(conn, **kwargs):
+        original(conn, **kwargs)
+        raise RuntimeError("state write failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(document_revisions, "capture_document_manifest", fail)
+        with admin_conn_factory() as conn, pytest.raises(RuntimeError):
+            mark_ingest_processed(conn, track, manifest=manifest)
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id=%s", (track,)
+        ).fetchone()["status"]
+        == "processing"
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT 1 FROM document_page_manifests WHERE track_id=%s", (track,)
+        ).fetchone()
+        is None
+    )
+    with admin_conn_factory() as conn:
+        mark_ingest_processed(conn, track, manifest=manifest)
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id=%s", (track,)
+        ).fetchone()["status"]
+        == "processed"
+    )
+
+
+def test_replacement_acceptance_requires_exact_published_successor_and_new_source(
+    revision_setup,
+    admin_conn_factory,
+    app_conn_factory,
+    pg_admin,
+):
+    from datetime import UTC, datetime
+
+    from src.domain.entities.document_revision import DocumentRevisionConflict
+    from src.infrastructure.api.operation_standards import ManualPlanBody
+    from src.infrastructure.persistence.work_plan_authoring import PostgresWorkPlanAuthoringService
+
+    from test.integration.test_hq_work_plan_authoring_pg import _body
+
+    identity, _, service, _, _, new = revision_setup
+    submit(revision_setup)
+    drain(admin_conn_factory)
+    impact = service.reviews(identity)[0]
+    body = _body("Revised fridge procedure")
+    body["operationKind"] = "open"
+    body["items"][0]["itemId"] = "fridge_temp"
+    author = PostgresWorkPlanAuthoringService(app_conn_factory)
+    draft = author.create(
+        identity,
+        draft_id=str(uuid4()),
+        store_id=None,
+        body=ManualPlanBody.model_validate(body).domain(),
+        expected_base_version=1,
+    )
+    review = author.review(
+        identity,
+        draft_id=draft.draft_id,
+        expected_revision=draft.revision,
+        expected_body_digest=draft.body.body_digest,
+        effective_from=datetime.now(UTC),
+        notification_store_ids=(DB_STORE_A,),
+    )
+    published = author.publish(
+        identity,
+        draft_id=draft.draft_id,
+        review_id=review["reviewId"],
+        expected_draft_revision=draft.revision,
+        expected_review_digest=review["reviewDigest"],
+        expected_base_version=1,
+    )
+    command = dict(
+        review_id=impact["reviewId"],
+        decision_id=str(uuid4()),
+        decision="replace",
+        reason="Revised and published the affected rule.",
+        publication_draft_id=draft.draft_id,
+    )
+    with pytest.raises(DocumentRevisionConflict):
+        service.decide(identity, **command)
+    service.link_source(
+        identity,
+        template_id=published["templateId"],
+        template_version=published["templateVersion"],
+        item_id="fridge_temp",
+        track_id=new[0],
+        page_idx=0,
+        manifest_digest=new[1].digest,
+    )
+    accepted = service.decide(identity, **command)
+    assert accepted["state"] == "accepted"
+    assert accepted["decision"]["publicationDraftId"] == draft.draft_id
+    assert service.successor(identity, review_id=impact["reviewId"])["draftId"] == draft.draft_id
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS n FROM work_item_groundings WHERE kind='document'"
+        ).fetchone()["n"]
+        == 0
+    )

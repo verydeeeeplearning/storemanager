@@ -1,0 +1,171 @@
+{
+  "owned_source": [
+    {
+      "path": "scripts/e2e/reset_live_e2e.py",
+      "sha256": "0393c6e7d366702c1fe46f61af784eaedc3164d8bda4ca25d430ec7be9dfc2f3"
+    },
+    {
+      "path": "test/integration/test_hq_publication_integrity_pg.py",
+      "sha256": "51af98bb9a857ab4a429c39918adff9e564b4f49fa0694a59ff91cb79b47fc91"
+    },
+    {
+      "path": "web/components/OperationDistributionInbox.module.css",
+      "sha256": "5bdef8995e0f5ddf63fc15ef4dd49a85e22b6895a42ff7d06fb1bc511f00e91e"
+    },
+    {
+      "path": "e2e/hq/hq02-distribution-inbox.spec.ts",
+      "sha256": "18f628aad8b9553b82afea350c0d5da0f555c3c0bde17f6eaf54ac29648d7540"
+    },
+    {
+      "path": "e2e/hq/hq02-distribution-helper.ts",
+      "sha256": "6057b72817cd7be91fb526542581f8fbf1fb07ac8dd37f965c456a59ea0032a3"
+    }
+  ],
+  "fresh_browser_runs": [
+    {
+      "run": 1,
+      "distribution_id": "d7a26c42-0ba8-5e4e-9083-5ce2c78c9185",
+      "receipt_count": 2,
+      "confirmed_stores": 1,
+      "unconfirmed_stores": 1,
+      "operation_sessions": 0,
+      "standard_confirmations": 0,
+      "readability": {
+        "authoring-readability": {
+          "checked": 60,
+          "unreadable": []
+        },
+        "staff-readability": {
+          "checked": 34,
+          "unreadable": []
+        },
+        "manager-readability": {
+          "checked": 41,
+          "unreadable": []
+        }
+      }
+    },
+    {
+      "run": 2,
+      "distribution_id": "6b767495-3de3-5840-bad3-643643ea4d4f",
+      "receipt_count": 2,
+      "confirmed_stores": 1,
+      "unconfirmed_stores": 1,
+      "operation_sessions": 0,
+      "standard_confirmations": 0,
+      "readability": {
+        "authoring-readability": {
+          "checked": 60,
+          "unreadable": []
+        },
+        "staff-readability": {
+          "checked": 34,
+          "unreadable": []
+        },
+        "manager-readability": {
+          "checked": 41,
+          "unreadable": []
+        }
+      }
+    },
+    {
+      "run": 3,
+      "distribution_id": "54a8c112-044a-5036-901a-2b0823f16a1c",
+      "receipt_count": 2,
+      "confirmed_stores": 1,
+      "unconfirmed_stores": 1,
+      "operation_sessions": 0,
+      "standard_confirmations": 0,
+      "readability": {
+        "authoring-readability": {
+          "checked": 60,
+          "unreadable": []
+        },
+        "staff-readability": {
+          "checked": 34,
+          "unreadable": []
+        },
+        "manager-readability": {
+          "checked": 41,
+          "unreadable": []
+        }
+      }
+    },
+    {
+      "run": 4,
+      "distribution_id": "fa634e36-ee32-5a4c-a494-880c29c01f26",
+      "receipt_count": 2,
+      "confirmed_stores": 1,
+      "unconfirmed_stores": 1,
+      "operation_sessions": 0,
+      "standard_confirmations": 0,
+      "readability": {
+        "authoring-readability": {
+          "checked": 60,
+          "unreadable": []
+        },
+        "staff-readability": {
+          "checked": 34,
+          "unreadable": []
+        },
+        "manager-readability": {
+          "checked": 41,
+          "unreadable": []
+        }
+      }
+    },
+    {
+      "run": 5,
+      "distribution_id": "87adba00-8b1f-5b8c-965f-44f6da83c60b",
+      "receipt_count": 2,
+      "confirmed_stores": 1,
+      "unconfirmed_stores": 1,
+      "operation_sessions": 0,
+      "standard_confirmations": 0,
+      "readability": {
+        "authoring-readability": {
+          "checked": 60,
+          "unreadable": []
+        },
+        "staff-readability": {
+          "checked": 34,
+          "unreadable": []
+        },
+        "manager-readability": {
+          "checked": 41,
+          "unreadable": []
+        }
+      }
+    }
+  ],
+  "server_log_error_terms": {
+    "burn-1.log": [],
+    "burn-2.log": [],
+    "burn-3.log": [],
+    "burn-4.log": [],
+    "burn-5.log": []
+  },
+  "scope": "Actual HQ01 first publication through HQ02 same-store staff+manager receipts; no execution or full PLAN66 acceptance",
+  "at": "2026-09-10T15:42:01.934308+09:00",
+  "integrated_pg": {
+    "tests": "94",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  "full_web": {
+    "passed": 2420,
+    "skipped": 6
+  },
+  "full_harness_before_followup": {
+    "tests": "659",
+    "failures": "4",
+    "errors": "0",
+    "skipped": "2"
+  },
+  "registry_followup": {
+    "passed": 51,
+    "scope": "After browser snapshot; resolves three registration failures only"
+  },
+  "remaining": "Gate writer exists without evaluator; unknown evaluation fail-closed candidate is in progress. Final full backend/security/harness remain pending."
+}

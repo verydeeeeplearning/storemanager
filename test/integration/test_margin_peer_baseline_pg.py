@@ -59,7 +59,7 @@ _OTHER_TENANT_OWNER = "peer-other-owner"
 def _seed_store(admin, *, store_id: str, tenant_id: str, unit_cost: int) -> None:
     """판매가 10,000 · 10개 판매. `unit_cost` 만 달리해 마진율을 만든다."""
     admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,%s)",
+        "INSERT INTO stores(id,tenant_id,name,onboarding_state) VALUES (%s,%s,%s,'STORE_ACTIVE')",
         (store_id, tenant_id, f"store-{store_id[-1]}"),
     )
     admin.execute(
@@ -90,6 +90,11 @@ def peer_client(pg_admin, app_conn_factory):
     pg_admin.execute(
         "INSERT INTO tenants(id,name) VALUES (%s,'A'),(%s,'B')", (DB_TENANT_A, DB_TENANT_B)
     )
+    for tenant_id in (DB_TENANT_A, DB_TENANT_B):
+        pg_admin.execute(
+            "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+            (str(uuid4()), tenant_id),
+        )
     # 마진율 = (10000 - unit_cost)/10000. 3000 → 70% · 3420 → 65.8%(= 70 - 4.2)
     _seed_store(pg_admin, store_id=_STORE_HIGH_1, tenant_id=DB_TENANT_A, unit_cost=3000)
     _seed_store(pg_admin, store_id=_STORE_HIGH_2, tenant_id=DB_TENANT_A, unit_cost=3000)
@@ -216,3 +221,21 @@ def test_a_blocked_store_reports_no_standard(peer_client):
 
     assert data["calculation_status"] == "blocked"
     assert data["peer_baseline"] is None
+
+
+def test_inactive_peers_are_excluded_without_closing_the_primary_store(peer_client):
+    client, admin = peer_client
+    admin.execute("UPDATE stores SET onboarding_state='STORE_DRAFT' WHERE id=%s", (_STORE_HIGH_2,))
+    response = _get(client, "owner", _STORE_LOW)
+    assert response.status_code == 200, response.text
+    baseline = response.json()["data"]["peer_baseline"]
+    assert baseline["store_count"] == 1
+    assert baseline["direct_cost_margin_rate"] == pytest.approx(0.70)
+
+    admin.execute("UPDATE stores SET onboarding_state='STORE_DRAFT' WHERE id=%s", (_STORE_HIGH_1,))
+    response = _get(client, "owner", _STORE_LOW)
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["direct_cost_margin_rate"] == pytest.approx(0.658)
+    assert response.json()["data"]["peer_baseline"] is None
+    # An explicit request for the draft peer still requires its own eligibility.
+    assert _get(client, "owner-at-high", _STORE_HIGH_1).status_code == 403

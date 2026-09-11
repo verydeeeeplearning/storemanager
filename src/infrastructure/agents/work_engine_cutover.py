@@ -32,7 +32,13 @@ from typing import TYPE_CHECKING, Any
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import TerminationReason
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
-from src.infrastructure.agents.work_engine import ActionBinding, Judge, build_work_engine
+from src.infrastructure.agents.work_engine import (
+    GATE_EVALUATION_UNAVAILABLE,
+    ActionBinding,
+    Judge,
+    build_work_engine,
+    unavailable_gate_ids,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -116,6 +122,16 @@ def drive_work_engine(
     from src.infrastructure.agents.tick_driver import AgentGraphDriver
     from src.infrastructure.runtime.tick import DriveOutcome as _Outcome
 
+    # The supplier rebuilds context on every tick. Check it BEFORE the framework
+    # reads next/created_at: old observe/judge/act checkpoints and completed graphs
+    # must not promote an unevaluated empty violation list to a successful run.
+    if unavailable_gate_ids(context):
+        return _Outcome(
+            done=True,
+            event_name="work.gate_evaluation_unavailable",
+            termination_reason=TerminationReason.FAILED.value,
+        )
+
     outcome = AgentGraphDriver(
         graph=engine,
         context_for=lambda _c, _s: context,
@@ -125,7 +141,15 @@ def drive_work_engine(
     )(claimed, scope)
     if not outcome.done:
         return outcome
-    if _final_decision(engine, claimed=claimed, scope=scope) != NEEDS_HUMAN:
+    decision = _final_decision(engine, claimed=claimed, scope=scope)
+    if decision == GATE_EVALUATION_UNAVAILABLE:
+        return _Outcome(
+            done=True,
+            event_name="work.gate_evaluation_unavailable",
+            payload_ref=outcome.payload_ref,
+            termination_reason=TerminationReason.FAILED.value,
+        )
+    if decision != NEEDS_HUMAN:
         return outcome
     # 🔴 **여기가 사람에게 가는 자리다.** 대기열은 따로 만들지 않는다 — 확인 카드
     #    (`confirmation_candidates`)는 질의로 파생돼 넣어 둘 행이 없다. 남길 것은

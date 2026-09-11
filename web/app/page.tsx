@@ -27,10 +27,8 @@ export default async function Home() {
   //    사용자에게 상류 왕복 비용만 든다.
   if (!identity) redirect(entryDestination(null, null));
 
-  // 🔒 **동의 게이트가 온보딩 분기보다 앞이다** (`B1a`). 뒤에 두면 아직 약관에 동의하지
-  //    않은 사람이 매장 등록·결제를 먼저 밟게 된다. 읽기에 실패하면 막지 않는다 —
-  //    동의 기록은 인가 경계가 아니라 준수 기록이고, fail-closed 는 상류가 한 번
-  //    삐끗할 때 **전원을 제품에서 잠근다**(`lib/consent-server.ts`).
+  // 승인된 현재 문안의 동의 사건을 확인한 뒤에만 온보딩 분기로 진행한다.
+  // 조회 오류·미승인 문안·철회·구버전 동의는 동의 화면에서 해결한다.
   if (await requiresConsent()) redirect('/consent-terms');
 
   const status = await loadOnboardingStatus();

@@ -36,10 +36,11 @@ import operator
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from src.domain.entities.work_plan import WorkPlan
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
@@ -59,7 +60,6 @@ from src.domain.value_objects.maturity import Maturity
 if TYPE_CHECKING:  # pragma: no cover - 타입 전용
     from langgraph.graph.state import CompiledStateGraph
 
-    from src.domain.entities.work_plan import WorkPlan
 
 NODE_SEQUENCE: tuple[str, ...] = (
     "plan",
@@ -147,7 +147,11 @@ class WorkEngineContext(TypedDict):
     capability: str
     at: datetime
     target_date: date | None
-    violated: tuple[str, ...]
+    violated: tuple[str, ...] | None
+    # Internal evaluator provenance, never inferred from a checkpoint's empty list.
+    # This content binding alone cannot establish facts freshness or legal correctness.
+    # Production has no evaluator and supplies None for both fields.
+    gate_evaluation_sha256: NotRequired[str | None]
     confirmed_items: frozenset[str]
     approval_ref: str | None
 
@@ -159,6 +163,8 @@ class WorkEngineState(TypedDict, total=False):
     occurrences: list[dict[str, Any]]
     blocked: bool
     block_reason: str
+    gate_evaluation: str
+    unevaluated_gates: list[str]
     gate_warnings: list[str]
     demoted_gates: list[str]
     observation: dict[str, Any]
@@ -168,6 +174,46 @@ class WorkEngineState(TypedDict, total=False):
     decision: str
     effects: list[str]
     record_ref: str
+
+
+GATE_EVALUATION_UNAVAILABLE = "GATE_EVALUATION_UNAVAILABLE"
+
+
+def unavailable_gate_ids(context: Mapping[str, Any]) -> tuple[str, ...]:
+    """Require a fresh caller-supplied evaluation binding for this declaration.
+
+    A legacy violated=() or saved decision is not evidence of evaluation. The
+    production supplier never sets a digest until an evaluator is implemented.
+    Future evaluation also needs rule-version and facts-freshness contracts.
+    """
+    plan = context.get("plan")
+    if not isinstance(plan, WorkPlan):
+        raise InvalidValue("work engine context needs a WorkPlan")
+    if plan.gates and (
+        context.get("violated") is None
+        or context.get("gate_evaluation_sha256") != plan.content_sha256
+    ):
+        return tuple(gate.gate_id for gate in plan.gates)
+    return ()
+
+
+def _unavailable_state(context: WorkEngineContext, node: str) -> WorkEngineState:
+    return {
+        "node_trace": [node],
+        "gate_evaluation": "unavailable",
+        "unevaluated_gates": list(unavailable_gate_ids(context)),
+        "decision": GATE_EVALUATION_UNAVAILABLE,
+        "blocked": False,
+        "block_reason": "",
+        "occurrences": [],
+        "verdicts": [],
+        "effects": [],
+        "gate_warnings": [],
+        "demoted_gates": [],
+        "observation": {},
+        "computed": {},
+        "route": "none",
+    }
 
 
 # ── 값 ↔ 상태 ────────────────────────────────────────────────────────────────
@@ -235,6 +281,8 @@ def build_work_engine(
 
     def _plan(state: WorkEngineState, runtime: Any) -> WorkEngineState:
         ctx: WorkEngineContext = runtime.context
+        if unavailable_gate_ids(ctx):
+            return _unavailable_state(ctx, "plan")
         occurrences = expand(
             ctx["plan"],
             at=ctx["at"],
@@ -245,6 +293,11 @@ def build_work_engine(
         first = occurrences[0] if occurrences else None
         return {
             "node_trace": ["plan"],
+            "gate_evaluation": "evaluated" if ctx["plan"].gates else "not_applicable",
+            "unevaluated_gates": [],
+            "decision": "",
+            "verdicts": [],
+            "effects": [],
             "occurrences": [_as_dict(o) for o in occurrences],
             "gate_warnings": list(first.gate_warnings) if first else [],
             "demoted_gates": list(first.demoted_gates) if first else [],
@@ -253,6 +306,8 @@ def build_work_engine(
     def _gate(state: WorkEngineState, runtime: Any) -> WorkEngineState:
         """🔒 차단과 한가함을 **가른다.** 둘 다 회차 0이지만 뜻이 정반대다."""
         ctx: WorkEngineContext = runtime.context
+        if unavailable_gate_ids(ctx):
+            return _unavailable_state(ctx, "gate")
         blocking = blocking_gates(
             ctx["plan"], violated=ctx["violated"], confirmed_items=ctx["confirmed_items"]
         )
@@ -406,7 +461,9 @@ def build_work_engine(
         }
 
     def _after_gate(state: WorkEngineState) -> str:
-        return "record" if state.get("blocked") else "observe"
+        if state.get("blocked") or state.get("decision") == GATE_EVALUATION_UNAVAILABLE:
+            return "record"
+        return "observe"
 
     graph: Any = StateGraph(WorkEngineState, context_schema=WorkEngineContext)
     for name, node in (

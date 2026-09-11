@@ -34,6 +34,7 @@ from src.infrastructure.composition import build_agent_tick_driver
 from src.infrastructure.kernel.run_queue import ClaimedRun
 
 from test.builders import make_identity, make_policy
+from test.e2e.test_work_engine_three_patterns import _plan
 
 _TENANT = "11111111-1111-4111-8111-111111111111"
 _RUN = "22222222-2222-4222-8222-222222222222"
@@ -71,7 +72,10 @@ class _Graph:
             },
         )()
 
-    def invoke(self, payload: Any, _config: dict, context: Any = None) -> None:
+    def invoke(
+        self, payload: Any, _config: dict, context: Any = None, *, durability: str = "async"
+    ) -> None:
+        assert durability == "sync"
         self._ran = True
         self.invocations.append((payload, context))
 
@@ -164,7 +168,7 @@ def test_a_bound_run_drives_the_work_engine() -> None:
     """🔴 이 단언이 없으면 Phase 3~8 전부가 **아무도 안 부르는 코드**다."""
     donor = _Graph()
     engine = _Graph()
-    engine_context = {"plan": "P", "capability": "mon03"}
+    engine_context = {"plan": _plan(), "capability": "mon03"}
     asked: list[Any] = []
 
     def supplier(ctx: Any, scope: Any, checkpointer: Any) -> tuple[Any, Any]:
@@ -198,7 +202,7 @@ def test_an_unbound_capability_run_still_drives_the_donor_graph(capability: str)
     outcome = _driver(
         ctx=_ctx(workflow=None, capability=capability),
         donor=donor,
-        work_engine_for=lambda _c, _s, _cp: (engine, {}),
+        work_engine_for=lambda _c, _s, _cp: (engine, {"plan": _plan()}),
     )(_claimed(), _Scope())
 
     assert donor.invocations, "결속 없는 run 이 도너로 안 갔다"
@@ -259,7 +263,7 @@ def test_a_needs_human_decision_is_not_recorded_as_an_ordinary_completion() -> N
     outcome = _driver(
         ctx=_ctx(workflow=_BINDING),
         donor=_Graph(),
-        work_engine_for=lambda _c, _s, _cp: (engine, {}),
+        work_engine_for=lambda _c, _s, _cp: (engine, {"plan": _plan()}),
     )(_claimed(), _Scope())
 
     assert outcome.done is True
@@ -275,7 +279,7 @@ def test_an_ordinary_engine_run_still_completes() -> None:
     outcome = _driver(
         ctx=_ctx(workflow=_BINDING),
         donor=_Graph(),
-        work_engine_for=lambda _c, _s, _cp: (engine, {}),
+        work_engine_for=lambda _c, _s, _cp: (engine, {"plan": _plan()}),
     )(_claimed(), _Scope())
 
     assert outcome.done is True

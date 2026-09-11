@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { BackLink } from '@/components/BackLink';
 import { ChecklistJudgmentBoard } from '@/components/ChecklistJudgmentBoard';
+import { InspectionSessionCreate } from '@/components/InspectionSessionCreate';
 import { InspectionSessionList } from '@/components/InspectionSessionList';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import { NoStoreYet } from '@/components/NoStoreYet';
 import { loadAssigneeNames, loadChecklistBoard, seoulToday } from '@/lib/ops-deep-server';
+import { getVerifiedIdentity } from '@/lib/auth';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
 
@@ -32,8 +34,9 @@ export const metadata: Metadata = { title: '체크리스트 현황' };
 
 export default async function ChecklistStatusPage() {
   // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
-  const [identity, { status, selected: store }] = await Promise.all([
+  const [identity, verifiedIdentity, { status, selected: store }] = await Promise.all([
     loadShellIdentity(),
+    getVerifiedIdentity(),
     loadStoreContext(),
   ]);
   const businessDate = seoulToday();
@@ -69,7 +72,7 @@ export default async function ChecklistStatusPage() {
           board={board.data}
           /* 🔒 판정은 점주·본사·매니저만 한다(백엔드 `MANUAL_CHECK_JUDGE_ROLES`).
              화면이 그보다 넓게 그리면 눌렀을 때 403 이 나는 버튼이 된다. */
-          judgeable={CAN_JUDGE.has(identity.role)}
+          judgeable={CAN_JUDGE.has(verifiedIdentity?.role ?? '')}
         />
       ) : (
         <DeepSurfaceState load={board} />
@@ -81,6 +84,7 @@ export default async function ChecklistStatusPage() {
 
           🔒 위 보드와 **다른 것을 읽는다.** 보드는 `daily-status`(다른 서비스)이고 이쪽은
              점검 세션이다. 둘을 한 덩어리로 그리면 어느 쪽이 비었는지 구별할 수 없다. */}
+      {store && CAN_JUDGE.has(verifiedIdentity?.role ?? '') ? <InspectionSessionCreate key={store.id} storeId={store.id} storeName={store.name} businessDate={businessDate} canAuthor={['owner','hq_admin'].includes(verifiedIdentity?.role ?? '')} /> : null}
       {store ? <InspectionSessionList storeId={store.id} /> : null}
     </AppShell>
   );

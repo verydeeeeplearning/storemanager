@@ -149,6 +149,7 @@ async def ingest_parsed_document(
     #    네트워크를 끊은 컨테이너에서 파싱을 돌려 보고서야 드러났다.
     backend: str = "pipeline",
     max_blocks: int = DEFAULT_MAX_INDEXED_BLOCKS,
+    skip_index: bool = False,
     **parse_kwargs: Any,
 ) -> FurniturePartition:
     """Parse a document, drop page furniture, then insert only retained blocks."""
@@ -170,9 +171,10 @@ async def ingest_parsed_document(
             dict(partition.dropped_label_counts),
             file_path,
         )
-    await rag.insert_content_list(
-        list(partition.kept),
-        file_path=file_path,
-        doc_id=doc_id or parsed_doc_id,
-    )
+    if not skip_index:
+        await rag.insert_content_list(
+            list(partition.kept),
+            file_path=file_path,
+            doc_id=doc_id or parsed_doc_id,
+        )
     return partition

@@ -36,6 +36,11 @@ from src.domain.errors import (
     RateLimited,
     ThirdPartyDataRejected,
 )
+from src.domain.interfaces.ports import (
+    DeclarationInboxPort,
+    DocumentRevisionPort,
+    WorkPlanAuthoringPort,
+)
 from src.infrastructure.api.assistant import AssistantService, create_assistant_router
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
@@ -54,6 +59,8 @@ from src.infrastructure.api.dashboard import (
     PostgresDashboardService,
     create_dashboard_router,
 )
+from src.infrastructure.api.declaration_inbox import create_declaration_inbox_router
+from src.infrastructure.api.document_revisions import create_document_revision_router
 from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
     create_eval_promotion_router,
@@ -63,6 +70,7 @@ from src.infrastructure.api.feature_flags import (
     required_plan40_flag,
 )
 from src.infrastructure.api.finance import PostgresFinanceService, create_finance_router
+from src.infrastructure.api.governance import create_governance_router
 from src.infrastructure.api.grants import PostgresGrantService, create_grant_router
 from src.infrastructure.api.growth import PostgresGrowthService, create_growth_router
 from src.infrastructure.api.incidents import (
@@ -102,9 +110,14 @@ from src.infrastructure.api.operation_sessions import (
     PostgresOperationSessionService,
     create_operation_session_router,
 )
+from src.infrastructure.api.operation_standards import create_operation_standards_router
 from src.infrastructure.api.operations import (
     PostgresOperationsService,
     create_operations_router,
+)
+from src.infrastructure.api.pos_reconciliation import (
+    PostgresPosReconciliationService,
+    create_pos_reconciliation_router,
 )
 from src.infrastructure.api.pos_webhooks import (
     PostgresPosWebhookService,
@@ -132,8 +145,11 @@ from src.infrastructure.composition import (
     build_control_plane_service,
     build_customer_case_service,
     build_dashboard_service,
+    build_declaration_inbox_service,
+    build_document_revision_service,
     build_eval_promotion_service,
     build_finance_service,
+    build_governance_service,
     build_grant_service,
     build_growth_service,
     build_incident_service,
@@ -146,6 +162,7 @@ from src.infrastructure.composition import (
     build_onboarding_service,
     build_operation_session_service,
     build_operations_service,
+    build_pos_reconciliation_service,
     build_pos_webhook_service,
     build_product_action_stager,
     build_product_approval_service,
@@ -164,6 +181,7 @@ from src.infrastructure.composition import (
     build_tick_token_verifier,
     build_trace_exporter,
     build_user_scope_resolver,
+    build_work_plan_authoring_service,
     build_workspace_provisioning_service,
     trace_sink_ready,
 )
@@ -233,12 +251,17 @@ def create_app(
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
+    work_plan_authoring_service: WorkPlanAuthoringPort | None = None,
+    document_revision_service: DocumentRevisionPort | None = None,
+    declaration_inbox_service: DeclarationInboxPort | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
+    pos_reconciliation_service: PostgresPosReconciliationService | None = None,
     review_webhook_service: ReviewWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     manager_service: PostgresManagerService | None = None,
     customer_case_service: PostgresCustomerCaseService | None = None,
     growth_service: PostgresGrowthService | None = None,
+    governance_service: Any = None,
     mcp_runtime: Any | None = None,
     sandbox_runtime: Any | None = None,
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
@@ -329,8 +352,16 @@ def create_app(
         )
     if operation_session_service is None:
         operation_session_service = build_operation_session_service()
+    if work_plan_authoring_service is None:
+        work_plan_authoring_service = build_work_plan_authoring_service()
+    if document_revision_service is None:
+        document_revision_service = build_document_revision_service()
+    if declaration_inbox_service is None:
+        declaration_inbox_service = build_declaration_inbox_service()
     if pos_webhook_service is None:
         pos_webhook_service = build_pos_webhook_service()
+    if pos_reconciliation_service is None:
+        pos_reconciliation_service = build_pos_reconciliation_service()
     if review_webhook_service is None:
         review_webhook_service = build_review_webhook_service()
     if dashboard_service is None:
@@ -341,6 +372,8 @@ def create_app(
         customer_case_service = build_customer_case_service()
     if growth_service is None:
         growth_service = build_growth_service()
+    if governance_service is None:
+        governance_service = build_governance_service()
     # 🔴 api 는 tick 런타임을 만들지 않는다 (PLAN_62 D62-04). 이 표면에 `/tick` 이 없으므로
     #    만들면 쓰지 않는 에이전트 런타임을 기동마다 조립하는 것이 되고, 그만큼 시작이 느려지고
     #    실패 표면이 넓어진다. 그것을 만드는 곳은 `worker_main.create_worker_app` 하나다.
@@ -611,6 +644,12 @@ def create_app(
         )
     )
     app.include_router(
+        create_governance_router(
+            identity_resolver=product_identity_resolver,
+            service=governance_service,
+        )
+    )
+    app.include_router(
         create_redacted_summary_router(
             identity_resolver=product_identity_resolver,
             service=redacted_summary_service,
@@ -650,6 +689,12 @@ def create_app(
         create_pos_webhook_router(
             identity_resolver=product_identity_resolver,
             service=pos_webhook_service,
+        )
+    )
+    app.include_router(
+        create_pos_reconciliation_router(
+            identity_resolver=product_identity_resolver,
+            service=pos_reconciliation_service,
         )
     )
     # ✅ **어댑터가 생겼다** (2026-08-29, 진단 A13 · PLAN_60 P6.3). 등재 센서가
@@ -726,6 +771,24 @@ def create_app(
         create_schedule_router(
             identity_resolver=product_identity_resolver,
             service=schedule_service,
+        )
+    )
+    app.include_router(
+        create_declaration_inbox_router(
+            identity_resolver=product_identity_resolver,
+            service=declaration_inbox_service,
+        )
+    )
+    app.include_router(
+        create_document_revision_router(
+            identity_resolver=product_identity_resolver,
+            service=document_revision_service,
+        )
+    )
+    app.include_router(
+        create_operation_standards_router(
+            identity_resolver=product_identity_resolver,
+            service=work_plan_authoring_service,
         )
     )
     app.include_router(

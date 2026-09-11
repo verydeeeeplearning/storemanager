@@ -198,10 +198,20 @@ def test_gates_are_tenant_isolated(
         (a, template_id),
     )
 
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    # Parent visibility now governs gate contents. Use real active readers in
+    # both tenants while retaining the original isolation/positive assertions.
+    for tenant_id, actor_id in ((a, "gate-reader-a"), (b, "gate-reader-b")):
+        pg_admin.execute(
+            "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+            "VALUES(%s,%s,%s,NULL,'hq_admin','active')",
+            (str(uuid.uuid4()), tenant_id, actor_id),
+        )
     with app_conn_factory() as conn:
-        conn.execute("SELECT set_config('app.tenant_id', %s, false)", (b,))
+        GucTenantScope(b, actor_id="gate-reader-b", actor_role="hq_admin").apply(conn)
         assert conn.execute("SELECT gate_id FROM work_plan_gates").fetchall() == []
-        conn.execute("SELECT set_config('app.tenant_id', %s, false)", (a,))
+        GucTenantScope(a, actor_id="gate-reader-a", actor_role="hq_admin").apply(conn)
         assert len(conn.execute("SELECT gate_id FROM work_plan_gates").fetchall()) == 1
 
 

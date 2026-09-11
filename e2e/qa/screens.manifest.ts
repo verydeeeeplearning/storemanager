@@ -8,9 +8,9 @@
  * 선언하고, 실제 라우트와의 일치는 별도 센서
  * (`test/unit/test_qa_screen_manifest.py`)가 확인한다.
  *
- * ## 46장이다 — 47이 아니다
+ * ## 프로토타입 컨테이너는 제외한다
  *
- * 실 화면은 47장인데(`docs/qa/screen-coverage.json`) `/[surface]` 는 프로토타입 24종의
+ * `/[surface]` 는 프로토타입 24종의
  * 컨테이너이고 **사용자 결정으로 이번 범위에서 제외**됐다(2026-08-24). 그 24종은
  * `docs/qa/surface-coverage.json` 이 별도로 센다.
  *
@@ -57,6 +57,8 @@ export interface QaScreen {
   session?: 'owner' | 'staff';
   /** 이 URL 이 필요로 하는 시드 키(`screen-ids.json`). */
   seedKey?: string;
+  /** 검색 인자 -> 시드 키. 매장과 배포 범위를 쿠키/임의 첫 항목에 맡기지 않는다. */
+  querySeed?: Readonly<Record<string, string>>;
   /**
    * 이 화면이 **콘텐츠 대신 폴백/게이트를 그릴 수밖에 없는 이유**.
    * 적혀 있으면 스모크는 "폴백이 정상 렌더된다"까지만 재고, 리포트가 그것을 약한
@@ -91,7 +93,7 @@ export function loadSeedIds(): QaSeedIds {
   }
 }
 
-/** 46장. 순서는 사용자 여정 순이 아니라 **라우트 사전순** 이다 — 빠진 것을 눈으로 세기 쉽다. */
+/** 순서는 사용자 여정 순이 아니라 **라우트 사전순** 이다 — 빠진 것을 눈으로 세기 쉽다. */
 export const QA_SCREENS: readonly QaScreen[] = [
   {
     route: '/',
@@ -107,6 +109,11 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/login', title: '로그인', anonymous: true, note: '세션이 있으면 분기할 수 있으므로 **비로그인**으로 연다' },
   { route: '/notifications', title: '알림함' },
   { route: '/notifications/approvals', title: '승인 검토함' },
+  {
+    route: '/notifications/standards', title: '본사 기준 수신함',
+    querySeed: { storeId: 'storeId', distribution: 'operationDistributionId' },
+    note: '점주가 같은 매장에 실제 배포된 본문을 읽는다. 수신 확인은 전용 고객 흐름에서 검증한다',
+  },
   { route: '/onboarding', title: '등록 진행' },
   { route: '/onboarding/dday', title: '체험 기간 종료' },
   { route: '/onboarding/intro', title: '시작하기' },
@@ -114,10 +121,22 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/ops', title: '운영' },
   { route: '/ops/attendance', title: '근태 정정' },
   { route: '/ops/checklist-status', title: '체크리스트 현황' },
+  {
+    route: '/ops/distributions', title: '본사 배포 목록',
+    querySeed: { distribution: 'operationDistributionId' },
+    note: '본사 조회 권한을 가진 점주로 배포 상세를 연다. 본사 목록에 storeId 인자는 허용되지 않는다',
+  },
   { route: '/ops/schedule', title: '근무표 확정' },
   { route: '/ops/sessions/[sessionId]', title: '점검 상세', seedKey: 'operationSessionId' },
+  {
+    route: '/ops/standards', title: '본사 점검 기준 작성',
+    querySeed: { draft: 'operationDraftId' },
+    note: 'API 로 저장·발행한 실제 초안을 읽는다. UI 작성·검토·발행 성공을 주장하지 않는다',
+  },
+  { route: '/ops/standards/rechecks', title: '문서 개정 재검토' },
   { route: '/ops/tasks', title: '업무 지시' },
   { route: '/settings', title: '설정' },
+  { route: '/settings/data-return', title: '이용 종료·자료 반환' },
   { route: '/settings/account', title: '계정' },
   { route: '/settings/billing', title: '결제 · 구독' },
   {
@@ -160,15 +179,24 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/work/account', title: '내 계정', session: 'staff' },
   { route: '/work/attendance', title: '근태 이력', session: 'staff' },
   { route: '/work/incident', title: '사고 접수', session: 'staff' },
+  {
+    route: '/work/inspections/[sessionId]', title: '내 점검 상세', session: 'staff',
+    seedKey: 'staffOperationSessionId', querySeed: { storeId: 'storeId' },
+    note: '수락한 실제 직원에게 배정하고 시작한 점검. 본문·배정·증빙 제출 UI 를 읽기만 한다',
+  },
   { route: '/work/more', title: '더보기', session: 'staff' },
   { route: '/work/schedule', title: '근무표', session: 'staff' },
+  {
+    route: '/work/standards', title: '본사 기준 수신함', session: 'staff',
+    querySeed: { storeId: 'storeId', distribution: 'operationDistributionId' },
+    note: '실제 직원 세션으로 자기 매장의 배포 본문을 읽는다',
+  },
   { route: '/work/support', title: '문의하기', session: 'staff' },
 ];
 
 /** 동적 세그먼트를 시드 값으로 바꾼다. 바꿀 값이 없으면 **던진다** — 가짜 ID 를 넣지 않는다. */
 export function resolveUrl(screen: QaScreen, seed: QaSeedIds): string {
-  return screen.route.replace(/\[(\w+)\]/g, (_match, segment: string) => {
-    const key = screen.seedKey ?? segment;
+  const requireSeed = (key: string): string => {
     const value = seed[key];
     if (!value) {
       throw new Error(
@@ -178,5 +206,13 @@ export function resolveUrl(screen: QaScreen, seed: QaSeedIds): string {
       );
     }
     return value;
-  });
+  };
+  const pathname = screen.route.replace(/\[(\w+)\]/g, (_match, segment: string) =>
+    encodeURIComponent(requireSeed(screen.seedKey ?? segment)),
+  );
+  const query = new URLSearchParams();
+  for (const [name, key] of Object.entries(screen.querySeed ?? {})) {
+    query.set(name, requireSeed(key));
+  }
+  return `${pathname}${query.size ? `?${query}` : ''}`;
 }

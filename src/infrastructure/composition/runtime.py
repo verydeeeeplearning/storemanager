@@ -323,7 +323,7 @@ def build_knowledge_upload_service() -> Any:
     잡이 쌓인다 — 그건 "부분 동작" 이 아니라 조용한 실패다. 둘 다 있을 때만 표면을 연다.
     """
     dsn = config.state_db_dsn()
-    storage = parts.build_storage_adapter()
+    storage = parts.build_storage_adapter() or parts.build_local_file_storage()
     if not dsn or storage is None:
         return None
 
@@ -995,6 +995,7 @@ def build_agent_tick_driver(
     prepared_decision_for: Callable[[Any, Any], Any] | None = None,
     kernel_tools_for: Callable[[Any, Any], tuple[Any, Any]] | None = None,
     work_engine_for: Callable[[Any, Any, Any], tuple[Any, Any]] | None = None,
+    approval_resume: Any | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1176,6 +1177,13 @@ def build_agent_tick_driver(
             # 🔒 집행 권한은 **capability 매핑**이 정한다. 여기서 `executor_for` 유무로
             #    가르면 "주입했으니 집행한다" 가 되고, 그 결정이 조립 실수와 구별되지 않는다.
             executor = executor_for(ctx, scope) if executes(ctx.capability) else None
+            if executes(ctx.capability) and not all(
+                callable(getattr(approval_resume, method, None))
+                for method in ("prepare", "acknowledge")
+            ):
+                raise InvalidValue(
+                    "agent execution requires an approval resume acknowledgement bridge"
+                )
             graph = build_graph(
                 container=agent_container,
                 executor=executor,
@@ -1202,6 +1210,7 @@ def build_agent_tick_driver(
                     "messages": [{"role": "user", "content": instruction}]
                 },
                 resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
+                approval_resume=approval_resume if executor is not None else None,
                 # 🔴 **인터럽트 → 검토함 행** (PLAN_58 Phase 7). 이것이 없으면 run 이
                 #    영원히 `waiting_approval` 이다 — 승인 행을 만드는 유일한 생산자가
                 #    도구 **안**(`ApprovalBoundExecutor.stage`)에 있는데, HITL 은 도구가
@@ -1612,7 +1621,9 @@ def build_work_engine_supplier(
     ## 🔴 여기서 채우지 못하는 두 칸이 있다 — 조용히 메우지 않았다
 
     - `violated` — 게이트 조건(`Gate.condition`)은 **자유 문장**이고 평가기가 없다.
-      `()` 를 주면 *"위반 없음"* 이 되므로 경고조차 안 뜬다.
+      `None`과 `gate_evaluation_sha256=None`을 공급한다. 게이트가 있는 선언은
+      실행 진입에서 `work.gate_evaluation_unavailable` + failed로 종료한다.
+      빈 목록이나 과거 체크포인트를 평가 근거로 승격하지 않는다.
     - `approval_ref` — 이미 있는 승인 행은 **읽는다**(아래). 없을 때 만드는 생산자는
       없다 — `act` 가 요구하는 `ENQUEUE_OUTBOX_AFTER_APPROVAL` 은 M2 단정 뒤에야 나온다.
 
@@ -1724,7 +1735,8 @@ def build_work_engine_supplier(
             # ⚠️ `P1`(주기)에서는 언제나 `None` 인 선택 필드다 — 계획서 §3 의 대가.
             "target_date": None,
             # 🔴 위 docstring 참조 — 평가기가 없다. 센서로 등재돼 있다.
-            "violated": (),
+            "violated": None,
+            "gate_evaluation_sha256": None,
             "confirmed_items": groundings.confirmed_items(
                 declaration_ref=binding.declaration_ref, tenant_id=str(scope.tenant_id)
             ),
@@ -1757,6 +1769,7 @@ def _build_default_agent_driver(
     from src.infrastructure.agents.instructions import executes, instruction_for
     from src.infrastructure.agents.store_seam import PostgresTenantStore
     from src.infrastructure.kernel.approval_reader import PostgresApprovalDecisionReader
+    from src.infrastructure.kernel.approval_resume import PostgresApprovalResumeAcknowledger
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
     from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
 
@@ -1772,6 +1785,7 @@ def _build_default_agent_driver(
     return build_agent_tick_driver(
         resolve_context=RunContextResolver(run_store=PostgresRunStateStore(app_factory)).resolve,
         approvals=PostgresApprovalDecisionReader(app_factory),
+        approval_resume=PostgresApprovalResumeAcknowledger(app_factory),
         gateway=gateway,
         instruction_for=instruction_for,
         prepared_decision_for=build_prepared_decision_driver(app_factory),
@@ -2233,6 +2247,9 @@ def build_tick_runtime(
         outer_claimed: list[str] = []
         outer_driven: list[str] = []
         outer_lease_lost: list[str] = []
+        outer_retry_scheduled: list[str] = []
+        outer_failed: list[str] = []
+        outer_failure_recording_errors: list[str] = []
         outer_deadline_exhausted = False
         deep_agent_advanced: list[str] = []
         deep_agent_completed: list[str] = []
@@ -2287,6 +2304,7 @@ def build_tick_runtime(
                     lease_heartbeat_seconds=outer_timing.heartbeat_seconds,
                     deadline_monotonic=tick_hard_deadline - safety_margin,
                     required_run_window_seconds=outer_timing.run_window_seconds,
+                    on_drive_started=outer_driven.append,
                 )
             except Exception as exc:  # child drain remains independent of a poisoned parent.
                 outer_error = exc
@@ -2298,8 +2316,12 @@ def build_tick_runtime(
             if report is not None:
                 quota_denied.extend(report.quota_denied)
                 outer_claimed.extend(report.claimed)
-                outer_driven.extend(report.driven)
                 outer_lease_lost.extend(report.lease_lost)
+                outer_retry_scheduled.extend(report.retry_scheduled)
+                outer_failed.extend(report.failed)
+                outer_failure_recording_errors.extend(report.failure_recording_errors)
+                if report.failed or report.failure_recording_errors:
+                    errors.append(tid)
                 outer_deadline_exhausted = outer_deadline_exhausted or report.deadline_exhausted
             if report is not None and signal_runtime is not None:
                 try:
@@ -2443,6 +2465,9 @@ def build_tick_runtime(
             "outer_claimed": outer_claimed,
             "outer_driven": outer_driven,
             "outer_lease_lost": outer_lease_lost,
+            "outer_retry_scheduled": outer_retry_scheduled,
+            "outer_failed": outer_failed,
+            "outer_failure_recording_errors": outer_failure_recording_errors,
             "outer_deadline_exhausted": outer_deadline_exhausted,
             "outer_run_lease_seconds": outer_timing.lease_seconds,
             "outer_run_heartbeat_seconds": outer_timing.heartbeat_seconds,
@@ -2472,6 +2497,7 @@ def build_tick_runtime(
             "hitl_expiry_configured": hitl_expiry is not None,
             "hitl_approvals_timed_out": sweeps.hitl_approvals_timed_out,
             "hitl_expiry_invalid_policy_runs": sweeps.hitl_expiry_invalid_policy_runs,
+            "hitl_orphan_runs_requeued": sweeps.hitl_orphan_runs_requeued,
             "hitl_expiry_errors": sweeps.hitl_expiry_errors,
             "hitl_expiry_backlog_tenants": sweeps.hitl_expiry_backlog_tenants,
             "incident_signal_worker_configured": signal_runtime is not None,

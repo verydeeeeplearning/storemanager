@@ -9,13 +9,15 @@ RLS를 강제(테넌트 워커) — 전역 워커는 service-role 경로로 주�
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
+from math import isfinite
 from typing import Any
 
 from psycopg import Connection
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
-from src.domain.interfaces.ports import TerminationReason
+from src.domain.interfaces.ports import FailureEnvelope, RetryPolicy, TerminationReason
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus
 
@@ -28,6 +30,60 @@ CLAIMABLE_STATES: tuple[str, ...] = tuple(s.value for s in RunStatus if s not in
 # 종료 reason → terminal status (F-D-4). 동명 terminal status가 있으면 그것으로, 없으면 COMPLETED.
 # budget_exhausted/policy_drift/거부 run이 status=completed로 뭉쳐 거짓 completed가 되지 않게 한다.
 _DEFAULT_LEASE_SECONDS = 600
+
+# Local engineering defaults, not D66-10's as-yet-unmeasured processing SLO.
+# Freeze separately from node RuntimeControlKnobs on the first outer claim.
+DEFAULT_OUTER_RETRY_POLICY = RetryPolicy(
+    max_retries=3,
+    backoff_ms=30_000,
+    retry_on=("provider_error", "storage_error", "timeout"),
+)
+_MAX_BACKOFF_MS = 300_000
+
+
+def _validate_outer_retry_policy(policy: RetryPolicy) -> RetryPolicy:
+    if (
+        type(policy.max_retries) is not int
+        or not 0 <= policy.max_retries <= 10
+        or type(policy.backoff_ms) is not int
+        or not 1000 <= policy.backoff_ms <= _MAX_BACKOFF_MS
+        or type(policy.backoff_multiplier) not in (int, float)
+        or not isfinite(policy.backoff_multiplier)
+        or not 1 <= policy.backoff_multiplier <= 10
+        or not isinstance(policy.retry_on, tuple)
+        or not set(policy.retry_on) <= {"provider_error", "storage_error", "timeout"}
+    ):
+        raise ValueError("invalid bounded outer retry policy")
+    return policy
+
+
+@dataclass(frozen=True)
+class FailureDisposition:
+    retry_count: int
+    delay_ms: int
+    terminal: bool
+
+
+def failure_disposition(
+    policy: RetryPolicy,
+    failure: FailureEnvelope,
+    *,
+    recorded_failures: int,
+) -> FailureDisposition:
+    """Only the locked durable count decides exhaustion, never a caller's count."""
+    _validate_outer_retry_policy(policy)
+    count = recorded_failures + 1
+    terminal = (
+        not failure.retryable
+        or failure.failure_class not in policy.retry_on
+        or count > policy.max_retries
+    )
+    delay = (
+        0
+        if terminal
+        else min(_MAX_BACKOFF_MS, int(policy.backoff_ms * policy.backoff_multiplier ** (count - 1)))
+    )
+    return FailureDisposition(count, delay, terminal)
 
 
 def _validate_lease_seconds(value: int) -> int:
@@ -67,9 +123,11 @@ class PostgresRunQueue:
         conn_factory: ConnFactory,
         *,
         lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+        outer_retry_policy: RetryPolicy = DEFAULT_OUTER_RETRY_POLICY,
     ) -> None:
         self._connect = conn_factory
         self._lease_seconds = _validate_lease_seconds(lease_seconds)
+        self._outer_retry_policy = _validate_outer_retry_policy(outer_retry_policy)
 
     def claim_due(
         self,
@@ -91,12 +149,14 @@ class PostgresRunQueue:
         stmt = (
             "UPDATE graph_runs SET lease_owner = %(worker)s, "
             "lease_expires_at = now() + make_interval(secs => %(lease)s), "
+            "outer_retry_policy = COALESCE(outer_retry_policy, %(retry_policy)s), "
             "run_version = run_version + 1, updated_at = now() "
             "WHERE run_id IN ("
             "  SELECT candidate.run_id FROM graph_runs candidate"
             "  WHERE candidate.status = ANY(%(states)s)"
             "    AND candidate.execution_mode = 'live'"
             "    AND candidate.stop_requested_at IS NULL"
+            "    AND (candidate.retry_not_before IS NULL OR candidate.retry_not_before <= now())"
             "    AND (candidate.lease_owner IS NULL OR candidate.lease_expires_at < now())"
             "    AND candidate.run_id::text <> ALL(%(excluded)s::text[])"
             "    AND (COALESCE(candidate.runtime_identity->'authority_context'"
@@ -115,13 +175,13 @@ class PostgresRunQueue:
             "states": list(CLAIMABLE_STATES),
             "limit": limit,
             "excluded": list(exclude_run_ids),
+            "retry_policy": Jsonb(asdict(self._outer_retry_policy)),
         }
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             self._consume_abandoned_stop_requests(conn, scope)
             # Legacy v1/v2 runs lack the complete delegation freeze and cannot be
             # leased. Close them directly so one row cannot poison the claim batch.
-            # one legacy row cannot poison the whole SKIP LOCKED claim batch.
             conn.execute(
                 "UPDATE graph_runs SET status = 'failed', "
                 "termination_reason = 'version_unavailable', lease_owner = NULL, "
@@ -136,6 +196,7 @@ class PostgresRunQueue:
                 "AND (lease_owner IS NULL OR lease_expires_at < now())",
                 (list(CLAIMABLE_STATES),),
             )
+            self._recover_expired_leases(conn, scope)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(stmt, params)
                 rows = cur.fetchall()
@@ -148,6 +209,134 @@ class PostgresRunQueue:
             )
             for r in rows
         )
+
+    def _recover_expired_leases(self, conn: Connection, scope: Any) -> None:
+        """A hard exit also spends the retry allowance, once per abandoned lease.
+
+        Row locks and a version/owner CAS fence the dead worker. Backoff starts
+        at lease expiry, not observation time; lease renewals are never progress.
+        Stop consumption runs first and always wins over this recovery path.
+        """
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT *, now() AS failure_at FROM graph_runs WHERE tenant_id=%s "
+                "AND execution_mode='live' AND status=ANY(%s) "
+                "AND stop_requested_at IS NULL AND lease_owner IS NOT NULL "
+                "AND lease_expires_at <= now() "
+                "ORDER BY lease_expires_at FOR UPDATE SKIP LOCKED LIMIT 100",
+                (str(scope.tenant_id), list(CLAIMABLE_STATES)),
+            )
+            rows = cur.fetchall()
+            failure = FailureEnvelope("timeout", True, 0, False, None, None)
+            for row in rows:
+                self._record_failure_locked(cur, dict(row), failure, abandoned=True)
+
+    def record_failure(
+        self,
+        run_id: str,
+        scope: Any,
+        *,
+        worker_id: str,
+        run_version: int,
+        failure: FailureEnvelope,
+    ) -> FailureDisposition | None:
+        """Persist disposition + audit checkpoint atomically under live authority.
+
+        Duplicate reports, stale generations, expired owners and stopped runs
+        return None. The caller must not release or assert progress in that case.
+        """
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT *, now() AS failure_at FROM graph_runs WHERE tenant_id=%s "
+                    "AND run_id=%s AND lease_owner=%s AND run_version=%s "
+                    "AND lease_expires_at>now() AND stop_requested_at IS NULL "
+                    "AND execution_mode='live' AND status=ANY(%s) FOR UPDATE",
+                    (str(scope.tenant_id), run_id, worker_id, run_version, list(CLAIMABLE_STATES)),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                return self._record_failure_locked(cur, dict(row), failure)
+
+    def _record_failure_locked(
+        self,
+        cur: Any,
+        row: dict[str, Any],
+        failure: FailureEnvelope,
+        *,
+        abandoned: bool = False,
+    ) -> FailureDisposition | None:
+        frozen = row["outer_retry_policy"]
+        policy = (
+            self._outer_retry_policy
+            if frozen is None
+            else RetryPolicy(
+                max_retries=frozen["max_retries"],
+                backoff_ms=frozen["backoff_ms"],
+                backoff_multiplier=frozen["backoff_multiplier"],
+                retry_on=tuple(frozen["retry_on"]),
+            )
+        )
+        result = failure_disposition(policy, failure, recorded_failures=row["outer_failure_count"])
+        reason = (
+            "timed_out"
+            if failure.failure_class == "timeout"
+            else {
+                "policy_denied": "policy_denied",
+                "budget_exhausted": "budget_exhausted",
+                "version_unavailable": "version_unavailable",
+            }.get(failure.failure_class, "failed")
+        )
+        recorded = replace(
+            failure,
+            retry_count=result.retry_count,
+            termination_candidate=(reason if result.terminal else None),
+        )
+        cur.execute(
+            "UPDATE graph_runs SET outer_failure_count=%(count)s, "
+            "outer_retry_policy=COALESCE(outer_retry_policy,%(policy)s), "
+            "last_failure=%(failure)s, last_failure_at=%(failure_at)s, "
+            "retry_not_before=CASE WHEN %(terminal)s THEN NULL ELSE "
+            "%(base_time)s + make_interval(secs => %(delay)s) END, "
+            "status=CASE WHEN %(terminal)s THEN %(status)s ELSE status END, "
+            "termination_reason=CASE WHEN %(terminal)s THEN %(reason)s "
+            "ELSE termination_reason END, "
+            "lease_owner=NULL, lease_expires_at=NULL, run_version=run_version+1, updated_at=now() "
+            "WHERE tenant_id=%(tenant)s AND run_id=%(run)s AND run_version=%(version)s "
+            "AND lease_owner=%(owner)s AND stop_requested_at IS NULL "
+            "AND execution_mode='live' AND status=ANY(%(states)s) "
+            "AND ((%(abandoned)s AND lease_expires_at<=now()) OR "
+            "(NOT %(abandoned)s AND lease_expires_at>now()))",
+            {
+                "count": result.retry_count,
+                "policy": Jsonb(asdict(policy)),
+                "failure": Jsonb(asdict(recorded)),
+                "failure_at": row["failure_at"],
+                "base_time": row["lease_expires_at"] if abandoned else row["failure_at"],
+                "terminal": result.terminal,
+                "delay": result.delay_ms / 1000.0,
+                "status": _TERMINAL_STATUS_BY_REASON[reason],
+                "reason": reason,
+                "tenant": row["tenant_id"],
+                "run": row["run_id"],
+                "version": row["run_version"],
+                "owner": row["lease_owner"],
+                "states": list(CLAIMABLE_STATES),
+                "abandoned": abandoned,
+            },
+        )
+        if cur.rowcount != 1:
+            return None
+        event = "runtime.lease_expired" if abandoned else "runtime.run_failure"
+        event += ".terminal" if result.terminal else ".retry_scheduled"
+        cur.execute(
+            "INSERT INTO graph_checkpoints(tenant_id,run_id,event_name,payload_ref) "
+            "VALUES (%s,%s,%s,NULL)",
+            (row["tenant_id"], row["run_id"], event),
+        )
+        return result
 
     @staticmethod
     def _consume_stop_locked(cur: Any, row: dict[str, Any], tenant_id: str) -> None:
@@ -260,6 +449,60 @@ class PostgresRunQueue:
                 ),
             )
             return cur.rowcount == 1
+
+    def settle(
+        self,
+        run_id: str,
+        scope: Any,
+        *,
+        worker_id: str,
+        run_version: int,
+        done: bool,
+        termination_reason: str,
+        event_name: str,
+        payload_ref: str | None = None,
+    ) -> bool:
+        """Commit the driver's queue outcome and audit boundary together.
+
+        A failed audit rolls back the transition, preserving the lease for the
+        bounded failure recorder. A lost commit response leaves both records
+        durable; a replacement worker cannot replay a terminal/waiting run.
+        """
+        status = None
+        if done:
+            status = _TERMINAL_STATUS_BY_REASON.get(termination_reason, RunStatus.COMPLETED.value)
+        elif termination_reason == "waiting_approval":
+            status = RunStatus.WAITING_APPROVAL.value
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            cur = conn.execute(
+                "UPDATE graph_runs SET status=COALESCE(%s,status), "
+                "termination_reason=CASE WHEN %s THEN %s ELSE termination_reason END, "
+                "lease_owner=NULL,lease_expires_at=NULL, "
+                "run_version=run_version+%s,updated_at=now() "
+                "WHERE tenant_id=%s AND run_id=%s AND lease_owner=%s AND run_version=%s "
+                "AND lease_expires_at>clock_timestamp() AND stop_requested_at IS NULL "
+                "AND execution_mode='live' AND status=ANY(%s)",
+                (
+                    status,
+                    done,
+                    termination_reason,
+                    int(status is not None),
+                    scope.tenant_id,
+                    run_id,
+                    worker_id,
+                    run_version,
+                    list(CLAIMABLE_STATES),
+                ),
+            )
+            if cur.rowcount != 1:
+                return False
+            conn.execute(
+                "INSERT INTO graph_checkpoints(run_id,tenant_id,event_name,payload_ref) "
+                "VALUES (%s,%s,%s,%s)",
+                (run_id, scope.tenant_id, event_name, payload_ref),
+            )
+            return True
 
     def release(self, run_id: str, scope: Any, *, worker_id: str, run_version: int) -> bool:
         """부분 진행 후 lease 해제 — 다음 tick이 재개(status 유지)."""

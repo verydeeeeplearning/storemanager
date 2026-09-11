@@ -36,8 +36,12 @@ export const NEVER_REAL = '연남점';
  *    전에 기존 dev 서버를 멈춰야 한다. (포트 분리의 이득은 *동시 실행* 이 아니라
  *    **잘못된 재사용의 구조적 차단** 이다.)
  */
-export const LIVE_WEB_PORT = 3100;
-export const LIVE_API_PORT = 8100;
+export const LIVE_WEB_PORT = Number(process.env.STOREOS_LIVE_WEB_PORT ?? 3100);
+export const LIVE_API_PORT = Number(process.env.STOREOS_LIVE_API_PORT ?? 8100);
+
+/** API, reset and DB probes must share the same isolated database. */
+export const LIVE_ADMIN_DSN = process.env.STOREOS_LIVE_ADMIN_DSN
+  ?? 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_live';
 
 /**
  * 🔴 **`127.0.0.1` 이 아니라 `localhost` 여야 한다** (실측 2026-08-20).
@@ -206,6 +210,15 @@ export type LiveProbe = {
  */
 export const INVITEE_ACCESS_TOKEN = 'e2e-mock-invitee-token';
 
+/**
+ * HQ02 manager browser verification token. Same value as run_local_dev_api.DEV_MANAGER_TOKEN
+ * and /api/test/session MANAGER_ACCESS_TOKEN.
+ */
+export const MANAGER_ACCESS_TOKEN = 'e2e-mock-manager-token';
+
+/** HQ04: fixed store B staff token, matching the dev resolver and issuer allowlist. */
+export const STAFF_B_ACCESS_TOKEN = 'e2e-mock-staff-b-token';
+
 export function probeInvitee(): LiveInvitee {
   return probeDatabase().invitee;
 }
@@ -321,9 +334,9 @@ export function seedGrantMatch(storeId: string): void {
  */
 export function probeDatabase(): LiveProbe {
   const result = spawnSync(
-    'uv',
-    ['run', 'python', 'scripts/e2e/live_e2e_probe.py', LIVE_STORE_PREFIX],
-    { encoding: 'utf8', shell: process.platform === 'win32' },
+    process.platform === 'win32' ? 'uv.exe' : 'uv',
+    ['run', 'python', 'scripts/e2e/live_e2e_probe.py', LIVE_STORE_PREFIX, LIVE_ADMIN_DSN],
+    { encoding: 'utf8', shell: false, windowsHide: true },
   );
   if (result.error || result.status !== 0) {
     throw new Error(

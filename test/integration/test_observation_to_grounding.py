@@ -31,6 +31,7 @@ pytestmark = [pytest.mark.integration]
 _NOW = datetime(2026, 8, 31, 12, 0, tzinfo=UTC)
 _WINDOW = 30
 _ITEM = "close_clean"
+_ACTOR = "staff-1"
 
 
 def _writer(conn_factory: Any) -> Any:
@@ -82,6 +83,35 @@ def _record_sessions(
     first_day: int = 1,
     item_id: str = _ITEM,
 ) -> None:
+    """Seed historical samples under a real scoped grant; keep dependency guards active."""
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    with conn.transaction():
+        conn.execute(
+            "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+            "VALUES (%s,%s,%s,%s,'staff','active') ON CONFLICT (id) DO NOTHING",
+            (
+                uuid.uuid5(uuid.NAMESPACE_URL, f"observation-test:{tenant}:{store}"),
+                tenant,
+                _ACTOR,
+                store,
+            ),
+        )
+        GucTenantScope(tenant, actor_id=_ACTOR, actor_role="staff").apply(conn)
+        _record_scoped_samples(
+            conn, tenant, store, offsets=offsets, first_day=first_day, item_id=item_id
+        )
+
+
+def _record_scoped_samples(
+    conn: Any,
+    tenant: str,
+    store: str,
+    *,
+    offsets: list[float],
+    first_day: int = 1,
+    item_id: str = _ITEM,
+) -> None:
     """`offsets` 분만큼 기한에서 벗어난 회차를 하루씩 뒤로 심는다.
 
     ⚠️ 회차 하나에 항목 하나만 넣는다 — 이 테스트가 재는 것은 한 항목의 분포다.
@@ -91,8 +121,8 @@ def _record_sessions(
     """
     row = conn.execute(
         "SELECT template_id::text AS t, version FROM operation_templates "
-        "WHERE tenant_id=%s AND operation_kind='close'",
-        (tenant,),
+        "WHERE tenant_id=%s AND store_id=%s AND operation_kind='close'",
+        (tenant, store),
     ).fetchone()
     sha = conn.execute(
         "SELECT content_sha256 FROM operation_templates WHERE tenant_id=%s AND template_id=%s",
@@ -128,8 +158,8 @@ def _record_sessions(
             "minimum_evidence_count,acknowledgment_required,privacy_class,assignee_id,status,"
             "submitted_at) VALUES "
             "(%s,%s,%s,%s,'마감 청소','staff',0,'warning',ARRAY['check'],1,false,'internal',"
-            "'staff-1','done',%s)",
-            (tenant, store, session_id, item_id, due + timedelta(minutes=offset)),
+            "%s,'done',%s)",
+            (tenant, store, session_id, item_id, _ACTOR, due + timedelta(minutes=offset)),
         )
 
 

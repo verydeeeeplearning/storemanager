@@ -19,7 +19,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from src.domain.errors import InvalidValue
-from src.infrastructure.agents.tick_driver import AgentGraphDriver
+from src.infrastructure.agents.tick_driver import AgentGraphDriver, AgentNodeFailure
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from typing_extensions import TypedDict
@@ -105,6 +105,93 @@ def test_completed_run_is_idempotent_and_never_reinvokes() -> None:
     assert first.done is True and second.done is True
     assert counter == ["model-call"]  # 두 번째 모델콜 0
     assert seeds == ["initial"]  # 재시드 0
+
+
+@pytest.mark.parametrize("status", ["resuming", "waiting_approval"])
+def test_approval_recovery_never_seeds_a_run_whose_checkpoint_is_missing(status: str) -> None:
+    calls: list = []
+    seeds: list = []
+    driver = _driver(_linear_graph(calls), calls=seeds)
+    claimed = ClaimedRun(run_id=_RUN, run_version=1, status=status)
+    outcome = driver(claimed, _Scope())
+    assert outcome.done is True
+    assert outcome.termination_reason == "failed"
+    assert outcome.event_name == "agent.checkpoint_missing"
+    assert calls == [] and seeds == []
+
+
+def test_transient_failure_resumes_without_reseeding_or_repeating_completed_nodes() -> None:
+    calls = {"prepare": 0, "work": 0}
+    seeds: list = []
+
+    def prepare(_state: _State) -> _State:
+        calls["prepare"] += 1
+        return {"steps": ["prepared"]}
+
+    def work(state: _State) -> _State:
+        assert state["steps"] == ["prepared"]
+        calls["work"] += 1
+        if calls["work"] == 1:
+            raise TimeoutError("one transient failure")
+        return {"steps": ["worked"]}
+
+    builder: Any = StateGraph(_State)
+    builder.add_node("prepare", prepare)
+    builder.add_node("work", work)
+    builder.add_edge(START, "prepare")
+    builder.add_edge("prepare", "work")
+    builder.add_edge("work", END)
+    graph = builder.compile(checkpointer=InMemorySaver())
+    driver = _driver(graph, calls=seeds)
+
+    with pytest.raises(AgentNodeFailure, match="TimeoutError"):
+        driver(_claimed(), _Scope())
+    config = {"configurable": {"thread_id": f"{_TENANT}:{_RUN}"}}
+    assert graph.get_state(config).next == ("work",)
+
+    recovered = driver(_claimed(), _Scope())
+    assert recovered.done is True
+    assert recovered.termination_reason == "completed"
+    assert calls == {"prepare": 1, "work": 2}
+    assert seeds == ["initial"]
+
+    assert driver(_claimed(), _Scope()).done is True
+    assert calls == {"prepare": 1, "work": 2}
+
+
+def test_pending_checkpoint_resumes_in_a_fresh_graph_and_driver() -> None:
+    calls: list[str] = []
+    seeds: list = []
+    saver = InMemorySaver()
+
+    def build_graph(*, pause: bool) -> Any:
+        def prepare(_state: _State) -> _State:
+            calls.append("prepare")
+            return {"steps": ["prepared"]}
+
+        def work(state: _State) -> _State:
+            assert state["steps"] == ["prepared"]
+            calls.append("work")
+            return {"steps": ["worked"]}
+
+        builder: Any = StateGraph(_State)
+        builder.add_node("prepare", prepare)
+        builder.add_node("work", work)
+        builder.add_edge(START, "prepare")
+        builder.add_edge("prepare", "work")
+        builder.add_edge("work", END)
+        return builder.compile(checkpointer=saver, interrupt_after=["prepare"] if pause else None)
+
+    first = _driver(build_graph(pause=True), calls=seeds)(_claimed(), _Scope())
+    assert first.done is False
+    assert first.termination_reason == "running"
+    assert calls == ["prepare"]
+
+    restarted = _driver(build_graph(pause=False), calls=seeds)(_claimed(), _Scope())
+    assert restarted.done is True
+    assert restarted.termination_reason == "completed"
+    assert calls == ["prepare", "work"]
+    assert seeds == ["initial"]
 
 
 @pytest.mark.security
@@ -263,7 +350,10 @@ def _exploding_graph(exc: Exception) -> Any:
         def get_state(self, _config: dict) -> Any:
             return type("S", (), {"next": (), "created_at": None, "tasks": ()})()
 
-        def invoke(self, _payload: Any, _config: dict, context: Any = None) -> None:
+        def invoke(
+            self, _payload: Any, _config: dict, context: Any = None, durability: str = "async"
+        ) -> None:
+            assert durability == "sync"
             raise exc
 
     return _Graph()
@@ -380,6 +470,8 @@ def test_the_donor_hitl_graph_actually_resumes_and_rejects() -> None:
             return "receipt"
 
     def drive(tri_state: str) -> _Exec:
+        from types import SimpleNamespace
+
         executor = _Exec()
         graph = build_concierge_agent(
             build_container(),
@@ -399,6 +491,12 @@ def test_the_donor_hitl_graph_actually_resumes_and_rejects() -> None:
             context_for=lambda _c, _s: StoreOsContext(store_id=StoreId("store-1")),
             initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": "집행해줘"}]},
             resume_for=lambda _c, _s: tri_state,
+            # This test isolates HITL decision conversion; PG staging is tested separately.
+            stage_for=lambda _c, _s, _action, _detail: None,
+            approval_resume=SimpleNamespace(
+                prepare=lambda _c, _s: SimpleNamespace(decision=tri_state),
+                acknowledge=lambda _c, _s, _binding: None,
+            ),
         )
         driver(_claimed(), _Scope())  # 최초 — 인터럽트에서 멈춘다
         driver(_claimed(), _Scope())  # 결정을 들고 재개

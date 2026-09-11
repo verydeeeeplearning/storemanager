@@ -220,7 +220,7 @@ def _record_body(source: str, name: str) -> str:
     #    표(`Record<AttendanceStatus, string>`)는 **못 읽고 조용히 `{}` 를 돌려준다** —
     #    그러면 그 쌍은 등재해도 무의미하다. 키 타입을 좁히는 것은 더 엄격한 쪽이므로
     #    그것을 감시에서 빼는 것은 정확히 거꾸로다. 첫 타입 인자를 열어 둔다.
-    match = re.search(rf"const\s+{name}\s*:\s*Record<[^,<>]+,\s*[^>]+>\s*=\s*\{{", source)
+    match = re.search(rf"const\s+{name}(?:\s*:\s*Record<[^,<>]+,\s*[^>]+>)?\s*=\s*\{{", source)
     if match is None:
         return ""
     depth = 0
@@ -302,6 +302,34 @@ def _label_map(path: Path, name: str, *, value_key: str | None = None) -> dict[s
         if nested:
             entries[key] = nested.group(1)
     return entries
+
+
+def test_plain_constant_label_map_is_not_silently_omitted() -> None:
+    source = "export const SAMPLE_LABELS = { sales: '매출' } as const;"
+    assert _top_level_entries(_record_body(source, "SAMPLE_LABELS")) == {"sales": "'매출'"}
+    assert _record_body(source, "OTHER_LABELS") == ""
+
+
+def test_return_kind_labels_match_only_verified_return_adapters() -> None:
+    from src.infrastructure.governance.return_artifact import RETURN_SOURCES
+
+    labels = _label_map(_ROOT / "web/lib/data-return.ts", "RETURN_KIND_LABELS")
+    assert set(labels) == set(RETURN_SOURCES) | {"knowledge_original"}
+    assert all(re.search("[가-힣]", value) for value in labels.values())
+
+
+def test_hq_manual_missing_fields_have_korean_labels() -> None:
+    """Translate every actual domain completeness key, including item fields."""
+    from src.domain.entities.work_plan_draft import ManualItemDraft, ManualWorkPlanBody
+
+    empty = ManualWorkPlanBody("open", None, None, ())
+    partial = ManualWorkPlanBody("open", None, None, (ManualItemDraft(item_id="probe"),))
+    required = set(empty.missing_fields()) | {
+        field.rsplit(".", 1)[-1] for field in partial.missing_fields()
+    }
+    labels = _label_map(_WEB_COMPONENTS / "OperationStandardsAuthor.tsx", "FIELD_LABELS")
+    assert required and set(labels) == required
+    assert all(re.search(r"[가-힣]", value) for value in labels.values())
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -462,6 +490,13 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=5,
         web_value_key="label",
         required=((_ONBOARDING, "BillingState", 5),),
+    ),
+    Pair(
+        label="Recurring collection state (ChargeLedgerStatus)",
+        web_file=_WEB_LIB / "billing-details.ts",
+        web_map="CHARGE_LABELS",
+        web_size=5,
+        required=((_ROOT / "src/infrastructure/billing/recurring.py", "ChargeLedgerStatus", 5),),
     ),
     Pair(
         # 🔴 2026-08-23 (C5 Phase 6): 상류에 3라우트가 다 있었는데 웹 소비자가 0건이라

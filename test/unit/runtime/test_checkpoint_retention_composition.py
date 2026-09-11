@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 from src.infrastructure.composition import build_tick_runtime
 from src.infrastructure.runtime.checkpoint_retention import CheckpointRetentionReport
+from src.infrastructure.runtime.tick import TickReport
 
 TENANT_A = "11111111-1111-1111-1111-111111111111"
 TENANT_B = "22222222-2222-2222-2222-222222222222"
@@ -23,15 +22,10 @@ def test_tick_reports_checkpoint_retention_progress_and_failure(
     monkeypatch.setattr(
         tick_module,
         "run_tick",
-        lambda **_kwargs: SimpleNamespace(
+        lambda **_kwargs: TickReport(
             advanced=(),
             completed=(),
             dispatched=0,
-            quota_denied=(),
-            claimed=(),
-            driven=(),
-            lease_lost=(),
-            deadline_exhausted=False,
         ),
     )
 

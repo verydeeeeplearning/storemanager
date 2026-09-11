@@ -1,3 +1,7 @@
+import { isDistributionId,type DeclarationSnapshot } from '@/lib/operation-distributions';
+import { validInstructionSnapshot } from '@/lib/operation-scheduling';
+import { parseSessionTransitions, type SessionTransition } from './operation-session-transitions';
+
 /**
  * 점검 세션 어휘·파싱 (PLAN_54 C5 Phase 3).
  *
@@ -50,6 +54,7 @@ export type EvidenceRule = {
 };
 
 export type OperationItem = {
+  readonly dependenciesSatisfied?: boolean | null;
   readonly itemId: string;
   readonly label: string;
   readonly status: string;
@@ -60,6 +65,9 @@ export type OperationItem = {
 };
 
 export type OperationSession = {
+  readonly transitions?: readonly SessionTransition[];
+  readonly declaration?: DeclarationSnapshot | null;
+  readonly dueAt?: string | null;
   readonly sessionId: string;
   readonly storeId: string;
   readonly lifecycle: string;
@@ -86,18 +94,32 @@ export function parseSession(payload: unknown): OperationSession | null {
   const storeId = text(data.storeId);
   const lifecycle = text(data.lifecycle);
   if (!sessionId || !storeId || !lifecycle) return null;
+  const transitions = parseSessionTransitions(data.transitions);
+  if (!transitions || transitions.some((row) => row.storeId !== storeId
+    || (row.oldSessionId !== sessionId && row.newSessionId !== sessionId))) return null;
 
+  const declaration = data.declaration === undefined || data.declaration === null
+    ? null : validInstructionSnapshot(data.declaration);
+  if (data.declaration != null && (!declaration
+    || declaration.declarationRef !== `template:${data.templateId}@${data.templateVersion}`
+    || declaration.contentSha256 !== data.templateSha256
+    || declaration.operationKind !== data.operationKind
+    || typeof data.dueAt !== 'string' || !/(?:Z|[+-]\d\d:\d\d)$/.test(data.dueAt)
+    || !Number.isFinite(Date.parse(data.dueAt)))) return null;
   const items: OperationItem[] = [];
   for (const raw of Array.isArray(data.items) ? data.items : []) {
     const item = record(raw);
     const itemId = item ? text(item.itemId) : null;
-    if (!item || !itemId) continue;
+    if (!item || !itemId) { if (declaration) return null; continue; }
+    if (declaration && (!declaration.items.some((entry) => entry.itemId === itemId) || items.some((entry) => entry.itemId === itemId))) return null;
+    if (item.dependenciesSatisfied != null && typeof item.dependenciesSatisfied !== 'boolean') return null;
     const rule = record(item.evidenceRule);
     items.push({
       itemId,
       label: text(item.label) ?? itemId,
       status: text(item.status) ?? 'unknown',
       assigneeId: text(item.assigneeId),
+      ...(typeof item.dependenciesSatisfied === 'boolean' ? { dependenciesSatisfied: item.dependenciesSatisfied } : {}),
       rule: {
         // 🔒 못 읽으면 **빈 목록**이다. 기본값으로 `['acknowledgment']` 를 넣으면 확인만으로
         //    끝나는 항목이 아닌데도 확인 버튼이 뜬다 — 관대한 기본값이 문을 연다.
@@ -115,7 +137,10 @@ export function parseSession(payload: unknown): OperationSession | null {
   }
   return {
     sessionId,
+    ...(transitions.length ? { transitions } : {}),
     storeId,
+    declaration,
+    dueAt: text(data.dueAt),
     lifecycle,
     businessDate: text(data.businessDate) ?? '',
     // 🔒 `version` 은 **CAS 키**다. 못 읽으면 0 으로 두어 쓰기가 거부되게 한다 — 지어낸
@@ -153,7 +178,7 @@ export function canWaive(item: OperationItem): boolean {
  * 믿는다 — 그리고 백엔드는 거부한다.
  */
 export function isSessionMutable(session: OperationSession): boolean {
-  return session.lifecycle !== 'closed' && session.lifecycle !== 'cancelled';
+  return ['scheduled', 'open', 'collecting', 'assessing', 'exception'].includes(session.lifecycle);
 }
 
 /**
@@ -203,7 +228,7 @@ export type SessionSummary = {
   readonly itemCounts: Readonly<Record<string, number>>;
 };
 
-export function parseSessionList(payload: unknown): SessionSummary[] | null {
+export function parseSessionList(payload: unknown,expectedStoreId?:string): SessionSummary[] | null {
   const data = record(record(payload)?.data);
   if (!data || !Array.isArray(data.sessions)) return null;
 
@@ -211,6 +236,7 @@ export function parseSessionList(payload: unknown): SessionSummary[] | null {
   for (const raw of data.sessions) {
     const item = record(raw);
     const sessionId = item ? text(item.sessionId) : null;
+    if(expectedStoreId&&(!item||item.storeId!==expectedStoreId||!isDistributionId(sessionId)||sessions.some(entry=>entry.sessionId===sessionId)))return null;
     if (!item || !sessionId) continue;
     const counts = record(item.itemCounts) ?? {};
     sessions.push({
@@ -248,4 +274,35 @@ export function remainingLabel(summary: SessionSummary): string {
   if (total === 0) return '항목 없음';
   const done = (summary.itemCounts.done ?? 0) + (summary.itemCounts.waived ?? 0);
   return done >= total ? `${total}개 모두 처리됨` : `${total}개 중 ${total - done}개 남음`;
+}
+
+/** Preserve declaration author order while keeping the server's visible result subset. */
+export function orderedSessionItems(session: OperationSession): readonly OperationItem[] {
+  if (!session.declaration) return session.items;
+  const byId = new Map(session.items.map((item) => [item.itemId, item]));
+  return session.declaration.items.flatMap((item) => {
+    const result = byId.get(item.itemId);
+    return result ? [result] : [];
+  });
+}
+
+export function sessionDependencyMessage(session: OperationSession, item: OperationItem): string | null {
+  if (item.dependenciesSatisfied === true) return null;
+  if (item.dependenciesSatisfied === false) return '선행 항목 완료 후 확인할 수 있습니다.';
+  const dependsOn = session.declaration?.items.find((entry) => entry.itemId === item.itemId)?.dependsOn ?? [];
+  if (dependsOn.some((id) => !session.items.some((entry) => entry.itemId === id))) return '선행 항목 상태 확인이 필요합니다.';
+  return dependsOn.every((id) => session.items.some((entry) => entry.itemId === id && ['done', 'waived'].includes(entry.status)))
+    ? null : '선행 항목 완료 후 확인할 수 있습니다.';
+}
+
+
+export function acceptsSessionEvidence(session: OperationSession): boolean {
+  return ['open', 'collecting', 'assessing', 'exception'].includes(session.lifecycle);
+}
+
+export function canCloseSession(session: OperationSession): boolean {
+  if (!['collecting', 'assessing', 'exception'].includes(session.lifecycle) || session.items.length === 0) return false;
+  if (session.declaration && (session.items.length !== session.declaration.items.length
+    || !session.declaration.items.every((item) => session.items.some((result) => result.itemId === item.itemId)))) return false;
+  return session.items.every((item) => item.status === 'done' || item.status === 'waived');
 }

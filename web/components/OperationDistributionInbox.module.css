@@ -1,0 +1,19 @@
+.layout { display: grid; gap: var(--s-4); min-width: 0; }
+.layout p { margin: 0; line-height: 1.6; }
+.facts { display: grid; gap: var(--s-1); color: var(--sub); }
+.notice { color: var(--ink); line-height: 1.6; }
+.cards { display: grid; gap: var(--s-3); list-style: none; padding: 0; margin: 0; min-width: 0; }
+.cards li { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; overflow-wrap: anywhere; }
+.cards h3, .items h3 { font-size: var(--t-body); margin: 0; }
+.cards a, .storeLinks a { color: var(--brand-dark); min-height: var(--touch-min); display: inline-flex; align-items: center; overflow-wrap: anywhere; }
+.storeLinks { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+.storeLinks [aria-current] { font-weight: var(--w-title); text-decoration: underline; }
+.items { display: grid; gap: var(--s-4); margin: 0; padding-left: var(--s-5); min-width: 0; }
+.items li { overflow-wrap: anywhere; }
+.bodyText { white-space: pre-wrap; }
+.identifiers { overflow-wrap: anywhere; }
+.identifiers summary { min-height: var(--touch-min); cursor: pointer; }
+.confirm { display: grid; gap: var(--s-2); justify-items: start; min-width: 0; }
+.check { display: flex; align-items: flex-start; gap: var(--s-2); min-height: var(--touch-min); color: var(--ink); }
+.check input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }

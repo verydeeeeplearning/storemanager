@@ -14,7 +14,10 @@ import shutil
 import tempfile
 from collections.abc import Callable
 from typing import Any
+from uuid import uuid4
 
+from src.domain.entities.document_revision import DocumentManifest
+from src.domain.errors import IllegalTransition
 from src.domain.value_objects.knowledge import IngestStatus
 
 _ISOLATION_DIRECTIVE = (
@@ -33,17 +36,28 @@ _CLAIM_SQL = (
     ") RETURNING track_id, tenant_id, doc_id, workspace, storage_key, content_type, "
     # 🔒 `attempts` 를 함께 돌려준다 — 워커의 재시도 예산이 이 값을 읽는다. 빠지면 예산이
     #    항상 0 으로 읽혀 **종단 실패가 영원히 오지 않는다**(죽은 분기).
-    "uploader_context, attempts"
+    "uploader_context, attempts, content_hash, scope, store_id"
 )
 
 # 파기 잡 claim — 인입 claim과 status를 분리해 만료된 purging이 재인입되지 않게 한다(#7).
 _PURGE_CLAIM_SQL = (
     "UPDATE okf_ingest_jobs SET status = 'purging', attempts = attempts + 1, "
+    "purge_admission_id=NULL, "
     "lease_owner = %s, lease_expires_at = now() + interval '10 min', updated_at = now() "
     "WHERE track_id IN ("
     "  SELECT track_id FROM okf_ingest_jobs "
-    "  WHERE status = 'purge_pending' "
-    "     OR (status = 'purging' AND lease_expires_at < now()) "
+    "  WHERE (status = 'purge_pending' "
+    "     OR (status = 'purging' AND lease_expires_at < now())) "
+    "  AND NOT EXISTS (SELECT 1 FROM governance_purge_requests hold "
+    "    WHERE hold.tenant_id=okf_ingest_jobs.tenant_id "
+    "      AND (hold.scope_kind='tenant' "
+    "        OR (okf_ingest_jobs.governance_purge_request_id IS NULL "
+    "          AND hold.store_id::text=okf_ingest_jobs.store_id::text) "
+    "        OR EXISTS(SELECT 1 FROM governance_purge_requests parent "
+    "          WHERE parent.tenant_id=okf_ingest_jobs.tenant_id "
+    "            AND parent.request_id=okf_ingest_jobs.governance_purge_request_id "
+    "            AND (parent.scope_kind='tenant' OR parent.store_id=hold.store_id))) "
+    "      AND hold.legal_hold_state<>'clear' AND hold.status<>'cancelled') "
     "  ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
     ") RETURNING track_id, tenant_id, doc_id, workspace, storage_key, content_type, "
     "uploader_context"
@@ -72,13 +86,124 @@ def claim_pending_purge_job(conn: Any, worker_id: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def mark_ingest_processed(conn: Any, track_id: str) -> None:
+class PurgeAdmissionBlocked(RuntimeError):
+    """A reserved purge lease has no permission to start an external effect."""
+
+
+def admit_purge_job(conn: Any, job: dict[str, Any], *, worker_id: str) -> str:
+    """Commit bounded effect admission under the same lock as hold registration.
+
+    No database transaction remains open during the subsequent external call.
+    Expired leases need a fresh admission; old unknown effects remain visible.
+    """
+    from psycopg.rows import dict_row
+
+    tenant = str(job["tenant_id"])
+    with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (f"purge-admission:{tenant}",)
+        )
+        cur.execute(
+            "SELECT * FROM okf_ingest_jobs WHERE tenant_id=%s AND track_id=%s "
+            "AND status='purging' AND lease_owner=%s "
+            "AND lease_expires_at>clock_timestamp() FOR UPDATE",
+            (tenant, job["track_id"], worker_id),
+        )
+        current = cur.fetchone()
+        if current is None or current["purge_admission_id"] is not None:
+            raise PurgeAdmissionBlocked("purge requires a current unadmitted worker lease")
+        request_id, digest = current["governance_purge_request_id"], None
+        parent_scope_kind = None
+        hold_store_id = current["store_id"]
+        if request_id is not None:
+            cur.execute(
+                "SELECT request.manifest_digest,request.scope_kind,request.store_id "
+                "FROM governance_purge_requests request "
+                "WHERE request.tenant_id=%s AND request.request_id=%s "
+                "AND request.approved_at IS NOT NULL AND request.status<>'cancelled' "
+                "AND request.legal_hold_state='clear' "
+                "AND EXISTS(SELECT 1 FROM tenant_memberships member "
+                "WHERE member.tenant_id=request.tenant_id AND member.user_id=request.approved_by "
+                "AND member.role IN ('owner','hq_admin') AND member.status='active')",
+                (tenant, request_id),
+            )
+            approved = cur.fetchone()
+            if approved is None:
+                raise PurgeAdmissionBlocked("governance purge authorization is no longer active")
+            digest = approved["manifest_digest"]
+            parent_scope_kind = approved["scope_kind"]
+            hold_store_id = approved["store_id"]
+        # A governance effect retains the approved parent's overlap contract.
+        # Direct document requests retain their existing document-store rule.
+        cur.execute(
+            "SELECT 1 FROM governance_purge_requests WHERE tenant_id=%s "
+            "AND legal_hold_state<>'clear' AND status<>'cancelled' "
+            "AND (scope_kind='tenant' OR %s::text='tenant' "
+            "OR store_id::text=%s::text) LIMIT 1",
+            (tenant, parent_scope_kind, hold_store_id),
+        )
+        if cur.fetchone() is not None:
+            raise PurgeAdmissionBlocked("legal hold prevents a new purge effect")
+        admission_id = str(uuid4())
+        cur.execute(
+            "INSERT INTO okf_purge_admissions(admission_id,track_id,tenant_id,store_id,doc_id,"
+            "workspace,worker_id,lease_expires_at,source_kind,"
+            "governance_request_id,manifest_digest) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (
+                admission_id,
+                current["track_id"],
+                tenant,
+                current["store_id"],
+                current["doc_id"],
+                current["workspace"],
+                worker_id,
+                current["lease_expires_at"],
+                "governance_manifest" if request_id else "document_purge_request",
+                request_id,
+                digest,
+            ),
+        )
+        cur.execute(
+            "UPDATE okf_ingest_jobs SET purge_admission_id=%s WHERE tenant_id=%s AND track_id=%s",
+            (admission_id, tenant, current["track_id"]),
+        )
+    conn.commit()
+    return admission_id
+
+
+def mark_ingest_processed(
+    conn: Any,
+    track_id: str,
+    *,
+    manifest: DocumentManifest | None = None,
+    worker_id: str | None = None,
+) -> None:
     """인입 성공 — `processing` → `processed`. 리스를 놓아 준다."""
-    conn.execute(
-        "UPDATE okf_ingest_jobs SET status = 'processed', error = NULL, lease_owner = NULL, "
-        "lease_expires_at = NULL, updated_at = now() WHERE track_id = %s",
-        (track_id,),
-    )
+    with conn.transaction():
+        from psycopg.rows import dict_row
+
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT status,lease_owner FROM okf_ingest_jobs WHERE track_id=%s FOR UPDATE",
+                (track_id,),
+            )
+            current = cur.fetchone()
+        if (
+            current is None
+            or current["status"] != "processing"
+            or (worker_id is not None and current["lease_owner"] != worker_id)
+        ):
+            raise IllegalTransition("ingestion completion lost its current processing lease")
+        if manifest is not None:
+            from src.infrastructure.persistence.document_revisions import capture_document_manifest
+
+            capture_document_manifest(conn, track_id=track_id, manifest=manifest)
+        conn.execute(
+            "UPDATE okf_ingest_jobs SET status = 'processed', error = NULL, lease_owner = NULL, "
+            "lease_expires_at = NULL, updated_at = now() WHERE track_id = %s",
+            (track_id,),
+        )
     conn.commit()
 
 
@@ -114,9 +239,38 @@ def record_ingest_retry(conn: Any, track_id: str, reason: str) -> None:
     conn.commit()
 
 
-def finish_purge(conn: Any, track_id: str) -> None:
-    """KP측 인덱스 파기 완료 후 잡 행 제거 — full lifecycle 종결(GDPR 파기)."""
-    conn.execute("DELETE FROM okf_ingest_jobs WHERE track_id = %s", (track_id,))
+def finish_purge(conn: Any, track_id: str, *, admission_id: str) -> None:
+    """After the trusted KP handler returns, atomically delete + issue receipt.
+
+    The receipt attests to the worker's KP lifecycle only. It does not claim
+    deletion of an upload bucket, Langfuse or backup. App-role callers cannot
+    insert receipts, so an API success label cannot substitute for this path.
+    """
+    with conn.transaction():
+        admitted = conn.execute(
+            "SELECT 1 FROM okf_purge_admissions WHERE admission_id=%s AND track_id=%s",
+            (admission_id, track_id),
+        ).fetchone()
+        if admitted is None:
+            raise PurgeAdmissionBlocked("purge receipt requires its durable admission")
+        # A new hold affects future admissions, not the already-performed effect.
+        conn.execute(
+            "INSERT INTO okf_purge_admission_receipts(admission_id,tenant_id) "
+            "SELECT admission_id,tenant_id FROM okf_purge_admissions WHERE admission_id=%s "
+            "ON CONFLICT(admission_id) DO NOTHING",
+            (admission_id,),
+        )
+        conn.execute(
+            "INSERT INTO okf_purge_receipts(track_id,tenant_id,doc_id,store_id,workspace) "
+            "SELECT track_id,tenant_id,doc_id,store_id,workspace FROM okf_purge_admissions "
+            "WHERE admission_id=%s ON CONFLICT(track_id) DO NOTHING",
+            (admission_id,),
+        )
+        # A late completed attempt cannot remove the row leased by a newer worker.
+        conn.execute(
+            "DELETE FROM okf_ingest_jobs WHERE track_id=%s AND purge_admission_id=%s",
+            (track_id, admission_id),
+        )
     conn.commit()
 
 
@@ -273,6 +427,29 @@ async def ingest_text_job(
         shutil.rmtree(working_dir, ignore_errors=True)  # D9: ephemeral 산출물 삭제
 
 
+async def _delete_and_verify_index(lrag: Any, doc_id: str) -> None:
+    """Verify the pinned LightRAG 1.5.4 result and known document/chunk rows.
+
+    Upstream adelete_by_doc_id returns fail/not_allowed without raising. See
+    https://github.com/HKUDS/LightRAG/blob/v1.5.4/lightrag/lightrag.py .
+    Never propagate provider messages, which may include deleted document text.
+    """
+    before = await lrag.doc_status.get_by_id(doc_id)
+    chunks = list((before or {}).get("chunks_list", []))
+    result = await lrag.adelete_by_doc_id(doc_id, delete_llm_cache=True)
+    if (
+        getattr(result, "status", None) not in {"success", "not_found"}
+        or getattr(result, "doc_id", None) != doc_id
+    ):
+        raise RuntimeError("KP deletion did not confirm success")
+    if await lrag.doc_status.get_by_id(doc_id) is not None:
+        raise RuntimeError("KP document status remains after deletion")
+    if await lrag.full_docs.get_by_id(doc_id) is not None:
+        raise RuntimeError("KP document remains after deletion")
+    if chunks and any(row is not None for row in await lrag.text_chunks.get_by_ids(chunks)):
+        raise RuntimeError("KP chunks remain after deletion")
+
+
 async def purge_doc_index_job(
     job: dict[str, Any],
     *,
@@ -310,8 +487,10 @@ async def purge_doc_index_job(
         )
         await lrag.initialize_storages()
         await initialize_pipeline_status()
-        await lrag.adelete_by_doc_id(job["doc_id"])
-        await lrag.finalize_storages()
+        try:
+            await _delete_and_verify_index(lrag, str(job["doc_id"]))
+        finally:
+            await lrag.finalize_storages()
     finally:
         restore_pg_env(previous_env)
         shutil.rmtree(actual_workdir, ignore_errors=True)  # D9

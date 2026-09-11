@@ -19,13 +19,14 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from psycopg import Connection
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.application.use_cases.product_actions import ProductIdentity
+from src.application.use_cases.resolve_work_plan import resolve_work_plan
 from src.domain.entities.operation_session import (
     EXCEPTION_ITEM_STATUSES,
     EvidenceKind,
+    OperationDependenciesUnresolved,
     OperationEvidence,
     OperationEvidenceRule,
     OperationItemDefinition,
@@ -36,6 +37,7 @@ from src.domain.entities.operation_session import (
     OperationSessionState,
     OperationTemplate,
 )
+from src.domain.entities.work_plan import WorkPlan
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.operation_session_case_projection import (
@@ -48,14 +50,25 @@ from src.domain.value_objects.manager import (
     EffectCapability,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import require_store_in_scope
+from src.infrastructure.api.authz import TENANT_WIDE_ROLES_DEFAULT, require_store_in_scope
+from src.infrastructure.api.declaration_contracts import DeclarationSnapshotView
+from src.infrastructure.api.declaration_contracts import EvidenceRuleBody as EvidenceRuleBody
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
     SourceEvidenceDTO,
 )
+from src.infrastructure.governance.consent import lock_consent_reference
 from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
+from src.infrastructure.persistence.operation_session_creation import insert_scheduled_session
+from src.infrastructure.persistence.operation_session_snapshot import (
+    frozen_plan,
+    plan_view,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.work_plan_repository import (
+    CursorWorkPlanRepository,
+)
 
 _log = logging.getLogger("storeos.api.operation_sessions")
 #: 🔒 항목 개수는 **SQL 에서 접는다.** 세션마다 엔티티를 세우면 목록 한 번이 N번의
@@ -105,6 +118,10 @@ class OperationSessionConflict(RuntimeError):
     """A stable identity, idempotency key, or CAS version changed."""
 
 
+class OperationGateEvaluationUnavailable(RuntimeError):
+    """F02 has no reviewed gate evaluator; unevaluated is never compliant."""
+
+
 class _Model(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -113,14 +130,6 @@ def _aware(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("timestamp must include a timezone")
     return value
-
-
-class EvidenceRuleBody(_Model):
-    allowed_kinds: tuple[EvidenceKind, ...] = Field(
-        alias="allowedKinds", min_length=1, max_length=4
-    )
-    minimum_count: int = Field(alias="minimumCount", ge=0, le=20)
-    acknowledgment_required: bool = Field(default=False, alias="acknowledgmentRequired")
 
 
 class TemplateItemBody(_Model):
@@ -191,6 +200,19 @@ class EvidenceSubmitBody(_Model):
         return value if value is None else _aware(value)
 
 
+class OperationAssignableMemberDTO(_Model):
+    """F02 candidate only; the shared staff-task roster keeps its separate scope."""
+
+    assignee_id: str
+    name: str | None
+    role: Literal["owner", "hq_admin", "store_manager", "staff"]
+    is_self: bool
+
+
+class OperationAssignableMembersDTO(_Model):
+    items: tuple[OperationAssignableMemberDTO, ...]
+
+
 class SessionAssignmentBody(_Model):
     item_id: str = Field(alias="itemId", min_length=1, max_length=100)
     assignee_id: str = Field(alias="assigneeId", min_length=1, max_length=200)
@@ -210,6 +232,27 @@ class SessionScheduleBody(_Model):
     template_version: int = Field(alias="templateVersion", ge=1)
     due_at: datetime = Field(alias="dueAt")
     assignments: tuple[SessionAssignmentBody, ...] = Field(min_length=1, max_length=100)
+
+    declaration_ref: str | None = Field(
+        default=None,
+        alias="declarationRef",
+        max_length=100,
+        pattern=r"^template:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}@[1-9][0-9]*$",
+    )
+    expected_content_sha256: str | None = Field(
+        default=None,
+        alias="expectedContentSha256",
+        pattern=r"^[0-9a-f]{64}$",
+    )
+
+    @model_validator(mode="after")
+    def reference_and_digest_are_paired(self) -> SessionScheduleBody:
+        if (self.declaration_ref is None) != (self.expected_content_sha256 is None):
+            raise ValueError("declarationRef and expectedContentSha256 must be supplied together")
+        if self.declaration_ref is not None:
+            identifier, version = self.declaration_ref.removeprefix("template:").split("@")
+            self.declaration_ref = f"template:{UUID(identifier)}@{int(version)}"
+        return self
 
     @field_validator("due_at")
     @classmethod
@@ -300,6 +343,14 @@ class OperationEvidenceDTO(_Model):
 class OperationItemDTO(_Model):
     item_id: str = Field(alias="itemId")
     label: str
+    required_role: str | None = Field(default=None, alias="requiredRole")
+    due_offset_minutes: int | None = Field(default=None, alias="dueOffsetMinutes")
+    severity_on_miss: str | None = Field(default=None, alias="severityOnMiss")
+    depends_on: tuple[str, ...] = Field(default=(), alias="dependsOn")
+    dependencies_satisfied: bool | None = Field(default=None, alias="dependenciesSatisfied")
+    standard_text: str | None = Field(default=None, alias="standardText")
+    provisional: bool = False
+    default_source: str | None = Field(default=None, alias="defaultSource")
     assignee_id: str = Field(alias="assigneeId")
     assignment_generation: int = Field(alias="assignmentGeneration")
     status: str
@@ -347,6 +398,15 @@ class NotificationPreviewDTO(_Model):
     )
 
 
+class OperationSessionReplacementDTO(_Model):
+    store_id: str = Field(alias="storeId")
+    old_session_id: str = Field(alias="oldSessionId")
+    new_session_id: str = Field(alias="newSessionId")
+    old_declaration_ref: str = Field(alias="oldDeclarationRef")
+    new_declaration_ref: str = Field(alias="newDeclarationRef")
+    reason: str
+
+
 class OperationSessionDTO(_Model):
     session_id: str = Field(alias="sessionId")
     store_id: str = Field(alias="storeId")
@@ -355,6 +415,7 @@ class OperationSessionDTO(_Model):
     template_id: str = Field(alias="templateId")
     template_version: int = Field(alias="templateVersion")
     template_sha256: str = Field(alias="templateSha256")
+    declaration: DeclarationSnapshotView | None = None
     lifecycle: str
     opened_at: datetime | None = Field(alias="openedAt")
     due_at: datetime = Field(alias="dueAt")
@@ -370,6 +431,34 @@ class OperationSessionDTO(_Model):
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
     external_effect_count: Literal[0] = Field(default=0, alias="externalEffectCount")
+    transitions: tuple[OperationSessionReplacementDTO, ...] = ()
+
+
+class OperationEffectiveDeclarationDTO(_Model):
+    """Current inheritance result for execution selection, separate from notifications.
+
+    `overridden` means an effective store declaration wins over an existing
+    effective brand declaration. A store declaration alone is not an override.
+    """
+
+    store_id: str = Field(alias="storeId")
+    operation_kind: OperationKind = Field(alias="operationKind")
+    observed_at: datetime = Field(alias="observedAt")
+    layer: Literal["brand", "store", "none"]
+    overridden: bool
+    declaration: DeclarationSnapshotView | None
+    effective_from: datetime | None = Field(alias="effectiveFrom")
+    scheduling_availability: Literal[
+        "available", "no_effective_declaration", "gate_evaluation_unavailable"
+    ] = Field(alias="schedulingAvailability")
+
+
+class OperationEffectiveDeclarationFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: OperationEffectiveDeclarationDTO  # type: ignore[assignment]
+
+
+class OperationDeclarationConflictDTO(_Model):
+    detail: Literal["operation_session_conflict"]
 
 
 class OperationTemplateFeatureEnvelopeDTO(FeatureEnvelopeDTO):
@@ -572,14 +661,15 @@ class PostgresOperationSessionService:
             raise KeyError(f"template:{operation_kind.value}:{version}")
         cur.execute(
             "SELECT * FROM operation_template_items WHERE tenant_id=%s AND store_id=%s "
-            "AND template_id=%s AND template_version=%s ORDER BY item_id",
+            "AND template_id=%s AND template_version=%s "
+            "ORDER BY declaration_position NULLS LAST,item_id",
             (tenant_id, store_id, parent["template_id"], parent["version"]),
         )
         items = cur.fetchall()
         return cls._template_from_rows(parent, items), parent
 
     @staticmethod
-    def _template_snapshot(template: OperationTemplate) -> list[dict[str, Any]]:
+    def _template_snapshot(template: OperationTemplate | WorkPlan) -> list[dict[str, Any]]:
         return [
             {
                 "item_id": item.item_id,
@@ -696,13 +786,13 @@ class PostgresOperationSessionService:
                         now,
                     ),
                 )
-                for item in template.items:
+                for position, item in enumerate(template.items):
                     cur.execute(
                         "INSERT INTO operation_template_items(tenant_id,store_id,template_id,"
                         "template_version,item_id,label,required_role,due_offset_minutes,"
                         "severity_on_miss,allowed_evidence_kinds,minimum_evidence_count,"
-                        "acknowledgment_required,privacy_class) VALUES "
-                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        "acknowledgment_required,privacy_class,declaration_position) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                         (
                             identity.tenant_id,
                             store_id,
@@ -717,6 +807,7 @@ class PostgresOperationSessionService:
                             item.evidence_rule.minimum_count,
                             item.evidence_rule.acknowledgment_required,
                             item.privacy_class,
+                            position,
                         ),
                     )
         return self._template_envelope(self._template_dto(template, created_at=now), now=now)
@@ -747,7 +838,7 @@ class PostgresOperationSessionService:
                     cur.execute(
                         "SELECT * FROM operation_template_items WHERE tenant_id=%s "
                         "AND store_id=%s AND template_id=%s AND template_version=%s "
-                        "ORDER BY item_id",
+                        "ORDER BY declaration_position NULLS LAST,item_id",
                         (
                             identity.tenant_id,
                             store_id,
@@ -805,7 +896,9 @@ class PostgresOperationSessionService:
         if parent is None:
             raise KeyError(session_id)
         cur.execute(
-            "SELECT * FROM operation_session_items WHERE tenant_id=%s AND store_id=%s "
+            "SELECT *,app.f02_operation_dependencies_satisfied(tenant_id,store_id,"
+            "session_id,item_id) AS dependencies_satisfied "
+            "FROM operation_session_items WHERE tenant_id=%s AND store_id=%s "
             "AND session_id=%s ORDER BY item_id",
             (tenant_id, store_id, session_id),
         )
@@ -830,7 +923,17 @@ class PostgresOperationSessionService:
                     content_sha256=row["content_sha256"],
                 )
             )
-        definitions = tuple(cls._definition(item) for item in items)
+        pinned = frozen_plan(parent)
+        visible_item_ids = {row["item_id"] for row in items}
+        if pinned is None:
+            definitions = tuple(cls._definition(item) for item in items)
+        else:
+            # Existing staff RLS returns only this actor's assigned result rows.
+            # Preserve that projection while retaining the complete immutable
+            # declaration as instruction metadata, without another actor's results.
+            definitions = tuple(item for item in pinned.items if item.item_id in visible_item_ids)
+            if {item.item_id for item in definitions} != visible_item_ids:
+                raise OperationSessionConflict("session item is outside the immutable declaration")
         results = tuple(
             OperationItemResult(
                 item_id=item["item_id"],
@@ -865,6 +968,9 @@ class PostgresOperationSessionService:
             version=parent["version"],
             created_at=parent["created_at"],
             updated_at=parent["updated_at"],
+            predecessor_session_id=str(parent["predecessor_session_id"])
+            if parent.get("predecessor_session_id")
+            else None,
         )
         return entity, parent, items, evidence_rows
 
@@ -968,6 +1074,14 @@ class PostgresOperationSessionService:
             OperationItemDTO(
                 itemId=result.item_id,
                 label=definitions[result.item_id].label,
+                requiredRole=definitions[result.item_id].required_role,
+                dueOffsetMinutes=definitions[result.item_id].due_offset_minutes,
+                severityOnMiss=definitions[result.item_id].severity_on_miss,
+                dependsOn=definitions[result.item_id].depends_on,
+                dependenciesSatisfied=rows[result.item_id]["dependencies_satisfied"],
+                standardText=definitions[result.item_id].standard_text,
+                provisional=definitions[result.item_id].provisional,
+                defaultSource=definitions[result.item_id].default_source,
                 assigneeId=result.assignee_id,
                 assignmentGeneration=rows[result.item_id]["assignment_generation"],
                 status=result.status.value,
@@ -1018,7 +1132,34 @@ class PostgresOperationSessionService:
             if entity.lifecycle is OperationSessionState.CLOSED
             else "suppressed_in_progress"
         )
+        cur.execute(
+            "SELECT * FROM operation_sessions WHERE tenant_id=%s AND store_id=%s AND session_id=%s",
+            (entity.tenant_id, entity.store_id, entity.session_id),
+        )
+        parent = cur.fetchone()
+        pinned = frozen_plan(parent) if parent is not None else None
+        cur.execute(
+            "SELECT store_id::text,old_session_id::text,new_session_id::text,"
+            "old_declaration_ref,new_declaration_ref,reason FROM operation_session_replacements r "
+            "WHERE tenant_id=%s AND store_id=%s AND (old_session_id=%s OR new_session_id=%s) "
+            "AND (app.current_actor_role()<>'staff' OR ("
+            "EXISTS (SELECT 1 FROM operation_session_items i WHERE i.tenant_id=r.tenant_id "
+            "AND i.store_id=r.store_id AND i.session_id=r.old_session_id "
+            "AND i.assignee_id=app.current_actor_id()) AND "
+            "EXISTS (SELECT 1 FROM operation_session_items i WHERE i.tenant_id=r.tenant_id "
+            "AND i.store_id=r.store_id AND i.session_id=r.new_session_id "
+            "AND i.assignee_id=app.current_actor_id()))) "
+            "ORDER BY created_at,old_session_id",
+            (entity.tenant_id, entity.store_id, entity.session_id, entity.session_id),
+        )
+        transitions = tuple(
+            OperationSessionReplacementDTO.model_validate(row) for row in cur.fetchall()
+        )
         return OperationSessionDTO(
+            transitions=transitions,
+            declaration=DeclarationSnapshotView.model_validate(plan_view(pinned))
+            if pinned is not None
+            else None,
             sessionId=entity.session_id,
             storeId=entity.store_id,
             operationKind=entity.operation_kind.value,
@@ -1084,6 +1225,281 @@ class PostgresOperationSessionService:
             projection_as_of=now,
         )
 
+    @staticmethod
+    def _assignment_memberships(
+        cur: Any,
+        *,
+        tenant_id: str,
+        store_id: str,
+        user_ids: tuple[str, ...] | None = None,
+        lock: bool = False,
+    ) -> list[dict[str, Any]]:
+        """One F02 eligibility predicate for listing and locked admission.
+
+        Owner/HQ grants cover the tenant even when a legacy membership carries
+        another store. All other supported roles require this exact store.
+        Name rows are read-only; admission locks membership status/role/scope.
+        """
+        selected = list(user_ids) if user_ids is not None else None
+        cur.execute(
+            "SELECT membership.user_id,membership.role,person.name "
+            "FROM tenant_memberships membership "
+            "LEFT JOIN staff person ON person.tenant_id=membership.tenant_id "
+            "AND person.staff_id=membership.user_id "
+            "WHERE membership.tenant_id=%s AND membership.status='active' "
+            "AND (membership.store_id=%s OR membership.role=ANY(%s)) "
+            "AND membership.role=ANY(%s) "
+            "AND (%s::text[] IS NULL OR membership.user_id=ANY(%s::text[])) "
+            "ORDER BY membership.user_id,membership.role,membership.id"
+            + (" FOR SHARE OF membership" if lock else ""),
+            (
+                tenant_id,
+                store_id,
+                sorted(TENANT_WIDE_ROLES_DEFAULT),
+                sorted(_EVIDENCE_ROLES),
+                selected,
+                selected,
+            ),
+        )
+        return [dict(row) for row in cur.fetchall()]
+
+    def list_assignable_members(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+    ) -> OperationAssignableMembersDTO:
+        """F02 execution candidates; never widens the shared staff-task endpoint."""
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                rows = self._assignment_memberships(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                )
+                # Same actor/role may have duplicate historical grants. Keep
+                # distinct roles rather than inventing a role priority order.
+                distinct = {(row["user_id"], row["role"]): row for row in rows}
+                return OperationAssignableMembersDTO(
+                    items=tuple(
+                        OperationAssignableMemberDTO(
+                            assignee_id=row["user_id"],
+                            name=row["name"],
+                            role=row["role"],
+                            is_self=row["user_id"] == identity.actor_id,
+                        )
+                        for row in distinct.values()
+                    )
+                )
+
+    def effective_declaration(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        operation_kind: OperationKind,
+    ) -> OperationEffectiveDeclarationFeatureEnvelopeDTO:
+        """Read the current effective body for an authorized session manager.
+
+        Authoring/distribution recipients never substitute for store resolution.
+        The same publication/content locks give one internally consistent body;
+        a later POST must independently verify its displayed reference and SHA.
+        """
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                if identity.role not in _MANAGE_ROLES or (
+                    identity.store_id is not None and identity.store_id != store_id
+                ):
+                    raise PermissionDenied(
+                        "effective declaration is outside verified manager scope"
+                    )
+                require_store_in_scope(cur, identity, store_id, store_lock=None)
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,6601))",
+                    (f"{identity.tenant_id}:brand:{operation_kind.value}",),
+                )
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES, lock=True)
+                now = self._now(self._clock)
+                repo = CursorWorkPlanRepository(cur)
+                resolved = resolve_work_plan(
+                    repo=repo,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    operation_kind=operation_kind.value,
+                    at=now,
+                )
+                plan: WorkPlan | None = None
+                if resolved is not None:
+                    selected = resolved.plan
+                    cur.execute(
+                        "SELECT app.lock_declaration_content(%s,%s,%s)",
+                        (selected.tenant_id, selected.template_id, selected.version),
+                    )
+                    plan = repo.find_pinned(
+                        tenant_id=identity.tenant_id,
+                        declaration_ref=f"template:{selected.template_id}@{selected.version}",
+                    )
+                    cur.execute(
+                        "SELECT content_sha256 FROM operation_templates "
+                        "WHERE tenant_id=%s AND template_id=%s AND version=%s",
+                        (selected.tenant_id, selected.template_id, selected.version),
+                    )
+                    stored = cur.fetchone()
+                    if (
+                        plan is None
+                        or stored is None
+                        or stored["content_sha256"] != plan.content_sha256
+                    ):
+                        raise OperationSessionConflict(
+                            "current declaration body differs from its stored digest"
+                        )
+                availability: Literal[
+                    "available", "no_effective_declaration", "gate_evaluation_unavailable"
+                ] = (
+                    "no_effective_declaration"
+                    if plan is None
+                    else "gate_evaluation_unavailable"
+                    if plan.gates
+                    else "available"
+                )
+                layer: Literal["brand", "store", "none"] = (
+                    "none"
+                    if resolved is None
+                    else "brand"
+                    if resolved.layer.value == "brand"
+                    else "store"
+                )
+                data = OperationEffectiveDeclarationDTO(
+                    storeId=store_id,
+                    operationKind=operation_kind,
+                    observedAt=now,
+                    layer=layer,
+                    overridden=resolved.overridden if resolved is not None else False,
+                    declaration=DeclarationSnapshotView.model_validate(plan_view(plan))
+                    if plan
+                    else None,
+                    effectiveFrom=plan.effective_from if plan else None,
+                    schedulingAvailability=availability,
+                )
+        return OperationEffectiveDeclarationFeatureEnvelopeDTO(
+            data=data,
+            primary_capability_id="exe01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source(
+                    f"effective_declaration:{store_id}:{operation_kind.value}",
+                    mode=DataSourceMode.USER_INPUT,
+                    observed_at=now,
+                    stale_after=now,
+                    now=now,
+                ),
+            ),
+            effect_capability=EffectCapability.READ_ONLY,
+            available_actions=("schedule_session",) if availability == "available" else (),
+            projection_as_of=now,
+        )
+
+    @staticmethod
+    def _scheduling_plan(
+        cur: Any,
+        *,
+        tenant_id: str,
+        store_id: str,
+        operation_kind: OperationKind,
+        version: int,
+        at: datetime,
+        declaration_ref: str | None,
+        expected_sha256: str | None,
+    ) -> WorkPlan:
+        repo = CursorWorkPlanRepository(cur)
+        if declaration_ref is None:
+            # Legacy requests keep explicit store-version selection, including replay.
+            cur.execute(
+                "SELECT template_id::text FROM operation_templates WHERE tenant_id=%s "
+                "AND store_id=%s AND operation_kind=%s AND version=%s",
+                (tenant_id, store_id, operation_kind.value, version),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise KeyError("store template version")
+            selected_ref = f"template:{row['template_id']}@{version}"
+        else:
+            resolved = resolve_work_plan(
+                repo=repo,
+                tenant_id=tenant_id,
+                store_id=store_id,
+                operation_kind=operation_kind.value,
+                at=at,
+            )
+            if resolved is None:
+                raise OperationSessionConflict("no currently effective declaration")
+            selected_ref = f"template:{resolved.plan.template_id}@{resolved.plan.version}"
+            if selected_ref != declaration_ref or resolved.plan.version != version:
+                raise OperationSessionConflict(
+                    "the declaration is no longer effective for this store"
+                )
+        identifier, selected_version = selected_ref.removeprefix("template:").split("@")
+        cur.execute(
+            "SELECT app.lock_declaration_content(%s,%s,%s)",
+            (tenant_id, identifier, int(selected_version)),
+        )
+        # Re-read every child after acquiring the shared publication/execution content lock.
+        plan = repo.find_pinned(tenant_id=tenant_id, declaration_ref=selected_ref)
+        if plan is None:
+            raise OperationSessionConflict("declaration disappeared")
+        cur.execute(
+            "SELECT content_sha256 FROM operation_templates WHERE tenant_id=%s AND "
+            "template_id=%s AND version=%s",
+            (tenant_id, plan.template_id, plan.version),
+        )
+        stored = cur.fetchone()
+        if plan.gates:
+            raise OperationGateEvaluationUnavailable("declaration gates have not been evaluated")
+        if (
+            stored is None
+            or stored["content_sha256"] != plan.content_sha256
+            or (expected_sha256 is not None and expected_sha256 != plan.content_sha256)
+        ):
+            raise OperationSessionConflict("declaration contents differ from the pinned digest")
+        return plan
+
+    @staticmethod
+    def _require_assignees(
+        cur: Any,
+        plan: WorkPlan,
+        *,
+        store_id: str,
+        assignments: tuple[tuple[str, str], ...],
+    ) -> None:
+        requested = dict(assignments)
+        if len(requested) != len(assignments) or set(requested) != {
+            item.item_id for item in plan.items
+        }:
+            raise InvalidValue("assignments must cover each declaration item exactly once")
+        memberships = PostgresOperationSessionService._assignment_memberships(
+            cur,
+            tenant_id=plan.tenant_id,
+            store_id=store_id,
+            user_ids=tuple(sorted(set(requested.values()))),
+            lock=True,
+        )
+        roles: dict[str, set[str]] = {}
+        for row in memberships:
+            roles.setdefault(row["user_id"], set()).add(row["role"])
+        if any(
+            item.required_role not in roles.get(requested[item.item_id], set())
+            for item in plan.items
+        ):
+            raise InvalidValue(
+                "assignee must hold the exact declared role for this execution store"
+            )
+
     def schedule_session(
         self,
         identity: ProductIdentity,
@@ -1094,6 +1510,8 @@ class PostgresOperationSessionService:
         template_version: int,
         due_at: datetime,
         assignments: tuple[tuple[str, str], ...],
+        declaration_ref: str | None = None,
+        expected_content_sha256: str | None = None,
     ) -> OperationSessionFeatureEnvelopeDTO:
         """세션을 만든다. `POST /v1/operations/sessions` 가 이것을 부른다.
 
@@ -1104,31 +1522,54 @@ class PostgresOperationSessionService:
         """
         now = self._now(self._clock)
         _aware(due_at)
+        if (declaration_ref is None) != (expected_content_sha256 is None):
+            raise InvalidValue("declaration reference and digest must be paired")
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                # Match publication's lock order: live authority, brand head, then store.
+                # Store row locks serialize legacy store-template INSERT FK checks.
+                if identity.role not in _MANAGE_ROLES or (
+                    identity.store_id is not None and identity.store_id != store_id
+                ):
+                    raise PermissionDenied("operation-session action is outside verified scope")
+                require_store_in_scope(cur, identity, store_id, store_lock=None)
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,6601))",
+                    (f"{identity.tenant_id}:brand:{operation_kind.value}",),
+                )
                 self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES, lock=True)
-                template, _ = self._load_template(
+                template = self._scheduling_plan(
                     cur,
                     tenant_id=identity.tenant_id,
                     store_id=store_id,
                     operation_kind=operation_kind,
                     version=template_version,
+                    at=now,
+                    declaration_ref=declaration_ref,
+                    expected_sha256=expected_content_sha256,
                 )
+                self._require_assignees(cur, template, store_id=store_id, assignments=assignments)
                 cur.execute(
                     "SELECT session_id::text FROM operation_sessions WHERE tenant_id=%s "
                     "AND store_id=%s AND operation_kind=%s AND business_date=%s "
-                    "AND template_version=%s",
+                    "AND template_id=%s AND template_version=%s ORDER BY session_id",
                     (
                         identity.tenant_id,
                         store_id,
                         operation_kind.value,
                         business_date,
+                        template.template_id,
                         template_version,
                     ),
                 )
-                existing = cur.fetchone()
+                existing_rows = cur.fetchall()
+                if len(existing_rows) > 1:
+                    raise OperationSessionConflict(
+                        "multiple reviewed executions exist; select an existing session"
+                    )
+                existing = existing_rows[0] if existing_rows else None
                 if existing is not None:
                     entity, _, item_rows, evidence_rows = self._load_session_entity(
                         cur,
@@ -1136,69 +1577,28 @@ class PostgresOperationSessionService:
                         store_id=store_id,
                         session_id=existing["session_id"],
                     )
+                    if (
+                        entity.template_id != template.template_id
+                        or entity.template_sha256 != template.content_sha256
+                    ):
+                        raise OperationSessionConflict(
+                            "session dedupe key belongs to another declaration"
+                        )
                     if entity.due_at != due_at or tuple(
                         (item.item_id, item.assignee_id) for item in entity.item_results
                     ) != tuple(sorted(assignments)):
                         raise OperationSessionConflict("session dedupe key changed its binding")
                     return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
-                entity = OperationSession.schedule(
+                entity = insert_scheduled_session(
+                    cur,
                     session_id=str(uuid4()),
-                    template=template,
+                    plan=template,
+                    store_id=store_id,
                     business_date=business_date,
                     due_at=due_at,
                     now=now,
                     assignments=assignments,
                 )
-                cur.execute(
-                    "INSERT INTO operation_sessions(tenant_id,store_id,session_id,"
-                    "operation_kind,business_date,template_id,template_version,"
-                    "template_sha256,template_snapshot,lifecycle,opened_at,due_at,closed_at,"
-                    "version,created_at,updated_at) VALUES "
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (
-                        entity.tenant_id,
-                        entity.store_id,
-                        entity.session_id,
-                        entity.operation_kind.value,
-                        entity.business_date,
-                        entity.template_id,
-                        entity.template_version,
-                        entity.template_sha256,
-                        Jsonb(self._template_snapshot(template)),
-                        entity.lifecycle.value,
-                        entity.opened_at,
-                        entity.due_at,
-                        entity.closed_at,
-                        entity.version,
-                        entity.created_at,
-                        entity.updated_at,
-                    ),
-                )
-                definitions = {item.item_id: item for item in template.items}
-                for result in entity.item_results:
-                    item = definitions[result.item_id]
-                    cur.execute(
-                        "INSERT INTO operation_session_items(tenant_id,store_id,session_id,"
-                        "item_id,label,required_role,due_offset_minutes,severity_on_miss,"
-                        "allowed_evidence_kinds,minimum_evidence_count,acknowledgment_required,"
-                        "privacy_class,assignee_id,status) VALUES "
-                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'missing')",
-                        (
-                            entity.tenant_id,
-                            entity.store_id,
-                            entity.session_id,
-                            item.item_id,
-                            item.label,
-                            item.required_role,
-                            item.due_offset_minutes,
-                            item.severity_on_miss,
-                            [kind.value for kind in item.evidence_rule.allowed_kinds],
-                            item.evidence_rule.minimum_count,
-                            item.evidence_rule.acknowledgment_required,
-                            item.privacy_class,
-                            result.assignee_id,
-                        ),
-                    )
                 entity, _, item_rows, evidence_rows = self._load_session_entity(
                     cur,
                     tenant_id=identity.tenant_id,
@@ -1238,13 +1638,36 @@ class PostgresOperationSessionService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
-                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                entity, parent, item_rows, evidence_rows = self._load_session_entity(
                     cur,
                     tenant_id=identity.tenant_id,
                     store_id=store_id,
                     session_id=session_id,
                     for_update=True,
                 )
+                pinned = self._completion_plan(cur, entity, parent)
+                # Staff readers legitimately receive partial results. Closing is
+                # manager-only and must compare actual rows with every item in
+                # the exact sealed declaration, including legacy array sessions.
+                entity = replace(entity, template_items=pinned.items)
+                cur.execute(
+                    "SELECT item.item_id FROM operation_session_items item "
+                    "WHERE item.tenant_id=%s AND item.store_id=%s AND item.session_id=%s "
+                    "AND item.status='waived' AND NOT EXISTS ("
+                    "SELECT 1 FROM operation_session_audit_events audit "
+                    "WHERE audit.tenant_id=item.tenant_id AND audit.store_id=item.store_id "
+                    "AND audit.session_id=item.session_id AND audit.item_id=item.item_id "
+                    "AND audit.event_type='manager_waived' AND audit.reason_ref=item.override_ref "
+                    "AND audit.previous_assignee_id=item.assignee_id "
+                    "AND audit.to_session_version<=%s)",
+                    (entity.tenant_id, entity.store_id, entity.session_id, entity.version),
+                )
+                if cur.fetchone() is not None:
+                    raise IllegalTransition("session waiver requires its manager audit")
+                if entity.lifecycle is OperationSessionState.COLLECTING:
+                    assessed = entity.assess_completion(now=now)
+                    self._update_session(cur, assessed, entity.version)
+                    entity = assessed
                 desired = entity.close(now=now)
                 self._update_session(cur, desired, entity.version)
                 result = self._session_envelope(cur, desired, item_rows, evidence_rows, now=now)
@@ -1279,6 +1702,42 @@ class PostgresOperationSessionService:
                 ),
             )
         return result
+
+    @classmethod
+    def _completion_plan(
+        cls, cur: Any, entity: OperationSession, parent: dict[str, Any]
+    ) -> WorkPlan:
+        pinned = CursorWorkPlanRepository(cur).find_pinned(
+            tenant_id=entity.tenant_id,
+            declaration_ref=f"template:{entity.template_id}@{entity.template_version}",
+        )
+        if pinned is not None and pinned.content_sha256 == entity.template_sha256:
+            return pinned
+        # Pre-position legacy rows may retain author order only in the immutable
+        # array snapshot. Recover that order only after every legacy field and
+        # the complete item ID set agree with the exact sealed source version.
+        snapshot = parent["template_snapshot"]
+        if (
+            pinned is None
+            or not isinstance(snapshot, list)
+            or not all(
+                isinstance(item, dict) and isinstance(item.get("item_id"), str) for item in snapshot
+            )
+        ):
+            raise OperationSessionConflict("the complete pinned declaration is unavailable")
+        expected = {item["item_id"]: item for item in cls._template_snapshot(pinned)}
+        ordered_ids = [item["item_id"] for item in snapshot]
+        if (
+            len(ordered_ids) != len(expected)
+            or set(ordered_ids) != set(expected)
+            or any(item != expected[item["item_id"]] for item in snapshot)
+        ):
+            raise OperationSessionConflict("legacy snapshot differs from its pinned declaration")
+        items = {item.item_id: item for item in pinned.items}
+        restored = replace(pinned, items=tuple(items[item_id] for item_id in ordered_ids))
+        if restored.content_sha256 != entity.template_sha256:
+            raise OperationSessionConflict("legacy declaration order does not match its pin")
+        return restored
 
     def list_sessions(
         self,
@@ -1417,8 +1876,9 @@ class PostgresOperationSessionService:
             consent_id = str(UUID(consent_ref.removeprefix("consent:")))
         except ValueError as exc:
             raise InvalidValue("consent ref must contain a canonical UUID") from exc
+        lock_consent_reference(cur, identity.tenant_id, consent_id)
         cur.execute(
-            "SELECT 1 FROM consent_records WHERE tenant_id=%s AND id=%s "
+            "SELECT 1 FROM current_consent_records WHERE tenant_id=%s AND id=%s "
             "AND subject_id=%s AND purpose='operation_evidence' AND status='granted'",
             (identity.tenant_id, consent_id, assignee_id),
         )
@@ -1442,6 +1902,37 @@ class PostgresOperationSessionService:
             # 이미 지난 기한은 "내자마자 파기 대상" 이다 — 받아 두고 지우지 않으면 거짓이 된다.
             raise InvalidValue("operation evidence retention must be in the future")
         return min(requested, policy)
+
+    def _project_current_exception(
+        self, entity: OperationSession, scope: GucTenantScope, *, actor_id: str
+    ) -> None:
+        projection = _operation_session_case_projection(entity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                # Match publication's store -> session -> case order. Case INSERT
+                # also checks the store FK, so locking the session first can deadlock.
+                cur.execute(
+                    "SELECT id FROM stores WHERE tenant_id=%s AND id=%s FOR KEY SHARE",
+                    (entity.tenant_id, entity.store_id),
+                )
+                if cur.fetchone() is None:
+                    return
+                cur.execute(
+                    "SELECT lifecycle,version FROM operation_sessions "
+                    "WHERE tenant_id=%s AND store_id=%s AND session_id=%s FOR UPDATE",
+                    (entity.tenant_id, entity.store_id, entity.session_id),
+                )
+                latest = cur.fetchone()
+                if (
+                    latest is None
+                    or latest["lifecycle"] != "exception"
+                    or latest["version"] != entity.version
+                ):
+                    return
+                self._case_projector.project_in_transaction(
+                    cur, projection, scope, actor_type="product_user", actor_ref=actor_id
+                )
 
     def submit_evidence(
         self,
@@ -1505,7 +1996,11 @@ class PostgresOperationSessionService:
                     override_ref=None,
                     submitted_at=now,
                 )
-                desired = entity.record_result(result=result, now=now)
+                desired = entity.record_result(
+                    result=result,
+                    now=now,
+                    dependencies_satisfied=row["dependencies_satisfied"],
+                )
                 if identity.role == "staff" and result.status is OperationItemStatus.DONE:
                     desired = replace(
                         desired,
@@ -1558,12 +2053,7 @@ class PostgresOperationSessionService:
                 )
                 response = self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
         if entity.lifecycle is OperationSessionState.EXCEPTION:
-            self._case_projector.project(
-                _operation_session_case_projection(entity),
-                scope,
-                actor_type="product_user",
-                actor_ref=identity.actor_id,
-            )
+            self._project_current_exception(entity, scope, actor_id=identity.actor_id)
         return response
 
     def waive_item(
@@ -1648,14 +2138,7 @@ class PostgresOperationSessionService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
-                cur.execute(
-                    "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND store_id=%s "
-                    "AND user_id=%s AND role='staff' AND status='active'",
-                    (identity.tenant_id, store_id, body.assignee_id),
-                )
-                if cur.fetchone() is None:
-                    raise InvalidValue("reassignment requires an active store staff member")
-                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                entity, parent, item_rows, evidence_rows = self._load_session_entity(
                     cur,
                     tenant_id=identity.tenant_id,
                     store_id=store_id,
@@ -1665,6 +2148,26 @@ class PostgresOperationSessionService:
                 if entity.version != body.expected_version:
                     raise OperationSessionConflict("operation session version conflict")
                 current, row = self._item(entity, item_rows, body.item_id)
+                # Read role authority from the exact sealed declaration and its
+                # pin, never from a legacy JSON snapshot or copied result row.
+                pinned = self._completion_plan(cur, entity, parent)
+                required_role = next(
+                    (item.required_role for item in pinned.items if item.item_id == body.item_id),
+                    None,
+                )
+                if required_role is None:
+                    raise OperationSessionConflict("reassignment item is outside its declaration")
+                memberships = self._assignment_memberships(
+                    cur,
+                    tenant_id=entity.tenant_id,
+                    store_id=store_id,
+                    user_ids=(body.assignee_id,),
+                    lock=True,
+                )
+                if not any(member["role"] == required_role for member in memberships):
+                    raise InvalidValue(
+                        "assignee must hold the exact declared role for this execution store"
+                    )
                 audit_ref = f"audit:operation-reassignment:{uuid4()}"
                 desired = entity.reassign(
                     item_id=body.item_id,
@@ -1862,6 +2365,14 @@ def create_operation_session_router(
         return service
 
     def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, OperationDependenciesUnresolved):
+            raise HTTPException(
+                status_code=409, detail={"code": "operation_dependencies_unresolved"}
+            ) from exc
+        if isinstance(exc, OperationGateEvaluationUnavailable):
+            raise HTTPException(
+                status_code=409, detail={"code": "gate_evaluation_unavailable"}
+            ) from exc
         if isinstance(exc, PermissionDenied):
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, KeyError):
@@ -1871,6 +2382,38 @@ def create_operation_session_router(
         if isinstance(exc, InvalidValue):
             raise HTTPException(status_code=422, detail="invalid_operation_session_data") from exc
         raise exc
+
+    @router.get(
+        "/v1/operations/assignable-members",
+        response_model=OperationAssignableMembersDTO,
+    )
+    def list_assignable_members(
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationAssignableMembersDTO:
+        try:
+            return configured().list_assignable_members(identity(request), store_id=str(store_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/operations/declarations/effective",
+        response_model=OperationEffectiveDeclarationFeatureEnvelopeDTO,
+        responses={409: {"model": OperationDeclarationConflictDTO}},
+    )
+    def effective_declaration(
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+        operation_kind: Annotated[OperationKind, Query(alias="operationKind")],
+    ) -> OperationEffectiveDeclarationFeatureEnvelopeDTO:
+        try:
+            return configured().effective_declaration(
+                identity(request),
+                store_id=str(store_id),
+                operation_kind=operation_kind,
+            )
+        except Exception as exc:
+            translate(exc)
 
     @router.post(
         "/v1/operations/templates",
@@ -2045,6 +2588,8 @@ def create_operation_session_router(
                 template_version=body.template_version,
                 due_at=body.due_at,
                 assignments=tuple((item.item_id, item.assignee_id) for item in body.assignments),
+                declaration_ref=body.declaration_ref,
+                expected_content_sha256=body.expected_content_sha256,
             )
         except Exception as exc:
             translate(exc)

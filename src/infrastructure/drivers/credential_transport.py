@@ -41,5 +41,6 @@ class CredentialInjectingTransport:
             arguments={},  # 위임 단계엔 credential 미노출
             method=request.method,  # POST 소스(CODEF·국세청) method/body 보존
             body=request.body,
+            exact_json_numbers=request.exact_json_numbers,
         )
         return self._inner(injected)

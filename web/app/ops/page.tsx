@@ -15,6 +15,7 @@ import type { OpsLoad, ScheduleBoardView } from '@/lib/ops-deep';
 import { OpsWeekStrip } from '@/components/OpsWeekStrip';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
+import { getVerifiedIdentity } from '@/lib/auth';
 
 /**
  * 운영 — F02 체크리스트 · F03 근무표 · F04 근태 (PLAN_49 M4 · `42` §1.1 탭2 · 데모 `W-OPS`).
@@ -36,7 +37,9 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '운영' };
 
 export default async function OpsPage() {
-  const [shellIdentity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [shellIdentity, status, identity] = await Promise.all([
+    loadShellIdentity(), loadOnboardingStatus(), getVerifiedIdentity(),
+  ]);
   // 🔒 셸이 긴급 배너를 그리려고 읽는 것과 **같은 호출**이다 (리뷰 A-20).
   const briefing = await loadTodayBriefing();
   const groups = groupByArea(briefing);
@@ -77,6 +80,9 @@ export default async function OpsPage() {
         ⚠️ 스타일이 필요한 곳은 앞으로도 클래스를 빌린다 — 그러니 **세는 쪽은 이 속성을**
            봐야 한다. 클래스로 되돌리면 다음에 카드를 하나 더 얹는 순간 같은 일이 난다.
       */}
+      {identity && ['owner', 'hq_admin'].includes(identity.role) && (
+        <p><Link className="button secondary" href="/ops/standards">본사 점검 기준 작성</Link></p>
+      )}
       <div className="ops-areas">
         {groups.map(({ area, items }) => (
           <section

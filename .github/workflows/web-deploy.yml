@@ -108,6 +108,85 @@ jobs:
         shell: bash
         run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 
+      - name: Capture immutable web rollback snapshot
+        id: snapshot
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot_dir="$RUNNER_TEMP/web-rollback"
+          mkdir -p "$snapshot_dir"
+          service_existed=false
+          if gcloud run services describe "$WEB_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --format=json \
+            > "$snapshot_dir/service-before.json" 2>/dev/null; then
+            service_existed=true
+            gcloud run services describe "$WEB_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=export \
+              > "$snapshot_dir/service-before.yaml"
+            gcloud run services get-iam-policy "$WEB_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/service-iam-before.json"
+            jq -e '
+              [.status.traffic[]? | select((.percent // 0) > 0)] as $routes
+              | (($routes | length) > 0 and ([$routes[].percent] | add) == 100)
+                and all($routes[]; ((.revisionName // "") != ""))
+                and all(.status.traffic[]? | select((.tag // "") != "");
+                        ((.revisionName // "") != ""))
+            ' "$snapshot_dir/service-before.json" >/dev/null || {
+              echo "::error::existing web traffic cannot be preserved"
+              exit 1
+            }
+            jq -e 'type == "object" and (.bindings // [] | type == "array")' \
+              "$snapshot_dir/service-iam-before.json" >/dev/null
+          else
+            gcloud run services list \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/services-before.json"
+            if jq -e --arg service "$WEB_SERVICE" '
+              any(.[]?; (((.metadata.name // .name // "") | split("/") | last) == $service))
+            ' "$snapshot_dir/services-before.json" >/dev/null; then
+              echo "::error::Cloud Run web service describe failed for an existing service"
+              exit 1
+            fi
+            printf '{}\n' > "$snapshot_dir/service-before.json"
+            printf '{}\n' > "$snapshot_dir/service-before.yaml"
+            printf '{}\n' > "$snapshot_dir/service-iam-before.json"
+          fi
+          candidate_revision="${WEB_SERVICE}-${CANDIDATE_REVISION_SUFFIX}"
+          jq -n \
+            --arg project_id "$PROJECT_ID" --arg region "$REGION" \
+            --arg web_service "$WEB_SERVICE" --arg candidate_revision "$candidate_revision" \
+            --argjson service_existed "$service_existed" '
+              {
+                schema_version: 1,
+                project_id: $project_id,
+                region: $region,
+                web_service: $web_service,
+                candidate_revision: $candidate_revision,
+                service_existed: $service_existed
+              }
+            ' > "$snapshot_dir/metadata.json"
+          (cd "$snapshot_dir" && sha256sum \
+            metadata.json service-before.json service-before.yaml service-iam-before.json \
+            > SHA256SUMS)
+          {
+            echo "captured=true"
+            echo "service_existed=$service_existed"
+            echo "candidate_revision=$candidate_revision"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Persist web rollback snapshot before production mutation
+        if: ${{ !cancelled() && steps.snapshot.outputs.captured == 'true' }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-production-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-rollback
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build immutable web image
         id: image
         timeout-minutes: 30
@@ -146,6 +225,7 @@ jobs:
 
       - name: Deploy a zero-traffic candidate and verify it
         id: candidate
+        if: ${{ !cancelled() && steps.snapshot.outputs.captured == 'true' }}
         timeout-minutes: 20
         shell: bash
         run: |
@@ -161,7 +241,7 @@ jobs:
             --min-instances 0 --port 8080 \
             --set-env-vars "^|^NODE_ENV=production|STOREOS_API_URL=${STOREOS_API_URL}" \
             --format='value(status.latestCreatedRevisionName)')"
-          test -n "$candidate"
+          test "$candidate" = "${{ steps.snapshot.outputs.candidate_revision }}"
           echo "revision=${candidate}" >> "$GITHUB_OUTPUT"
           url="$(gcloud run services describe "$WEB_SERVICE" \
             --region "$REGION" --project "$PROJECT_ID" \
@@ -184,6 +264,8 @@ jobs:
           exit 1
 
       - name: Promote the verified candidate
+        id: promote
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
         timeout-minutes: 10
         shell: bash
         run: |
@@ -195,3 +277,12 @@ jobs:
             --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
           status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${url}/login" || true)"
           test "$status" = "200" || { echo "promoted revision failed smoke: ${status}" >&2; exit 1; }
+
+      - name: Restore web production after failure or cancellation
+        if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.candidate.outcome != 'skipped' && steps.promote.outcome != 'success' }}
+        timeout-minutes: 20
+        env:
+          SNAPSHOT_DIR: ${{ runner.temp }}/web-rollback
+          CANDIDATE_REVISION: ${{ steps.snapshot.outputs.candidate_revision }}
+        shell: bash
+        run: bash deploy/gcp/restore-web-snapshot.sh

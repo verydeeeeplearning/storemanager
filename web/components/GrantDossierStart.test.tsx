@@ -12,6 +12,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GrantDossierStart } from './GrantDossierStart';
+import { E2E_CONSENT_TERMS } from '@/lib/consent-contract';
 import type { DossierStartContext } from '@/lib/dossier-actions';
 
 const push = vi.fn();
@@ -41,6 +42,8 @@ type Call = { url: string; body: Record<string, unknown> };
 function stubFetch(createStatus = 201, createBody?: unknown) {
   const calls: Call[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.includes('view=terms')) return new Response(JSON.stringify({ items: E2E_CONSENT_TERMS }));
+    if (url.includes('view=mine')) return new Response('{"items":[]}');
     calls.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });
     if (url === '/api/consents') {
       return {
@@ -86,6 +89,7 @@ describe('성공하면 준비실로 데려간다', () => {
   it('🔴 `{data}` 봉투를 성공으로 읽는다 — `{item}` 을 찾으면 영원히 실패로 보인다', async () => {
     const calls = stubFetch();
     open();
+    await waitFor(() => expect((screen.getByRole('button', { name: '동의하고 시작' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: '동의하고 시작' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/store/grants/dossiers/${CASE}`));
@@ -99,6 +103,7 @@ describe('성공하면 준비실로 데려간다', () => {
   it('🔒 봉투에 `case_id` 가 없으면 데려가지 않고 다시 읽는다 — 없는 방을 지어내지 않는다', async () => {
     stubFetch(201, { data: { version: 1 }, available_actions: [] });
     open();
+    await waitFor(() => expect((screen.getByRole('button', { name: '동의하고 시작' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: '동의하고 시작' }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -110,7 +115,6 @@ describe('실패는 실패라고 말한다', () => {
   it('🔒 동의 실패와 생성 실패를 구별한다', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 500, json: async () => ({}) }));
     open();
-    fireEvent.click(screen.getByRole('button', { name: '동의하고 시작' }));
 
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/동의 기록/));
     expect(push).not.toHaveBeenCalled();
@@ -119,6 +123,7 @@ describe('실패는 실패라고 말한다', () => {
   it('🔒 기능이 안 열렸으면 "잠시 후" 를 붙이지 않는다', async () => {
     stubFetch(503, { featureFlag: 'F06_GRANT_DOSSIER' });
     open();
+    await waitFor(() => expect((screen.getByRole('button', { name: '동의하고 시작' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: '동의하고 시작' }));
 
     await waitFor(() => expect(screen.getByRole('status')).toBeTruthy());

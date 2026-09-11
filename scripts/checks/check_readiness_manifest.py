@@ -23,6 +23,7 @@ from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
 
 _LAB01_REQUIREMENTS = LAB01_REQUIREMENTS
 _LAB01_REVIEW_PATHS = LAB01_REVIEW_PATHS
+_RESULT_SEVERITY = {"passing": 0, "skipped": 1, "failed": 2}
 
 
 def only_external_approvals_pending(result: dict[str, Any]) -> bool:
@@ -40,13 +41,16 @@ def only_external_approvals_pending(result: dict[str, Any]) -> bool:
 
 
 def fresh_results_from_junit(path: Path) -> dict[str, str]:
+    """Keep the worst result for each normalized nodeid, regardless of case order."""
     root = ET.parse(path).getroot()
     results: dict[str, str] = {}
     for case in root.iter("testcase"):
         nodeid = _nodeid_from_case(case)
         if nodeid is None:
             continue
-        results[nodeid] = _case_status(case)
+        status = _case_status(case)
+        if nodeid not in results or _RESULT_SEVERITY[status] > _RESULT_SEVERITY[results[nodeid]]:
+            results[nodeid] = status
     return results
 
 

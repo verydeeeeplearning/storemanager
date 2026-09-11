@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "status": "unapproved_template",
+  "release_claim_allowed": false,
+  "version": null,
+  "customer_scope": {"tenant_id": null, "store_ids": [], "role_scopes": [], "contract_ref": null, "supported_features": [], "excluded_features": []},
+  "product_baseline": {"commit": null, "image_digests": {}, "source_manifest_sha256": null, "schema_version": null, "runtime_version": null},
+  "c0_settings": {"standards": [], "templates": [], "exceptions": [], "effective_at": null, "configuration_version": null, "reason": null, "effective_preview_evidence": null},
+  "c1_connections": [],
+  "c1_required_fields": ["provider", "provider_contract_version", "connector_version", "mapping_version", "credential_ref", "source_reconciliation_evidence"],
+  "c2_changes": [],
+  "c2_required_fields": ["shared_contract_change", "owner", "regression_scope", "migration_plan", "support_end_condition", "decision_ref"],
+  "import_batches": [],
+  "import_batch_required_fields": ["source_name", "source_sha256", "mapping_version", "target_store_ids", "approval_ref", "succeeded", "quarantined", "failed", "pending", "total", "correction_evidence", "reconciliation_evidence"],
+  "operations_handoff": {"customer_owner": null, "support_owner": null, "backup_owner": null, "channel": null, "coverage_hours": null, "response_target": null, "allowed_actions": [], "escalation_conditions": [], "independent_acceptance_evidence": null, "follow_up_task": "SUP-03"},
+  "upgrade": {"compatible_setting_versions": [], "compatible_mapping_versions": [], "migration_owner": null, "recovery_owner": null, "notice_at": null, "effective_at": null, "two_tenant_common_digest_evidence": null, "follow_up_task": "REL-03"},
+  "commercial_scope": {"subscription_policy_ref": null, "store_and_usage_scope": null, "onboarding_cost_owner": null, "change_cost_owner": null, "support_cost_owner": null, "billing_evidence": null, "labor_and_runtime_cost_evidence": null, "follow_up_tasks": ["BIL-04", "BUD-03"]},
+  "acceptance_and_exit": {"scenarios": [], "results": [], "return_scope": [], "exit_effective_at": null, "retention_exceptions": [], "return_manifest_ref": null, "purge_evidence": null, "follow_up_tasks": ["GOV-02", "GOV-03", "REL-01", "REL-02"]},
+  "change_log": [],
+  "change_required_fields": ["classification_C0_C1_C2", "affected_stores", "data_migration", "regression_tests", "cost_owner", "support_owner", "approval_ref", "accepted_by", "termination_condition"],
+  "constraints": ["Never include raw credentials", "Null and empty evidence mean unverified", "Customer-specific isolation or rollback is promised only with tested deployment architecture", "Each count must reconcile with the source batch and server data"]
+}

@@ -106,6 +106,8 @@ export function rejectionCopy(reason: string | null): string {
       return '취소된 초대장입니다. 초대한 분께 확인해 주세요.';
     case 'already_accepted':
       return '이미 수락한 초대장입니다. 로그인하면 바로 이용할 수 있습니다.';
+    case 'membership_reactivation_requires_new_invitation':
+      return '소속이 종료되어 이전 초대로 합류할 수 없습니다. 관리자에게 새 초대를 요청해 주세요.';
     default:
       return '지금은 이 초대를 수락할 수 없습니다.';
   }
@@ -150,7 +152,21 @@ export type JoinOutcome =
   | { readonly kind: 'signed_out' }
   | { readonly kind: 'failed' };
 
-const REJECTIONS = new Set(['expired', 'revoked', 'already_accepted']);
+/**
+ * 수락 API가 소속 claim을 갱신했는지 판정한다.
+ *
+ * 🔒 필드가 없거나 응답 모양이 깨졌으면 갱신한다. 서버가 방금 provider
+ * metadata를 썼는데 갱신을 생략하면, 성공 직후 tenant-scope 호출이 401이 된다.
+ * 명시적으로 `false`일 때만 이미 최신 토큰이라고 간주한다.
+ */
+export function requiresInviteTokenRefresh(payload: unknown): boolean {
+  const body = record(payload);
+  return body?.requiresTokenRefresh !== false;
+}
+
+const REJECTIONS = new Set([
+  'expired', 'revoked', 'already_accepted', 'membership_reactivation_requires_new_invitation',
+]);
 
 /**
  * 수락 응답 → 결과.

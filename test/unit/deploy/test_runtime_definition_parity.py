@@ -33,7 +33,7 @@ RUNTIME_TF = Path("infra/terraform/modules/runtime/main.tf")
 TFVARS = Path("infra/terraform/envs/prod/terraform.tfvars")
 
 # 워크플로 env 에서 리소스 이름을 담는 키. 이름이 `vars.X || 'default'` 형태다.
-_SERVICE_KEYS = ("API_SERVICE", "SANDBOX_CONTROL_SERVICE")
+_SERVICE_KEYS = ("API_SERVICE", "WORKER_SERVICE", "SANDBOX_CONTROL_SERVICE")
 _JOB_KEYS = (
     "MIGRATION_JOB",
     "CHECKPOINTER_SETUP_JOB",
@@ -135,17 +135,10 @@ def test_the_service_names_match(terraform_names: dict[str, set[str]]) -> None:
     web = WEB_WORKFLOW.read_text(encoding="utf-8")
     workflow = {_workflow_default(backend, key) for key in _SERVICE_KEYS}
     workflow.add(_workflow_default(web, "WEB_SERVICE"))
-    # 🔴 worker 는 아직 워크플로에 없다. `/tick` 을 옮긴 것은 코드까지이고, 그 서비스를
-    #    실제로 만드는 일은 GCP 작업 재개 시점이다(D62-12). 그 공백을 여기 등재한다.
-    #    문서 대신 센서로 적으면 상태가 바뀔 때 갱신이 강제된다.
-    expected_gap = {name for name in terraform_names["services"] if name.endswith("-worker")}
-    assert len(expected_gap) == 1, "worker 서비스 선언이 사라졌거나 늘었다"
-
-    assert terraform_names["services"] - expected_gap == workflow, (
+    assert terraform_names["services"] == workflow, (
         f"서비스 이름이 갈라졌다.\n"
         f"  Terraform: {sorted(terraform_names['services'])}\n"
         f"  워크플로 : {sorted(workflow)}\n"
-        f"  등재된 공백: {sorted(expected_gap)}\n"
         "한쪽에만 있는 리소스는 `terraform apply` 로 넘어가는 날 조용히 사라지거나, "
         "오늘 아무 일도 하지 않으면서 선언된 것처럼 보인다."
     )

@@ -47,6 +47,7 @@ describe('직원 셸 항해', () => {
    * 대해 아무 말도 하지 않는다.** 아래 완전성 단언이 그 구멍을 막는다.
    */
   const MARKERS: Record<string, string> = {
+    '/work/standards': '본사 기준 수신함',
     '/work': '오늘 근무',
     '/work/attendance': '근태',
     '/work/more': '더보기',
@@ -103,6 +104,7 @@ describe('직원 셸 항해', () => {
 
   it('현재 탭을 하위 경로에서도 잡는다', () => {
     expect(activeStaffTab('/work')).toBe('today');
+    expect(activeStaffTab('/work/inspections/id')).toBe('today');
     expect(activeStaffTab('/work/attendance')).toBe('attendance');
     expect(activeStaffTab('/work/more')).toBe('more');
     expect(activeStaffTab('/work/account')).toBe('more');

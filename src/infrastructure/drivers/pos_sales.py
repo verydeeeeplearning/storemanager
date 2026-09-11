@@ -11,8 +11,12 @@ transport 실패는 DriverError로 전파된다(fail-closed, 빈/가짜 스냅�
 
 from __future__ import annotations
 
+import math
+import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from src.domain.errors import DriverError
@@ -30,49 +34,125 @@ _CODEF_CARD_PATH = "/v1/kr/card/na/approval/sales"
 CODEF_CARD_URL = f"https://{CODEF_HOST}{_CODEF_CARD_PATH}"
 
 _DEFAULT_POS_QUOTA = 5_000  # 매장별 일 조회 상한(운영계정 보호)
+_MISSING = object()
+# Technical integer-to-JSON conversion bound, not a merchant sales limit. Keep exact
+# int/string amounts above float's safe range; sales.amount itself is SQL numeric.
+_MAX_INTEGER_DIGITS = sys.int_info.default_max_str_digits
+_MAX_INTEGER = 10**_MAX_INTEGER_DIGITS - 1
+_MAX_EXACT_FLOAT_INTEGER = 2**53 - 1
+_INTEGER_KRW = re.compile(
+    r"[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3}(?: [0-9]{3})+)(?:\.0+)?"
+)
 
 
-def _to_int_krw(value: Any) -> int:
-    """금액 정규화 — CODEF는 문자열('1,500,000'), 토스는 int 혼재. 콤마/공백 제거."""
-    if value is None:
-        return 0
-    if isinstance(value, bool):  # bool은 int 서브타입 — 금액 아님, 0 처리.
-        return 0
-    if isinstance(value, (int, float)):
-        return int(value)
-    text = str(value).replace(",", "").replace(" ", "").strip()
-    if not text:
-        return 0
-    try:
-        return int(float(text))
-    except ValueError:
-        return 0
+class PosSalesNormalizationError(DriverError):
+    """Reject a whole unrepresentable batch; field/reason contain no raw payload values."""
+
+    def __init__(self, field: str, reason: str) -> None:
+        self.field = field
+        self.reason = reason
+        super().__init__(f"invalid POS sales input: {field} ({reason})")
+
+
+def _first_present(raw: Mapping[str, Any], *keys: str) -> Any:
+    # Null/false/zero/empty primary fields must not be replaced by a secondary alias.
+    return next((raw[key] for key in keys if key in raw), _MISSING)
+
+
+def _to_int_krw(value: Any, *, field: str) -> int:
+    """Exact local integer contract: optional grouping/zero decimals, no exponent syntax.
+
+    Signed integers retain their source meaning; refund eligibility needs a vendor
+    contract. Fractional values are never rounded. Missing and invalid values reject
+    the batch because SalesLine cannot represent them without inventing a valid zero.
+    """
+    if value is _MISSING or value is None:
+        raise PosSalesNormalizationError(field, "missing")
+    if isinstance(value, bool):
+        raise PosSalesNormalizationError(field, "invalid_type")
+    if isinstance(value, int):
+        result = value
+    elif isinstance(value, Decimal):
+        if not value.is_finite():
+            raise PosSalesNormalizationError(field, "nonfinite")
+        # Compare before int(): a compact exponent must not allocate a giant integer.
+        if value.copy_abs() > _MAX_INTEGER:
+            raise PosSalesNormalizationError(field, "integer_conversion_range")
+        if value != value.to_integral_value():
+            raise PosSalesNormalizationError(field, "fractional")
+        result = int(value)
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise PosSalesNormalizationError(field, "nonfinite")
+        if not value.is_integer():
+            raise PosSalesNormalizationError(field, "fractional")
+        if abs(value) > _MAX_EXACT_FLOAT_INTEGER:
+            raise PosSalesNormalizationError(field, "unsafe_float_range")
+        result = int(value)
+    elif isinstance(value, str):
+        text = value.strip()
+        if not _INTEGER_KRW.fullmatch(text):
+            raise PosSalesNormalizationError(field, "invalid_format")
+        integer = text.partition(".")[0].replace(",", "").replace(" ", "")
+        if len(integer.lstrip("+-")) > _MAX_INTEGER_DIGITS:
+            raise PosSalesNormalizationError(field, "integer_conversion_range")
+        try:
+            result = int(integer)
+        except ValueError:
+            raise PosSalesNormalizationError(field, "integer_conversion_range") from None
+    else:
+        raise PosSalesNormalizationError(field, "invalid_type")
+    if abs(result) > _MAX_INTEGER:
+        raise PosSalesNormalizationError(field, "integer_conversion_range")
+    return result
 
 
 def map_tossplace_sales(
     raw: Mapping[str, Any], *, tenant_id: str, source_url: str = TOSSPLACE_SALES_URL
 ) -> SalesSnapshot:
-    """토스플레이스 매출 raw(per-menu) → SalesSnapshot. 메뉴 라인 + 통화·기간(테넌트 소유)."""
-    items = raw.get("items") or raw.get("salesList") or []
+    """Local per-menu contract: explicit rows, exact totals, no silently discarded rows.
+
+    rowCount/row_count are optional local batch assertions, not confirmed vendor
+    fields. Every supplied count/total must reconcile exactly (integer KRW has no
+    rounding tolerance). Explicit [] is an empty batch; absent/null items are errors.
+    """
+    if not isinstance(raw, Mapping):
+        raise PosSalesNormalizationError("payload", "invalid_type")
+    items = _first_present(raw, "items", "salesList")
+    if items is _MISSING:
+        raise PosSalesNormalizationError("items", "missing")
+    if not isinstance(items, (list, tuple)):
+        raise PosSalesNormalizationError("items", "invalid_type")
+    for field in ("rowCount", "row_count"):
+        if field in raw and _to_int_krw(raw[field], field=field) != len(items):
+            raise PosSalesNormalizationError(field, "row_count_mismatch")
     lines: list[SalesLine] = []
     for it in items:
         if not isinstance(it, Mapping):
-            continue
+            raise PosSalesNormalizationError("items.row", "invalid_type")
+        quantity = _to_int_krw(_first_present(it, "quantity", "units"), field="quantity")
+        source_row = _first_present(it, "source_row_id", "sourceRowId", "saleId", "id")
+        source_row_id = (
+            None
+            if source_row is _MISSING or source_row is None
+            else str(source_row).strip() or None
+        )
+        # sales.qty and sales.units_sold are PostgreSQL int (0001/0006 migrations).
+        if not -(2**31) <= quantity < 2**31:
+            raise PosSalesNormalizationError("quantity", "storage_range")
         lines.append(
             SalesLine(
                 menu_id=str(it.get("menuId") or it.get("menu_id") or ""),
-                units_sold=int(_to_int_krw(it.get("quantity") or it.get("units"))),
-                amount_krw=_to_int_krw(it.get("amount") or it.get("amount_krw")),
-                source_row_id=str(it.get("saleId") or it.get("id") or "") or None,
+                units_sold=quantity,
+                amount_krw=_to_int_krw(_first_present(it, "amount", "amount_krw"), field="amount"),
+                source_row_id=source_row_id,
                 business_date=str(it.get("businessDate") or it.get("soldAt") or "") or None,
             )
         )
-    declared_total = raw.get("totalAmount") or raw.get("total_sales_krw")
-    total = (
-        _to_int_krw(declared_total)
-        if declared_total is not None
-        else sum(line.amount_krw for line in lines)
-    )
+    total = _to_int_krw(sum(line.amount_krw for line in lines), field="total_sales_krw")
+    for field in ("totalAmount", "total_sales_krw"):
+        if field in raw and _to_int_krw(raw[field], field=field) != total:
+            raise PosSalesNormalizationError(field, "total_mismatch")
     return SalesSnapshot(
         tenant_id=tenant_id,
         source="tossplace",
@@ -91,12 +171,15 @@ def map_codef_card_sales(
     raw: Mapping[str, Any], *, tenant_id: str, source_url: str = CODEF_CARD_URL
 ) -> SalesSnapshot:
     """쿠콘 CODEF 카드 승인 raw(aggregate 총액) → SalesSnapshot. 메뉴 라인 없음(lines=())."""
-    data = raw.get("data") if isinstance(raw.get("data"), Mapping) else raw
-    data_map: Mapping[str, Any] = data if isinstance(data, Mapping) else {}
+    if not isinstance(raw, Mapping):
+        raise PosSalesNormalizationError("payload", "invalid_type")
+    data = raw["data"] if "data" in raw else raw
+    if not isinstance(data, Mapping):
+        raise PosSalesNormalizationError("data", "invalid_type")
+    data_map: Mapping[str, Any] = data
     total = _to_int_krw(
-        data_map.get("resTotalAmount")
-        or data_map.get("resSaleAmount")
-        or data_map.get("total_sales_krw")
+        _first_present(data_map, "resTotalAmount", "resSaleAmount", "total_sales_krw"),
+        field="total_sales_krw",
     )
     return SalesSnapshot(
         tenant_id=tenant_id,
@@ -144,6 +227,7 @@ class TossPlaceSalesDriver:
             params={"startDate": period_start, "endDate": period_end},
             arguments={"access_token": credential_ref},  # credential_ref만(raw 거부)
             method="GET",
+            exact_json_numbers=True,
         )
         key = f"tossplace:{tenant_id}:{period_start}:{period_end}"
         result = self.base.call(
@@ -191,6 +275,7 @@ class CodefCardSalesDriver:
             params={},
             arguments={"access_token": credential_ref},  # credential_ref만(raw 거부)
             method="POST",
+            exact_json_numbers=True,
             body={"startDate": period_start, "endDate": period_end},
         )
         key = f"codef:{tenant_id}:{period_start}:{period_end}"
