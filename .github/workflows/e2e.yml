@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           # 🔒 가드(`e2e-mock.test.mjs`)가 production TypeScript 게이트를 직접 import 한다.
           # Node 22.18+ 는 type stripping 이 기본이고 Node 20 은 `.ts` 모듈을 거부한다.
@@ -76,7 +76,7 @@ jobs:
       # pnpm 버전은 package.json "packageManager"(pnpm@10.x)를 단일 출처로 읽는다.
       # action에 version을 또 지정하면 ERR_PNPM_BAD_PM_VERSION(중복 지정)으로 실패한다.
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           # 가드가 web-quality 로 옮겨간 뒤에도 22 를 유지한다 — 두 잡의 런타임이 갈리면
           # 한쪽에서만 나는 실패가 생기고, 그 차이는 워크플로 diff 에서 잘 안 보인다.
