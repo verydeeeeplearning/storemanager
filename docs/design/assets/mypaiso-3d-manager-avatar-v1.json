@@ -1,0 +1,38 @@
+{
+  "status": "generated_design_candidate",
+  "type": "3D rendered raster avatar",
+  "tool": "built-in image_gen",
+  "created_at": "2026-10-03T14:33:23.773463+00:00",
+  "file": "mypaiso-3d-manager-avatar-v1.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGBA",
+  "alpha_range": [
+    0,
+    255
+  ],
+  "sha256": "2b1a1bfe9a979bf95b545634a2dc613a0b6046e98dc993376bd91b0fcae9698b",
+  "identity_references": [
+    {
+      "file": "archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev1-round-panto-thumbsup.png",
+      "sha256": "adb9e0c4153587e08c8eaf1aba40a3ffd33ebf122aeb50e6a8d1b8f1a5edc364"
+    },
+    {
+      "file": "archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png",
+      "sha256": "00865c9c6c43ed7b9686efb0ea3d35e6053626a4f0dad87b37ab32ef99547c79"
+    }
+  ],
+  "preserved": [
+    "orange cow identity",
+    "round panto clear-lens glasses",
+    "cream forehead blaze",
+    "pink muzzle",
+    "horns and ears",
+    "half-lidded brown eyes and knowing smile",
+    "no headset"
+  ],
+  "intended_use": "manager header, profile and onboarding design; not yet wired into product runtime",
+  "prompt_file": "mypaiso-3d-manager-avatar-v1.prompt.txt"
+}

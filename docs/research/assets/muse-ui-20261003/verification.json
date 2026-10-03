@@ -1,0 +1,49 @@
+{
+  "verified_at": "2026-10-03T14:30:17.357122+00:00",
+  "scope": "Local public-reference gallery and design documentation only",
+  "assets": 25,
+  "source_images": 10,
+  "video_frames": 15,
+  "relative_document_links": "pass",
+  "asset_hashes": "pass",
+  "browser_checks": {
+    "reference_cards": 10,
+    "video_cards": 5,
+    "decision_filter_count": 2,
+    "dialog_open_close": "pass",
+    "original_size_toggle": "pass",
+    "frame_switch": "V01-1 at 3.34 seconds",
+    "dialog_fits_viewport": "pass",
+    "horizontal_page_overflow": false,
+    "observed_browser_errors": [],
+    "brand_candidate_images_loaded": [
+      {
+        "width": 160,
+        "height": 160
+      },
+      {
+        "width": 48,
+        "height": 48
+      }
+    ]
+  },
+  "limits": [
+    "Logged-in Muse app was not operated",
+    "Current Store OS application was not executed",
+    "Mobile device and full accessibility testing not performed",
+    "No product task or release gate marked complete"
+  ],
+  "gallery_sha256": "d8796724675261c21ab62cdc33576607ad164c8dfff13d2a8c02c4af4b3cf2cd",
+  "analysis_sha256": "6f99d7426c9f1573e9f82286664a1ecfd60e48cfbeb0c02009a2d756d6198b96",
+  "preview": "gallery-preview.jpg",
+  "brand_candidate": {
+    "file": "../../../design/assets/mypaiso-3d-manager-avatar-v1.png",
+    "rgba": true,
+    "size": [
+      1254,
+      1254
+    ],
+    "sha256": "2b1a1bfe9a979bf95b545634a2dc613a0b6046e98dc993376bd91b0fcae9698b",
+    "separate_from_official_sources": true
+  }
+}

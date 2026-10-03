@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meta Muse UI/UX — 공식 이미지와 마이파이소 개선안</title>
+<style>
+:root{--ink:#1a1d21;--muted:#565e6b;--paper:#f8f7f4;--line:#deded8;--brand:#ac5435;--tint:#fbefe9;--blue:#185a9d;--white:#fff}
+*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.65 Pretendard,"Malgun Gothic",system-ui,sans-serif}a{color:var(--blue);text-underline-offset:3px}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:4px}main{max-width:1280px;margin:auto;padding:44px 28px 72px}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(29px,4vw,48px);line-height:1.22;letter-spacing:-1.4px;max-width:900px;margin-bottom:20px}h2{font-size:27px;line-height:1.35;letter-spacing:-.7px;margin-bottom:10px}h3{font-size:19px;line-height:1.5;margin-bottom:12px}.eyebrow{color:var(--brand);font-weight:700;font-size:13px;letter-spacing:.07em}.lead{max-width:880px;font-size:19px;line-height:1.8}.muted{color:var(--muted)}.context{font-size:14px;max-width:900px}.top-links{display:flex;gap:18px;flex-wrap:wrap;margin:22px 0 34px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0 45px}.summary div{border-top:3px solid var(--brand);padding:16px 0}.summary strong{display:block;margin-bottom:7px}.summary p{color:var(--muted);font-size:14px;margin:0}section{margin-bottom:48px;scroll-margin-top:22px}.section-note{max-width:860px;color:var(--muted);font-size:14px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.filters button,.steps button{border:1px solid var(--line);background:var(--white);color:var(--muted);border-radius:8px;min-height:44px;padding:8px 15px}.filters button[aria-pressed=true],.steps button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}.count{font-size:13px;color:var(--muted);margin:14px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.card{background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}.card[hidden]{display:none}.preview{display:flex;width:100%;height:315px;align-items:center;justify-content:center;padding:16px;border:0;border-bottom:1px solid var(--line);background:#f0f1f3}.preview img{height:100%;width:100%;object-fit:contain}.body{padding:20px}.tag{display:inline-block;background:var(--tint);color:var(--brand);font-size:12px;border-radius:5px;padding:3px 8px;margin-bottom:9px}.body p{font-size:14px;margin-bottom:12px}.body strong.label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}.tasks{color:var(--brand);font-size:12px;font-weight:700}.source{font-size:12px;margin-top:13px;display:flex;gap:13px;flex-wrap:wrap}.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.demo .preview{height:390px}.steps{display:flex;gap:7px;margin-top:16px}.steps button{font-size:12px;padding:7px 12px}.stamp{font-size:12px;color:var(--muted);margin-top:9px}.plan{overflow:auto;background:var(--white);border:1px solid var(--line);border-radius:14px}table{border-collapse:collapse;width:100%;min-width:660px;text-align:left;font-size:14px}th,td{padding:16px 18px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f0eee9;font-weight:700}tr:last-child td{border:0}.brand-preview{display:flex;align-items:center;gap:24px;margin:24px 0;padding:20px;background:#fff8f0;border:1px solid #eadaca;border-radius:12px}.brand-preview img{width:160px;height:160px;object-fit:contain;flex-shrink:0}.brand-preview p{margin-bottom:8px}.brand-preview .small-avatar{width:48px;height:48px}.sample-header{display:flex;align-items:center;gap:12px;padding-top:12px}.sample-header strong{display:block}.sample-header span{font-size:13px;color:var(--muted)}.architecture{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px}.architecture article{padding:22px;background:var(--white);border:1px solid var(--line);border-radius:12px}.architecture ul{padding-left:20px;font-size:14px;margin-bottom:0}.proposal{background:#f0f5f9;padding:28px;border-radius:16px;border:1px solid #d6e1ec}.proposal .eyebrow{color:var(--blue)}.proposal p{font-size:15px}.facts{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:22px}.source-list{padding-left:20px;font-size:14px}.source-list li{margin-bottom:10px}footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:12px}dialog{border:0;border-radius:14px;padding:20px;max-width:96vw;width:1000px;max-height:95vh;background:#f5f6f8}dialog::backdrop{background:rgba(15,20,28,.8)}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px}.dialog-head h2{font-size:16px;margin:0}.close{border:1px solid var(--line);background:white;padding:8px 15px;border-radius:8px;min-height:44px}.zoomed{display:block;margin:auto;max-width:100%;max-height:calc(95vh - 150px);object-fit:contain}.zoomed.full-size{max-width:none;max-height:none}.dialog-links{font-size:13px;margin-top:12px;text-align:center}.skip{position:absolute;left:15px;top:-100px;background:white;padding:10px}.skip:focus{top:10px}@media(max-width:950px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.architecture{grid-template-columns:1fr}.summary{gap:18px}}@media(max-width:620px){.brand-preview{display:block}.brand-preview>img{display:block;margin:auto auto 14px}main{padding:28px 18px 48px}.summary,.grid,.demos{grid-template-columns:1fr}.summary{gap:0;margin-bottom:30px}.summary div{border-top-width:1px;padding:12px 0}.lead{font-size:17px}.preview{height:340px}.demo .preview{height:350px}.body{padding:18px}.proposal{padding:20px}h2{font-size:24px}.top-links{gap:10px 18px}.steps button{flex:1;padding:8px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.filters,.steps,.preview,.top-links,dialog{display:none}.grid,.demos{display:block}.card{break-inside:avoid;margin-bottom:16px}.preview{display:flex;height:240px}.proposal{background:white}}
+</style>
+</head>
+<body>
+<a class="skip" href="#references">이미지 모음으로 이동</a>
+<main>
+<header>
+<p class="eyebrow">REFERENCE STUDY · 2026.10.03</p>
+<h1>Meta Muse 화면을 살펴보고,<br>우리 매니저 경험을 구체화합니다.</h1>
+<p class="lead">대화에서 일을 맡기고, 준비한 결과를 확인하고, 필요한 결정을 내립니다. 마이파이소는 여기에 <strong>가게의 자료 공백·현장 응답·다음 확인·완료 근거</strong>를 연결합니다.</p>
+<p class="context muted">공식 이미지 10장 · SMB 시연 영상 5편의 프레임 15장. 공개 UI 예시와 홍보 합성·데모를 검토한 자료이며 로그인 앱 직접 조작 결과는 아닙니다.</p>
+<nav class="top-links" aria-label="문서 탐색"><a href="#references">공식 이미지</a><a href="#demos">SMB 영상 프레임</a><a href="#proposal">우리 제품 제안</a><a href="#mapping">계획에 연결</a><a href="RESEARCH_meta_muse_uiux_images_20261003.md">상세 분석 문서</a></nav>
+</header>
+<div class="summary">
+<div><strong>대화가 기본 입구</strong><p>기능을 찾아 이동하기 전에 목표와 조건을 말하고, 같은 맥락에서 준비 결과를 받습니다.</p></div>
+<div><strong>맡긴 일과 결정이 보임</strong><p>장기 목표·진행·대기·승인·결과물이 연결됩니다. 대화만으로 모든 제어를 대신하지 않습니다.</p></div>
+<div><strong>운영의 결과까지 확인</strong><p>발송·회신·확정·실제 완료와 이후 사업 성과를 구분하는 것이 우리 제품의 인수 제안입니다.</p></div>
+</div>
+<section id="references">
+<h2>01 · 공식 이미지로 보는 화면 구조</h2>
+<p class="section-note">이미지를 누르면 확대됩니다. ‘관찰’은 게시된 화면의 요소이고, ‘적용 제안’은 우리 설계의 판단입니다. 로고 모음은 실제 연결 설정 화면으로 분류하지 않았습니다.</p>
+<div class="filters" role="group" aria-label="이미지 분류">
+<button type="button" data-filter="all" aria-pressed="true">전체</button><button type="button" data-filter="chat" aria-pressed="false">대화</button><button type="button" data-filter="work" aria-pressed="false">진행·목표</button><button type="button" data-filter="decision" aria-pressed="false">결정</button><button type="button" data-filter="artifact" aria-pressed="false">결과물</button><button type="button" data-filter="ideas" aria-pressed="false">제안·연결</button>
+</div>
+<p id="image-count" class="count" role="status">이미지 10장</p>
+<div class="grid" id="reference-grid"></div>
+</section>
+<section id="demos">
+<h2>02 · SMB 데모 다섯 편의 화면</h2>
+<p class="section-note">각 영상의 25%·60%·88% 시점에서 추출한 프레임입니다. 촬영된 화면을 다시 그리지 않았으며 예시 숫자는 실고객 성과가 아닙니다. 초기에는 각 영상의 마지막 채택 프레임을 보여줍니다.</p>
+<div class="demos" id="demo-grid"></div>
+</section>
+<section id="proposal" class="proposal">
+<p class="eyebrow">OUR DESIGN PROPOSAL · DRAFT</p>
+<h2>03 · 세 목적지 안에서 일을 이어갑니다</h2>
+<p>기존 기능·직원·본사 경로를 유지하면서 점주의 새 표면을 opt-in으로 설계합니다. 아래는 제안 구조이며 현재 구현 화면이나 실제 실행 상태가 아닙니다.</p>
+<div class="brand-preview"><img src="../design/assets/mypaiso-3d-manager-avatar-v1.png" alt="마이파이소 3D 소 캐릭터 — 주황색 털, 둥근 안경, 크림색 이마 무늬"><div><p class="eyebrow">MYPAISO CHARACTER · AI 생성 디자인 시안</p><h3>우리 매니저는 기존 마이파이소 캐릭터로</h3><p>주황색 소·라운드 판토 안경·크림색 이마 무늬·표정을 유지한 투명 배경 3D 렌더입니다. Meta 이미지와 분리한 자체 디자인 후보입니다.</p><div class="sample-header"><img class="small-avatar" src="../design/assets/mypaiso-3d-manager-avatar-v1.png" alt=""><div><strong>성수점 · 매니저</strong><span>자료 보완이 필요해요 · 헤더 배치 예시</span></div></div><p class="source"><a href="../design/assets/mypaiso-3d-manager-avatar-v1.png" target="_blank" rel="noopener">3D 원본 이미지</a><a href="../design/assets/mypaiso-3d-manager-avatar-v1.json">생성·참조 기록</a></p></div></div><div class="architecture">
+<article><h3>매니저</h3><ul><li>현재 가게·매니저·실제 활동</li><li>필요한 결정과 의미 있는 새 보고</li><li>최근 대화와 연결된 업무 카드</li><li>텍스트 입력, 지원 준비 후 음성</li><li>접을 수 있는 ‘더 도울 수 있는 일’</li></ul></article>
+<article><h3>맡긴 일</h3><ul><li>이번 업무 / 계속 살피기</li><li>현재 단계·대기 상대·자료 공백</li><li>실제 등록된 다음 확인</li><li>같은 업무의 결과물·완료 근거</li><li>범위가 명확한 중지·인계</li></ul></article>
+<article><h3>우리 가게</h3><ul><li>사실과 자료의 범위·시점</li><li>연결 상태와 보완할 자료</li><li>선호와 업무 방식 변경안</li><li>위임 범위와 현재 권한</li><li>정정·적용·철회 기록</li></ul></article>
+</div>
+<p style="margin:24px 0 0">큰 캐릭터나 전체 KPI가 모바일 입력을 밀어내지 않게 하고, 결과물은 모바일 상세 또는 데스크톱의 대화 옆 영역에서 엽니다. 돌아오면 업무·버전·읽던 위치를 유지합니다.</p>
+</section>
+<section id="mapping">
+<h2>04 · 구현 계획에 연결하는 보완</h2>
+<p class="section-note">VIS 번호는 기존 작업의 UI/UX 인수 항목입니다. 48개 작업의 완료율·마일스톤·백엔드 선행과 출시 gate를 변경하지 않았습니다.</p>
+<div class="plan"><table><thead><tr><th>보완</th><th>기존 작업</th><th>실제로 확인할 경험</th></tr></thead><tbody>
+<tr><td>VIS-01~04 · 대화와 입력</td><td>U01~04 / K01~04</td><td>영속 대화, 새 요청 병행, 항목별 검토·접수, 한국어 입력·재시도·읽던 위치</td></tr>
+<tr><td>VIS-05 · 맡긴 일</td><td>U05 / K05~06</td><td>이번 업무·계속 살피기와 등록된 재개 구분, 대기 이유·완료 근거</td></tr>
+<tr><td>VIS-06 · 구체 승인</td><td>U06 / K08~09·11</td><td>대상·내용·기간·한도·버전, 변경점, 대화·승인함 현재 상태 일치</td></tr>
+<tr><td>VIS-07 · 결과물</td><td>U05·08~10 / K11 + SMB 후속</td><td>같은 업무의 결과물·자료 범위·수정·복귀, 변경 버전만 승인</td></tr>
+<tr><td>VIS-08~09 · 제안·개선</td><td>U11~12 / K12~15</td><td>근거·준비·필요 결정, 중복 억제·미루기·거절, 변경 영향·철회</td></tr>
+<tr><td>VIS-10 · 음성</td><td>U13~14 / K16</td><td>실제 adapter·기기의 녹음·취소·전사 정정과 동일 접수</td></tr>
+<tr><td>VIS-11~12 · 첫 가치·사용성</td><td>초기 U02~04, 전체 U15~16</td><td>가능한 첫 일·자료 공백 안내, 실제 연결·복구·실기·접근성 검증</td></tr>
+</tbody></table></div>
+<div class="facts"><span>유지: Next.js 웹 하나</span><span>유지: 브랜드·현재 토큰</span><span>유지: 기존 업무·승인·격리</span><span>최종 범위: SMB 전체 + 추가 가치</span></div>
+</section>
+<section>
+<h2>05 · 다음에 구체화할 네 장면</h2>
+<p>처음 맡기기 → 앱을 닫았다 다시 보기 → 필요한 결정 → 자료 보완 뒤 결과 확인. 정상 화면과 함께 연결 만료·응답 유실·권한 철회·버전 충돌·중지 요청도 설계합니다.</p>
+<p class="section-note">자세한 카드·화면·상태·우선순위·인수 기준은 <a href="RESEARCH_meta_muse_uiux_images_20261003.md">분석 문서</a>와 <a href="../plans/PLAN_68B_agent_manager_experience.md">PLAN_68B §7</a>에 있습니다.</p>
+</section>
+<section><h2>출처와 확인 범위</h2><ul class="source-list"><li><a href="https://introducing.muse.ai/" target="_blank" rel="noopener">How We Designed Muse · Meta 공식 설계</a></li><li><a href="https://muse.ai/business" target="_blank" rel="noopener">Muse for Small Business · 공식 제품 페이지</a></li><li><a href="https://about.fb.com/news/2026/09/introducing-muse-small-business/" target="_blank" rel="noopener">The Future Is for Everyone · 2026-09-29 SMB 발표</a></li><li><a href="assets/muse-ui-20261003/manifest.json">자산별 원본 URL·수집 시점·크기·SHA-256·프레임 시각</a></li></ul></section>
+<footer>Meta 이미지·영상은 해당 권리자의 자료입니다. 이 갤러리는 로컬 제품 연구용이며 외부 게시·배포하지 않았습니다. 자체 제안은 Muse에 해당 기능이 없다는 주장이 아닙니다. 제품 코드와 작업 상태는 변경하지 않았습니다.</footer>
+</main>
+<dialog id="zoom"><div class="dialog-head"><h2 id="zoom-title">원본 확대</h2><div><button class="close" type="button" id="size-zoom" aria-pressed="false">원본 크기</button> <button class="close" type="button" id="close-zoom">닫기</button></div></div><img class="zoomed" id="zoom-image" alt=""><div class="dialog-links"><a id="zoom-source" target="_blank" rel="noopener">공식 원본 보기</a></div></dialog>
+<noscript><p>이미지 목록과 상세 분석은 <a href="RESEARCH_meta_muse_uiux_images_20261003.md">Markdown 문서</a>에서 볼 수 있습니다.</p></noscript>
+<script id="asset-manifest" type="application/json">{
+  "kind": "official_public_promotional_images",
+  "not_logged_in_app_validation": true,
+  "assets": [
+    {
+      "id": "D01",
+      "file": "status.png",
+      "source_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fstatus.38zbywac8-xmc.png&w=1920",
+      "source_page": "https://introducing.muse.ai/",
+      "title": "Status and activity",
+      "mime": "image/png",
+      "final_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fstatus.38zbywac8-xmc.png&w=1920",
+      "bytes": 61328,
+      "sha256": "495f53cb838773908880218a89bc1e5e4c65918dc5ccf03d374332f328de9669",
+      "retrieved_at": "2026-10-03T14:17:34.027217+00:00",
+      "width": 786,
+      "height": 1254
+    },
+    {
+      "id": "D02",
+      "file": "goals.png",
+      "source_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fgoals.0afs6w3eczjsr.png&w=1920",
+      "source_page": "https://introducing.muse.ai/",
+      "title": "Goals and progress",
+      "mime": "image/png",
+      "final_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fgoals.0afs6w3eczjsr.png&w=1920",
+      "bytes": 30325,
+      "sha256": "5f6023936d52ca63a965894f2d7941190ab297341c6ba356fc2bda76af299a72",
+      "retrieved_at": "2026-10-03T14:17:34.269717+00:00",
+      "width": 786,
+      "height": 1130
+    },
+    {
+      "id": "D03",
+      "file": "checkout.png",
+      "source_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fcheckout.0nx6hmfxq6ara.png&w=1920",
+      "source_page": "https://introducing.muse.ai/",
+      "title": "Checkout controls",
+      "mime": "image/png",
+      "final_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fcheckout.0nx6hmfxq6ara.png&w=1920",
+      "bytes": 57336,
+      "sha256": "a125f77788a9d0d7dd1bb58815a6230abe780cea4dc07271b566c646cc5ce65d",
+      "retrieved_at": "2026-10-03T14:17:34.042778+00:00",
+      "width": 786,
+      "height": 1050
+    },
+    {
+      "id": "D04",
+      "file": "ideas.png",
+      "source_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fideas.03w1vqmflzqox.png&w=3840",
+      "source_page": "https://introducing.muse.ai/",
+      "title": "Ideas",
+      "mime": "image/png",
+      "final_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fideas.03w1vqmflzqox.png&w=3840",
+      "bytes": 67321,
+      "sha256": "c588ce90f894e61fffd2da6f9851d3d32fd35fd6206eeb8dda39301d080838d6",
+      "retrieved_at": "2026-10-03T14:17:34.041190+00:00",
+      "width": 1536,
+      "height": 960
+    },
+    {
+      "id": "D05",
+      "file": "artifacts.png",
+      "source_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fartifacts.2gtkrb_-csikn.png&w=3840",
+      "source_page": "https://introducing.muse.ai/",
+      "title": "Rich artifacts",
+      "mime": "image/png",
+      "final_url": "https://introducing.muse.ai/_next/image?q=75&url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fartifacts.2gtkrb_-csikn.png&w=3840",
+      "bytes": 78823,
+      "sha256": "f60d7c65717f4fef2394d90316f582eaf9e68d5bb37337afa36f07df0c0b1591",
+      "retrieved_at": "2026-10-03T14:17:34.030810+00:00",
+      "width": 1536,
+      "height": 418
+    },
+    {
+      "id": "B01",
+      "file": "business-messaging.webp",
+      "source_url": "https://muse.ai/images/landing/business/messaging.webp",
+      "source_page": "https://muse.ai/business",
+      "title": "Restaurant messaging",
+      "mime": "image/webp",
+      "final_url": "https://muse.ai/images/landing/business/messaging.webp",
+      "bytes": 115160,
+      "sha256": "4b46638c306b58483908825b8f8b91ac74f9f6318ee6375b0cf528deeccdc9c2",
+      "retrieved_at": "2026-10-03T14:17:34.154944+00:00",
+      "width": 1150,
+      "height": 1150
+    },
+    {
+      "id": "B02",
+      "file": "business-planning.webp",
+      "source_url": "https://muse.ai/images/landing/business/planning.webp",
+      "source_page": "https://muse.ai/business",
+      "title": "Business planning",
+      "mime": "image/webp",
+      "final_url": "https://muse.ai/images/landing/business/planning.webp",
+      "bytes": 123432,
+      "sha256": "2854d2e4af8c7e02a0fbe99a217a6b17a37669f5dd971a62bba079b977be851c",
+      "retrieved_at": "2026-10-03T14:17:34.104330+00:00",
+      "width": 1150,
+      "height": 1150
+    },
+    {
+      "id": "B03",
+      "file": "business-approvals.webp",
+      "source_url": "https://muse.ai/images/landing/business/approvals.webp",
+      "source_page": "https://muse.ai/business",
+      "title": "Supply approval",
+      "mime": "image/webp",
+      "final_url": "https://muse.ai/images/landing/business/approvals.webp",
+      "bytes": 121738,
+      "sha256": "b5084cfd12990ed018a8868b8f04ea8538ecc4703c6d1954946a26dcdc7b79b2",
+      "retrieved_at": "2026-10-03T14:17:34.177296+00:00",
+      "width": 1150,
+      "height": 1150
+    },
+    {
+      "id": "B04",
+      "file": "business-goals.webp",
+      "source_url": "https://muse.ai/images/landing/business/goals.webp",
+      "source_page": "https://muse.ai/business",
+      "title": "Business goals",
+      "mime": "image/webp",
+      "final_url": "https://muse.ai/images/landing/business/goals.webp",
+      "bytes": 150966,
+      "sha256": "d62c401e0abc9e5b4687b9f62cf912e3f8253fcefc582ed844e1dff2b8434aba",
+      "retrieved_at": "2026-10-03T14:17:34.170610+00:00",
+      "width": 1150,
+      "height": 1150
+    },
+    {
+      "id": "B05",
+      "file": "business-connectors.webp",
+      "source_url": "https://muse.ai/images/landing/business/connectors.webp",
+      "source_page": "https://muse.ai/business",
+      "title": "Business connector grid",
+      "mime": "image/webp",
+      "final_url": "https://muse.ai/images/landing/business/connectors.webp",
+      "bytes": 268964,
+      "sha256": "83c71fb6a63a4e901369f43c1988953703a16737ed1908d37b0acb73990c743b",
+      "retrieved_at": "2026-10-03T14:17:34.235114+00:00",
+      "width": 1150,
+      "height": 1150
+    },
+    {
+      "id": "V01-1",
+      "file": "V01-1.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_01.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 3.34,
+      "duration_seconds": 13.37,
+      "sha256": "5e40ae1e679dbababba1386909320016d0ec100c84b5531eed2a51a9d93ae289",
+      "video_sha256": "312781c6cffafd3fd2b32391ff91002a4fe54c331e9488b90297512890bfdb3a",
+      "retrieved_at": "2026-10-03T14:19:28.189434+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V01-2",
+      "file": "V01-2.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_01.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 8.02,
+      "duration_seconds": 13.37,
+      "sha256": "df354fac7c884babea1e944a726fffc8e3649e3e64f42b0b6174a4fe2368b775",
+      "video_sha256": "312781c6cffafd3fd2b32391ff91002a4fe54c331e9488b90297512890bfdb3a",
+      "retrieved_at": "2026-10-03T14:19:28.380068+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V01-3",
+      "file": "V01-3.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_01.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 11.77,
+      "duration_seconds": 13.37,
+      "sha256": "fff026d2b99e4b80e2f6562524eb8249a5f8e823be43fe152ae08ff708a2344c",
+      "video_sha256": "312781c6cffafd3fd2b32391ff91002a4fe54c331e9488b90297512890bfdb3a",
+      "retrieved_at": "2026-10-03T14:19:28.586040+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V02-1",
+      "file": "V02-1.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_02.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 3.29,
+      "duration_seconds": 13.17,
+      "sha256": "e0f21ecf790aa34e46b4de10796fa9c4162a5f87e2f0f654b229bb9a04a73833",
+      "video_sha256": "2402cca9735a8af69df716799a101e4799e93b8ad401b19b4e5ed7fe7ff6a464",
+      "retrieved_at": "2026-10-03T14:19:28.194147+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V02-2",
+      "file": "V02-2.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_02.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 7.9,
+      "duration_seconds": 13.17,
+      "sha256": "0dbf6493fb5b292a23ee9b311325cf431ef6fa7acb3dc132815316883638cb10",
+      "video_sha256": "2402cca9735a8af69df716799a101e4799e93b8ad401b19b4e5ed7fe7ff6a464",
+      "retrieved_at": "2026-10-03T14:19:28.401688+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V02-3",
+      "file": "V02-3.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_02.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 11.59,
+      "duration_seconds": 13.17,
+      "sha256": "c4f28f9925457d7c3679b311ffc1e23efde9d9a4e52be016d97b0298a8c69d5e",
+      "video_sha256": "2402cca9735a8af69df716799a101e4799e93b8ad401b19b4e5ed7fe7ff6a464",
+      "retrieved_at": "2026-10-03T14:19:28.594939+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V03-1",
+      "file": "V03-1.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_03.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 3.69,
+      "duration_seconds": 14.77,
+      "sha256": "18a51c0b897660c7f1bba1c20da2d155c1efe318b9725ea79fc6d1cf52c29468",
+      "video_sha256": "edb1f923d8510e96c59d14afb323fe851149b195236f4a21230df6f83e03d25a",
+      "retrieved_at": "2026-10-03T14:19:48.126537+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V03-2",
+      "file": "V03-2.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_03.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 8.86,
+      "duration_seconds": 14.77,
+      "sha256": "f2854b96a2c6e051b572674a1eb659c36392d598b785e14f77c8589d033480ea",
+      "video_sha256": "edb1f923d8510e96c59d14afb323fe851149b195236f4a21230df6f83e03d25a",
+      "retrieved_at": "2026-10-03T14:19:48.318909+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V03-3",
+      "file": "V03-3.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_03.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 13.0,
+      "duration_seconds": 14.77,
+      "sha256": "16d88030a658c723e37c5d8158323f46bbd457d517555cff7ff6b79689933550",
+      "video_sha256": "edb1f923d8510e96c59d14afb323fe851149b195236f4a21230df6f83e03d25a",
+      "retrieved_at": "2026-10-03T14:19:48.526936+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V04-1",
+      "file": "V04-1.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_04.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 3.44,
+      "duration_seconds": 13.77,
+      "sha256": "1a059ead14365facd519d672cbe18a5a14f7a2f7fc19e4a28c6ac5513d61dd3a",
+      "video_sha256": "4f5ed2885d74bc66e60e85cfef0e071c684e2eb3ac062bbb50d1cc18f1f2fa76",
+      "retrieved_at": "2026-10-03T14:19:52.064866+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V04-2",
+      "file": "V04-2.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_04.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 8.26,
+      "duration_seconds": 13.77,
+      "sha256": "39f7a75cc9120661ed28950eecb012f50a79b789226b0e3ea2b3d62af70ab61e",
+      "video_sha256": "4f5ed2885d74bc66e60e85cfef0e071c684e2eb3ac062bbb50d1cc18f1f2fa76",
+      "retrieved_at": "2026-10-03T14:19:52.256251+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V04-3",
+      "file": "V04-3.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_04.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 12.12,
+      "duration_seconds": 13.77,
+      "sha256": "6e99fe43272428f31a311f414563662b04a47e4291c889dcd86759193afbeb84",
+      "video_sha256": "4f5ed2885d74bc66e60e85cfef0e071c684e2eb3ac062bbb50d1cc18f1f2fa76",
+      "retrieved_at": "2026-10-03T14:19:52.435765+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V05-1",
+      "file": "V05-1.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_05.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 2.41,
+      "duration_seconds": 9.63,
+      "sha256": "cef89c4ce3d41b9342dbb26301055f96a681458e82eb129174a9198e2e20cbd9",
+      "video_sha256": "8e34988450434048d28ee95de1731335d1fa40514a55f54991ccb45f611998de",
+      "retrieved_at": "2026-10-03T14:19:47.088966+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V05-2",
+      "file": "V05-2.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_05.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 5.78,
+      "duration_seconds": 9.63,
+      "sha256": "9b4c7b82d988e73f105f8ab0f0c606e3b49015d617e0660777c65edba15b65d1",
+      "video_sha256": "8e34988450434048d28ee95de1731335d1fa40514a55f54991ccb45f611998de",
+      "retrieved_at": "2026-10-03T14:19:47.249273+00:00",
+      "width": 1920,
+      "height": 1672
+    },
+    {
+      "id": "V05-3",
+      "file": "V05-3.png",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/01_SMB_carousel_05.mp4",
+      "source_page": "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
+      "kind": "unmodified_video_frame",
+      "timestamp_seconds": 8.47,
+      "duration_seconds": 9.63,
+      "sha256": "320af05acf1cfc5c0beebb3b255354f37256d4b483b0c0416c49ac14eff8b9e7",
+      "video_sha256": "8e34988450434048d28ee95de1731335d1fa40514a55f54991ccb45f611998de",
+      "retrieved_at": "2026-10-03T14:19:47.438449+00:00",
+      "width": 1920,
+      "height": 1672
+    }
+  ]
+}</script>
+<script>
+'use strict';
+const assets=JSON.parse(document.getElementById('asset-manifest').textContent).assets;
+const base='assets/muse-ui-20261003/';
+const rows=[
+ ['B01','chat','SMB · 대화','문제 발견에서 준비 결과까지','문제·제안·사용자 답변·메시지 초안이 같은 대화에서 이어집니다.','지속 대화와 준비 카드. 발송은 대상·내용·기간이 고정된 결정으로 연결합니다.','U03~04 · VIS-01/03/04'],
+ ['D01','work','설계 · 활동','현재 무엇을 하는지','이름·아바타 아래 활동 요약, 설명과 시각이 있는 기록 행을 볼 수 있습니다.','작은 헤더와 이름 있는 활동 진입. 실제 실행·대기에서 상태를 투영합니다.','U02/05 · VIS-02/05'],
+ ['D02','work','설계 · 목표','목표와 추적을 구분','Tracking과 Goals가 나뉘며 각 항목에 보조 설명과 추가 메뉴가 있습니다.','이번 업무와 계속 살피기, 대기 이유·등록된 다음 확인을 구분합니다.','U05 · VIS-05'],
+ ['B02','chat artifact','SMB · 분석','대화 속 분석 결과','분석 카드와 제안이 사용자 목표와 같은 화면에 나타납니다.','자료의 기간·누락과 결과물을 연결하고 다음 업무까지 같은 맥락을 유지합니다.','U04/09 + SMB 후속 · VIS-07'],
+ ['B03','decision','SMB · 승인','무엇을 허용하는지','물품·가격·결제 수단·합계·검토 링크와 허용/거절을 묶습니다.','대상·내용·기간·한도·버전과 효과를 말하는 승인. 실행 결과와 별도 표시합니다.','U06 · VIS-06'],
+ ['D03','decision','설계 · 결제','구체 검토를 위한 카드','상품 미리보기와 주문 검토, 결제 수단, 금액, 허용/거절 버튼이 보입니다.','콘텐츠·수신자·가격이 바뀌면 변경점과 새 검토를 보여줍니다.','U06 · VIS-06'],
+ ['D05','artifact','설계 · 결과물','텍스트를 넘어서는 결과','결과물의 미리보기·제목·유형·시각을 카드로 식별할 수 있습니다.','같은 업무의 표·문서·콘텐츠를 열고 수정·검토·복귀합니다.','U05/08~10 + SMB 후속 · VIS-07'],
+ ['B04','work ideas','SMB · 목표·제안','목표 옆에서 다음 일 발견','사업 목표 목록과 구체적인 준비 행동의 제안 목록이 함께 있습니다.','진행·결정을 우선하고 근거 있는 제안은 미루기·거절할 수 있게 합니다.','U05/12 · VIS-05/08'],
+ ['D04','ideas','설계 · 제안','어떤 일을 덜어줄 수 있나','상황에 맞춰 준비할 수 있는 일을 제목과 설명으로 제시합니다.','현재 가게의 근거·자료 공백·준비 결과·필요 결정과 연결합니다.','U12 · VIS-08'],
+ ['B05','ideas','SMB · 연동 홍보','연동 목록과 실제 상태의 차이','서비스 로고를 배열한 홍보 이미지이며 실제 설정 화면은 아닙니다.','지원되는 자료·시점·읽기/쓰기 범위·복구를 설명하는 연결 화면이 필요합니다.','U16 · VIS-11']
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const imageButton=(a,title)=>`<button class="preview" type="button" data-image="${esc(a.id)}" aria-label="${esc(title)} 이미지 확대"><img src="${base+esc(a.file)}" alt="${esc(title)} — Meta 공식 공개 이미지" loading="lazy"></button>`;
+document.getElementById('reference-grid').innerHTML=rows.map(([id,category,tag,title,observed,proposal,tasks])=>{const a=assets.find(x=>x.id===id);return `<article class="card" data-category="${esc(category)}">${imageButton(a,title)}<div class="body"><span class="tag">${id} · ${esc(tag)}</span><h3>${esc(title)}</h3><p><strong class="label">이미지 관찰</strong>${esc(observed)}</p><p><strong class="label">우리 제품 적용 제안</strong>${esc(proposal)}</p><div class="tasks">${esc(tasks)}</div><div class="source"><a href="${esc(a.source_page)}" target="_blank" rel="noopener">공식 소개</a><a href="${esc(a.source_url)}" target="_blank" rel="noopener">원본 이미지</a></div></div></article>`}).join('');
+const demos=[['V01','성장 계획','추가 조건 → 계획 → 문서 카드','목표·제약을 관련 업무에 유지하고 후속 확인에 연결합니다.'],['V02','업무 정리','출처·다음 행동 표 → 사용자 선택 → 준비 상태','복수 요청의 항목별 접수·진행·결정을 유지합니다.'],['V03','콘텐츠·캠페인','콘텐츠 미리보기 → 문서 → 검토·예정 게시','수정한 버전만 승인하고 가게의 마진·재고·근무 조건과 연결합니다.'],['V04','재무 점검','현금흐름 표 → 이상 후보 → 정정·후속 준비','현금흐름과 마진을 구분하고 자료 보완 뒤 같은 조사를 재개합니다.'],['V05','고객 소통','먼저 발견한 응답 필요 → 반복 처리 규칙','지속 책임의 대상·기간·보고와 구체적인 연락 권한을 검토합니다.']];
+document.getElementById('demo-grid').innerHTML=demos.map(([id,title,observed,proposal])=>{const a=assets.find(x=>x.id===id+'-3');return `<article class="card demo" data-video="${id}">${imageButton(a,title)}<div class="body"><span class="tag">${id} · 공식 SMB 영상 프레임</span><h3>${esc(title)}</h3><p><strong class="label">화면에서 관찰한 연결</strong>${esc(observed)}</p><p><strong class="label">우리 제품 적용 제안</strong>${esc(proposal)}</p><div class="steps" role="group" aria-label="${esc(title)} 영상 시점">${[1,2,3].map((n)=>`<button type="button" data-frame="${id}-${n}" aria-pressed="${n===3}">${['25% 시점','60% 시점','88% 시점'][n-1]}</button>`).join('')}</div><p class="stamp">영상 ${a.timestamp_seconds.toFixed(2)}초 / 전체 ${a.duration_seconds.toFixed(2)}초</p><div class="source"><a href="${esc(a.source_url)}" target="_blank" rel="noopener">원본 영상</a><a href="${esc(a.source_page)}" target="_blank" rel="noopener">Meta 발표</a></div></div></article>`}).join('');
+const dialog=document.getElementById('zoom');
+document.addEventListener('click',event=>{
+ const filter=event.target.closest('[data-filter]');if(filter){document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));let count=0;document.querySelectorAll('#reference-grid .card').forEach(c=>{c.hidden=filter.dataset.filter!=='all'&&!c.dataset.category.split(' ').includes(filter.dataset.filter);if(!c.hidden)count++});document.getElementById('image-count').textContent='이미지 '+count+'장';return;}
+ const frame=event.target.closest('[data-frame]');if(frame){const card=frame.closest('.demo'),a=assets.find(x=>x.id===frame.dataset.frame),preview=card.querySelector('[data-image]');preview.dataset.image=a.id;preview.querySelector('img').src=base+a.file;card.querySelector('.stamp').textContent='영상 '+a.timestamp_seconds.toFixed(2)+'초 / 전체 '+a.duration_seconds.toFixed(2)+'초';card.querySelectorAll('[data-frame]').forEach(b=>b.setAttribute('aria-pressed',String(b===frame)));return;}
+ const image=event.target.closest('[data-image]');if(image){const a=assets.find(x=>x.id===image.dataset.image);document.getElementById('zoom-title').textContent=a.id+' · '+image.querySelector('img').alt;document.getElementById('zoom-image').src=base+a.file;document.getElementById('zoom-image').alt=image.querySelector('img').alt;document.getElementById('zoom-source').href=a.source_url;document.getElementById('zoom-image').classList.remove('full-size');document.getElementById('size-zoom').setAttribute('aria-pressed','false');document.getElementById('size-zoom').textContent='원본 크기';dialog.showModal();}
+});
+document.getElementById('close-zoom').addEventListener('click',()=>dialog.close());
+document.getElementById('size-zoom').addEventListener('click',()=>{const expanded=document.getElementById('zoom-image').classList.toggle('full-size');document.getElementById('size-zoom').setAttribute('aria-pressed',String(expanded));document.getElementById('size-zoom').textContent=expanded?'화면에 맞추기':'원본 크기';});
+</script>
+</body>
+</html>
