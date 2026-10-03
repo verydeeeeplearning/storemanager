@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan": "PLAN_68",
-  "scope": "All 20 requirements. Domain contracts are supporting evidence only; no end-to-end acceptance has passed.",
+  "scope": "All 21 requirements (R68-21 added 2026-10-04). Domain contracts are supporting evidence only; no end-to-end acceptance has passed.",
   "requirements": [
     {
       "id": "R68-01",
@@ -208,6 +208,15 @@
       "requirement": "로컬·외부 서비스·파일럿 증거를 구별해 출시 주장",
       "implementation_tasks": "C03·C04·K18·U15",
       "verification_tasks": "Q08~Q10",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-21",
+      "requirement": "마이파이소 매니저를 실시간 3D 아바타로 표시하되 서버의 실제 상태만 반영하고, 3D를 쓸 수 없는 환경에서도 같은 이름·상태를 제공",
+      "implementation_tasks": "K11·U17",
+      "verification_tasks": "Q08·Q09",
       "status": "unverified",
       "supporting_contract_tests": [],
       "acceptance_evidence": []

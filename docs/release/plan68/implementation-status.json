@@ -3,7 +3,7 @@
   "plan": "docs/plans/PLAN_68_agent_first_manager.md",
   "objective": "좋아 전체 구현계획과 설계문서를 기반으로 구현 진행하자",
   "previous_goal_objective": "계획에 맞게 구현 진행해보자",
-  "scope": "All 48 PLAN_68 tasks, all 20 foundation requirements and LOCAL/PILOT/EXPAND acceptance, plus all 12 SMB/5 PLUS requirements and seamless acceptance scenarios in the expansion design. Partial contracts, storage adapters or local tests do not complete this objective.",
+  "scope": "All 49 PLAN_68 tasks (P68-U17 real-time 3D avatar added 2026-10-04), all 21 foundation requirements and LOCAL/PILOT/EXPAND acceptance, plus all 12 SMB/5 PLUS requirements and seamless acceptance scenarios in the expansion design. Partial contracts, storage adapters or local tests do not complete this objective.",
   "expanded_acceptance": "expanded-acceptance-matrix.json",
   "foundation_goal_thread": "01a0ffd3-8ef7-7f03-98e2-e44f339914cb",
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
@@ -1020,6 +1020,25 @@
       "status": "pending",
       "evidence": [],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U17",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K11",
+        "P68-U01",
+        "P68-U02",
+        "P68-U05"
+      ],
+      "added_at": "2026-10-04",
+      "added_by": "user decision: include real-time 3D MyPAISO avatar in PLAN68 scope",
+      "external_dependencies": [
+        "D68-14 glTF model asset production, license, rigging and state animations"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See PLAN_68B P68-U17; no completion inferred from existence of this record."
     }
   ],
   "requirements": [
@@ -1101,6 +1120,10 @@
     },
     {
       "id": "R68-20",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-21",
       "status": "unverified"
     }
   ],
@@ -1798,7 +1821,7 @@
   "counts": {
     "complete": 2,
     "in_progress": 6,
-    "pending": 39,
+    "pending": 40,
     "verification": 1
   },
   "handoff": "HANDOFF_next_agent_20261004.md",
