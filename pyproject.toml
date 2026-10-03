@@ -93,7 +93,10 @@ line-length = 100
 src = ["src", "test"]
 # vendored 3rd-party(archive/reference/)·빌드 산출물(site·outputs)은 린트 대상 아님.
 # CI는 `ruff check .`(전체)를 돌리므로 여기서 제외해야 first-party만 게이트된다.
-extend-exclude = ["archive/reference", "site", "outputs"]
+# 루트의 `tmp/`와 `docs/biz/*/.build/`는 문서·발표 자료를 만드는 일회성 빌드 스크립트이며 git이
+# 추적하지 않는다. 따라서 CI에는 없지만, 로컬 `verify:static`이 이 스크립트의 위반으로 중단된 적이
+# 있어 제외한다(2026-10-04). `./` 접두는 루트 기준 패턴이다. 접두가 없으면 모든 위치의 `tmp`에 일치한다.
+extend-exclude = ["archive/reference", "site", "outputs", "./tmp", "./docs/biz/*/.build"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
