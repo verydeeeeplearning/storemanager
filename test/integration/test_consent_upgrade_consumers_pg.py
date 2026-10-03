@@ -39,11 +39,28 @@ from test.integration.test_dossier_case_pg import (
 pytestmark = pytest.mark.integration
 _MIGRATIONS = Path("src/infrastructure/persistence/migrations")
 _ACTOR = "consent-upgrade-subject"
+#: 🔒 conftest 와 같은 로컬 기본값을 쓴다. 기본값 없이 읽으면 DB 가 없는 기계에서
+#: 이 파일만 setup error 로 죽어 전체 스위트의 재현이 환경변수에 묶인다
+#: (`test/harness/test_db_test_dsn_always_has_a_default.py`).
+_ADMIN_DSN = os.environ.get(
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
+)
+
+
+def _pg_available() -> bool:
+    try:
+        with psycopg.connect(_ADMIN_DSN, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
 
 
 @pytest.fixture
 def upgrade_database():
-    params = conninfo_to_dict(os.environ["STOREOS_TEST_ADMIN_DSN"])
+    if not _pg_available():
+        pytest.skip("storeos-db 미가용 (STOREOS_TEST_ADMIN_DSN), 동의 업그레이드 시험 skip")
+    params = conninfo_to_dict(_ADMIN_DSN)
     assert params["host"] in {"127.0.0.1", "localhost"}
     dbname = "test_consent_upgrade_" + uuid4().hex
     control = make_conninfo(**{**params, "dbname": "postgres"})

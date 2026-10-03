@@ -766,20 +766,18 @@ pnpm run verify
 
 ### 8.5 증거 파일 규칙
 
-실행 증거는 다음 경로 구조를 기준으로 관리한다. 계획 최초 작성 당시에는 디렉터리나 실행 증거를 생성하지 않았으며, 이후 생성된 로컬 기록은 §14.5와 실행 대장에서 확인한다.
+🔴 **이 절은 2026-09-12 점검에서 실제 구조에 맞게 정정했다.** 계획 최초 작성 당시에는 `docs/release/plan66/<run-id>/` 한 층을 제안했지만, 구현하면서 증거는 아래 두 층으로 갈렸다. 제안과 실제가 다른 채로 두면 다음 사람이 없는 디렉터리를 찾는다.
 
-~~~text
-docs/release/plan66/<run-id>/
-  manifest.json
-  summary.md
-  test-results/
-  deployment/
-  recovery/
-  customer-acceptance/
-  finance-reconciliation/
-~~~
+| 층 | 위치 | git 추적 | 담는 것 |
+|---|---|---|---|
+| 요약·판정 | `docs/release/plan66/` 평면 파일 | 추적함 | 45개 작업과 8개 게이트의 판정 정본인 `implementation-status.json`, `execution-log.jsonl`, 묶음별 `*-evidence-*.json`·`*-verification-*.md`, 후속 명세 `tasks/` |
+| 원시 실행 산출물 | `.omx/plan66/<run-id>/` | **추적하지 않음** | JUnit XML, 실행 로그, 소스 manifest와 sha256, 독립 검토 기록 |
 
-manifest에는 commit SHA, image digest, schema/runtime manifest, 환경, tenant의 비식별 별칭, 시나리오 ID, 실행시각, 명령/runner, passed/failed/skipped, 실제 검증 범위, 증거 경로, 검토자, 알려진 한계를 기록한다. 비밀·원문 개인정보·승인 없는 실제 고객 파일은 넣지 않는다.
+요약 층의 evidence JSON에는 commit 또는 소스 manifest의 sha256, 환경, 시나리오 ID, 실행시각, 명령/runner, passed/failed/skipped, 실제 검증 범위, 증거 경로, 검토자와 판정, 알려진 한계를 기록한다. 비밀·원문 개인정보·승인 없는 실제 고객 파일은 넣지 않는다.
+
+⚠️ **`.omx/` 는 [.gitignore](../../.gitignore):3 이 제외하므로 추적 파일이 0개다.** 그 결과 `docs/release/plan66/` 의 증거 JSON 과 `execution-log.jsonl` 이 경로 필드로 인용하는 313건 가운데 **123건이 이 기계에만 있다**(2026-09-12 실측). 다른 사람이 클론하면 그 123건은 존재하지 않는다. 이 수치는 증거가 쌓이면 달라지는 snapshot 이므로, 실제 강제는 산문이 아니라 아래 센서가 한다. 따라서 `.omx/` 경로만 근거로 삼은 주장은 **전달 가능한 증거가 아니며, 그것만으로 출시 게이트를 승격하지 않는다.** 외부에 제출할 증거는 요약 층의 추적 파일에 수치·범위·한계를 함께 적어야 한다.
+
+새 증거 경로를 추가할 때는 추적 트리 안이거나, 위 표가 선언한 기계 한정 루트여야 한다. 새 루트를 쓰려면 표에 먼저 등재한다. 이 규약은 [test_plan66_evidence_roots_are_declared.py](../../test/harness/test_plan66_evidence_roots_are_declared.py)가 강제한다.
 
 이미지·schema·계약·해당 코드 변경으로 무효화된 증거는 유지하되 superseded로 표시하고 다시 검증한다. 단순 날짜만으로 유효하다고 판단하지 않는다.
 
@@ -792,6 +790,8 @@ manifest에는 commit SHA, image digest, schema/runtime manifest, 환경, tenant
 실제 파일럿에서는 승인한 본사·매장·사용자만 참여한다. 개인 식별자와 인증 키를 시험 보고서에 복사하지 않는다.
 
 ### 9.2 시나리오별 완료 조건
+
+아래 16개는 [인수 시나리오 대장](../release/plan66/acceptance-tests.json)에 같은 ID 로 등재돼 있다. QA-03 이 각 시나리오를 실제 출시 증거에 연결하기 전까지 16개 전부 `not_run` 이며, 개별 시험의 초록을 해당 시나리오의 통과로 세지 않는다. 계획서와 대장의 일치·연결 작업 실재·선행 미완료 상태의 통과 주장은 [test_plan66_acceptance_tests_are_registered.py](../../test/harness/test_plan66_acceptance_tests_are_registered.py)가 검사한다.
 
 | 시나리오 | 사용자 여정·장애 | Pass 조건 | 연결 작업 |
 |---|---|---|---|
@@ -1234,3 +1234,18 @@ HQ03은 `in_progress`로 전환했다. 별도 도메인 후보의 선언 SHA·�
 원문 수용 조건·완료 의존성·독립 검토를 대조해 **RUN-01, RUN-02, IAM-01, BIL-01, BIL-02, BUD-02**를 완료 처리했다. 현재는 **11 완료/25 진행/9 대기**, 출시 게이트 **8개 미검증**이다. IAM-02 실제 공급자 왕복, RUN-03 처리 창, BIL-03/04 외부·상업 조건과 BUD-03 완료 의존성은 유지한다. HQ-02/04의 문서 개정→영향 항목 재검토 production 연결도 남아 있으며 [T1 후속 명세](../release/plan66/tasks/T1_document_revision_recheck.md)에 배정했다. 전체 계획이나 출시 완료를 선언하지 않는다.
 
 최신 결과와 정확한 사본/명령/실패 기록은 [통합 검증](../release/plan66/session-integration-verification-20260911.md), [최종 증거](../release/plan66/integrated-candidate-evidence-20260911.json), [세션 분담표](../release/plan66/session-assignment-20260910.md)를 따른다.
+
+### 14.19 문서·증거 정합성 정정과 재현 조건 고정 (2026-09-12)
+
+전체 45개 작업의 구현 상태를 대장·코드·센서로 대조한 점검에서 네 가지 불일치를 찾아 고쳤다. 이번 변경은 문서와 시험 하네스만 건드리며, **제품 코드와 작업·게이트 판정은 그대로 둔다.** 현재도 11 완료/25 진행/9 대기, 출시 게이트 8개 미검증이다.
+
+| 고친 것 | 무엇이 어긋나 있었나 | 어떻게 막는가 |
+|---|---|---|
+| 전체 스위트 재현 조건 | `test_consent_upgrade_consumers_pg.py`만 `os.environ["STOREOS_TEST_ADMIN_DSN"]`를 기본값 없이 읽어, DB 를 올려도 setup error 3건이 났다. 레포의 다른 DB 시험은 전부 `.get(기본값)`을 쓴다 | conftest 와 같은 기본값과 graceful skip 을 적용했다. [test_db_test_dsn_always_has_a_default.py](../../test/harness/test_db_test_dsn_always_has_a_default.py)가 규약 이탈을 막는다 |
+| PLAN_00 레지스트리 행 | `implementation_status`가 §14.5/§14.8 을 가리키고 갱신일이 2026-09-10 이라, 11 완료/25 진행/9 대기라는 현재 판정과 어긋났다 | 행을 현재 수치와 §14.18 기준으로 고쳤다 |
+| §8.5 증거 파일 규칙 | 제안한 `docs/release/plan66/<run-id>/manifest.json` 구조가 한 건도 없었다. 실제 원시 산출물은 추적하지 않는 `.omx/plan66/<run-id>/`에 있다 | §8.5 를 실제 두 층 구조로 정정하고, `.omx/` 전용 증거가 전달 가능한 근거가 아님을 명시했다. [test_plan66_evidence_roots_are_declared.py](../../test/harness/test_plan66_evidence_roots_are_declared.py)가 선언하지 않은 루트와 깨진 추적 인용을 막는다 |
+| AT-01~16 등재 | 16개 인수 시나리오가 산문 표에만 있어, 어느 시나리오가 아직 안 돌았는지 셀 자리가 없었다 | [인수 시나리오 대장](../release/plan66/acceptance-tests.json)에 16개를 등재했다. 전부 `not_run` 이며 실제 출시 증거 연결은 QA-03 이 소유한다 |
+
+재현 조건을 실측으로 고정했다. `deploy/local/compose.yaml`의 `storeos-db`·`kp-db`를 올린 뒤 환경변수 없이 전체 backend 를 돌리면 **8,588 수집·8,548 통과·40 skip·실패와 오류 0**이다. 수집 수가 늘어난 13건은 이번에 추가한 센서 셋이며, 변경 전 트리는 8,575 수집이었다. 같은 조건에서 위 DSN 수정 전에는 error 3건이 붙었고, `STOREOS_TEST_ADMIN_DSN`을 내보내야만 0이 됐다. 별도 보안은 **989 통과·skip 0**으로 대장의 수치와 일치한다. 로컬 Postgres 가 없으면 835건이 조용히 skip 되므로 그 결과를 대장 수치와 비교하지 않는다.
+
+새 센서 셋은 전부 뮤테이션으로 발화를 확인했다. 인수 대장에서 행을 빼거나, 제목을 바꾸거나, 없는 작업을 연결하거나, 선행 미완료 상태에서 `passed` 로 올리거나, 증거 없이 통과를 적으면 각각 빨개진다. 증거 루트 센서도 선언 밖 루트·추적 인용 파손·기계 한정 선언의 거짓을 각각 잡는다. 이번 변경으로 작업이나 출시 게이트를 승격하지 않았다.

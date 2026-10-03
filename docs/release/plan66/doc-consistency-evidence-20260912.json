@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "id": "plan66-doc-consistency-20260912",
+  "recorded_at": "2026-09-12T18:20:31.842291+09:00",
+  "status": "documentation_corrected",
+  "release_claim_allowed": false,
+  "base_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
+  "scope_report": "PLAN_66 전체 45개 작업의 구현 상태를 대장·코드·센서로 대조한 점검에서 찾은 네 가지 문서·하네스 불일치를 고쳤다. 제품 코드는 바꾸지 않았고 작업 상태와 출시 게이트를 승격하지 않았다. 판정 정본은 implementation-status.json 이 그대로 소유한다.",
+  "task_changes": [],
+  "gate_changes": [],
+  "fixes": [
+    {
+      "id": "dsn-default",
+      "problem": "test/integration/test_consent_upgrade_consumers_pg.py 만 os.environ[\"STOREOS_TEST_ADMIN_DSN\"] 를 기본값 없이 읽어, 로컬 DB 를 올려도 setup error 3건이 났다. 레포의 다른 DB 시험은 전부 .get(기본값) 을 쓴다.",
+      "fix": "conftest 와 같은 기본값과 graceful skip 을 적용했다",
+      "guard": "test/harness/test_db_test_dsn_always_has_a_default.py",
+      "verified": [
+        "DB 있음·환경변수 없음: 8 passed / errors 0",
+        "DB 없음(죽은 포트): 8 skipped / errors 0"
+      ]
+    },
+    {
+      "id": "plan00-row",
+      "problem": "PLAN_00 레지스트리 행이 §14.5/§14.8 을 가리키고 갱신일이 2026-09-10 이었다",
+      "fix": "11 완료/25 진행/9 대기와 게이트 8개 미검증, §14.18 기준으로 고치고 last_reviewed 를 2026-09-12 로 올렸다",
+      "guard": "test/harness/test_plans_are_registered.py",
+      "verified": [
+        "표 셀 수 10개 유지",
+        "계획 등재 센서 11 passed"
+      ]
+    },
+    {
+      "id": "evidence-layout",
+      "problem": "§8.5 가 제안한 docs/release/plan66/<run-id>/manifest.json 구조가 한 건도 없었다. 실제 원시 산출물은 추적하지 않는 .omx/plan66/<run-id>/ 에 있고, docs/release/plan66/*.json 의 경로 인용 가운데 상당수가 이 기계에만 있다.",
+      "fix": "§8.5 를 실제 두 층 구조로 정정하고 .omx/ 전용 근거로는 게이트를 승격하지 않는다고 명시했다",
+      "guard": "test/harness/test_plan66_evidence_roots_are_declared.py",
+      "verified": [
+        "선언 밖 루트·추적 인용 파손·기계 한정 선언의 거짓을 각각 뮤테이션으로 발화 확인",
+        "센서 범위를 execution-log.jsonl 로 넓히고, 로그의 artifact 가 사라진 파일을 가리키는 뮤테이션에서 발화하는 것을 확인했다"
+      ]
+    },
+    {
+      "id": "acceptance-registry",
+      "problem": "AT-01~16 이 산문 표에만 있어 어느 시나리오가 아직 안 돌았는지 셀 자리가 없었다",
+      "fix": "§9.2 에서 파싱해 docs/release/plan66/acceptance-tests.json 에 16개를 등재했다. 전부 not_run 이다",
+      "guard": "test/harness/test_plan66_acceptance_tests_are_registered.py",
+      "verified": [
+        "행 삭제·제목 변경·없는 작업 연결·선행 미완료 passed·증거 없는 passed·어휘 위반 6종 발화 확인"
+      ]
+    }
+  ],
+  "changed_files_sha256": {
+    "test/harness/test_db_test_dsn_always_has_a_default.py": "b332ead4836e0a48409cc36bf64055ba1c6390afab05e39e5997fc2372ab76ba",
+    "test/harness/test_plan66_evidence_roots_are_declared.py": "e0dc4e0c7507a7b1762b7ef05c2c3aa3104de5717853c80d703690cf95f4c82c",
+    "test/harness/test_plan66_acceptance_tests_are_registered.py": "356334bea40ed2ac724b4c8d649f4d865ca75137db8b6cfb766ac59ee8743e08",
+    "test/integration/test_consent_upgrade_consumers_pg.py": "1fb4e6d58b9c34d7b67b30dd549f8a2569b85158dcd9f27a97cfe8ac44b580a8",
+    "docs/release/plan66/acceptance-tests.json": "a3db3c8eb585540d6b8a48f99fc93f82e0c85605c91572bd4749c9bedfbcf9f1",
+    "docs/plans/PLAN_66_franchise_b2b_commercial_readiness.md": "7603034d4592badebe65bda38dd633df059df77a0804ae4df248f7791297deb8",
+    "docs/plans/PLAN_00_index.md": "bf3539815086ff2d488d2865dec2d28042688fd0ad303c447b213ba92fd59584"
+  },
+  "whole_backend": {
+    "path": ".omx/plan66/doc-consistency-20260912/full-backend.xml",
+    "sha256": "36294d6677e1690a298d92831b7fc2b3b1cc13c9cee01b23872c84e923a05e41",
+    "counts": {
+      "tests": 8588,
+      "passed": 8548,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 40,
+      "seconds": 2886.0
+    },
+    "command": "uv run --frozen --no-sync pytest test -q",
+    "environment": "STOREOS_TEST_ADMIN_DSN 미설정, deploy/local/compose.yaml 의 storeos-db·kp-db 기동",
+    "note": "수집 8,588 은 변경 전 8,575 에 이번 센서 13건이 더해진 수다"
+  },
+  "separate_security": {
+    "path": ".omx/plan66/doc-consistency-20260912/security.xml",
+    "sha256": "fe84c5cf1029b1dde047e86b0a568b276378f1885ee4848292191c3e1e9a8ac9",
+    "counts": {
+      "tests": 989,
+      "passed": 989,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 364.2
+    },
+    "command": "uv run --frozen --no-sync pytest -m security"
+  },
+  "focused_affected": {
+    "path": ".omx/plan66/doc-consistency-20260912/focused-affected.xml",
+    "sha256": "71a94b7f665f8d510917e903b1e5ff37ce2c7af612760d65a855f16d4c8c3519",
+    "counts": {
+      "tests": 40,
+      "passed": 40,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 22.0
+    },
+    "note": "새 센서 셋과 계획 등재·메모리 인용 센서, 수정한 통합 시험"
+  },
+  "earlier_failing_baselines": [
+    {
+      "id": "no-database",
+      "artifact": ".omx/plan66/doc-consistency-20260912/baseline-no-database.log",
+      "result": "로컬 Postgres 미기동으로 835건이 조용히 skip 됐다. 중단한 실행이라 JUnit 이 없다",
+      "lesson": "이 결과를 대장 수치와 비교하지 않는다"
+    },
+    {
+      "id": "before-dsn-fix",
+      "path": ".omx/plan66/doc-consistency-20260912/baseline-before-dsn-fix.xml",
+      "sha256": "4005abb25624d9df995d7bcfd7f38a711be8a64f87a4bf1285be4087cdb99693",
+      "counts": {
+        "tests": 8575,
+        "passed": 8532,
+        "failures": 0,
+        "errors": 3,
+        "skipped": 40,
+        "seconds": 3223.9
+      },
+      "result": "DB 를 올렸으나 DSN 기본값 누락으로 errors 3. 환경변수를 내보내면 0 이 됐다"
+    }
+  ],
+  "static_checks": {
+    "ruff_check": "레포 전체 통과",
+    "ruff_format": "1,692 파일 통과",
+    "mypy": "638 source 통과"
+  },
+  "limitations": [
+    "문서와 시험 하네스만 바꿨다. 제품 코드 변경은 없다.",
+    "45개 작업 상태와 8개 출시 게이트를 하나도 승격하지 않았다. 현재도 11 완료/25 진행/9 대기, 게이트 8개 미검증이다.",
+    "인수 시나리오 16개는 전부 not_run 이며, 실제 출시 증거 연결은 QA-03 이 소유한다.",
+    "이 실행의 원시 산출물은 .omx/ 에 있어 추적되지 않는다. 다른 기계에서는 위 sha256 을 대조할 수 없다.",
+    "웹 스위트와 브라우저 흐름은 이번에 돌리지 않았다. 웹 파일을 바꾸지 않았기 때문이며, 돌린 것으로 세지 않는다.",
+    "GCP·공급업체·고객 환경과 관련한 기존 보류는 그대로다.",
+    "§8.5 가 적은 인용 건수는 증거가 쌓이면 달라지는 snapshot 이다. 강제는 산문이 아니라 센서가 한다."
+  ],
+  "whole_harness": {
+    "path": ".omx/plan66/doc-consistency-20260912/harness-all.xml",
+    "sha256": "eb6ffdd78e6b7930f2dee364d71ad7f56172712026a37c0142f338fa09ff3f95",
+    "counts": {
+      "tests": 694,
+      "passed": 692,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "seconds": 154.4
+    },
+    "command": "uv run --frozen --no-sync pytest test/harness -q",
+    "note": "증거 루트 센서를 execution-log.jsonl 까지 넓힌 뒤 돌린 센서 디렉터리 전체"
+  }
+}

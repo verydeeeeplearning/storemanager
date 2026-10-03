@@ -11,6 +11,13 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
+**2026-10-03 PLAN68 구현 착수:** 사용자 요청으로 자율형 운영 매니저 전체 48개 기반 작업과 SMB/PLUS 확장 목표를 진행한다.
+[실행 대장](../release/plan68/implementation-status.json)이 작업 상태를,
+[구현 인계](../release/plan68/implementation-handoff.md)가 현재 소스·검증·살아 있는 시험 세션과 다음 작업을 기록한다.
+도메인/포트·제품 계약 검증은 실 PostgreSQL 저장·API·worker·실사용 인수와 구별한다.
+2026-10-04 최신 증분은 [메시지 worker 첫 패스·실행 전달](../release/plan68/manager-message-settlement-20261004.md)이다. mgr01 staged catalog·실 reader/도구에 이어 actual private claim/source/hash/store aliases→canonical input·current-source/per-model-turn 재검증과 runtime/business 분리·forward0146·네 compiled instruction/feature tool 경계를 구현했다. no-delegation/private 해석 profile·source-bound producer/restore·final tick guard·immutable checkpoint/typed consumer DI까지 구현했다. optional 영업일·forward0148 actual private work evidence와 reread/latest-version/observed as_of·frozen R0/R2/empty args 계획 입력까지 연결했다. successful completed 해석의 readonly 인계·stable actual task preview/current delegation/original objective·source-bound plan request/after-freeze policy guard까지 구현했다. 실제 frozen plan source의 input/preview/policy 재구성·typed plan consumer·forward0149 immutable private candidate와 새 소비자/reclaim의 모델 중복 호출 방지를 구현했다. mgr01 artifact metadata/pure registry 결속과 실제 저장 후보→초기 INTENT_DRAFT Decision/audit→atomic draft/answer/message-DONE를 구현했다. commit 전 모든 task 항목/current source/latest evidence/policy/claim을 검증한다. actual human confirm의 current work-evidence/projection과 Case/snapshot/metadata head, 명시적 input/review TTL·processing lease 분리·정상 terminal version advance readonly provenance를 연결했다. worker 첫 패스의 current claim/동일 generation renew·원 입력 window/hash private request·canonical allocation/link 복구를 구현했다. 완료 해석→항목 계획/답변/mixed item/전체 worker 복구/default caller/sensor/admission·새 UI/3D/voice와 전체 gate는 남아 있다.
+기존 PLAN66/67 상태 및 외부·사람 게이트는 그대로 유지한다.
+
 **2026-09-11 PLAN66 후속:** 문서 manifest/개정 worker/재검토·후속 발행과 자료 반환 파일,
 삭제 명령 전 범위 재확인, 수기 CSV 재실행 도구의 현재 상태는
 [로컬 후속 구현](../release/plan66/local-continuation-20260911.md)에 기록한다.
@@ -48,7 +55,7 @@
   잔여: **A7 임베딩 dim 동결은 지금 닫을 수 없다** — 계획서가 정한 동결 조건이 "운영 목표(in-VPC KURE/Vertex 등) A/B 후"인데 그 대상이 아직 없다. OpenAI 변형끼리만 비교해 **비가역 동결**을 확정하면 운영 전환 때 되돌릴 수 없다. in-VPC 후보가 생긴 뒤 측정한다.
 - `PLAN_34` 배포 사인오프: Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, auto-deploy/prod-preview 정책.
 - `PLAN_37` 카카오 알림톡: 비즈니스 채널·알림톡 템플릿 심사·비용. 파일럿=근무·출퇴근·업무지시 알림만 개방 방침.
-- `PLAN_25` W8/W13 파일럿 현장 확인: 3개 매장/청춘로 커피 피드백과 출시 판단.
+- `PLAN_25` W8/W13 파일럿 현장 확인: 3개 매장/청춘로 커피 피드백과 출시 판단. (⚫ 청솔로9 프로젝트가 2026-09-14 에 종료되어 파일럿 고객사가 아직 정해지지 않았다. '청춘로 커피' 는 `PLAN_25` W8.1 의 '청솔로 커피' 와 같은 대상으로 판단했다.)
 
 **빌드 순서**: PLAN_01 → PLAN_02 → (PLAN_03·04·05·05B 병렬) → PLAN_06(상시·출시게이트). Phase 1 신규(2026-06-25): PLAN_35(PEO-02 출퇴근)·PLAN_36(LAB-01 노무)는 PLAN_01·05 이후 병렬 착수 가능. PLAN_37(amendments overlay)은 기존 EXE-01·PEO-01·카카오 UX 개정. 전체 Phase 1 범위 정본=`PLAN_25`+`PLAN_00 §1.1`. dev-day·critical path·마일스톤(M1~M6)은 `PLAN_25`.
 

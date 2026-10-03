@@ -401,7 +401,7 @@ read_cases(store_ids[], status?)       → 3건
 
 **T4 는 시드가 선행된다.** 직원 몇 명 + 점검 이력 며칠치 + 근태 기록이 있어야 *"3일째 누락"* 같은 판정이 성립한다.
 
-시드 경로는 **초대→수락**이 production 경로다(시드 스크립트는 배포 이미지에 없다). 시연용으로는 `seed_cheongsolro9_demo.py` 확장이 맞다.
+시드 경로는 **초대→수락**이 production 경로다(시드 스크립트는 배포 이미지에 없다). 시연용으로는 `seed_franchise_demo.py` 확장이 맞다.
 
 ---
 

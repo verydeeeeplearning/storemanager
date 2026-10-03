@@ -158,8 +158,12 @@ uv run python scripts/seed/seed_local_dev.py
 ```
 그다음 §D 의 dev API 를 **8080 에** 띄운 채로:
 ```bash
-DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed/seed_cheongsolro9_demo.py
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed/seed_franchise_demo.py
 ```
+🔒 **2026-09-15 에 시연 시드의 이름과 식별자 네임스페이스를 바꿨다.** 파일은 `seed_cheongsolro9_demo.py`
+에서 `seed_franchise_demo.py` 로 바뀌었고, 이전 계획서에 남은 옛 이름은 이 파일을 가리킨다. 그 전에
+시드한 `storeos_dev` 는 시드와 시연 리셋(`reset_demo_runs.py`)이 거부하므로, 아래 **`storeos_dev` 재생성**
+절차를 따른 뒤 시드해야 한다. 또한 지도 후보에 보이는 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다.
 
 | 벽 | 화면·로그가 말한 것 | 진짜 원인 |
 |---|---|---|
@@ -173,6 +177,24 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=pos
 
 🥇 **시드는 `EXIT=0` 을 요구하라.** 부분 성공이 `EXIT=1` 로 끝나는데 화면 대부분은 이미
 채워져 있어서, 그대로 스위트를 돌리면 *"에이전트가 한 일이 없다"* 로 보인다.
+
+#### `storeos_dev` 재생성
+
+시드 모양이 바뀌었거나 데이터가 섞였으면 DB 를 새로 만든다. 행만 지우고 다시 넣는 방법은 없다.
+감사 테이블(`incidents`·`manager_case_events`·`customer_case_interactions` 등)이 append-only 라
+트리거가 `DELETE` 를 거부하기 때문이다. 이 거부는 결함이 아니라 지켜지고 있는 불변식이므로,
+트리거를 내려서 우회하지 않는다.
+
+```bash
+docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)" psql -U postgres -d storeos_dev -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO postgres, app, public; DROP SCHEMA IF EXISTS storeos_meta CASCADE;"
+```
+
+🔴 **`storeos_meta` 도 함께 지운다.** 마이그레이션 원장이 `storeos_meta` 에 있다. 따라서 `public` 만
+지우면 다음 마이그레이션이 `applied=0` 으로 전부 건너뛰고, 테이블이 0개인 채 성공한 것처럼
+끝난다(2026-08-21 실측). 그다음 §B 앞부분의 네 명령(마이그레이션, 체크포인터, `seed_local_dev.py`,
+`seed_franchise_demo.py`)을 순서대로 실행한다. 마이그레이션 출력의 `applied` 는 0 보다 커야 하고,
+마지막 시드 명령 전에는 §D 의 dev API 가 8080 에서 실행 중이어야 한다. 원래 절차는 삭제한 고객사
+미팅 기록의 테스트 가이드 §2 에 있었다(원문은 커밋 `4a171237`).
 
 🔴 **`e2e:qa` 는 자기 DB(`storeos_qa`)를 쓰고, 그 DB 는 아무도 만들어 주지 않는다**
 (2026-08-30 실측 — 그래서 이 스위트가 한 번도 돌지 못했다). 한 번만 하면 된다:

@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "plan": "docs/plans/PLAN_66_franchise_b2b_commercial_readiness.md",
+  "section": "9.2",
+  "owner_task": "QA-03",
+  "note": "PLAN_66 9.2 의 인수 시나리오 대장이다. QA-03 이 이 표를 실제 출시 증거 목록에 연결할 때까지 모든 항목은 not_run 이다. 개별 시험이 초록이라는 사실은 해당 시나리오의 통과가 아니다.",
+  "status_vocabulary": [
+    "not_run",
+    "failed",
+    "blocked",
+    "passed",
+    "superseded"
+  ],
+  "updated_at": "2026-09-12T08:19:17.614289+00:00",
+  "acceptance_tests": [
+    {
+      "id": "AT-01",
+      "title": "첫 본사 설정",
+      "linked_label": "IAM, DEP-04",
+      "linked_tasks": [
+        "IAM-03",
+        "IAM-01",
+        "IAM-02",
+        "DEP-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-02",
+      "title": "혼합 원천 도입",
+      "linked_label": "IMP, POS",
+      "linked_tasks": [
+        "IMP-01",
+        "IMP-02",
+        "IMP-03",
+        "IMP-04",
+        "POS-01",
+        "POS-02",
+        "POS-03",
+        "POS-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-03",
+      "title": "본사 기준",
+      "linked_label": "HQ, QA-03",
+      "linked_tasks": [
+        "HQ-01",
+        "HQ-02",
+        "HQ-03",
+        "HQ-04",
+        "QA-03"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-04",
+      "title": "부분 개정",
+      "linked_label": "HQ-02/03",
+      "linked_tasks": [
+        "HQ-02",
+        "HQ-03"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-05",
+      "title": "POS 무결성",
+      "linked_label": "POS-01~04",
+      "linked_tasks": [
+        "POS-01",
+        "POS-02",
+        "POS-03",
+        "POS-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-06",
+      "title": "AI 회복",
+      "linked_label": "RUN-01/03",
+      "linked_tasks": [
+        "RUN-01",
+        "RUN-03"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-07",
+      "title": "승인 회복",
+      "linked_label": "RUN-02",
+      "linked_tasks": [
+        "RUN-02"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-08",
+      "title": "인사 변경",
+      "linked_label": "IAM",
+      "linked_tasks": [
+        "IAM-03",
+        "IAM-01",
+        "IAM-02"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-09",
+      "title": "유료 자격",
+      "linked_label": "BIL-01/02",
+      "linked_tasks": [
+        "BIL-01",
+        "BIL-02"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-10",
+      "title": "청구·대사",
+      "linked_label": "BIL-03/04",
+      "linked_tasks": [
+        "BIL-03",
+        "BIL-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-11",
+      "title": "본사 월 예산",
+      "linked_label": "BUD",
+      "linked_tasks": [
+        "BUD-01",
+        "BUD-02",
+        "BUD-03"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-12",
+      "title": "운영지원",
+      "linked_label": "SUP",
+      "linked_tasks": [
+        "SUP-01",
+        "SUP-02",
+        "SUP-03"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-13",
+      "title": "매장 이탈",
+      "linked_label": "GOV, RUN, POS, BIL",
+      "linked_tasks": [
+        "GOV-01",
+        "GOV-02",
+        "GOV-03",
+        "RUN-01",
+        "RUN-02",
+        "RUN-03",
+        "POS-01",
+        "POS-02",
+        "POS-03",
+        "POS-04",
+        "BIL-01",
+        "BIL-02",
+        "BIL-03",
+        "BIL-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-14",
+      "title": "관측 수신",
+      "linked_label": "OBS",
+      "linked_tasks": [
+        "OBS-01",
+        "OBS-02",
+        "OBS-03",
+        "OBS-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-15",
+      "title": "배포·복원",
+      "linked_label": "DEP, REL-02",
+      "linked_tasks": [
+        "DEP-01",
+        "DEP-02",
+        "DEP-03",
+        "DEP-04",
+        "REL-02"
+      ],
+      "status": "not_run",
+      "evidence": []
+    },
+    {
+      "id": "AT-16",
+      "title": "본사 확대",
+      "linked_label": "REL-03, IMP-04",
+      "linked_tasks": [
+        "REL-03",
+        "IMP-04"
+      ],
+      "status": "not_run",
+      "evidence": []
+    }
+  ]
+}

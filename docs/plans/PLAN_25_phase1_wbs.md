@@ -14,8 +14,18 @@
 > **MVP 4개** = EXE-01(매뉴얼인증) · PEO-01(스케줄러) · MON-02(순마진) · MON-03(지원금). 세무(MON-01)·마케팅(GRO)은 Phase 2.
 > 캘린더 재스케일: `주수 ≈ 총 critical-path / 개발 FTE`. 개발 1 FTE로 줄면 ~20주, 3으로 늘면 ~9주.
 
+> **2026-10-03 설계 후속 계획:** [PLAN_68 자율형 운영 매니저](PLAN_68_agent_first_manager.md)와 68A/B/C에 M0~M6·48개 상세 작업을 작성했다. 계획 작성 이후 사용자 요청으로 구현을 시작했다. 현재 포인터와 실행 대장이 최신 상태이며 PLAN66/67의 실제 진척·출시 게이트는 별도로 유지한다.
+
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
+
+### ▶▶ 2026-10-03 — PLAN_68 자율형 운영 매니저 구현
+
+사용자 구현 요청으로 전체 48개 기반 작업과 SMB/PLUS 확장 목표를 진행한다. [실행 대장](../release/plan68/implementation-status.json)이 상태·증거·미충족 gate를 소유한다. 개인 대화/처리·사건·책임 초안·판단/private publication·confirm/API에 이어 bounded ToolStrategy·private 정책·실 자료·해석/계획 producer/consumer를 부분 구현했다. 최신 범위는 [전체 TASK 계획의 답변·원자 게시](../release/plan68/manager-message-settlement-20261004.md)이다. 실제 frozen source/current policy로 input·preview를 재구성하고 개인 후보를 한 번 저장하며 새 소비자/reclaim에서 재사용한다. mgr01 artifact metadata에 결속한 최초 INTENT_DRAFT Decision/audit와 atomic draft/answer/message-DONE까지 연결했다. 실제 work-evidence/current projection의 human confirm과 Case/snapshot/metadata head, 처리 lease와 별도 검토 TTL·정상 terminal version advance까지 인수했다. worker의 claim/renew·원 request window/hash·canonical allocation/link crash 복구 첫 패스를 추가했다. 완료 해석→항목별 실제 work preparation/canonical plan 요청을 연결하고 mixed pending 항목을 명시했다. 전체 TASK의 completed result→정제 검토 답변/content·draft/Decision·message-DONE atomic publication과 commit 후 응답 손실 복구를 연결했다. 다음은 질문/미지원/책임/change/stop 및 다중/혼합 item 결과·실패 응답·전체 heartbeat/복구/default caller/sensor/admission이다. 이후 책임/wakeup/source/dispatch/완료/보고/개선·Muse UI/3D MyPAISO·voice 및 전체 [확장 인수](../release/plan68/expanded-acceptance-matrix.json)를 진행한다. PLAN66/67 및 GCP·Kakao·LAB·시크릿 보류, intake/전체 출시 gate는 유지한다.
+
+### ▶▶ 공개 데모 작업 (2026-10-01) — PLAN_67
+
+사용자 요청으로 설계·구현 계획과 독립 데모 앱은 저장소 밖의 `바탕화면/마이파이소 데모`에서 관리한다. [PLAN_67 외부 작업 안내](PLAN_67_public_demo.md)에서 정본으로 이동한다. **24/26 완료**: 대표·추가 체험과 기술 배포를 마쳤고, 단위 10·공개 E2E 9·타입·lint·build를 확인했다. 다음은 실제 수신처·승인 문안 확정 뒤 상담 인수(P5.4)와 최종 출시 게이트(P7.3)다. 기존 PLAN_66의 상용화 순서와 증거는 아래 포인터와 실행 대장에서 계속 관리한다.
 
 ### ▶▶ 갱신 (2026-09-11) — PLAN66 로컬 후속 구현
 
@@ -302,7 +312,7 @@ DB 에서 `StaffProfile` 을 만드는 **세 곳 전부**가 그 값을 싣지 �
 | 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, **트레이스 싱크(2026-08-15 확정: self-host Langfuse 단일 — LangSmith 제거)**, API key/RBAC/naming | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
 | OKF Knowledge Plane 결정 | PLAN_32 P0 | ✅ AGE GO·OpenAI 임베딩 1차·D3/D12 결정 완료. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포 | AGE adapter + ingest core는 GREEN. 잔여 품질/운영 tail만 별도 진행 |
 | 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase **Tokyo(W0.6-a 국외이전 결정)**/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
-| 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 | 배포/피드백 루프는 운영자 확인 후 진행 |
+| 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 (⚫ 2026-09-14 청솔로9 프로젝트 종료. '청춘로 커피' 는 같은 W8 파일럿을 적은 W8.1 행의 '청솔로 커피' 와 같은 대상으로 판단했다) | 배포/피드백 루프는 운영자 확인 후 진행 |
 
 ## P0 실행 게이트 — PLAN_27/28/29 선행 보정
 
@@ -362,7 +372,7 @@ Gate split:
 |---|---|---|---|
 | **김민수** | Main SW Engineer | **P** (Platform/앱) | 기반 인프라(RLS·Identity·RBAC·Outbox), 드라이버 전체, 캡 앱레이어/repo, 결정적 도메인(순마진·제약룰 계산), 마이그레이션·trace/cost 인프라 |
 | **김태환(나)** | AI 시스템 설계 | **A** (AI/Agent) | Agent Kernel(LangGraph·HITL resume), OKF 지식레이어, LLM 판정(Vision)·지원금 매칭/초안, 룰엔진 *설계*, 스케줄 생성 알고리즘·가중치, autonomy/guardrails, prompt injection 방어, eval→promotion. *민수와 도메인/아키텍처 일부 겹침* |
-| **황동건** | 비즈/GTM | **B** (Biz, 비개발) | 법률 검토 소통(세무사법·삼쩜삼·개인정보), 세무 인력/외부업체 섭외, 마케팅 재정의, **고객사(서리단·청솔로) 소통·파일럿 온보딩**, 피드백 수렴 |
+| **황동건** | 비즈/GTM | **B** (Biz, 비개발) | 법률 검토 소통(세무사법·삼쩜삼·개인정보), 세무 인력/외부업체 섭외, 마케팅 재정의, **고객사(서리단·청솔로) 소통·파일럿 온보딩**(청솔로9 프로젝트 2026-09-14 종료), 피드백 수렴 |
 
 > **분업 원칙**: 민수=플랫폼/결정적 코드, 태환=에이전트/LLM/지식/룰설계. **겹치는 도메인·아키텍처 결정은 둘이 페어**(특히 W1.1 포트 계약, W5.1 제약룰 코드↔설계 경계). 동건은 개발 비차단 병렬 트랙.
 
@@ -495,7 +505,7 @@ Phase 1 포함 범위는 위 네 항목으로 고정한다. **RN 앱, full Agent
 ### W8. 테스트베드 파일럿 (회의 §7) · 👤 동건(고객사 소통/온보딩)+민수·태환(배포/대응)
 | ID | 작업 | 담당 | E |
 |---|---|---|---|
-| W8.1 | 서리단 3호점 오픈 배포 + 청솔로 커피 파일럿 | 동건(온보딩)+민수·태환(배포) | 3 |
+| W8.1 | 서리단 3호점 오픈 배포 + 청솔로 커피 파일럿 (⚫ 2026-09-14 청솔로9 프로젝트 종료) | 동건(온보딩)+민수·태환(배포) | 3 |
 | W8.2 | 김태환 본인 점포 MVP 테스트 + 피드백 수렴 | 태환+동건(피드백) | 2 |
 | | **소계** | | **5** |
 
@@ -530,7 +540,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
   W7 크로스커팅(상시) → W7.6 출시 게이트(전 캡 머지 전 필수)
         │
         ▼
-  W8 테스트베드 파일럿(서리단/청솔로)
+  W8 테스트베드 파일럿(서리단/청솔로, 청솔로 2026-09-14 종료)
 ```
 
 종속 핵심:
@@ -619,9 +629,9 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - 게이트: **출시 게이트 통과 = 머지 허용**
 
 ### W13 — 테스트베드 파일럿 + 버퍼
-- [ ] [동건] W8.1 서리단 3호점·청솔로 온보딩 / [민수·태환] 파일럿 배포·대응
+- [ ] [동건] W8.1 서리단 3호점·청솔로 온보딩 / [민수·태환] 파일럿 배포·대응 (⚫ 2026-09-14 청솔로9 프로젝트 종료)
 - [ ] [태환+동건] W8.2 김태환 본인 점포 MVP 테스트, 피드백 수렴
-- [ ] 버그 수정·버퍼, Phase 2 전환 트리거(청솔로 40개점) 점검
+- [ ] 버그 수정·버퍼, Phase 2 전환 트리거(청솔로 40개점) 점검 (⚫ 청솔로9 프로젝트 2026-09-14 종료로 트리거 미정)
 
 ---
 
@@ -634,7 +644,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 | M3 첫 캡 완료(MON-02) | W8말 | 외부의존 0 빠른 win |
 | M4 MVP 4개 완료 | W11말 | EXE-01·MON-02·MON-03·PEO-01 루프 닫힘 |
 | M5 출시 게이트 통과 | W12말 | Readiness 전 항목 그린. Blocking manifest entries are collected, non-`awaiting_impl`, non-skipped, passing, and release-claim allowed |
-| M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용 |
+| M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용 (⚫ 2026-09-14 청솔로9 프로젝트 종료) |
 
 ### 4.1 2026-06-25 현장 피드백 반영 — 범위 확장 (일정 영향)
 > 본사 운영총괄 + 현장 F&B 슈퍼바이저 피드백으로 Phase 1 범위가 확장됨(PLAN_35·36·37). **M4(MVP 루프)·M6(파일럿) 일정이 늘어난다** — 아래를 반영해 재산정 필요.
