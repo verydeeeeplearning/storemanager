@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="3.512" timestamp="2026-10-03T17:53:00.636134+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_declared_surface_has_a_runtime_path" name="test_no_new_port_is_declared_without_an_adapter" time="3.130"><failure message="AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerResponsibilityRepositoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.&#10;assert not ['ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerResponsibilityRepositoryPort']">def test_no_new_port_is_declared_without_an_adapter() -&gt; None:
+        """🚨 **정본 RED**: 구현이 없는 포트를 새로 선언하지 않는다.
+    
+        포트는 계약이고 계약은 지킬 쪽이 있어야 성립한다. 구현 없는 포트는 use case 가 기대는
+        지점처럼 보이지만 실행하면 조립 시점에 아무것도 꽂히지 않는다.
+        """
+        registered = set(_PORTS_WITHOUT_AN_ADAPTER)
+        surprises = sorted(_ports_without_an_infrastructure_reference() - registered)
+&gt;       assert not surprises, (
+            f"infrastructure 구현이 없는 포트가 새로 생겼다: {surprises}. "
+            "어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 "
+            "`_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라."
+        )
+E       AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerResponsibilityRepositoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.
+E       assert not ['ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerResponsibilityRepositoryPort']
+
+test\harness\test_declared_surface_has_a_runtime_path.py:390: AssertionError</failure></testcase></testsuite></testsuites>

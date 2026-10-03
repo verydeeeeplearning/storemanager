@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.555" timestamp="2026-10-03T15:33:21.087525+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_runtime_contracts" name="test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter" time="0.197"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 1, in &lt;module&gt;&#10;      from src.domain.interfaces.ports import ManagerConversationRepositoryPort&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\__init__.py&quot;, line 94, in &lt;module&gt;&#10;      from src.domain.interfaces.ports.manager_conversations import (&#10;      ...&lt;2 lines&gt;...&#10;      )&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\manager_conversations.py&quot;, line 8, in &lt;module&gt;&#10;      from src.domain.entities.manager_conversation import (&#10;      ...&lt;5 lines&gt;...&#10;      )&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\src\domain\entities\__init__.py&quot;, line 6, in &lt;module&gt;&#10;      from .write import (&#10;      ...&lt;6 lines&gt;...&#10;      )&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\src\domain\entities\write.py&quot;, line 12, in &lt;module&gt;&#10;      from ..interfaces.ports import ActionRiskTier&#10;  ImportError: cannot import name 'ActionRiskTier' from partially initialized module 'src.domain.interfaces.ports' (most likely due to a circular import) (C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\__init__.py)&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Scripts\\python.exe', '-c', 'from src.domain.inter...likely due to a circular import) (C:\\Users\\aquap\\Desktop\\내 가게 매니저\\src\\domain\\interfaces\\ports\\__init__.py)\n').returncode">def test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter():
+        import subprocess
+        import sys
+    
+        result = subprocess.run(
+            [sys.executable, "-c", "from src.domain.interfaces.ports import ManagerConversationRepositoryPort"],
+            capture_output=True, text=True, check=False,
+        )
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 1, in &lt;module&gt;
+E             from src.domain.interfaces.ports import ManagerConversationRepositoryPort
+E           File "C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\__init__.py", line 94, in &lt;module&gt;
+E             from src.domain.interfaces.ports.manager_conversations import (
+E             ...&lt;2 lines&gt;...
+E             )
+E           File "C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\manager_conversations.py", line 8, in &lt;module&gt;
+E             from src.domain.entities.manager_conversation import (
+E             ...&lt;5 lines&gt;...
+E             )
+E           File "C:\Users\aquap\Desktop\내 가게 매니저\src\domain\entities\__init__.py", line 6, in &lt;module&gt;
+E             from .write import (
+E             ...&lt;6 lines&gt;...
+E             )
+E           File "C:\Users\aquap\Desktop\내 가게 매니저\src\domain\entities\write.py", line 12, in &lt;module&gt;
+E             from ..interfaces.ports import ActionRiskTier
+E         ImportError: cannot import name 'ActionRiskTier' from partially initialized module 'src.domain.interfaces.ports' (most likely due to a circular import) (C:\Users\aquap\Desktop\내 가게 매니저\src\domain\interfaces\ports\__init__.py)
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Scripts\\python.exe', '-c', 'from src.domain.inter...likely due to a circular import) (C:\\Users\\aquap\\Desktop\\내 가게 매니저\\src\\domain\\interfaces\\ports\\__init__.py)\n').returncode
+
+test\unit\domain\test_runtime_contracts.py:1459: AssertionError</failure></testcase></testsuite></testsuites>

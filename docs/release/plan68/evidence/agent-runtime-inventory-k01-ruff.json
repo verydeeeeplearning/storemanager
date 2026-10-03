@@ -1,0 +1,9 @@
+{
+  "commands": [
+    "ruff check seven owned files",
+    "ruff format --check seven owned files"
+  ],
+  "check_exit": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-ruff.log",
+  "format_exit": 0
+}

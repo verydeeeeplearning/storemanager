@@ -1,0 +1,7 @@
+{
+  "stage": "admission canonical basis repository actor GREEN",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-admission-green.log",
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_responsibility_contracts.py test/unit/domain/test_manager_event_contracts.py test/unit/domain/test_manager_next_action_contracts.py",
+  "scope": "owned domain tests only",
+  "exit_code": 0
+}

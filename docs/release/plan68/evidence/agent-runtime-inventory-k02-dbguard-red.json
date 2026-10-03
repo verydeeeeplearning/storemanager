@@ -1,0 +1,7 @@
+{
+  "command": "pytest test/security/test_manager_conversation_rls_pg.py -k guard",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-dbguard-red.log",
+  "stage": "raw SQL counter and transition guards RED",
+  "database": "storeos_plan68_intake",
+  "exit_code": 1
+}

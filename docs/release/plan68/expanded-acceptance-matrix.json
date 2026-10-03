@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "objective": "좋아 전체 구현계획과 설계문서를 기반으로 구현 진행하자",
+  "source": "docs/design/agent-manager-smb-expansion.md",
+  "foundation_plan": "docs/plans/PLAN_68_agent_first_manager.md",
+  "scope": "All 12 SMB and 5 PLUS requirements, connector verification inventory, and all eight seamless acceptance scenarios. PLAN68 completion alone cannot complete this scope.",
+  "status": "in_progress",
+  "updated_at": "2026-10-03T08:50:02Z",
+  "requirements": [
+    {
+      "id": "SMB-01",
+      "requirement": "사업 이해와 자료 연동",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-U16"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-02",
+      "requirement": "성장 계획",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K04",
+        "P68-K08",
+        "P68-K11",
+        "P68-U04",
+        "P68-U05"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-03",
+      "requirement": "이메일·일정·뉴스 업무 정리",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K07",
+        "P68-K08",
+        "P68-U12"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-04",
+      "requirement": "광고·콘텐츠·캠페인",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K09",
+        "P68-K11",
+        "P68-U06"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-05",
+      "requirement": "월간 재무·이상 비용 점검",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K08",
+        "P68-K11",
+        "P68-U09"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-06",
+      "requirement": "선제 제안과 준비",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K12",
+        "P68-K13",
+        "P68-U12"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-07",
+      "requirement": "지속 대화·목표·활동 추적",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K02",
+        "P68-K03",
+        "P68-K04",
+        "P68-U03",
+        "P68-U05"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-08",
+      "requirement": "결과물과 작업 공간",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-U04",
+        "P68-U05",
+        "P68-U09"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-09",
+      "requirement": "앱 밖 지속 수행",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K05",
+        "P68-K06",
+        "P68-K07",
+        "P68-K08"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-10",
+      "requirement": "기억·개인화·개선",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K14",
+        "P68-K15",
+        "P68-U11"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-11",
+      "requirement": "승인·활동·연결 제어",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K09",
+        "P68-K10",
+        "P68-U05",
+        "P68-U06",
+        "P68-U16"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "SMB-12",
+      "requirement": "스마트폰 대화·음성 접근",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K16",
+        "P68-U13",
+        "P68-U14"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "PLUS-01",
+      "requirement": "수익과 현장 여건을 함께 고려",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K08",
+        "P68-K11"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "PLUS-02",
+      "requirement": "현장 업무와 사람의 조율",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K07",
+        "P68-K09",
+        "P68-U07",
+        "P68-U08"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "PLUS-03",
+      "requirement": "본사와 여러 매장 운영",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-U07",
+        "P68-Q10"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "PLUS-04",
+      "requirement": "국내 운영 정보 활용",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-U09",
+        "P68-U10"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    },
+    {
+      "id": "PLUS-05",
+      "requirement": "성과를 확인하는 개선",
+      "status": "unverified",
+      "foundation_tasks": [
+        "P68-K14",
+        "P68-K15",
+        "P68-U11",
+        "P68-Q10"
+      ],
+      "requires_followup_work_breakdown": true,
+      "acceptance_evidence": [],
+      "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
+    }
+  ],
+  "seamless_acceptance": [
+    {
+      "id": "SEAM-01",
+      "scenario": "기능 간 전환",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-02",
+      "scenario": "새 요청과 동시 업무",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-03",
+      "scenario": "계획→콘텐츠→실행",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-04",
+      "scenario": "자료 정정",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-05",
+      "scenario": "앱 종료 뒤 자료·응답 도착",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-06",
+      "scenario": "일시정지·중지",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-07",
+      "scenario": "연동 장애·복구",
+      "status": "unverified",
+      "acceptance_evidence": []
+    },
+    {
+      "id": "SEAM-08",
+      "scenario": "사업 성과",
+      "status": "unverified",
+      "acceptance_evidence": []
+    }
+  ],
+  "notes": [
+    "Foundation task references are dependencies and supporting evidence only, not a claim that they implement the complete expanded feature.",
+    "No current connector scope, external rollout, or human sign-off is inferred from local tests.",
+    "Feature-specific implementation work must be planned and tracked before activating those flows."
+  ]
+}

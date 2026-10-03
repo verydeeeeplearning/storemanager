@@ -1,0 +1,30 @@
+{
+  "owner": "product_experience_review",
+  "task": "U01 label parity sensor",
+  "file": "test/unit/domain/test_manager_conversation_label_parity.py",
+  "sha256": "9c2e97ca5af1372532f3a3a21cf25ef35859a74c708f0b9d374fb921a1b85c37",
+  "checks": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness/test_web_label_tables_are_registered.py",
+      "name": "registration RED",
+      "exit_code": 1,
+      "failed": 1,
+      "log": "product-message-label-registration-red.log",
+      "passed": 4
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/unit/domain/test_manager_conversation_label_parity.py test/harness/test_contract_enum_label_parity.py test/harness/test_web_label_tables_are_registered.py",
+      "name": "parity and registration GREEN",
+      "exit_code": 0,
+      "new_tests": 5,
+      "passed": 42,
+      "log": "product-message-label-parity-green.log"
+    },
+    {
+      "exit_code": 0,
+      "command": "uv run --frozen --no-sync ruff check test/unit/domain/test_manager_conversation_label_parity.py",
+      "name": "ruff"
+    }
+  ],
+  "scope": "source enum/table parity and four negative controls on temporary copies; no DB or product changes"
+}

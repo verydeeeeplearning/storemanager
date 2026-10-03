@@ -1,0 +1,119 @@
+{
+  "at": "2026-10-03T18:00:04.444511+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_next_action.py": "59797163f9dfef23b63190f3679389aeea400555a868f595b099e8dbc2c9e95d",
+    "src/infrastructure/persistence/manager_decision_repository.py": "aa0ae9479eaaa43e910adff77c2f74faeb4ffc9d888ece1e7347fa5437e80426",
+    "src/infrastructure/persistence/manager_intent_repository.py": "f3b5c7ffe666d5657d4dcea42d303842daec580917ed77cd870d3017a9d9dd07",
+    "src/infrastructure/persistence/migrations/0146_manager_business_capability.sql": "cdf25931ce774b73fa341b41975ce2344abbe8089b84c2db59e9f88cb4be7086",
+    "src/infrastructure/runtime/manager_instructions.py": "ec4ea0bc8e127d425d6c51f73407a6ffe077e45a87d64920b772407e7d5a0713",
+    "src/infrastructure/agents/manager_intelligence.py": "569214fb9f1aee1393692f01afc5a78816334ebebd515876785854ee6c979083",
+    "src/infrastructure/composition/runtime.py": "7ed00c8ab3720181773d929c6f62c240e0d079fa38f14051671c6636faea9215",
+    "test/integration/test_manager_business_capability_pg.py": "12def1790fe52014bd557d4acaa436f006b1ee9f3a1b2df24479a55c1c07be14",
+    "test/unit/domain/test_manager_next_action_contracts.py": "9d99e8a233dbd1729f09e816241c1812e73e3ebd19b00ae60dfcdf60215afa1c",
+    "test/unit/domain/test_runtime_contracts.py": "3aa1dc7a02c22f0df46e39f23341bd8fc2c25dff6fd2bd8ccec0c83479835e4f",
+    "test/unit/agents/test_manager_intelligence.py": "62f8a631d7d9184cd3a6bc0b64d3f7ff48113cab5b846e27d94ede13be675a1d",
+    "test/unit/runtime/test_manager_work_tools.py": "3e2118b7d5fbdc7dec681f8e5d516f81eea782d7d411460aed59eac96eb66696",
+    "docs/specs/autonomous_manager_contract.md": "3c9b96bb9dd88a02ef89df87fc9b2561d199f691bad36863290f9d697975237e",
+    "docs/plans/PLAN_68A_agent_manager_contracts.md": "9d9eb4a128fa4a2c7c9b262765a2af5e7e499d0674dbb93e79f3d6820345dbd7",
+    "docs/release/plan68/capability-routing-contract.md": "22367ad6305d816907eaaed5ca3d47797d49da12a568048801ae2663e5fbce41",
+    "docs/release/plan68/manager-business-instructions-implementation-20261004.md": "50fd99a7b01388028257373efd7449fd07f332bb99c229f2702a3602dc1e9fdc"
+  },
+  "checks": [
+    {
+      "artifact": "manager-business-instructions-pg-final.xml",
+      "session_id": 79542,
+      "exit_code": 0,
+      "tests": 79,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-business-capability-unit.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 148,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-business-instructions-harness.xml",
+      "session_id": 83685,
+      "exit_code": 1,
+      "tests": 842,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "artifact": "manager-business-instructions-boundary-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 161,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/integration/test_manager_business_capability_pg.py test/integration/test_manager_decisions_pg.py test/integration/test_manager_intent_publication_pg.py test/integration/test_manager_intent_acceptance_pg.py test/integration/test_manager_message_input_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-business-instructions-pg-final.xml",
+      "exit_code": 0,
+      "database": "synthetic127.0.0.1:55468/storeos_plan68_intake; explicit admin/app/sandbox_control DSNs and STOREOS_REQUIRE_PG=1",
+      "limitation": "Before instruction registry move; same behavior, move verified by161/static"
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness test/unit/runtime/test_manager_work_tools.py test/unit/agents/test_manager_intelligence.py test/security/test_manager_intelligence_privacy.py test/unit/domain/test_manager_next_action_contracts.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py --tb=line --junitxml=docs/release/plan68/evidence/manager-business-instructions-harness.xml",
+      "exit_code": 1
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness/test_donor_reachability.py test/harness/test_clean_arch_boundaries.py test/unit/runtime/test_manager_work_tools.py test/unit/agents/test_manager_intelligence.py test/security/test_manager_intelligence_privacy.py test/unit/domain/test_manager_next_action_contracts.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py --tb=line --junitxml=docs/release/plan68/evidence/manager-business-instructions-boundary-final.xml",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src test/unit/domain/test_runtime_contracts.py test/unit/domain/test_manager_next_action_contracts.py test/unit/agents/test_manager_intelligence.py test/unit/runtime/test_manager_work_tools.py test/integration/test_manager_business_capability_pg.py",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src test/unit/domain/test_runtime_contracts.py test/unit/domain/test_manager_next_action_contracts.py test/unit/agents/test_manager_intelligence.py test/unit/runtime/test_manager_work_tools.py test/integration/test_manager_business_capability_pg.py",
+      "exit_code": 0,
+      "checked_files": 624
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy",
+      "exit_code": 0,
+      "checked_files": 672
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0,
+      "result": "current, web contract unchanged"
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-business-instructions-full-gate.log",
+      "result": "Stopped at182 pre-existing lint errors, later stages not run"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-business-instructions-independent-review.md",
+    "whole_mgr01_readiness": "WATCH",
+    "scope": "business/runtime contract, forward DB guard, compiled instructions/tool boundary and final runtime-registry move"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "limitations": [
+    "New SQL tests use synthetic producer rows for lower database binding only; public mgr01 writer remains not enabled.",
+    "Actual artifact/profile/run producer/selector/consumer/publication and general questions/operational/private planning source preparation still need assembly.",
+    "Broad832passed8failed2skip: own donor-only-door import failure fixed and final161passed;7 deleted-doc failures remain.",
+    "Whole verify stopped at182 pre-existing lint failures.",
+    "No live model/customer/messaging/deployment called."
+  ],
+  "next_action": "Assemble actual mgr01 runtime artifact/private profile and frozen classification/per-item planning run producer using current message/input digest, explicit manager instruction ref and separate business owner. Supply active source sensor/graph selector and real normalized planning basis; connect canonical candidate-to-draft/preview/Decision/publication with recoverable message lease consumer, hard-exit/restart and production callers. Generic questions/unsupported requests must not be assigned fake business workflows. Keep admission closed until the real producer/consumer path is verified, then continue responsibility/wakeup/source producers/lifecycle/approval/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice, all48 foundation/SMB/PLUS/Seamless LOCAL/PILOT/EXPAND gates and external holds."
+}

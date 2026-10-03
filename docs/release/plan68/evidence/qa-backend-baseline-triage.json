@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-03T07:28:10.959563+00:00",
+  "scope": "read_only_completed_run_triage_no_new_tests_or_db_queries",
+  "source_run": {
+    "exec_session_id": 78493,
+    "whole_process_exit_code": 1,
+    "exit_evidence": "root reported final write_stdin terminal completion and session close",
+    "log_path": "docs/release/plan68/evidence/root-backend-full.log",
+    "xml_path": "docs/release/plan68/evidence/root-backend-full.xml",
+    "log_sha256": "eeef41f063815b2895ed804a2c6b19280eda2a0a8bba50fd64799c2a8f09c933",
+    "xml_sha256": "7bfa1fd43157813d6cb70b63a980b586316bfbaccf8bda70c1fceb168abaf2e8",
+    "junit_suite_attributes": [
+      {
+        "name": "pytest",
+        "errors": "34",
+        "failures": "18",
+        "skipped": "50",
+        "tests": "8704",
+        "time": "2976.867",
+        "timestamp": "2026-10-03T15:30:36.047417+09:00",
+        "hostname": "WIN-LD9DCRP3E9N"
+      }
+    ]
+  },
+  "summary": {
+    "failed": 18,
+    "passed": 8602,
+    "skipped": 50,
+    "errors": 34,
+    "warnings": 14,
+    "test_phase_seconds": 2976.96,
+    "junit_tests": 8704,
+    "whole_process_success": false
+  },
+  "process_observation": {
+    "observed_at_utc": "2026-10-03T07:22:40.6120587+00:00",
+    "pytest_related_processes": [],
+    "previous_main_pid": 19100,
+    "meaning": "processes absent at sample; exit status comes separately from root terminal result"
+  },
+  "groups": {
+    "plan68_ports_runtime_path": {
+      "category": "PLAN68 integration regression observed during run",
+      "confidence": "high",
+      "explanation": "Runtime-path sensor identified five newly declared manager ports without recognized adapters at that point; current implementation may have changed.",
+      "test_nodeids": [
+        "test/harness/test_declared_surface_has_a_runtime_path.py::test_no_new_port_is_declared_without_an_adapter"
+      ],
+      "count": 1
+    },
+    "plan68_import_cycle": {
+      "category": "PLAN68 contract regression observed during run",
+      "confidence": "high",
+      "explanation": "manager_conversations port runtime-imported entities; fresh ports import failed with partially initialized ActionRiskTier. Later fixes require fresh focused evidence.",
+      "test_nodeids": [
+        "test/harness/test_domain_import_order.py::test_every_domain_entry_point_imports_first_without_a_cycle",
+        "test/harness/test_domain_import_order.py::test_ports_does_not_import_entities_at_runtime"
+      ],
+      "count": 2
+    },
+    "plan68_openapi_drift": {
+      "category": "PLAN68 integration/generated-artifact drift",
+      "confidence": "high",
+      "explanation": "Generated OpenAPI types differed from runtime schema; API additions occurred during the shared-tree run.",
+      "test_nodeids": [
+        "test/unit/api/test_openapi_types_generation.py::test_generated_types_are_byte_current"
+      ],
+      "count": 1
+    },
+    "preexisting_deleted_meeting_docs": {
+      "category": "pre-existing dirty-worktree document removal",
+      "confidence": "high",
+      "explanation": "Initial baseline -z inventory already records 72 deleted files under the meeting directory, including the missing cited Markdown. Six harness failures reference that removal.",
+      "test_nodeids": [
+        "test/harness/test_memory_citations_resolve.py::test_both_sides_are_actually_read",
+        "test/harness/test_memory_citations_resolve.py::test_every_cited_slug_has_a_row_in_the_index",
+        "test/harness/test_memory_citations_resolve.py::test_the_index_does_not_outlive_the_citations",
+        "test/harness/test_memory_citations_resolve.py::test_the_index_counts_match_the_citations",
+        "test/harness/test_memory_citations_resolve.py::test_the_header_totals_match_the_rows",
+        "test/harness/test_merge_gate_claims_match_reality.py::test_the_repo_wide_scan_actually_reads_files"
+      ],
+      "count": 6
+    },
+    "plan66_missing_evidence_reference": {
+      "category": "existing PLAN66 evidence reference missing; origin unclassified",
+      "confidence": "high for missing path; unknown for origin",
+      "explanation": "hq-c704-local-evidence.json references missing docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py. Initial baseline has no entry for that path; do not assert when it disappeared.",
+      "test_nodeids": [
+        "test/harness/test_plan66_evidence_roots_are_declared.py::test_citations_into_the_tracked_tree_actually_resolve"
+      ],
+      "count": 1
+    },
+    "web_label_sensor_ceiling": {
+      "category": "web sensor coverage drift; origin unclassified",
+      "confidence": "high for failure; unknown for introducing change",
+      "explanation": "28 uncovered label tables exceed ceiling 27. baseline already had web/lib/case-labels.ts modified but that does not identify the introducing table/change.",
+      "test_nodeids": [
+        "test/harness/test_web_label_tables_are_registered.py::test_no_new_label_table_lands_outside_every_sensor"
+      ],
+      "count": 1
+    },
+    "readiness_artifact_digest_mismatch": {
+      "category": "revision-sensitive readiness failure; mixed-source cause plausible",
+      "confidence": "high for digest rejection; medium for source-drift cause",
+      "explanation": "Four prod probes rejected runtime artifact manifest for this revision. current_executable_digest is lru-cached; parent and fresh child can see different source revisions while agents edit. No clean-candidate rerun performed by this reviewer.",
+      "test_nodeids": [
+        "test/readiness/test_prod_assembly.py::test_prod_assembles_on_identity_platform_without_supabase",
+        "test/readiness/test_prod_assembly.py::test_removing_the_payment_vendor_still_fails_closed",
+        "test/readiness/test_prod_assembly.py::test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime",
+        "test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts"
+      ],
+      "count": 4
+    },
+    "windows_subprocess_decode": {
+      "category": "environment/test-harness encoding failure",
+      "confidence": "high",
+      "explanation": "Both nodeids have paired _readerthread UnicodeDecodeError (UTF-8 decoder, byte 0xb3), then result.stderr is None and assertion raises TypeError. The test uses -I child and text=True without explicit encoding; actual expected script error was not evaluated.",
+      "test_nodeids": [
+        "test/unit/deploy/test_production_script_entrypoints.py::test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/setup_storeos_checkpointer.py-STOREOS_LOCAL_MIGRATIONS]",
+        "test/unit/deploy/test_production_script_entrypoints.py::test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/bootstrap_storeos_runtime.py-production-only]"
+      ],
+      "count": 2
+    },
+    "kp_unavailable_setup": {
+      "category": "environment prerequisite failure, fail-closed",
+      "confidence": "high",
+      "explanation": "All 34 errors explicitly report unavailable kp-db while STOREOS_REQUIRE_PG=1: 22 OKF AGE and 12 KP RLS setup failures.",
+      "test_nodeids": [
+        "test/integration/test_law_okf_ingest.py::test_law_concepts_searchable_globally",
+        "test/integration/test_law_okf_ingest.py::test_law_ingest_idempotent",
+        "test/integration/test_law_okf_ingest.py::test_law_workspace_isolation",
+        "test/integration/test_okf_age_adapter.py::test_hybrid_search_is_tenant_scoped",
+        "test/integration/test_okf_age_adapter.py::test_global_concept_readable_by_tenant",
+        "test/integration/test_okf_age_adapter.py::test_type_filter",
+        "test/integration/test_okf_age_adapter.py::test_view_is_tenant_isolated",
+        "test/integration/test_okf_age_adapter.py::test_workspace_isolation",
+        "test/integration/test_okf_age_adapter.py::test_upsert_is_idempotent",
+        "test/integration/test_okf_age_adapter.py::test_propose_patch_is_staging_only",
+        "test/integration/test_okf_age_adapter.py::test_related_multi_hop_traversal",
+        "test/integration/test_okf_age_adapter.py::test_related_is_tenant_isolated",
+        "test/integration/test_okf_age_adapter.py::test_relate_is_idempotent_and_returns_status",
+        "test/integration/test_okf_age_adapter.py::test_related_workspace_isolation",
+        "test/integration/test_okf_age_adapter.py::test_upsert_is_atomic_across_age_and_pgvector",
+        "test/integration/test_okf_age_adapter.py::test_same_concept_id_is_namespaced_by_tenant",
+        "test/integration/test_okf_age_adapter.py::test_relate_can_target_visible_global_concept",
+        "test/integration/test_okf_age_adapter.py::test_missing_injection_policy_is_not_prompt_allowed",
+        "test/integration/test_okf_manual_ingest.py::test_manual_document_reaches_the_graph",
+        "test/integration/test_okf_manual_ingest.py::test_arbitrary_fields_are_dropped_by_the_concept_schema",
+        "test/integration/test_okf_manual_ingest.py::test_page_reference_survives_inside_citation_ref",
+        "test/security/test_okf_adapter_kp_rls.py::test_kp_app_search_is_tenant_isolated",
+        "test/security/test_okf_adapter_kp_rls.py::test_kp_app_view_is_isolated",
+        "test/security/test_okf_adapter_kp_rls.py::test_kp_app_related_start_node_isolated",
+        "test/security/test_okf_cypher_injection.py::test_malicious_body_is_inert_no_mass_detach",
+        "test/security/test_okf_kp_rls.py::test_kp_app_sees_self_and_global_only",
+        "test/security/test_okf_kp_rls.py::test_kp_app_no_guc_is_zero_rows",
+        "test/security/test_okf_kp_rls.py::test_kp_app_cross_tenant_blocked",
+        "test/security/test_okf_kp_rls.py::test_kp_app_cannot_write_global_row",
+        "test/security/test_okf_kp_rls.py::test_kp_app_read_role_cannot_mutate_tenant_rows",
+        "test/security/test_okf_kp_rls.py::test_the_reader_role_cannot_touch_the_encrypted_source_archive",
+        "test/security/test_okf_kp_rls.py::test_the_reader_role_cannot_read_lightrag_document_text",
+        "test/security/test_okf_kp_rls.py::test_no_privilege_of_any_kind_survives_on_lightrag_tables",
+        "test/security/test_okf_kp_rls.py::test_the_adapter_read_path_still_works"
+      ],
+      "count": 34
+    }
+  },
+  "failures": [
+    {
+      "nodeid": "test/harness/test_declared_surface_has_a_runtime_path.py::test_no_new_port_is_declared_without_an_adapter",
+      "outcome": "failure",
+      "group": "plan68_ports_runtime_path",
+      "message_excerpt": "AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerConversationRepositoryPort', 'ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerMessageProcessingPort', 'ManagerResponsibilityRepositoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.\nassert not ['ManagerConversationRepositoryPort', 'ManagerDecisionRepositoryPort', 'ManagerEventRepositoryPort', 'ManagerMessageProcessingPort', 'ManagerResponsibilityRepositoryPort']"
+    },
+    {
+      "nodeid": "test/harness/test_domain_import_order.py::test_every_domain_entry_point_imports_first_without_a_cycle",
+      "outcome": "failure",
+      "group": "plan68_import_cycle",
+      "message_excerpt": "AssertionError: 첫 import 로 죽는 진입점:\n    src.domain.interfaces.ports: ImportError: cannot import name 'ActionRiskTier' from partially initialized module 'src.domain.interfaces.ports' (most likely due to a circular import) (C:\\Users\\aquap\\Desktop\\내 가게 매니저\\src\\domain\\interfaces\\ports\\__init__.py)\n    src.domain.interfaces.ports.assistant: ImportError: cannot import name 'ActionRiskTier' from partially initialized module 'src.domain.interfaces.ports' (most likely due to a circular import) (C:\\Users\\aquap\\Desktop\\내 가게 매니저\\src\\domain\\interfaces\\ports\\__init__.py)\nassert not [\"src.domain.interfaces.ports: ImportError: cannot import name 'ActionRiskTier' from partially initialized module 'src...t likely due to a circular import) (C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\src\\\\domain\\\\interfaces\\\\ports\\\\__init__.py)\"]"
+    },
+    {
+      "nodeid": "test/harness/test_domain_import_order.py::test_ports_does_not_import_entities_at_runtime",
+      "outcome": "failure",
+      "group": "plan68_import_cycle",
+      "message_excerpt": "AssertionError: ports 가 실행 시점에 entities 를 import 한다 → 순환: ['manager_conversations.py']. 포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 (타입만 필요하면 `if TYPE_CHECKING:` 아래로).\nassert ['manager_conversations.py'] == []\n  \n  Left contains one more item: 'manager_conversations.py'\n  Use -v to get more diff"
+    },
+    {
+      "nodeid": "test/harness/test_memory_citations_resolve.py::test_both_sides_are_actually_read",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+    },
+    {
+      "nodeid": "test/harness/test_memory_citations_resolve.py::test_every_cited_slug_has_a_row_in_the_index",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+    },
+    {
+      "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_index_does_not_outlive_the_citations",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+    },
+    {
+      "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_index_counts_match_the_citations",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+    },
+    {
+      "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_header_totals_match_the_rows",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+    },
+    {
+      "nodeid": "test/harness/test_merge_gate_claims_match_reality.py::test_the_repo_wide_scan_actually_reads_files",
+      "outcome": "failure",
+      "group": "preexisting_deleted_meeting_docs",
+      "message_excerpt": "AssertionError: 목록에 있으나 실재하지 않는 경로가 있다: ['docs/biz/청솔로9_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/청솔로9_미팅_20260822/02_고객제시자료_청솔로9.md', 'docs/biz/청솔로9_미팅_20260822/03_디스커버리_질문지.md', 'docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md', 'docs/biz/청솔로9_미팅_20260822/05_역제안_기능제안서.md']. git 이 비ASCII 경로를 따옴표로 감쌌을 가능성이 높다(`-z` 를 쓰는지 확인하라).\nassert not ['docs/biz/청솔로9_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/청솔로9_미팅_20260822/02_고객제시자료_청솔로9.md', 'docs/biz/청솔로9_미팅_2026...0822/04_파일럿_협의_워크시트.md', 'docs/biz/청솔로9_미팅_20260822/05_역제안_기능제안서.md', 'docs/biz/청솔로9_미팅_20260822/06_역제안_내부판정표.md', ...]"
+    },
+    {
+      "nodeid": "test/harness/test_plan66_evidence_roots_are_declared.py::test_citations_into_the_tracked_tree_actually_resolve",
+      "outcome": "failure",
+      "group": "plan66_missing_evidence_reference",
+      "message_excerpt": "AssertionError: 추적 트리를 가리키는 증거 경로가 실물을 못 찾는다, 파일이 옮겨졌거나 지워졌다. 경로를 고치거나, 증거가 무효가 됐다면 §8.5 대로 superseded 로 표시하라:\n    hq-c704-local-evidence.json ← ['docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py']\nassert not {'hq-c704-local-evidence.json': ['docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py']}"
+    },
+    {
+      "nodeid": "test/harness/test_web_label_tables_are_registered.py::test_no_new_label_table_lands_outside_every_sensor",
+      "outcome": "failure",
+      "group": "web_label_sensor_ceiling",
+      "message_excerpt": "AssertionError: 센서 시야 밖의 라벨 표가 28개로 늘었다(상한 27). 새로 생긴 것: CANCEL_LABEL(web/lib/case-labels.ts), CAPABILITY_LABELS(web/lib/promotions.ts), CHANNEL_LABEL(web/components/ConsentSurface.tsx), CONFIDENCE_BASIS_LABEL(web/lib/case-labels.ts), CONSENT_PERIOD_LABEL(web/lib/consent-filter.ts), COST_BASIS_LABEL(web/lib/feature-vocab.ts), DATA_SOURCE_LABEL(web/lib/case-labels.ts), DAY_CHOICE_LABEL(web/lib/availability-draft.ts), DELEGATION_SCOPE_LABEL(web/lib/feature-vocab.ts), DIFF_LABEL(web/components/DelegationPolicySurface.tsx). 기존 parity 센서의 대조 목록에 넣어라.\nassert 28 <= 27\n +  where 28 = len(['CANCEL_LABEL', 'CAPABILITY_LABELS', 'CHANNEL_LABEL', 'CONFIDENCE_BASIS_LABEL', 'CONSENT_PERIOD_LABEL', 'COST_BASIS_LABEL', ...])"
+    },
+    {
+      "nodeid": "test/readiness/test_prod_assembly.py::test_prod_assembles_on_identity_platform_without_supabase",
+      "outcome": "failure",
+      "group": "readiness_artifact_digest_mismatch",
+      "message_excerpt": "AssertionError: Supabase 없이 prod 조립이 실패했다 — 아직 그 셋이 기동을 막는다. RuntimeError: runtime artifact manifest is invalid for this revision at /infrastructure/composition/parts.py\nassert 'FAIL' == 'OK'\n  \n  - OK\n  + FAIL"
+    },
+    {
+      "nodeid": "test/readiness/test_prod_assembly.py::test_removing_the_payment_vendor_still_fails_closed",
+      "outcome": "failure",
+      "group": "readiness_artifact_digest_mismatch",
+      "message_excerpt": "AssertionError: 벤더 부재가 아니라 RuntimeError 에서 막혔다: runtime artifact manifest is invalid for this revision\n  at /infrastructure/composition/parts.py\nassert 'PAYMENT_GATEWAY_VENDOR' in 'runtime artifact manifest is invalid for this revision'"
+    },
+    {
+      "nodeid": "test/readiness/test_prod_assembly.py::test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime",
+      "outcome": "failure",
+      "group": "readiness_artifact_digest_mismatch",
+      "message_excerpt": "AssertionError: prod `/tick` 조립이 실패했다: RuntimeError — runtime artifact manifest is invalid for this revision\n  at /infrastructure/composition/parts.py\nassert 'FAIL' == 'OK'\n  \n  - OK\n  + FAIL"
+    },
+    {
+      "nodeid": "test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts",
+      "outcome": "failure",
+      "group": "readiness_artifact_digest_mismatch",
+      "message_excerpt": "AssertionError: RuntimeError: runtime artifact manifest is invalid for this revision at /infrastructure/composition/parts.py\nassert 'FAIL' == 'OK'\n  \n  - OK\n  + FAIL"
+    },
+    {
+      "nodeid": "test/unit/api/test_openapi_types_generation.py::test_generated_types_are_byte_current",
+      "outcome": "failure",
+      "group": "plan68_openapi_drift",
+      "message_excerpt": "AssertionError: run `pnpm api:generate`\nassert '// Generated...\"schemas\"];\\n' == '// Generated...\"schemas\"];\\n'\n  \n  Skipping 100 identical leading characters in diff, use -v to show\n  - HA256 = \"cc6c9e1968e0e3dc770a3440b295e2019725b0436816b6893507810facbe5e40\" as const;\n  + HA256 = \"cdc6eea4866edb7fb2e05513b756128a17c0998d249e04a07f932eb9f29a90fe\" as const;\n    export const OPENAPI_VERSION = \"3.1.0\" as const;\n  - export const OPENAPI_SCHEMA_COUNT = 394 as const;\n  ?                                      --...\n  \n  ...Full output truncated (671 lines hidden), use '-vv' to show"
+    },
+    {
+      "nodeid": "test/unit/deploy/test_production_script_entrypoints.py::test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/setup_storeos_checkpointer.py-STOREOS_LOCAL_MIGRATIONS]",
+      "outcome": "failure",
+      "group": "windows_subprocess_decode",
+      "message_excerpt": "TypeError: argument of type 'NoneType' is not iterable"
+    },
+    {
+      "nodeid": "test/unit/deploy/test_production_script_entrypoints.py::test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/bootstrap_storeos_runtime.py-production-only]",
+      "outcome": "failure",
+      "group": "windows_subprocess_decode",
+      "message_excerpt": "TypeError: argument of type 'NoneType' is not iterable"
+    }
+  ],
+  "errors": [
+    {
+      "nodeid": "test/integration/test_law_okf_ingest.py::test_law_concepts_searchable_globally",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_law_okf_ingest.py::test_law_ingest_idempotent",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_law_okf_ingest.py::test_law_workspace_isolation",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_hybrid_search_is_tenant_scoped",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_global_concept_readable_by_tenant",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_type_filter",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_view_is_tenant_isolated",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_workspace_isolation",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_upsert_is_idempotent",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_propose_patch_is_staging_only",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_related_multi_hop_traversal",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_related_is_tenant_isolated",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_relate_is_idempotent_and_returns_status",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_related_workspace_isolation",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_upsert_is_atomic_across_age_and_pgvector",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_same_concept_id_is_namespaced_by_tenant",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_relate_can_target_visible_global_concept",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_age_adapter.py::test_missing_injection_policy_is_not_prompt_allowed",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_manual_ingest.py::test_manual_document_reaches_the_graph",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_manual_ingest.py::test_arbitrary_fields_are_dropped_by_the_concept_schema",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/integration/test_okf_manual_ingest.py::test_page_reference_survives_inside_citation_ref",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/security/test_okf_adapter_kp_rls.py::test_kp_app_search_is_tenant_isolated",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_adapter_kp_rls.py::test_kp_app_view_is_isolated",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_adapter_kp_rls.py::test_kp_app_related_start_node_isolated",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_cypher_injection.py::test_malicious_body_is_inert_no_mass_detach",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안) 테스트 skip 불가\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_kp_app_sees_self_and_global_only",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_kp_app_no_guc_is_zero_rows",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_kp_app_cross_tenant_blocked",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_kp_app_cannot_write_global_row",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_kp_app_read_role_cannot_mutate_tenant_rows",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_the_reader_role_cannot_touch_the_encrypted_source_archive",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_the_reader_role_cannot_read_lightrag_document_text",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_no_privilege_of_any_kind_survives_on_lightrag_tables",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    },
+    {
+      "nodeid": "test/security/test_okf_kp_rls.py::test_the_adapter_read_path_still_works",
+      "outcome": "error",
+      "group": "kp_unavailable_setup",
+      "message_excerpt": "failed on setup with \"Failed: STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다\""
+    }
+  ],
+  "plan68_collection_subset": {
+    "test.unit.domain.test_manager_conversation_contracts": 20,
+    "test.unit.domain.test_responsibility_contracts": 28,
+    "test.unit.domain.test_manager_next_action_contracts": 29,
+    "test.unit.domain.test_manager_event_contracts": 19,
+    "test.integration.test_manager_conversations_pg": 0,
+    "test.security.test_manager_conversation_rls_pg": 0,
+    "test.unit.api.test_manager_conversations_api": 0
+  },
+  "post_summary_teardown": {
+    "closed_stream_valueerror_count": 32,
+    "psycopg_pool_del_present": true,
+    "interpretation": "Additional shutdown/pool cleanup symptoms after test summary; not counted as new JUnit test failures and not evidence of successful exit."
+  },
+  "source_revision_note": {
+    "clean_candidate": false,
+    "basis": "Shared source tree changed while the process was running; collection and imported modules reflect earlier states than later files. Historical failures are not automatically current failures, and later focused green does not erase this full-run failure.",
+    "initial_baseline": "docs/release/plan68/baseline.json",
+    "source_hash_limit": "No fresh unchanged-candidate full rerun performed; readiness digest mismatch root cause remains provisional."
+  },
+  "followup": [
+    "Root serial rerun after all implementation files and generated OpenAPI artifacts are stable; preserve current failed evidence.",
+    "KP-dependent gates require a separately prepared isolated AGE/pgvector KP database; do not disable REQUIRE_PG merely to turn setup errors green.",
+    "Revalidate PLAN68 ports/import/OpenAPI failures against same candidate and explicit newly collected K02 tests.",
+    "Resolve or explicitly classify pre-existing missing docs/evidence and label coverage; do not restore/delete unrelated user files as a shortcut.",
+    "Fix or isolate subprocess parent/child encoding mismatch before interpreting script-entrypoint import readiness.",
+    "Keep psycopg_pool teardown symptoms separate and inspect lifecycle cleanup if they recur on a stable focused run."
+  ]
+}

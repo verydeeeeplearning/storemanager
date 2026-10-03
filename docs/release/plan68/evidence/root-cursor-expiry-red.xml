@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="35" time="0.388" timestamp="2026-10-03T15:28:24.875925+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_conversation_cursor" name="test_signed_page_keeps_snapshot_when_new_messages_arrive" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_cursor_tampering_and_wrong_key_are_rejected" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_revoked_membership_or_another_actor_cannot_reuse_a_cursor" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_cursor_cannot_be_replayed_for_another_conversation_or_page_shape" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_expired_cursor_and_regressed_snapshot_require_a_fresh_page" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_fractional_expiry_is_preserved_without_issuing_an_already_expired_cursor" time="0.001"><failure message="src.domain.errors.InvalidValue: invalid conversation cursor">self = &lt;src.domain.services.conversation_cursor.ConversationCursorCodec object at 0x0000013BCF710050&gt;
+token = 'eyJhIjo1LCJjIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA0IiwiZSI6MTc5MTAwNzIwMCwiaCI6MTAsImwiOjIwLCJzIjoiNjc2N...mZGYwZjI2Yjc0ODYyYWFiZGRiZTY5ODQ0OTIwYWFkMiIsInYiOjF9.97fce3f91cdddfaeef728e238455a9c43cee2dd285609823d5e266cd57f19037'
+conversation = ManagerConversation(conversation_id='00000000-0000-0000-0000-000000000004', tenant_id='00000000-0000-0000-0000-0000000...ime(2026, 10, 4, 6, 0, tzinfo=datetime.timezone.utc), retention_policy_ref='retention:synthetic-test', status='active')
+access = ConversationAccess(tenant_id='00000000-0000-0000-0000-000000000001', actor_id='00000000-0000-0000-0000-000000000002', authorized_store_ids=frozenset({'00000000-0000-0000-0000-000000000003'}))
+now = datetime.datetime(2026, 10, 3, 6, 0, tzinfo=datetime.timezone.utc)
+limit = 20
+
+    def decode(
+        self,
+        token: str,
+        conversation: ManagerConversation,
+        access: ConversationAccess,
+        *,
+        now: datetime,
+        limit: int,
+    ) -&gt; MessagePageCursor:
+        require_conversation_access(conversation, access, now=now)
+        try:
+            if not isinstance(token, str) or len(token) &gt; 2048:
+                raise ValueError
+            encoded, signature = token.split(".")
+            data = encoded.encode("ascii")
+            expected = hmac.new(self._key, data, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(expected, signature):
+                raise ValueError
+            raw = base64.b64decode(data + b"=" * (-len(data) % 4), altchars=b"-_", validate=True)
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or set(payload) != {"v", "c", "s", "a", "h", "l", "e"}:
+                raise ValueError
+            if (
+                type(payload["v"]) is not int
+                or payload["v"] != 1
+                or payload["c"] != conversation.conversation_id
+                or payload["s"] != _scope_digest(access)
+                or type(payload["e"]) is not int
+                or now.timestamp() &gt;= payload["e"]
+                or type(limit) is not int
+                or payload["l"] != limit
+            ):
+&gt;               raise ValueError
+E               ValueError
+
+src\domain\services\conversation_cursor.py:110: ValueError
+
+The above exception was the direct cause of the following exception:
+
+    def test_fractional_expiry_is_preserved_without_issuing_an_already_expired_cursor():
+        target = replace(conversation(), last_sequence=10)
+        token = issue(ttl=timedelta(milliseconds=500))
+        codec = ConversationCursorCodec(KEY)
+&gt;       assert codec.decode(token, target, access(), now=NOW, limit=20).high_watermark == 10
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_conversation_cursor.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.services.conversation_cursor.ConversationCursorCodec object at 0x0000013BCF710050&gt;
+token = 'eyJhIjo1LCJjIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA0IiwiZSI6MTc5MTAwNzIwMCwiaCI6MTAsImwiOjIwLCJzIjoiNjc2N...mZGYwZjI2Yjc0ODYyYWFiZGRiZTY5ODQ0OTIwYWFkMiIsInYiOjF9.97fce3f91cdddfaeef728e238455a9c43cee2dd285609823d5e266cd57f19037'
+conversation = ManagerConversation(conversation_id='00000000-0000-0000-0000-000000000004', tenant_id='00000000-0000-0000-0000-0000000...ime(2026, 10, 4, 6, 0, tzinfo=datetime.timezone.utc), retention_policy_ref='retention:synthetic-test', status='active')
+access = ConversationAccess(tenant_id='00000000-0000-0000-0000-000000000001', actor_id='00000000-0000-0000-0000-000000000002', authorized_store_ids=frozenset({'00000000-0000-0000-0000-000000000003'}))
+now = datetime.datetime(2026, 10, 3, 6, 0, tzinfo=datetime.timezone.utc)
+limit = 20
+
+    def decode(
+        self,
+        token: str,
+        conversation: ManagerConversation,
+        access: ConversationAccess,
+        *,
+        now: datetime,
+        limit: int,
+    ) -&gt; MessagePageCursor:
+        require_conversation_access(conversation, access, now=now)
+        try:
+            if not isinstance(token, str) or len(token) &gt; 2048:
+                raise ValueError
+            encoded, signature = token.split(".")
+            data = encoded.encode("ascii")
+            expected = hmac.new(self._key, data, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(expected, signature):
+                raise ValueError
+            raw = base64.b64decode(data + b"=" * (-len(data) % 4), altchars=b"-_", validate=True)
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or set(payload) != {"v", "c", "s", "a", "h", "l", "e"}:
+                raise ValueError
+            if (
+                type(payload["v"]) is not int
+                or payload["v"] != 1
+                or payload["c"] != conversation.conversation_id
+                or payload["s"] != _scope_digest(access)
+                or type(payload["e"]) is not int
+                or now.timestamp() &gt;= payload["e"]
+                or type(limit) is not int
+                or payload["l"] != limit
+            ):
+                raise ValueError
+            _bounds(payload["a"], payload["h"], payload["l"], conversation.last_sequence)
+            return MessagePageCursor(payload["a"], payload["h"])
+        except (ValueError, TypeError, KeyError, UnicodeError, InvalidValue) as exc:
+&gt;           raise InvalidValue("invalid conversation cursor") from exc
+E           src.domain.errors.InvalidValue: invalid conversation cursor
+
+src\domain\services\conversation_cursor.py:114: InvalidValue</failure></testcase><testcase classname="test.unit.domain.test_conversation_cursor" name="test_malformed_cursor_has_a_bounded_generic_failure[]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_malformed_cursor_has_a_bounded_generic_failure[a.b.c]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_malformed_cursor_has_a_bounded_generic_failure[a.0000000000000000000000000000000000000000000000000000000000000000]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_malformed_cursor_has_a_bounded_generic_failure[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]" time="0.000" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_invalid_sequence_boundaries_cannot_be_signed[11-10-20]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_invalid_sequence_boundaries_cannot_be_signed[5-11-20]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_invalid_sequence_boundaries_cannot_be_signed[-1-10-20]" time="0.000" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_invalid_sequence_boundaries_cannot_be_signed[5-10-0]" time="0.001" /><testcase classname="test.unit.domain.test_conversation_cursor" name="test_invalid_sequence_boundaries_cannot_be_signed[True-10-20]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_private_conversation_requires_owner_and_current_store_membership" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_retention_expiry_revokes_read_and_write_without_claiming_purge" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes0]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes1]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes2]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes3]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes4]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes5]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes6]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_invalid_conversation_boundaries_are_rejected[changes7]" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_content_holds_only_reviewed_reference_hash_and_retention_scope" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_claim_is_due_bounded_and_only_one_unexpired_lease_can_work" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_expired_claim_recovery_fences_the_old_worker_and_preserves_identity" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_expired_worker_cannot_publish_a_result_before_reclaim" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_repeated_worker_crashes_do_not_create_an_unbounded_claim_loop" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_transient_failure_can_retry_without_becoming_an_accepted_work" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_error_contract_never_uses_provider_exception_text" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_acceptance_receipt_cannot_reference_another_message_or_conversation" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_revoked_or_expired_pending_processing_can_be_retired_without_a_user_lease" time="0.000" /><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_retirement_invalidates_live_claim_and_preserves_terminal_history" time="0.000" /></testsuite></testsuites>

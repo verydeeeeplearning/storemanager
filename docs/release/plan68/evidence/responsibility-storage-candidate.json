@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-03T11:02:41.617116+00:00",
+  "scope": "Proposed responsibility and stop-request persistence only; full lifecycle and worker remain incomplete.",
+  "source_sha256": {
+    "src/infrastructure/persistence/manager_responsibility_repository.py": "46b976c390f7409c015e477bc8648004eed7fb2d3e9820583d92e952e19933ac",
+    "src/infrastructure/persistence/migrations/0142_manager_responsibility_drafts.sql": "952fd92968dc0bcb64d48e64376ae35e7adb38ab42b1dfafc094f028d81e51b1",
+    "src/infrastructure/composition/parts.py": "7bfc8e2b515c18cc860469ecbb62eba7fcbd704aa088a4cf0859d2800e63c58d",
+    "src/infrastructure/composition/__init__.py": "7565636cf64a92a487efb6973914b0546052ca5d0da9fbe840dbc2debfde6075",
+    "test/integration/test_manager_responsibilities_pg.py": "1f4b62a9eb7deb7e6761f57c5030ccff4b3521c0710ec3783cf8ba81b8adbc3b",
+    "test/unit/infrastructure/test_manager_responsibility_composition.py": "fde82f7190790c32c47d41c28314a4097f671ba268c6f184c712bf942f3c5e6b",
+    "test/conftest.py": "dc8123286c98b657ad9739c1fc64bb62009f62bb4efac17d592d7ec43707ff7f"
+  },
+  "final_pg_tests": 227,
+  "skipped": 0,
+  "mypy_files": 653,
+  "focused_ruff_files": 6,
+  "independent_review": "code-reviewer APPROVE / architect CLEAR, scoped local increment",
+  "limitations": [
+    "Decision adapter absent",
+    "Canonical acceptance/wakeup/control/completion and accepted-work retention not wired",
+    "No actual manager/intent/source/wakeup worker or new UI",
+    "verify:full stops at182 existing lint errors"
+  ]
+}

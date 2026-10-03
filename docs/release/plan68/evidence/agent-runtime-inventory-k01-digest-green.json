@@ -1,0 +1,7 @@
+{
+  "scope": "next-action domain only after digest fix",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-digest-green.log",
+  "stage": "canonical executable digest GREEN",
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_manager_next_action_contracts.py",
+  "exit_code": 0
+}

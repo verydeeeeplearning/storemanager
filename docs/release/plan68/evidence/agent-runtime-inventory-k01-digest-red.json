@@ -1,0 +1,6 @@
+{
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-digest-red.log",
+  "exit_code": 1,
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_manager_next_action_contracts.py -k 'executable'",
+  "stage": "canonical executable digest RED"
+}

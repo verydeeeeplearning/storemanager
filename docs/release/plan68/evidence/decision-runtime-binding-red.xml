@@ -1,0 +1,2435 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="48" skipped="0" tests="49" time="0.701" timestamp="2026-10-03T20:11:54.286873+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_read_proposal_can_be_selected_without_claiming_completion" time="0.002"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_current_read_proposal_can_be_selected_without_claiming_completion():
+&gt;       action = _action()
+                 ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_next_action_is_fenced_by_actual_current_deployment_bindings[changes0]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'runtime_artifact_ref': 'artifact:manager-margin-v2'}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": "artifact:manager-margin-v2"},
+        {"executable_digest": "sha256:" + "e" * 64},
+        {"model_ref": "model:pinned-2"},
+        {"prompt_ref": "prompt:margin-v2"},
+    ])
+    def test_next_action_is_fenced_by_actual_current_deployment_bindings(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_next_action_is_fenced_by_actual_current_deployment_bindings[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'executable_digest': 'sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": "artifact:manager-margin-v2"},
+        {"executable_digest": "sha256:" + "e" * 64},
+        {"model_ref": "model:pinned-2"},
+        {"prompt_ref": "prompt:margin-v2"},
+    ])
+    def test_next_action_is_fenced_by_actual_current_deployment_bindings(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_next_action_is_fenced_by_actual_current_deployment_bindings[changes2]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'model_ref': 'model:pinned-2'}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": "artifact:manager-margin-v2"},
+        {"executable_digest": "sha256:" + "e" * 64},
+        {"model_ref": "model:pinned-2"},
+        {"prompt_ref": "prompt:margin-v2"},
+    ])
+    def test_next_action_is_fenced_by_actual_current_deployment_bindings(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_next_action_is_fenced_by_actual_current_deployment_bindings[changes3]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'prompt_ref': 'prompt:margin-v2'}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": "artifact:manager-margin-v2"},
+        {"executable_digest": "sha256:" + "e" * 64},
+        {"model_ref": "model:pinned-2"},
+        {"prompt_ref": "prompt:margin-v2"},
+    ])
+    def test_next_action_is_fenced_by_actual_current_deployment_bindings(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_deployment_bindings_must_use_their_canonical_shapes[changes0]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'runtime_artifact_ref': ''}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": ""}, {"executable_digest": "c" * 64},
+        {"model_ref": ""}, {"prompt_ref": ""},
+    ])
+    def test_current_deployment_bindings_must_use_their_canonical_shapes(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_deployment_bindings_must_use_their_canonical_shapes[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'executable_digest': 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": ""}, {"executable_digest": "c" * 64},
+        {"model_ref": ""}, {"prompt_ref": ""},
+    ])
+    def test_current_deployment_bindings_must_use_their_canonical_shapes(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_deployment_bindings_must_use_their_canonical_shapes[changes2]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'model_ref': ''}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": ""}, {"executable_digest": "c" * 64},
+        {"model_ref": ""}, {"prompt_ref": ""},
+    ])
+    def test_current_deployment_bindings_must_use_their_canonical_shapes(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_deployment_bindings_must_use_their_canonical_shapes[changes3]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'prompt_ref': ''}
+
+    @pytest.mark.parametrize("changes", [
+        {"runtime_artifact_ref": ""}, {"executable_digest": "c" * 64},
+        {"model_ref": ""}, {"prompt_ref": ""},
+    ])
+    def test_current_deployment_bindings_must_use_their_canonical_shapes(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes0]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'subject_version': 5}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'stop_epoch': 3}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes2]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'toolset_digest': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes3]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'current_basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=4, observed_at=datetime.datetime(2026, 1..., 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 10, 3, 10, 0, tzinfo=datetime.timezone.utc)),)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes4]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'current_basis': ()}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_stale_context_rejects_the_saved_model_decision[changes5]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'policy': ResponsibilityPolicyBinding(policy_ref='policy:current', version=3, content_hash='eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"subject_version": 5},
+            {"stop_epoch": 3},
+            {"toolset_digest": "e" * 64},
+            {"current_basis": (replace(BASIS, version=4),)},
+            {"current_basis": ()},
+            {"policy": ResponsibilityPolicyBinding("policy:current", 3, "e" * 64)},
+        ],
+    )
+    def test_stale_context_rejects_the_saved_model_decision(changes):
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_scope_and_tool_authorization_cannot_be_inferred_from_model_output" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_scope_and_tool_authorization_cannot_be_inferred_from_model_output():
+        with pytest.raises(CrossTenantAccess):
+&gt;           _select(_action(), scope=ManagerWorkScope(STORE, STORE))
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_expired_or_future_basis_cannot_be_selected" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_expired_or_future_basis_cannot_be_selected():
+        with pytest.raises(ManagerContractConflict, match="fresh"):
+&gt;           _select(_action(), at=BASIS.stale_after)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_intent_draft_is_reviewable_but_never_dispatchable" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_intent_draft_is_reviewable_but_never_dispatchable():
+&gt;       action = _action(subject_kind=NextActionSubjectKind.INTENT_DRAFT)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:145: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'subject_kind': &lt;NextActionSubjectKind.INTENT_DRAFT: 'intent_draft'&gt;}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_wait_and_recheck_require_conditions_and_do_not_carry_execution_tools" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_wait_and_recheck_require_conditions_and_do_not_carry_execution_tools():
+        without_tool = dict(tool_name=None, arguments_ref=None, arguments_hash=None)
+        with pytest.raises(InvalidValue, match="wait"):
+&gt;           _action(action_kind=NextActionKind.WAIT, **without_tool)
+
+test\unit\domain\test_manager_next_action_contracts.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'action_kind': &lt;NextActionKind.WAIT: 'wait'&gt;, 'tool_name': None, 'arguments_ref': None, 'arguments_hash': None}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_proposal_and_completion_candidate_do_not_execute_or_mark_success" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_proposal_and_completion_candidate_do_not_execute_or_mark_success():
+        for kind in (NextActionKind.PROPOSE_ACTION, NextActionKind.COMPLETION_CANDIDATE):
+            with pytest.raises(InvalidValue, match="tool"):
+&gt;               _action(action_kind=kind)
+
+test\unit\domain\test_manager_next_action_contracts.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'action_kind': &lt;NextActionKind.PROPOSE_ACTION: 'propose_action'&gt;}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes0]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'basis': ()}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'basis': ()}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=3, observed_at=datetime.datetime(2026, 10, 3, 9,...9, 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 10, 3, 10, 0, tzinfo=datetime.timezone.utc)))}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=3, observed_at=datetime.datetime(2026, 10, 3, 9,...9, 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 10, 3, 10, 0, tzinfo=datetime.timezone.utc)))}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes2]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'decision_version': True}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'decision_version': True}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes3]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'subject_version': 0}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'subject_version': 0}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes4]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'stop_epoch': -1}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'stop_epoch': -1}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes5]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'arguments_hash': None}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'arguments_hash': None}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes6]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'tool_name': None}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'tool_name': None}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes7]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'created_at': datetime.datetime(2026, 10, 3, 9, 0)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'created_at': datetime.datetime(2026, 10, 3, 9, 0)}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes8]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'supersedes_decision_id': '44444444-4444-4444-8444-444444444444'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'supersedes_decision_id': '44444444-4444-4444-8444-444444444444'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes9]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'action_kind': 'read'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'action_kind': 'read'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_decisions_fail_before_reaching_a_repository[changes10]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'capability_ref': 'not a capability'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"basis": ()},
+            {"basis": (BASIS, BASIS)},
+            {"decision_version": True},
+            {"subject_version": 0},
+            {"stop_epoch": -1},
+            {"arguments_hash": None},
+            {"tool_name": None},
+            {"created_at": NOW.replace(tzinfo=None)},
+            {"supersedes_decision_id": DECISION},
+            {"action_kind": "read"},
+            {"capability_ref": "not a capability"},
+        ],
+    )
+    def test_invalid_decisions_fail_before_reaching_a_repository(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'capability_ref': 'not a capability'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_unknown_basis_versions_and_invalid_freshness_fail" time="0.000" /><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes0]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'allowed_tool_names': 'manager_margin_evidence'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'current_basis': {'evidence:margin': 3}}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes2]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'current_basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=3, observed_at=datetime.datetime(2026, 1...9, 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 10, 3, 10, 0, tzinfo=datetime.timezone.utc)))}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes3]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'current_basis': ('unverified source',)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes4]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'admission': 'allowed'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes5]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'policy': None}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes6]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'toolset_digest': 'invalid'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_selection_context_is_validated_before_authorization[changes7]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">changes = {'for_dispatch': 1}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"allowed_tool_names": "manager_margin_evidence"},
+            {"current_basis": {"evidence:margin": 3}},
+            {"current_basis": (BASIS, BASIS)},
+            {"current_basis": ("unverified source",)},
+            {"admission": "allowed"},
+            {"policy": None},
+            {"toolset_digest": "invalid"},
+            {"for_dispatch": 1},
+        ],
+    )
+    def test_selection_context_is_validated_before_authorization(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _select(_action(), **changes)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_executable_digest_is_a_canonical_bundle_ref_not_a_bare_content_hash" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_executable_digest_is_a_canonical_bundle_ref_not_a_bare_content_hash():
+&gt;       action = _action()
+                 ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_executable_bundle_reference_is_rejected[cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">digest = 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
+
+    @pytest.mark.parametrize(
+        "digest",
+        ["c" * 64, "sha256:" + "C" * 64, "sha256:" + "c" * 63, "sha512:" + "c" * 64],
+    )
+    def test_invalid_executable_bundle_reference_is_rejected(digest):
+        with pytest.raises(InvalidValue, match="executable_digest"):
+&gt;           _action(executable_digest=digest)
+
+test\unit\domain\test_manager_next_action_contracts.py:249: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'executable_digest': 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_executable_bundle_reference_is_rejected[sha256:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">digest = 'sha256:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+
+    @pytest.mark.parametrize(
+        "digest",
+        ["c" * 64, "sha256:" + "C" * 64, "sha256:" + "c" * 63, "sha512:" + "c" * 64],
+    )
+    def test_invalid_executable_bundle_reference_is_rejected(digest):
+        with pytest.raises(InvalidValue, match="executable_digest"):
+&gt;           _action(executable_digest=digest)
+
+test\unit\domain\test_manager_next_action_contracts.py:249: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'executable_digest': 'sha256:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_executable_bundle_reference_is_rejected[sha256:ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">digest = 'sha256:ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
+
+    @pytest.mark.parametrize(
+        "digest",
+        ["c" * 64, "sha256:" + "C" * 64, "sha256:" + "c" * 63, "sha512:" + "c" * 64],
+    )
+    def test_invalid_executable_bundle_reference_is_rejected(digest):
+        with pytest.raises(InvalidValue, match="executable_digest"):
+&gt;           _action(executable_digest=digest)
+
+test\unit\domain\test_manager_next_action_contracts.py:249: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'executable_digest': 'sha256:ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_invalid_executable_bundle_reference_is_rejected[sha512:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">digest = 'sha512:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
+
+    @pytest.mark.parametrize(
+        "digest",
+        ["c" * 64, "sha256:" + "C" * 64, "sha256:" + "c" * 63, "sha512:" + "c" * 64],
+    )
+    def test_invalid_executable_bundle_reference_is_rejected(digest):
+        with pytest.raises(InvalidValue, match="executable_digest"):
+&gt;           _action(executable_digest=digest)
+
+test\unit\domain\test_manager_next_action_contracts.py:249: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'executable_digest': 'sha512:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_stopped_subject_cannot_dispatch_even_when_version_and_epoch_match[BLOCKED]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">admission_name = 'BLOCKED'
+
+    @pytest.mark.parametrize("admission_name", ["BLOCKED", "RECONCILIATION_ONLY"])
+    def test_current_stopped_subject_cannot_dispatch_even_when_version_and_epoch_match(admission_name):
+        admission = getattr(action_contracts.ManagerActionAdmission, admission_name)
+&gt;       action = _action(subject_kind=NextActionSubjectKind.RESPONSIBILITY)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'subject_kind': &lt;NextActionSubjectKind.RESPONSIBILITY: 'responsibility'&gt;}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_current_stopped_subject_cannot_dispatch_even_when_version_and_epoch_match[RECONCILIATION_ONLY]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">admission_name = 'RECONCILIATION_ONLY'
+
+    @pytest.mark.parametrize("admission_name", ["BLOCKED", "RECONCILIATION_ONLY"])
+    def test_current_stopped_subject_cannot_dispatch_even_when_version_and_epoch_match(admission_name):
+        admission = getattr(action_contracts.ManagerActionAdmission, admission_name)
+&gt;       action = _action(subject_kind=NextActionSubjectKind.RESPONSIBILITY)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'subject_kind': &lt;NextActionSubjectKind.RESPONSIBILITY: 'responsibility'&gt;}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_model_cannot_extend_canonical_basis_expiry_without_changing_its_version" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_model_cannot_extend_canonical_basis_expiry_without_changing_its_version():
+        forged = replace(BASIS, stale_after=BASIS.stale_after + timedelta(days=30))
+        with pytest.raises(ManagerContractConflict, match="basis"):
+&gt;           _select(_action(basis=(forged,)), at=BASIS.stale_after + timedelta(minutes=1))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=3, observed_at=datetime.datetime(2026, 10, 3, 9, 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 11, 2, 10, 0, tzinfo=datetime.timezone.utc)),)}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_model_cannot_rewrite_canonical_observation_time_with_same_ref_and_version" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'">def test_model_cannot_rewrite_canonical_observation_time_with_same_ref_and_version():
+        forged = replace(BASIS, observed_at=BASIS.observed_at - timedelta(days=1))
+        with pytest.raises(ManagerContractConflict, match="basis"):
+&gt;           _select(_action(basis=(forged,)))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:273: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'basis': (ManagerActionBasis(evidence_ref='evidence:margin', version=3, observed_at=datetime.datetime(2026, 10, 2, 9, 0, tzinfo=datetime.timezone.utc), stale_after=datetime.datetime(2026, 10, 3, 10, 0, tzinfo=datetime.timezone.utc)),)}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'runtime_artifact_ref'
+
+test\unit\domain\test_manager_next_action_contracts.py:60: TypeError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,82 @@
+{
+  "at": "2026-10-03T16:22:25.794451+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_intelligence.py": "31d6232827a7ed1f885060b21ccce238d9ca2b4164cf2d26703e847c7f12a5c6",
+    "src/domain/interfaces/ports/manager_intelligence.py": "d3623368c47fc225f02c11e0057733a1a1d12065d3b08419863d11e61f9003df",
+    "src/domain/interfaces/ports/__init__.py": "1171946a295fa4fc65d56d6a65ce79bdf70f537468ed1c81e18e04ae509df51f",
+    "src/domain/value_objects/model.py": "2c7541eb3c321de9d12ef5c93a8a043e56b843d29861f5a1c43509d9899fcab0",
+    "src/infrastructure/agents/manager_intelligence.py": "5480ec825974ed42d598e5e516196602a948d590779b53bd00dd1a342499f31d",
+    "src/infrastructure/agents/model_seam.py": "bbbef9b00d928014edb5cf87b64bbed7ac1f806d044b65d4eff74e253ccf157e",
+    "src/infrastructure/model/gateway.py": "467b92e1322d8bafcabfdb7446f49abedc23d98dec6c93ef3f849edf420d707a",
+    "src/infrastructure/composition/parts.py": "8b42af0eeda7043e927811ab77f89d2b67e1b9083b44933d2a59ac5d4d4e0061",
+    "src/infrastructure/composition/__init__.py": "bc9ad50e57e1ae53bbea70d5524bd1d30a5c6a9b4232056269b8abfb7d8c50f0",
+    "docs/specs/data-classification.md": "88c438e1d33ef9adbc30d5ef83f6b0431e01efc496943c5f0e516ca656834764",
+    "test/unit/agents/test_manager_intelligence.py": "1a35528769be86b21e6cc86c46852a8a7cfbf21293c25c18ea54b250a48009d8",
+    "test/security/test_manager_intelligence_privacy.py": "9e460f12b1ba50c3e4698ec5134964e29acf43d1a55781751358d2366ee79b56",
+    "test/unit/domain/test_runtime_contracts.py": "2a1e0126fa22f883a763213bbee88fe2a9d6c480ea34c2deac61949f8af0251e",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "c120a75b5bb4c7deaf6c46679dee1eb6225663a9a8b3876e05cd665231461bed",
+    "test/integration/test_model_budget_ledger.py": "66760e0473148457d4b0b77cee5b25aa38aa98d10d604ce53db07584d16ffb83",
+    "test/harness/test_security_gate_scope.py": "05b2bfcb76ccb97e1774d7113228c35e999e70f8f10378f815db300860896289"
+  },
+  "checks": [
+    {
+      "artifact": "manager-intelligence-boundary-final.xml",
+      "session_id": 9085,
+      "tests": 180,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-intelligence-agent-regression.xml",
+      "session_id": 42251,
+      "tests": 853,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-intelligence-budget-pg.xml",
+      "session_id": 93679,
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-intelligence-harness-final.xml",
+      "session_id": 87447,
+      "tests": 694,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "static_checks": {
+    "ruff": "src test passed",
+    "format_files": 1687,
+    "mypy_files": 613,
+    "openapi": "api:check current; generated web contract unchanged"
+  },
+  "launch_notes": [
+    "Final boundary180 reflects restricted-category guard, security marking/refreeze and current callback isolation. Only harness-file whitespace formatting followed completion.",
+    "Agent853/PG19 passed before final DCM009 restricted-category guard and security marking; boundary180 verifies those later deltas. Shared old DCM rows remain unchanged.",
+    "Whole harness failed with684passed8failed2skip before final restricted-category/scope-baseline delta; drift finding resolved by measured171files/682ASTfunctions refreeze and final boundary rerun. Seven retired customer-document failures remain."
+  ],
+  "independent_review": {
+    "security": "APPROVE",
+    "architecture": "CLEAR scoped seam; overall mgr01 readiness WATCH",
+    "artifact": "manager-intelligence-independent-review.md"
+  },
+  "full_gate": {
+    "exit_code": 1,
+    "artifact": "manager-intelligence-full-gate.log",
+    "summary": "182 pre-existing document/tmp generator lint errors; later full stages did not execute"
+  },
+  "limitations": [
+    "Actual mgr01 catalog/runtime profile/read tools/sensors/source producer and canonical candidate-to-draft/Decision writer are not registered/assembled.",
+    "No recoverable message worker or real model/provider L2 acceptance; controlled local provider is not a live model.",
+    "Private source privacy preparation/pseudonymization/current-authority rechecks and physical lifecycle still need integration.",
+    "No new UI/BFF/voice/ACTIVE responsibility/wakeup/dispatch/effect/completion or LOCAL/PILOT/EXPAND readiness."
+  ]
+}

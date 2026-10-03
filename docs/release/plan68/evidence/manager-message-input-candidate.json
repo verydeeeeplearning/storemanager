@@ -1,0 +1,107 @@
+{
+  "at": "2026-10-03T17:28:16.126557+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_message_input.py": "640043b9c3acaf894e080ee4812e594cedf8cd77d73df6381b9dfa51cb45934b",
+    "src/domain/entities/manager_intelligence.py": "8febc29dbb79fc3507c57058922c6ed93429ac01099bf84ceb4768b718de6635",
+    "src/domain/interfaces/ports/manager_message_input.py": "09f9564b531c905d4943829c5eb880a0c73e7f3542c9aebff4bffb3a177ff7e9",
+    "src/domain/interfaces/ports/__init__.py": "fac85577bd5a037e9005497eab71638dc63721cdd2eea0551e0274958dcafbae",
+    "src/infrastructure/persistence/manager_message_input.py": "054c122f96339f9620360b7d8719061498e2c72abccbd5477574643f46d6bb1d",
+    "src/infrastructure/agents/manager_intelligence.py": "3edcee14a84cab0f579857a637c8a6896868803c47670a35324c5c40acd1cad0",
+    "src/infrastructure/composition/parts.py": "c558bc4c5f597feceedbd2541e256f6517b0bf98817ea777260c507001a867b7",
+    "src/infrastructure/composition/__init__.py": "154a817c74e71661e0022cd7da0c493b1bfc4a16c0a627e2e492700f0f86ea77",
+    "test/integration/test_manager_message_input_pg.py": "48a03fa05c3f8ba350c30e0b35ff7439f987da69a2599a2a51db6e0f6a5b7cae",
+    "test/unit/agents/test_manager_intelligence.py": "1a0257eb7f77ab3c91f21f290e64d7ddf5603904fac25a842d3248b171fab5d4",
+    "test/unit/domain/test_runtime_contracts.py": "b9deef3413a39385e6a523c82c457063043e66f23ff552288d2238f8bb803bba",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "452362cf2d840eba9fce0a74d905b05d57ef40f4156600caaf7c5479def3cef5",
+    "docs/release/plan68/manager-message-input-implementation-20261004.md": "08268130f5a6316f21497585a05961d14b3184b85fef584d26ab336e36318295",
+    "docs/release/plan68/capability-routing-contract.md": "c4b6049c8101e793b47cd19d7fdca6914330f02f915dd2f6c112aed24d1eb9a8"
+  },
+  "checks": [
+    {
+      "artifact": "manager-message-input-pg-final.xml",
+      "session_id": 2332,
+      "exit_code": 0,
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-input-unit-final-current.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 89,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-input-harness-final.xml",
+      "session_id": 84774,
+      "exit_code": 1,
+      "tests": 783,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/integration/test_manager_message_input_pg.py test/integration/test_manager_message_processing_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-message-input-pg-final.xml",
+      "exit_code": 0,
+      "database": "explicit synthetic admin/app/sandbox_control test DSNs at127.0.0.1:55468/storeos_plan68_intake; STOREOS_REQUIRE_PG=1"
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/unit/agents/test_manager_intelligence.py test/security/test_manager_intelligence_privacy.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py test/unit/runtime/test_manager_work_tools.py --tb=line --junitxml=docs/release/plan68/evidence/manager-message-input-unit-final-current.xml",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness test/unit/agents/test_manager_intelligence.py test/security/test_manager_intelligence_privacy.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py test/unit/runtime/test_manager_work_tools.py --tb=line --junitxml=docs/release/plan68/evidence/manager-message-input-harness-final.xml",
+      "exit_code": 1
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src test/integration/test_manager_message_input_pg.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py test/unit/agents/test_manager_intelligence.py",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src test/integration/test_manager_message_input_pg.py test/unit/domain/test_runtime_contracts.py test/unit/infrastructure/test_manager_intent_composition.py test/unit/agents/test_manager_intelligence.py",
+      "exit_code": 0,
+      "checked_files": 622
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy",
+      "exit_code": 0,
+      "checked_files": 671
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0,
+      "result": "web/lib/api/generated.ts current, unchanged"
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-message-input-full-gate-final.log",
+      "result": "stopped at182 pre-existing document/tmp lint errors; later stages not executed"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-message-input-independent-review.md",
+    "scope": "canonical message source/model guard only; read-only reviewers, no PG/pytest",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "intake_admitted": false,
+  "outer_graph_admitted": false,
+  "limitations": [
+    "Real PG/framework controlled-provider L1 only; no live model L2 or actual mgr01 run.",
+    "Current normalized-summary intake is reused; general original-content/PII lifecycle remainsK15.",
+    "Workload planning requires additional actual source owner validation.",
+    "Actual runtime profile/artifact, run producer/sensor/selector, canonical publication/message worker and new UI remain.",
+    "Broad7 deleted-doc failures and fullverify pre-existing lint182 remain; no full gate pass."
+  ],
+  "next_action": "Connect the canonical private message/input digest to an actual mgr01 runtime artifact/profile, frozen run producer and active sensor/graph selector. Supply workload planning normalized source/basis owners, then commit interpretation/initial-plan candidates through canonical private draft/preview/Decision/publication in a recoverable lease message consumer. Bind producer input digest to publication/confirm, verify hard-exit/restart recovery and actual production callers before intake admission. Continue all48 foundation tasks, responsibility/wakeup/source producers/lifecycle/dispatch/completion/report/improvement, Muse UI/3D MyPAISO/voice and SMB/PLUS/Seamless LOCAL/PILOT/EXPAND acceptance. Preserve external holds and user changes."
+}

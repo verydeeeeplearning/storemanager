@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="0.378" timestamp="2026-10-03T20:20:12.596561+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_any_compiled_policy_layer_or_safety_overlay_change_invalidates_the_decision" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'compiled_authorization_digest'">def test_any_compiled_policy_layer_or_safety_overlay_change_invalidates_the_decision():
+        with pytest.raises(ManagerContractConflict):
+&gt;           _select(_action(), compiled_authorization_digest="sha256:" + "f" * 64)
+                    ^^^^^^^^^
+
+test\unit\domain\test_manager_next_action_contracts.py:112: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            compiled_authorization_digest="sha256:" + "a" * 64,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'compiled_authorization_digest'
+
+test\unit\domain\test_manager_next_action_contracts.py:61: TypeError</failure></testcase><testcase classname="test.unit.domain.test_runtime_contracts" name="test_plan68_next_action_requires_actual_deployment_identity_at_selection" time="0.001"><failure message="KeyError: 'compiled_authorization_digest'">def test_plan68_next_action_requires_actual_deployment_identity_at_selection():
+        from src.domain.entities.manager_next_action import (
+            ManagerNextAction,
+            validate_manager_next_action_selection,
+        )
+    
+        proposal = inspect.signature(ManagerNextAction).parameters
+        for field in ("runtime_artifact_ref", "compiled_authorization_digest"):
+&gt;           assert proposal[field].default is inspect.Parameter.empty
+                   ^^^^^^^^^^^^^^^
+E           KeyError: 'compiled_authorization_digest'
+
+test\unit\domain\test_runtime_contracts.py:1502: KeyError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,1811 @@
+{
+  "schema_version": 1,
+  "plan": "docs/plans/PLAN_68_agent_first_manager.md",
+  "objective": "좋아 전체 구현계획과 설계문서를 기반으로 구현 진행하자",
+  "previous_goal_objective": "계획에 맞게 구현 진행해보자",
+  "scope": "All 48 PLAN_68 tasks, all 20 foundation requirements and LOCAL/PILOT/EXPAND acceptance, plus all 12 SMB/5 PLUS requirements and seamless acceptance scenarios in the expansion design. Partial contracts, storage adapters or local tests do not complete this objective.",
+  "expanded_acceptance": "expanded-acceptance-matrix.json",
+  "foundation_goal_thread": "01a0ffd3-8ef7-7f03-98e2-e44f339914cb",
+  "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
+  "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
+  "status": "in_progress",
+  "updated_at": "2026-10-03T21:44:16.511125+00:00",
+  "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
+  "preserved_holds": [
+    "Actual GCP rollout",
+    "Existing secret-rotation authorization",
+    "Kakao channel activation",
+    "LAB-01 independent signoff"
+  ],
+  "tasks": [
+    {
+      "id": "P68-C01",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68_agent_first_manager.md",
+      "depends_on": [],
+      "status": "complete",
+      "evidence": [
+        {
+          "artifact": "baseline.json",
+          "checks": "HEAD/dirty/locks/local environment/source callers captured; existing91tests passed",
+          "limitations": "Full baseline diagnostics still running"
+        },
+        {
+          "at": "2026-10-03T07:48:18.185090+00:00",
+          "artifact": "implementation-checkpoint-20261003.md",
+          "checks": "Completion audited against the task deliverable; no product or release gate completion claimed."
+        },
+        {
+          "artifact": "evidence/qa-backend-baseline-triage.json",
+          "checks": "Full baseline process terminal exit1;18fail/34error classified; stable awaiting_impl inventory completed."
+        }
+      ],
+      "remaining_acceptance": "None for this baseline/product-contract documentation task. Implementation and release acceptance remain with downstream tasks.",
+      "completed_at": "2026-10-03T07:48:18.185090+00:00"
+    },
+    {
+      "id": "P68-C02",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68_agent_first_manager.md",
+      "depends_on": [
+        "P68-C01"
+      ],
+      "status": "complete",
+      "evidence": [
+        {
+          "artifact": "../../specs/autonomous_manager_contract.md",
+          "checks": "Local implementation product contract adopted; explicit pending external decisions in product-contract-decisions.md"
+        },
+        {
+          "at": "2026-10-03T07:48:18.185090+00:00",
+          "artifact": "implementation-checkpoint-20261003.md",
+          "checks": "Completion audited against the task deliverable; no product or release gate completion claimed."
+        }
+      ],
+      "remaining_acceptance": "None for this baseline/product-contract documentation task. Implementation and release acceptance remain with downstream tasks.",
+      "completed_at": "2026-10-03T07:48:18.185090+00:00"
+    },
+    {
+      "id": "P68-C03",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68_agent_first_manager.md",
+      "depends_on": [
+        "P68-C01"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "artifact": "dependency-boundaries.md",
+          "checks": "Existing PLAN66 and external holds remain independent"
+        }
+      ],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-C04",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68_agent_first_manager.md",
+      "depends_on": [
+        "P68-Q08",
+        "P68-Q09",
+        "P68-K18",
+        "P68-U15",
+        "P68-U16"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K01",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-C01",
+        "P68-C02"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-03T06:48:31.775666+00:00",
+          "scope": "M0 contract slice, not full PLAN68 acceptance",
+          "checks": "189 focused contract/regression tests; reviewed web verify exit0; existing assistant browser17; build exit0; mypy645; targeted ruff/format pass",
+          "artifacts": [
+            "evidence/root-contract-bundle-reviewed.xml",
+            "evidence/root-web-full-reviewed.log",
+            "evidence/root-web-build.log",
+            "evidence/root-assistant-e2e.json",
+            "evidence/root-mypy-reviewed.log"
+          ],
+          "source_sha256": {
+            "src/domain/entities/manager_conversation.py": "57a342713acbf014534cce336196bb64982ccde246e270f5e059ca39766abed6",
+            "src/domain/services/conversation_cursor.py": "62b870cb64e838f7d71d068057cfabad29e87a936e9424be4813bfc991b324bd",
+            "src/domain/entities/manager_responsibility.py": "b4c2591d818f6c29aaaff9bf9c6f23b1615fd36fd7570db98333ef1225e14108",
+            "src/domain/entities/manager_next_action.py": "381bd6a2423a8715be41e32e0abcea7a8d6a733796de66232a8e8c797b8c36dc",
+            "src/domain/entities/manager_events.py": "420eacccd672c186c0cce6344863e1780583d8cfac193b8d675e87ba0d939302",
+            "src/domain/interfaces/ports/manager_conversations.py": "72c32bb397bd23a094f6a6d9ee9e17aca91b7c87c7145ed38ab7fcc56f13e0cf",
+            "src/domain/interfaces/ports/manager_responsibilities.py": "7456c944c850a92c34e47e9d69a6477a73ec2d4c2a3e85a579d9511f342a1149",
+            "src/domain/interfaces/ports/__init__.py": "6ff4d237d359bf924eba58dfb827804515a458bd65d8481e97ea99656ac0f18c",
+            "web/lib/manager-conversation-contract.ts": "cb178186efceaa5a46491cd7cfdabce697e93a7bbed494d21d186451156c62ae",
+            "web/lib/manager-conversation-contract.test.ts": "cde8668c0cd2e088eac5dfaa12fe57a7a192ec69c4f8bd3c1d5b7249a3383895",
+            "docs/specs/autonomous_manager_contract.md": "89b7c9a9e535017b7d17e6e2a31c899a57a107b604bd2f9440accf12cf328646",
+            "test/unit/domain/test_runtime_contracts.py": "30d922bcc06e4db69897ea85b667c14813be0a669831a382056c998a3543f316"
+          },
+          "limitations": [
+            "No PostgreSQL conversation repository or new API/worker/UI caller yet",
+            "Global verify:full stops at182 existing lint errors in4 unrelated generation scripts",
+            "Full backend session78493 is running and began before final contract repairs"
+          ]
+        },
+        {
+          "at": "2026-10-03T10:11:36Z",
+          "artifact": "evidence/manager-events-final.xml",
+          "checks": "195 passed,0 skipped; event/actor/source identity plus existing private intake/processing/API/RLS, domain and composition/pool/architecture checks.",
+          "scope": "Local metadata storage/key factory only; no live source producer, event consumer, model/intent worker, responsibility/decision storage or UI rollout claimed."
+        },
+        {
+          "at": "2026-10-03T11:02:41.617116+00:00",
+          "artifact": "evidence/responsibility-storage-final.xml",
+          "checks": "227 passed,0 skipped; real app-role responsibility/current policy/audit/command/CAS/expiry plus private conversation/processing/API/RLS/event/domain/composition/pool/table regressions.",
+          "scope": "PROPOSED create/get/replay and PROPOSED->STOP_REQUESTED storage only. No accepted/active responsibility, settled stop, completion, Decision storage, worker or UI readiness claimed.",
+          "source_snapshot": "evidence/responsibility-storage-candidate.json"
+        },
+        {
+          "at": "2026-10-03T12:27:29.238626+00:00",
+          "artifact": "evidence/decision-binding-final.xml",
+          "checks": "299 passed,0 skipped; new artifact/compiled-policy/relevant-basis guards and runtime resolver plus prior real PG/API/RLS/processing/responsibility/event regressions.",
+          "scope": "Binding reader and validation/expiry bug fixes only; Decision repository/head and production source/provenance integration remain absent.",
+          "source_snapshot": "evidence/decision-binding-candidate.json"
+        },
+        {
+          "at": "2026-10-03T13:03:24.961063+00:00",
+          "artifact": "evidence/decision-storage-final.xml",
+          "checks": "347 passed,0 skipped including32 actual app-role decision PG adversarial cases; mypy655 and Ruff12; scoped independent COMMENT/CLEAR.",
+          "scope": "Actual producer/run/subject/current policy/runtime/normalized source-bound immutable decision storage and selected-head CAS/replay/audit. No intent/worker/dispatch/UI or full lifecycle acceptance claimed.",
+          "source_snapshot": "evidence/decision-storage-candidate.json"
+        },
+        {
+          "at": "2026-10-03T13:36:56.174576+00:00",
+          "artifact": "evidence/intent-publication-final.xml",
+          "checks": "374 passed,0 skipped including13 private publication PG cases; mypy658, Ruff14, reachability12 and scoped APPROVE/CLEAR.",
+          "scope": "Private draft/source claim/initial producer-preview decision/result/DONE atomic publication only; no accepted work, real worker, dispatch or UI readiness.",
+          "source_snapshot": "evidence/intent-publication-candidate.json"
+        },
+        {
+          "at": "2026-10-03T15:31:58.054530+00:00",
+          "artifact": "evidence/intent-confirm-related-final.xml",
+          "checks": "Related400 passed0skip; final config/feature52 passed0skip; Ruff1682,mypy610; verify:web and existing panel E2E17; scoped CLEAR/APPROVE. Full gate not passed.",
+          "scope": "Canonical one-time human acceptance/operational snapshot/Case+Decision handoff/API only; no actual model worker, ACTIVE responsibility, wakeup/dispatch/complete or new UI readiness.",
+          "source_snapshot": "evidence/intent-confirm-candidate.json"
+        },
+        {
+          "at": "2026-10-03T16:22:25.794451+00:00",
+          "artifact": "evidence/manager-intelligence-boundary-final.xml",
+          "checks": "Final boundary180/0skip; prior agent853/PG19, Ruff1687/mypy613, OpenAPI current; scoped CLEAR/APPROVE. Full harness/verify not passed.",
+          "scope": "Bounded typed model candidates/privacy/claim/callback seam only. Actual catalog/profile/readers/sensors/canonical writer/message consumer/UI remain unassembled; intake closed.",
+          "source_snapshot": "evidence/manager-intelligence-candidate.json"
+        },
+        {
+          "at": "2026-10-03T17:04:17.478484+00:00",
+          "artifact": "evidence/manager-work-sources-pg-final.xml",
+          "checks": "PG38/0skip; unit86/0skip; final boundary48/0skip; scoped Ruff/format618/mypy668/OpenAPI current; CLEAR/APPROVE. Broad harness/full gate not passed.",
+          "scope": "Staged capability/routing, actual read sources and pure source/tool/DI boundaries only; not normalized producer/Decision authority, outer graph, recoverable message consumer or new UI admission.",
+          "source_snapshot": "evidence/manager-work-sources-candidate.json"
+        },
+        {
+          "at": "2026-10-03T17:28:16.126557+00:00",
+          "artifact": "evidence/manager-message-input-pg-final.xml",
+          "checks": "PG34/unit89 passed0skip; broad774passed7failed2skip; Ruff/format622/mypy671/API current; scoped CLEAR/APPROVE issue0; fullverify existing lint182 not passed.",
+          "scope": "Canonical message input/current source and controlled provider0/1 callback fence only; no actual runtime producer/consumer, workload planning normalization, publication/UI or intake admission.",
+          "source_snapshot": "evidence/manager-message-input-candidate.json"
+        },
+        {
+          "at": "2026-10-03T18:00:04.444511+00:00",
+          "artifact": "evidence/manager-business-instructions-pg-final.xml",
+          "checks": "PG79/0skip before same-behavior registry move; final donor/architecture+related161/0skip; Ruff/format624/mypy672/API current; scoped CLEAR/APPROVE issue0. Broad/full gate not passed.",
+          "scope": "Runtime/business contract, DB structural guards, actual compiled model instructions and feature tool filtering. Synthetic lower SQL is not mgr runtime admission or actual production producer/consumer/publication proof.",
+          "source_snapshot": "evidence/manager-business-instructions-candidate.json"
+        }
+      ],
+      "remaining_acceptance": "Actual mgr01 capability/graph/instruction/tool/artifact/sensor, three-workload routing and actual model/consumer handoff/admission remain. Real producer/Decision/private draft publication contracts exist, but they do not prove real planning/worker readiness or full observation scope."
+    },
+    {
+      "id": "P68-K02",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K01"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-03T07:48:18.185090+00:00",
+          "artifact": "evidence/root-intake-pg-bundle.xml",
+          "checks": "32 real PostgreSQL/RLS/API/table-isolation tests passed,0 skipped",
+          "scope": "Private conversation intake only; controlled processor readiness in API tests."
+        },
+        {
+          "at": "2026-10-03T09:03:45Z",
+          "artifact": "evidence/message-processing-final.xml",
+          "checks": "70 tests passed,0 skipped: real PG processing/intake/API/RLS plus composition/pool/architecture checks.",
+          "scope": "Processing storage and controlled result projection only. No actual model/intent/case consumer or business completion claimed."
+        },
+        {
+          "at": "2026-10-03T10:11:36Z",
+          "artifact": "evidence/manager-events-final.xml",
+          "checks": "195 passed,0 skipped; event/actor/source identity plus existing private intake/processing/API/RLS, domain and composition/pool/architecture checks.",
+          "scope": "Local metadata storage/key factory only; no live source producer, event consumer, model/intent worker, responsibility/decision storage or UI rollout claimed."
+        },
+        {
+          "at": "2026-10-03T11:02:41.617116+00:00",
+          "artifact": "evidence/responsibility-storage-final.xml",
+          "checks": "227 passed,0 skipped; real app-role responsibility/current policy/audit/command/CAS/expiry plus private conversation/processing/API/RLS/event/domain/composition/pool/table regressions.",
+          "scope": "PROPOSED create/get/replay and PROPOSED->STOP_REQUESTED storage only. No accepted/active responsibility, settled stop, completion, Decision storage, worker or UI readiness claimed.",
+          "source_snapshot": "evidence/responsibility-storage-candidate.json"
+        },
+        {
+          "at": "2026-10-03T12:27:29.238626+00:00",
+          "artifact": "evidence/decision-binding-final.xml",
+          "checks": "299 passed,0 skipped; new artifact/compiled-policy/relevant-basis guards and runtime resolver plus prior real PG/API/RLS/processing/responsibility/event regressions.",
+          "scope": "Binding reader and validation/expiry bug fixes only; Decision repository/head and production source/provenance integration remain absent.",
+          "source_snapshot": "evidence/decision-binding-candidate.json"
+        },
+        {
+          "at": "2026-10-03T13:03:24.961063+00:00",
+          "artifact": "evidence/decision-storage-final.xml",
+          "checks": "347 passed,0 skipped including32 actual app-role decision PG adversarial cases; mypy655 and Ruff12; scoped independent COMMENT/CLEAR.",
+          "scope": "Actual producer/run/subject/current policy/runtime/normalized source-bound immutable decision storage and selected-head CAS/replay/audit. No intent/worker/dispatch/UI or full lifecycle acceptance claimed.",
+          "source_snapshot": "evidence/decision-storage-candidate.json"
+        },
+        {
+          "at": "2026-10-03T13:36:56.174576+00:00",
+          "artifact": "evidence/intent-publication-final.xml",
+          "checks": "374 passed,0 skipped including13 private publication PG cases; mypy658, Ruff14, reachability12 and scoped APPROVE/CLEAR.",
+          "scope": "Private draft/source claim/initial producer-preview decision/result/DONE atomic publication only; no accepted work, real worker, dispatch or UI readiness.",
+          "source_snapshot": "evidence/intent-publication-candidate.json"
+        },
+        {
+          "at": "2026-10-03T15:31:58.054530+00:00",
+          "artifact": "evidence/intent-confirm-related-final.xml",
+          "checks": "Related400 passed0skip; final config/feature52 passed0skip; Ruff1682,mypy610; verify:web and existing panel E2E17; scoped CLEAR/APPROVE. Full gate not passed.",
+          "scope": "Canonical one-time human acceptance/operational snapshot/Case+Decision handoff/API only; no actual model worker, ACTIVE responsibility, wakeup/dispatch/complete or new UI readiness.",
+          "source_snapshot": "evidence/intent-confirm-candidate.json"
+        }
+      ],
+      "remaining_acceptance": "Accepted-intent snapshots/message tombstones/command and work links, typed acceptance/wakeup/control/completion owners, operational retention/purge remain. Private conversation/processing/events/proposed responsibility/Decision and private intent publication (migrations0139~0144) are implemented supporting components; K02 remains incomplete."
+    },
+    {
+      "id": "P68-K03",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K02"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-03T07:48:18.185090+00:00",
+          "artifact": "evidence/root-intake-pg-bundle.xml",
+          "checks": "32 real PostgreSQL/RLS/API/table-isolation tests passed,0 skipped",
+          "scope": "Private conversation intake only; controlled processor readiness in API tests."
+        },
+        {
+          "at": "2026-10-03T09:03:45Z",
+          "artifact": "evidence/message-processing-final.xml",
+          "checks": "70 tests passed,0 skipped: real PG processing/intake/API/RLS plus composition/pool/architecture checks.",
+          "scope": "Processing storage and controlled result projection only. No actual model/intent/case consumer or business completion claimed."
+        }
+      ],
+      "remaining_acceptance": "Conversation listing and full processor/restart integration. Real create/detail/message APIs, service,DI,cursor and private persistence are connected; production intake remains closed without K04 processor."
+    },
+    {
+      "id": "P68-K04",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K03"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-03T09:03:45Z",
+          "artifact": "evidence/message-processing-final.xml",
+          "checks": "70 tests passed,0 skipped: real PG processing/intake/API/RLS plus composition/pool/architecture checks.",
+          "scope": "Processing storage and controlled result projection only. No actual model/intent/case consumer or business completion claimed."
+        },
+        {
+          "at": "2026-10-03T13:36:56.174576+00:00",
+          "artifact": "evidence/intent-publication-final.xml",
+          "checks": "374 passed,0 skipped including13 private publication PG cases; mypy658, Ruff14, reachability12 and scoped APPROVE/CLEAR.",
+          "scope": "Private draft/source claim/initial producer-preview decision/result/DONE atomic publication only; no accepted work, real worker, dispatch or UI readiness.",
+          "source_snapshot": "evidence/intent-publication-candidate.json"
+        },
+        {
+          "at": "2026-10-03T15:31:58.054530+00:00",
+          "artifact": "evidence/intent-confirm-related-final.xml",
+          "checks": "Related400 passed0skip; final config/feature52 passed0skip; Ruff1682,mypy610; verify:web and existing panel E2E17; scoped CLEAR/APPROVE. Full gate not passed.",
+          "scope": "Canonical one-time human acceptance/operational snapshot/Case+Decision handoff/API only; no actual model worker, ACTIVE responsibility, wakeup/dispatch/complete or new UI readiness.",
+          "source_snapshot": "evidence/intent-confirm-candidate.json"
+        },
+        {
+          "at": "2026-10-03T16:22:25.794451+00:00",
+          "artifact": "evidence/manager-intelligence-boundary-final.xml",
+          "checks": "Final boundary180/0skip; prior agent853/PG19, Ruff1687/mypy613, OpenAPI current; scoped CLEAR/APPROVE. Full harness/verify not passed.",
+          "scope": "Bounded typed model candidates/privacy/claim/callback seam only. Actual catalog/profile/readers/sensors/canonical writer/message consumer/UI remain unassembled; intake closed.",
+          "source_snapshot": "evidence/manager-intelligence-candidate.json"
+        },
+        {
+          "at": "2026-10-03T17:04:17.478484+00:00",
+          "artifact": "evidence/manager-work-sources-pg-final.xml",
+          "checks": "PG38/0skip; unit86/0skip; final boundary48/0skip; scoped Ruff/format618/mypy668/OpenAPI current; CLEAR/APPROVE. Broad harness/full gate not passed.",
+          "scope": "Staged capability/routing, actual read sources and pure source/tool/DI boundaries only; not normalized producer/Decision authority, outer graph, recoverable message consumer or new UI admission.",
+          "source_snapshot": "evidence/manager-work-sources-candidate.json"
+        },
+        {
+          "at": "2026-10-03T17:28:16.126557+00:00",
+          "artifact": "evidence/manager-message-input-pg-final.xml",
+          "checks": "PG34/unit89 passed0skip; broad774passed7failed2skip; Ruff/format622/mypy671/API current; scoped CLEAR/APPROVE issue0; fullverify existing lint182 not passed.",
+          "scope": "Canonical message input/current source and controlled provider0/1 callback fence only; no actual runtime producer/consumer, workload planning normalization, publication/UI or intake admission.",
+          "source_snapshot": "evidence/manager-message-input-candidate.json"
+        },
+        {
+          "at": "2026-10-03T18:00:04.444511+00:00",
+          "artifact": "evidence/manager-business-instructions-pg-final.xml",
+          "checks": "PG79/0skip before same-behavior registry move; final donor/architecture+related161/0skip; Ruff/format624/mypy672/API current; scoped CLEAR/APPROVE issue0. Broad/full gate not passed.",
+          "scope": "Runtime/business contract, DB structural guards, actual compiled model instructions and feature tool filtering. Synthetic lower SQL is not mgr runtime admission or actual production producer/consumer/publication proof.",
+          "source_snapshot": "evidence/manager-business-instructions-candidate.json"
+        },
+        {
+          "at": "2026-10-03T18:36:33.938421+00:00",
+          "artifact": "evidence/manager-interpretation-pg-final.xml",
+          "checks": "PG46/unit-boundary106 passed0skip; Ruff/format629/mypy677/rootAPI current; final scoped CLEAR/APPROVE0 after raw item/cache HIGH repair. Broad778/7failed/2skip and fullverify old lint182 not passed.",
+          "scope": "Private no-delegation interpretation profile/producer/restore/tick guard/checkpoint typed consumer DI only. PG uses synthetic producer provenance and controlled provider L1; no actual artifact/admission/default caller, follow-on plan/private publication/processing settlement/UI completion.",
+          "source_snapshot": "evidence/manager-interpretation-candidate.json"
+        },
+        {
+          "at": "2026-10-03T19:08:00.722086+00:00",
+          "artifact": "evidence/manager-work-evidence-pg-final.xml",
+          "checks": "PG44/API13/unit111 passed0skip; source Ruff/format631/mypy680/rootAPI current; final CLEAR/APPROVE0. Broad773/7fail/2skip and fullverify lint182 remain.",
+          "scope": "Actual private versioned source observation and revalidated bounded planning input only. Explicit controlled planning context/SDK L1 is not canonical plan-run/admission/writer/UI readiness.",
+          "source_snapshot": "evidence/manager-work-evidence-candidate.json"
+        },
+        {
+          "at": "2026-10-03T19:30:08.349296+00:00",
+          "artifact": "evidence/manager-plan-handoff-pg-final.xml",
+          "checks": "PG45/unit109 passed0skip; Ruff/format633/mypy682/rootAPI current; final CLEAR/APPROVE0 after5RED forged-preview repair. Broad781/7fail/2skip/fullverify old lint182 notpassed.",
+          "scope": "Current-private completed handoff/task material/canonical factory request only; actual factory stillstagednotenabled, no durable plan consumer/Decision/publication/UI readiness.",
+          "source_snapshot": "evidence/manager-plan-handoff-candidate.json"
+        },
+        {
+          "at": "2026-10-03T19:59:07.167135+00:00",
+          "artifact": "evidence/manager-plan-consumer-pg-final.xml",
+          "checks": "PG39/unit115 passed0skip; source Ruff/format639,mypy src634/root API current; scoped CLEAR/APPROVE0 after raw candidate envelope repair. Broad685passed7failed2skip and fullverify old lint182 not passed.",
+          "scope": "Actual frozen-source rederive and private durable plan candidate only. Synthetic provenance/controlled Gateway provider do not prove admission/default production caller or initial Decision/publication/settlement/UI readiness.",
+          "source_snapshot": "evidence/manager-plan-consumer-candidate.json"
+        },
+        {
+          "at": "2026-10-03T20:16:30.708411+00:00",
+          "artifact": "evidence/manager-plan-publication-pg-final.xml",
+          "checks": "PG58 and final source/finance PG40 passed0skip (overlap); unit91; Ruff/format638/mypy src635/rootAPI; scoped CLEAR/APPROVE0. Broad685passed7failed2skip/fullverify182lint remain.",
+          "scope": "Actual saved candidate/current source/artifact pins->initial INTENT_DRAFT Decision/audit/private publication/answer/DONE only. Synthetic mgr frozen run/manifest are not production admission; human confirm of new evidence/worker/defaultcaller/sensors/UI/fullgoal remain pending.",
+          "source_snapshot": "evidence/manager-plan-publication-candidate.json"
+        },
+        {
+          "at": "2026-10-03T20:39:21.139380+00:00",
+          "artifact": "evidence/manager-plan-acceptance-pg-final.xml",
+          "checks": "Final PG81/unit123 plus laterDI12 passed0skip (overlap); sourceRuff/format639/mypy src635/rootAPI current, scopedCLEAR/APPROVE0. Broad685/7fail/2skip and fullverify182oldlint remain.",
+          "scope": "Actual mgr private work-evidence human acceptance and independent bounded reviewTTL/closed successful historicalproducer metadata only. RealTTL12 verifiesacceptedreceipt/Casehead afterprivate draft expiry; notactualworker/admission/dispatch/UI/wholegoal.",
+          "source_snapshot": "evidence/manager-plan-acceptance-candidate.json"
+        },
+        {
+          "at": "2026-10-03T21:02:17.666883+00:00",
+          "artifact": "manager-message-worker-first-pass-20261004.md",
+          "checks": "Claim/renew, frozen source request, canonical allocation/link crash recovery; PG38/unit63/scoped review pass.",
+          "limitations": "No model completion, item planning, exact answers, default caller or admission acceptance."
+        },
+        {
+          "at": "2026-10-03T21:14:30.012082+00:00",
+          "artifact": "manager-message-continuation-20261004.md",
+          "checks": "Actual completed interpretation/current linked source -> per-item work evidence/preparer/canonical plan requests; controlled loss/restart/revocation PG44/unit65 pass.",
+          "limitations": "No actual mgr01 admission, item results/answer/publication/DONE/default worker acceptance."
+        },
+        {
+          "at": "2026-10-03T21:31:19.859154+00:00",
+          "artifact": "manager-message-settlement-20261004.md",
+          "checks": "All-task completed results/current source -> deterministic review answer and atomic content/draft/Decision/DONE; postcommit response loss, failed child, source/policy/revocation rollback; PG44 plus manifest3/unit67.",
+          "limitations": "Mixed owners/partial item recovery/default worker/caller/actual admission/complete product are not accepted."
+        }
+      ],
+      "remaining_acceptance": "Implement actual recoverable manager message worker on existing runtime/queue: current input/authority, interpret run, item planning runs, exact answer/private publication, heartbeat/lost response/hard exit/reclaim/retry. Complete questions/unsupported/responsibility/change/stop/partial-item owners; supply default API/tick callers and active source sensors before mgr01 admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. GCP/secret/Kakao/LAB holds remain. Scoped evidence does not complete K04/intake/whole plan."
+    },
+    {
+      "id": "P68-K05",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K04"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K06",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K05"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K07",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K05",
+        "P68-K06"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K08",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K04",
+        "P68-K06",
+        "P68-K07"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K09",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K04",
+        "P68-K08"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K10",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K05",
+        "P68-K06",
+        "P68-K09"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K11",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K07",
+        "P68-K09",
+        "P68-K10"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K12",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K03",
+        "P68-K11"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K13",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K09",
+        "P68-K12"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K14",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K08",
+        "P68-K11",
+        "P68-K12"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K15",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K02",
+        "P68-K14"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K16",
+      "phase": "M5",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K03",
+        "P68-K04",
+        "P68-K15"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K17",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K06",
+        "P68-K11",
+        "P68-K13",
+        "P68-K14"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-K18",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68A_agent_manager_contracts.md",
+      "depends_on": [
+        "P68-K10",
+        "P68-K15",
+        "P68-K17"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q01",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-U01"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "artifact": "acceptance-matrix.json",
+          "checks": "20 requirements retained as unverified; current unit evidence linked",
+          "limitations": "Initial awaiting_impl collection failed during RED creation; repeat stable collection and classify full baseline before completion"
+        },
+        {
+          "artifact": "evidence/root-stable-awaiting-inventory.log",
+          "checks": "0 selected/8829 deselected,exit5 expected for empty marker inventory; does not prove implementation completeness."
+        },
+        {
+          "at": "2026-10-03T10:11:36Z",
+          "artifact": "evidence/manager-events-final.xml",
+          "checks": "195 passed,0 skipped; event/actor/source identity plus existing private intake/processing/API/RLS, domain and composition/pool/architecture checks.",
+          "scope": "Local metadata storage/key factory only; no live source producer, event consumer, model/intent worker, responsibility/decision storage or UI rollout claimed."
+        }
+      ],
+      "remaining_acceptance": "Fresh full acceptance after outstanding adapter and baseline/environment issues are resolved; requirement evidence remains partial."
+    },
+    {
+      "id": "P68-Q02",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K03",
+        "P68-K04",
+        "P68-Q01",
+        "P68-U01",
+        "P68-U02",
+        "P68-U03",
+        "P68-U04"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q03",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K05",
+        "P68-K06",
+        "P68-K07",
+        "P68-K08",
+        "P68-Q02",
+        "P68-U05"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q04",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K08",
+        "P68-K09",
+        "P68-K10",
+        "P68-K11",
+        "P68-Q03",
+        "P68-U05",
+        "P68-U06",
+        "P68-U07",
+        "P68-U08",
+        "P68-U09",
+        "P68-U10"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q05",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K14",
+        "P68-Q04",
+        "P68-U11"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q06",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K12",
+        "P68-K13",
+        "P68-K14",
+        "P68-K15",
+        "P68-Q02",
+        "P68-U11",
+        "P68-U12"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q07",
+      "phase": "M5",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K16",
+        "P68-Q04",
+        "P68-Q06",
+        "P68-U13",
+        "P68-U14"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q08",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K17",
+        "P68-Q03",
+        "P68-Q04",
+        "P68-Q05",
+        "P68-Q06",
+        "P68-U15"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q09",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K18",
+        "P68-Q08",
+        "P68-U15",
+        "P68-U16"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-Q10",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68C_agent_manager_verification.md",
+      "depends_on": [
+        "P68-K18",
+        "P68-Q04",
+        "P68-Q05",
+        "P68-Q06",
+        "P68-Q08",
+        "P68-Q09",
+        "P68-U15",
+        "P68-U16"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U01",
+      "phase": "M0",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01"
+      ],
+      "status": "verification",
+      "evidence": [
+        {
+          "artifact": "product-contract-decisions.md",
+          "checks": "Exact receipt wire and honest UI projection; new55+existing16unit tests, fullweb verify passed",
+          "limitations": "No real manager UI/API connected; final K01 parity/admission review remains"
+        }
+      ],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U02",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-U01"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U03",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K03",
+        "P68-U01",
+        "P68-U02"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U04",
+      "phase": "M1",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K04",
+        "P68-U03"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U05",
+      "phase": "M2",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K05",
+        "P68-K06",
+        "P68-U04"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U06",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K08",
+        "P68-K09",
+        "P68-K11",
+        "P68-U05"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U07",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K02",
+        "P68-K08",
+        "P68-U05",
+        "P68-U06"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U08",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K07",
+        "P68-K08",
+        "P68-K09",
+        "P68-K11",
+        "P68-U06",
+        "P68-U07"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U09",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K04",
+        "P68-K07",
+        "P68-K11",
+        "P68-U05"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U10",
+      "phase": "M3",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K05",
+        "P68-K06",
+        "P68-K07",
+        "P68-K11",
+        "P68-U05"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U11",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K14",
+        "P68-K15",
+        "P68-U05",
+        "P68-U06",
+        "P68-U07"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U12",
+      "phase": "M4",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K01",
+        "P68-K12",
+        "P68-K13",
+        "P68-U05",
+        "P68-U08",
+        "P68-U09",
+        "P68-U10"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U13",
+      "phase": "M5",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K15",
+        "P68-K16",
+        "P68-U02",
+        "P68-U03",
+        "P68-U04"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U14",
+      "phase": "M5",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K03",
+        "P68-K04",
+        "P68-K16",
+        "P68-U04",
+        "P68-U13"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U15",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K17",
+        "P68-K18",
+        "P68-U02",
+        "P68-U03",
+        "P68-U04",
+        "P68-U05",
+        "P68-U06",
+        "P68-U07",
+        "P68-U08",
+        "P68-U09",
+        "P68-U10",
+        "P68-U11",
+        "P68-U12"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    },
+    {
+      "id": "P68-U16",
+      "phase": "M6",
+      "source": "docs/plans/PLAN_68B_agent_manager_experience.md",
+      "depends_on": [
+        "P68-K10",
+        "P68-K11",
+        "P68-K14",
+        "P68-K15",
+        "P68-U05",
+        "P68-U11",
+        "P68-U12"
+      ],
+      "status": "pending",
+      "evidence": [],
+      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R68-01",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-02",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-03",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-04",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-05",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-06",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-07",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-08",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-09",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-10",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-11",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-12",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-13",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-14",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-15",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-16",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-17",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-18",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-19",
+      "status": "unverified"
+    },
+    {
+      "id": "R68-20",
+      "status": "unverified"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G68-LOCAL",
+      "status": "unverified",
+      "evidence": []
+    },
+    {
+      "id": "G68-PILOT",
+      "status": "unverified",
+      "evidence": []
+    },
+    {
+      "id": "G68-EXPAND",
+      "status": "unverified",
+      "evidence": []
+    }
+  ],
+  "next_action": "Read HANDOFF_next_agent_20261004.md and complete mixed-item WIP static/schema/settlement/publication/negative recovery tests; preserve full original goal scope and holds.",
+  "running_checks": [],
+  "checkpoint": "manager-message-settlement-20261004.md",
+  "completed_checks": [
+    {
+      "session_id": 78493,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/root-backend-full.xml",
+      "summary": "8602 passed,18 failed,34 errors,50 skipped; source changed after launch; new K02 tests not collected."
+    },
+    {
+      "session_id": 10495,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/root-intake-pg-bundle.xml",
+      "summary": "32 passed,0 skipped"
+    },
+    {
+      "session_id": 87941,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/message-processing-final.xml",
+      "summary": "70 passed,0 skipped; final processing/PG/API/RLS and composition/pool/architecture bundle"
+    },
+    {
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/message-processing-contract-regression.xml",
+      "summary": "226 passed,0 skipped; domain/port/API/application regression"
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/message-processing-port-reachability.xml",
+      "summary": "Three remaining absent adapters: ManagerDecisionRepositoryPort,ManagerEventRepositoryPort,ManagerResponsibilityRepositoryPort."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/message-processing-full-gate.log",
+      "summary": "verify:full stopped at182 existing lint errors in document/tmp generators; later full stages did not run."
+    },
+    {
+      "session_id": 12168,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-events-final.xml",
+      "summary": "195 passed,0 skipped; scoped events/source identity and private intake/processing/API/RLS/domain/composition regressions"
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-events-port-reachability.xml",
+      "summary": "Two remaining missing adapters: ManagerDecisionRepositoryPort and ManagerResponsibilityRepositoryPort."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-events-full-gate.log",
+      "summary": "verify:full stopped at182 unchanged document/tmp-generator lint errors; subsequent full stages did not run."
+    },
+    {
+      "session_id": 12532,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/responsibility-storage-final.xml",
+      "summary": "227 passed,0 skipped; final scoped persistence, app authority/RLS and prior private API/processing/event regression."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/responsibility-storage-port-reachability.xml",
+      "summary": "Remaining missing adapter: ManagerDecisionRepositoryPort. Responsibility class reference exists, but full lifecycle is still not implemented."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/responsibility-storage-full-gate.log",
+      "summary": "verify:full stopped at182 existing document/tmp-generator lint errors; subsequent full backend/web/build/security stages did not execute."
+    },
+    {
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/responsibility-storage-independent-review.md",
+      "summary": "Independent code-reviewer APPROVE + architect CLEAR, scoped only; raw audit and policy bypass findings fixed and re-reviewed."
+    },
+    {
+      "session_id": 92463,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/decision-binding-final.xml",
+      "summary": "299 passed,0 skipped; final candidate local contracts/runtime binding and prior real PG/API/RLS regressions."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/decision-binding-full-gate.log",
+      "summary": "verify:full stopped at182 existing lint errors; later full stages did not execute."
+    },
+    {
+      "status": "completed_with_watch",
+      "artifact": "evidence/decision-binding-independent-review.md",
+      "summary": "Code lane no residual findings after added-fact fix; architect WATCH for absent production Decision repository/source/provenance/head integration."
+    },
+    {
+      "session_id": 74271,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/decision-storage-final.xml",
+      "summary": "347 passed,0 skipped; final immutable run/subject/source/policy/runtime decision storage plus prior scoped regressions."
+    },
+    {
+      "session_id": 89019,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/decision-storage-port-reachability.xml",
+      "summary": "12 passed; adapter reference is not end-to-end consumer readiness."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/decision-storage-full-gate.log",
+      "summary": "Full gate stopped at182 existing lint errors; later full backend/web/build/security phases did not execute."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/decision-storage-independent-review.md",
+      "summary": "Security COMMENT, final blocker0; architect CLEAR scoped storage only, no worker/dispatch/UI clearance."
+    },
+    {
+      "session_id": 24352,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-publication-final.xml",
+      "summary": "374 passed,0 skipped; actual private publication13 plus prior scoped PG/API/RLS/contract/runtime/composition regressions."
+    },
+    {
+      "session_id": 5619,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-publication-port-reachability.xml",
+      "summary": "12 passed; adapter reference is not model/consumer readiness."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/intent-publication-full-gate.log",
+      "summary": "Full gate stopped at182 existing lint errors; later full backend/web/build/security phases did not execute."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/intent-publication-independent-review.md",
+      "summary": "Security APPROVE, architect CLEAR scoped private publication; HIGH raw marker poisoning reproduced and fixed."
+    },
+    {
+      "session_id": 25140,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/intent-confirm-bundle-final.xml",
+      "summary": "1071 passed,10 failed,2 skipped; 3 own env/schema issues then fixed/retested; 7 pre-existing retired customer-document citation/index failures preserved."
+    },
+    {
+      "session_id": 42825,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-confirm-related-final.xml",
+      "summary": "400 passed0skip; scoped real PG/API/RLS/contract/runtime/composition regressions. Final env-bound delta separately verified by52."
+    },
+    {
+      "session_id": 45206,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-confirm-config-feature-final.xml",
+      "summary": "52 passed0skip; explicit freshness/retention, exact feature policy and env/schema sensors."
+    },
+    {
+      "session_id": 31148,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-confirm-web-gate-20261004.log",
+      "summary": "verify:web passed; vitest2698 passed6 skipped, archive/mobile61, types/lint/mock/OpenAPI drift."
+    },
+    {
+      "session_id": 51637,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/intent-confirm-assistant-e2e.json",
+      "summary": "17 passed; existing fixture panel geometry only, not new manager intent UI acceptance."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/intent-confirm-full-gate-20261004.log",
+      "summary": "Full verify stopped at182 pre-existing document/tmp generator lint errors. Overall backend/build/security gates not passed."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/intent-confirm-independent-review.md",
+      "summary": "Architecture CLEAR and security APPROVE after env/feature reinforcement; no remaining scoped issue. Full readiness outside review scope."
+    },
+    {
+      "session_id": 9085,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-intelligence-boundary-final.xml",
+      "summary": "180 passed,0 failed,0 skipped; exact scope/late deltas in manager intelligence checkpoint."
+    },
+    {
+      "session_id": 42251,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-intelligence-agent-regression.xml",
+      "summary": "853 passed,0 failed,0 skipped; exact scope/late deltas in manager intelligence checkpoint."
+    },
+    {
+      "session_id": 93679,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-intelligence-budget-pg.xml",
+      "summary": "19 passed,0 failed,0 skipped; exact scope/late deltas in manager intelligence checkpoint."
+    },
+    {
+      "session_id": 87447,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-intelligence-harness-final.xml",
+      "summary": "684 passed,8 failed,2 skipped; exact scope/late deltas in manager intelligence checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-intelligence-full-gate.log",
+      "summary": "verify:full stopped at182 pre-existing document/tmp generator lint errors; later stages not executed."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-intelligence-independent-review.md",
+      "summary": "Scoped architecture CLEAR/security APPROVE, overall mgr01 writer/catalog/readers/consumer/PII/UI readiness WATCH."
+    },
+    {
+      "session_id": 91196,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-sources-pg-final.xml",
+      "summary": "38 passed,0 failed,0 errors,0 skipped; limitations in source/tool checkpoint."
+    },
+    {
+      "session_id": 99667,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-tools-unit-final.xml",
+      "summary": "86 passed,0 failed,0 errors,0 skipped; limitations in source/tool checkpoint."
+    },
+    {
+      "session_id": 70477,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-work-source-harness.xml",
+      "summary": "729 passed,8 failed,0 errors,2 skipped; limitations in source/tool checkpoint."
+    },
+    {
+      "session_id": 51268,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-sources-final-boundary.xml",
+      "summary": "48 passed,0 failed,0 errors,0 skipped; limitations in source/tool checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-work-source-full-gate.log",
+      "summary": "verify:full stopped at182 pre-existing lint errors; later stages not executed."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-work-sources-independent-review.md",
+      "summary": "Scoped source/tool architecture CLEAR/security APPROVE issue0; complete mgr01 runtime/producer/consumer/canonical writer/private preparation/UI readiness WATCH."
+    },
+    {
+      "session_id": 2332,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-message-input-pg-final.xml",
+      "summary": "34 passed,0 failed,0 errors,0 skipped; scope/limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-message-input-unit-final-current.xml",
+      "summary": "89 passed,0 failed,0 errors,0 skipped; scope/limitations in checkpoint."
+    },
+    {
+      "session_id": 84774,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-input-harness-final.xml",
+      "summary": "774 passed,7 failed,0 errors,2 skipped; scope/limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-input-full-gate-final.log",
+      "summary": "verify:full stopped at182 pre-existing lint errors; later stages not run."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-message-input-independent-review.md",
+      "summary": "Scoped CLEAR/APPROVE issue0; actual whole K04/mgr01 readiness WATCH."
+    },
+    {
+      "session_id": 79542,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-business-instructions-pg-final.xml",
+      "summary": "79 passed,0 failed,0 errors,0 skipped; limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-business-capability-unit.xml",
+      "summary": "148 passed,0 failed,0 errors,0 skipped; limitations in checkpoint."
+    },
+    {
+      "session_id": 83685,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-business-instructions-harness.xml",
+      "summary": "832 passed,8 failed,0 errors,2 skipped; limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-business-instructions-boundary-final.xml",
+      "summary": "161 passed,0 failed,0 errors,0 skipped; limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-business-instructions-full-gate.log",
+      "summary": "verify:full stopped at182 pre-existing lint errors; later stages not run."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-business-instructions-independent-review.md",
+      "summary": "Scoped final CLEAR/APPROVE issues0 including runtime registry move; whole mgr01 readiness WATCH."
+    },
+    {
+      "session_id": 8944,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-interpretation-pg-final.xml",
+      "summary": "46 passed,0 failed,0 errors,0 skipped; scope/ordering limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-interpretation-unit-boundary.xml",
+      "summary": "106 passed,0 failed,0 errors,0 skipped; scope/ordering limitations in checkpoint."
+    },
+    {
+      "session_id": 35588,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-interpretation-harness.xml",
+      "summary": "778 passed,7 failed,0 errors,2 skipped; scope/ordering limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-interpretation-full-gate.log",
+      "summary": "verify:full stopped at182 pre-existing lint errors; later full backend/web/build/security not run."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-interpretation-independent-review.md",
+      "summary": "Scoped CLEAR/APPROVE0 after raw SQL/cache HIGH repair and monotonic provenance review; whole mgr01 readiness WATCH."
+    },
+    {
+      "session_id": 52791,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-evidence-pg-final.xml",
+      "summary": "44 passed,0 failed,0 errors,0 skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "session_id": 4642,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-evidence-api-pg.xml",
+      "summary": "13 passed,0 failed,0 errors,0 skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-work-evidence-unit-final.xml",
+      "summary": "111 passed,0 failed,0 errors,0 skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "session_id": 23625,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-work-evidence-harness.xml",
+      "summary": "773 passed,7 failed,0 errors,2 skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-work-evidence-full-gate.log",
+      "summary": "verify:full stopped at182 pre-existing docs/tmp lint errors; later full stages not run."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-work-evidence-independent-review.md",
+      "summary": "Scoped final CLEAR/APPROVE0 including source binding/observed as_of/closed args; full mgr runtime readiness WATCH."
+    },
+    {
+      "session_id": 82267,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-handoff-pg-final.xml",
+      "summary": "45 passed,0 failed,0 errors,0 skipped; ordering/scope limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-preparation-unit-final.xml",
+      "summary": "109 passed,0 failed,0 errors,0 skipped; ordering/scope limitations in checkpoint."
+    },
+    {
+      "session_id": 60482,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-handoff-harness.xml",
+      "summary": "781 passed,7 failed,0 errors,2 skipped; ordering/scope limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-handoff-full-gate.log",
+      "summary": "Fullverify stopped at182 pre-existing docs/tmp lint errors; later full stages notrun."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-plan-handoff-independent-review.md",
+      "summary": "Final scopedCLEAR/APPROVE0 afterforged-preview HIGH; wholemgr readinessWATCH."
+    },
+    {
+      "session_id": 58776,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-consumer-pg-final.xml",
+      "summary": "39passed,0failed,0errors,0skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-consumer-unit-final.xml",
+      "summary": "115passed,0failed,0errors,0skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "session_id": 21674,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-consumer-harness.xml",
+      "summary": "685passed,7failed,0errors,2skipped; exact scope/order limitations in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-consumer-full-gate.log",
+      "summary": "Fullverify stopped at182 pre-existing docs/tmp lint; later full backend/web/build/security not run."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-plan-consumer-independent-review.md",
+      "summary": "Scoped architecture CLEAR/security APPROVE issue0; full mgr01 readiness WATCH."
+    },
+    {
+      "session_id": 75654,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-publication-pg-final.xml",
+      "summary": "58passed,0failed,0errors,0skipped; exact overlapping scope/order in checkpoint."
+    },
+    {
+      "session_id": 60399,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-publication-source-finance-pg.xml",
+      "summary": "40passed,0failed,0errors,0skipped; exact overlapping scope/order in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-publication-unit-final.xml",
+      "summary": "91passed,0failed,0errors,0skipped; exact overlapping scope/order in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-publication-finance-unit.xml",
+      "summary": "6passed,0failed,0errors,4skipped; exact overlapping scope/order in checkpoint."
+    },
+    {
+      "session_id": 26443,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-publication-harness.xml",
+      "summary": "685passed,7failed,0errors,2skipped; exact overlapping scope/order in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-publication-full-gate.log",
+      "summary": "Fullverify halted at182 old docs/tmp lint; subsequent full backend/web/build/security notrun."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-plan-publication-independent-review.md",
+      "summary": "Scoped architecture CLEAR/security APPROVE residualissue0; full mgr01 readiness WATCH."
+    },
+    {
+      "session_id": 29311,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-acceptance-pg-final.xml",
+      "summary": "81passed,0failed,0errors,0skipped; exact scope/order in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-acceptance-unit-final.xml",
+      "summary": "123passed,0failed,0errors,0skipped; exact scope/order in checkpoint."
+    },
+    {
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-plan-acceptance-composition-final.xml",
+      "summary": "12passed,0failed,0errors,0skipped; exact scope/order in checkpoint."
+    },
+    {
+      "session_id": 90057,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-acceptance-harness.xml",
+      "summary": "685passed,7failed,0errors,2skipped; exact scope/order in checkpoint."
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-plan-acceptance-full-gate.log",
+      "summary": "Fullverify stopped at182 old docs/tmp lint; later full backend/web/build/security notrun."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-plan-acceptance-independent-review.md",
+      "summary": "Final scopedarchitecture CLEAR/security APPROVE0 afterLOW repair; whole mgr readiness WATCH."
+    },
+    {
+      "session_id": 40303,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-message-worker-pg-final.xml",
+      "summary": "{'tests': 38, 'failures': 0, 'errors': 0, 'skipped': 0}; scope in manager-message-worker-first-pass-20261004.md"
+    },
+    {
+      "session_id": 46612,
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "evidence/manager-message-worker-unit-final.xml",
+      "summary": "{'tests': 63, 'failures': 0, 'errors': 0, 'skipped': 0}; scope in manager-message-worker-first-pass-20261004.md"
+    },
+    {
+      "session_id": 87445,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-worker-harness.xml",
+      "summary": "{'tests': 694, 'failures': 7, 'errors': 0, 'skipped': 2}; scope in manager-message-worker-first-pass-20261004.md"
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-worker-full-gate.log",
+      "summary": "Existing182lint halted later full stages."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-message-worker-independent-review.md",
+      "summary": "Scoped CLEAR/APPROVE0; whole readiness WATCH."
+    },
+    {
+      "artifact": "evidence/manager-message-continuation-pg-final.xml",
+      "session_id": 68376,
+      "status": "completed",
+      "exit_code": 0,
+      "summary": "{'tests': 44, 'failures': 0, 'errors': 0, 'skipped': 0}; exact scope in manager-message-continuation-20261004.md"
+    },
+    {
+      "artifact": "evidence/manager-message-continuation-unit-final.xml",
+      "session_id": null,
+      "status": "completed",
+      "exit_code": 0,
+      "summary": "{'tests': 65, 'failures': 0, 'errors': 0, 'skipped': 0}; exact scope in manager-message-continuation-20261004.md"
+    },
+    {
+      "artifact": "evidence/manager-message-continuation-harness.xml",
+      "session_id": 31483,
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "summary": "{'tests': 694, 'failures': 7, 'errors': 0, 'skipped': 2}; exact scope in manager-message-continuation-20261004.md"
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-continuation-full-gate.log",
+      "summary": "Existing182lint halted later full stages."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-message-continuation-independent-review.md",
+      "summary": "Final scoped CLEAR/APPROVE0 after E501 repair; whole readiness WATCH."
+    },
+    {
+      "artifact": "evidence/manager-message-settlement-pg-final.xml",
+      "session_id": 3831,
+      "exit_code": 0,
+      "status": "completed",
+      "summary": "{'tests': 44, 'failures': 0, 'errors': 0, 'skipped': 0}; scope/order in manager-message-settlement-20261004.md"
+    },
+    {
+      "artifact": "evidence/manager-message-settlement-binding-pg.xml",
+      "session_id": 1776,
+      "exit_code": 0,
+      "status": "completed",
+      "summary": "{'tests': 3, 'failures': 0, 'errors': 0, 'skipped': 0}; scope/order in manager-message-settlement-20261004.md"
+    },
+    {
+      "artifact": "evidence/manager-message-settlement-unit-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "status": "completed",
+      "summary": "{'tests': 67, 'failures': 0, 'errors': 0, 'skipped': 0}; scope/order in manager-message-settlement-20261004.md"
+    },
+    {
+      "artifact": "evidence/manager-message-settlement-harness.xml",
+      "session_id": 28086,
+      "exit_code": 1,
+      "status": "completed_with_failures",
+      "summary": "{'tests': 694, 'failures': 7, 'errors': 0, 'skipped': 2}; scope/order in manager-message-settlement-20261004.md"
+    },
+    {
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "artifact": "evidence/manager-message-settlement-full-gate.log",
+      "summary": "Existing182lint halted later full stages."
+    },
+    {
+      "status": "review_completed",
+      "artifact": "evidence/manager-message-settlement-independent-review.md",
+      "summary": "Final scoped CLEAR/APPROVE0 after same-reference owner RED/GREEN and LOW cleanup; whole readiness WATCH."
+    }
+  ],
+  "counts": {
+    "complete": 2,
+    "in_progress": 6,
+    "pending": 39,
+    "verification": 1
+  },
+  "handoff": "HANDOFF_next_agent_20261004.md",
+  "current_worktree_verification": "unverified mixed-item WIP after last verified checkpoint; see handoff-next-agent-wip snapshot",
+  "native_goal_pause_request": {
+    "at": "2026-10-03T21:44:16.511125+00:00",
+    "instruction": "일시정지하고 인계",
+    "requested_by": "user"
+  }
+}

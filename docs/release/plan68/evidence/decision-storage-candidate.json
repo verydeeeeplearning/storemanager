@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-03T13:03:24.961063+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_next_action.py": "ca91518ec6ee5a549203c40b987517bc66a2eeef94d4a748c22d953daa8343e3",
+    "src/domain/interfaces/ports/manager_responsibilities.py": "5bbec1f7a4eae2fa56d1a32e0e321dce21f6d67d218e4a1b10ec179b1ac987ec",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "79dc196a82bc48febcfd2884ce4c317fad92e4bc26a094c4668568b7d6057dfc",
+    "src/infrastructure/persistence/manager_decision_repository.py": "128d5e2ed43739699071d804e8b293fb72f82d7cc808148a7522bfb87556e7f3",
+    "src/infrastructure/persistence/manager_event_repository.py": "872ad192390097f2a9d27a4c85e99c8685eb35884030057ff3e856c5e1972de6",
+    "src/infrastructure/persistence/migrations/0141_manager_events.sql": "44c732968fd3043134d3e9a0410a5ff8f03d1d6d69f18db7f4b26f1a462ea089",
+    "src/infrastructure/persistence/migrations/0143_manager_decisions.sql": "bc5d0a7e33fbab89ab457c3c98df4296156e83650ad4d02d7dfaf293268ec624",
+    "src/infrastructure/composition/parts.py": "2f39e52fe432c1f4c84c7a0adeefff474e540e581e10d4235e3e7b7800d11607",
+    "src/infrastructure/composition/__init__.py": "32efc8b442f485b2cabeb72b6f4caea1872fc388323882f11a59f0bfc797b5a0",
+    "test/conftest.py": "db2497e37081d67ddcec1b65387cb23711d396d10d7bca74114b99e904384d04",
+    "test/integration/test_manager_decisions_pg.py": "279f7257535f5376b5831450f1b89a91ff53486e623262a4d5499d813345498c",
+    "test/unit/domain/test_manager_next_action_contracts.py": "49c31759fe5080b2451fcde81afd5bce5b782c1ae1711c42a58c7ab4ca6493aa",
+    "test/unit/domain/test_runtime_contracts.py": "c38af59b0835f9979470e57094508185b9ad474592b34d1c099df0431f78d674",
+    "test/unit/runtime/test_manager_decision_runtime.py": "52639acdaa6f1eff22a0e8ec91406954ab8dd4572fda8b91a1befbb4bcd7c3bd",
+    "test/unit/infrastructure/test_manager_decision_composition.py": "de32b74a79273fa80d3daea5903917766a0c93ce995ff20475aa5523fa69cb51"
+  },
+  "related_regression_tests": {
+    "tests": 347,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "decision_pg_tests": 32,
+  "final_session_id": 74271,
+  "mypy_files": 655,
+  "focused_ruff_python_files": 12,
+  "port_reachability_tests": 12,
+  "independent_review": "COMMENT / CLEAR scoped decision-storage boundary; security re-reviewed final key/freshness delta, no blockers",
+  "full_gate": {
+    "exit_code": 1,
+    "blocker": "182 existing lint errors in documentation/tmp generators",
+    "artifact": "decision-storage-full-gate.log"
+  },
+  "limitations": [
+    "No actual mgr01/message/intent/source/wakeup worker or new manager UI",
+    "Intent-draft canonical owner and accepted snapshot/work links remain absent",
+    "No dispatch/run/preparation/effect/approval authority or readiness implied by storage",
+    "Operational lifecycle/purge/tombstones and all foundation/SMB/PLUS/Seamless acceptance remain incomplete"
+  ]
+}

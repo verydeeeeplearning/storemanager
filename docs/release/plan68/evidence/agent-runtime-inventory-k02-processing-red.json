@@ -1,0 +1,7 @@
+{
+  "stage": "initial processing state RED",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-processing-red.log",
+  "command": "pytest test/integration/test_manager_conversations_pg.py -k processing_reader",
+  "exit_code": 1,
+  "database": "storeos_plan68_intake"
+}

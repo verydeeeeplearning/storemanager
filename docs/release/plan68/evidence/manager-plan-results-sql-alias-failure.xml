@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="17" skipped="0" tests="38" time="69.858" timestamp="2026-10-04T04:52:38.286760+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_plan_source_pg" name="test_restart_restores_actual_frozen_source_and_same_private_preview" time="3.759" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_actual_plan_consumer_commits_once_and_restarts_without_model_repeat" time="4.204"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_revocation_during_plan_model_call_never_commits_a_candidate" time="2.969" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[source]" time="2.022" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[membership]" time="1.678" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[lease]" time="1.953" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[version]" time="1.832" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[stop]" time="1.821" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_changed_current_state_cannot_restore_frozen_plan[parent_failure]" time="1.843" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[missing_tool]" time="1.774" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[extra_key]" time="1.874" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[missing_inputs_type]" time="1.893" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[missing_inputs_value]" time="1.911"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[duplicate_inputs]" time="1.874"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[wait_missing]" time="1.736"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[wait_extra]" time="2.139"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[wait_value]" time="1.826"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[recheck_missing]" time="1.680"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[recheck_naive]" time="1.903"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[recheck_past]" time="2.023"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[recheck_extra]" time="1.925"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[invented_basis]" time="1.853"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[duplicate_basis]" time="1.672"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[wrong_tool]" time="1.837"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[wrong_risk]" time="1.782"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[preview]" time="1.807" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_raw_app_insert_rejects_malformed_or_rebound_candidate[stale_claim]" time="1.795" /><testcase classname="test.integration.test_manager_plan_source_pg" name="test_bounded_non_tool_candidates_round_trip[wait]" time="2.102"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_bounded_non_tool_candidates_round_trip[recheck]" time="2.143"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_manager_plan_source_pg" name="test_bounded_non_tool_candidates_round_trip[request_missing_input]" time="2.084"><failure message="psycopg.errors.AmbiguousColumn: column reference &quot;ref&quot; is ambiguous&#10;LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...&#10;                               ^&#10;DETAIL:  It could refer to either a PL/pgSQL variable or a table column.&#10;QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')&#10;    OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)&#10;      &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')&#10;    OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item&#10;      WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN&#10;        ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',&#10;         'input:target','input:grant_source','input:human_decision'))&#10;    OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'&#10;      AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)&#10;CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF">E   psycopg.errors.AmbiguousColumn: column reference "ref" is ambiguous
+    LINE 1: (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.pa...
+                                   ^
+    DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
+    QUERY:  (SELECT count(DISTINCT ref) FROM jsonb_array_elements(NEW.payload-&gt;'basis_refs') ref)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'basis_refs')
+        OR (SELECT count(DISTINCT item) FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item)
+          &lt;&gt;jsonb_array_length(NEW.payload-&gt;'missing_inputs')
+        OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payload-&gt;'missing_inputs') item
+          WHERE jsonb_typeof(item)&lt;&gt;'string' OR item#&gt;&gt;'{}' NOT IN
+            ('input:cost_coverage','input:sales_coverage','input:staff_response','input:date',
+             'input:target','input:grant_source','input:human_decision'))
+        OR (NEW.payload-&gt;&gt;'action_kind'='request_missing_input'
+          AND jsonb_array_length(NEW.payload-&gt;'missing_inputs')=0)
+    CONTEXT:  PL/pgSQL function require_manager_plan_result_claim() line 59 at IF</failure></testcase><testcase classname="test.integration.test_run_context_resolver" name="test_resolve_builds_runcontext_with_real_budget_and_policy" time="0.919" /><testcase classname="test.integration.test_run_context_resolver" name="test_legacy_nonterminal_run_is_version_unavailable" time="0.932" /><testcase classname="test.integration.test_run_context_resolver" name="test_resolver_binds_claim_version_and_rejects_stale_worker" time="1.084" /><testcase classname="test.integration.test_run_context_checkpoint_compat" name="test_optional_fields_keep_their_defaults" time="0.001" /><testcase classname="test.integration.test_run_context_checkpoint_compat" name="test_run_context_is_never_serialized" time="1.143" /><testcase classname="test.integration.test_run_context_checkpoint_compat" name="test_resolver_rebuilds_context_from_durable_state" time="1.171" /><testcase classname="test.integration.test_run_state_store_capability" name="test_capability_round_trips_via_create_and_load" time="1.117" /><testcase classname="test.integration.test_run_state_store_capability" name="test_capability_defaults_empty_when_absent" time="1.033" /></testsuite></testsuites>

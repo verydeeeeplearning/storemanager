@@ -1,0 +1,7 @@
+{
+  "scope": "K01 domain contracts only",
+  "exit_code": 2,
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_responsibility_contracts.py test/unit/domain/test_manager_event_contracts.py test/unit/domain/test_manager_next_action_contracts.py",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-red.log",
+  "stage": "RED"
+}

@@ -1,0 +1,145 @@
+{
+  "at": "2026-10-03T20:39:21.139380+00:00",
+  "source_sha256": {
+    "TESTING.md": "a205a03118a5b170670b513eb0370f2f5d1be0a563d521aa0d8812ebb44e49b3",
+    "docs/agents/execution-status.md": "f3ec19d08210560b3ae4af59c80c6bbbb678982445e1bc9ce7f4d83a6dfef4bf",
+    "docs/plans/PLAN_00_index.md": "4d1b0bb6c0f537517ee22dd8ae02aaf1496d10edda9ac14a3b97264196f317fc",
+    "docs/plans/PLAN_25_phase1_wbs.md": "302cf0d4823a0e74f3d2422dfd78dd7a0de39bfb59331561739b5f51058d28df",
+    "docs/release/plan68/capability-routing-contract.md": "168d49eeb9c3ad924315a5f585d0f580d1621ae2f4dceb847ab4913cb240305d",
+    "docs/release/plan68/evidence/manager-plan-acceptance-independent-review.md": "f54f3a497b613efab8f09107159148b5ed256198f73e4b27d16aa67837956c33",
+    "docs/release/plan68/implementation-handoff.md": "acd5f02d28ec05783a32c554cb4bed94b6811347c7f7144a36242b402a1992f3",
+    "docs/release/plan68/implementation-status.json": "f429f0e17d78f281b014f67ab0e460f13fff06977f37908e1a47528a40e5d257",
+    "docs/release/plan68/manager-plan-acceptance-implementation-20261004.md": "e6a3e52f289dc7c4beced4414edeb413d844c7f727210ea9da8fa462717f7e8d",
+    "docs/specs/autonomous_manager_contract.md": "c3bd9fc61354dcf6fff0b5f55c59fb4924cdd5526ebaaaba4c57e2d904a8f319",
+    "src/application/run_context.py": "fcc90843b1377aa709bcec2c2e7b0b9a65a63133b09989903c96dd713b59fbc1",
+    "src/domain/entities/manager_message_input.py": "2274a2e426dc17c630517fa3d53e85dd18ff08f3c3e9f7085bba7a1eb3eb585d",
+    "src/domain/entities/manager_work_evidence.py": "7d4ecc00625427fea5d2c5d5200529cbeefefbf8447d16992753a34e46f91500",
+    "src/domain/interfaces/ports/__init__.py": "00ae56d11f9ed593220cbf98560d02b77c3a6c12c4b23e9b8b854155f24a3e68",
+    "src/domain/interfaces/ports/manager_plan_results.py": "8377b8918a68c41d04756a559766b2bf793b8ef9ba0a5e9b983a0ab69359698b",
+    "src/domain/interfaces/ports/manager_plan_source.py": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb",
+    "src/infrastructure/api/finance.py": "cf2b34955c988c5d9d9ad663839dda22e8203ea7101aadf04185487d7d947852",
+    "src/infrastructure/composition/__init__.py": "2c844d53d990b231e5457c3fc8b2757d024b53d30737bdaf298f0302ed9e6c77",
+    "src/infrastructure/composition/parts.py": "86ff7bb4f4a5b02b0a98478eb2fc41796bc598a4d6af56d811cf1e9694e9a87f",
+    "src/infrastructure/composition/runtime.py": "cfd330a1d5586af800d3225fc29c76b1d7a9f01ba8e67ec5b517dbfec9c03c69",
+    "src/infrastructure/kernel/run_state_store.py": "f48a4c53bea8b72876d0b19cedb5d5c13e933eae71a058f1c30eae91c9c2c50c",
+    "src/infrastructure/persistence/manager_decision_repository.py": "5b845803b43ef6b5a5b55848dd306229fea16788f76f8e24bba4d23f34c0e4f3",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "95b9c9b832a2dcbae41abf10756e0e90230633a943c1b7299743647b29531564",
+    "src/infrastructure/persistence/manager_intent_repository.py": "d5f8b063db69dd760de2e891adb752c6abff6bfbf3d1da8817382b94d35b130b",
+    "src/infrastructure/persistence/manager_interpretation_repository.py": "3579c50bbb4ee3cf974e1d0768236504110e0a1003baddd7641f69cc80142b17",
+    "src/infrastructure/persistence/manager_message_input.py": "9fdfc2b559020a5da4df3caffb41674b8da80d88fe01baa81d81cceee17b868b",
+    "src/infrastructure/persistence/manager_plan_preparation.py": "83796c7f0cd2e84c29f5c532e090a58426d279f95efd8fc2d63850df7db06df7",
+    "src/infrastructure/persistence/manager_plan_publication.py": "a70d66ee8be3eac4610af10520becb2bf095ec6f379c0178134d4e4f4fc899fa",
+    "src/infrastructure/persistence/manager_plan_results.py": "039ed7e3ddf2a4769c3965d9d8387f14d197bfb39ac65a89949f03bfa6b84ecb",
+    "src/infrastructure/persistence/manager_plan_source.py": "a813ccd4d7544206d56abf39352fc573869a49383e9748f9bcaec13875c7d034",
+    "src/infrastructure/persistence/manager_work_evidence.py": "b5eb8f929b5a030606bcb32eff2385d272ddd9e64046b2fbe67f720dd00d5b4c",
+    "src/infrastructure/persistence/migrations/0149_manager_plan_results.sql": "942e0a2e139275f5fa84be3d0a2fcee99657526d55c27369a2d08b1919203350",
+    "src/infrastructure/persistence/migrations/0150_manager_input_retention.sql": "f5fc57020cf461c6be178568e5726e00428c3d7bd3d983c52c9062a21a7993a1",
+    "src/infrastructure/persistence/migrations/0151_manager_completed_review_provenance.sql": "b7acb24d2045daefd2f5e2922554f97e816cb58e6331399001726e5b23828711",
+    "src/infrastructure/runtime/artifacts.py": "4e114a0efb8c3c70baacf0b490b7fd295eb75f90aa975d89aa15d23ceaf44f81",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "95967ecac087e6f04ee08396a8ea2e881b969ac92de9c74def3fa2c10e916419",
+    "src/infrastructure/runtime/manager_instructions.py": "3d25475ebed62fb57143405773d54abfe2e4c034f5401b4a06feca1c87b2a9d9",
+    "src/infrastructure/runtime/manager_plan_consumer.py": "bdef21de78bd8831c1ea061340ede4e590725bf5622a54286d6261e5d3eeccf3",
+    "src/infrastructure/runtime/manager_run_producer.py": "fc41d4401505935412fd4d9f614dba0a6c6fbacc7508d3c6962c0c95b833933e",
+    "src/infrastructure/runtime/manager_work_sources.py": "f297c753b36e2ec08e008a145f07f4cfbd92fee75608bcee3d22b1931ffb1718",
+    "test/integration/test_manager_message_input_pg.py": "375c02abbfd3b7db734f33458be18e2f87d57023cebae654ee660083cf1eef5f",
+    "test/integration/test_manager_plan_acceptance_pg.py": "e8ee47963abb71b7f4cc1a9d2ed57c864d170f58835af8f1c0662c91dea14ed7",
+    "test/integration/test_manager_plan_publication_pg.py": "57d237321c098beccac312019c7c94b952a516ce8dab49ebda5c4364f1cf9ab6",
+    "test/integration/test_manager_plan_source_pg.py": "0a984297905594c89595c9c2aec14498fc322579617fb3550bbd3c3a9169816b",
+    "test/integration/test_manager_run_producer_pg.py": "4f6ff00e7b2db3aed0328f22fa123d778eeb25bd190b7d1ab7bdf600753af2a4",
+    "test/unit/application/test_run_context.py": "87f1e516fde756eb179dc0dbdf9069c99b31acef49fde9afc719b6aebaf2c856",
+    "test/unit/domain/test_runtime_contracts.py": "2215d453453d73fce9f3c772aeb09826f1eda887b2d244f79e1a815128b1aff8",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "aebc4b42cfd6caa4a1d3af965dc40014b4e54648abf7dc03277845f70b26be03",
+    "test/unit/runtime/test_manager_decision_runtime.py": "c6c2296db421bcc168943bb45326c70ebb4ade6ed0d09d4d2a46bd103df3ae46",
+    "test/unit/runtime/test_manager_plan_consumer.py": "33e59c935549ad10d8c3b60b76ecf40471740e2b6bb1ae848debb3bd8d4bce63",
+    "test/unit/runtime/test_manager_tick_selector.py": "3a4a90ff66503a47595d572ecd1108fb74e567c521358a151ca862ced16078ba"
+  },
+  "checks": [
+    {
+      "artifact": "manager-plan-acceptance-pg-final.xml",
+      "session_id": 29311,
+      "exit_code": 0,
+      "tests": 81,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-acceptance-unit-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 123,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-acceptance-composition-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-acceptance-harness.xml",
+      "session_id": 90057,
+      "exit_code": 1,
+      "tests": 694,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/integration/test_manager_plan_acceptance_pg.py test/integration/test_manager_message_input_pg.py test/integration/test_manager_run_producer_pg.py test/integration/test_manager_intent_acceptance_pg.py test/integration/test_manager_decisions_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-plan-acceptance-pg-final.xml",
+      "exit_code": 0,
+      "database": "Synthetic127.0.0.1:55468/storeos_plan68_intake; explicitadmin/app/sandbox_control DSNs andSTOREOS_REQUIRE_PG=1"
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src and owned tests",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src and owned tests",
+      "exit_code": 0,
+      "checked_files": 639
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy src",
+      "exit_code": 0,
+      "checked_files": 635
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-plan-acceptance-full-gate.log",
+      "result": "Existing182lint stopped later full stages"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-plan-acceptance-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "running_checks": [],
+  "limitations": [
+    "Synthetic frozen mgr01 producer/manifest/controlled candidate are not actual production admission/defaultworker proof.",
+    "Human acceptance/selectedmetadatahead does not admit anagent run/dispatch/register wakeup/complete business work.",
+    "Sameactual manager sources must be supplied in production assembly; optionalNone fails closed for manager confirm.",
+    "Actual TTL12 expiry verifies draft invisibility and acceptedreceipt/head restore; physical private purge remainsK15.",
+    "Defaultworker/multi-mixeditems/realanswer/heartbeat/hardexit/reclaim/sensors/admission remainunassembled.",
+    "Broad harness685passed7failed2skip/fullverify182lint remain failures; no newweb/3D/voice acceptance."
+  ],
+  "next_action": "Implement actual recoverable manager message worker on existing runtime/queue: current input/authority, interpret run, item planning runs, exact answer/private publication, heartbeat/lost response/hard exit/reclaim/retry. Complete questions/unsupported/responsibility/change/stop/partial-item owners; supply default API/tick callers and active source sensors before mgr01 admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. GCP/secret/Kakao/LAB holds remain."
+}

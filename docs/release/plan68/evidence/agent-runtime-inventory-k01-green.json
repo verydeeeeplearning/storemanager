@@ -1,0 +1,7 @@
+{
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_responsibility_contracts.py test/unit/domain/test_manager_event_contracts.py test/unit/domain/test_manager_next_action_contracts.py test/unit/domain/test_manager_case.py test/unit/domain/test_delegation_policy_compiler.py test/harness/test_clean_arch_boundaries.py",
+  "stage": "GREEN and related regression",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-green.log",
+  "scope": "K01 domain contracts only",
+  "exit_code": 0
+}

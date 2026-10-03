@@ -1,0 +1,7 @@
+{
+  "exit_code": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-green.log",
+  "command": "uv run --frozen --no-sync pytest test/integration/test_manager_conversations_pg.py test/security/test_manager_conversation_rls_pg.py",
+  "database": "storeos_plan68_intake",
+  "stage": "GREEN with atomic rollback concurrency and bypass rejection"
+}

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.371" timestamp="2026-10-03T22:49:20.840429+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_intent_contracts" name="test_review_hash_covers_operational_goal_completion_and_observation_contract" time="0.002"><failure message="TypeError: ManagerIntentPayload.__init__() got an unexpected keyword argument 'work_summary'">def test_review_hash_covers_operational_goal_completion_and_observation_contract():
+        value=draft()
+        for changed in (
+&gt;           replace(value,payload=replace(value.payload,work_summary="다른 결과를 확인합니다.")),
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            replace(value,payload=replace(value.payload,completion_contract=CompletionContract(required_facts=frozenset({'result:changed'})))),
+        ):
+
+test\unit\domain\test_manager_intent_contracts.py:136: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1596: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ManagerIntentPayload(kind=&lt;ManagerIntentKind.TASK: 'task'&gt;, scope=ManagerWorkScope(tenant_id='abb38152-1ae5-455c-a36b-...aaaaaaaaaaa'), compiled_authorization_digest='sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
+changes = {'work_summary': '다른 결과를 확인합니다.', 'kind': &lt;ManagerIntentKind.TASK: 'task'&gt;, 'scope': ManagerWorkScope(tenant_id='abb38152-1ae5-455c-a36b-18fc95f48544', store_id='8c4da9fe-fec2-42a8-a47d-84db1a710a75'), 'feature_id': 'F06', ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+&gt;       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerIntentPayload.__init__() got an unexpected keyword argument 'work_summary'
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1630: TypeError</failure></testcase></testsuite></testsuites>

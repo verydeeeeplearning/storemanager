@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5" time="8.021" timestamp="2026-10-03T22:18:51.058352+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_atomic_publication_and_restart_restore_original_ids_without_accepted_work" time="2.559" /><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_publication_failure_rolls_back_draft_decision_and_result" time="1.220" /><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_other_tenant_owner_cannot_read_private_draft" time="1.250" /><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_rebound_publication_payload_conflicts" time="1.257"><failure message="src.domain.errors.InvalidValue: interpretation item indexes must be contiguous and ordered">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-47c4-bb32-30cbbdf2a6ff', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_rebound_publication_payload_conflicts(interpretation):
+        value = interpretation
+        publish(value)
+        with pytest.raises(ManagerContractConflict):
+&gt;           publish(value, drafts=(replace(value["draft"], item_index=1),))
+
+test\integration\test_manager_intent_publication_pg.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_intent_publication_pg.py:139: in publish
+    return value["intents"].publish(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.infrastructure.persistence.manager_intent_repository.PostgresManagerIntentRepository object at 0x0000014B5D7A2190&gt;
+drafts = (ManagerIntentDraft(intent_id='d645b778-2bf2-46cd-99be-2a3a5fddd9f9', conversation_id='370af52a-812b-4e73-9b91-ef10aee...=datetime.timezone.utc), expires_at=datetime.datetime(2026, 10, 3, 13, 28, 57, 398088, tzinfo=datetime.timezone.utc)),)
+decisions = (ManagerNextAction(decision_id='ecf94b72-7a6a-4ee0-803e-841a28001ddd', scope=ManagerWorkScope(tenant_id='11111111-1111...dddddddddddddddddddddd', missing_inputs=(), wait_condition_ref=None, next_check_at=None, supersedes_decision_id=None),)
+events = (ManagerEvent(event_id='fc34e34f-1a14-466d-a769-9a34e83a2610', scope=ManagerWorkScope(tenant_id='11111111-1111-1111-11...10, 3, 13, 18, 57, 444362, tzinfo=datetime.timezone.utc), policy_ref='delegation-policy:server-conservative-default'),)
+result = ConversationMessage(tenant_id='11111111-1111-1111-1111-111111111111', conversation_id='370af52a-812b-4e73-9b91-ef10aee...o=datetime.timezone.utc)), created_at=datetime.datetime(2026, 10, 3, 13, 18, 57, 444400, tzinfo=datetime.timezone.utc))
+access = ConversationAccess(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='b3da7b83-7a38-42a7-877d-409c5c225e9e', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner')
+processor_owner = 'worker-one', expected_generation = 1
+now = datetime.datetime(2026, 10, 3, 13, 18, 57, 576349, tzinfo=datetime.timezone.utc)
+
+    def publish(
+        self,
+        drafts: tuple[ManagerIntentDraft, ...],
+        decisions: tuple[ManagerNextAction, ...],
+        events: tuple[ManagerEvent, ...],
+        result: ConversationMessage,
+        access: ConversationAccess,
+        *,
+        processor_owner: str,
+        expected_generation: int,
+        now: datetime,
+    ) -&gt; tuple[ManagerIntentDraft, ...]:
+        if (
+            not isinstance(drafts, tuple)
+            or not 1 &lt;= len(drafts) &lt;= 20
+            or len(decisions) != len(drafts)
+            or len(events) != len(drafts)
+        ):
+            raise InvalidValue(
+                "interpretation needs one initial decision/audit for each bounded draft"
+            )
+        if tuple(d.item_index for d in drafts) != tuple(range(len(drafts))):
+&gt;           raise InvalidValue("interpretation item indexes must be contiguous and ordered")
+E           src.domain.errors.InvalidValue: interpretation item indexes must be contiguous and ordered
+
+src\infrastructure\persistence\manager_intent_repository.py:146: InvalidValue</failure></testcase><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_stale_claim_cannot_publish_any_partial_interpretation" time="1.249" /></testsuite></testsuites>

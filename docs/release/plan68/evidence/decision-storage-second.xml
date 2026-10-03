@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="12" time="15.542" timestamp="2026-10-03T21:40:34.963837+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_decisions_pg" name="test_durable_append_and_selected_head_survive_fresh_repository" time="2.310" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_forged_producer_or_runtime_binding_cannot_append" time="1.165" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_new_correlated_fact_rejects_old_head_selection" time="1.078" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_policy_model_allowlist_change_blocks_selection" time="1.048" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_current_membership_revocation_blocks_read_and_replay" time="1.132" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_two_selection_workers_commit_one_replayable_head" time="1.274" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_saved_decision_payload_is_immutable_and_append_rebinding_conflicts" time="1.234" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_cancelled_subject_blocks_selected_reader_and_replayed_selection" time="1.216"><failure message="Failed: DID NOT RAISE any of (PermissionDenied, ManagerContractConflict)">decision_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 12, 40, 45, 393751, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_cancelled_subject_blocks_selected_reader_and_replayed_selection(decision_env):
+        env = decision_env
+        action = decision(env)
+        append(env, action)
+        select(env, action)
+        case = env["case"]
+        change = transition_manager_case(
+            case=case,
+            expected_tenant_id=env["tenant"],
+            expected_store_id=env["store"],
+            target=CaseLifecycle.CANCELLED,
+            event_id=str(uuid4()),
+            idempotency_key="case:cancel-decision",
+            actor_type="owner",
+            actor_ref=env["actors"]["owner"].principal_id,
+            occurred_at=datetime.now(UTC),
+        )
+        PostgresManagerCaseRepository(env["app"]).compare_and_set(
+            change,
+            case.version,
+            GucTenantScope(env["tenant"]),
+            store_id=env["store"],
+        )
+        with pytest.raises((PermissionDenied, ManagerContractConflict)):
+            env["decision_repo"].selected(
+                scope=action.scope,
+                actor=env["actors"]["owner"],
+                subject_kind=action.subject_kind,
+                subject_id=action.subject_id,
+            )
+&gt;       with pytest.raises((PermissionDenied, ManagerContractConflict)):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE any of (PermissionDenied, ManagerContractConflict)
+
+test\integration\test_manager_decisions_pg.py:339: Failed</failure></testcase><testcase classname="test.integration.test_manager_decisions_pg" name="test_actual_producer_membership_is_rechecked_even_for_service_selector" time="1.052" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_raw_app_head_without_selection_and_audit_fails_at_commit" time="1.319" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_raw_app_cannot_mutate_decision_payload" time="1.038" /><testcase classname="test.integration.test_manager_decisions_pg" name="test_replanned_decision_with_new_fact_uses_next_immutable_version" time="1.200" /></testsuite></testsuites>

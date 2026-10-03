@@ -1,0 +1,673 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="13" skipped="0" tests="20" time="32.248" timestamp="2026-10-03T19:35:24.008237+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_proposed_work_and_original_command_survive_fresh_repository" time="4.724"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 28, 876052, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_proposed_work_and_original_command_survive_fresh_repository(responsibility_env):
+        env = responsibility_env
+        work = responsibility(env)
+        receipt = audit(env, work)
+&gt;       assert create(env, work, event=receipt) == work
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c436c5ae10&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', 'b67bd254-14ee-4646-a128-fc1e0f5fae72')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_command_key_rebinding_is_rejected[change0]" time="1.419"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 30, 779112, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+change = {'objective_ref': 'goal:changed'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"objective_ref": "goal:changed"},
+            {"observation_scope_ref": "sources:changed"},
+        ],
+    )
+    def test_command_key_rebinding_is_rejected(responsibility_env, change):
+        env = responsibility_env
+&gt;       original = create(env)
+                   ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370caf90&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '660b3b9f-cd62-4836-be28-e0fb4a102a94')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_command_key_rebinding_is_rejected[change1]" time="1.445"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 32, 204375, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+change = {'observation_scope_ref': 'sources:changed'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"objective_ref": "goal:changed"},
+            {"observation_scope_ref": "sources:changed"},
+        ],
+    )
+    def test_command_key_rebinding_is_rejected(responsibility_env, change):
+        env = responsibility_env
+&gt;       original = create(env)
+                   ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:196: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370c96d0&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', 'df7b96cb-a53f-4c36-b2eb-3da6bfd15463')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_audit_binding_failure_rolls_back_work_and_receipt[change0]" time="1.565" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_audit_binding_failure_rolls_back_work_and_receipt[change1]" time="1.516" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_audit_binding_failure_rolls_back_work_and_receipt[change2]" time="1.404" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_audit_binding_failure_rolls_back_work_and_receipt[change3]" time="1.420" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_audit_binding_failure_rolls_back_work_and_receipt[change4]" time="1.521" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_two_identical_commands_create_one_work_and_one_audit" time="1.487"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 41, 159906, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_two_identical_commands_create_one_work_and_one_audit(responsibility_env):
+        env = responsibility_env
+        work, receipt = responsibility(env), None
+        receipt = audit(env, work)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           result = list(pool.map(lambda _: create(env, work, event=receipt), range(2)))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_responsibilities_pg.py:233: in &lt;lambda&gt;
+    result = list(pool.map(lambda _: create(env, work, event=receipt), range(2)))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cb890&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '4bcc36be-d4e7-42f4-9023-c1f392c278d7')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_concurrent_stop_commands_have_one_cas_winner" time="1.347"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 42, 588356, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_concurrent_stop_commands_have_one_cas_winner(responsibility_env):
+        env = responsibility_env
+&gt;       work = create(env)
+               ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:245: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbf50&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', 'c48ce572-9c78-4f7b-b3af-0c775460346a')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_stop_stale_epoch_and_forged_transition_do_not_write" time="1.358"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 43, 959553, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_stop_stale_epoch_and_forged_transition_do_not_write(responsibility_env):
+        env = responsibility_env
+&gt;       work = create(env)
+               ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbe90&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '09beb508-cd40-4217-b2dc-91bc5b7d056b')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_policy_reference_must_resolve_to_current_canonical_version[policy_change0]" time="1.259" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_policy_reference_must_resolve_to_current_canonical_version[policy_change1]" time="1.259"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 46, 539946, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+policy_change = {'content_hash': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+
+    @pytest.mark.parametrize(
+        "policy_change",
+        [
+            {"policy_ref": f"delegation-policy:{uuid4()}"},
+            {"content_hash": "b" * 64},
+            {"version": 2},
+        ],
+    )
+    def test_policy_reference_must_resolve_to_current_canonical_version(
+        responsibility_env, policy_change
+    ):
+        env = responsibility_env
+        work = responsibility(env)
+        work = replace(work, policy=replace(work.policy, **policy_change))
+        with pytest.raises(ManagerContractConflict):
+&gt;           create(env, work)
+
+test\integration\test_manager_responsibilities_pg.py:298: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbdd0&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '5638da74-da5f-44fd-a8b2-c77ba3179361')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_policy_reference_must_resolve_to_current_canonical_version[policy_change2]" time="1.369" /><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_current_policy_expiry_does_not_prevent_stop_barrier" time="1.328"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 49, 250773, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_current_policy_expiry_does_not_prevent_stop_barrier(responsibility_env):
+        env = responsibility_env
+&gt;       work = create(env)
+               ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:303: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    _current_policy(cur, work)
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370c93d0&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '63fb368e-67dd-4e34-85b5-93af6b86d9f8')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_activation_and_claimed_completion_cannot_be_created_from_opaque_refs" time="1.436"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 50, 726993, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_activation_and_claimed_completion_cannot_be_created_from_opaque_refs(responsibility_env):
+        env = responsibility_env
+        work = responsibility(env)
+        active = replace(
+            work,
+            state=ResponsibilityState.ACTIVE,
+            acceptance_ref="acceptance:invented",
+            wakeup_ref="wakeup:invented",
+        )
+        with pytest.raises((PermissionDenied, IllegalTransition)):
+            create(env, active)
+        completed = replace(
+            work,
+            recurring=False,
+            state=ResponsibilityState.COMPLETED,
+            completion_ref="completion:invented",
+        )
+        with pytest.raises((PermissionDenied, IllegalTransition)):
+            create(env, completed)
+&gt;       create(env, work)
+
+test\integration\test_manager_responsibilities_pg.py:366: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    raise ManagerContractConflict("responsibility identity already exists")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cb710&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', 'f6ca89a6-f433-41a7-a20b-c45eb293f38e')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_revocation_is_checked_before_read_and_identical_replay" time="1.317"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ted_at=datetime.datetime(2026, 10, 3, 10, 35, 52, 63108, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_revocation_is_checked_before_read_and_identical_replay(responsibility_env):
+        env = responsibility_env
+        work, receipt = responsibility(env), None
+        receipt = audit(env, work)
+&gt;       create(env, work, event=receipt)
+
+test\integration\test_manager_responsibilities_pg.py:383: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    raise ManagerContractConflict("responsibility identity already exists")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbf50&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '145f1d1b-5579-41f8-a419-34948998206a')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_other_store_and_tenant_cannot_read_or_rebind_work" time="1.269"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 53, 356055, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_other_store_and_tenant_cannot_read_or_rebind_work(responsibility_env):
+        env = responsibility_env
+&gt;       work = create(env)
+               ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:396: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    raise ManagerContractConflict("responsibility identity already exists")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cb050&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', 'b7a28250-1cf6-450a-b68a-552515c6536f')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_raw_tenant_guc_cannot_read_or_mutate_responsibility" time="1.379"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 54, 752006, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_raw_tenant_guc_cannot_read_or_mutate_responsibility(responsibility_env):
+        env = responsibility_env
+&gt;       work = create(env)
+               ^^^^^^^^^^^
+
+test\integration\test_manager_responsibilities_pg.py:421: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    raise ManagerContractConflict("responsibility identity already exists")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbf50&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '24baf471-ed6d-4ab3-bb9e-5c3168cf5aa3')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_finite_retention_cannot_be_extended_by_stop_or_replay" time="1.397"><failure message="psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 10, 35, 56, 163200, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_finite_retention_cannot_be_extended_by_stop_or_replay(responsibility_env):
+        env = responsibility_env
+        work, receipt = responsibility(env), None
+        receipt = audit(env, work)
+&gt;       create(env, work, event=receipt)
+
+test\integration\test_manager_responsibilities_pg.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_responsibilities_pg.py:136: in create
+    return env["work_repo"].create(work, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:212: in create
+    return self._write(responsibility, actor, event, idempotency_key, None, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:288: in _write
+    raise ManagerContractConflict("responsibility identity already exists")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_responsibility_repository.py:104: in _current_policy
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x1c4370cbc50&gt;
+query = 'SELECT version,canonical_hash FROM delegation_policy_versions WHERE tenant_id=%s AND policy_id=%s AND effective_from&lt;...ement_timestamp() AND (expires_at IS NULL OR expires_at&gt;statement_timestamp()) ORDER BY version DESC LIMIT 1 FOR SHARE'
+params = ('11111111-1111-1111-1111-111111111111', '49ace241-5adb-4a79-804f-ffcd6fd2542d')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table delegation_policy_versions
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase></testsuite></testsuites>

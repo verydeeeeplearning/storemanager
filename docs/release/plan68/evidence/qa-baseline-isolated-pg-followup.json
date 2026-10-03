@@ -1,0 +1,20 @@
+{
+  "scope": "read_only_followup_after_root_created_isolated_pg",
+  "started_at_utc": "2026-10-03T06:22:22.0691799+00:00",
+  "ended_at_utc": "2026-10-03T06:22:22.9755890+00:00",
+  "container": "storeos-plan68-db-20261003",
+  "container_id": "a0a85f00bd0c4fcd9adbf6749e7cac8b2f4751c2b68e6adc9a9f7d6e411275bb",
+  "image_id": "sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54",
+  "ports": "5432/tcp -> 127.0.0.1:55468",
+  "port_command_exit": 0,
+  "sql": "BEGIN READ ONLY; SELECT current_database(), current_setting('server_version'); SELECT COALESCE(to_regclass('storeos_meta.schema_migrations')::text,'ABSENT'), COALESCE(to_regclass('public.tenants')::text,'ABSENT'), COALESCE(to_regclass('public.checkpoints')::text,'ABSENT'); COMMIT;",
+  "sql_output": [
+    "BEGIN",
+    "storeos_plan68_test|16.15 (Debian 16.15-1.pgdg13+2)",
+    "ABSENT|ABSENT|ABSENT",
+    "COMMIT"
+  ],
+  "sql_exit": 0,
+  "migration_or_reset_executed": false,
+  "initial_baseline_preserved": true
+}

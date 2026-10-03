@@ -1,0 +1,9 @@
+{
+  "command": "uv run --frozen --no-sync --no-env-file pytest test/unit/domain/test_manager_case.py test/unit/domain/test_manager_case_decisions.py test/unit/domain/test_runtime_contracts.py test/unit/runtime/test_automation_scheduler.py test/harness/test_clean_arch_boundaries.py test/harness/test_shared_db_single_session.py --junitxml=docs/release/plan68/evidence/qa-baseline-focused.xml",
+  "started_at_utc": "2026-10-03T06:14:15.1135225+00:00",
+  "ended_at_utc": "2026-10-03T06:14:18.9863605+00:00",
+  "exit_code": 0,
+  "scope": "six_existing_files_no_pg_fixture",
+  "live_enabled": false,
+  "database_fixture_executed": false
+}

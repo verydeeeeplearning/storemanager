@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "plan": "PLAN_68",
+  "scope": "All 20 requirements. Domain contracts are supporting evidence only; no end-to-end acceptance has passed.",
+  "requirements": [
+    {
+      "id": "R68-01",
+      "requirement": "재방문·재시작 후 같은 대화·업무·기한을 이어봄",
+      "implementation_tasks": "K02·K03·U03",
+      "verification_tasks": "Q02·Q03",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": [],
+      "supporting_intake_evidence": [
+        "docs/release/plan68/evidence/root-intake-pg-bundle.xml"
+      ],
+      "remaining_scope": "Requirement remains unverified as a whole; evidence covers private conversation intake only."
+    },
+    {
+      "id": "R68-02",
+      "requirement": "질문/업무/책임을 구분, 모호한 변경은 대상 확인",
+      "implementation_tasks": "K01·K04·K08·U04",
+      "verification_tasks": "Q02·Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-03",
+      "requirement": "영속 저장 전 접수 성공을 말하지 않음",
+      "implementation_tasks": "K02·K04·U04",
+      "verification_tasks": "Q02·Q03",
+      "status": "unverified",
+      "supporting_contract_tests": [
+        "test/unit/domain/test_manager_conversation_contracts.py::test_acceptance_receipt_cannot_reference_another_message_or_conversation"
+      ],
+      "acceptance_evidence": [],
+      "supporting_intake_evidence": [
+        "docs/release/plan68/evidence/root-intake-pg-bundle.xml"
+      ],
+      "remaining_scope": "Requirement remains unverified as a whole; evidence covers private conversation intake only."
+    },
+    {
+      "id": "R68-04",
+      "requirement": "tenant·store·actor의 현재 권한으로 읽기/쓰기/재개",
+      "implementation_tasks": "K02·K08·K09·U07",
+      "verification_tasks": "Q02·Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [
+        "test/unit/domain/test_manager_conversation_contracts.py::test_private_conversation_requires_owner_and_current_store_membership",
+        "test/unit/domain/test_conversation_cursor.py::test_revoked_membership_or_another_actor_cannot_reuse_a_cursor"
+      ],
+      "acceptance_evidence": [],
+      "supporting_intake_evidence": [
+        "docs/release/plan68/evidence/root-intake-pg-bundle.xml"
+      ],
+      "remaining_scope": "Requirement remains unverified as a whole; evidence covers private conversation intake only."
+    },
+    {
+      "id": "R68-05",
+      "requirement": "시각·응답·새 자료로 실제 재개, 같은 회차 중복 효과 없음",
+      "implementation_tasks": "K05·K06·K07",
+      "verification_tasks": "Q03",
+      "status": "unverified",
+      "supporting_contract_tests": [
+        "test/unit/domain/test_manager_conversation_contracts.py::test_expired_claim_recovery_fences_the_old_worker_and_preserves_identity",
+        "test/unit/domain/test_manager_conversation_contracts.py::test_repeated_worker_crashes_do_not_create_an_unbounded_claim_loop"
+      ],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-06",
+      "requirement": "자료 부재·오래됨을 정상/완료로 표시하지 않음",
+      "implementation_tasks": "K11·U05·U09",
+      "verification_tasks": "Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-07",
+      "requirement": "승인 범위·내용·버전이 실행과 일치",
+      "implementation_tasks": "K09·K10·U06·U08",
+      "verification_tasks": "Q02·Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-08",
+      "requirement": "전송과 완료 구분, 결과불명은 대사 후 판단",
+      "implementation_tasks": "K10·K11·U05",
+      "verification_tasks": "Q04; 보고 도달은 Q06",
+      "status": "unverified",
+      "supporting_contract_tests": [
+        "test/unit/domain/test_manager_conversation_contracts.py::test_expired_claim_recovery_fences_the_old_worker_and_preserves_identity"
+      ],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-09",
+      "requirement": "부모 책임 중지로 미실행 자식 행동도 차단",
+      "implementation_tasks": "K05·K06·K10·U05",
+      "verification_tasks": "Q04; wake 기본 경합은 Q03",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-10",
+      "requirement": "본사·점주 충돌·직원 이의를 보존, 개인 사유 최소화",
+      "implementation_tasks": "K08·U07·U08",
+      "verification_tasks": "Q02·Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-11",
+      "requirement": "같은 원인 보고 묶음, 기록/게시/도달/확인 구분",
+      "implementation_tasks": "K12·K13·U12",
+      "verification_tasks": "Q06",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-12",
+      "requirement": "선호·사실·절차·권한 구분, 영향 업무 재검토·철회",
+      "implementation_tasks": "K14·K15·U11",
+      "verification_tasks": "Q05·Q06",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-13",
+      "requirement": "음성 인식 정정 후 같은 intent·승인 경로 사용",
+      "implementation_tasks": "K16·U13·U14",
+      "verification_tasks": "Q07",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-14",
+      "requirement": "녹음 취소·재전송·권한 거절·모바일 중단을 복구",
+      "implementation_tasks": "K16·U13·U14",
+      "verification_tasks": "Q06·Q07",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-15",
+      "requirement": "근무·마진·지원사업을 동시에 맡기고 계속 수행",
+      "implementation_tasks": "K04~K11·U08~U10",
+      "verification_tasks": "Q04",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-16",
+      "requirement": "새 대화·기억·음성이 반환·파기·감사 경계에 포함",
+      "implementation_tasks": "K02·K15·K16",
+      "verification_tasks": "Q02·Q06·Q07",
+      "status": "unverified",
+      "supporting_contract_tests": [
+        "test/unit/domain/test_manager_conversation_contracts.py::test_retention_expiry_revokes_read_and_write_without_claiming_purge",
+        "test/unit/domain/test_manager_conversation_contracts.py::test_retirement_invalidates_live_claim_and_preserves_terminal_history"
+      ],
+      "acceptance_evidence": [],
+      "supporting_intake_evidence": [
+        "docs/release/plan68/evidence/root-intake-pg-bundle.xml"
+      ],
+      "remaining_scope": "Requirement remains unverified as a whole; evidence covers private conversation intake only."
+    },
+    {
+      "id": "R68-17",
+      "requirement": "기존 기능·라우트 보존, 단계 전환·롤백으로 업무 유지",
+      "implementation_tasks": "K18·U02·U15·U16",
+      "verification_tasks": "Q09",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-18",
+      "requirement": "비용·재개 지연·미전달·정정·누락을 관측",
+      "implementation_tasks": "K17·U12",
+      "verification_tasks": "Q08·Q10",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-19",
+      "requirement": "모델이 실제 도구·근거로 다음 행동을 고르고 한도를 지킴",
+      "implementation_tasks": "K01·K04·K08·K17",
+      "verification_tasks": "Q04·Q05·Q08",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    },
+    {
+      "id": "R68-20",
+      "requirement": "로컬·외부 서비스·파일럿 증거를 구별해 출시 주장",
+      "implementation_tasks": "C03·C04·K18·U15",
+      "verification_tasks": "Q08~Q10",
+      "status": "unverified",
+      "supporting_contract_tests": [],
+      "acceptance_evidence": []
+    }
+  ]
+}

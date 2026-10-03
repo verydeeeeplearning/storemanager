@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.299" timestamp="2026-10-03T21:30:42.598177+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.runtime.test_manager_decision_runtime" name="test_complete_deployed_bundle_and_read_only_registry_define_the_binding" time="0.002"><failure message="src.domain.entities.manager_responsibility.ManagerContractConflict: decision policy refers to an unavailable/rebound tool">runtime_env = (RuntimeIdentity(tenant_id='11111111-1111-1111-1111-111111111111', store_id=None, actor_id='actor-1', actor_role='tena...arguments_schema=mappingproxy({'type': 'object', 'properties': {}, 'required': (), 'additionalProperties': False}))})))
+
+    def test_complete_deployed_bundle_and_read_only_registry_define_the_binding(runtime_env):
+        identity, policy, artifacts, registry = runtime_env
+        resolver = ManagerDecisionRuntimeResolver(artifacts, registry)
+&gt;       binding = resolver.resolve(identity, policy, capability="mon03")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\runtime\test_manager_decision_runtime.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.infrastructure.runtime.manager_decision_runtime.ManagerDecisionRuntimeResolver object at 0x0000019D59EF7A10&gt;
+identity = RuntimeIdentity(tenant_id='11111111-1111-1111-1111-111111111111', store_id=None, actor_id='actor-1', actor_role='tenan...1', okf_commit_sha='sha1', ruleset_version='rs1', auth_type='on_behalf_of', caller_actor_id=None, authority_context={})
+policy = PolicySnapshot(tenant_id='11111111-1111-1111-1111-111111111111', snapshot_hash='h1', policy_version='pv1', tool_regist...vider_allowlist=('anthropic',), embedding_provider=None, embedding_model=None, review_provider=None, review_model=None)
+capability = 'mon03'
+
+    def resolve(
+        self,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        *,
+        capability: str,
+    ) -&gt; ManagerDecisionRuntimeBinding:
+        if policy.tenant_id != identity.tenant_id:
+            raise CrossTenantAccess("decision runtime policy belongs to another tenant")
+        definition = require_agent_run_capability(capability)
+        artifact = self._artifacts.require(capability, identity)
+        if (policy.policy_version, policy.tool_registry_version, policy.model_policy_version) != (
+            identity.policy_version,
+            identity.tool_registry_version,
+            identity.model_policy_version,
+        ):
+            raise ManagerContractConflict("decision runtime policy pins differ from the frozen run")
+        if identity.model_name not in policy.allowed_models:
+            raise PermissionDenied("decision runtime model is outside the frozen policy")
+    
+        tools: list[dict[str, object]] = []
+        for name, schema_ref in sorted(policy.allowed_tools.items()):
+            spec = self._registry.resolve(name, capability)
+            if (
+                spec is None
+                or name not in definition.tool_names
+                or schema_ref != spec.args_schema_ref
+            ):
+&gt;               raise ManagerContractConflict(
+                    "decision policy refers to an unavailable/rebound tool"
+                )
+E               src.domain.entities.manager_responsibility.ManagerContractConflict: decision policy refers to an unavailable/rebound tool
+
+src\infrastructure\runtime\manager_decision_runtime.py:74: ManagerContractConflict</failure></testcase></testsuite></testsuites>

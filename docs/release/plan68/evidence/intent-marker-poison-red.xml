@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="4.493" timestamp="2026-10-03T22:24:53.203070+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_raw_publication_marker_cannot_poison_original_source[False]" time="2.594"><failure message="Failed: DID NOT RAISE ForeignKeyViolation">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-45cc-85d9-2d57e86aedef', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+completed = False
+
+    @pytest.mark.parametrize("completed", [False, True])
+    def test_raw_publication_marker_cannot_poison_original_source(interpretation, completed):
+        value = interpretation
+        result_id = value["message"].message_id
+        if completed:
+            value["processing"].complete(
+                value["message"].message_id,
+                value["access"],
+                value["result"],
+                owner="worker-one",
+                expected_generation=1,
+                now=datetime.now(UTC),
+            )
+            result_id = value["result"].message_id
+&gt;       with pytest.raises(ForeignKeyViolation), value["processing"]._session(value["access"]) as cur:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ForeignKeyViolation
+
+test\integration\test_manager_intent_publication_pg.py:326: Failed</failure></testcase><testcase classname="test.integration.test_manager_intent_publication_pg" name="test_raw_publication_marker_cannot_poison_original_source[True]" time="1.365"><failure message="Failed: DID NOT RAISE ForeignKeyViolation">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-44a1-a995-f0aedbc19de0', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+completed = True
+
+    @pytest.mark.parametrize("completed", [False, True])
+    def test_raw_publication_marker_cannot_poison_original_source(interpretation, completed):
+        value = interpretation
+        result_id = value["message"].message_id
+        if completed:
+            value["processing"].complete(
+                value["message"].message_id,
+                value["access"],
+                value["result"],
+                owner="worker-one",
+                expected_generation=1,
+                now=datetime.now(UTC),
+            )
+            result_id = value["result"].message_id
+&gt;       with pytest.raises(ForeignKeyViolation), value["processing"]._session(value["access"]) as cur:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ForeignKeyViolation
+
+test\integration\test_manager_intent_publication_pg.py:326: Failed</failure></testcase></testsuite></testsuites>

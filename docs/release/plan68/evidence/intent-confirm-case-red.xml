@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="3.621" timestamp="2026-10-03T23:48:57.722720+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_raw_manager_intent_case_requires_actual_accepted_snapshot" time="3.108"><failure message="Failed: DID NOT RAISE ForeignKeyViolation">acceptance = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4e94-bacd-9b71647c2412', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_raw_manager_intent_case_requires_actual_accepted_snapshot(acceptance):
+        value = acceptance
+        ref = f"accepted-intent:{uuid4()}"
+        original = make_case_change(value["access"].tenant_id, value["draft"].payload.scope.store_id,
+                                    source_ref=ref, source_fingerprint=sha256(ref.encode()).hexdigest())
+        change = replace(original, case=replace(original.case, source_type="manager_intent", goal_ref=ref),
+                         event=replace(original.event, source_type="manager_intent"))
+&gt;       with pytest.raises(ForeignKeyViolation):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ForeignKeyViolation
+
+test\integration\test_manager_intent_acceptance_pg.py:238: Failed</failure></testcase></testsuite></testsuites>

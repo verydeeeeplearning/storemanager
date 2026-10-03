@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="2.043" timestamp="2026-10-03T16:28:43.983128+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.deploy.test_production_script_entrypoints" name="test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/setup_storeos_checkpointer.py-STOREOS_LOCAL_MIGRATIONS]" time="0.195"><failure message="TypeError: argument of type 'NoneType' is not iterable">script = 'scripts/db/setup_storeos_checkpointer.py'
+expected_error = 'STOREOS_LOCAL_MIGRATIONS'
+
+    @pytest.mark.parametrize(
+        ("script", "expected_error"),
+        (
+            ("scripts/db/setup_storeos_checkpointer.py", "STOREOS_LOCAL_MIGRATIONS"),
+            ("scripts/db/bootstrap_storeos_runtime.py", "production-only"),
+        ),
+    )
+    def test_production_script_resolves_repo_imports_in_isolated_mode(
+        script: str, expected_error: str
+    ) -&gt; None:
+        env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONPATH", "APP_ENV", "STOREOS_LOCAL_MIGRATIONS"}
+        }
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / script)],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    
+        assert result.returncode != 0
+&gt;       assert "ModuleNotFoundError" not in result.stderr
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: argument of type 'NoneType' is not iterable
+
+test\unit\deploy\test_production_script_entrypoints.py:39: TypeError</failure></testcase><testcase classname="test.unit.deploy.test_production_script_entrypoints" name="test_production_script_resolves_repo_imports_in_isolated_mode[scripts/db/bootstrap_storeos_runtime.py-production-only]" time="1.556"><failure message="TypeError: argument of type 'NoneType' is not iterable">script = 'scripts/db/bootstrap_storeos_runtime.py'
+expected_error = 'production-only'
+
+    @pytest.mark.parametrize(
+        ("script", "expected_error"),
+        (
+            ("scripts/db/setup_storeos_checkpointer.py", "STOREOS_LOCAL_MIGRATIONS"),
+            ("scripts/db/bootstrap_storeos_runtime.py", "production-only"),
+        ),
+    )
+    def test_production_script_resolves_repo_imports_in_isolated_mode(
+        script: str, expected_error: str
+    ) -&gt; None:
+        env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONPATH", "APP_ENV", "STOREOS_LOCAL_MIGRATIONS"}
+        }
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / script)],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    
+        assert result.returncode != 0
+&gt;       assert "ModuleNotFoundError" not in result.stderr
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: argument of type 'NoneType' is not iterable
+
+test\unit\deploy\test_production_script_entrypoints.py:39: TypeError</failure></testcase></testsuite></testsuites>

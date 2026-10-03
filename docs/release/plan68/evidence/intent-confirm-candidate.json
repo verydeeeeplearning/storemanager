@@ -1,0 +1,113 @@
+{
+  "at": "2026-10-03T15:31:58.054530+00:00",
+  "source_sha256": {
+    ".env.example": "b06a4ec8126b5e84e1afd38403390df2337daa72f45cc9f5971d75f8140f7b19",
+    "src/application/use_cases/manager_intents.py": "2deabd6df0ef1db8d77776ea51ad4127602b9bd4983bafe484e95a56c8cbe49c",
+    "src/domain/entities/manager_intent.py": "862f5a5b0a09002446f0a31ed73472e328e84e3c008629909024acade276364d",
+    "src/domain/entities/manager_intent_acceptance.py": "95a1a06e9e57255c6ad7f5f4fb897a13a90c9a1ac1852fdd02ee2b3d33873f9d",
+    "src/domain/interfaces/ports/__init__.py": "3f5919a7468a10b1db0528649975720f1bbd8706927514098d5dc3a3514032f9",
+    "src/domain/interfaces/ports/manager_intent_acceptance.py": "0a6adb276bdf1e6ad7db0c67ce6bef7965c0e878e6f06abaa9115d7656fb7e75",
+    "src/domain/interfaces/ports/manager_intents.py": "3a7b7f61584e70da24dcb63cc7b45fcd7b98d8cc1ba326298a6fdf01e6e23854",
+    "src/infrastructure/api/main.py": "a675f454840d71179465781545a7b78be771fdd27a19372c295d2fd9dc9150b5",
+    "src/infrastructure/api/manager_intents.py": "c896f539b37b8e0c7349a6540bc9e8b7a250661249ea78ddae0fe9d1d1d32890",
+    "src/infrastructure/composition/__init__.py": "07c71239dcd04dfde039ab1917947d408b2dde82db42b703bcb9a66fad69f0aa",
+    "src/infrastructure/composition/parts.py": "eee90bf377de09972b2ab9cfb7c0554aadea8dcca4a145bd154a860545a3e973",
+    "src/infrastructure/persistence/manager_decision_repository.py": "ebf6e831e8af48f7f94024fbebd29dfc63dc38603114c442c1bbf5f380531d61",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "c38f4fe33376ab64359112f4586a3d09020b921cb046b92c32fc8ccb36e15ebf",
+    "src/infrastructure/persistence/manager_intent_repository.py": "1e8681c3cb075ad0d4b798f8fe77949a3caf51dd2fb34edd6117ab721db7f725",
+    "src/infrastructure/persistence/manager_message_processing.py": "2a069fd1452dc20904393653bcc7124a572e7b02e2e218ed06633ab4c40aebbf",
+    "src/infrastructure/persistence/manager_repository_access.py": "f147b642a0896785b0667765ce7ebbf9746528e901facc89a7ab55c905ef9b80",
+    "src/infrastructure/persistence/migrations/0143_manager_decisions.sql": "871bb91cab19ddd806d846ab33a56da33304eb42c7b020df32e1c56f1f2e222c",
+    "src/infrastructure/persistence/migrations/0144_manager_intent_drafts.sql": "d924bb59f652d716a6b439f291d97735308d3063f8add07e068e750838019722",
+    "src/infrastructure/persistence/migrations/0145_manager_intent_acceptance.sql": "b2f77787406d6ed9e0b22361eb33c83a9145209277cee017b0ee91f676aa825c",
+    "src/infrastructure/policy/postgres_policy_provider.py": "f9fadf4d97489e352c79919adfd950733b636ee656e78678a1707bfee2ed7367",
+    "test/conftest.py": "cbb47eaf772ae59d3a3fa58aa1e597f25728de8798e280b1fb1039693f68cf8c",
+    "test/integration/test_manager_decisions_pg.py": "62ea15a82e7032538eaa4758e1d5a3b2d852204171e6d08d3d114454872d63ed",
+    "test/integration/test_manager_intent_acceptance_pg.py": "92e9d6f01ac1bae99282358860ade53af5c3b4f12274127a3eb058bfe07c05a9",
+    "test/integration/test_manager_intent_publication_pg.py": "05019b7d49573f676d98934df5b3a9d5bf93d01d2ed75151fc52e471c0d25c52",
+    "test/integration/test_manager_intents_api_pg.py": "85deb203b5e705073e3f33174145cc6e2886eed7ac71804e15a46228470f14d3",
+    "test/unit/domain/test_manager_intent_contracts.py": "b55f725ad17b0b91f2376b26ab347264e02559f73058300601934b48048c64a0",
+    "test/unit/domain/test_runtime_contracts.py": "82cec46b8b265ba6b787902f91ab6796701d17958ea117336ef84c7860d8f798",
+    "test/unit/infrastructure/test_manager_decision_composition.py": "4186e10e958e5c0fec028c9d73e87b94168bb22211d6d280f1c7b3c2092169a9",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "58f8128e38dcdeee293c618f8d76ce0f263db2c75c6ac2401a3d2a521b4d0750",
+    "test/unit/policy/test_postgres_policy_provider.py": "3d1d7bf8c75bd5113f5a749fd5a21b0153886a0f1e9de47f6f182288f3d6aad6",
+    "web/lib/api/generated.ts": "891e739422dbc41557410c4f4ae1b735b8173ebb6c5ecbf7e69322e27c6b46b4"
+  },
+  "related_regression": {
+    "session_id": 42825,
+    "status": "completed",
+    "exit_code": 0,
+    "artifact": "intent-confirm-related-final.xml",
+    "tests": 400,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "launch_notes": [
+    "After related suite launch, manager_decision_repository.py changed only Ruff whitespace. After suite terminal0, composition added the existing repository one-year freshness maximum at the env layer and 12 config/feature regression cases; the final52 suite verifies that delta. PG/SQL/API semantics otherwise unchanged."
+  ],
+  "config_regression": {
+    "session_id": 27892,
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "artifact": "intent-confirm-config-green.xml"
+  },
+  "existing_assistant_e2e": {
+    "session_id": 51637,
+    "passed": 17,
+    "unexpected": 0,
+    "artifact": "intent-confirm-assistant-e2e.json",
+    "scope": "Existing fixture panel geometry only; does not accept new manager intent UI."
+  },
+  "web_gate": {
+    "session_id": 31148,
+    "exit_code": 0,
+    "vitest_passed": 2698,
+    "vitest_skipped": 6,
+    "artifact": "intent-confirm-web-gate-20261004.log"
+  },
+  "full_gate": {
+    "exit_code": 1,
+    "blocker": "182 existing document/tmp generator lint errors",
+    "artifact": "intent-confirm-full-gate-20261004.log"
+  },
+  "broad_regression_before_config_fixes": {
+    "session_id": 25140,
+    "passed": 1071,
+    "failures": 10,
+    "skipped": 2,
+    "artifact": "intent-confirm-bundle-final.xml",
+    "resolved_findings": "3 env/schema failures retested GREEN in config regression; 7 failures reference pre-existing retired customer document deletions, preserved.",
+    "skip_reasons": "Two legacy GCP replacement sensors skip while old deployment files still exist."
+  },
+  "limitations": [
+    "Actual mgr01 model classification/planning and recoverable message consumer are not assembled; intake remains closed.",
+    "Accepted Case does not prove ACTIVE responsibility, scheduled wakeup, dispatch, effects or completion.",
+    "Snapshot/command operational expiry is independent of private TTL, but physical purge and metadata tombstone lifecycle remain separate K15 work.",
+    "New manager UI/BFF/mobile/voice and LOCAL/PILOT/EXPAND acceptance are incomplete."
+  ],
+  "config_feature_regression": {
+    "session_id": 45206,
+    "status": "completed",
+    "exit_code": 0,
+    "artifact": "intent-confirm-config-feature-final.xml",
+    "tests": 52,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "static_checks": {
+    "ruff": "src test passed",
+    "format_files": 1682,
+    "mypy_files": 610,
+    "status": "passed"
+  },
+  "independent_review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "scope": "Confirm/API/head repair plus final env/schema/feature regression reinforcement; no mgr01/consumer/UI/full readiness",
+    "artifact": "intent-confirm-independent-review.md"
+  }
+}

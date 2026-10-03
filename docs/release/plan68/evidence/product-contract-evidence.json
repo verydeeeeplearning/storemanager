@@ -1,0 +1,89 @@
+{
+  "owner": "product_experience_review",
+  "work_items": [
+    "C02",
+    "U01"
+  ],
+  "client_date": "2026-10-03",
+  "scope": "pure wire-to-UI mapping; no API registration, public UI, or feature activation",
+  "checks": [
+    {
+      "log": "product-contract-red.log",
+      "exit_code": 1,
+      "name": "RED initial",
+      "passed": 30,
+      "failed": 10,
+      "command": "pnpm --dir web exec vitest run lib/manager-conversation-contract.test.ts"
+    },
+    {
+      "log": "product-contract-green.log",
+      "exit_code": 0,
+      "name": "GREEN initial",
+      "cwd": "web",
+      "passed": 40,
+      "command": "pnpm exec vitest run lib/manager-conversation-contract.test.ts"
+    },
+    {
+      "passed": 51,
+      "log": "product-contract-intent-red.log",
+      "exit_code": 1,
+      "name": "RED intent",
+      "cwd": "web",
+      "failed": 3,
+      "command": "pnpm exec vitest run lib/manager-conversation-contract.test.ts"
+    },
+    {
+      "log": "product-contract-final-unit.log",
+      "exit_code": 0,
+      "name": "GREEN final plus regression",
+      "cwd": "web",
+      "passed": 70,
+      "files_passed": 3,
+      "command": "pnpm exec vitest run lib/manager-conversation-contract.test.ts lib/assistant-transport.test.ts lib/manager-types.test.ts"
+    },
+    {
+      "exit_code": 0,
+      "log": "product-contract-lint.log",
+      "command": "pnpm exec eslint lib/manager-conversation-contract.ts lib/manager-conversation-contract.test.ts",
+      "cwd": "web",
+      "name": "targeted lint"
+    },
+    {
+      "passed": 71,
+      "name": "pending retry regression",
+      "cwd": "web",
+      "command": "pnpm exec vitest run lib/manager-conversation-contract.test.ts lib/assistant-transport.test.ts lib/manager-types.test.ts",
+      "files_passed": 3,
+      "log": "product-contract-retry-unit.log",
+      "exit_code": 0
+    }
+  ],
+  "not_verified": [
+    "API receipt production",
+    "processor integration",
+    "RLS",
+    "web E2E",
+    "physical smartphone",
+    "external provider",
+    "public activation"
+  ],
+  "integration_gate_owner": "root",
+  "files": [
+    {
+      "path": "web/lib/manager-conversation-contract.ts",
+      "sha256": "cb178186efceaa5a46491cd7cfdabce697e93a7bbed494d21d186451156c62ae"
+    },
+    {
+      "path": "web/lib/manager-conversation-contract.test.ts",
+      "sha256": "cde8668c0cd2e088eac5dfaa12fe57a7a192ec69c4f8bd3c1d5b7249a3383895"
+    },
+    {
+      "path": "docs/specs/autonomous_manager_contract.md",
+      "sha256": "89b7c9a9e535017b7d17e6e2a31c899a57a107b604bd2f9440accf12cf328646"
+    },
+    {
+      "path": "docs/release/plan68/product-contract-decisions.md",
+      "sha256": "5b2a22d5438de5a58bcea71dc2f96f36ba677acec5ded5c9ba60737e22118fde"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.344" timestamp="2026-10-03T16:00:12.895753+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="" name="test.unit.application.test_manager_conversations" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\aquap\Desktop\내 가게 매니저\test\unit\application\test_manager_conversations.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\unit\application\test_manager_conversations.py:9: in &lt;module&gt;
+    from src.application.use_cases.manager_conversations import ManagerConversations
+E   ModuleNotFoundError: No module named 'src.application.use_cases.manager_conversations'</error></testcase></testsuite></testsuites>

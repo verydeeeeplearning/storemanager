@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="5.189" timestamp="2026-10-03T23:04:23.905431+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_confirm_creates_real_work_and_replays_original_ids" time="3.227"><failure message="src.domain.errors.PermissionDenied: accepted work is unavailable under current authority">acceptance = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4a54-bedf-7a4e5416ecb7', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_confirm_creates_real_work_and_replays_original_ids(acceptance):
+        value = acceptance
+        before = value["admin"].execute("SELECT count(*) n FROM manager_cases").fetchone()["n"]
+        receipt = confirm(value)
+        assert receipt.outcomes[0].status is IntentAcceptanceStatus.ACCEPTED
+&gt;       assert confirm(value) == receipt
+               ^^^^^^^^^^^^^^
+
+test\integration\test_manager_intent_acceptance_pg.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_intent_acceptance_pg.py:49: in confirm
+    return value["accept"].confirm(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:211: in confirm
+    self._restore(cur, receipt, actor)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.infrastructure.persistence.manager_intent_acceptance_repository.PostgresManagerIntentAcceptanceRepository object at 0x000002592FBEFA10&gt;
+cur = &lt;psycopg.Cursor [closed] [BAD] at 0x2592f627590&gt;
+receipt = ManagerIntentCommandReceipt(command_receipt_id='2910b192-0cf5-571b-961f-25f6e8876bde', tenant_id='11111111-1111-1111-1...f83-92df-1acbc601357a', accepted_at=datetime.datetime(2026, 10, 3, 14, 4, 27, 180135, tzinfo=datetime.timezone.utc)),))
+actor = ManagerRepositoryActor(tenant_id='11111111-1111-1111-1111-111111111111', principal_id='40c3739d-2dc0-4f6c-b034-7ab2a03...ated_at=datetime.datetime(2026, 10, 3, 14, 4, 27, 364455, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), revocation_epoch=0)
+
+    def _restore(
+        self, cur: Any, receipt: ManagerIntentCommandReceipt, actor: ManagerRepositoryActor
+    ) -&gt; None:
+        for outcome in receipt.outcomes:
+            if outcome.status is IntentAcceptanceStatus.ACCEPTED:
+                cur.execute(
+                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    (actor.tenant_id, outcome.intent_id, outcome.draft_version),
+                )
+                h = cur.fetchone()
+                if h is None or str(h["snapshot_id"]) != outcome.snapshot_id:
+&gt;                   raise PermissionDenied("accepted work is unavailable under current authority")
+E                   src.domain.errors.PermissionDenied: accepted work is unavailable under current authority
+
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:138: PermissionDenied</failure></testcase><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_other_private_owner_cannot_confirm" time="1.438" /></testsuite></testsuites>

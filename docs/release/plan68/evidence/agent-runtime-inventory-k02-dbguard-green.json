@@ -1,0 +1,7 @@
+{
+  "command": "pytest test/integration/test_manager_conversations_pg.py test/security/test_manager_conversation_rls_pg.py",
+  "exit_code": 0,
+  "stage": "DB transition guards GREEN plus intake regression",
+  "database": "storeos_plan68_intake",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-dbguard-green.log"
+}

@@ -1,0 +1,23 @@
+{
+  "at": "2026-10-03T12:27:29.238626+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_next_action.py": "89c114291e1123b66a5dc86cdbadd755428fb5b3330be49d494506691850eadd",
+    "src/domain/interfaces/ports/manager_responsibilities.py": "5bbec1f7a4eae2fa56d1a32e0e321dce21f6d67d218e4a1b10ec179b1ac987ec",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "5f72a37b74f75d5f12f9085941b91900813f3d67219bcfbd3a828a929b23034a",
+    "src/infrastructure/persistence/migrations/0142_manager_responsibility_drafts.sql": "08c30c14dd9100a6b5c64c3cab8d703d499b5e5ad529cf6cb9edfb95958596b3",
+    "test/unit/domain/test_manager_next_action_contracts.py": "583d63fb10d8f48f2e96eea974871f99773755f5cee98e323a46006cee23a72d",
+    "test/unit/domain/test_runtime_contracts.py": "240f20b566068b49bafcc59c8dd5ddf236fe9c2611c3c5c33dc0a05becf7707c",
+    "test/unit/runtime/test_manager_decision_runtime.py": "91908bbd79236b591523f6719ef6f2bc43e23af126570c3d5c6338e3efadb314",
+    "test/integration/test_manager_responsibilities_pg.py": "329e18392212a1369e85056fffd26c30f1cecff19cc41bf038a359bc79253d95"
+  },
+  "pg_regression_tests": 299,
+  "skipped": 0,
+  "mypy_files": 654,
+  "focused_ruff_python_files": 7,
+  "independent_review": "COMMENT / WATCH; production Decision repository remains absent",
+  "limitations": [
+    "No Decision repository or live selection/head transaction",
+    "No actual intent/source/manager/wakeup consumer or new UI",
+    "Global verify:full stopped at182 existing lint errors"
+  ]
+}

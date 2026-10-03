@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="1.847" timestamp="2026-10-03T16:06:18.259886+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.api.test_manager_conversation_routes" name="test_actual_app_registers_manager_metadata_and_keeps_processing_closed" time="0.001"><failure message="TypeError: create_app() got an unexpected keyword argument 'manager_conversations_service'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000001A802F41BA0&gt;
+
+    def test_actual_app_registers_manager_metadata_and_keeps_processing_closed(monkeypatch):
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.delenv("STOREOS_APP_DSN", raising=False)
+        monkeypatch.delenv("MANAGER_CONVERSATIONS_ENABLED", raising=False)
+        service = Service()
+&gt;       app = create_app(product_identity_resolver=lambda token: IDENTITY,
+                         manager_conversations_service=service)
+E       TypeError: create_app() got an unexpected keyword argument 'manager_conversations_service'
+
+test\unit\api\test_manager_conversation_routes.py:16: TypeError</failure></testcase><testcase classname="test.unit.api.test_manager_conversation_routes" name="test_actual_app_can_bind_an_explicit_controlled_processor_for_local_acceptance" time="0.001"><failure message="TypeError: create_app() got an unexpected keyword argument 'manager_conversations_service'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000001A80653D6E0&gt;
+
+    def test_actual_app_can_bind_an_explicit_controlled_processor_for_local_acceptance(monkeypatch):
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.delenv("STOREOS_APP_DSN", raising=False)
+&gt;       app = create_app(product_identity_resolver=lambda token: IDENTITY,
+                         manager_conversations_service=Service(),
+                         manager_message_processing_ready=lambda: True)
+E       TypeError: create_app() got an unexpected keyword argument 'manager_conversations_service'
+
+test\unit\api\test_manager_conversation_routes.py:30: TypeError</failure></testcase></testsuite></testsuites>

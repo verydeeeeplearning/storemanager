@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="4.494" timestamp="2026-10-03T20:17:18.558030+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_responsibilities_pg" name="test_latest_policy_expiry_never_revives_the_older_policy" time="3.849"><failure message="Failed: DID NOT RAISE ManagerContractConflict">responsibility_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ed_at=datetime.datetime(2026, 10, 3, 11, 17, 22, 613200, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_latest_policy_expiry_never_revives_the_older_policy(responsibility_env):
+        env = responsibility_env
+        original = create(env)
+        rotate_policy(env, expired=True)
+&gt;       with pytest.raises(ManagerContractConflict):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ManagerContractConflict
+
+test\integration\test_manager_responsibilities_pg.py:366: Failed</failure></testcase></testsuite></testsuites>

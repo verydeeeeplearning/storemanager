@@ -1,0 +1,498 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="12" skipped="0" tests="19" time="2.491" timestamp="2026-10-04T00:41:09.384982+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.agents.test_manager_intelligence" name="test_real_tool_strategy_classifies_multiple_items_and_maps_server_targets" time="0.024"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '566ab752-0f8f-2bd1-002c-5e98481fde2a'">test\unit\agents\test_manager_intelligence.py:120: in test_real_tool_strategy_classifies_multiple_items_and_maps_server_targets
+    result = GatewayManagerIntelligence(context(value), gateway).interpret(value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:168: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '566ab752-0f8f-2bd1-002c-5e98481fde2a'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_model_cannot_invent_an_operational_target[target:99]" time="0.006"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '9afad2da-01d9-16dc-936d-9ba3da29424d'">test\unit\agents\test_manager_intelligence.py:141: in test_model_cannot_invent_an_operational_target
+    ).interpret(value)
+      ^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:168: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '9afad2da-01d9-16dc-936d-9ba3da29424d'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_model_cannot_invent_an_operational_target[store:forged]" time="0.006"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '72aadd28-4f6d-3e90-9fff-dc6b68eaec66'">test\unit\agents\test_manager_intelligence.py:141: in test_model_cannot_invent_an_operational_target
+    ).interpret(value)
+      ^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:168: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '72aadd28-4f6d-3e90-9fff-dc6b68eaec66'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_question_is_only_an_interpretation_and_gateway_block_has_no_success_fallback" time="0.006"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '45a3c7b5-9a26-fb8e-a41c-493baace6b83'">test\unit\agents\test_manager_intelligence.py:148: in test_question_is_only_an_interpretation_and_gateway_block_has_no_success_fallback
+    ).interpret(value)
+      ^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:168: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '45a3c7b5-9a26-fb8e-a41c-493baace6b83'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[tenant]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[actor]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[generation]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[input]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[stage]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unbound_or_changed_input_is_rejected_before_model[lease]" time="0.001" /><testcase classname="test.unit.agents.test_manager_intelligence" name="test_missing_evidence_produces_a_distinct_plan_without_claiming_completion" time="0.005"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id 'b035e4fe-8ac5-fa64-fc0f-256d5d57b877'">test\unit\agents\test_manager_intelligence.py:178: in test_missing_evidence_produces_a_distinct_plan_without_claiming_completion
+    read = GatewayManagerIntelligence(context(value, "plan"), Gateway([plan()])).plan(value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id 'b035e4fe-8ac5-fa64-fc0f-256d5d57b877'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes0]" time="0.006"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '5936304f-29de-e2cf-e8a7-19306c36f3a5'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '5936304f-29de-e2cf-e8a7-19306c36f3a5'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes1]" time="0.006"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id 'd29a62b1-e893-8815-167a-ce1e42715c43'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id 'd29a62b1-e893-8815-167a-ce1e42715c43'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes2]" time="0.005"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '12d0bcac-a01e-47da-3708-e3f93ee18074'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '12d0bcac-a01e-47da-3708-e3f93ee18074'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes3]" time="0.005"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id 'b7045542-3778-6a15-8172-914964a1613e'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id 'b7045542-3778-6a15-8172-914964a1613e'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes4]" time="0.004"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '4510d0e3-ee8f-81bc-27d8-eafa03201ef0'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '4510d0e3-ee8f-81bc-27d8-eafa03201ef0'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected[changes5]" time="0.005"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id '9f9f943e-67c5-6bc3-58e1-78e2cb9a4a1d'">test\unit\agents\test_manager_intelligence.py:211: in test_unavailable_tool_invented_evidence_and_invalid_computation_are_rejected
+    GatewayManagerIntelligence(context(value, "plan"), Gateway([plan(**changes)])).plan(value)
+src\infrastructure\agents\manager_intelligence.py:195: in plan
+    output = self._invoke(value, "plan", ManagerNextActionOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id '9f9f943e-67c5-6bc3-58e1-78e2cb9a4a1d'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_plain_text_never_becomes_a_parsed_intent_and_turns_are_bounded" time="0.005"><failure message="ValueError: dictionary update sequence element #0 has length 1; 2 is required&#10;During task with name 'model' and id 'b4d6d361-332f-f963-886d-9dc9310d857c'">test\unit\agents\test_manager_intelligence.py:218: in test_plain_text_never_becomes_a_parsed_intent_and_turns_are_bounded
+    GatewayManagerIntelligence(context(value), gateway).interpret(value)
+src\infrastructure\agents\manager_intelligence.py:168: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\manager_intelligence.py:143: in _invoke
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1479: in model_node
+    model_response = _execute_model_sync(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain\agents\factory.py:1450: in _execute_model_sync
+    output = model_.invoke(messages)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:476: in invoke
+    self.generate_prompt(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1865: in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:1672: in generate
+    self._generate_with_cache(
+.venv\Lib\site-packages\langchain_core\language_models\chat_models.py:2010: in _generate_with_cache
+    result = self._generate(
+src\infrastructure\agents\model_seam.py:142: in _generate
+    "args": dict(call.arguments),
+            ^^^^^^^^^^^^^^^^^^^^
+E   ValueError: dictionary update sequence element #0 has length 1; 2 is required
+E   During task with name 'model' and id 'b4d6d361-332f-f963-886d-9dc9310d857c'</failure></testcase><testcase classname="test.unit.agents.test_manager_intelligence" name="test_privacy_identity_labels_survive_to_the_gateway_for_fail_closed_admission" time="0.006" /></testsuite></testsuites>

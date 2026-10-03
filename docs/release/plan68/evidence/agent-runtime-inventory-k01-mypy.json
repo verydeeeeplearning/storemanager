@@ -1,0 +1,5 @@
+{
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-mypy.log",
+  "exit_code": 0,
+  "command": "uv run --frozen --no-sync mypy --follow-imports=silent src/domain/entities/manager_responsibility.py src/domain/entities/manager_next_action.py src/domain/entities/manager_events.py src/domain/interfaces/ports/manager_responsibilities.py"
+}

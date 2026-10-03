@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="20" time="38.726" timestamp="2026-10-03T17:40:59.768768+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_message_processing_pg" name="test_two_workers_claim_once_and_new_instance_publishes_one_atomic_result" time="4.346" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_expired_worker_is_fenced_after_reclaim" time="3.736" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_invalid_result_rolls_back_without_settling_or_advancing_conversation[role]" time="2.330" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_invalid_result_rolls_back_without_settling_or_advancing_conversation[sequence]" time="2.006" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_invalid_result_rolls_back_without_settling_or_advancing_conversation[body_hash]" time="2.035" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_invalid_result_rolls_back_without_settling_or_advancing_conversation[content_owner]" time="2.093" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_retry_and_exhaustion_preserve_original_message_and_bounded_error" time="1.958" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_attempt_limit_after_crash_settles_without_publishing" time="3.126" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_other_owner_cannot_claim_or_complete_even_with_valid_result_reference" time="2.287" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_revoked_owner_cannot_publish_and_maintenance_only_retires_metadata" time="2.127"><failure message="psycopg.errors.UndefinedTable: relation &quot;agent_conversation_contents&quot; does not exist&#10;LINE 1: SELECT body FROM agent_conversation_contents&#10;                         ^">env = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4b72-a932-7e6dd36eb718', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_revoked_owner_cannot_publish_and_maintenance_only_retires_metadata(env):
+        claimed = claim(env)
+        answer = result(env)
+        env["admin"].execute(
+            "UPDATE tenant_memberships SET status='revoked' WHERE tenant_id=%s AND user_id=%s",
+            (env["access"].tenant_id, env["access"].actor_id),
+        )
+        with pytest.raises(PermissionDenied):
+            complete(env, answer)
+        retired = env["processing"].retire_unprocessable(
+            tenant_id=env["access"].tenant_id,
+            message_id=env["message"].message_id,
+            now=datetime.now(UTC),
+        )
+        assert retired.status is MessageProcessingStatus.FAILED
+        assert retired.error_code == "access_revoked"
+        assert retired.claim_generation == claimed.claim_generation + 1
+        assert (
+            env["processing"].retire_unprocessable(
+                tenant_id=env["access"].tenant_id,
+                message_id=env["message"].message_id,
+                now=datetime.now(UTC),
+            )
+            is None
+        )
+        with env["maintenance"]() as conn:
+            with pytest.raises(InsufficientPrivilege) as error:
+&gt;               conn.execute("SELECT body FROM agent_conversation_contents")
+
+test\integration\test_manager_message_processing_pg.py:254: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x218f2955d60&gt;
+query = 'SELECT body FROM agent_conversation_contents', params = None
+prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "agent_conversation_contents" does not exist
+E           LINE 1: SELECT body FROM agent_conversation_contents
+E                                    ^
+
+.venv\Lib\site-packages\psycopg\connection.py:300: UndefinedTable</failure></testcase><testcase classname="test.integration.test_manager_message_processing_pg" name="test_maintenance_uses_database_condition_not_callers_future_time" time="2.366" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_expired_retention_retires_without_access_to_private_content" time="1.836" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_app_role_cannot_invoke_maintenance_function" time="2.046" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_failure_cannot_forge_a_reserved_lifecycle_reason[access_revoked]" time="1.814" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_failure_cannot_forge_a_reserved_lifecycle_reason[retention_expired]" time="1.968" /><testcase classname="test.integration.test_manager_message_processing_pg" name="test_failure_cannot_forge_a_reserved_lifecycle_reason[attempt_limit]" time="2.014" /><testcase classname="test.unit.infrastructure.test_manager_message_processing_composition" name="test_default_processing_does_not_open_any_connection" time="0.002" /><testcase classname="test.unit.infrastructure.test_manager_message_processing_composition" name="test_processing_requires_separate_maintenance_configuration" time="0.001" /><testcase classname="test.unit.infrastructure.test_manager_message_processing_composition" name="test_processing_has_no_state_database_fallback" time="0.000" /><testcase classname="test.unit.infrastructure.test_manager_message_processing_composition" name="test_configured_repository_selects_narrow_maintenance_role" time="0.001" /></testsuite></testsuites>

@@ -1,0 +1,140 @@
+{
+  "at": "2026-10-03T21:02:17.666883+00:00",
+  "source_sha256": {
+    "TESTING.md": "31efba4632e69e1cd7c93c5eeab6907b8f4e32e89bd5afd56fdc8e6009870849",
+    "docs/agents/execution-status.md": "c1ceca8bf05e20c4508215a60158970a5a9f2affb4b2d57a2eed50dd24871b9b",
+    "docs/plans/PLAN_00_index.md": "e550761732924b0d201487edf83327ff22d773ab6e7d1eb983c22d740a19590d",
+    "docs/plans/PLAN_25_phase1_wbs.md": "526a822a51a7a4507dde1c05b7981488756d8028f3382969b1d32714aae7a7ab",
+    "docs/release/plan68/capability-routing-contract.md": "164ef775a66ccafb8355d39ab92096d7e6526982090c3fe9005115f57472289c",
+    "docs/release/plan68/evidence/manager-message-worker-independent-review.md": "09b70bfcf5b5e568cad1afaf6183e74031fa146e64e03180c8ba8d53433e307e",
+    "docs/release/plan68/implementation-handoff.md": "a1e0d489b5ac2239e80f6dd4fe0dca5acd6981aa050f4a5f07192f949b5eb77f",
+    "docs/release/plan68/implementation-status.json": "0d154a598ae0873f2f43a38659fb3ce76b4b0bd02680b3a26bc2d6545fcd8d9a",
+    "docs/release/plan68/manager-message-worker-first-pass-20261004.md": "14f2779552e2a9df71eb84415bc2882a4230a6f7adc9a75f9054351d08a6f1d2",
+    "docs/specs/autonomous_manager_contract.md": "c3bd9fc61354dcf6fff0b5f55c59fb4924cdd5526ebaaaba4c57e2d904a8f319",
+    "src/application/run_context.py": "fcc90843b1377aa709bcec2c2e7b0b9a65a63133b09989903c96dd713b59fbc1",
+    "src/application/use_cases/process_manager_message.py": "20013ef8667c309a0837d01cb0a449dcb791c8f6746c081d986a20bec1e651f3",
+    "src/domain/entities/manager_conversation.py": "eb8c1160705be8e720274a285883158cbe21cbd879e20698ea2472cc1185623e",
+    "src/domain/entities/manager_message_input.py": "2274a2e426dc17c630517fa3d53e85dd18ff08f3c3e9f7085bba7a1eb3eb585d",
+    "src/domain/entities/manager_work_evidence.py": "7d4ecc00625427fea5d2c5d5200529cbeefefbf8447d16992753a34e46f91500",
+    "src/domain/interfaces/ports/__init__.py": "1f4109b9451a91794f122f2d347ba9703ccb174211e314cf2268e9b63cee626e",
+    "src/domain/interfaces/ports/manager_conversations.py": "5f3522b1d6f4bc912ef817daa7247a3cb8752bde7b788145a658b12f59582144",
+    "src/domain/interfaces/ports/manager_message_run_handoff.py": "bc9db8c5d9dab309236dbf44f2e966416309d5eb2d0bd79bf0cdf1197c43a78e",
+    "src/domain/interfaces/ports/manager_plan_results.py": "8377b8918a68c41d04756a559766b2bf793b8ef9ba0a5e9b983a0ab69359698b",
+    "src/domain/interfaces/ports/manager_plan_source.py": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb",
+    "src/infrastructure/api/finance.py": "cf2b34955c988c5d9d9ad663839dda22e8203ea7101aadf04185487d7d947852",
+    "src/infrastructure/composition/__init__.py": "842a731762557d4f21351633388de426434fe7f6ea36a1fd7a16d30e76378130",
+    "src/infrastructure/composition/parts.py": "ab61f522a61ae4df312671a407679e87199d22a6db039b5a64c020698550bb68",
+    "src/infrastructure/composition/runtime.py": "cfd330a1d5586af800d3225fc29c76b1d7a9f01ba8e67ec5b517dbfec9c03c69",
+    "src/infrastructure/kernel/run_state_store.py": "f48a4c53bea8b72876d0b19cedb5d5c13e933eae71a058f1c30eae91c9c2c50c",
+    "src/infrastructure/persistence/manager_decision_repository.py": "5b845803b43ef6b5a5b55848dd306229fea16788f76f8e24bba4d23f34c0e4f3",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "95b9c9b832a2dcbae41abf10756e0e90230633a943c1b7299743647b29531564",
+    "src/infrastructure/persistence/manager_intent_repository.py": "d5f8b063db69dd760de2e891adb752c6abff6bfbf3d1da8817382b94d35b130b",
+    "src/infrastructure/persistence/manager_interpretation_repository.py": "3579c50bbb4ee3cf974e1d0768236504110e0a1003baddd7641f69cc80142b17",
+    "src/infrastructure/persistence/manager_message_input.py": "9fdfc2b559020a5da4df3caffb41674b8da80d88fe01baa81d81cceee17b868b",
+    "src/infrastructure/persistence/manager_message_processing.py": "6146cea977ce76be82cf9170847b4e151b97a5bd7c2a1b5896f973b3864c9b11",
+    "src/infrastructure/persistence/manager_message_run_handoff.py": "a3d8948308837bd0821364505d277d395a03bb36f3bd907fbbd8ac09da91a7c5",
+    "src/infrastructure/persistence/manager_plan_preparation.py": "83796c7f0cd2e84c29f5c532e090a58426d279f95efd8fc2d63850df7db06df7",
+    "src/infrastructure/persistence/manager_plan_publication.py": "a70d66ee8be3eac4610af10520becb2bf095ec6f379c0178134d4e4f4fc899fa",
+    "src/infrastructure/persistence/manager_plan_results.py": "039ed7e3ddf2a4769c3965d9d8387f14d197bfb39ac65a89949f03bfa6b84ecb",
+    "src/infrastructure/persistence/manager_plan_source.py": "a813ccd4d7544206d56abf39352fc573869a49383e9748f9bcaec13875c7d034",
+    "src/infrastructure/persistence/manager_work_evidence.py": "b5eb8f929b5a030606bcb32eff2385d272ddd9e64046b2fbe67f720dd00d5b4c",
+    "src/infrastructure/persistence/migrations/0149_manager_plan_results.sql": "942e0a2e139275f5fa84be3d0a2fcee99657526d55c27369a2d08b1919203350",
+    "src/infrastructure/persistence/migrations/0150_manager_input_retention.sql": "f5fc57020cf461c6be178568e5726e00428c3d7bd3d983c52c9062a21a7993a1",
+    "src/infrastructure/persistence/migrations/0151_manager_completed_review_provenance.sql": "b7acb24d2045daefd2f5e2922554f97e816cb58e6331399001726e5b23828711",
+    "src/infrastructure/persistence/migrations/0152_manager_processing_heartbeat.sql": "aa3cdc67450091027f62e6c3c2b9f2cfaceafad5f72ab77277addc5d892672b0",
+    "src/infrastructure/persistence/migrations/0153_manager_message_run_requests.sql": "7f3c917dfb6d0650edd0e835e45aada244098f7bd6bc4869cb7e9cf7e518bbd4",
+    "src/infrastructure/runtime/artifacts.py": "4e114a0efb8c3c70baacf0b490b7fd295eb75f90aa975d89aa15d23ceaf44f81",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "95967ecac087e6f04ee08396a8ea2e881b969ac92de9c74def3fa2c10e916419",
+    "src/infrastructure/runtime/manager_instructions.py": "3d25475ebed62fb57143405773d54abfe2e4c034f5401b4a06feca1c87b2a9d9",
+    "src/infrastructure/runtime/manager_plan_consumer.py": "bdef21de78bd8831c1ea061340ede4e590725bf5622a54286d6261e5d3eeccf3",
+    "src/infrastructure/runtime/manager_run_producer.py": "fc41d4401505935412fd4d9f614dba0a6c6fbacc7508d3c6962c0c95b833933e",
+    "src/infrastructure/runtime/manager_work_sources.py": "f297c753b36e2ec08e008a145f07f4cfbd92fee75608bcee3d22b1931ffb1718",
+    "test/integration/test_manager_message_heartbeat_pg.py": "c8369e43d69a69a2dc525c867ca0679e00af31d66e97e623d554a1f4a135908e",
+    "test/integration/test_manager_message_input_pg.py": "375c02abbfd3b7db734f33458be18e2f87d57023cebae654ee660083cf1eef5f",
+    "test/integration/test_manager_message_run_handoff_pg.py": "f735273b50fa9dd2bf2c00e935c822ff115cf64f50bd853a995537ecc0771061",
+    "test/integration/test_manager_plan_acceptance_pg.py": "e8ee47963abb71b7f4cc1a9d2ed57c864d170f58835af8f1c0662c91dea14ed7",
+    "test/integration/test_manager_plan_publication_pg.py": "57d237321c098beccac312019c7c94b952a516ce8dab49ebda5c4364f1cf9ab6",
+    "test/integration/test_manager_plan_source_pg.py": "0a984297905594c89595c9c2aec14498fc322579617fb3550bbd3c3a9169816b",
+    "test/integration/test_manager_run_producer_pg.py": "4f6ff00e7b2db3aed0328f22fa123d778eeb25bd190b7d1ab7bdf600753af2a4",
+    "test/unit/application/test_process_manager_message.py": "42d16e1abc3d88049b46c9ae9cf649989dec13a027e2d4fdc8a9895358d9e276",
+    "test/unit/application/test_run_context.py": "87f1e516fde756eb179dc0dbdf9069c99b31acef49fde9afc719b6aebaf2c856",
+    "test/unit/domain/test_runtime_contracts.py": "d203bad5c74782d238d6261bff7542254fecd0aed8c5b7967ce9436b99f8f75a",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "aebc4b42cfd6caa4a1d3af965dc40014b4e54648abf7dc03277845f70b26be03",
+    "test/unit/runtime/test_manager_decision_runtime.py": "c6c2296db421bcc168943bb45326c70ebb4ade6ed0d09d4d2a46bd103df3ae46",
+    "test/unit/runtime/test_manager_plan_consumer.py": "33e59c935549ad10d8c3b60b76ecf40471740e2b6bb1ae848debb3bd8d4bce63",
+    "test/unit/runtime/test_manager_tick_selector.py": "3a4a90ff66503a47595d572ecd1108fb74e567c521358a151ca862ced16078ba"
+  },
+  "checks": [
+    {
+      "artifact": "manager-message-worker-pg-final.xml",
+      "session_id": 40303,
+      "exit_code": 0,
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-worker-unit-final.xml",
+      "session_id": 46612,
+      "exit_code": 0,
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-worker-harness.xml",
+      "session_id": 87445,
+      "exit_code": 1,
+      "tests": 694,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "ruff check src and owned tests",
+      "exit_code": 0
+    },
+    {
+      "command": "ruff format --check src and owned tests",
+      "exit_code": 0,
+      "checked_files": 642
+    },
+    {
+      "command": "mypy src",
+      "exit_code": 0,
+      "checked_files": 638
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-message-worker-full-gate.log",
+      "result": "Existing182lint stopped later full stages"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-message-worker-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "running_checks": [],
+  "limitations": [
+    "Controlled allocation/frozen DB rows prove recovery only; actual factory rejects staged mgr01.",
+    "Worker returns interpretation_requested, not DONE; no model or business execution.",
+    "Completed interpretation/item plan/exact answer/mixed owners/default worker/sensor/admission remain.",
+    "Broad7failed/2skip and fullverify old182lint remain."
+  ],
+  "next_action": "Connect completed interpretation to current item evidence, actual planning runs and exact answer/private publication. Complete mixed item owners, source/claim revalidation, heartbeat, crash/reclaim/retry and default API/tick callers/sensors before mgr01 admission. Preserve all 48 tasks, SMB12/PLUS5/Seamless, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND; GCP/secret/Kakao/LAB holds remain."
+}

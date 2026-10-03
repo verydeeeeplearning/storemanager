@@ -1,0 +1,6 @@
+{
+  "exit_code": 1,
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_manager_next_action_contracts.py test/unit/domain/test_responsibility_contracts.py -k 'current_stopped or canonical_basis or canonical_observation or repository'",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-admission-red.log",
+  "stage": "admission canonical basis repository actor RED"
+}

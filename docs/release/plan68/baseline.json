@@ -1,0 +1,2396 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-10-03T06:12:11.429574+00:00",
+  "client_date": "2026-10-03",
+  "client_timezone": "Asia/Seoul",
+  "scope": "C01_Q01_baseline_only_no_product_or_db_mutation",
+  "head": "4a1712377e071e781c706c2e06f3a57ae63c3241",
+  "branch": "main",
+  "status_format": "git status --porcelain=v1 -z --untracked-files=all",
+  "git_status_sha256": "3c15ebeb1c3e0c6ab6cada08ca62dee15d02f599b9d26f2fac70dc17fb61f268",
+  "dirty_entries": [
+    {
+      "status": " M",
+      "path": ".gitignore"
+    },
+    {
+      "status": " M",
+      "path": "DESIGN.md"
+    },
+    {
+      "status": " M",
+      "path": "TESTING.md"
+    },
+    {
+      "status": " D",
+      "path": "archive/design/캐릭터/svg/H-mascot-logo/CS9-pine-lockup.svg"
+    },
+    {
+      "status": " D",
+      "path": "archive/design/캐릭터/svg/H-mascot-logo/CS9-pine-mark.svg"
+    },
+    {
+      "status": " M",
+      "path": "docs/agents/e2e-control.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/agents/execution-status.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/agents/memory-index.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/01_미팅운영_브리핑_내부용.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/02_고객제시자료_청솔로9.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/03_디스커버리_질문지.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/05_역제안_기능제안서.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/06_역제안_내부판정표.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/07_말할것_스크립트.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/08_데모_기획_내부용.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/09_구현_SPEC_데모.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/10_UIUX_진단_개선계획.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/11_시연_시나리오.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/12_기능_전체목록_및_시연범위.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/13_테스트_가이드.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/14_업무묶음_구현진단.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/15_PPT_제작_프롬프트.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/16_PPT_전체_슬라이드_스토리보드.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/01_표지.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/02_일의순서.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/03_본사.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/04_점주.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/05_직원.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/06_하나로.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/07_브리핑알림.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/08_매출마진.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/09_승인권한.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/10_매장점검.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/11_역할분담_A안.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/11_한사건.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/12_역할.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/13_확장.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/14_파일럿.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_svg/15_다음.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/17_소개PPT_청솔로9.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/18_소개PPT_수정본_11페이지A안.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/01_인력구성.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/02_김태환.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/03_홍진영.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/04_김민수.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/04_양식.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_svg/05_양식.svg"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/19_팀프로필_청솔로9.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/20_시연시나리오_전체_3역할릴레이.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_시연_운영_가이드.docx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/01_today_브리핑.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/03_마진_칠곡점.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/08_본사_알림함_새카드.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/10_운영_허브.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/10b_근무표_주간.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/11_점검_현황_목록.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/21_화면캡처/25_승인_검토함.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/22_커스터마이징_제안_청솔로9.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/23_WBS_공수산정_청솔로9.xlsx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/24_스토리라인_커스터마이징_WBS.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/25_커스터마이징_실행계획_svg.zip"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/25_커스터마이징_실행계획_청솔로9.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/26_와이어프레임_v2.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/27_ELI5_샘플3장.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/27_와이어프레임_v3_ELI5.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/28_커스터마이징_실행계획_v3_svg.zip"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/28_커스터마이징_실행계획_v3_청솔로9.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/29_스토리보드_v4.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/30_와이어프레임_3안_24장.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/30_와이어프레임_3안_svg.zip"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/31_타이틀_통일안.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/32_단위별_커스터마이징_수행계획.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/33_와이어프레임_수행계획덱.md"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/34_커스터마이징_수행계획_svg.zip"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/34_커스터마이징_수행계획_청솔로9.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/35_커스터마이징_수행계획_v2_svg.zip"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/35_커스터마이징_수행계획_청솔로9_v2.pptx"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/백업화면/02_S1_오늘.png"
+    },
+    {
+      "status": " D",
+      "path": "docs/biz/청솔로9_미팅_20260822/백업화면/백업화면.pdf"
+    },
+    {
+      "status": " M",
+      "path": "docs/operations/REMAINING_WORK_20260906.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/plans/PLAN_00_index.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/plans/PLAN_07_phase2.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/plans/PLAN_25_phase1_wbs.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/plans/PLAN_60_production_transition.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/plans/PLAN_66_franchise_b2b_commercial_readiness.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/release/plan66/execution-log.jsonl"
+    },
+    {
+      "status": " M",
+      "path": "docs/specs/SPEC_에이전트_대화표면_v2.md"
+    },
+    {
+      "status": " M",
+      "path": "docs/specs/내가게매니저_제품기획서_v1.0.md"
+    },
+    {
+      "status": " M",
+      "path": "e2e/.env.example"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/capture/screens.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/fixtures/auth.setup.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/harness.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/jargon.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/rehearsal/relay.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/00-preflight.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/01-briefing.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/02-case-detail.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/03-approvals.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/04-policies.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/05-no-jargon.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/06-no-contradiction.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/07-margin-drilldown.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/09-ops-hub-and-schedule.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/10-narrow-widths.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/11-reachable-and-touch.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/13-distinct-labels.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/demo/tests/14-self-corrupting-routes.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/fixtures/focus-ring.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/live/harness.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/qa/frontend/smoke.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/qa/screens.manifest.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/tests/focus-visible.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "e2e/tests/owner-briefing.spec.ts"
+    },
+    {
+      "status": " M",
+      "path": "playwright.demo.config.ts"
+    },
+    {
+      "status": " M",
+      "path": "playwright.rehearsal.config.ts"
+    },
+    {
+      "status": " M",
+      "path": "scripts/README.md"
+    },
+    {
+      "status": " M",
+      "path": "scripts/e2e/build_demo_backup.mjs"
+    },
+    {
+      "status": " M",
+      "path": "scripts/e2e/reset_demo_runs.py"
+    },
+    {
+      "status": " M",
+      "path": "scripts/e2e/reset_live_e2e.py"
+    },
+    {
+      "status": " D",
+      "path": "scripts/seed/seed_cheongsolro9_demo.py"
+    },
+    {
+      "status": " M",
+      "path": "test/e2e/test_work_engine_tick_live.py"
+    },
+    {
+      "status": " M",
+      "path": "test/harness/test_agent_store_writer.py"
+    },
+    {
+      "status": " M",
+      "path": "test/harness/test_contract_enum_label_parity.py"
+    },
+    {
+      "status": " M",
+      "path": "test/harness/test_goal_ref_parity.py"
+    },
+    {
+      "status": " M",
+      "path": "test/harness/test_policy_vocabulary_parity.py"
+    },
+    {
+      "status": " M",
+      "path": "test/integration/test_consent_upgrade_consumers_pg.py"
+    },
+    {
+      "status": " M",
+      "path": "test/integration/test_manual_check_submission_pg.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/agents/test_criteria_have_no_product_writer.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/api/test_progress_card_speaks.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/test_demo_seed_business_date.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/test_demo_seed_failure_is_loud.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/test_demo_seed_uses_the_product_path.py"
+    },
+    {
+      "status": " M",
+      "path": "test/unit/test_live_e2e_harness_contract.py"
+    },
+    {
+      "status": " M",
+      "path": "web/app/fonts/subset/Pretendard-kr-core.woff2"
+    },
+    {
+      "status": " M",
+      "path": "web/app/fonts/subset/Pretendard-kr-rest.woff2"
+    },
+    {
+      "status": " M",
+      "path": "web/app/fonts/subset/ranges.json"
+    },
+    {
+      "status": " M",
+      "path": "web/app/globals.css"
+    },
+    {
+      "status": " M",
+      "path": "web/app/layout.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/app/login/page.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/app/manifest.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/components/AppShell.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/components/BrandSprite.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/components/InviteAccept.test.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/components/ManagerCaseDetailSurface.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/components/StoreRegistrationBoard.tsx"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/brand-font.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/brand-shape.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/brand-tokens.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/case-labels.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/consent-scope.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/design-tokens.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/goal-labels.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/redacted-summary.test.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/ref-display.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/lib/role-label.ts"
+    },
+    {
+      "status": " M",
+      "path": "web/scripts/build-brand-sprite.mjs"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/다업종_본사영업_자동화_워크플로_v0.2.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/다업종_본사영업_자동화_파이프라인_설계_v0.1.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/build-deck.mjs"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/build-diagram-deck.mjs"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v1.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v1.pptx.inspect.ndjson"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v2.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v2.pptx.inspect.ndjson"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v3.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v3.pptx.inspect.ndjson"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v4.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v4.pptx.inspect.ndjson"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v5.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/candidate-v5.pptx.inspect.ndjson"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/derive-diagram-builder.py"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/diagrams.mjs"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/prepare-diagram-content.py"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.build/render-final.mjs"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1-final/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/contact.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/presentation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-01.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-02.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-03.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-04.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-05.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-06.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-07.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-08.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-09.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-10.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-11.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-12.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-13.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-14.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-15.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v1/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2-final/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/presentation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/render-comparison.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-01.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-02.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-03.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-04.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-05.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-06.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-07.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-08.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-09.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-10.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-11.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-12.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-13.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-14.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-15.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v2/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/presentation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-01.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-02.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-03.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-04.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-05.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-06.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-07.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-08.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-09.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-10.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-11.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-12.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-13.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-14.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-15.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v3/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/presentation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-01.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-02.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-03.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-04.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-05.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-06.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-07.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-08.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-09.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-10.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-11.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-12.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-13.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-14.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-15.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v4/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5-final/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/final-checks.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/import-render-differences.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/presentation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-01.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-01.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-02.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-02.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-03.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-03.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-04.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-04.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-05.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-05.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-06.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-06.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-07.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-07.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-08.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-08.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-09.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-09.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-10.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-10.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-11.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-11.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-12.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-12.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-13.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-13.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-14.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-14.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-15.layout.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/slide-15.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/.qa/v5/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/artifact_specs.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/artifact_specs_v3.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/content_ir.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/content_ir_v3.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/mckinsey_diagram_references.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_v1.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_v2.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_v3.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_v4.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_v5.pptx"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_본사제안_표지.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_업무흐름도_전체미리보기.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_전체미리보기.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/output/미녀와야수짐_정산_전후흐름도.png"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/powerpoint_pattern_selection.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/qa_record.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/qa_record_v3.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/reference/asset-sources.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/reference/gym-interior-1.jpg"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/reference/gym-interior-2.jpg"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/reference/gym-logo.jpg"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/reference/team-source.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/biz/미녀와야수짐_본사제안_20260913/source_pack.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/design/autonomous-manager-v1.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/plans/PLAN_67_public_demo.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/plans/PLAN_68A_agent_manager_contracts.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/plans/PLAN_68B_agent_manager_experience.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/plans/PLAN_68C_agent_manager_verification.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/plans/PLAN_68_agent_first_manager.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan66/acceptance-tests.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan66/doc-consistency-evidence-20260912.json"
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/qa-baseline-probe.py"
+    },
+    {
+      "status": "??",
+      "path": "scripts/seed/seed_franchise_demo.py"
+    },
+    {
+      "status": "??",
+      "path": "test/harness/test_db_test_dsn_always_has_a_default.py"
+    },
+    {
+      "status": "??",
+      "path": "test/harness/test_plan66_acceptance_tests_are_registered.py"
+    },
+    {
+      "status": "??",
+      "path": "test/harness/test_plan66_evidence_roots_are_declared.py"
+    },
+    {
+      "status": "??",
+      "path": "tmp/gtm-explainer-20260918/Pretendard-OFL.txt"
+    },
+    {
+      "status": "??",
+      "path": "tmp/gtm-explainer-20260918/build.py"
+    },
+    {
+      "status": "??",
+      "path": "tmp/gtm-explainer-20260918/preview/index.html"
+    },
+    {
+      "status": "??",
+      "path": "tmp/gtm-explainer-20260918/source.html"
+    },
+    {
+      "status": "??",
+      "path": "tmp/gtm-explainer-20260918/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "tmp/internal-automation-explainer-20260918/body.html"
+    },
+    {
+      "status": "??",
+      "path": "tmp/internal-automation-explainer-20260918/build.py"
+    },
+    {
+      "status": "??",
+      "path": "tmp/internal-automation-explainer-20260918/preview/index.html"
+    },
+    {
+      "status": "??",
+      "path": "tmp/internal-automation-explainer-20260918/source-diagrams.json"
+    },
+    {
+      "status": "??",
+      "path": "tmp/internal-automation-explainer-20260918/validation.json"
+    },
+    {
+      "status": "??",
+      "path": "tmp/pdfs/modoo-20260914/notice-page-03.png"
+    },
+    {
+      "status": "??",
+      "path": "tmp/pdfs/modoo-20260914/notice-page-09.png"
+    },
+    {
+      "status": "??",
+      "path": "web/lib/tint-contrast.test.ts"
+    }
+  ],
+  "tracked_diff_sha256": "9a7cd2ca5c22e9c566b14aaa4ad4de0872f7087d1c3f487db1fb7e5be9465f95",
+  "source_sha256": {
+    "AGENTS.md": "b155ce8acdbbda5b158ecb4ccafb2efd681a248e0dfe96aa1713fe109360a86d",
+    "docs/HARNESS_PROTOCOL.md": "df5d8e1ae35df17f6cbd934d0348957cd3b6fc52262087e16cca165562350958",
+    "docs/agents/e2e-control.md": "5566f6d20cde83eef8b609f3a732ec16440848f53587d6f6bc99005d63460eee",
+    "TESTING.md": "f0c7e20d33e94da096fb7b8a891a94dd3f399754daeb9cf7e7b2c2ebc5c73f6c",
+    "package.json": "af57632943128c1e39a02c9a01b70ffcddae56f7b0d1a976eaf06b7a29576ef7",
+    "web/package.json": "06499b075ed0a7beffb0a064ba3192ac71bba2e28ed10ce97ce30cacd70e3674",
+    "pyproject.toml": "dde5a46357b19b7b96f82b7475147fcf74e2f316ffafed655810be178f4b1eda",
+    "uv.lock": "899a2e5d84375bd116b63fe65a911fad6ddccf4b853829536731eb86e80dffcb",
+    "pnpm-lock.yaml": "dc7dacea083a745500ba156b33b57099a7aa17b56420e556b1a2746041fff962",
+    "test/conftest.py": "4afac3213a26198763ce0e0f32ce7ec072927f1cdbd7d0ad0b075b79290eb23b",
+    "src/infrastructure/api/assistant.py": "5ecefdf3644827e949c3b96171ec814c54f2b5b1cc020ffa6c1b95468b740ce3",
+    "src/domain/entities/manager_case.py": "84801dc7699b5178c3337f227919580bc71805ca7b8b9ac93b70055b63bd82ac",
+    "src/infrastructure/runtime/automation_scheduler.py": "da81fda9e7088514120547900ca11640d99eaab78d76790ee67182ad9a09c8cd",
+    "src/infrastructure/runtime/automation_worker.py": "c0ac8e3130dfa6c1036ddb518f552320836641a74331cdb74d7190385dd4c67a",
+    "src/infrastructure/runtime/manager_case_control.py": "6f5ff3074fe727f59700f3c48f65c8d294d8a072c8bf044a3fd99524dc06593b",
+    "scripts/workers/run_automation_scheduler.py": "f904f8b6af7ae12a048b8cd1af8aaa512e9fd5912df2d59c3caa269a09ae797b",
+    "src/infrastructure/api/finance.py": "06459046bc4a633c9dce45db8bb5b3770f29fb2020be59be8b610f8983089fc2",
+    "src/infrastructure/composition/config.py": "0ee921cd7ca919809f420ad05752e2569fb8fc611e1c07aeb2227f51230bbd49",
+    "src/infrastructure/api/worker_main.py": "d1d6de7536b80be285278127c99fa99b2c312e4a89de0b808913aec87bfcdb46"
+  },
+  "source_migration_head": "0138_return_approved_selection.sql",
+  "source_migration_count": 138,
+  "database_applied_schema_head": "not_queried_pg_target_not_running_no_connection_attempt",
+  "env_files": {
+    ".env": {
+      "exists": true,
+      "contents_read": false
+    },
+    "web/.env.local": {
+      "exists": true,
+      "contents_read": false
+    },
+    "e2e/.env": {
+      "exists": false,
+      "contents_read": false
+    }
+  },
+  "process_environment_flags": {
+    "APP_ENV": null,
+    "STORE_OS_LIVE_TESTS": null,
+    "STOREOS_REQUIRE_PG": null,
+    "E2E_MOCK": null,
+    "QA_AGENT_LIVE": null,
+    "MANAGER_CASES_READ": null,
+    "MANAGER_CASES_WRITE": null
+  },
+  "database_targets_sanitized": [
+    {
+      "variable": "STOREOS_TEST_ADMIN_DSN",
+      "configured": true,
+      "source": "conftest_default",
+      "scheme": "postgresql",
+      "host_class": "loopback",
+      "host": "127.0.0.1",
+      "port": 5433,
+      "database": "storeos",
+      "username_and_password": "omitted"
+    },
+    {
+      "variable": "STOREOS_TEST_APP_DSN",
+      "configured": true,
+      "source": "conftest_default",
+      "scheme": "postgresql",
+      "host_class": "loopback",
+      "host": "127.0.0.1",
+      "port": 5433,
+      "database": "storeos",
+      "username_and_password": "omitted"
+    },
+    {
+      "variable": "STOREOS_LIVE_ADMIN_DSN",
+      "configured": false,
+      "source": "absent"
+    },
+    {
+      "variable": "STOREOS_LIVE_APP_DSN",
+      "configured": false,
+      "source": "absent"
+    },
+    {
+      "variable": "DATABASE_URL",
+      "configured": false,
+      "source": "absent"
+    },
+    {
+      "variable": "KP_DATABASE_URL",
+      "configured": false,
+      "source": "absent"
+    }
+  ],
+  "loopback_tcp_probe": [
+    {
+      "host": "127.0.0.1",
+      "port": 5433,
+      "tcp_accepting": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 5434,
+      "tcp_accepting": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 3000,
+      "tcp_accepting": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 3100,
+      "tcp_accepting": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 8080,
+      "tcp_accepting": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 8100,
+      "tcp_accepting": false
+    }
+  ],
+  "docker": {
+    "available": true,
+    "context": "desktop-linux",
+    "endpoint_class": "local",
+    "exit_code": 0,
+    "containers": [
+      {
+        "name": "lens-m2-local-postgres-1",
+        "image": "postgres:16.15",
+        "status": "Up 25 hours (healthy)",
+        "ports": "127.0.0.1:55433->5432/tcp"
+      },
+      {
+        "name": "storeos-plan66-local-kp-20260911",
+        "image": "bccb6985c973",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "storeos-hq-c704-security-kp-20260911",
+        "image": "bccb6985c973",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-billing-cfb6-kp-ready",
+        "image": "storeos/kp-db:pg16-age-pgvector",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "storeos-hq-c704-kp-20260910",
+        "image": "bccb6985c973",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-iam-51fd-kp",
+        "image": "storeos/kp-db:pg16-age-pgvector",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-langfuse-web-1",
+        "image": "langfuse/langfuse:3.225.2",
+        "status": "Exited (137) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-langfuse-worker-1",
+        "image": "langfuse/langfuse-worker:3.225.2",
+        "status": "Exited (137) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-postgres-1",
+        "image": "postgres:16.4",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-redis-1",
+        "image": "redis:7.2.5",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-clickhouse-1",
+        "image": "clickhouse/clickhouse-server:24.3.6.48",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-restore-validation-minio-1",
+        "image": "minio/minio:RELEASE.2024-06-13T22-53-53Z",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-redis-1",
+        "image": "redis:7.2.5",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-langfuse-web-1",
+        "image": "langfuse/langfuse:3.225.2",
+        "status": "Exited (137) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-langfuse-worker-1",
+        "image": "langfuse/langfuse-worker:3.225.2",
+        "status": "Exited (137) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-postgres-1",
+        "image": "postgres:16.4",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-minio-1",
+        "image": "minio/minio:RELEASE.2024-06-13T22-53-53Z",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "plan66-langfuse-validation-clickhouse-1",
+        "image": "clickhouse/clickhouse-server:24.3.6.48",
+        "status": "Exited (0) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "storeos-plan66-full-kp-20260910",
+        "image": "bccb6985c973",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": ""
+      },
+      {
+        "name": "aci-local-postgres-1",
+        "image": "postgres:16",
+        "status": "Exited (255) 25 hours ago",
+        "ports": "127.0.0.1:55432->5432/tcp"
+      },
+      {
+        "name": "acp-acp-console-1",
+        "image": "acp-acp-console",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "127.0.0.1:8080->8080/tcp"
+      },
+      {
+        "name": "acp-acp-delay-1",
+        "image": "acp-acp-delay",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4202/tcp, 8080/tcp"
+      },
+      {
+        "name": "acp-acp-hold-1",
+        "image": "acp-acp-hold",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4201/tcp, 8080/tcp"
+      },
+      {
+        "name": "acp-mcp-iam-1",
+        "image": "c157a42f03fb",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4105/tcp"
+      },
+      {
+        "name": "acp-mcp-ci-1",
+        "image": "6189e68c9280",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4102/tcp"
+      },
+      {
+        "name": "acp-mcp-deploy-1",
+        "image": "8e3f520d425a",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4103/tcp"
+      },
+      {
+        "name": "acp-mcp-repo-1",
+        "image": "6da32dcddc38",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4101/tcp"
+      },
+      {
+        "name": "acp-mcp-store-1",
+        "image": "06e28a7d9d8f",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "4104/tcp"
+      },
+      {
+        "name": "acp-keycloak-1",
+        "image": "quay.io/keycloak/keycloak:26.7.2",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "8443/tcp, 9000/tcp, 127.0.0.1:8081->8080/tcp"
+      },
+      {
+        "name": "acp-postgres-1",
+        "image": "postgres:16",
+        "status": "Exited (255) 3 weeks ago",
+        "ports": "5432/tcp"
+      },
+      {
+        "name": "storeos-langfuse-langfuse-web-1",
+        "image": "langfuse/langfuse:3",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "0.0.0.0:3001->3000/tcp"
+      },
+      {
+        "name": "storeos-langfuse-langfuse-worker-1",
+        "image": "langfuse/langfuse-worker:3",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "3030/tcp"
+      },
+      {
+        "name": "storeos-langfuse-minio-1",
+        "image": "minio/minio",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "9000/tcp"
+      },
+      {
+        "name": "storeos-langfuse-postgres-1",
+        "image": "postgres:16",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "5432/tcp"
+      },
+      {
+        "name": "storeos-langfuse-redis-1",
+        "image": "redis:7",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "6379/tcp"
+      },
+      {
+        "name": "storeos-langfuse-clickhouse-1",
+        "image": "clickhouse/clickhouse-server:24.3",
+        "status": "Exited (255) 6 weeks ago",
+        "ports": "8123/tcp, 9000/tcp, 9009/tcp"
+      },
+      {
+        "name": "store-os-mcp-server-1",
+        "image": "store-os-mcp-server",
+        "status": "Exited (255) 7 weeks ago",
+        "ports": "127.0.0.1:8000->8000/tcp"
+      },
+      {
+        "name": "store-os-postgres-1",
+        "image": "postgres:17",
+        "status": "Exited (255) 7 weeks ago",
+        "ports": "127.0.0.1:5433->5432/tcp"
+      },
+      {
+        "name": "storeos-kp-db",
+        "image": "storeos/kp-db:pg16-age-pgvector",
+        "status": "Exited (255) 2 weeks ago",
+        "ports": "0.0.0.0:5432->5432/tcp"
+      },
+      {
+        "name": "storeos-db",
+        "image": "postgres:16",
+        "status": "Exited (255) 2 weeks ago",
+        "ports": "0.0.0.0:5433->5432/tcp"
+      },
+      {
+        "name": "supabase_db_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/postgres:17.6.1.134",
+        "status": "Exited (137) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_studio_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/studio:2026.06.08-sha-8af2bb0",
+        "status": "Exited (143) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_pg_meta_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/postgres-meta:v0.96.6",
+        "status": "Exited (137) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_edge_runtime_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/edge-runtime:v1.74.1",
+        "status": "Exited (255) 3 months ago",
+        "ports": "8081/tcp"
+      },
+      {
+        "name": "supabase_storage_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/storage-api:v1.60.15",
+        "status": "Exited (0) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_rest_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/postgrest:v14.13",
+        "status": "Exited (255) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_realtime_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/realtime:v2.106.0",
+        "status": "Exited (137) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_inbucket_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/mailpit:v1.22.3",
+        "status": "Exited (0) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_auth_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/gotrue:v2.189.0",
+        "status": "Exited (0) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_kong_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/kong:2.8.1",
+        "status": "Exited (137) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_vector_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/vector:0.53.0-alpine",
+        "status": "Exited (0) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "supabase_analytics_app01_recovery_cockpit",
+        "image": "public.ecr.aws/supabase/logflare:1.44.1",
+        "status": "Exited (137) 2 months ago",
+        "ports": ""
+      },
+      {
+        "name": "linuxlab-sandbox-default",
+        "image": "linuxlab-sandbox",
+        "status": "Exited (137) 7 months ago",
+        "ports": ""
+      }
+    ],
+    "environment_not_inspected": true
+  },
+  "test_runs": [
+    {
+      "command": "uv run --frozen --no-sync --no-env-file pytest -m awaiting_impl --collect-only",
+      "started_at_utc": "2026-10-03T06:12:51.7417887+00:00",
+      "ended_at_utc": "2026-10-03T06:13:09.0917746+00:00",
+      "exit_code": 2,
+      "scope": "collection_only",
+      "live_enabled": false,
+      "database_fixture_executed": false,
+      "metadata_path": "docs/release/plan68/evidence/qa-baseline-awaiting-impl.json",
+      "log_path": "docs/release/plan68/evidence/qa-baseline-awaiting-impl.log",
+      "log_sha256": "31c05e49b8987966b2150f265683e0a2fe3b7800e1301c1e10b7d457368383d5",
+      "outcome": "collection_error_during_concurrent_new_red_work",
+      "deselected": 8592,
+      "collection_errors": 1,
+      "error_test_path": "test/unit/domain/test_manager_conversation_contracts.py",
+      "error_module": "src.domain.entities.manager_conversation",
+      "inventory_zero_claim_allowed": false
+    },
+    {
+      "command": "uv run --frozen --no-sync --no-env-file pytest test/unit/domain/test_manager_case.py test/unit/domain/test_manager_case_decisions.py test/unit/domain/test_runtime_contracts.py test/unit/runtime/test_automation_scheduler.py test/harness/test_clean_arch_boundaries.py test/harness/test_shared_db_single_session.py --junitxml=docs/release/plan68/evidence/qa-baseline-focused.xml",
+      "started_at_utc": "2026-10-03T06:14:15.1135225+00:00",
+      "ended_at_utc": "2026-10-03T06:14:18.9863605+00:00",
+      "exit_code": 0,
+      "scope": "six_existing_files_no_pg_fixture",
+      "live_enabled": false,
+      "database_fixture_executed": false,
+      "metadata_path": "docs/release/plan68/evidence/qa-baseline-focused.json",
+      "log_path": "docs/release/plan68/evidence/qa-baseline-focused.log",
+      "log_sha256": "e75949c34102e023fb7fcb38f08a6cfde866020c7bc94df23249c2a4c6c94115",
+      "junit_path": "docs/release/plan68/evidence/qa-baseline-focused.xml",
+      "junit_sha256": "50e64ac730a005c99f4a44c32a77b09b1071bdc91c24ad6be76e7c1b2a36f329",
+      "junit_totals": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "91",
+        "time": "2.175",
+        "timestamp": "2026-10-03T15:14:16.478227+09:00",
+        "hostname": "WIN-LD9DCRP3E9N"
+      },
+      "outcome": "91_existing_tests_passed_no_pg_no_live"
+    }
+  ],
+  "safety": {
+    "dotenv_loaded": false,
+    "database_reset": false,
+    "migrations_applied": false,
+    "seed_run": false,
+    "hosted_contact": false,
+    "container_env_read": false
+  },
+  "limitations": [
+    "Working tree is shared and may change after snapshot; this is not a clean release candidate.",
+    "TCP accept does not prove PostgreSQL authentication/schema/checkpointer readiness.",
+    "PLAN66 external holds and PLAN68 unimplemented paths are independent."
+  ],
+  "actual_flag_process_state": {
+    "ASSISTANT_CONVERSATION": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "AUTOMATION_GRAPH_RUNS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_GOOGLE_REPLY_WRITE": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_GOOGLE_REVIEW_READ": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_INCIDENT_CONTACT_WRITE": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_KAKAO_CAMPAIGN_WRITE": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_KAKAO_EMPLOYEE_NOTIFY": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_POS_READ": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "CONNECTOR_SUPPLIER_ORDER_WRITE": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "DELEGATION_POLICY_EDIT": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F02_OPERATION_SESSIONS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F03_SCHEDULE_CYCLES": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F03_VACANCY_COORDINATION": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F04_ATTENDANCE_CORRECTIONS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F04_PAYROLL_CLOSE_READ": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F05_MARGIN_GUARD": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F06_DOSSIER_ROOM": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F07_ORDER_PROPOSALS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F08_CUSTOMER_CASES": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F09_INCIDENTS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "F10_CAMPAIGN_OPPORTUNITIES": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "KNOWLEDGE_CORPUS_UPLOAD": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "MANAGER_BRIEFING_READ": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "MANAGER_CASES_READ": {
+      "present": false,
+      "enabled_by_known_parser": false
+    },
+    "MANAGER_CASE_CONTROLS": {
+      "present": false,
+      "enabled_by_known_parser": false
+    }
+  },
+  "feature_flag_source_sha256": "0802701ce195a77b48603c610a3393a1c6fb104482e5727712f6e463c31070b3",
+  "runtime_versions": {
+    "python": "3.13.12",
+    "pytest": "9.1.1",
+    "langchain": "1.3.15",
+    "langgraph": "1.2.11",
+    "langgraph-checkpoint-postgres": "3.1.0",
+    "deepagents": "0.7.5"
+  },
+  "post_test_source_sha256": {
+    "AGENTS.md": "b155ce8acdbbda5b158ecb4ccafb2efd681a248e0dfe96aa1713fe109360a86d",
+    "docs/HARNESS_PROTOCOL.md": "df5d8e1ae35df17f6cbd934d0348957cd3b6fc52262087e16cca165562350958",
+    "docs/agents/e2e-control.md": "5566f6d20cde83eef8b609f3a732ec16440848f53587d6f6bc99005d63460eee",
+    "TESTING.md": "f0c7e20d33e94da096fb7b8a891a94dd3f399754daeb9cf7e7b2c2ebc5c73f6c",
+    "package.json": "af57632943128c1e39a02c9a01b70ffcddae56f7b0d1a976eaf06b7a29576ef7",
+    "web/package.json": "06499b075ed0a7beffb0a064ba3192ac71bba2e28ed10ce97ce30cacd70e3674",
+    "pyproject.toml": "dde5a46357b19b7b96f82b7475147fcf74e2f316ffafed655810be178f4b1eda",
+    "uv.lock": "899a2e5d84375bd116b63fe65a911fad6ddccf4b853829536731eb86e80dffcb",
+    "pnpm-lock.yaml": "dc7dacea083a745500ba156b33b57099a7aa17b56420e556b1a2746041fff962",
+    "test/conftest.py": "4afac3213a26198763ce0e0f32ce7ec072927f1cdbd7d0ad0b075b79290eb23b",
+    "src/infrastructure/api/assistant.py": "5ecefdf3644827e949c3b96171ec814c54f2b5b1cc020ffa6c1b95468b740ce3",
+    "src/domain/entities/manager_case.py": "84801dc7699b5178c3337f227919580bc71805ca7b8b9ac93b70055b63bd82ac",
+    "src/infrastructure/runtime/automation_scheduler.py": "da81fda9e7088514120547900ca11640d99eaab78d76790ee67182ad9a09c8cd",
+    "src/infrastructure/runtime/automation_worker.py": "c0ac8e3130dfa6c1036ddb518f552320836641a74331cdb74d7190385dd4c67a",
+    "src/infrastructure/runtime/manager_case_control.py": "6f5ff3074fe727f59700f3c48f65c8d294d8a072c8bf044a3fd99524dc06593b",
+    "scripts/workers/run_automation_scheduler.py": "f904f8b6af7ae12a048b8cd1af8aaa512e9fd5912df2d59c3caa269a09ae797b",
+    "src/infrastructure/api/finance.py": "06459046bc4a633c9dce45db8bb5b3770f29fb2020be59be8b610f8983089fc2",
+    "src/infrastructure/composition/config.py": "0ee921cd7ca919809f420ad05752e2569fb8fc611e1c07aeb2227f51230bbd49",
+    "src/infrastructure/api/worker_main.py": "d1d6de7536b80be285278127c99fa99b2c312e4a89de0b808913aec87bfcdb46"
+  },
+  "source_changes_during_baseline": [],
+  "q01_remaining": [
+    "Recollect awaiting_impl after concurrent K01/runtime files stabilize; root owns rerun.",
+    "Finish actual requirements-to-nodeid matrix and negative evidence aggregation sensors.",
+    "Collect Playwright projects/spec membership and confirm real PG schema/checkpointer in isolated environment.",
+    "Fresh bundle fingerprint and complete verification belong to root's serial final gate."
+  ],
+  "local_pg_preparation_note": "docs/release/plan68/evidence/qa-baseline-local-pg-preparation.md",
+  "dsn_guard_observation": "conftest has no host/dbname allowlist; advisory lock prevents competing sessions, not wrong-target reset",
+  "qa_recorded_at_utc": "2026-10-03T06:20:44.749478+00:00"
+}

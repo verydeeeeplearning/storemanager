@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.298" timestamp="2026-10-03T20:47:47.377170+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_new_relevant_canonical_fact_rejects_the_old_decision_even_if_old_facts_are_fresh" time="0.002"><failure message="Failed: DID NOT RAISE ManagerContractConflict">def test_new_relevant_canonical_fact_rejects_the_old_decision_even_if_old_facts_are_fresh():
+        new_fact = replace(BASIS, evidence_ref="evidence:new-source-event", version=1)
+&gt;       with pytest.raises(ManagerContractConflict):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ManagerContractConflict
+
+test\unit\domain\test_manager_next_action_contracts.py:117: Failed</failure></testcase></testsuite></testsuites>

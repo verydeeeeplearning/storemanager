@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="5.534" timestamp="2026-10-03T23:43:38.099354+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_source_basis_survives_case_handoff_and_new_source_requires_reassessment" time="3.036"><failure message="src.domain.errors.InvalidValue: decision cannot cite future observations">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4627-b51e-8169050bdab4', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_source_basis_survives_case_handoff_and_new_source_requires_reassessment(interpretation):
+        value = interpretation
+        env = value["decision_env"]
+        event = source_event(env, correlation_ref=f"intent_draft:{value['draft'].intent_id}")
+        env["repo"].append(event, actor=env["actors"]["owner"])
+        expiry = value["admin"].execute(
+            "SELECT expires_at FROM agent_manager_events WHERE event_id=%s", (event.event_id,),
+        ).fetchone()["expires_at"]
+        basis = ManagerActionBasis(
+            f"manager-event:{event.event_id}", 1, event.observed_at,
+            min(expiry, event.observed_at + timedelta(seconds=3600)),
+        )
+&gt;       bind_review(value, basis=value["draft"].payload.basis + (basis,))
+
+test\integration\test_manager_intent_acceptance_pg.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_intent_acceptance_pg.py:93: in bind_review
+    value["initial"] = replace(value["initial"], basis=value["draft"].payload.basis)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1596: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1630: in _replace
+    return self.__class__(**changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;string&gt;:34: in __init__
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ManagerNextAction(decision_id='7e76fb24-81a9-4e9d-9423-d0cdd066c43a', scope=ManagerWorkScope(tenant_id='11111111-1111-...missing_inputs=(), wait_condition_ref=None, next_check_at=None, supersedes_decision_id=None, producer_handoff_ref=None)
+
+    def __post_init__(self) -&gt; None:
+        _uuid(self.decision_id, "decision_id")
+        _uuid(self.subject_id, "subject_id")
+        _uuid(self.producer_run_id, "producer_run_id")
+        _integer(self.producer_run_version, "producer_run_version", 0)
+        if not isinstance(self.scope, ManagerWorkScope):
+            raise InvalidValue("action needs a ManagerWorkScope")
+        if not isinstance(self.policy, ResponsibilityPolicyBinding):
+            raise InvalidValue("action needs a policy binding")
+        if not isinstance(self.subject_kind, NextActionSubjectKind):
+            raise InvalidValue("subject_kind must use NextActionSubjectKind")
+        if not isinstance(self.action_kind, NextActionKind):
+            raise InvalidValue("action_kind must use NextActionKind")
+        for label in ("subject_version", "decision_version"):
+            _integer(getattr(self, label), label)
+        _integer(self.stop_epoch, "stop_epoch", 0)
+        _aware(self.created_at, "created_at")
+        _text(self.capability_ref, "capability_ref")
+        if not re.fullmatch(r"[a-z][a-z0-9]{2,31}", self.capability_ref):
+            raise InvalidValue("capability_ref must be a canonical capability slug")
+        for label in (
+            "runtime_artifact_ref",
+            "model_ref",
+            "prompt_ref",
+            "expected_result_ref",
+            "confidence_basis",
+        ):
+            _text(getattr(self, label), label)
+        _text(self.reason_code, "reason_code")
+        if not re.fullmatch(r"[a-z][a-z0-9_.-]{0,127}", self.reason_code):
+            raise InvalidValue("reason_code must be a bounded code")
+        _digest(self.toolset_digest, "toolset_digest")
+        _authorization_digest(self.compiled_authorization_digest)
+        try:
+            require_executable_digest(self.executable_digest)
+        except ValueError as exc:
+            raise InvalidValue(str(exc)) from exc
+        if not isinstance(self.basis, tuple) or not self.basis:
+            raise InvalidValue("action needs immutable nonempty basis")
+        refs: list[str] = []
+        for item in self.basis:
+            if not isinstance(item, ManagerActionBasis):
+                raise InvalidValue("basis must contain ManagerActionBasis values")
+            if item.observed_at &gt; self.created_at:
+&gt;               raise InvalidValue("decision cannot cite future observations")
+E               src.domain.errors.InvalidValue: decision cannot cite future observations
+
+src\domain\entities\manager_next_action.py:149: InvalidValue</failure></testcase><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_invalid_reviewed_tool_arguments_need_review_without_creating_work" time="1.978"><failure message="ValueError: additional properties are forbidden: unregistered">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4340-9e84-eea2983ad674', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_invalid_reviewed_tool_arguments_need_review_without_creating_work(interpretation):
+        value = interpretation
+        bind_review(value, tool_arguments={"unregistered": "synthetic"})
+        publish(value)
+        acceptance_repository(value)
+&gt;       receipt = confirm(value)
+                  ^^^^^^^^^^^^^^
+
+test\integration\test_manager_intent_acceptance_pg.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_intent_acceptance_pg.py:60: in confirm
+    return value["accept"].confirm(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:278: in confirm
+    outcome = self._accept_item(
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:367: in _accept_item
+    StaticToolPolicyGateway._validate_arguments(arguments,schema)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+arguments = {'unregistered': 'synthetic'}
+schema = ToolArgumentSchema(properties=mappingproxy({}), required=frozenset())
+
+    @staticmethod
+    def _validate_arguments(arguments: Mapping[str, Any], schema: ToolArgumentSchema) -&gt; None:
+        if not isinstance(arguments, Mapping) or any(not isinstance(k, str) for k in arguments):
+            raise TypeError("arguments must be a JSON object with string keys")
+        _assert_json_value(arguments)
+        extra = set(arguments).difference(schema.properties)
+        if extra:
+&gt;           raise ValueError(f"additional properties are forbidden: {','.join(sorted(extra))}")
+E           ValueError: additional properties are forbidden: unregistered
+
+src\infrastructure\kernel\policy_hook.py:663: ValueError</failure></testcase></testsuite></testsuites>

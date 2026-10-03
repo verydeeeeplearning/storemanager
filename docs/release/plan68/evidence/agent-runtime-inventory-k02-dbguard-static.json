@@ -1,0 +1,6 @@
+{
+  "format_exit": 0,
+  "lint_exit": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-dbguard-static.log",
+  "scope": "DB guard security regression tests"
+}

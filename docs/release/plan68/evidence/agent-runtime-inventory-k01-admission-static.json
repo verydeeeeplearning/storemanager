@@ -1,0 +1,11 @@
+{
+  "type_exit": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-admission-static.log",
+  "commands": [
+    "ruff check four changed owned files",
+    "ruff format --check four changed owned files",
+    "mypy --follow-imports=silent manager_next_action.py manager_responsibilities.py"
+  ],
+  "lint_exit": 0,
+  "format_exit": 0
+}

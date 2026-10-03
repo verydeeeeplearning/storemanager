@@ -1,0 +1,7 @@
+{
+  "database": "storeos_plan68_intake",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-red.log",
+  "command": "uv run --frozen --no-sync pytest test/integration/test_manager_conversations_pg.py test/security/test_manager_conversation_rls_pg.py",
+  "exit_code": 2,
+  "stage": "RED"
+}

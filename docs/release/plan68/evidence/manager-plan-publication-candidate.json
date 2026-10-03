@@ -1,0 +1,150 @@
+{
+  "at": "2026-10-03T20:16:30.708411+00:00",
+  "source_sha256": {
+    "TESTING.md": "077bf4a77d93b038547365dba2e5f102f7397a0017a9827dbfd94fa0cf6fcbfd",
+    "docs/agents/execution-status.md": "a3e1a307371993811b873859530906f85ecb6432c73637d17e16682d594e9bab",
+    "docs/plans/PLAN_00_index.md": "45709d0e17c2c9ab66bf0986b9e7697e9934eef3de3eabfeea6e92fc3c407c3e",
+    "docs/plans/PLAN_25_phase1_wbs.md": "baf586908ab3b6e74e390d31eded04b9101c7f391a8b26131e59643246c3c7de",
+    "docs/release/plan68/capability-routing-contract.md": "ea1b4735ac17be3ec0dc8b5784add29a3b6f35c0d604862befd9bebc09c22f0d",
+    "docs/release/plan68/evidence/manager-plan-publication-independent-review.md": "c192c43ba3f91ef644b23b6da9a4c7c75ce12a75b9b367832ab7ea7894a9f6db",
+    "docs/release/plan68/implementation-handoff.md": "775248126ebdbf49f014df35530fd0dfd4c2e0ae01fcbcdeac695c4e45296c66",
+    "docs/release/plan68/implementation-status.json": "2ed0d13b73531f2e0027d907e5016107c4913cf445c8f76f3aa6596b1f0ba538",
+    "docs/release/plan68/manager-plan-publication-implementation-20261004.md": "cb25e80884f058f9c92afc66a61486e1c59f29384f705291f8835f55684ea4cc",
+    "src/application/run_context.py": "fcc90843b1377aa709bcec2c2e7b0b9a65a63133b09989903c96dd713b59fbc1",
+    "src/domain/interfaces/ports/__init__.py": "00ae56d11f9ed593220cbf98560d02b77c3a6c12c4b23e9b8b854155f24a3e68",
+    "src/domain/interfaces/ports/manager_plan_results.py": "8377b8918a68c41d04756a559766b2bf793b8ef9ba0a5e9b983a0ab69359698b",
+    "src/domain/interfaces/ports/manager_plan_source.py": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb",
+    "src/infrastructure/api/finance.py": "cf2b34955c988c5d9d9ad663839dda22e8203ea7101aadf04185487d7d947852",
+    "src/infrastructure/composition/__init__.py": "2c844d53d990b231e5457c3fc8b2757d024b53d30737bdaf298f0302ed9e6c77",
+    "src/infrastructure/composition/parts.py": "d43d426c7baaa3fb82d025abbf5b8792daeb6459344c4e80d4d71c8df2bb1fc7",
+    "src/infrastructure/composition/runtime.py": "cfd330a1d5586af800d3225fc29c76b1d7a9f01ba8e67ec5b517dbfec9c03c69",
+    "src/infrastructure/kernel/run_state_store.py": "f48a4c53bea8b72876d0b19cedb5d5c13e933eae71a058f1c30eae91c9c2c50c",
+    "src/infrastructure/persistence/manager_decision_repository.py": "aa0ae9479eaaa43e910adff77c2f74faeb4ffc9d888ece1e7347fa5437e80426",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "c38f4fe33376ab64359112f4586a3d09020b921cb046b92c32fc8ccb36e15ebf",
+    "src/infrastructure/persistence/manager_intent_repository.py": "d5f8b063db69dd760de2e891adb752c6abff6bfbf3d1da8817382b94d35b130b",
+    "src/infrastructure/persistence/manager_interpretation_repository.py": "3579c50bbb4ee3cf974e1d0768236504110e0a1003baddd7641f69cc80142b17",
+    "src/infrastructure/persistence/manager_plan_preparation.py": "83796c7f0cd2e84c29f5c532e090a58426d279f95efd8fc2d63850df7db06df7",
+    "src/infrastructure/persistence/manager_plan_publication.py": "a70d66ee8be3eac4610af10520becb2bf095ec6f379c0178134d4e4f4fc899fa",
+    "src/infrastructure/persistence/manager_plan_results.py": "039ed7e3ddf2a4769c3965d9d8387f14d197bfb39ac65a89949f03bfa6b84ecb",
+    "src/infrastructure/persistence/manager_plan_source.py": "a813ccd4d7544206d56abf39352fc573869a49383e9748f9bcaec13875c7d034",
+    "src/infrastructure/persistence/manager_work_evidence.py": "b5eb8f929b5a030606bcb32eff2385d272ddd9e64046b2fbe67f720dd00d5b4c",
+    "src/infrastructure/persistence/migrations/0149_manager_plan_results.sql": "942e0a2e139275f5fa84be3d0a2fcee99657526d55c27369a2d08b1919203350",
+    "src/infrastructure/runtime/artifacts.py": "4e114a0efb8c3c70baacf0b490b7fd295eb75f90aa975d89aa15d23ceaf44f81",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "95967ecac087e6f04ee08396a8ea2e881b969ac92de9c74def3fa2c10e916419",
+    "src/infrastructure/runtime/manager_instructions.py": "3d25475ebed62fb57143405773d54abfe2e4c034f5401b4a06feca1c87b2a9d9",
+    "src/infrastructure/runtime/manager_plan_consumer.py": "bdef21de78bd8831c1ea061340ede4e590725bf5622a54286d6261e5d3eeccf3",
+    "src/infrastructure/runtime/manager_run_producer.py": "fc41d4401505935412fd4d9f614dba0a6c6fbacc7508d3c6962c0c95b833933e",
+    "src/infrastructure/runtime/manager_work_sources.py": "f297c753b36e2ec08e008a145f07f4cfbd92fee75608bcee3d22b1931ffb1718",
+    "test/integration/test_manager_plan_publication_pg.py": "57d237321c098beccac312019c7c94b952a516ce8dab49ebda5c4364f1cf9ab6",
+    "test/integration/test_manager_plan_source_pg.py": "0a984297905594c89595c9c2aec14498fc322579617fb3550bbd3c3a9169816b",
+    "test/unit/application/test_run_context.py": "87f1e516fde756eb179dc0dbdf9069c99b31acef49fde9afc719b6aebaf2c856",
+    "test/unit/domain/test_runtime_contracts.py": "2215d453453d73fce9f3c772aeb09826f1eda887b2d244f79e1a815128b1aff8",
+    "test/unit/runtime/test_manager_decision_runtime.py": "c6c2296db421bcc168943bb45326c70ebb4ade6ed0d09d4d2a46bd103df3ae46",
+    "test/unit/runtime/test_manager_plan_consumer.py": "33e59c935549ad10d8c3b60b76ecf40471740e2b6bb1ae848debb3bd8d4bce63",
+    "test/unit/runtime/test_manager_tick_selector.py": "3a4a90ff66503a47595d572ecd1108fb74e567c521358a151ca862ced16078ba"
+  },
+  "checks": [
+    {
+      "artifact": "manager-plan-publication-pg-final.xml",
+      "session_id": 75654,
+      "exit_code": 0,
+      "tests": 58,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-publication-source-finance-pg.xml",
+      "session_id": 60399,
+      "exit_code": 0,
+      "tests": 40,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-publication-unit-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 91,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-publication-finance-unit.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4
+    },
+    {
+      "artifact": "manager-plan-publication-harness.xml",
+      "session_id": 26443,
+      "exit_code": 1,
+      "tests": 694,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest publication/source/intents/common factory PG bundle; explicit synthetic admin/app/sandbox_control DSNs and STOREOS_REQUIRE_PG=1",
+      "exit_code": 0,
+      "artifact": "manager-plan-publication-pg-final.xml"
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest publication/work sources/finance API-peer-contribution/security scope; same explicit synthetic DSNs",
+      "exit_code": 0,
+      "artifact": "manager-plan-publication-source-finance-pg.xml"
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src and owned tests",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src and owned tests",
+      "exit_code": 0,
+      "checked_files": 638
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy src",
+      "exit_code": 0,
+      "checked_files": 635
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-plan-publication-full-gate.log",
+      "result": "Existing182lint halted later full stages"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-plan-publication-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "running_checks": [],
+  "limitations": [
+    "mgr01 manifest support is metadata only; actual run factory/readiness/active traffic/default worker remains closed.",
+    "Synthetic frozen producer/manifest/controlled candidates are not production model/admission/field evidence.",
+    "Publication produces INTENT_DRAFT review proposals and message interpretation DONE; no accepted work/Case/dispatch/outbox/business completion.",
+    "All interpretation items must be prepared tasks; question/mixed/partial lifecycle and actual answer generation remain unassembled.",
+    "Actual human confirm still supports old message/event basis, not new manager-work-evidence; review lifetime remains coupled to processing lease until follow-up.",
+    "PG58/PG40 overlap and are not summed; finance unit DB skips are covered in actual PG40.",
+    "Broad harness685passed7failed2skip and fullverify182lint remain failures; no new web/3D/voice acceptance."
+  ],
+  "next_action": "Verify actual published manager plans through human confirm: add current manager-work-evidence/projection/authority/policy basis to acceptance, separate review TTL from processing lease and preserve accepted snapshot lifetime independent of private draft purge. Then complete actual multi-item message worker/classify/plan/answer/publication, question/unsupported/partial item lifecycle, lost-response/hard-exit/reclaim, default API/tick caller/active sensor and admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND; GCP/secret/Kakao/LAB holds remain."
+}

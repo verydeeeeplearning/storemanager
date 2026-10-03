@@ -1,0 +1,7 @@
+{
+  "lint_exit": 0,
+  "format_exit": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k02-static.log",
+  "scope": "owned conversation repository and two tests",
+  "type_exit": 0
+}

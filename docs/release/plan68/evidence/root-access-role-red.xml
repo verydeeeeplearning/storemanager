@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.358" timestamp="2026-10-03T15:53:36.853955+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_conversation_contracts" name="test_access_carries_the_authenticated_role_for_current_membership_revalidation" time="0.002"><failure message="TypeError: ConversationAccess.__init__() got an unexpected keyword argument 'role'">def test_access_carries_the_authenticated_role_for_current_membership_revalidation():
+        with pytest.raises(InvalidValue):
+&gt;           replace(access(), role="invented_admin")
+
+test\unit\domain\test_manager_conversation_contracts.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1596: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ConversationAccess(tenant_id='00000000-0000-0000-0000-000000000001', actor_id='00000000-0000-0000-0000-000000000002', authorized_store_ids=frozenset({'00000000-0000-0000-0000-000000000003'}))
+changes = {'role': 'invented_admin', 'tenant_id': '00000000-0000-0000-0000-000000000001', 'actor_id': '00000000-0000-0000-0000-000000000002', 'authorized_store_ids': frozenset({'00000000-0000-0000-0000-000000000003'})}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+&gt;       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ConversationAccess.__init__() got an unexpected keyword argument 'role'
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\dataclasses.py:1630: TypeError</failure></testcase></testsuite></testsuites>

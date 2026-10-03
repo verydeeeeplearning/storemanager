@@ -1,0 +1,102 @@
+{
+  "owner": "product_experience_review",
+  "scope": "K03 FastAPI HTTP boundary with controlled mock service; no PostgreSQL",
+  "client_date": "2026-10-03",
+  "checks": [
+    {
+      "exit_code": 1,
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py",
+      "name": "RED",
+      "log": "product-conversation-api-red.log",
+      "failed": 39
+    },
+    {
+      "passed": 39,
+      "warnings": 1,
+      "exit_code": 0,
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py",
+      "name": "GREEN final",
+      "log": "product-conversation-api-final-unit.log"
+    },
+    {
+      "exit_code": 0,
+      "command": "uv run --frozen --no-sync mypy src/infrastructure/api/manager_conversations.py",
+      "name": "mypy",
+      "log": "product-conversation-api-mypy.log"
+    },
+    {
+      "exit_code": 0,
+      "command": "uv run --frozen --no-sync ruff check src/infrastructure/api/manager_conversations.py test/unit/api/test_manager_conversations_api.py",
+      "name": "ruff",
+      "log": "product-conversation-api-ruff.log"
+    },
+    {
+      "passed": 39,
+      "name": "hardening RED",
+      "failed": 2,
+      "exit_code": 1,
+      "log": "product-conversation-api-hardening-red.log",
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py"
+    },
+    {
+      "warnings": 1,
+      "passed": 41,
+      "name": "hardening GREEN",
+      "exit_code": 0,
+      "log": "product-conversation-api-hardening-green.log",
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py"
+    },
+    {
+      "log": "product-conversation-api-hardening-mypy.log",
+      "command": "uv run --frozen --no-sync mypy src/infrastructure/api/manager_conversations.py",
+      "name": "hardening mypy",
+      "exit_code": 0
+    },
+    {
+      "log": "product-conversation-api-hardening-ruff.log",
+      "command": "uv run --frozen --no-sync ruff check src/infrastructure/api/manager_conversations.py test/unit/api/test_manager_conversations_api.py",
+      "name": "hardening ruff",
+      "exit_code": 0
+    },
+    {
+      "exit_code": 1,
+      "failed": 4,
+      "name": "cache RED",
+      "log": "product-conversation-api-cache-red.log",
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py",
+      "passed": 41
+    },
+    {
+      "exit_code": 0,
+      "warnings": 1,
+      "name": "cache GREEN",
+      "log": "product-conversation-api-cache-green.log",
+      "command": "uv run --frozen --no-sync pytest test/unit/api/test_manager_conversations_api.py",
+      "passed": 45
+    },
+    {
+      "log": "product-conversation-api-cache-mypy.log",
+      "command": "uv run --frozen --no-sync mypy src/infrastructure/api/manager_conversations.py",
+      "exit_code": 0,
+      "name": "cache mypy"
+    }
+  ],
+  "not_verified": [
+    "main/composition registration",
+    "actual service persistence",
+    "database RLS",
+    "live worker readiness",
+    "web BFF",
+    "external execution"
+  ],
+  "files": [
+    {
+      "sha256": "cd427ecb682ba25336b38679b2974d974ba8c7f94adc9e6d86d641e8df5c0b38",
+      "path": "src/infrastructure/api/manager_conversations.py"
+    },
+    {
+      "sha256": "6a12e644cafd87816e84aa3aab2cad2cd4096152d9b9d5dfc0b1a7406517da68",
+      "path": "test/unit/api/test_manager_conversations_api.py"
+    }
+  ]
+}

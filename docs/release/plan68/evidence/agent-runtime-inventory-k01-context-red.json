@@ -1,0 +1,6 @@
+{
+  "stage": "context-validation RED",
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-context-red.log",
+  "exit_code": 1,
+  "command": "uv run --frozen --no-sync pytest test/unit/domain/test_manager_next_action_contracts.py"
+}

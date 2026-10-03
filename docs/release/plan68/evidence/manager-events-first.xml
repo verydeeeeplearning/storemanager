@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="11" skipped="0" tests="16" time="18.923" timestamp="2026-10-03T18:29:53.293263+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_events_pg" name="test_current_owner_appends_and_fresh_repository_reads_original_source_event" time="2.261"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ted_at=datetime.datetime(2026, 10, 3, 9, 29, 55, 687534, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_current_owner_appends_and_fresh_repository_reads_original_source_event(event_env):
+        env = event_env
+        original = event(env)
+&gt;       assert env["repo"].append(original, actor=env["actors"]["owner"]) == original
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_events_pg.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD5E6120&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '1be6ebe8-a425-4c4a-a1e2-7942850005f0', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_transport_redelivery_keeps_original_identity_and_observed_at" time="1.047"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 29, 57, 63401, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_transport_redelivery_keeps_original_identity_and_observed_at(event_env):
+        env = event_env
+        original = event(env)
+        received = replace(
+            original, event_id=str(uuid4()), observed_at=original.observed_at + timedelta(seconds=1)
+        )
+&gt;       assert env["repo"].append(original, actor=env["actors"]["owner"]) == original
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_events_pg.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD7182D0&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '4ec2bbaa-b20e-4c51-9b79-39671a914620', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_conflicting_source_redelivery_is_rejected_without_overwrite[changes0]" time="1.147"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ted_at=datetime.datetime(2026, 10, 3, 9, 29, 58, 254477, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+changes = {'payload_hash': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"payload_hash": "b" * 64},
+            {"aggregate_version": 2},
+            {"actor_ref": "origin:changed"},
+            {"event_type": ManagerEventType.SOURCE_REPLY_RECEIVED},
+            {"policy_ref": "policy:changed"},
+        ],
+    )
+    def test_conflicting_source_redelivery_is_rejected_without_overwrite(event_env, changes):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD718CD0&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '5e5c93b1-f82c-4aae-93e1-01e87dabd893', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_conflicting_source_redelivery_is_rejected_without_overwrite[changes1]" time="0.990"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ted_at=datetime.datetime(2026, 10, 3, 9, 29, 59, 267036, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+changes = {'aggregate_version': 2}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"payload_hash": "b" * 64},
+            {"aggregate_version": 2},
+            {"actor_ref": "origin:changed"},
+            {"event_type": ManagerEventType.SOURCE_REPLY_RECEIVED},
+            {"policy_ref": "policy:changed"},
+        ],
+    )
+    def test_conflicting_source_redelivery_is_rejected_without_overwrite(event_env, changes):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6B7A80&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': 'dd57ca75-7c60-4ec2-9261-75fdba5beac1', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_conflicting_source_redelivery_is_rejected_without_overwrite[changes2]" time="1.004"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 30, 0, 349280, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+changes = {'actor_ref': 'origin:changed'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"payload_hash": "b" * 64},
+            {"aggregate_version": 2},
+            {"actor_ref": "origin:changed"},
+            {"event_type": ManagerEventType.SOURCE_REPLY_RECEIVED},
+            {"policy_ref": "policy:changed"},
+        ],
+    )
+    def test_conflicting_source_redelivery_is_rejected_without_overwrite(event_env, changes):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6B7E10&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '723084f5-a658-4492-ab58-8b2767563e63', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_conflicting_source_redelivery_is_rejected_without_overwrite[changes3]" time="1.177"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 30, 1, 568806, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+changes = {'event_type': &lt;ManagerEventType.SOURCE_REPLY_RECEIVED: 'source.reply_received'&gt;}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"payload_hash": "b" * 64},
+            {"aggregate_version": 2},
+            {"actor_ref": "origin:changed"},
+            {"event_type": ManagerEventType.SOURCE_REPLY_RECEIVED},
+            {"policy_ref": "policy:changed"},
+        ],
+    )
+    def test_conflicting_source_redelivery_is_rejected_without_overwrite(event_env, changes):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6F3530&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '0d667229-5088-42e7-8f16-5ef19d389d05', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_conflicting_source_redelivery_is_rejected_without_overwrite[changes4]" time="0.970"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 30, 2, 583506, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+changes = {'policy_ref': 'policy:changed'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"payload_hash": "b" * 64},
+            {"aggregate_version": 2},
+            {"actor_ref": "origin:changed"},
+            {"event_type": ManagerEventType.SOURCE_REPLY_RECEIVED},
+            {"policy_ref": "policy:changed"},
+        ],
+    )
+    def test_conflicting_source_redelivery_is_rejected_without_overwrite(event_env, changes):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6F9BF0&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': 'f51e6c28-aab7-41e8-8158-cab8e317ee2a', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_two_source_deliveries_commit_one_original" time="0.978"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 30, 3, 601508, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_two_source_deliveries_commit_one_original(event_env):
+        env = event_env
+        original = event(env)
+        other = replace(
+            original, event_id=str(uuid4()), observed_at=original.observed_at + timedelta(seconds=1)
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           results = list(
+                pool.map(
+                    lambda value: env["repo"].append(value, actor=env["actors"]["owner"]),
+                    (original, other),
+                )
+            )
+
+test\integration\test_manager_events_pg.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_events_pg.py:167: in &lt;lambda&gt;
+    lambda value: env["repo"].append(value, actor=env["actors"]["owner"]),
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6FACF0&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': 'bc80f555-f67b-4648-ad48-d990e2486662', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_revocation_is_rechecked_before_replay_and_read" time="0.943"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ated_at=datetime.datetime(2026, 10, 3, 9, 30, 4, 622427, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_revocation_is_rechecked_before_replay_and_read(event_env):
+        env = event_env
+        original = event(env)
+        actor = env["actors"]["owner"]
+&gt;       env["repo"].append(original, actor=actor)
+
+test\integration\test_manager_events_pg.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD6F7450&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '8b9fa9df-e41e-44f1-b8b9-5da2be00fe86', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_service_rotation_and_revocation_fence_old_credentials" time="1.084" /><testcase classname="test.integration.test_manager_events_pg" name="test_event_origin_does_not_authorize_staff_or_forged_membership" time="1.097" /><testcase classname="test.integration.test_manager_events_pg" name="test_human_cannot_impersonate_the_service_principal" time="1.058" /><testcase classname="test.integration.test_manager_events_pg" name="test_store_manager_cannot_append_tenant_wide_or_other_store_event" time="1.116"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...cated_at=datetime.datetime(2026, 10, 3, 9, 30, 9, 21262, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_store_manager_cannot_append_tenant_wide_or_other_store_event(event_env):
+        env = event_env
+        actor = env["actors"]["store_manager"]
+&gt;       env["repo"].append(event(env), actor=actor)
+
+test\integration\test_manager_events_pg.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD2097C0&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': 'de0b80ea-31a3-401a-b56b-2772889c1277', 'role': 'store_manager'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase><testcase classname="test.integration.test_manager_events_pg" name="test_actor_scope_and_source_scope_cannot_cross_tenants" time="0.978" /><testcase classname="test.integration.test_manager_events_pg" name="test_authenticated_resolvers_derive_current_membership_and_service_refs" time="1.056" /><testcase classname="test.integration.test_manager_events_pg" name="test_raw_app_rls_requires_current_bound_manager_actor_context" time="1.054"><failure message="TypeError: Protocols cannot be instantiated">event_env = {'tenant': '11111111-1111-1111-1111-111111111111', 'store': 'aaaaaaaa-1111-1111-1111-111111111111', 'scope': ManagerWo...ted_at=datetime.datetime(2026, 10, 3, 9, 30, 12, 154869, tzinfo=datetime.timezone.utc), revocation_epoch=0), ...}, ...}
+
+    def test_raw_app_rls_requires_current_bound_manager_actor_context(event_env):
+        env = event_env
+        original = event(env)
+&gt;       env["repo"].append(original, actor=env["actors"]["owner"])
+
+test\integration\test_manager_events_pg.py:276: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_event_repository.py:100: in append
+    with self._access.session(event.scope, actor) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_repository_access.py:140: in session
+    identity = AuthoringIdentity(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.domain.interfaces.ports.work_plan_authoring.AuthoringIdentity object at 0x00000182CD709A90&gt;
+args = ()
+kwargs = {'tenant_id': '11111111-1111-1111-1111-111111111111', 'actor_id': '6a9ec95c-0e63-4555-a936-ddf26a7ff5a6', 'role': 'owner'}
+
+    def _no_init_or_replace_init(self, *args, **kwargs):
+        cls = type(self)
+    
+        if cls._is_protocol:
+&gt;           raise TypeError('Protocols cannot be instantiated')
+E           TypeError: Protocols cannot be instantiated
+
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\typing.py:1960: TypeError</failure></testcase></testsuite></testsuites>

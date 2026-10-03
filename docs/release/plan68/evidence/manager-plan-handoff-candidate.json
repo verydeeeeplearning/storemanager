@@ -1,0 +1,107 @@
+{
+  "at": "2026-10-03T19:30:08.349296+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_plan_preparation.py": "b5f4785b66042df5fd475c77e2489273fb9ae86b8f485616c2bded7651104295",
+    "src/domain/interfaces/ports/manager_interpretations.py": "8cfa1474e5cceefad9b1a2d78403dabcfc7c73bdd5e35c119f899dc2fa0c6f82",
+    "src/infrastructure/persistence/manager_interpretation_repository.py": "3579c50bbb4ee3cf974e1d0768236504110e0a1003baddd7641f69cc80142b17",
+    "src/infrastructure/persistence/manager_work_evidence.py": "b5eb8f929b5a030606bcb32eff2385d272ddd9e64046b2fbe67f720dd00d5b4c",
+    "src/infrastructure/persistence/manager_plan_preparation.py": "83796c7f0cd2e84c29f5c532e090a58426d279f95efd8fc2d63850df7db06df7",
+    "src/infrastructure/runtime/manager_run_producer.py": "fc41d4401505935412fd4d9f614dba0a6c6fbacc7508d3c6962c0c95b833933e",
+    "src/infrastructure/runtime/run_factory.py": "809232884b82424b497dce01a84df12adee7edf4c3a752639a220c737e8d3ff4",
+    "src/infrastructure/runtime/manager_instructions.py": "e4b1c6781a58b71310c5226a59a87b86bf3120657f59ddd435a1cfe2761d5d3e",
+    "src/infrastructure/composition/parts.py": "389594e2870eeb4e8d63abee5d0a7e9dbcd6da5289c8b42bf988c8f8c1e523ac",
+    "src/infrastructure/composition/__init__.py": "2e387fe903df92b8784b6e053f79c944286f4833ca4bb0188020d8af7bdcdd03",
+    "test/integration/test_manager_plan_preparation_pg.py": "88ca99f818874c43e5b6855d54fa44183dcb7d80a110e7086201f16bc7a78df3",
+    "test/integration/test_manager_work_evidence_pg.py": "25857b7d90678c0fb6ee036bd3b35fe51a52d55aab0f933ade75d7f997967ecb",
+    "test/unit/runtime/test_manager_preview_policy.py": "c7d9fd0953249777dc8cedf72b6001606bbe294e18019e68b62df6600251aae8",
+    "test/unit/domain/test_runtime_contracts.py": "575e8cb1f7552781fbc97a4708ccef50fa2f56b79fbb90318a8f02a3b621ad0f",
+    "TESTING.md": "a50fbe66f1b763549e9b372ce15dfb507321831b114159b2739ca360edd51433",
+    "docs/plans/PLAN_00_index.md": "c0138b4febbe3aa07a947a35b1647579c057df7f17b70609af94cc8723d7d419",
+    "docs/agents/execution-status.md": "ac9f93b74cdbffbc8c9b308c065525e69652f618bdd08f58cf2580cca2060fa9",
+    "docs/release/plan68/implementation-status.json": "9f3d4d6ec337a344e33ab9c275597849391b3bcdff0352c0087709ed5a59cfbd",
+    "docs/release/plan68/implementation-handoff.md": "dcaffb27e23b8a05602884d8a5dd91fa8170adce2064aa7dc57d8c04ac26d0c7",
+    "docs/release/plan68/capability-routing-contract.md": "765c397e430f800156e783fe8966ade2c401974264ad3e59e4362197fb1ad7d1",
+    "docs/release/plan68/manager-plan-handoff-implementation-20261004.md": "65630c339b0e2b8c890428f676bf57979cd01c0be161995aa6d261021d5f9cdb",
+    "docs/release/plan68/evidence/manager-plan-handoff-independent-review.md": "74cabf711b700e8e674ccb48f6d129e5c394ad1ae88b7cbc49cd5cec1c87c851"
+  },
+  "checks": [
+    {
+      "artifact": "manager-plan-handoff-pg-final.xml",
+      "session_id": 82267,
+      "exit_code": 0,
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-preparation-unit-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 109,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-plan-handoff-harness.xml",
+      "session_id": 60482,
+      "exit_code": 1,
+      "tests": 790,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/integration/test_manager_plan_preparation_pg.py test/integration/test_manager_work_evidence_pg.py test/integration/test_manager_interpretation_checkpoint_pg.py test/integration/test_agent_run_factory_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-plan-handoff-pg-final.xml",
+      "exit_code": 0,
+      "database": "synthetic127.0.0.1:55468/storeos_plan68_intake; explicit admin/app/sandbox_control DSNs andSTOREOS_REQUIRE_PG=1"
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src andrelated tests",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src andrelated tests",
+      "exit_code": 0,
+      "checked_files": 633
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy",
+      "exit_code": 0,
+      "checked_files": 682
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-plan-handoff-full-gate.log",
+      "result": "Existing182lint stopped laterfullstages"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-plan-handoff-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "running_checks": [],
+  "limitations": [
+    "Prepared task preview is provisional in-memory material, notdurable; future consumer needs exact canonical rederive/hash/policy equality or atomicstorage.",
+    "Actual factory stillrejectsstaged mgr01; captured request is not actual frozenplanruntime admission.",
+    "Provisional completion guard requires human verification pendingK11 objective-specific compiler; notfinal autonomous completion design.",
+    "Broad781passed7failed2skip predates finalforged-preview repair; finalPG45/focusedstatic/review cover it.",
+    "Fullverify stopped at182 existinglint; laterfullstages notrun.",
+    "No actual customer/model/messaging/deploy and no newUI/3D/voice implementation."
+  ],
+  "next_action": "Implement actual mgr plan consumer from frozen request: load canonical original interpretation/message/evidence with current private claim/source, rederive exact stable preparation and compare input/preview/policy/hash before any model/publication. Supply canonical initial Decision/private publication, question/unsupported response, per-item failure lifecycle and message settlement/hard-exit/reclaim; wire actual artifact/active sensor/default tick/API callers before mgr01 admission. Keep full48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/lifecycle/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND with GCP/secret/Kakao/LAB holds."
+}

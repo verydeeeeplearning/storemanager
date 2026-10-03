@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="5.966" timestamp="2026-10-03T23:47:59.900505+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_concurrent_different_command_keys_accept_same_work_once" time="3.662"><failure message="src.domain.entities.manager_responsibility.ManagerContractConflict: conversation request conflicts with durable intake">self = &lt;src.infrastructure.persistence.manager_message_processing.PostgresManagerMessageProcessingRepository object at 0x000002B15467EA50&gt;
+access = ConversationAccess(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='c1407417-a0a5-440b-a51a-56be129faff2', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner')
+
+    @contextmanager
+    def _session(self, access: ConversationAccess) -&gt; Iterator[Any]:
+        if access.role not in _ROLES:
+            raise PermissionDenied("role cannot access private manager conversations")
+        try:
+            with self._connect() as conn, conn.transaction():
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user"
+                    )
+                    role = cur.fetchone()
+                    if role is None or role["rolsuper"] or role["rolbypassrls"]:
+                        raise PermissionDenied(
+                            "private conversation repository requires an RLS role"
+                        )
+                    GucTenantScope(access.tenant_id, access.actor_id, access.role).apply(conn)
+                    active_membership_store_ids(cur, access)
+&gt;                   yield cur
+
+src\infrastructure\persistence\conversation_repository.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:278: in confirm
+    outcome = self._accept_item(
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:473: in _accept_item
+    self._decisions._commit(cur, "accept_intent", {"payload": _json(snapshot)})
+src\infrastructure\persistence\manager_decision_repository.py:160: in _commit
+    cur.execute(f"SELECT {function}(%s,%s) AS result", (Jsonb(body), proof))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x2b154673f50&gt;
+query = 'SELECT app.append_accepted_manager_intent(%s,%s) AS result'
+params = (Jsonb({'payload': {'snapshot_id': '2e2c59 ... (2269 chars)), '1818703a414945a09b652d3c4ef5784878b416817b705da85da00eca7951c13e')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "agent_accepted_intent_snapshots_pkey"
+E           CONTEXT:  SQL statement "INSERT INTO agent_accepted_intent_snapshots(tenant_id,snapshot_id,store_id,accepted_by,command_receipt_id,intent_id,
+E               draft_version,item_index,source_message_tombstone_id,review_hash,initial_decision_id,producer_run_id,
+E               producer_run_version,case_id,payload,accepted_at,expires_at,retention_policy_ref)
+E             VALUES((p-&gt;'scope'-&gt;&gt;'tenant_id')::uuid,(p-&gt;&gt;'snapshot_id')::uuid,(p-&gt;'scope'-&gt;&gt;'store_id')::uuid,
+E               (p-&gt;&gt;'accepted_by')::uuid,(p-&gt;&gt;'command_receipt_id')::uuid,(p-&gt;&gt;'intent_id')::uuid,(p-&gt;&gt;'draft_version')::integer,
+E               (p-&gt;&gt;'item_index')::integer,(p-&gt;&gt;'source_message_tombstone_id')::uuid,p-&gt;&gt;'review_hash',(p-&gt;&gt;'initial_decision_id')::uuid,
+E               (p-&gt;&gt;'producer_run_id')::uuid,(p-&gt;&gt;'producer_run_version')::integer,(p-&gt;&gt;'case_id')::uuid,p,
+E               (p-&gt;&gt;'accepted_at')::timestamptz,(p-&gt;&gt;'expires_at')::timestamptz,p-&gt;&gt;'retention_policy_ref')"
+E           PL/pgSQL function append_accepted_manager_intent(jsonb,text) line 25 at SQL statement
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+acceptance = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4297-984d-c001484dec35', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_concurrent_different_command_keys_accept_same_work_once(acceptance):
+        value = acceptance
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           receipts = list(pool.map(lambda n: confirm(value, idempotency_key=f"confirm:parallel:{n}"), range(2)))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_intent_acceptance_pg.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_intent_acceptance_pg.py:225: in &lt;lambda&gt;
+    receipts = list(pool.map(lambda n: confirm(value, idempotency_key=f"confirm:parallel:{n}"), range(2)))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_intent_acceptance_pg.py:63: in confirm
+    return value["accept"].confirm(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:197: in confirm
+    with self._intents._processing._session(access) as cur:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:162: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.infrastructure.persistence.manager_message_processing.PostgresManagerMessageProcessingRepository object at 0x000002B15467EA50&gt;
+access = ConversationAccess(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='c1407417-a0a5-440b-a51a-56be129faff2', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner')
+
+    @contextmanager
+    def _session(self, access: ConversationAccess) -&gt; Iterator[Any]:
+        if access.role not in _ROLES:
+            raise PermissionDenied("role cannot access private manager conversations")
+        try:
+            with self._connect() as conn, conn.transaction():
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user"
+                    )
+                    role = cur.fetchone()
+                    if role is None or role["rolsuper"] or role["rolbypassrls"]:
+                        raise PermissionDenied(
+                            "private conversation repository requires an RLS role"
+                        )
+                    GucTenantScope(access.tenant_id, access.actor_id, access.role).apply(conn)
+                    active_membership_store_ids(cur, access)
+                    yield cur
+        except UniqueViolation as exc:
+&gt;           raise ManagerContractConflict(
+                "conversation request conflicts with durable intake"
+            ) from exc
+E           src.domain.entities.manager_responsibility.ManagerContractConflict: conversation request conflicts with durable intake
+
+src\infrastructure\persistence\conversation_repository.py:140: ManagerContractConflict</failure></testcase><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_raw_manager_intent_case_requires_actual_accepted_snapshot" time="1.714"><failure message="TypeError: make_case_change() got an unexpected keyword argument 'source_type'. Did you mean 'source_ref'?">acceptance = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4ad6-95b0-459c9a9241f4', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_raw_manager_intent_case_requires_actual_accepted_snapshot(acceptance):
+        value = acceptance
+        ref = f"accepted-intent:{uuid4()}"
+&gt;       change = make_case_change(value["access"].tenant_id, value["draft"].payload.scope.store_id,
+                                  source_type="manager_intent", source_ref=ref, goal_ref=ref)
+E       TypeError: make_case_change() got an unexpected keyword argument 'source_type'. Did you mean 'source_ref'?
+
+test\integration\test_manager_intent_acceptance_pg.py:233: TypeError</failure></testcase></testsuite></testsuites>

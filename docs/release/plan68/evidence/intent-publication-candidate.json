@@ -1,0 +1,45 @@
+{
+  "at": "2026-10-03T13:36:56.174576+00:00",
+  "source_sha256": {
+    "src/domain/entities/manager_intent.py": "d1a57bb7036fcc6eb7e8351d0ee93dd3bb2c6b4135054b55aca7dd90ae8f7c66",
+    "src/domain/interfaces/ports/manager_intents.py": "3a7b7f61584e70da24dcb63cc7b45fcd7b98d8cc1ba326298a6fdf01e6e23854",
+    "src/domain/interfaces/ports/__init__.py": "494d40f7bb5d0abc99cc45ed5bf4e1ff4bc00e6310ff101d39fdecfd6737139b",
+    "src/infrastructure/persistence/manager_intent_repository.py": "066e72b4edda4392765b8ce8465b08bc7a5dfc02b2155190d3877885f7942aa2",
+    "src/infrastructure/persistence/manager_decision_repository.py": "a830333536dc3176b96a917f3fd2f9758c771c4f34c8cab4275e1a0a65b6093f",
+    "src/infrastructure/persistence/manager_repository_access.py": "f147b642a0896785b0667765ce7ebbf9746528e901facc89a7ab55c905ef9b80",
+    "src/infrastructure/persistence/manager_message_processing.py": "2a069fd1452dc20904393653bcc7124a572e7b02e2e218ed06633ab4c40aebbf",
+    "src/infrastructure/persistence/migrations/0144_manager_intent_drafts.sql": "d924bb59f652d716a6b439f291d97735308d3063f8add07e068e750838019722",
+    "src/infrastructure/composition/parts.py": "ba7ca169270201d0f51a404733b6f3555343487a228343df761bed3eee7f2d66",
+    "src/infrastructure/composition/__init__.py": "998105c363063244c0e9434b8547209f85052019e5aa7a968b743de694cdced3",
+    "test/unit/domain/test_manager_intent_contracts.py": "a09e2edc6048611ff3215a70d474ce6e081a2ab29e38b81485b06e782f341f77",
+    "test/unit/domain/test_runtime_contracts.py": "0a3a63ea69146a0e07210dfe76c67090c4a10d01c50de04494ffed5205c8f8e8",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "6e7fdcea2285d788c0426959f770574a0703bb2c19798ee28d24d9f31d856c94",
+    "test/integration/test_manager_intent_publication_pg.py": "33bad3273c7885bf416030b91f89c42e585141bc46666a4aad68f7fea2ae07e0",
+    "test/conftest.py": "63cd1845bdd10a1e4df8c0487ab6f728f1c237d036e527fe6ff3553cef9543e3"
+  },
+  "related_regression_tests": {
+    "tests": 374,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "publication_pg_tests": 13,
+  "final_session_id": 24352,
+  "mypy_files": 658,
+  "focused_ruff_python_files": 14,
+  "port_reachability_tests": 12,
+  "independent_review": "APPROVE / CLEAR scoped private publication; raw marker HIGH fixed and re-reviewed",
+  "full_gate": {
+    "exit_code": 1,
+    "blocker": "182 existing docs/tmp generator lint errors",
+    "artifact": "intent-publication-full-gate.log"
+  },
+  "notes": [
+    "Final running test changed only adjacent SQL literal formatting; production code and SQL were unchanged after launch."
+  ],
+  "limitations": [
+    "No accepted snapshot/command/work links/confirm or draft->Case producer handoff",
+    "No real mgr01/model/message/source/wakeup consumer/API/UI readiness",
+    "Operational purge/tombstones and all foundation/SMB/PLUS/Seamless/release acceptance remain incomplete"
+  ]
+}

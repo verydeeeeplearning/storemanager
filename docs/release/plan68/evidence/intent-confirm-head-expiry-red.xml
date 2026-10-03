@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="5.881" timestamp="2026-10-04T00:04:21.721756+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_expired_accepted_provenance_requires_fresh_review_for_original_command" time="4.007"><failure message="src.domain.errors.PermissionDenied: accepted work is unavailable under current authority">test\integration\test_manager_intent_acceptance_pg.py:245: in test_expired_accepted_provenance_requires_fresh_review_for_original_command
+    confirm(value)
+test\integration\test_manager_intent_acceptance_pg.py:65: in confirm
+    return value["accept"].confirm(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:227: in confirm
+    self._restore(cur, receipt, actor)
+src\infrastructure\persistence\manager_intent_acceptance_repository.py:142: in _restore
+    raise PermissionDenied("accepted work is unavailable under current authority")
+E   src.domain.errors.PermissionDenied: accepted work is unavailable under current authority</failure></testcase><testcase classname="test.integration.test_manager_decisions_pg" name="test_head_advances_and_old_selection_replay_does_not_roll_back_current_head" time="1.246"><failure message="psycopg.errors.SerializationFailure: initial decision head version must be one&#10;CONTEXT:  PL/pgSQL function fence_manager_decision_head() line 9 at RAISE&#10;SQL statement &quot;INSERT INTO agent_action_heads(tenant_id,store_id,subject_kind,subject_id,decision_id,&#10;    head_version,subject_version,stop_epoch)&#10;  VALUES(t,s,d.subject_kind,d.subject_id,d.decision_id,version,d.subject_version,d.stop_epoch)&#10;  ON CONFLICT(tenant_id,subject_kind,subject_id) DO UPDATE SET&#10;    decision_id=EXCLUDED.decision_id,head_version=EXCLUDED.head_version,&#10;    subject_version=EXCLUDED.subject_version,stop_epoch=EXCLUDED.stop_epoch,&#10;    updated_at=statement_timestamp()&quot;&#10;PL/pgSQL function select_manager_decision(jsonb,text) line 33 at SQL statement">test\integration\test_manager_decisions_pg.py:254: in test_head_advances_and_old_selection_replay_does_not_roll_back_current_head
+    assert select(env, newer, expected_head_version=1) == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test\integration\test_manager_decisions_pg.py:218: in select
+    return env["decision_repo"].select(action, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\persistence\manager_decision_repository.py:584: in select
+    return self.select_in_transaction(
+src\infrastructure\persistence\manager_decision_repository.py:655: in select_in_transaction
+    committed = self._commit(
+src\infrastructure\persistence\manager_decision_repository.py:160: in _commit
+    cur.execute(f"SELECT {function}(%s,%s) AS result", (Jsonb(body), proof))
+.venv\Lib\site-packages\psycopg\cursor.py:117: in execute
+    raise ex.with_traceback(None)
+E   psycopg.errors.SerializationFailure: initial decision head version must be one
+E   CONTEXT:  PL/pgSQL function fence_manager_decision_head() line 9 at RAISE
+E   SQL statement "INSERT INTO agent_action_heads(tenant_id,store_id,subject_kind,subject_id,decision_id,
+E       head_version,subject_version,stop_epoch)
+E     VALUES(t,s,d.subject_kind,d.subject_id,d.decision_id,version,d.subject_version,d.stop_epoch)
+E     ON CONFLICT(tenant_id,subject_kind,subject_id) DO UPDATE SET
+E       decision_id=EXCLUDED.decision_id,head_version=EXCLUDED.head_version,
+E       subject_version=EXCLUDED.subject_version,stop_epoch=EXCLUDED.stop_epoch,
+E       updated_at=statement_timestamp()"
+E   PL/pgSQL function select_manager_decision(jsonb,text) line 33 at SQL statement</failure></testcase></testsuite></testsuites>

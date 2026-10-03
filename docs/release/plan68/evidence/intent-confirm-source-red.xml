@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="3.877" timestamp="2026-10-03T23:43:56.381476+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_source_basis_survives_case_handoff_and_new_source_requires_reassessment" time="3.392"><failure message="AssertionError: assert &lt;IntentAcceptanceStatus.NEEDS_REVIEW: 'needs_review'&gt; is &lt;IntentAcceptanceStatus.ACCEPTED: 'accepted'&gt;&#10; +  where &lt;IntentAcceptanceStatus.NEEDS_REVIEW: 'needs_review'&gt; = ManagerIntentItemOutcome(intent_id='9ca35acc-2b36-47dc-bf9c-5576c85bcea2', draft_version=1, status=&lt;IntentAcceptanceSt...EW: 'needs_review'&gt;, reason_code='review_required', snapshot_id=None, case_id=None, decision_id=None, accepted_at=None).status&#10; +  and   &lt;IntentAcceptanceStatus.ACCEPTED: 'accepted'&gt; = IntentAcceptanceStatus.ACCEPTED">interpretation = {'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x000...-4e5b-ad0b-8cd3beef5ed8', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_source_basis_survives_case_handoff_and_new_source_requires_reassessment(interpretation):
+        value = interpretation
+        env = value["decision_env"]
+        event = source_event(env, correlation_ref=f"intent_draft:{value['draft'].intent_id}")
+        env["repo"].append(event, actor=env["actors"]["owner"])
+        expiry = value["admin"].execute(
+            "SELECT expires_at FROM agent_manager_events WHERE event_id=%s", (event.event_id,),
+        ).fetchone()["expires_at"]
+        basis = ManagerActionBasis(
+            f"manager-event:{event.event_id}", 1, event.observed_at,
+            min(expiry, event.observed_at + timedelta(seconds=3600)),
+        )
+        bind_review(value, basis=value["draft"].payload.basis + (basis,))
+        publish(value)
+        acceptance_repository(value)
+        outcome = confirm(value).outcomes[0]
+&gt;       assert outcome.status is IntentAcceptanceStatus.ACCEPTED
+E       AssertionError: assert &lt;IntentAcceptanceStatus.NEEDS_REVIEW: 'needs_review'&gt; is &lt;IntentAcceptanceStatus.ACCEPTED: 'accepted'&gt;
+E        +  where &lt;IntentAcceptanceStatus.NEEDS_REVIEW: 'needs_review'&gt; = ManagerIntentItemOutcome(intent_id='9ca35acc-2b36-47dc-bf9c-5576c85bcea2', draft_version=1, status=&lt;IntentAcceptanceSt...EW: 'needs_review'&gt;, reason_code='review_required', snapshot_id=None, case_id=None, decision_id=None, accepted_at=None).status
+E        +  and   &lt;IntentAcceptanceStatus.ACCEPTED: 'accepted'&gt; = IntentAcceptanceStatus.ACCEPTED
+
+test\integration\test_manager_intent_acceptance_pg.py:148: AssertionError</failure></testcase></testsuite></testsuites>

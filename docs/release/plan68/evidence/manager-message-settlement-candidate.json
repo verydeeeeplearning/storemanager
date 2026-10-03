@@ -1,0 +1,171 @@
+{
+  "at": "2026-10-03T21:31:19.859154+00:00",
+  "source_sha256": {
+    "TESTING.md": "7e3742963aac19dad0b31480acf08ff28c3506439f286b6276b6a962aa44e07b",
+    "docs/agents/execution-status.md": "3ef7224cc41f5e93d291b054f444c49abee5f94c7d7740ec077c5d2bca836cb9",
+    "docs/plans/PLAN_00_index.md": "7d0551ab44f70a76950362f04f6bc2c68b7391cb99ee30cee36e2f6d1c181481",
+    "docs/plans/PLAN_25_phase1_wbs.md": "00b51faefb7c56c5ec82176d355dfb4bfff7274f71f4daea383499840bac55ed",
+    "docs/release/plan68/capability-routing-contract.md": "d979372f613a69fe3fc4f0405a685bc7ee61de503d23e36626ad4332bc82b88f",
+    "docs/release/plan68/evidence/manager-message-settlement-independent-review.md": "51866eef4cca77036994353ccc1e27878a9ba3e85a91f4bb58467cc05d39978b",
+    "docs/release/plan68/implementation-handoff.md": "0134da61eefdb851f71ca682a78874dfdd526bb76f5757f8602dbba5c99fc5a5",
+    "docs/release/plan68/implementation-status.json": "24ffa575b4cdac94d9160246862ad6b1168b5b860c41fe1f8799f80db0a8b9ba",
+    "docs/release/plan68/manager-message-settlement-20261004.md": "655dab0cac2b94223d96c665d5a1ed1033211a9cbe98be0ee606c5123ef91085",
+    "docs/specs/autonomous_manager_contract.md": "c3bd9fc61354dcf6fff0b5f55c59fb4924cdd5526ebaaaba4c57e2d904a8f319",
+    "src/application/run_context.py": "fcc90843b1377aa709bcec2c2e7b0b9a65a63133b09989903c96dd713b59fbc1",
+    "src/application/use_cases/process_manager_message.py": "98a8730f4917b0362917fa439c4920a2fed80cc8de7eb5252a4b2e981b754280",
+    "src/domain/entities/manager_conversation.py": "eb8c1160705be8e720274a285883158cbe21cbd879e20698ea2472cc1185623e",
+    "src/domain/entities/manager_interpretation.py": "19a3f301262f6f04b3b011c25b4a62d1585705ef47ee40671bfb2681971d92e6",
+    "src/domain/entities/manager_message_input.py": "2274a2e426dc17c630517fa3d53e85dd18ff08f3c3e9f7085bba7a1eb3eb585d",
+    "src/domain/entities/manager_work_evidence.py": "7d4ecc00625427fea5d2c5d5200529cbeefefbf8447d16992753a34e46f91500",
+    "src/domain/interfaces/ports/__init__.py": "bf48c19a4d77027b8f26799c18e52e78ebd3bbc5a3de3990881391b8de01d9b1",
+    "src/domain/interfaces/ports/manager_conversations.py": "5f3522b1d6f4bc912ef817daa7247a3cb8752bde7b788145a658b12f59582144",
+    "src/domain/interfaces/ports/manager_intents.py": "5b7a4d8ec5a518feb58f3f56b7c798a85d9c456e19f5621f64cf5e557ac58244",
+    "src/domain/interfaces/ports/manager_message_run_handoff.py": "3f374038e8881d9b0ce1b664a80ac16374fd6c53576e94e5d4acf5b3e4861ee0",
+    "src/domain/interfaces/ports/manager_message_settlement.py": "60a696a209f4ce70348777137c62dc2551d4dedbe1e96fb515d61b22ac30b7da",
+    "src/domain/interfaces/ports/manager_plan_results.py": "8377b8918a68c41d04756a559766b2bf793b8ef9ba0a5e9b983a0ab69359698b",
+    "src/domain/interfaces/ports/manager_plan_source.py": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb",
+    "src/infrastructure/api/finance.py": "cf2b34955c988c5d9d9ad663839dda22e8203ea7101aadf04185487d7d947852",
+    "src/infrastructure/composition/__init__.py": "fd3ba83296d722ca7d96b0001edd947fdd7f222d55968afc02d42d480cb077c4",
+    "src/infrastructure/composition/parts.py": "69d6b7289d71150cf364d6a6f69814128164d26fce0584efc97e7a6c611e1fbb",
+    "src/infrastructure/composition/runtime.py": "cfd330a1d5586af800d3225fc29c76b1d7a9f01ba8e67ec5b517dbfec9c03c69",
+    "src/infrastructure/kernel/run_state_store.py": "f48a4c53bea8b72876d0b19cedb5d5c13e933eae71a058f1c30eae91c9c2c50c",
+    "src/infrastructure/persistence/manager_decision_repository.py": "5b845803b43ef6b5a5b55848dd306229fea16788f76f8e24bba4d23f34c0e4f3",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "95b9c9b832a2dcbae41abf10756e0e90230633a943c1b7299743647b29531564",
+    "src/infrastructure/persistence/manager_intent_repository.py": "8fadfc56b9b63d835931f97cf4af36d3bab222f69728638c0db9fa6e9cd8b34e",
+    "src/infrastructure/persistence/manager_interpretation_repository.py": "3579c50bbb4ee3cf974e1d0768236504110e0a1003baddd7641f69cc80142b17",
+    "src/infrastructure/persistence/manager_message_input.py": "9fdfc2b559020a5da4df3caffb41674b8da80d88fe01baa81d81cceee17b868b",
+    "src/infrastructure/persistence/manager_message_processing.py": "6146cea977ce76be82cf9170847b4e151b97a5bd7c2a1b5896f973b3864c9b11",
+    "src/infrastructure/persistence/manager_message_run_handoff.py": "abff26a4ede2a4f42b6bbafa2016866ee1e9abab8ba5e0e8d6dfb2aec13bba86",
+    "src/infrastructure/persistence/manager_message_settlement.py": "f08af2472a8abd3ffa1d46d379002a52734781d5285af008659940b662efba1a",
+    "src/infrastructure/persistence/manager_plan_preparation.py": "83796c7f0cd2e84c29f5c532e090a58426d279f95efd8fc2d63850df7db06df7",
+    "src/infrastructure/persistence/manager_plan_publication.py": "ee435be4c7eba8408c34aab17a42ac38c806fa7340bb02f39bd1ab73634e6c4f",
+    "src/infrastructure/persistence/manager_plan_results.py": "039ed7e3ddf2a4769c3965d9d8387f14d197bfb39ac65a89949f03bfa6b84ecb",
+    "src/infrastructure/persistence/manager_plan_source.py": "a813ccd4d7544206d56abf39352fc573869a49383e9748f9bcaec13875c7d034",
+    "src/infrastructure/persistence/manager_work_evidence.py": "7a0d13985e0b6802835a66807b1da29f3db7d134f0ceaa79240689120211f743",
+    "src/infrastructure/persistence/migrations/0149_manager_plan_results.sql": "942e0a2e139275f5fa84be3d0a2fcee99657526d55c27369a2d08b1919203350",
+    "src/infrastructure/persistence/migrations/0150_manager_input_retention.sql": "f5fc57020cf461c6be178568e5726e00428c3d7bd3d983c52c9062a21a7993a1",
+    "src/infrastructure/persistence/migrations/0151_manager_completed_review_provenance.sql": "b7acb24d2045daefd2f5e2922554f97e816cb58e6331399001726e5b23828711",
+    "src/infrastructure/persistence/migrations/0152_manager_processing_heartbeat.sql": "aa3cdc67450091027f62e6c3c2b9f2cfaceafad5f72ab77277addc5d892672b0",
+    "src/infrastructure/persistence/migrations/0153_manager_message_run_requests.sql": "7f3c917dfb6d0650edd0e835e45aada244098f7bd6bc4869cb7e9cf7e518bbd4",
+    "src/infrastructure/runtime/artifacts.py": "4e114a0efb8c3c70baacf0b490b7fd295eb75f90aa975d89aa15d23ceaf44f81",
+    "src/infrastructure/runtime/manager_decision_runtime.py": "95967ecac087e6f04ee08396a8ea2e881b969ac92de9c74def3fa2c10e916419",
+    "src/infrastructure/runtime/manager_instructions.py": "3d25475ebed62fb57143405773d54abfe2e4c034f5401b4a06feca1c87b2a9d9",
+    "src/infrastructure/runtime/manager_plan_consumer.py": "bdef21de78bd8831c1ea061340ede4e590725bf5622a54286d6261e5d3eeccf3",
+    "src/infrastructure/runtime/manager_review_answer.py": "fb9755c46558b69283cf5da44501e626d125088ec525df1681fff63c48b49324",
+    "src/infrastructure/runtime/manager_run_producer.py": "fc41d4401505935412fd4d9f614dba0a6c6fbacc7508d3c6962c0c95b833933e",
+    "src/infrastructure/runtime/manager_work_sources.py": "f297c753b36e2ec08e008a145f07f4cfbd92fee75608bcee3d22b1931ffb1718",
+    "test/integration/test_manager_message_continuation_pg.py": "ae3d681b5183475b6a25f5ddb5c72b97d1dfd3fda00b77c1f7c12afe7795baf6",
+    "test/integration/test_manager_message_heartbeat_pg.py": "c8369e43d69a69a2dc525c867ca0679e00af31d66e97e623d554a1f4a135908e",
+    "test/integration/test_manager_message_input_pg.py": "375c02abbfd3b7db734f33458be18e2f87d57023cebae654ee660083cf1eef5f",
+    "test/integration/test_manager_message_run_handoff_pg.py": "f735273b50fa9dd2bf2c00e935c822ff115cf64f50bd853a995537ecc0771061",
+    "test/integration/test_manager_message_settlement_pg.py": "a7d9a77609e8b79e79ea3ac5b95754b01ba194ec4be0a7482c029fa5a57f3ad0",
+    "test/integration/test_manager_plan_acceptance_pg.py": "e8ee47963abb71b7f4cc1a9d2ed57c864d170f58835af8f1c0662c91dea14ed7",
+    "test/integration/test_manager_plan_publication_pg.py": "7c3ebd26525009c3a3deb166bdacc33b01c72114c4588b4715569a71872020db",
+    "test/integration/test_manager_plan_source_pg.py": "0a984297905594c89595c9c2aec14498fc322579617fb3550bbd3c3a9169816b",
+    "test/integration/test_manager_run_producer_pg.py": "4f6ff00e7b2db3aed0328f22fa123d778eeb25bd190b7d1ab7bdf600753af2a4",
+    "test/integration/test_manager_work_evidence_pg.py": "4313d22c63f1b3f7fc0a7aded3aada6ddc0ee856eb476b049e85c69980376d96",
+    "test/unit/application/test_process_manager_message.py": "58136786874e0582980c3482a88061a8974e643e08371ac1304e389a068bb2ef",
+    "test/unit/application/test_run_context.py": "87f1e516fde756eb179dc0dbdf9069c99b31acef49fde9afc719b6aebaf2c856",
+    "test/unit/domain/test_manager_message_continuation.py": "c048d5c58dce65c54bb3471b4ffae0b34dac0e708a8e24633776473143fe2776",
+    "test/unit/domain/test_runtime_contracts.py": "d882ee72664ddbcf8f768dadf644d0c21a4d1486b7e8d6445acb5fc65147890a",
+    "test/unit/infrastructure/test_manager_intent_composition.py": "bc308d47d72d0b569fa876919f2f88d3904b6ae25e8d437abbbd1d069a9c2bcf",
+    "test/unit/runtime/test_manager_decision_runtime.py": "c6c2296db421bcc168943bb45326c70ebb4ade6ed0d09d4d2a46bd103df3ae46",
+    "test/unit/runtime/test_manager_plan_consumer.py": "33e59c935549ad10d8c3b60b76ecf40471740e2b6bb1ae848debb3bd8d4bce63",
+    "test/unit/runtime/test_manager_review_answer.py": "759efbe97cae802ffb6b469b3a9a83fb76a7bd3df061b7036e48299ec3030604",
+    "test/unit/runtime/test_manager_tick_selector.py": "3a4a90ff66503a47595d572ecd1108fb74e567c521358a151ca862ced16078ba"
+  },
+  "checks": [
+    {
+      "artifact": "manager-message-settlement-pg-final.xml",
+      "session_id": 3831,
+      "exit_code": 0,
+      "tests": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-settlement-binding-pg.xml",
+      "session_id": 1776,
+      "exit_code": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-settlement-unit-final.xml",
+      "session_id": null,
+      "exit_code": 0,
+      "tests": 67,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-message-settlement-harness.xml",
+      "session_id": 28086,
+      "exit_code": 1,
+      "tests": 694,
+      "failures": 7,
+      "errors": 0,
+      "skipped": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "pytest test/integration/test_manager_message_settlement_pg.py test/integration/test_manager_plan_publication_pg.py test/integration/test_manager_intent_publication_pg.py test/integration/test_manager_message_continuation_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-message-settlement-pg-final.xml",
+      "exit_code": 0,
+      "database": "Synthetic127.0.0.1:55468/storeos_plan68_intake; explicit DSNs and STOREOS_REQUIRE_PG=1; PG sequential"
+    },
+    {
+      "command": "pytest test/integration/test_manager_message_settlement_pg.py -k incomplete_or_rebound --tb=line --junitxml=docs/release/plan68/evidence/manager-message-settlement-binding-pg.xml",
+      "exit_code": 0,
+      "result": "3 new disjoint manifest tests after PG44; 7 deselected"
+    },
+    {
+      "command": "ruff check src and owned tests",
+      "exit_code": 0
+    },
+    {
+      "command": "ruff format --check src and owned tests",
+      "exit_code": 0,
+      "checked_files": 648
+    },
+    {
+      "command": "mypy src",
+      "exit_code": 0,
+      "checked_files": 641
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-message-settlement-full-gate.log",
+      "result": "Existing182lint halted later full stages"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "artifact": "manager-message-settlement-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_goal_complete": false,
+  "outer_graph_admitted": false,
+  "intake_admitted": false,
+  "running_checks": [],
+  "limitations": [
+    "Synthetic controlled allocator/frozen records/policies and actual source/publication writer; no actual model/admission/default caller proof.",
+    "All-task message processing completion is review publication, not accepted work, business completion or external effect.",
+    "Mixed pending items are not settled; question/unsupported/responsibility/change/stop owners and partial item failure/retry recovery remain.",
+    "Default worker/API/tick caller/heartbeat/hard-exit/reclaim/sensors/artifacts and actual mgr01 admission remain.",
+    "Full48/SMB12/PLUS5/Seamless/UI/3D/voice/LOCAL/PILOT/EXPAND acceptance remains.",
+    "Broad685pass7fail2skip and fullverify existing182lint remain."
+  ],
+  "next_action": "Implement typed results/owners for question, unsupported, responsibility/change/stop and ambiguous items; settle every mixed item answer/review/failure through the same atomic publication without hiding partial failure. Add bounded exception/retry/human recovery, default API/tick/message worker callers, heartbeat/hard-exit/reclaim/retirement and active sensors/artifacts before mgr01 admission. Continue all48/20 foundation/SMB12/PLUS5/Seamless, wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. Preserve GCP/secret/Kakao/LAB holds."
+}

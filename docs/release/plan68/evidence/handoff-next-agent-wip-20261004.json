@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-03T21:42:51.752812+00:00",
+  "status": "unverified_wip",
+  "last_verified_checkpoint": "manager-message-settlement-20261004.md",
+  "source_sha256": {
+    "src/domain/entities/manager_message_item_result.py": "89a5f7ad458416290006793be585b20363da9ab43d2e2b154e10ae72b73e50ea",
+    "src/domain/interfaces/ports/manager_message_item_results.py": "b1679fbb85ce55e7a7385401ff1c68908f9ebbc9d209bbc096e078374cdab586",
+    "src/domain/interfaces/ports/__init__.py": "3789d0a1cf14e8da437b57f99a79a2e6cb205bc6c7bdcd4b39937f874fb2dd6f",
+    "src/infrastructure/persistence/manager_message_item_results.py": "31893c1bb061b8ecfeefcc2d339f9b42aba6582bc9051bf8c31ca026b03d8e42",
+    "src/infrastructure/persistence/migrations/0154_manager_mixed_item_results.sql": "31f53fd0b8445433230202304879b0e1d2d0286516d1170f6b03c907caa5d6b9",
+    "test/integration/test_manager_message_settlement_pg.py": "e69fa9cb43e473733a34e413112578e02ec8ac1ff3add9f06fb3d7ccc3c4be71",
+    "docs/release/plan68/HANDOFF_next_agent_20261004.md": "768d55819eb6f773635333d5c388fcb23b2dac6c91a41f7bc35639207f941b41",
+    "docs/release/plan68/implementation-status.json": "97e526ed5e927b2e049b55831761d7ca01b31d3d2bbbed599b434e2cd24add64",
+    "docs/release/plan68/implementation-handoff.md": "35a185be29d2858de75ad96947b031f6379d489ce5390eb6c83d187985132020"
+  },
+  "prior_snapshot_drift": [
+    "docs/release/plan68/implementation-handoff.md",
+    "docs/release/plan68/implementation-status.json",
+    "src/domain/interfaces/ports/__init__.py",
+    "test/integration/test_manager_message_settlement_pg.py"
+  ],
+  "running_checks": [],
+  "red_artifact": "manager-mixed-message-red.xml",
+  "static_diagnostics": {
+    "ruff_errors": 22,
+    "mypy_errors": 1
+  },
+  "native_goal_status": "pause_requested_by_user",
+  "whole_goal_complete": false,
+  "handoff": "HANDOFF_next_agent_20261004.md",
+  "pause_confirmation": "Explicit user reply: 일시정지하고 인계. Native goal pause tool result follows this handoff update."
+}

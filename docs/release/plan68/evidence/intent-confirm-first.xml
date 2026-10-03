@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="2" failures="0" skipped="0" tests="2" time="3.209" timestamp="2026-10-03T23:03:37.469652+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_confirm_creates_real_work_and_replays_original_ids" time="2.503"><error message="failed on setup with &quot;psycopg.errors.InvalidObjectDefinition: BEFORE trigger's WHEN condition cannot reference NEW generated columns&#10;LINE 168:   FOR EACH ROW WHEN(NEW.producer_handoff_ref IS NULL) EXECUT...&#10;                              ^&#10;DETAIL:  Column &quot;producer_handoff_ref&quot; is a generated column.&quot;">fixturedef = &lt;FixtureDef argname='pg_migrated' scope='session' baseid='test'&gt;
+request = &lt;SubRequest 'pg_migrated' for &lt;Function test_confirm_creates_real_work_and_replays_original_ids&gt;&gt;
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -&gt; object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+&gt;               return (yield)
+                        ^^^^^
+
+.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\conftest.py:381: in pg_migrated
+    conn.execute(sql_file.read_text(encoding="utf-8"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x20217e83390&gt;
+query = '-- PLAN68 K04: human confirm authority and independent operational work snapshots.\nCREATE TABLE agent_intent_command...etadata(uuid,uuid,uuid) OWNER TO manager_decision_writer;\nREVOKE CREATE ON SCHEMA app FROM manager_decision_writer;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidObjectDefinition: BEFORE trigger's WHEN condition cannot reference NEW generated columns
+E           LINE 168:   FOR EACH ROW WHEN(NEW.producer_handoff_ref IS NULL) EXECUT...
+E                                         ^
+E           DETAIL:  Column "producer_handoff_ref" is a generated column.
+
+.venv\Lib\site-packages\psycopg\connection.py:300: InvalidObjectDefinition</error></testcase><testcase classname="test.integration.test_manager_intent_acceptance_pg" name="test_other_private_owner_cannot_confirm" time="0.000"><error message="failed on setup with &quot;psycopg.errors.InvalidObjectDefinition: BEFORE trigger's WHEN condition cannot reference NEW generated columns&#10;LINE 168:   FOR EACH ROW WHEN(NEW.producer_handoff_ref IS NULL) EXECUT...&#10;                              ^&#10;DETAIL:  Column &quot;producer_handoff_ref&quot; is a generated column.&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:381: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x20217e83390&gt;
+query = '-- PLAN68 K04: human confirm authority and independent operational work snapshots.\nCREATE TABLE agent_intent_command...etadata(uuid,uuid,uuid) OWNER TO manager_decision_writer;\nREVOKE CREATE ON SCHEMA app FROM manager_decision_writer;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidObjectDefinition: BEFORE trigger's WHEN condition cannot reference NEW generated columns
+E           LINE 168:   FOR EACH ROW WHEN(NEW.producer_handoff_ref IS NULL) EXECUT...
+E                                         ^
+E           DETAIL:  Column "producer_handoff_ref" is a generated column.
+
+.venv\Lib\site-packages\psycopg\connection.py:300: InvalidObjectDefinition</error></testcase></testsuite></testsuites>

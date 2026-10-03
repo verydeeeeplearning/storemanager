@@ -1,0 +1,11 @@
+{
+  "lint_exit": 0,
+  "format_exit": 0,
+  "commands": [
+    "ruff check owned next-action source and test",
+    "ruff format --check owned next-action source and test",
+    "mypy --follow-imports=silent src/domain/entities/manager_next_action.py"
+  ],
+  "type_exit": 0,
+  "log": "docs/release/plan68/evidence/agent-runtime-inventory-k01-digest-static.log"
+}

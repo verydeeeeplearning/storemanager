@@ -1,0 +1,120 @@
+{
+  "at": "2026-10-03T17:04:17.478484+00:00",
+  "source_sha256": {
+    "src/domain/services/manager_workload_catalog.py": "3cfc56cd94f262b557d54190895026c8b2b7d2fb2c07ddababf2326854f3d021",
+    "src/domain/services/capability_catalog.py": "f87a5f0ea6a170153f5a53bf7e1ce11eddc4dc3a130954a9fb9abeca156b8829",
+    "src/infrastructure/runtime/manager_work_sources.py": "59f1fb7e9367066c3724179b2496e2e5f5f6fbb5add6e16f211274d4ffc2c523",
+    "src/infrastructure/runtime/tool_execution.py": "8d510dc162563145d8d0d243ac8c0754b6f6f3214c6e2145444f414297d7cdf6",
+    "src/infrastructure/kernel/policy_hook.py": "1890577b5e9bcc83b0d92bbfccf0721c5ba52fa76d1338b846288de1b637dcb4",
+    "src/infrastructure/composition/parts.py": "6028c141333a2918785ca51b29154797417faba4437ad8994bc2e0be02cf90cb",
+    "src/infrastructure/composition/runtime.py": "890d8f66df55c5659a679b8da6ab14850737adcdca26ef9bc340560455f39882",
+    "docs/specs/TECH_SPEC.md": "fc4ff432c54164ff3a0149a6d00f1b031a083ab40520eec7f6794aa0b171bbe7",
+    "docs/release/plan68/capability-routing-contract.md": "2063f41b9a83860dbdc63bdd5cd87ecb979cc673fcc0e96cb0b7cf61d06955ae",
+    "docs/plans/PLAN_68A_agent_manager_contracts.md": "9e4f98dfbc7f7106af16ed23b27c6d7bc9d2445aee41a4a27b9d46ee735e9337",
+    "docs/release/plan68/manager-work-sources-implementation-20261004.md": "47e0c1297f3d0fc24ab9134b14ab3f446a82652feac794d2075aa10a3efa7d2d",
+    "test/unit/runtime/test_manager_work_tools.py": "d962791b60fb2c0c708c403fa4b1e3a40a602df4243def28c72d238f8e9fe2c3",
+    "test/unit/domain/test_capability_catalog.py": "2838f5bd2c1f79fdee1d4788a636e122bf463a73ed7ef78f03b633bf7ccf01f2",
+    "test/integration/test_manager_work_sources_pg.py": "d613c9038bca1c1a6fcedc605c760a57bd7b9b4a750ae9bc407a5585bd74b9da"
+  },
+  "checks": [
+    {
+      "artifact": "manager-work-sources-pg-final.xml",
+      "session_id": 91196,
+      "exit_code": 0,
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-work-tools-unit-final.xml",
+      "session_id": 99667,
+      "exit_code": 0,
+      "tests": 86,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "artifact": "manager-work-source-harness.xml",
+      "session_id": 70477,
+      "exit_code": 1,
+      "tests": 739,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "artifact": "manager-work-sources-final-boundary.xml",
+      "session_id": 51268,
+      "exit_code": 0,
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run --frozen --no-sync pytest test/integration/test_manager_work_sources_pg.py test/integration/test_margin_api_pg.py test/integration/test_margin_peer_baseline_pg.py test/integration/test_schedule_api_pg.py test/integration/test_grants_entitlements_pg.py --tb=line --junitxml=docs/release/plan68/evidence/manager-work-sources-pg-final.xml",
+      "exit_code": 0,
+      "database": "synthetic 127.0.0.1:55468/storeos_plan68_intake; explicit admin/app/sandbox_control test DSNs; STOREOS_REQUIRE_PG=1"
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/unit/runtime/test_manager_work_tools.py test/unit/domain/test_capability_catalog.py test/unit/agents/test_kernel_tools_are_bound.py test/unit/kernel/test_tool_execution.py test/unit/runtime/test_tool_execution_authorization.py test/unit/test_composition.py --tb=line --junitxml=evidence/plan68/manager-work-tools-unit-20261004.xml",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness test/unit/agents/test_manager_intelligence.py test/security/test_manager_intelligence_privacy.py test/unit/runtime/test_manager_decision_runtime.py --tb=line --junitxml=docs/release/plan68/evidence/manager-work-source-harness.xml",
+      "exit_code": 1
+    },
+    {
+      "command": "uv run --frozen --no-sync pytest test/harness/test_spec_capability_table_matches_the_catalog.py test/harness/test_clean_arch_boundaries.py test/harness/test_langchain_ecosystem.py test/harness/test_security_gate_scope.py test/unit/runtime/test_manager_work_tools.py test/unit/domain/test_capability_catalog.py --tb=line --junitxml=docs/release/plan68/evidence/manager-work-sources-final-boundary.xml",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff check src test/unit/runtime/test_manager_work_tools.py test/unit/domain/test_capability_catalog.py test/integration/test_manager_work_sources_pg.py",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen --no-sync ruff format --check src test/unit/runtime/test_manager_work_tools.py test/unit/domain/test_capability_catalog.py test/integration/test_manager_work_sources_pg.py",
+      "exit_code": 0,
+      "formatted_files": 618
+    },
+    {
+      "command": "uv run --frozen --no-sync mypy",
+      "exit_code": 0,
+      "checked_files": 668
+    },
+    {
+      "command": "pnpm run api:check",
+      "exit_code": 0,
+      "result": "web/lib/api/generated.ts current; not edited"
+    },
+    {
+      "command": "pnpm run verify:full",
+      "exit_code": 1,
+      "artifact": "manager-work-source-full-gate.log",
+      "result": "stopped at182 pre-existing lint errors; later gates not executed"
+    }
+  ],
+  "review": {
+    "architecture": "CLEAR",
+    "security": "APPROVE",
+    "issues": 0,
+    "scope": "source/tool code delta; read-only agents, no PG/pytest by reviewers",
+    "artifact": "manager-work-sources-independent-review.md",
+    "whole_mgr01_readiness": "WATCH"
+  },
+  "whole_plan_complete": false,
+  "intake_admitted": false,
+  "outer_graph_admitted": false,
+  "limitations": [
+    "Source projection is observational, not normalized event/Decision authority.",
+    "Real runtime profile/artifact, sensor/selector, producer/consumer, canonical writer/private input preparation and new UI remain.",
+    "Broad run729passed8failed2skip; own SPEC enum formatting failure fixed and final48passed;7deleted-doc failures remain.",
+    "Full gate stopped at182 pre-existing lint errors.",
+    "No live model/customer/messaging/deployment called."
+  ],
+  "next_action": "Supply actual mgr01 runtime artifact/profile, active workload sensor and graph selector; freeze classification/planning runs from current message/generation/input and connect validated model candidates to canonical private draft/preview/initial Decision/publication owners. Assemble recoverable lease message consumer, current source/authority/private input preparation and actual production callers before intake readiness. Then continue responsibility/wakeup/source producers/lifecycle/dispatch/completion/report/improvement, Muse UI/3D MyPAISO/voice, all48 foundation tasks plus SMB/PLUS/Seamless and LOCAL/PILOT/EXPAND acceptance. External holds and user changes remain."
+}

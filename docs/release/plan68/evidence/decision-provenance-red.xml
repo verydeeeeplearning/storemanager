@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="0.309" timestamp="2026-10-03T21:31:12.726907+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_decision_requires_canonical_producer_run_provenance_shape[changes0]" time="0.002"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'producer_run_id'">changes = {'producer_run_id': ''}
+
+    @pytest.mark.parametrize("changes", [{"producer_run_id": ""}, {"producer_run_version": -1}])
+    def test_decision_requires_canonical_producer_run_provenance_shape(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'producer_run_id': ''}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            compiled_authorization_digest="sha256:" + "a" * 64,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            producer_run_id="55555555-5555-4555-8555-555555555555",
+            producer_run_version=3,
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'producer_run_id'
+
+test\unit\domain\test_manager_next_action_contracts.py:63: TypeError</failure></testcase><testcase classname="test.unit.domain.test_manager_next_action_contracts" name="test_decision_requires_canonical_producer_run_provenance_shape[changes1]" time="0.001"><failure message="TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'producer_run_id'">changes = {'producer_run_version': -1}
+
+    @pytest.mark.parametrize("changes", [{"producer_run_id": ""}, {"producer_run_version": -1}])
+    def test_decision_requires_canonical_producer_run_provenance_shape(changes):
+        with pytest.raises(InvalidValue):
+&gt;           _action(**changes)
+
+test\unit\domain\test_manager_next_action_contracts.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+changes = {'producer_run_version': -1}
+
+    def _action(**changes):
+        values = dict(
+            decision_id=DECISION,
+            scope=SCOPE,
+            subject_kind=NextActionSubjectKind.CASE,
+            subject_id=SUBJECT,
+            subject_version=4,
+            decision_version=1,
+            stop_epoch=2,
+            action_kind=NextActionKind.READ,
+            capability_ref="mgr01",
+            basis=(BASIS,),
+            policy=POLICY,
+            compiled_authorization_digest="sha256:" + "a" * 64,
+            toolset_digest="b" * 64,
+            runtime_artifact_ref="artifact:manager-margin-v1",
+            producer_run_id="55555555-5555-4555-8555-555555555555",
+            producer_run_version=3,
+            model_ref="model:pinned-1",
+            prompt_ref="prompt:margin-v1",
+            executable_digest="sha256:" + "c" * 64,
+            created_at=NOW + timedelta(minutes=1),
+            expected_result_ref="expected:coverage",
+            reason_code="coverage_check",
+            confidence_basis="input coverage evidence",
+            tool_name="manager_margin_evidence",
+            arguments_ref="args:margin-period-1",
+            arguments_hash="d" * 64,
+        )
+        values.update(changes)
+&gt;       return ManagerNextAction(**values)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ManagerNextAction.__init__() got an unexpected keyword argument 'producer_run_id'
+
+test\unit\domain\test_manager_next_action_contracts.py:63: TypeError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.341" timestamp="2026-10-03T15:24:45.365263+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_runtime_contracts" name="test_runtime_contract_names_exist" time="0.001"><failure message="AssertionError: runtime contract missing: ManagerConversationRepositoryPort&#10;assert False&#10; +  where False = hasattr(ports, 'ManagerConversationRepositoryPort')">def test_runtime_contract_names_exist():
+        """PLAN_27 runtime contracts are part of the contract-first domain surface."""
+        for name in (
+            "RuntimeIdentity",
+            # PLAN_46 Phase 7.1 (H-5=D): 신원 3축. `RuntimeIdentity`의 저장 형태는 평평한
+            # 채로 두고 축은 뷰로 준다 — 세 조각을 따로 들고 다니는 실수 모드를 만들지 않는다.
+            "CallerIdentity",
+            "ExecutionPin",
+            "InvocationRef",
+            "RuntimeControlKnobs",
+            "ActionRiskTier",
+            "TerminationReason",
+            "PolicySnapshot",
+            "PrivacyDecision",
+            "AgentDecision",
+            "AgentContextProjection",
+            "ContextFact",
+            "OKFSearchResult",
+            "KnowledgeContext",
+            "ToolCallEnvelope",
+            "ToolDecision",
+            "ToolDecisionKind",
+            "SideEffectJob",
+            "ReviewJob",
+            "RunStateStore",
+            # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
+            # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
+            "WorkPlanRepositoryPort",
+            # PLAN_61 Phase 6.8: 업종 기본값 카탈로그. 🔒 값이 어디에 있는지는 어댑터가 알고
+            # 도메인은 이 포트만 안다 — 값이 코드에 박히면 업종을 늘릴 때 개발자가 필요해진다.
+            "IndustryDefaultsPort",
+            # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
+            # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
+            "WorkPlanWriterPort",
+            "AuthoringIdentity",
+            "WorkPlanAuthoringPort",
+            "DocumentRevisionPort",
+            "ManagerConversationRepositoryPort",
+            "ManagerMessageProcessingPort",
+            "ManagerResponsibilityRepositoryPort",
+            "ManagerDecisionRepositoryPort",
+            "ManagerEventRepositoryPort",
+            # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
+            # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
+            "ObservationSeriesPort",
+            "GroundingWriterPort",
+            "WorkItemRef",
+            # PLAN_61 Phase 6.11: 사람의 확인·철회. 🔴 **M2 를 만드는 유일한 문**이라
+            # 자동 경로가 쥐는 `GroundingWriterPort` 와 갈라 둔다 — 한 포트에 두면
+            # 사람 없이 도는 Job 이 차단 권한을 발급할 수 있다.
+            "StandardConfirmationPort",
+            # PLAN_61 Phase 6.4: 확인 카드의 재료. 🔒 **고르는 것은 도메인의 일**이라
+            # 이 포트는 "물어볼 만한 것 전부" 만 준다 — 정렬이 SQL 에 숨으면 "왜 이
+            # 카드가 먼저 나왔나" 를 DB 없이 물을 수 없다.
+            "ConfirmationCandidatesPort",
+            # PLAN_61 Phase 7: 본사 배포. 🔴 `WorkPlanWriterPort` 와 갈라 둔다 — 부트스트랩
+            # (사람 없이 도는 프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻으면 안 된다.
+            "DeclarationDistributionPort",
+            "DeclarationInboxPort",
+            # PLAN_61 Phase 7.2: 진행 중 세션. 🔴 전환은 고쳐 쓰기가 아니라 **취소**다 —
+            # `operation_sessions` 가 자기가 든 판을 트리거로 동결한다(`0062`).
+            "InFlightSessionPort",
+            # PLAN_61 Phase 7.3: 문서 개정이 만드는 재승인. 🥇 **지목하지 않는 쪽**이 더
+            # 중요하다 — 전 항목을 올리면 목록이 소음이 되고 아무도 안 본다.
+            "DocumentGroundingReaderPort",
+            "StandardRevisionReviewPort",
+            "Checkpointer",
+            "ModelGatewayPort",
+            "ModelBudgetLedger",
+            "ModelBudgetReservation",
+            "EmbeddingResult",
+            "AuditSink",
+            "ToolPolicyGateway",
+            "PolicyProviderPort",
+            "ApprovalDecisionReader",
+            "SensorPort",
+            "RunContext",
+            "Observation",
+            "PolicySnapshotRef",
+            "SubagentRuntimeManifest",
+            "BudgetLedger",
+            "FailureEnvelope",
+            "ObservabilityEnvelope",
+            "EvaluatorVersion",
+            "HoldoutDatasetRef",
+            "JudgeCalibrationReport",
+            "EvalBacktestRun",
+            "PromotionProposal",
+            "EvalRubricRegistry",
+            "RetryPolicy",
+            "TimeoutPolicy",
+            "RunTransition",
+            # PLAN_33 EDD×Loop 합성 계약
+            "GateType",
+            "EnforcementMode",
+            "JudgeVerdict",
+            "FeedbackFlywheelEntry",
+            "EvalLayerSpec",
+            "EvaluationContract",
+            "TriggerKind",
+            "TriggerSpec",
+            "Automation",
+            "AutomationInbox",
+            # PLAN_36 LAB-01 노무 아웃소싱 경계
+            "LaborerOutsourcingPort",
+            # PLAN_37 §2 문의하기(역할 escalation) 경계
+            "InquiryPort",
+            # PLAN_32 OKF 지식 인입 경계
+            "DocumentRef",
+            "IngestStatus",
+            "KnowledgeIngestionPort",
+            # PLAN_38 9A sec-vision: 이미지 정화 경계
+            "ImageSanitizerPort",
+            "SanitizedImage",
+            # PLAN_02 §5.3 POS/매출 수집 경계(seam, 실 POS는 Phase 2)
+            "SalesSourcePort",
+            # PLAN_47 1.3 온보딩 외부 경계 [D10] — 인증 포트 3종이 소멸하고 둘만 남았다
+            "MapSearchPort",
+            "MapCandidate",
+            "PaymentGatewayPort",
+            "PaymentRegistration",
+            "PaymentOutcome",
+            # 토스 연동(2026-09-04) — 결제창을 열기 전에 클라이언트가 받는 것(벤더·customer key)
+            "PaymentSetup",
+            "RecurringChargeGatewayPort",
+            "PaymentChargeResult",
+            "ChargeOutcome",
+            # PLAN_49 M1.1 — 인증 디렉터리(가입 직후 tenant 부여). 벤더는 어댑터에 갇힌다.
+            "AuthDirectoryPort",
+        ):
+&gt;           assert hasattr(ports, name), f"runtime contract missing: {name}"
+E           AssertionError: runtime contract missing: ManagerConversationRepositoryPort
+E           assert False
+E            +  where False = hasattr(ports, 'ManagerConversationRepositoryPort')
+
+test\unit\domain\test_runtime_contracts.py:147: AssertionError</failure></testcase></testsuite></testsuites>
