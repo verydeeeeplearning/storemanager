@@ -80,7 +80,7 @@ export async function AppShell({
         <Link className="pos-brand" href="/today">
           <BrandMark />
           <span className="pos-brand-text">
-            청솔로9<small>ANYONE · ANYTIME · ANYWHERE</small>
+            마이파이소<small>MY PIE, MY BUSINESS</small>
           </span>
         </Link>
         <ul className="pos-nav">

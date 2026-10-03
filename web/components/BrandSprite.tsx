@@ -3,8 +3,8 @@
  * 생성물 — `scripts/build-brand-sprite.mjs` 가 만든다. **직접 고치지 마라.**
  * 원본은 `archive/design/캐릭터/svg/` 이고 브랜드 색이 바뀌면 원본을 고친 뒤 재생성한다.
  *
- *   #brand-mark — 내비·헤더 브랜드 심볼 (최소 32px) (H-mascot-logo/CS9-pine-mark.svg)
- *   #brand-lockup — 로그인 서비스 락업 (최소 120px) (H-mascot-logo/CS9-pine-lockup.svg)
+ *   #brand-mark — 내비·헤더 브랜드 심볼 (최소 32px) (H-mascot-logo/H1-sly-face-mark.svg)
+ *   #brand-lockup — 로그인 서비스 락업 (최소 120px) (H-mascot-logo/H3-horizontal-lockup.svg)
  *   #brand-wave — 온보딩 첫 화면 · 직원 합류 (최소 64px) (D-kitsch/D5-body-wave.svg)
  *   #brand-thumbsup — 등록 완료 · 축하 (최소 64px) (I-comic-expressions/I4-deadpan-thumbsup.svg)
  *   #brand-shrug — D-day 도달 — 예상된 상황 안내 (최소 64px) (I-comic-expressions/I2-sideeye-shrug.svg)
@@ -15,37 +15,89 @@
  * drift 는 `lib/brand-sprite.test.ts` 가 잡는다.
  */
 const SPRITE = `
-  <symbol id="brand-mark" viewBox="0 0 140 140"><title>청솔로9 소나무 브랜드 심볼</title>
-<!--
-    청솔로9 BI 소나무 심볼 (demo/cheongsolro9 전용).
-    출처: cheongsolro9.com/66 공식 BI 시트 실측 (2026-08-21).
-      GREEN #009c3d · BROWN #544921 · BLACK #050000 — 셋 다 BI 컬러표 명시값이다.
-    브랜드 서사: "사시사철 잎이 푸른 소나무처럼 사시사철 한결같은 맛과 서비스".
-  -->
-  <g stroke="#050000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="61" y="112" width="18" height="24" rx="2" fill="#544921"/>
-    <path d="M70 12 L93 50 L81 50 L104 84 L92 84 L116 118 L24 118 L48 84 L36 84 L59 50 L47 50 Z" fill="#009c3d"/>
+  <symbol id="brand-mark" viewBox="0 0 140 140"><title>마이파이소 dimensional sly cow mascot face mark with round glasses</title>
+<defs>
+    <radialGradient id="h1-fur" cx="42%" cy="24%" r="78%">
+      <stop offset="0" stop-color="#D97757"/>
+      <stop offset="0.62" stop-color="#D97757"/>
+      <stop offset="1" stop-color="#C15F3C"/>
+    </radialGradient>
+    <linearGradient id="h1-horn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3BFA6"/>
+      <stop offset="0.44" stop-color="#D97757"/>
+      <stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <radialGradient id="h1-muzzle" cx="42%" cy="28%" r="76%">
+      <stop offset="0" stop-color="#FFF8F0"/>
+      <stop offset="0.42" stop-color="#F3BFA6"/>
+      <stop offset="1" stop-color="#F6AE8E"/>
+    </radialGradient>
+    <filter id="h1-soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+  </defs>
+  <ellipse cx="70" cy="127" rx="40" ry="6" fill="#3D2B24" opacity="0.12" filter="url(#h1-soft)"/>
+  <path d="M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z" fill="url(#h1-horn)"/>
+  <path d="M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z" fill="url(#h1-horn)"/>
+  <path d="M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z" fill="url(#h1-fur)"/>
+  <path d="M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z" fill="url(#h1-fur)"/>
+  <path d="M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z" fill="url(#h1-fur)"/>
+  <path d="M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z" fill="#FFF8F0"/>
+  <path d="M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z" fill="#FFF8F0" opacity="0.94"/>
+  <ellipse cx="54" cy="71" rx="14" ry="10" transform="rotate(-5 54 71)" fill="#FFF8F0"/>
+  <ellipse cx="86" cy="69" rx="14" ry="10" transform="rotate(4 86 69)" fill="#FFF8F0"/>
+  <ellipse cx="58" cy="72" rx="6.6" ry="7.2" fill="#C15F3C"/>
+  <ellipse cx="90" cy="70" rx="6.6" ry="7.2" fill="#C15F3C"/>
+  <circle cx="59.5" cy="72.5" r="3.7" fill="#3D2B24"/>
+  <circle cx="91.5" cy="70.5" r="3.7" fill="#3D2B24"/>
+  <circle cx="56.8" cy="69.2" r="1.5" fill="#FFF8F0"/>
+  <circle cx="88.8" cy="67.2" r="1.5" fill="#FFF8F0"/>
+  <path d="M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z" fill="url(#h1-fur)"/>
+  <path d="M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z" fill="url(#h1-fur)"/>
+  <path d="M41 57 Q53 48 65 56" fill="none" stroke="#3D2B24" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+  <path d="M76 55 Q88 50 99 57" fill="none" stroke="#3D2B24" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+  <ellipse cx="70" cy="94" rx="27" ry="19" fill="url(#h1-muzzle)" stroke="#F1E3D3" stroke-width="4"/>
+  <ellipse cx="60" cy="92" rx="4" ry="5.5" fill="#3D2B24"/>
+  <ellipse cx="80" cy="92" rx="4" ry="5.5" fill="#3D2B24"/>
+  <ellipse cx="58.7" cy="90.3" rx="1.1" ry="1.6" fill="#F3BFA6"/>
+  <ellipse cx="78.7" cy="90.3" rx="1.1" ry="1.6" fill="#F3BFA6"/>
+  <path d="M57 104 Q69 108 83 99" fill="none" stroke="#3D2B24" stroke-width="3.5" stroke-linecap="round"/>
+  <g class="glasses" fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round">
+    <path d="M39.5 66.5 L26 62"/>
+    <path d="M102.5 64.5 L116 61"/>
+    <path d="M67.5 64.4 Q71 60.5 74.5 62.4"/>
   </g>
+  <ellipse class="glasses-rim" cx="54" cy="71" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/>
+  <ellipse class="glasses-rim" cx="88" cy="69" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/>
   </symbol>
-  <symbol id="brand-lockup" viewBox="0 0 480 150"><title>청솔로9 가로형 시그니처</title>
-<!--
-    청솔로9 가로형 시그니처 (demo/cheongsolro9 전용).
-    출처: cheongsolro9.com/66 BI 시트 "시그니처(가로형)" 실측 (2026-08-21).
-      워드마크는 소문자 \`cheongsolro9\`, 기하학적 산세리프, 넓은 자간.
-    🔒 폰트를 임베드하지 않는다 — 청솔로9 사이트도 우리 앱도 Pretendard 를 쓰므로
-       같은 스택으로 렌더된다. 네트워크 폰트에 의존하지 않는 것이 DESIGN.md 규칙이다.
-    🔴 워드마크는 \`currentColor\` 다. BI 원본은 검정(#050000)인데 로그인 셸의 **어두운
-       패널** 위에서는 글자가 배경에 묻혀 사라졌다(2026-08-21 실측 — 렌더는 성공하고
-       요소도 실재하는데 읽히지 않는 형태다). BI 시트도 배경에 따라 검정/흰색 두 벌을
-       규정하므로, 색을 고정하지 않고 문맥을 따르게 하는 것이 원본에 더 맞는다.
-  -->
-  <g transform="translate(8 12) scale(0.9)" stroke="#050000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="61" y="112" width="18" height="24" rx="2" fill="#544921"/>
-    <path d="M70 12 L93 50 L81 50 L104 84 L92 84 L116 118 L24 118 L48 84 L36 84 L59 50 L47 50 Z" fill="#009c3d"/>
+  <symbol id="brand-lockup" viewBox="0 0 480 150"><title>마이파이소 dimensional mascot horizontal logo lockup with round glasses</title>
+<defs>
+    <radialGradient id="h3-fur" cx="42%" cy="24%" r="78%"><stop offset="0" stop-color="#D97757"/><stop offset="0.62" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></radialGradient>
+    <linearGradient id="h3-horn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3BFA6"/><stop offset="0.44" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></linearGradient>
+    <radialGradient id="h3-muzzle" cx="42%" cy="28%" r="76%"><stop offset="0" stop-color="#FFF8F0"/><stop offset="0.42" stop-color="#F3BFA6"/><stop offset="1" stop-color="#F6AE8E"/></radialGradient>
+  </defs>
+  <g transform="translate(3 5) scale(.96)">
+    <path d="M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z" fill="url(#h3-horn)"/><path d="M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z" fill="url(#h3-horn)"/>
+    <path d="M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z" fill="url(#h3-fur)"/><path d="M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z" fill="url(#h3-fur)"/>
+    <path d="M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z" fill="url(#h3-fur)"/>
+    <path d="M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z" fill="#FFF8F0"/>
+    <path d="M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z" fill="#FFF8F0" opacity="0.94"/>
+    <ellipse cx="54" cy="71" rx="14" ry="10" fill="#FFF8F0"/><ellipse cx="86" cy="69" rx="14" ry="10" fill="#FFF8F0"/>
+    <ellipse cx="58" cy="72" rx="6.6" ry="7.2" fill="#C15F3C"/><ellipse cx="90" cy="70" rx="6.6" ry="7.2" fill="#C15F3C"/>
+    <circle cx="59.5" cy="72.5" r="3.7" fill="#3D2B24"/><circle cx="91.5" cy="70.5" r="3.7" fill="#3D2B24"/>
+    <path d="M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z" fill="url(#h3-fur)"/><path d="M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z" fill="url(#h3-fur)"/>
+    <path d="M41 57 Q53 48 65 56" fill="none" stroke="#3D2B24" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/><path d="M76 55 Q88 50 99 57" fill="none" stroke="#3D2B24" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+    <ellipse cx="70" cy="94" rx="27" ry="19" fill="url(#h3-muzzle)" stroke="#F1E3D3" stroke-width="4"/>
+    <ellipse cx="60" cy="92" rx="4" ry="5.5" fill="#3D2B24"/><ellipse cx="80" cy="92" rx="4" ry="5.5" fill="#3D2B24"/><path d="M57 104 Q69 108 83 99" fill="none" stroke="#3D2B24" stroke-width="3.5" stroke-linecap="round"/>
+    <g class="glasses" fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round">
+      <path d="M39.5 66.5 L26 62"/><path d="M102.5 64.5 L116 61"/><path d="M67.5 64.4 Q71 60.5 74.5 62.4"/>
+    </g>
+    <ellipse class="glasses-rim" cx="54" cy="71" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/><ellipse class="glasses-rim" cx="88" cy="69" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/>
   </g>
-  <text x="150" y="94"
-        font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
-        font-size="46" font-weight="600" letter-spacing="0.5" fill="currentColor">cheongsolro9</text>
+  <text x="154" y="72" fill="#3D2B24" font-family="Pretendard, Malgun Gothic, Noto Sans KR, sans-serif" font-size="40" font-weight="800" letter-spacing="-1">마이파이소</text>
+  <text x="158" y="100" fill="#C15F3C" font-family="Pretendard, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="3.8">MY PIE, MY BUSINESS</text>
+  <path d="M156 116 H409" stroke="#F1E3D3" stroke-width="6" stroke-linecap="round"/><path d="M156 116 H278" stroke="#D97757" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="429" cy="116" r="9" fill="#D97757"/><path d="M421 118 A9 9 0 0 1 429 107 L429 112 A4 4 0 0 0 425 117 Z" fill="#FFF8F0"/>
   </symbol>
   <symbol id="brand-wave" viewBox="6 2 108 116"><title>마이파이소 마스코트 — 인사</title>
 <!-- 뒷다리 -->

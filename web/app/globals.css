@@ -5,43 +5,43 @@
       B10 정식 팔레트가 확정되면 **여기 한 곳만** 고치면 된다.
    ─────────────────────────────────────────────────────────────────────────── */
 :root {
-  /* 브랜드 — 청솔로9 오렌지 (demo/cheongsolro9). 주요 CTA · 활성 탭 · 선택 상태
-     🔒 데모 브랜치 전용 값이다. `main` 은 마이파이소 주황(#d97757)을 쓴다 —
-        이 브랜치를 머지하면 제품 색이 고객사 색으로 바뀐다.
+  /* 브랜드: 마이파이소 주황. 주요 CTA, 활성 탭, 선택 상태에 쓴다.
+     정본은 `_설계브리프` §1 이다(`--brand #D97757`, `--brand-bg #FBEFE9`).
 
-     출처: cheongsolro9.com **웹 KV 헤드라인 + 기본 pill CTA** 픽셀 실측(2026-08-21).
-     🔴 첫 채택값 `#cd562b` 는 히어로 **제품컷의 스튜디오 배경**에서 뽑은 것이라
-        브랜드색이 아니었다. BI 컬러표가 GREEN/BROWN/BLACK 3종만 선언하고 오렌지를
-        빼 놓았지만, 웹·패키지·KV 를 실제로 지배하는 것은 오렌지이고 그 정본은
-        사진 배경이 아니라 KV 타이포와 CTA 다(`10_UIUX_진단_개선계획` §1.2).
+     🔴 2026-08-21 고객사 시연 스킨이 세 값을 고객사 색으로 바꾼 채 `main` 에 머지됐다.
+        고객사 시연 프로젝트가 종료되어 2026-09-14 에 마이파이소 값으로 되돌렸다.
 
-     🔒 **흰 글자를 `--brand` 위에 얹지 않는다.** `#e44812` 과 흰색은 4.01:1 로
-        AA(4.5:1) 미달이다 — 버튼 라벨이 15px/720 이라 "큰 글자" 예외도 못 받는다.
-        대비비는 **대칭**이므로 같은 색상(H=15°)에서 명도만 낮춘 `--brand-dark`
-        (5.06:1)가 **면**과 **글자** 두 역할을 모두 통과한다. 그래서 글자를 얹는
-        면은 전부 `--brand-dark` 이고, `--brand` 는 글자를 안 얹는 자리
-        (accent-color · 보더 · 포커스)만 맡는다. `brand-tokens.test.ts` 가 이
-        조합 금지를 CSS 구조로 검사한다. */
-  --brand: #e44812;
-  --brand-dark: #c73f10;
-  --brand-bg: #fdf0e9;
+     🔒 **흰 글자를 `--brand` 위에 얹지 않는다.** `--brand` 와 흰색은 3.12:1 이라 AA(4.5:1)에
+        미달한다. 반면 대비비는 대칭이므로, 같은 색상에서 명도만 낮춘 `--brand-dark`
+        (흰색과 5.16:1)는 **면**과 **글자** 두 역할을 모두 통과한다. 따라서 글자를 얹는 면은
+        전부 `--brand-dark` 이고, `--brand` 는 글자를 얹지 않는 자리(accent-color, 보더,
+        포커스)만 맡는다. `brand-tokens.test.ts` 가 이 조합 금지를 CSS 구조로 검사한다.
 
-  /* 웜 뉴트럴 — 청솔로9 매장 인테리어 실측(웜 스톤 #d3baa3 · 오트밀 #bbab9b ·
-     오크 #946f4e) 계열. 종전 값은 청색 기운의 냉색 중립(#1a1d21·#6b7280·#e5e7eb)이라
-     주황 브랜드와 같은 화면에서 서로를 밀어냈다. 대비는 오히려 좋아진다
-     (--sub: 4.53 → 5.13:1). */
-  --ink: #1c1815;
-  --sub: #6f6862;
+     ⚠️ `--brand-dark` 는 브리프 값(`#C15F3C`)이 아니다. 브리프 값은 흰색과 4.23:1 이라
+        흰 글자를 얹는 면으로도, 밝은 배경 위 글자로도 AA 에 미달한다. 따라서 같은 색상에서
+        틴트(`--brand-bg`) 위 글자 대비가 4.5:1 을 넘는 값 가운데 하나를 골랐다(4.57:1).
+        이 값이 기준을 넘는 가장 밝은 값은 아니다(`#ad5536` 도 4.51:1, 2026-09-15 계산). */
+  --brand: #d97757;
+  --brand-dark: #ac5435;
+  --brand-bg: #fbefe9;
+
+  /* 뉴트럴: `_설계브리프` §1 정본 값이다(`--ink #1a1d21`, `--sub #6b7280`, `--line #e5e7eb`).
+     🔴 2026-08-21 고객사 시연 스킨이 웜 뉴트럴로 바꿨던 값을 2026-09-14 에 되돌렸다.
+        `--sub` 는 흰 배경에서 4.83:1, `--paper` 에서 4.67:1 이다. */
+  --ink: #1a1d21;
+  --sub: #6b7280;
   /* 🔴 **틴트 위에서는 `--sub` 가 모자란다** (axe 실측 2026-08-30 · QA a11y).
-     `--sub` 는 흰 배경·패널 기준으로 고른 값이라 거기서는 5.9~6.4:1 인데, 상태 틴트
-     위에서는 배경이 밝아지면서 **4.49:1** 로 떨어진다 — 기준(4.5)을 0.01 차이로 못
-     넘는다. 26개 화면이 같은 노드 하나(`.urgent-interrupt` 의 `li > .reg-hint`)로
-     동시에 빨개졌다. 셸에 있는 요소라 화면마다 한 번씩 세어진 것이다.
-     🔒 값은 재서 골랐다: `#fee2e2` 위 **5.22** · 패널 5.97 · 흰 배경 6.37.
-     ⚠️ 상태 틴트 위에 `.reg-hint` 를 새로 놓으면 이 토큰을 써라 — 목록으로 관리하지
-        않는다(QA a11y 스위트가 실제로 재서 잡는다). */
-  --sub-on-tint: #655e58;
-  --line: #e9e3db;
+     `--sub` 는 흰 배경과 패널 기준으로 고른 값이라 상태 틴트 위에서는 AA(4.5:1)에 미달한다
+     (`#fee2e2` 위 3.96:1). 2026-08-30 에는 26개 화면이 같은 노드 하나(`.urgent-interrupt` 의
+     `li > .reg-hint`)로 동시에 빨개졌다. 셸에 있는 요소라 화면마다 한 번씩 세어졌기 때문이다.
+     🔒 값은 재서 골랐다. 상태 틴트 8종 중 최저가 `#fee2e2` 위 **5.36:1** 이고, 흰 배경에서는
+        6.54:1 이다.
+     ⚠️ 상태 틴트나 `--brand-bg` 위에 보조 문구를 새로 놓으면 이 토큰을 써라. QA a11y 스위트(axe)는
+        페이지를 연 직후 상태만 측정하므로, 선택 행, 펼친 상세, 열린 목록처럼 클릭 뒤에 나타나는
+        틴트는 측정하지 않는다. 따라서 알려진 글자·면 쌍은 `lib/tint-contrast.test.ts` 가 CSS 에서
+        읽어 계산한다(2026-09-15). 새 틴트 면에 보조 문구를 놓으면 그 목록에도 쌍을 추가한다. */
+  --sub-on-tint: #565e6b;
+  --line: #e5e7eb;
 
   /* 상태 의미색 — 🔒 브랜드 주황과 **절대 혼용하지 않는다**.
      주황 CTA 와 '대기' 배지가 같은 화면에 놓일 때 색이 붙어 보이지 않도록
@@ -59,12 +59,12 @@
 
      🔴 종전에는 `#4e8af7` 이 `globals.css` 세 자리에 **하드코딩**돼 있었고, 두 자리는
         `var(--brand)` 주황을 따로 썼다. `outline-offset` 때문에 링은 요소가 아니라
-        **조상의 칠해진 면** 위에 그려지는데, 레일 면(`--rail-bg #efe7db`)에서 그 파랑은
+        **조상의 칠해진 면** 위에 그려지는데, 당시 레일 면(`#efe7db`)에서 그 파랑은
         **2.72:1** 이었다 — WCAG 1.4.11 은 3:1 을 요구한다. 실측하니 전 표면 25장의
         탭 정거장 **367개 중 204개**가 미달이었다. 키보드로 이 앱을 쓰면 절반 이상의
         자리에서 지금 어디 있는지 알 수 없었다.
 
-     🔒 값은 짐작이 아니라 **실측으로 골랐다.** 링이 실제로 놓이는 면은 다섯이고
+     🔒 값은 짐작이 아니라 **실측으로 골랐다**(2026-08-26, 당시 웜 팔레트). 링이 실제로 놓이는 면은 다섯이고
         (`#efe7db` 200정거장 · `#ffffff` 105 · `#faf7f3` 58 · `#fee2e2` 3 · `#fdf0e9` 1)
         전부 밝은 면이라 이중 링이 필요 없다. 후보별 **최소** 대비:
 
@@ -73,6 +73,10 @@
           #1d4ed8         5.46   — `--st-user-fg` 와 같은 값이라 "사용자 행동" 배지와 섞인다
           #1b3fa8         7.37   ⭐ 어느 토큰과도 겹치지 않고 여유가 두 배 이상이다
           #14338f         9.01   — 더 안전하지만 남색에 가까워 포커스보다 장식처럼 읽힌다
+
+     🔒 위 표의 `#c73f10` 은 당시 `--brand-dark` 값이다. 2026-09-14 에 팔레트를 마이파이소
+        값으로 되돌린 뒤 같은 다섯 면을 토큰 값으로 다시 측정했다. `#1b3fa8` 의 최소 대비는
+        `--st-error-bg` 위 7.40:1 이고, `--rail-bg` 위는 7.92:1 이다.
 
      ⚠️ 이 값을 바꾸면 `e2e/tests/focus-visible.spec.ts` 가 다섯 면 전부에 대해 다시 잰다.
         면이 늘어나면(새 틴트 배경) 그 spec 이 먼저 빨개진다.
@@ -97,7 +101,9 @@
 
   /* 잔여 표면 토큰 — M1 셸 교체 때 정리한다. */
   --muted: var(--sub);
-  --paper: #faf7f3;
+  /* 🔒 `--paper` 는 `--brand` 가 종이 위에서 UI 요소 하한(3:1)을 넘도록 고른 값이다(3.02:1).
+     따라서 더 어둡게 내리면 `--brand` 보더와 체크박스가 종이 위에서 3:1 에 미달한다. */
+  --paper: #fbfbfc;
   --panel: #fff;
 
   /*
@@ -110,11 +116,12 @@
        바꾸는 순간 브랜드 버튼 글자가 같이 움직인다.
 
     🔒 `--brand-line` 은 `--brand-dark` 의 42% 다 — 값이 아니라 **표기**만 달랐다
-       (`199,63,16` = `#c73f10`). 그래서 hex 만 세던 센서가 못 봤다.
+       (당시 `199,63,16` = `#c73f10`, 지금 `172,84,53` = `#ac5435`). 그래서 hex 만 세던
+       센서가 못 봤다.
   */
   --on-brand: #fff;
-  --brand-hover: #a1330d;
-  --brand-line: rgba(199,63,16,.42);
+  --brand-hover: #91472d;
+  --brand-line: rgba(172,84,53,.42);
   --notice-bg: #fff9f3;
   --notice-ink: #775039;
 
@@ -122,35 +129,36 @@
      `.mobile-*` 가 구 `[surface]` 프로토타입이다 — 선택자만 보면 헷갈린다. */
   --rail-hover: rgba(255, 255, 255, .62);
   --switch-off: #9aa19d;
-  /* 레일·커맨드 패널·로그인의 어두운 면. 🔴 종전 `#202426` 은 청록 기운의 차콜이라
-     주황과 나란히 두면 서로 탁해졌다. 청솔로9 홈페이지에는 검정 패널이 한 장도
-     없으므로 **웜 다크**로 완화한다(결정 D2, 2026-08-21). */
-  --inverse: #2a211c;
+  /* 레일·커맨드 패널·로그인의 어두운 면.
+     🔴 2026-08-21 고객사 시연 스킨이 웜 다크(결정 D2)로 바꿨던 값을 2026-09-14 에
+        마이파이소 차콜로 되돌렸다. `layout.tsx` 의 `viewport.themeColor` 와 `manifest.ts`
+        의 `theme_color` 가 같은 값을 말해야 한다. */
+  --inverse: #202426;
   --line-inverse: rgba(255, 255, 255, .18);
 
   /* ─────────────────────────────────────────────────────────────────────────
      좌측 레일 — 라이트 (PLAN_55 Phase A · 사용자 결정 2026-08-25)
 
-     🔴 1차 진단 §1.4 가 *"청솔로9 브랜드에는 어두운 면이 없다"* 고 적어 놓고 미해결로
-        남긴 자리다. 정본(데모 웹버전)의 `.side` 는 `#1b1f26` 다크지만, 이 한 축만
-        의도적으로 갈린다 — 브랜드 근거가 그렇게 말하기 때문이다.
+     🔴 라이트 레일은 2026-08-25 사용자 결정이다. 정본(데모 웹버전)의 `.side` 는 `#1b1f26`
+        다크이므로 이 한 축만 의도적으로 다르다. 결정 당시 근거는 고객사 브랜드였지만 레일
+        결정은 그대로 두고, 색만 정본 웹버전의 앱 배경(`#eef0f3`) 계열로 되돌렸다(2026-09-14).
 
-     🔒 **면만으로는 레일이 안 갈린다.** `--rail-bg` 와 `--paper` 는 1.15:1 이라
+     🔒 **면만으로는 레일이 안 갈린다.** `--rail-bg` 와 `--paper` 는 1.10:1 이라
         사람 눈에 경계가 없다. 그래서 `.pos-rail` 에 `--rail-line` 경계선을 **필수**로
         걸고 `design-tokens.test.ts` 가 그 한 줄을 고정한다. 색을 더 어둡게 해서
         경계를 만들려 하면 그건 다시 어두운 면이다.
 
-     🔒 **활성 항목에 틴트를 쓰지 않는다.** `--brand-bg`(#fdf0e9)와 레일은 **1.03:1** 로
-        사실상 같은 색이다 — 틴트로 활성을 표시하면 렌더는 성공하고 센서도 통과하는데
-        **활성이 안 보인다**. 흰 글자를 얹을 수 있는 `--brand-dark`(5.06:1) 면 + 좌측
-        두께로 표시한다. `--brand`(4.01:1)는 이 자리에 못 쓴다.
+     🔒 **활성 항목에 틴트를 쓰지 않는다.** `--brand-bg` 와 레일은 **1.01:1** 로 사실상 같은
+        색이다. 따라서 틴트로 활성을 표시하면 렌더는 성공하고 센서도 통과하지만 **활성이 안
+        보인다**. 대신 흰 글자를 얹을 수 있는 `--brand-dark`(5.16:1) 면과 좌측 두께로 표시한다.
+        `--brand`(3.12:1)는 이 자리에 쓸 수 없다.
 
-     실측 대비: `--rail-fg`/`--rail-bg` = 5.70:1 · `--rail-fg-strong` = 14.38:1.
+     실측 대비: `--rail-fg`/`--rail-bg` = 5.73:1 · `--rail-fg-strong` = 14.81:1.
      ───────────────────────────────────────────────────────────────────────── */
-  --rail-bg: #efe7db;
-  --rail-fg: #5f5852;
-  --rail-fg-strong: #1c1815;
-  --rail-line: #ddd2c4;
+  --rail-bg: #eef0f3;
+  --rail-fg: #565e6b;
+  --rail-fg-strong: #1a1d21;
+  --rail-line: #d1d5db;
   --orange: var(--st-wait-fg);
   --red: var(--st-error-fg);
 
@@ -217,11 +225,15 @@
   --s-6: 32px;
   --s-7: 48px;
 
-  /* 라운드 — 청솔로9 는 **완전 pill** 이 형태 언어다(`10_UIUX_진단` §1.4 실측).
-     직각(0)은 스케일에 없다 — 그것이 "각짐 vs 둥긂" 이 갈리던 자리다. */
+  /* 라운드: PLAN_49 마이파이소 화면 값이다(고객사 시연 스킨 병합 전 `.reg-cta` 10px,
+     `.reg-form` 12px). 정본 웹버전 프로토타입도 버튼에 10px 를 쓴다. `--r-sm` 은 입력 칸과
+     작은 조작 요소, `--r-md` 는 버튼, `--r-lg` 는 카드와 패널, `--r-pill` 은 배지·점·트랙·
+     토글·제안 칩에 쓴다. 직각(0)은 스케일에 없다.
+     🔴 2026-08-21 고객사 시연 스킨은 버튼을 완전 pill, 패널을 16px 로 바꿨다. 2026-09-14 에
+        위 값으로 되돌렸다. */
   --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-md: 10px;
+  --r-lg: 12px;
   --r-pill: 999px;
 
   /* 엘리베이션 — **2단이다.** 이 파일에 실재하는 그림자가 둘뿐이라(토스트·매장 선택
@@ -232,15 +244,15 @@
   --e-2: 0 12px 32px rgb(0 0 0 / .28);
 
   /* 🔴 `--green: #2b5945` · `--green-soft: #f4f7f6` 를 **삭제했다**(2026-08-21).
-     한 토큰이 두 질문에 답하고 있었다 — **"우리 색인가"** 와 **"읽히는가"**.
-     그래서 값만 청솔로9 BI GREEN(`#009c3d`)으로 갈면 후자가 조용히 깨진다
-     (3.61:1, 본문 미달). 역할을 나눠 각각의 주인에게 보냈다:
-       · 텍스트·수치 액센트  → `--brand-dark`  (5.06:1)
+     한 토큰이 두 질문에 답하고 있었다. 하나는 '우리 색인가' 이고, 다른 하나는 '읽히는가'
+     이다. 따라서 값만 다른 초록으로 바꾸면 후자가 조용히 깨진다. 그래서 역할을 나눠 각각의
+     주인에게 보냈다:
+       · 텍스트·수치 액센트  → `--brand-dark`  (흰 배경 5.16:1)
        · 버튼·토글·체크박스   → `--brand-dark`  (흰 글자를 얹으므로)
        · "정상/좋음"의 의미  → `--st-done-fg` / `--st-done-bg` (상태 어휘가 이미 소유)
        · 읽기 전용 배지      → `--st-sys-fg` / `--st-sys-bg`
-     BI 의 GREEN/BROWN 은 **로고 마크가 소유한다**(`archive/design/캐릭터/svg/`). UI 토큰으로
-     선언하지 않는다 — 쓰는 곳이 없는 토큰은 다음 사람에게 거짓 선택지를 준다. */
+     로고의 색은 **로고 마크가 소유한다**(`archive/design/캐릭터/svg/`). UI 토큰으로 선언하지
+     않는다. 쓰는 곳이 없는 토큰은 다음 사람에게 거짓 선택지를 준다. */
 }
 
 /* PoS 4:3 (1024×768 · 15" 구형 터치) — 사이드바 아이콘 전용, 본문 1컬럼 */
@@ -371,7 +383,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .briefing-empty { margin: 0; padding: 22px 0 28px; border-top: 1px solid var(--line); color: var(--muted); }
 .briefing-normal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin: 0; padding: var(--s-4) 28px; border-bottom: 1px solid var(--line); background: var(--st-done-bg); font-size: 14px; }
 .briefing-normal strong { font-size: 16px; font-weight: var(--w-title); }
-.briefing-normal span { color: var(--muted); }
+.briefing-normal span { color: var(--sub-on-tint); }
 
 .metrics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); border-bottom: 1px solid var(--line); }
 .metric { min-height: 132px; padding: 22px var(--s-5); border-right: 1px solid var(--line); background: transparent; }
@@ -462,7 +474,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    🔴 그리고 46px 은 이 레포가 선언한 `--touch-min: 48px` 아래다. 기본이 기준 미달이고
    `.tbl-act .button` 같은 특정 자리만 덧대어 48 로 올리고 있었다 — **거꾸로 됐다.**
    🔒 기본을 토큰에 직접 묶는다. 그러면 덧대는 자리가 필요 없다. */
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: 10px var(--s-4); border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; font-weight: var(--w-title); transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: 10px var(--s-4); border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer; font-weight: var(--w-title); transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
 /*
   🔴 **비활성이 "처리 중" 이라고 말하고 있었다** (리뷰 B-07). `cursor: wait` 의 정의는
      *"the program is busy"* 인데 실제로 잰 자리는 전부 **입력이 덜 된** 상태였다 —
@@ -502,7 +514,7 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
 .button.secondary { color: var(--brand-dark); border-color: var(--brand-line); background: transparent; }
 .button.secondary:hover:not(:disabled) { color: var(--on-brand); background: var(--brand-dark); }
 /* 🔴 **기본값이 어두운 셸용이었다** (PLAN_54 C6 Phase 2, 실측 1.34:1). `#f0d2bf` 는
-   `.action-panel`(#2a211c) 위에서만 성립하는 색인데 그것이 **base 규칙**이라, 밝은
+   `.action-panel`(`--inverse` 어두운 면) 위에서만 성립하는 색인데 그것이 **base 규칙**이라, 밝은
    제품 셸에 이 클래스를 쓴 첫 화면(근태 정정)에서 면책 문구가 통째로 안 보였다.
    클래스는 실재하므로 `style-classes.test.ts` 는 통과하고 렌더도 성공한다.
    🔒 그래서 **base 를 제품 셸(밝음)로 돌리고 어두운 셸이 덮게** 한다. 반대로 두면
@@ -688,14 +700,14 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
 .margin-line-detail { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--brand); border-radius: var(--r-lg); background: var(--brand-bg); }
 .margin-line-refs { display: grid; gap: var(--s-1); margin: 0; }
 .margin-line-refs > div { display: flex; gap: var(--s-2); justify-content: space-between; }
-.margin-line-refs dt { margin: 0; color: var(--sub); font-size: var(--t-caption); }
+.margin-line-refs dt { margin: 0; color: var(--sub-on-tint); font-size: var(--t-caption); }
 .margin-line-refs dd { margin: 0; color: var(--ink); font-size: var(--t-caption); }
-.margin-line-refs code { color: var(--sub); font-size: var(--t-caption); overflow-wrap: anywhere; }
+.margin-line-refs code { color: var(--sub-on-tint); font-size: var(--t-caption); overflow-wrap: anywhere; }
 .case-summary-quote cite { display: block; margin-top: var(--s-1); color: var(--sub); font-size: var(--t-caption); font-style: normal; }
 .case-refs code { display: block; padding: var(--s-2) 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--sub); font-size: var(--t-caption); overflow-wrap: anywhere; }
 
 /* 아직 안 채워진 구역을 **한 줄로** 말한다. 종전에는 구역마다 빈 카드가 하나씩 섰다. */
-.case-missing { margin: 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-md); color: var(--sub); font-size: var(--t-sm); }
+.case-missing { margin: 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-lg); color: var(--sub); font-size: var(--t-sm); }
 
 .case-notice, .case-guardrail { padding: var(--s-3); border-left: 2px solid var(--orange); background: var(--notice-bg); }
 /* 🔴 케이스 상세 "다음 작업" 패널 — PLAN_55 §0.1 C 가 캡처에서 잡은 검은 면이다. */
@@ -709,11 +721,11 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
    🔴 **선택이라는 것을 화면이 말해야 한다** — 필수 칸 사이에 섮어 두면
       점주는 셀을 다 채워야 저장되는 줄 알고 멈춘다.
    🔒 새 간격·색 값을 만들지 않는다 — 기존 토큰만 쓴다. */
-.entry-optional { margin: var(--s-4) 0; padding: var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-md); }
+.entry-optional { margin: var(--s-4) 0; padding: var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-lg); }
 .entry-optional > legend, .entry-optional > h3 { margin: 0; padding: 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
 .field { display: grid; gap: var(--s-2); margin: var(--s-4) 0; }
 .field label { color: inherit; font-size: var(--t-caption); font-weight: var(--w-title); }
-.field input:not([type="checkbox"]), .field textarea, .field select { width: 100%; min-height: var(--touch-min); padding: var(--s-3) 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--panel); }
+.field input:not([type="checkbox"]), .field textarea, .field select { width: 100%; min-height: var(--touch-min); padding: var(--s-3) 13px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); background: var(--panel); }
 .field small { color: var(--sub); font-size: 14px; line-height: 1.5; }
 .field label:has(input[type="checkbox"]) { min-height: var(--touch-min); display: flex; gap: 10px; align-items: center; cursor: pointer; }
 /* 🔒 **체크박스는 48px 에 닿지 못한다 — 그래서 라벨이 목표다.** 24px 은 WCAG 2.2 AA
@@ -745,7 +757,7 @@ input[type="checkbox"], input[type="radio"] {
 .login-story p { max-width: 560px; color: rgba(255,255,255,.68); font-size: var(--t-lead); line-height: 1.75; }
 .login-story small { color: rgba(255,255,255,.5); }
 .login-form-wrap { display: grid; place-items: center; padding: 40px; background: var(--paper); }
-.login-card { width: min(440px, 100%); padding: 38px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.login-card { width: min(440px, 100%); padding: 38px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .login-card h2 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.045em; }
 .login-card > p { margin-bottom: 28px; color: var(--muted); line-height: 1.65; }
 /* 🔴 **왜 이 화면으로 왔는지** (리뷰 A-23). 두 색으로 가른다 — 여기서 풀리는 일과
@@ -756,7 +768,7 @@ input[type="checkbox"], input[type="radio"] {
 .login-reason--blocked { color: var(--st-error-fg); background: var(--st-error-bg); }
 .login-card .guardrail { color: var(--notice-ink); background: var(--notice-bg); }
 /* 🔒 어두운 스토리 패널 위의 eyebrow — `.eyebrow` 의 `--brand-dark` 는 여기서
-   읽히지 않는다(어두운 배경 위 어두운 주황). 밝은 웜 틴트로 덮는다. */
+   읽히지 않는다(어두운 배경 위 어두운 주황). 따라서 밝은 브랜드 틴트로 덮는다. */
 .login-story .eyebrow { color: var(--brand-bg); }
 /* `.login-card .toast` 를 지웠다 — base 가 같은 값이 되어 사본이 됐다. 사본은 한쪽만
    바뀌면 조용히 갈라진다. `.login-card .guardrail` 은 더 따뜻한 값이라 남긴다. */
@@ -767,7 +779,7 @@ input[type="checkbox"], input[type="radio"] {
   .mobile-appbar { position: sticky; top: 0; z-index: 30; min-height: 64px; display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; color: white; background: var(--inverse); border-bottom: 1px solid var(--line-inverse); }
   .mobile-appbar .brand { min-height: 44px; margin: 0; }
   .mobile-appbar .brand-mark { width: 34px; height: 34px; }
-  .menu-control { min-width: 52px; min-height: 44px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-inverse); border-radius: var(--r-pill); color: white; background: transparent; cursor: pointer; }
+  .menu-control { min-width: 52px; min-height: 44px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-inverse); border-radius: var(--r-md); color: white; background: transparent; cursor: pointer; }
   .menu-control.inverse { border-color: var(--line-inverse); }
   .mobile-menu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 14px 20px var(--s-5); border: 0; color: white; background: var(--inverse); overflow: auto; }
   .mobile-menu[open] { display: block; }
@@ -871,7 +883,7 @@ input[type="checkbox"], input[type="radio"] {
 .pos-detail-close:hover { color: var(--ink); }
 .pos-detail-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4) 20px var(--s-5); overflow: hidden auto; }
 /* 여는 버튼은 본문 위에 떠 있는다 — 상세가 닫혀 있을 때만 보인다. */
-.pos-detail-toggle { position: fixed; right: 20px; bottom: 20px; z-index: 25; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border: 0; border-radius: var(--r-pill); box-shadow: var(--e-1); cursor: pointer; }
+.pos-detail-toggle { position: fixed; right: 20px; bottom: 20px; z-index: 25; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border: 0; border-radius: var(--r-md); box-shadow: var(--e-1); cursor: pointer; }
 
 /* FHD — 상주 컬럼이 된다. 오버레이가 아니라 **레이아웃의 일부**라 본문을 가리지 않는다.
    🔒 여는 버튼은 사라진다 — 이미 보이는 것을 여는 버튼은 사용자를 헷갈리게 한다. */
@@ -902,7 +914,7 @@ input[type="checkbox"], input[type="radio"] {
 .pos-storepick-hint { margin: 0; padding: 0 var(--s-1); color: var(--rail-fg); font-size: 11px; line-height: 1.35; }
 .pos-storepick-empty { margin: var(--s-2) 0 0; padding: 0 6px; color: var(--rail-fg); font-size: var(--t-caption); }
 /* 🔒 드롭다운은 **밝은 패널**이다 — 안쪽 텍스트는 본문 규칙(`--ink`·`--sub`)을 그대로 쓴다. */
-.pos-storepick-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: var(--s-1); max-height: 60vh; margin: 0; padding: 6px; overflow: auto; list-style: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--e-2); }
+.pos-storepick-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: var(--s-1); max-height: 60vh; margin: 0; padding: 6px; overflow: auto; list-style: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--e-2); }
 .pos-storepick-list button { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-2); width: 100%; padding: var(--s-2) 10px; border: 0; border-radius: var(--r-sm); color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
 /* 🔴 종전 선택자는 [aria-selected] 였다 — 목록상자 역할을 내리며 그 속성이 사라져
    이 규칙이 **아무것도 안 칠하게** 됐다. 지키려던 사실(지금 매장이 어느 것인지 보인다)은
@@ -1024,8 +1036,8 @@ input[type="checkbox"], input[type="radio"] {
   .pos-brand, .pos-rail-foot { display: none; }
   .pos-nav { flex: 1 1 auto; flex-direction: row; gap: 0; margin: 0; }
   .pos-nav li { flex: 1 1 0; min-width: 0; }
-  /* 🔒 라운드를 **지우지 않는다**. 청솔로9 는 둥근 형태가 브랜드고 직각은 마이파이소의
-     편집디자인 어휘다(`brand-shape.test.ts`). 가로 탭에서도 기본 10px 이 그대로 맞다.
+  /* 🔒 라운드를 **지우지 않는다**. 마이파이소 웹은 직각을 쓰지 않는다(`brand-shape.test.ts`).
+     따라서 가로 탭에서도 기본 10px 이 그대로 맞다.
      🔒 글자 크기도 스케일 안에 둔다 — 11px 을 손으로 적었다가 원시값 래칫에 걸렸고,
         그 상한을 올리는 것은 결함을 예산으로 바꾸는 일이다(`design-tokens.test.ts`). */
   .pos-nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: var(--tabbar-h); padding: 6px 2px; font-size: var(--t-caption); }
@@ -1051,7 +1063,7 @@ input[type="checkbox"], input[type="radio"] {
    아니라 브랜드 배경으로 두고, 되돌리는 조작을 같은 줄에 둔다. */
 .store-scope-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); min-height: var(--touch-min); margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--brand-dark); font-size: var(--t-sm); background: var(--brand-bg); }
 .store-scope-notice b { font-weight: var(--w-title); }
-.grace-banner-cta { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); border-radius: var(--r-pill); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); }
+.grace-banner-cta { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); border-radius: var(--r-md); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); }
 .grace-banner--locked .grace-banner-cta { background: var(--st-error-fg); }
 
 /*
@@ -1069,7 +1081,7 @@ input[type="checkbox"], input[type="radio"] {
   ⚠️ 클래스명은 그대로 둔다 — 60여 파일을 한 번에 고치는 것은 이 계획의 위험을 키운다.
      바꾼 것은 **이름이 아니라 생김새**다.
 */
-.pending-wiring { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.pending-wiring { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .pending-wiring[data-pending='true'] { border-style: dashed; background: transparent; }
 .pending-wiring-what { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .pending-wiring-owner { margin: 6px 0 0; color: var(--sub); font-size: var(--t-caption); }
@@ -1096,7 +1108,7 @@ input[type="checkbox"], input[type="radio"] {
 
 /* [C3-a] 법적 고지 — 접히지 않고 눈에 띄는 자리에 둔다. 🔒 상태 의미색을 쓰지 않는다:
    고지는 경고도 오류도 아니다. 배지 규약을 흐리면 진짜 경고가 안 읽힌다. */
-.intro-disclaimer { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.intro-disclaimer { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .intro-disclaimer h2 { margin: 0 0 var(--s-2); font-size: 14px; font-weight: var(--w-title); }
 .intro-disclaimer p { margin: 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.7; }
 .intro-disclaimer b { color: var(--ink); }
@@ -1108,12 +1120,12 @@ input[type="checkbox"], input[type="radio"] {
 .intro-phase2 span { color: var(--sub); font-size: var(--t-caption); }
 
 .intro-branch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--touch-gap); }
-.intro-cta { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-title); background: var(--panel); }
+.intro-cta { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-md); font-weight: var(--w-title); background: var(--panel); }
 .intro-cta--primary { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
 
 /* OAuth 로그인 버튼 (PLAN_49 M1.4) — 켜진 provider 만 렌더된다. */
 .oauth-buttons { display: grid; gap: var(--touch-gap); margin: 0 0 20px; }
-.oauth-button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
+.oauth-button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
 .oauth-button:disabled { opacity: .6; cursor: default; }
 
 /* 매장 등록 진행 보드 (PLAN_49 M2) */
@@ -1131,14 +1143,14 @@ input[type="checkbox"], input[type="radio"] {
 .reg-hint { margin: 0; color: var(--sub); font-size: var(--t-caption); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.reg-form, .reg-similar, .reg-row { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.reg-form, .reg-similar, .reg-row { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 /* 🔒 **폼이 넓어지는 것과 입력칸이 길어지는 것은 다른 일이다.** 보드 상한을 떼자 상호·주소
    입력칸이 1170px 짜리 한 줄이 됐다 — 스무 자 남짓 쓰는 칸이 화면을 가로지르면 왼쪽 라벨과
    오른쪽 끝이 한눈에 안 들어온다. 넓어진 폭은 **두 칸을 나란히 세우는 데** 쓴다. */
 .reg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--touch-gap); margin: var(--s-3) 0; max-width: 880px; }
 .reg-fields label { display: grid; gap: var(--s-1); font-size: var(--t-caption); font-weight: var(--w-strong); }
 .reg-fields input, .reg-row-search input { min-height: var(--touch-min); padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 14px; }
-.reg-cta { min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--brand-dark); border-radius: var(--r-pill); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); cursor: pointer; }
+.reg-cta { min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--brand-dark); border-radius: var(--r-md); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); cursor: pointer; }
 .reg-cta:disabled { opacity: .5; cursor: default; }
 
 /* 🔒 유사 확인은 경고가 아니라 질문이다 — 예외색(빨강)을 쓰지 않는다. */
@@ -1146,7 +1158,7 @@ input[type="checkbox"], input[type="radio"] {
 .reg-similar ul { display: grid; gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
 .reg-similar li { display: grid; gap: 2px; font-size: var(--t-sm); }
 .reg-similar-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); margin-bottom: var(--s-2); }
-.reg-similar-actions button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
+.reg-similar-actions button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-md); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
 
 .reg-notice { padding: var(--s-3) var(--s-4); border-radius: 10px; color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
 /* 🔒 목록 구획만 그리드다 — `.reg-board section` 으로 잡으면 등록 폼·유사 확인 패널의
@@ -1171,7 +1183,7 @@ input[type="checkbox"], input[type="radio"] {
 .reg-candidates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .reg-candidates li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; }
 .reg-candidates li > div { display: grid; gap: 2px; font-size: var(--t-sm); }
-.reg-candidates button, .reg-row-search button { min-height: var(--touch-min); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-strong); background: var(--panel); cursor: pointer; }
+.reg-candidates button, .reg-row-search button { min-height: var(--touch-min); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-weight: var(--w-strong); background: var(--panel); cursor: pointer; }
 .reg-candidates button[aria-pressed='true'] { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
 
 .reg-row-search { display: flex; gap: var(--touch-gap); }
@@ -1190,7 +1202,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 결제 패널 (PLAN_49 M3) */
 /* 🔒 `.reg-board` 바로 아래에 서므로 폭이 다르면 두 패널이 계단처럼 어긋난다 —
    상한을 같이 뗀다(`/onboarding`·`/settings/billing` 둘 다 본문 직계 자식이다). */
-.billing-panel { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.billing-panel { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .billing-panel h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .billing-panel .reg-cta { justify-self: start; margin-top: var(--s-1); }
 
@@ -1217,7 +1229,7 @@ input[type="checkbox"], input[type="radio"] {
    🔒 그래서 **본문 컬럼의 직계 자식일 때만** 푼다 — `설정` 과 `매장` 허브 두 화면이
       그 모양이고, 거기서는 목록이 화면 그 자체다(각각 442px 이 비어 있었다). */
 .pos-content > .gate-list { max-width: none; }
-.gate-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--touch-min); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.gate-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--touch-min); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .gate-row > div { display: grid; gap: 2px; }
 /* 🔒 행 제목은 **태그와 무관하게 같은 크기**다. 위계(`h2`/`h3`)는 낭독 순서의 문제이고
    크기는 화면의 문제라, 둘을 묶으면 위계를 고칠 때마다 화면이 흔들린다(리뷰 D-09). */
@@ -1259,7 +1271,7 @@ input[type="checkbox"], input[type="radio"] {
       `자동화와 알림`(2장)만 594px 이 되고 위아래 묶음(3장)은 393px 이라, 같은 화면 안에서
       카드 크기가 묶음마다 달라 보였다. `auto-fill` 은 트랙을 남겨 **열을 맞춘다**. */
 .hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; align-items: start; }
-.hub-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-1); align-content: start; min-height: 92px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.hub-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-1); align-content: start; min-height: 92px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 /* 🔒 아이콘 타일은 **왼쪽 기둥**이다 — 행마다 같은 자리에 있어야 눈이 그 줄을 탄다. */
 .hub-card-icon { grid-column: 1; grid-row: 1 / -1; align-self: start; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-sm); color: var(--brand-dark); background: var(--brand-bg); }
 .hub-card > b, .hub-card > h3 { grid-column: 2; margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
@@ -1268,7 +1280,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 해제 조건은 설명과 **다른 색**이다. 같은 회색이면 잠금 사유가 부연으로 읽힌다. */
 .hub-card-lock { grid-column: 2 / -1; margin: 0; color: var(--st-wait-fg); font-size: var(--t-caption); line-height: 1.55; }
 /* 카드 전체가 링크의 히트 영역이 된다 — 제목 글자만 누를 수 있으면 카드처럼 안 보인다. */
-.hub-card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-md); }
+.hub-card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
 .hub-card { transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
 .hub-card:hover { border-color: var(--brand-dark); }
 .hub-card:has(a:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
@@ -1286,7 +1298,7 @@ input[type="checkbox"], input[type="radio"] {
 .hub-group > h2 { margin: 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
 
 /* 허브 머리 요약 — 목록을 읽기 전에 **전체 그림**을 한 줄로. */
-.hub-summary { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.hub-summary { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 
 /* 승인 검토함 알림 (PLAN_49 M4 잔여).
    🔒 구 셸의 `.guardrail`·`.toast` 를 새 셸에 그대로 쓰면 **읽히지 않는다** — 각각
@@ -1321,7 +1333,7 @@ input[type="checkbox"], input[type="radio"] {
 .staff-head-title h1 { margin: 0; font-size: 22px; font-weight: var(--w-title); letter-spacing: -.03em; }
 .staff-head-title p { margin: 2px 0 0; color: var(--sub); font-size: var(--t-sm); }
 .staff-main { display: grid; align-content: start; gap: var(--s-3); width: 100%; max-width: 560px; margin: 0 auto; padding: var(--s-4); }
-.staff-card { display: grid; gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.staff-card { display: grid; gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .staff-card-title { margin: 0; font-size: 14px; font-weight: var(--w-title); }
 
 /*
@@ -1433,10 +1445,14 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 틴트 위 보조 문구는 `--sub` 가 아니라 `--sub-on-tint` 다 — 토큰 주석 참조.
    이 배너는 **셸**에 있어서 한 곳이 어긋나면 26개 화면이 동시에 빨개진다. */
 .urgent-interrupt .reg-hint { color: var(--sub-on-tint); }
+/* 🔒 같은 이유로 다른 틴트 면 안의 보조 문구도 `--sub-on-tint` 를 쓴다. 2026-09-14 에 `--sub` 를
+   흰 배경 기준 값으로 되돌린 뒤 이 면들 위에서 3.96~4.40:1 로 AA 에 미달했다(리뷰 2026-09-15).
+   글자·면 쌍과 계산은 `lib/tint-contrast.test.ts` 에 있다. */
+.sched-gaps .reg-hint, .sched-blockers .reg-hint, .reg-skeleton .reg-hint, .reg-similar .reg-hint, .pos-storepick-list button[aria-current] .reg-hint, .deep-state--gated .deep-state-hint { color: var(--sub-on-tint); }
 
 /* 🔒 폭 제약을 두지 않는다 — 본문이 그리드가 된 뒤로 `max-width: 760px` 는 전폭 칸
    안에서 **왼쪽에 붙은 반쪽 카드**로 보였다(실측 1204 칸에 760). 폭은 그리드가 정한다. */
-.auto-closed { margin-top: var(--s-4); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.auto-closed { margin-top: var(--s-4); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .auto-closed-act { margin: var(--s-4) 0 0; }
 .auto-closed h2 { margin: 0 0 6px; font-size: var(--t-body); font-weight: var(--w-title); }
 
@@ -1451,7 +1467,7 @@ input[type="checkbox"], input[type="radio"] {
    ⚠️ 그래서 `.inbox--wide` 도 함께 없앴다 — 기본이 전폭이 된 순간 그 클래스는 아무 일도
       하지 않는데, 아무 일도 하지 않는 규칙은 다음 사람에게 **거짓 선택지**를 준다. */
 .inbox { display: grid; gap: var(--s-4); }
-.inbox-section { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.inbox-section { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .inbox-section h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-body); font-weight: var(--w-title); }
 .inbox-section ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .inbox-section li { display: grid; gap: 1px; padding: var(--s-2) 0; border-top: 1px solid var(--line); }
@@ -1526,7 +1542,7 @@ input[type="checkbox"], input[type="radio"] {
    자동 배치라 390px 카드 안에서는 2+1 로 접혀, 세 지표가 한 줄이라는 사실을 잃는다.
    영역 카드의 지표는 항상 셋이므로 여기서만 셋으로 못박는다. */
 .ops-area .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
-.ops-area { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.ops-area { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .ops-area header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .ops-area h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 /* 🔒 승인 경계는 정책 미결(보라)이 아니라 시스템 규약이다 — 회색 톤으로 둔다. */
@@ -1553,7 +1569,7 @@ input[type="checkbox"], input[type="radio"] {
    실패 종류는 7가지지만 색을 7벌 두면 그중 하나는 반드시 정의를 빠뜨리고, 미정의
    클래스는 오류가 아니라 스타일 없는 상자로 조용히 렌더된다. 사용자가 구분해야 하는
    것은 색이 아니라 다음 행동이고, 그것은 문구와 버튼이 말한다. */
-.deep-state { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.deep-state { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .deep-state--gated { border-color: var(--st-policy-fg); background: var(--st-policy-bg); }
 .deep-state--blocked { border-color: var(--st-error-fg); background: var(--st-error-bg); }
 /* 🔴 **일시 장애가 중립색이었다** — 실패인데 실패로 안 보였다(리뷰 B-04·B-05). 같은 500 이
@@ -1615,7 +1631,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 `.sched-board` 를 푸니 **그 안의 이것이 드러났다** (320px: 그릇 278px < 트랙 500px).
    같은 결함이 층층이 있으면 바깥부터 하나씩 드러난다 — 그래서 한 번 고치고 끝내지 말고
    센서를 다시 돌린다. */
-.sched-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.sched-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .sched-draft header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .sched-draft h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .sched-draft h4 { margin: 0 0 var(--s-1); font-size: var(--t-sm); font-weight: var(--w-title); }
@@ -1657,11 +1673,11 @@ input[type="checkbox"], input[type="radio"] {
 .sched-gaps { padding: var(--s-3); border-radius: var(--r-sm); color: var(--st-wait-fg); background: var(--st-wait-bg); }
 .sched-gaps li { font-size: var(--t-sm); }
 
-.chk-board section { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.chk-board section { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .chk-board h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 /* 🔴 이행률 (PLAN_55 Phase C7) — 이 화면의 답이다. 나머지는 그 답의 근거다.
       🔒 숫자를 막대 **위**에 둔다. 막대만 있으면 대략만 읽히고, 대략은 비교가 안 된다. */
-.chk-rate { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.chk-rate { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .chk-rate-k { color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); }
 .chk-rate-k b { color: var(--ink); font-size: var(--t-h3); font-variant-numeric: tabular-nums; }
 .chk-exceptions li:first-child, .chk-judgments li:first-child, .chk-auto li:first-child { border-top: 0; }
@@ -1680,7 +1696,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 자동 처리 권한 표가 들어올 자리를 **미리 잡는다**(리뷰 E-03). 높이는 실제 표(기능
    10행)에 맞춘 근사치다 — 정확히 같을 필요는 없고, 아래 패널이 화면 밖으로 밀려나지
    않으면 된다. 값을 0으로 두면 이 규칙이 있으나 마나이므로 센서가 그것을 잰다. */
-.policy-matrix-hold { min-height: 520px; margin-bottom: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.policy-matrix-hold { min-height: 520px; margin-bottom: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 
 /* ─── `B1a` 약관·개인정보 동의 ────────────────────────────────────────────── */
 
@@ -1702,15 +1718,15 @@ input[type="checkbox"], input[type="radio"] {
 /* ─── `C7a` 업장 상세 ─────────────────────────────────────────────────────── */
 
 .store-detail { display: grid; gap: var(--s-4); align-content: start; }
-.store-detail-head { display: grid; gap: 6px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.store-detail-head { display: grid; gap: 6px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .store-detail-head h2 { margin: 0; font-size: 18px; font-weight: var(--w-display); }
 /* 🔒 등록 상태와 지도 상태는 **다른 축**이라 나란히 둔다 — 합치면 "위치는 확정됐는데
    확정에 실패한" 매장을 표현할 방법이 사라진다. */
 .store-detail-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s-1) 0 0; }
-.store-detail-blockers { padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-md); background: var(--st-wait-bg); }
+.store-detail-blockers { padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-lg); background: var(--st-wait-bg); }
 .store-detail-blockers h3 { margin: 0 0 6px; font-size: 14px; font-weight: var(--w-title); color: var(--st-wait-fg); }
 .store-detail-blockers ul { margin: 0; padding-left: 18px; font-size: var(--t-sm); }
-.store-detail-actions { display: grid; gap: var(--touch-gap); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.store-detail-actions { display: grid; gap: var(--touch-gap); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: var(--w-title); }
 
 /* ─── 근태 예외 검토 · A2 정정 결정 `F04` (PLAN_54 C6 Phase 2) ────────────────── */
@@ -1855,9 +1871,15 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔴 **유예 카운트다운** (리뷰 A-06 · DC-05 ②). 되돌릴 수 있는 동안임을 말한다 —
    대기색(`--st-wait-*`)이 맞는 자리다: 실패가 아니라 **지금 진행 중인 상태**다. */
 .tbl-grace { display: block; margin-top: var(--s-1); color: var(--st-wait-fg); font-size: var(--t-caption); font-weight: var(--w-strong); line-height: 1.5; }
+/* 🔒 선택 행 면은 `--brand-bg` 틴트다. 따라서 행 안의 보조 문구는 `--sub-on-tint` 를 쓴다. 또한
+   대기색 글자(`--st-wait-fg`)는 선택 행 면 위에서 4.45:1 로 AA 에 미달하므로, 선택된 동안에는
+   `--ink` 로 바꾼다. 이때 상태는 글자 문구와 행 강조가 전달한다. 실패(`role=alert`)의 예외색은
+   5.74:1 이라 그대로 둔다(리뷰 2026-09-15, 계산은 `lib/tint-contrast.test.ts`). */
+.tbl tr[data-selected='true'] .tbl-sub, .tbl tr[data-selected='true'] .approval-basis dt, .tbl tr[data-selected='true'] .chart-heat[data-tone='none'] { color: var(--sub-on-tint); }
+.tbl tr[data-selected='true'] .approval-basis dd[data-wait='aging'], .tbl tr[data-selected='true'] .tbl-grace, .tbl tr[data-selected='true'] .tbl-warn:not([role='alert']) { color: var(--ink); }
 /* 🔴 **일괄 결정의 확인 단계** (리뷰 A-06 · DC-05 ①). 일괄바 바로 아래 서서 무엇이
    포함되는지 말한다 — 위로 올라가는 배너로 두면 누른 자리에서 멀어진다(A-07 과 같은 병). */
-.bulk-confirm { display: grid; gap: var(--s-2); margin-bottom: var(--s-3); padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-md); background: var(--st-wait-bg); }
+.bulk-confirm { display: grid; gap: var(--s-2); margin-bottom: var(--s-3); padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-lg); background: var(--st-wait-bg); }
 .bulk-confirm-title { margin: 0; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-title); }
 .bulk-confirm-what { display: grid; gap: var(--s-1); margin: 0; padding-left: var(--s-4); color: var(--ink); font-size: var(--t-sm); line-height: 1.6; }
 .bulk-confirm-act { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
@@ -1885,7 +1907,7 @@ input[type="checkbox"], input[type="radio"] {
       `_설계브리프` §3.1 이 조작 요소 최소 크기를 그 값으로 정한다. */
 .step { min-width: 0; }
 .step-k { display: block; margin-bottom: var(--s-1); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
-.step-row { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--paper); }
+.step-row { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--paper); }
 .step-b { min-width: var(--touch-min); min-height: var(--touch-min); color: var(--ink); font-size: var(--t-lead); font-weight: var(--w-title); line-height: 1; background: var(--panel); border: 0; cursor: pointer; }
 .step-b:hover:not(:disabled) { background: var(--brand-bg); }
 /* 🔒 잠긴 버튼은 **눌리지 않는다는 것이 보여야** 한다. 색만 흐리면 눌러 보고 나서야 안다. */
@@ -1898,7 +1920,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 일괄바는 표 **위**에 붙어 같이 움직인다(PLAN_55 Phase C2). 화면 하단에 고정하면
    어떤 표에 대한 선택인지 사라진다 — 한 화면에 표가 둘 이상일 때 실제로 갈린다.
    🔒 좁은 폭에서 줄바꿈한다 — 안 하면 버튼이 밖으로 밀려 PoS 가로 스크롤이 된다. */
-.bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: var(--touch-min); margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); color: var(--brand-dark); background: var(--brand-bg); border: 1px solid var(--brand); border-radius: var(--r-md); }
+.bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: var(--touch-min); margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); color: var(--brand-dark); background: var(--brand-bg); border: 1px solid var(--brand); border-radius: var(--r-lg); }
 .bulkbar-n { font-size: var(--t-sm); font-weight: var(--w-title); }
 /* 🔴 종전에 `.blk-sp` 를 빌려 쓰고 있었다 — 그 클래스의 임자(`Block`)를 Phase 9 에서
    지우자 **밀대가 사라져 버튼이 왼쪽에 붙었다**(리뷰 F-12 뒷정리). `style-classes.test.ts`
@@ -1924,14 +1946,14 @@ input[type="checkbox"], input[type="radio"] {
    🔒 **그리고 이 변경은 두 폭의 형태를 하나로 모은다.** 종전에는 ≤1199 에서만 바닥
       시트였고 데스크톱만 전체높이 드로어라, **같은 기능이 폭에 따라 다른 물건**이었다.
 
-   🔒 `--brand` 위에 흰 글자를 얹지 않는다(4.01:1, AA 미달). 면과 글자를 겸하는 것은
-      `--brand-dark`(5.06:1) 뿐이다 — `brand-tokens.test.ts` 가 강제한다.
+   🔒 `--brand` 위에 흰 글자를 얹지 않는다(3.12:1, AA 미달). 면과 글자를 겸하는 것은
+      `--brand-dark`(5.16:1) 뿐이며, `brand-tokens.test.ts` 가 이것을 강제한다.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── 진입 버튼 — 우하단 앵커 ──────────────────────────────────────────────── */
 /* 🔒 **라벨이 본체다.** 그 화면의 대표 질문(`entryLabelFor`)을 그대로 띄우므로,
    눌러야 무엇이 나오는지 누르기 전에 안다. 아이콘만 남는 것은 ≤520px 뿐이다. */
-.asst-entry { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 41; display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-5) 0 var(--s-3); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); text-align: left; background: var(--brand-dark); border: 0; border-radius: var(--r-pill); box-shadow: var(--e-1); cursor: pointer; }
+.asst-entry { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 41; display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-5) 0 var(--s-3); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); text-align: left; background: var(--brand-dark); border: 0; border-radius: var(--r-md); box-shadow: var(--e-1); cursor: pointer; }
 /* 🔒 hover 로만 드러나는 정보를 만들지 않는다 — PoS 터치 패널에는 hover 가 없다.
    여기서 바뀌는 것은 깊이뿐이고, 라벨은 처음부터 전부 보인다. */
 .asst-entry:hover { box-shadow: var(--e-2); }
@@ -1968,7 +1990,7 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 **글자 `닫기` 를 유지한다** — × 아이콘을 쓰려면 스프라이트에 없는 심볼을 새로
    만들어야 하고, 이 앱은 길찾기를 한국어 낱말로 하는 쪽을 이미 골랐다(`no-jargon`).
    바뀐 것은 형태뿐이다: 맨 글자 → 눌러 보이는 면. */
-.asst-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); background: none; border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; }
+.asst-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); background: none; border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer; }
 .asst-close:hover { color: var(--ink); background: var(--paper); border-color: var(--line); }
 
 /* ── 입력 ─────────────────────────────────────────────────────────────────── */
@@ -1979,14 +2001,16 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 전송 버튼은 **항상 보인다** — PoS 는 물리 키보드가 없을 수 있다. */
 .asst-send { flex: 0 0 auto; white-space: nowrap; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border: 0; border-radius: var(--r-md); cursor: pointer; }
 /* 🔒 비활성도 **읽혀야 한다**. `--line` 면 위의 `--sub` 는 4.30:1 로 AA 미달이었다
-   (브라우저 실측 2026-08-25). 옅은 브랜드 면으로 바꾸면 4.90:1 이 되고, 비활성처럼
-   보이는 성질(채도 낮음·커서 없음)은 그대로다. */
-.asst-send:disabled { background: var(--brand-bg); color: var(--sub); cursor: default; }
+   (브라우저 실측 2026-08-25). 옅은 브랜드 면으로 바꾸면 당시 4.90:1 이었고, 비활성처럼
+   보이는 성질(채도 낮음·커서 없음)은 그대로다.
+   🔴 4.90:1 은 고객사 시연 팔레트 값이다. 2026-09-14 되돌림 뒤 같은 조합은 4.29:1 이라, 글자를
+      `--sub-on-tint` 로 바꿨다(5.80:1, 2026-09-15 계산). */
+.asst-send:disabled { background: var(--brand-bg); color: var(--sub-on-tint); cursor: default; }
 
 /* ── 첫 사용 제안 ─────────────────────────────────────────────────────────── */
 .asst-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-/* 🔒 테두리를 준다. 종전에는 `--brand-bg` 단색뿐이라 흰 패널 위에서 **경계가 1.08:1**
-   이었다 — 칩인지 그냥 글자인지 구별이 안 됐다. 글자색은 그대로 5.06:1 이므로 읽히기는
+/* 🔒 테두리를 준다. 종전에는 `--brand-bg` 단색뿐이라 흰 패널 위에서 **경계가 1.08:1**(당시 기록값. 2026-09-15 토큰 계산으로는 1.13:1)
+   이었다 — 칩인지 그냥 글자인지 구별이 안 됐다. 글자색은 칩 면 위에서 4.57:1 이므로 읽히기는
    했고, 그래서 대비 센서도 통과했다(면과 글자는 다른 질문이다).
    ⚠️ 이 주석에 **hex 값을 적지 마라** — `brand-tokens.test.ts` 가 `:root` 밖의 리터럴을
       세는데, 설명으로 적은 값도 똑같이 걸린다(실제로 걸렸다). */
@@ -2021,11 +2045,12 @@ input[type="checkbox"], input[type="radio"] {
 /* 🔒 **네 유형을 다르게 그린다.** 같은 카드로 그리면 "승인 대기를 만들었다"와
    "확인 못 했다"가 같은 무게로 읽힌다. */
 /* 🔴 종전에는 `--panel`(#fff) 카드가 `--panel` 패널 위에 놓여 **면이 같았다** — 경계가
-   1px 선 하나뿐이라 카드가 물건으로 안 읽히고 글자 덩어리로 보였다. 웜 오프화이트로
-   내려 패널과 갈라 놓는다(`--paper` 대 `--panel` = 눈에 보이는 최소 단차).
+   1px 선 하나뿐이라 카드가 물건으로 안 읽히고 글자 덩어리로 보였다. 오프화이트로
+   내려 패널과 갈라 놓는다. ⚠️ 2026-09-14 팔레트 되돌림 뒤 `--paper` 와 `--panel` 의 차이는
+   1.03:1 이라, 지금 경계는 주로 1px 선이 맡는다.
    ⚠️ 대비 센서는 이것을 못 잡는다 — 검사 대상은 **글자 대 배경**이고 그건 처음부터
    통과였다. 면과 면 사이는 다른 질문이다. */
-.asst-card { padding: var(--s-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); }
+.asst-card { padding: var(--s-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .asst-kind { margin: 0 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
 .asst-text { margin: 0; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.65; font-variant-numeric: tabular-nums; }
 
@@ -2033,6 +2058,11 @@ input[type="checkbox"], input[type="radio"] {
    "당신이 눌러야 하는 것"이다. */
 .asst-card[data-kind='proposal'] { background: var(--st-user-bg); border-color: var(--st-user-fg); }
 .asst-card[data-kind='proposal'] .asst-kind { color: var(--st-user-fg); }
+/* 🔒 제안 카드 면(`--st-user-bg`) 위에서 `--sub` 는 3.96:1, `--brand-dark` 는 4.23:1 이라 AA 에
+   미달한다(리뷰 2026-09-15). 따라서 근거 토글은 `--sub-on-tint`, 근거 신호와 링크는 사용자
+   행동색 글자(5.49:1)를 쓴다. */
+.asst-card[data-kind='proposal'] .asst-evi-toggle { color: var(--sub-on-tint); }
+.asst-card[data-kind='proposal'] .asst-evi-cue, .asst-card[data-kind='proposal'] .asst-evi-links a { color: var(--st-user-fg); }
 /* 거절은 오류가 아니다 — 빨강을 쓰지 않는다. */
 .asst-card[data-kind='refusal'] { background: transparent; }
 /* 🔴 확인 불가는 **회색이 아니다** — 회색은 "빈 상태"로 읽혀 그냥 넘어가진다. */
@@ -2042,7 +2072,7 @@ input[type="checkbox"], input[type="radio"] {
 /* ── 승인 행 ──────────────────────────────────────────────────────────────── */
 .asst-approval { margin-top: var(--s-3); }
 .asst-approval-head { margin: 0 0 var(--s-2); color: var(--st-user-fg); font-size: var(--t-sm); font-weight: var(--w-display); }
-.asst-approval-cta { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border-radius: var(--r-pill); }
+.asst-approval-cta { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border-radius: var(--r-md); }
 
 /* ── 근거 ─────────────────────────────────────────────────────────────────── */
 .asst-evi { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }

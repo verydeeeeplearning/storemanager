@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { resolveVars, stripComments } from './css-tokens';
 
 /**
- * 형태·조판 규약 (`demo/cheongsolro9` · `10_UIUX_진단_개선계획` Phase 2·3).
+ * 형태·조판 규약 (2026-08-21 도입 · 2026-09-14 형태 규칙을 마이파이소 값으로 되돌림).
  *
  * 🔴 **왜 이 파일이 생겼나.** 브랜드 색은 `brand-tokens.test.ts` 가 지키고 있었는데,
- * "청솔로9 같지 않다" 의 절반은 **색이 아니라 형태와 조판**이었다:
- *   · 청솔로9 의 CTA 는 완전 pill 인데 우리 `.button` 은 `border-radius: 0` 이었다.
+ * 화면 인상의 절반은 **색이 아니라 형태와 조판**이었다:
+ *   · `.button` 이 `border-radius: 0` 이라 다른 라운드 요소와 형태 기준이 달라졌다.
  *   · `text-transform: uppercase` 가 **한글이 들어오는 셀렉터**에 걸려 있어
  *     `Agent가 진행 중인 일` 이 `AGENT가 진행 중인 일` 로 렌더됐다.
  *   · `letter-spacing: .12em` 은 라틴 소문자용 값이라 한글에서 어절 경계를 지운다.
@@ -46,14 +46,13 @@ function blocks(): { selector: string; body: string }[] {
   return out;
 }
 
-describe('형태 — 청솔로9 는 둥글다', () => {
+describe('형태: 마이파이소 웹은 버튼 10px, 카드 12px 이다', () => {
   it('🔒 공허한 통과 방지 — 파싱된 선언 블록이 충분히 많다', () => {
     expect(blocks().length).toBeGreaterThan(150);
   });
 
   it('직각(`border-radius: 0`)을 쓰지 않는다', () => {
-    // 청솔로9 웹의 두 CTA 는 완전 pill 이고 매장 집기까지 라운드다. 직각은
-    // 마이파이소의 편집디자인 어휘였다.
+    // 마이파이소 화면은 버튼과 카드 모두 라운드다. 직각은 스케일에 없다.
     const offenders = blocks()
       .filter((b) => /border-radius:\s*0(\s*;|\s*$)/.test(b.body))
       .map((b) => b.selector);
@@ -65,12 +64,23 @@ describe('형태 — 청솔로9 는 둥글다', () => {
     expect(/border-radius:\s*0(\s*;|\s*$)/.test(fake)).toBe(true);
   });
 
-  it('주요 CTA 는 pill(999px)이다', () => {
-    // 셀렉터를 이름으로 못박는다 — "어딘가에 999px 이 있다" 는 지워도 통과한다.
+  it('주요 CTA 는 버튼 라운드(10px)를 쓴다', () => {
+    // 셀렉터를 이름으로 못박는다. '어딘가에 10px 이 있다' 는 지워도 통과한다.
     for (const selector of ['.button', '.reg-cta', '.intro-cta', '.oauth-button']) {
       const block = blocks().find((b) => b.selector === selector);
       expect(block, `${selector} 선언이 없다`).toBeDefined();
-      expect(block!.body, `${selector} 가 pill 이 아니다`).toMatch(/border-radius:\s*999px/);
+      expect(block!.body, `${selector} 가 버튼 라운드가 아니다`).toMatch(/border-radius:\s*10px/);
+    }
+  });
+
+  it('카드와 패널은 카드 라운드(12px)를 쓴다', () => {
+    // 🔴 `.login-card` 는 2026-08-21 고객사 시연 스킨이 적용한 18px 을 2026-09-14 되돌림에서
+    //    누락한 셀렉터다(2026-09-15 확인). 따라서 셀렉터 이름을 목록에 추가해야 같은 누락을
+    //    이 검사가 발견할 수 있다.
+    for (const selector of ['.panel', '.case-card', '.hub-card', '.staff-card', '.login-card']) {
+      const block = blocks().find((b) => b.selector === selector);
+      expect(block, `${selector} 선언이 없다`).toBeDefined();
+      expect(block!.body, `${selector} 가 카드 라운드가 아니다`).toMatch(/border-radius:\s*12px/);
     }
   });
 });
@@ -97,7 +107,7 @@ describe('조판 — 한글에 영문용 규칙을 걸지 않는다', () => {
    */
   const LATIN_ONLY_TRACKING = new Set([
     '.nav-label', // 'Workspace'
-    '.pos-brand-text small', // 'ANYONE · ANYTIME · ANYWHERE' (브랜드 슬로건)
+    '.pos-brand-text small', // 'MY PIE, MY BUSINESS' (브랜드 슬로건)
     '.mobile-nav a small', // '/01' '/02' — 숫자
   ]);
 

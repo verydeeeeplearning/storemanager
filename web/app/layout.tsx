@@ -90,16 +90,16 @@ const pretendardRest = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: '청솔로9', template: '%s · 청솔로9' },
-  // 🔴 여기엔 마이파이소 태그라인(`MY PIE, MY BUSINESS`)이 남아 있었다 — 검색·공유
-  //    미리보기에 구 브랜드가 그대로 나간다.
-  description: '누구나, 언제나, 어디서나 한결같은 매장 — 청솔로9 가맹 운영 시스템',
+  title: { default: '마이파이소', template: '%s · 마이파이소' },
+  // 🔒 `manifest.ts` 의 `description` 과 같은 문장이어야 한다. 검색·공유 미리보기와
+  //    홈 화면 추가가 서로 다른 소개를 보이면 안 된다.
+  description: 'MY PIE, MY BUSINESS. 가게 운영의 다음 행동을 한곳에서 관리합니다',
   manifest: '/manifest.webmanifest',
 };
 
-// 🔴 `themeColor` 도 구 차콜(`#202426`)이었다. 모바일 브라우저 주소창 색이라
-//    셸(`--inverse`)과 어긋나면 화면 위쪽에 다른 색 띠가 생긴다.
-export const viewport: Viewport = { themeColor: '#2a211c', colorScheme: 'light' };
+// 🔒 `themeColor` 는 셸의 어두운 면(`--inverse`)과 같은 값이어야 한다. 모바일 브라우저
+//    주소창 색이라 어긋나면 화면 위쪽에 다른 색 띠가 생긴다.
+export const viewport: Viewport = { themeColor: '#202426', colorScheme: 'light' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

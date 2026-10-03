@@ -41,19 +41,18 @@ const css = readFileSync(CSS_PATH, 'utf8');
 /**
  * `_설계브리프` §1 — 이름과 값 모두 정본이다.
  *
- * 🔴 **`demo/cheongsolro9` 브랜치에서 값만 청솔로9 오렌지로 교체했다**(2026-08-21).
- * 이름(`--brand`/`--brand-dark`/`--brand-bg`)과 이 센서의 역할은 그대로다 — 값이
- * `:root` 밖으로 새는 것을 계속 막는다. **센서를 지우지 않은 이유가 그것이다.**
- * `main` 복귀 시 `#d97757`/`#c15f3c`/`#fbefe9` 로 되돌린다.
+ * 🔴 2026-08-21 고객사 시연 스킨이 세 값을 고객사 색으로 바꿨고, 2026-09-14 에 정본 값으로
+ * 되돌렸다. 이름(`--brand`/`--brand-dark`/`--brand-bg`)과 이 센서의 역할은 그대로다.
  *
- * 🔴 **2026-08-21 값 정정** — 첫 채택값 `#cd562b` 는 히어로 **제품컷의 스튜디오
- * 배경**에서 픽셀을 뽑은 것이라 브랜드색이 아니었다. 정본은 웹 KV 헤드라인과 기본
- * pill CTA 가 쓰는 `#e44812` 다(`10_UIUX_진단_개선계획` §1.2 실측표).
+ * ⚠️ `--brand-dark` 만 브리프 값(`#c15f3c`)이 아니다. 브리프 값은 흰색과 4.23:1 이라 아래
+ * 대비 센서를 통과하지 못한다. 따라서 같은 색상에서 틴트 위 글자 대비가 4.5:1 을 넘는 값
+ * 가운데 하나(`#ac5435`, 틴트 위 4.57:1, 흰색 위 5.16:1)를 쓴다. 이 값이 기준을 넘는 가장
+ * 밝은 값은 아니다. 예를 들어 `#ad5536` 도 틴트 위 4.51:1 로 기준을 넘는다(2026-09-15 계산).
  */
 const BRAND = {
-  '--brand': '#e44812',
-  '--brand-dark': '#c73f10',
-  '--brand-bg': '#fdf0e9',
+  '--brand': '#d97757',
+  '--brand-dark': '#ac5435',
+  '--brand-bg': '#fbefe9',
 };
 
 /**
@@ -91,13 +90,12 @@ const LITERAL_SELECTORS = [
 ] as const;
 
 /**
- * 웜 뉴트럴 — 청솔로9 매장 인테리어 실측(웜 스톤 `#d3baa3` · 오트밀 `#bbab9b` ·
- * 오크 `#946f4e`) 계열로 맞춘 값. 브랜드 토큰은 아니지만 **대비 검증 대상**이다.
+ * 뉴트럴: `_설계브리프` §1 정본 값과 `--paper` 다. 브랜드 토큰은 아니지만 **대비 검증 대상**이다.
  */
 const NEUTRAL = {
-  '--ink': '#1c1815',
-  '--sub': '#6f6862',
-  '--paper': '#faf7f3',
+  '--ink': '#1a1d21',
+  '--sub': '#6b7280',
+  '--paper': '#fbfbfc',
 };
 
 /** `_설계브리프` §1 상태 의미색 6종 — fg/bg 쌍. */
@@ -198,7 +196,7 @@ describe('마이파이소 브랜드 토큰', () => {
 
   it('🔒 위 검사가 공허하지 않다 — 심으면 잡는다 (양성 대조)', () => {
     // ⚠️ 기대값이 0 인 검사는 탐지기가 고장 나도 통과한다.
-    const planted = '.x { border-color: rgba(199, 63, 16, .42); }';
+    const planted = '.x { border-color: rgba(172, 84, 53, .42); }';
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(BRAND['--brand-dark'].slice(i, i + 2), 16));
     const pattern = new RegExp(
       String.raw`rgba?\(\s*` + r + String.raw`\s*,\s*` + g + String.raw`\s*,\s*` + b + String.raw`\s*[,)]`,
@@ -206,7 +204,7 @@ describe('마이파이소 브랜드 토큰', () => {
     );
     expect(planted.match(pattern), '브랜드 rgb 를 심었는데 못 잡는다').toHaveLength(1);
     // 🔒 음성 대조 — 다른 색은 잡지 않는다(반대쪽으로 넘어가지 않았다).
-    expect('.y { color: rgba(200, 63, 16, .42); }'.match(pattern)).toBeNull();
+    expect('.y { color: rgba(173, 84, 53, .42); }'.match(pattern)).toBeNull();
   });
 
   it('🔴 색 리터럴이 남아도 되는 자리는 등재된 곳뿐이다', () => {
@@ -270,9 +268,9 @@ describe('마이파이소 브랜드 토큰', () => {
    대비 (WCAG 2.1)
 
    🔴 **위 센서들은 값이 한곳에 있는지만 묻고, 그 값이 읽히는지는 안 물었다.**
-   그래서 팔레트를 갈아 끼울 때 "토큰은 정상, 글자는 안 보임" 이 통과한다. 실제로
-   BI 컬러표의 GREEN(`#009c3d`)은 흰 배경에서 3.61:1 이라 지금 수치·라벨이 쓰는
-   자리를 대신할 수 없는데, 그 사실을 잡아 주는 것이 이 레포에 없었다.
+   그래서 팔레트를 갈아 끼울 때 '토큰은 정상, 글자는 안 보임' 이 통과한다. 예를 들어 흰
+   배경에서 3.61:1 인 초록은 수치·라벨이 쓰는 자리를 대신할 수 없는데, 그 사실을 잡아 주는
+   것이 이 레포에 없었다.
    ───────────────────────────────────────────────────────────────────────────── */
 
 function relativeLuminance(hex: string): number {
@@ -288,18 +286,18 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('청솔로9 팔레트 대비', () => {
+describe('마이파이소 팔레트 대비', () => {
   const WHITE = '#ffffff';
 
   it('🔒 계산기 자체가 맞는가 (양성 대조)', () => {
     // 이 단언이 없으면 아래가 전부 공허하게 통과할 수 있다.
     expect(contrast('#000000', WHITE)).toBeCloseTo(21, 1);
     expect(contrast('#ffffff', WHITE)).toBeCloseTo(1, 1);
-    // 실제로 **떨어져야 하는** 값 — BI GREEN 은 본문 텍스트로 쓸 수 없다.
-    expect(contrast('#009c3d', WHITE)).toBeLessThan(4.5);
+    // 실제로 **떨어져야 하는** 값. 중간 회색(3.45:1)은 흰 배경 본문으로 쓸 수 없다.
+    expect(contrast('#8a8a8a', WHITE)).toBeLessThan(4.5);
   });
 
-  it('웜 뉴트럴을 정본 값으로 선언한다', () => {
+  it('뉴트럴을 정본 값으로 선언한다', () => {
     for (const [name, value] of Object.entries(NEUTRAL)) {
       expect(tokenValue(name), `${name} 미선언`).toBe(value);
     }
@@ -324,8 +322,8 @@ describe('청솔로9 팔레트 대비', () => {
   });
 
   it('🔴 --brand 위에 흰 글자를 얹지 않는다 (4.5:1 미달이라 라벨이 안 읽힌다)', () => {
-    // 근거: #e44812 과 흰색은 4.01:1 이다. 브랜드 정체값이라 유지하되, **글자를 얹는
-    // 면**은 같은 색상(H=15°)에서 명도만 낮춘 `--brand-dark`(5.06:1)가 맡는다.
+    // 근거: #d97757 과 흰색은 3.12:1 이다. 브랜드 정체값이라 유지하되, **글자를 얹는
+    // 면**은 같은 색상에서 명도만 낮춘 `--brand-dark`(5.16:1)가 맡는다.
     expect(contrast(BRAND['--brand'], WHITE)).toBeLessThan(4.5);
 
     // 규칙을 프로즈가 아니라 CSS 구조로 확인한다 — 한 선언 블록이 흰 글자와

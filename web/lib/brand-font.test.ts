@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * 서체가 **선언만 되어 있지 않고 실제로 실리는가** (`10_UIUX_진단_개선계획` Phase 3).
+ * 서체가 **선언만 되어 있지 않고 실제로 실리는가** (`10_UIUX_진단_개선계획` Phase 3, 2026-09-15 삭제 · 커밋 `4a171237`).
  *
  * 🔴 **원래 결함이 정확히 "선언은 있는데 싣는 곳이 없다" 였다.** `globals.css` 가
  *    `font-family: Pretendard, …` 라고 적어 두었는데 `public/` 도, `next/font` 도,

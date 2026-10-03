@@ -202,7 +202,7 @@ describe('라운드 · 엘리베이션', () => {
     for (let i = 1; i < values.length; i += 1) {
       expect(values[i]).toBeGreaterThan(values[i - 1]);
     }
-    // 청솔로9 는 완전 pill 버튼이 형태 언어다(`10_UIUX_진단` §1.4).
+    // pill 은 배지·점·트랙·토글·제안 칩 전용 단이다(`globals.css` 라운드 주석).
     expect(pxToken('--r-pill')).toBeGreaterThanOrEqual(999);
   });
 
@@ -377,7 +377,7 @@ describe('대비 — 라이트 표면', () => {
   it('🔒 계산기 양성 대조', () => {
     // 이 단언이 없으면 아래가 전부 공허하게 통과할 수 있다.
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 1);
-    expect(contrast('#009c3d', '#ffffff')).toBeLessThan(AA_BODY);
+    expect(contrast('#8a8a8a', '#ffffff')).toBeLessThan(AA_BODY);
   });
 
   it('본문·보조가 종이 배경에서 AA 를 넘는다', () => {
@@ -503,7 +503,7 @@ describe('라이트 레일', () => {
   });
 
   it('🔒 활성 항목이 흰 글자를 얹을 수 있는 면을 쓴다', () => {
-    // `--brand` 는 흰 글자와 4.01:1 로 AA 미달이다(globals.css 주석). 활성 면은
+    // `--brand` 는 흰 글자와 3.12:1 로 AA 미달이다(globals.css 주석). 활성 면은
     // 같은 색상에서 명도만 낮춘 `--brand-dark` 여야 한다.
     const white = '#ffffff';
     expect(contrast(tokenValue('--brand-dark') as string, white)).toBeGreaterThanOrEqual(AA_BODY);
@@ -511,7 +511,7 @@ describe('라이트 레일', () => {
   });
 
   it('🔒 레일이 본문 면과 구분된다 — 경계선이 실제로 있다', () => {
-    // 레일 틴트와 종이는 명도가 가까워(1.15) **면만으로는 갈리지 않는다.** 그래서
+    // 레일 틴트와 종이는 명도가 가까워(1.10) **면만으로는 갈리지 않는다.** 그래서
     // 경계선을 필수로 만든다. 이 단언이 없으면 "레일이 어디까지인지" 가 사라진다.
     const rule = ruleFor('.pos-rail');
     expect(rule, '.pos-rail 규칙을 찾지 못했다').toBeTruthy();
