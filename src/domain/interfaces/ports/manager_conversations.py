@@ -1,0 +1,170 @@
+"""Private durable intake; atomicity and current authorization are adapter duties."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from src.domain.entities.manager_conversation import (
+        ConversationAccess,
+        ConversationMessage,
+        ManagerConversation,
+        MessageAcceptedReceipt,
+        MessageProcessingReceipt,
+    )
+    from src.domain.interfaces.ports.work_plan_authoring import AuthoringIdentity
+
+
+class ManagerConversationRepositoryPort(Protocol):
+    """No method grants authority to approve or execute business effects.
+
+    All reads, writes and idempotency replays revalidate private ownership,
+    current membership and retention. Append locks the conversation, checks a
+    scope-bound request hash, then persists message, processing receipt and
+    sequence/version increment in one transaction. Replaying a committed request
+    is checked before stale-version rejection; a changed request is a conflict.
+    No HTTP success may precede commit. Body references are privacy-processed,
+    tenant/owner-bound content, not unverified references accepted from clients.
+    """
+
+    def create(
+        self,
+        conversation: ManagerConversation,
+        access: ConversationAccess,
+        *,
+        idempotency_key: str,
+        request_hash: str,
+        now: datetime,
+    ) -> ManagerConversation: ...
+
+    def load(
+        self, conversation_id: str, access: ConversationAccess, *, now: datetime
+    ) -> ManagerConversation: ...
+
+    def append(
+        self,
+        message: ConversationMessage,
+        processing: MessageProcessingReceipt,
+        access: ConversationAccess,
+        *,
+        expected_version: int,
+        idempotency_key: str,
+        request_hash: str,
+        now: datetime,
+    ) -> MessageAcceptedReceipt: ...
+
+    def messages(
+        self,
+        conversation_id: str,
+        access: ConversationAccess,
+        *,
+        after_sequence: int,
+        high_watermark: int,
+        limit: int,
+        now: datetime,
+    ) -> tuple[ConversationMessage, ...]: ...
+
+
+class ManagerConversationAccessPort(Protocol):
+    def resolve(self, identity: AuthoringIdentity) -> ConversationAccess:
+        """Resolve current authority; owner/HQ retain canonical tenant-wide access.
+
+        A store-bound role's selected JWT store may narrow its membership scope.
+        """
+        ...
+
+
+class ManagerConversationStorePort(ManagerConversationRepositoryPort, Protocol):
+    def processing_receipt(
+        self, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> MessageProcessingReceipt | None: ...
+
+    def append_text(
+        self,
+        conversation_id: str,
+        access: ConversationAccess,
+        body: str,
+        *,
+        client_message_id: str,
+        expected_version: int,
+        idempotency_key: str,
+        request_hash: str,
+        now: datetime,
+    ) -> MessageAcceptedReceipt:
+        """Privacy preparation + private content + message + receipt commit atomically."""
+        ...
+
+    def read_content(self, body_ref: str, access: ConversationAccess, *, now: datetime) -> str:
+        """Revalidate private owner/scope/expiry; never accept a free storage URL."""
+        ...
+
+
+class ManagerMessageProcessingPort(Protocol):
+    """A worker can publish only through an unexpired, matching generation.
+
+    The adapter atomically claims/reclaims a due receipt, then rechecks current
+    owner/store authority. Model calls occur outside that short transaction.
+    Complete atomically appends the result and settles the processing receipt;
+    it must check the lease generation and current authorization again. A stale
+    worker may neither append a result nor replace a newer processing state.
+    """
+
+    def renew(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        owner: str,
+        expected_generation: int,
+        now: datetime,
+        lease_seconds: int,
+    ) -> MessageProcessingReceipt: ...
+
+    def claim(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        owner: str,
+        now: datetime,
+        lease_seconds: int,
+        max_attempts: int,
+    ) -> MessageProcessingReceipt | None: ...
+
+    def complete(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        result: ConversationMessage,
+        *,
+        owner: str,
+        expected_generation: int,
+        now: datetime,
+    ) -> MessageProcessingReceipt: ...
+
+    def fail(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        owner: str,
+        expected_generation: int,
+        now: datetime,
+        error_code: str,
+        max_attempts: int,
+        retry_at: datetime | None = None,
+    ) -> MessageProcessingReceipt: ...
+
+    def retire_unprocessable(
+        self, *, tenant_id: str, message_id: str, now: datetime
+    ) -> MessageProcessingReceipt | None:
+        """Metadata-only maintenance for revoked ownership/scope or expired retention.
+
+        The trusted worker adapter verifies the current DB condition itself;
+        callers cannot select a reason or turn off a currently authorized item.
+        Atomically fence outstanding claims without reading/returning content or
+        granting private access to a service principal. No change returns None.
+        Terminal history is preserved. This is not a client-facing mutation.
+        """
+        ...

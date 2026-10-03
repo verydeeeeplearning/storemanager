@@ -30,6 +30,7 @@ from src.domain.interfaces.ports import (
     ToolDecision,
     ToolResult,
 )
+from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES, MANAGER_WORKLOAD_ROUTES
 from src.domain.services.safe_model_data import sanitize_model_data, sanitize_model_text
 from src.domain.value_objects.attendance import AttendanceStatus
 
@@ -264,10 +265,13 @@ class ToolExecutionRegistry:
     sandbox_executor: Any | None = None
     mcp_executor: Any | None = None
     today: Callable[[], date] = date.today
+    manager_sources: Any | None = None
 
     @property
     def supported_tools(self) -> tuple[str, ...]:
         tools: tuple[str, ...] = LOCAL_SYNC_TOOL_NAMES
+        if self.manager_sources is not None:
+            tools = (*tools, *MANAGER_TOOL_NAMES)
         if self.sandbox_executor is not None:
             tools = (*tools, "sandbox_execute")
         if self.mcp_executor is not None:
@@ -286,6 +290,44 @@ class ToolExecutionRegistry:
             return ToolResult(call.tool_call_id, False, error="tenant_scope_mismatch")
         if not _execution_authorized(call, decision):
             return ToolResult(call.tool_call_id, False, error="execution_not_authorized")
+        if call.tool_name in MANAGER_TOOL_NAMES:
+            feature = next(
+                r.feature_id
+                for r in MANAGER_WORKLOAD_ROUTES.values()
+                if call.tool_name in {r.context_tool, r.compute_tool}
+            )
+            if (
+                self.manager_sources is None
+                or context is None
+                or context.capability != "mgr01"
+                or context.identity != call.identity
+                or call.arguments
+                or context.identity.authority_context.get("manager_feature_id") != feature
+            ):
+                return ToolResult(
+                    call.tool_call_id, False, error="manager_source_binding_unavailable"
+                )
+            try:
+                observation = self.manager_sources.observe(context.identity, scope)
+                return _projected_result(
+                    call,
+                    payload_ref=observation.summary_ref,
+                    projection={
+                        "schema_version": "manager-work-context.v1",
+                        "authority": "scoped_observation_only",
+                        "signals": dict(observation.signals),
+                        "facts": [
+                            {"fact_ref": f.fact_ref, "text": f.text} for f in observation.facts
+                        ],
+                    },
+                    provenance_refs=(
+                        observation.summary_ref,
+                        "ref:tool-projection/schema/manager-context-v1",
+                        _LOCAL_PROJECTION_SANITIZER_REF,
+                    ),
+                )
+            except Exception as exc:
+                return ToolResult(call.tool_call_id, False, error=type(exc).__name__)
         if call.tool_name == "sandbox_execute":
             if self.sandbox_executor is None:
                 return ToolResult(call.tool_call_id, False, error="sandbox_adapter_unavailable")

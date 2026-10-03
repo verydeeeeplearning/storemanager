@@ -289,7 +289,7 @@ def _to_state(row: dict[str, Any]) -> RuntimeState:
         identity=identity,
         control=RuntimeControlKnobs(),
         policy=policy,
-        termination_reason=None,
+        termination_reason=row.get("termination_reason"),
         stop_requested_at=row.get("stop_requested_at"),
         stop_reason=row.get("stop_reason"),
         stop_requested_by=row.get("stop_requested_by"),

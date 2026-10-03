@@ -51,6 +51,18 @@ def test_runtime_contract_names_exist():
         "AuthoringIdentity",
         "WorkPlanAuthoringPort",
         "DocumentRevisionPort",
+        "ManagerConversationRepositoryPort",
+        "ManagerConversationAccessPort",
+        "ManagerConversationStorePort",
+        "ManagerMessageProcessingPort",
+        "ManagerResponsibilityRepositoryPort",
+        "ManagerDecisionRepositoryPort",
+        "ManagerIntentRepositoryPort",
+        "ManagerIntentAcceptancePort",
+        "ManagerIntelligencePort",
+        "ManagerMessageInputSourcePort",
+        "ManagerEventRepositoryPort",
+        "ManagerRepositoryActor",
         # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
         # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
         "ObservationSeriesPort",
@@ -488,6 +500,7 @@ def test_runtime_value_objects_are_real_types():
     }
     # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
     assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
+        "manager_intake",
         "manual_check",
         "grant_match",
         "grant_draft",
@@ -1401,3 +1414,211 @@ def test_declaration_inbox_port_separates_recipients_from_actor_receipts():
         actual = inspect.signature(getattr(ports.DeclarationInboxPort, method))
         assert actual.parameters["limit"].default == 50
         assert actual.parameters["cursor"].default is None
+
+
+def test_plan68_message_receipt_contract_and_atomic_port_surface():
+    from src.domain.entities.manager_conversation import MessageAcceptedReceipt
+
+    _assert_exact_fields(
+        MessageAcceptedReceipt,
+        {
+            "message_id",
+            "client_message_id",
+            "conversation_id",
+            "sequence",
+            "conversation_version",
+            "accepted_at",
+            "processing",
+        },
+    )
+    append = inspect.signature(ports.ManagerConversationRepositoryPort.append).parameters
+    assert set(append) == {
+        "self",
+        "message",
+        "processing",
+        "access",
+        "expected_version",
+        "idempotency_key",
+        "request_hash",
+        "now",
+    }
+    complete = inspect.signature(ports.ManagerMessageProcessingPort.complete).parameters
+    assert set(complete) == {
+        "self",
+        "message_id",
+        "access",
+        "result",
+        "owner",
+        "expected_generation",
+        "now",
+    }
+    claim = inspect.signature(ports.ManagerMessageProcessingPort.claim).parameters
+    assert "max_attempts" in claim
+    assert set(inspect.signature(ports.ManagerMessageProcessingPort.renew).parameters) == {
+        "self",
+        "message_id",
+        "access",
+        "owner",
+        "expected_generation",
+        "now",
+        "lease_seconds",
+    }
+    for method in ("prepare", "ensure", "advance"):
+        parameters = inspect.signature(
+            getattr(ports.ManagerMessageRunHandoffPort, method)
+        ).parameters
+        for name in ("message_id", "access", "owner", "generation"):
+            assert parameters[name].default is inspect.Parameter.empty
+
+
+def test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from src.domain.interfaces.ports import ManagerConversationRepositoryPort",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_plan68_message_input_port_requires_current_claim_and_explicit_validation():
+    load = inspect.signature(ports.ManagerMessageInputSourcePort.load_claimed).parameters
+    assert set(load) == {"self", "message_id", "access", "processor_owner", "generation", "now"}
+    validate = inspect.signature(
+        ports.ManagerMessageInputSourcePort.validate_interpretation
+    ).parameters
+    assert set(validate) == {"self", "value", "access", "processor_owner", "now"}
+
+
+def test_plan68_classification_repository_has_no_acceptance_or_settlement_surface():
+    for name in ("get", "save", "for_planning"):
+        parameters = inspect.signature(
+            getattr(ports.ManagerInterpretationRepositoryPort, name)
+        ).parameters
+        assert parameters["context"].default is inspect.Parameter.empty
+        assert parameters["access"].default is inspect.Parameter.empty
+        assert parameters["value"].default is inspect.Parameter.empty
+    assert not any(
+        hasattr(ports.ManagerInterpretationRepositoryPort, name)
+        for name in ("confirm", "complete", "dispatch")
+    )
+
+
+def test_plan68_work_evidence_requires_current_source_and_explicit_item():
+    prepare = inspect.signature(ports.ManagerWorkEvidencePort.prepare).parameters
+    assert set(prepare) == {"self", "source", "context", "access", "item_index"}
+    assert prepare["item_index"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert prepare["item_index"].default is inspect.Parameter.empty
+    validate = inspect.signature(ports.ManagerWorkEvidencePort.planning_input).parameters
+    assert set(validate) == {"self", "evidence", "source", "context", "access"}
+
+
+def test_plan68_private_planner_requires_source_and_current_actor():
+    assert set(inspect.signature(ports.ManagerPlanSourcePort.restore).parameters) == {
+        "self",
+        "context",
+        "access",
+    }
+    for port in (ports.ManagerPlanSourcePort, ports.ManagerPlanResultsPort):
+        assert set(inspect.signature(port.for_publication).parameters) == {
+            "self",
+            "context",
+            "access",
+        }
+    for method in ("get", "save"):
+        parameters = inspect.signature(getattr(ports.ManagerPlanResultsPort, method)).parameters
+        assert parameters["prepared"].default is inspect.Parameter.empty
+        assert parameters["context"].default is inspect.Parameter.empty
+        assert parameters["access"].default is inspect.Parameter.empty
+
+
+def test_plan68_repository_actor_is_explicit_and_not_derived_from_audit_events():
+    _assert_exact_fields(
+        ports.ManagerRepositoryActor,
+        {
+            "tenant_id",
+            "principal_id",
+            "principal_kind",
+            "authorization_ref",
+            "authenticated_at",
+            "revocation_epoch",
+        },
+    )
+    for port, methods in (
+        (ports.ManagerResponsibilityRepositoryPort, ("get", "create", "compare_and_set")),
+        (ports.ManagerDecisionRepositoryPort, ("get", "append", "selected", "select")),
+        (ports.ManagerEventRepositoryPort, ("append", "find_source")),
+    ):
+        for method in methods:
+            actor = inspect.signature(getattr(port, method)).parameters["actor"]
+            assert actor.kind is inspect.Parameter.KEYWORD_ONLY
+            assert actor.default is inspect.Parameter.empty
+
+
+def test_plan68_next_action_requires_actual_deployment_identity_at_selection():
+    from src.domain.entities.manager_next_action import (
+        ManagerNextAction,
+        validate_manager_next_action_selection,
+    )
+
+    proposal = inspect.signature(ManagerNextAction).parameters
+    assert proposal["business_capability_ref"].default is None
+    for field in (
+        "runtime_artifact_ref",
+        "compiled_authorization_digest",
+        "producer_run_id",
+        "producer_run_version",
+    ):
+        assert proposal[field].default is inspect.Parameter.empty
+    context = inspect.signature(validate_manager_next_action_selection).parameters
+    for field in (
+        "runtime_artifact_ref",
+        "executable_digest",
+        "model_ref",
+        "prompt_ref",
+        "compiled_authorization_digest",
+    ):
+        assert context[field].kind is inspect.Parameter.KEYWORD_ONLY
+        assert context[field].default is inspect.Parameter.empty
+
+
+def test_private_intent_publication_requires_claim_and_initial_decision_inputs():
+    parameters = inspect.signature(ports.ManagerIntentRepositoryPort.publish).parameters
+    for field in ("drafts", "decisions", "events", "result", "access"):
+        assert parameters[field].default is inspect.Parameter.empty
+    text = inspect.signature(ports.ManagerIntentRepositoryPort.publish_text).parameters
+    assert set(text) == {
+        "self",
+        "drafts",
+        "decisions",
+        "events",
+        "body",
+        "access",
+        "processor_owner",
+        "expected_generation",
+        "now",
+    }
+    settle = inspect.signature(ports.ManagerMessageSettlementPort.settle).parameters
+    assert set(settle) == {
+        "self",
+        "message_id",
+        "access",
+        "owner",
+        "generation",
+        "planning_runs",
+        "pending_items",
+        "now",
+    }
+    for name in ("owner", "generation", "planning_runs", "pending_items", "now"):
+        assert settle[name].kind is inspect.Parameter.KEYWORD_ONLY
+        assert settle[name].default is inspect.Parameter.empty
+    for field in ("processor_owner", "expected_generation", "now"):
+        assert parameters[field].kind is inspect.Parameter.KEYWORD_ONLY
+        assert parameters[field].default is inspect.Parameter.empty

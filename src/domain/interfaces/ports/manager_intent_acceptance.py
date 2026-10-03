@@ -1,0 +1,38 @@
+"""Human confirm authority stays outside autonomous interpretation and tools."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from src.domain.entities.manager_conversation import ConversationAccess
+    from src.domain.entities.manager_intent_acceptance import (
+        ManagerAcceptedIntentSnapshot,
+        ManagerIntentCommandReceipt,
+        ManagerIntentReview,
+    )
+    from src.domain.entities.manager_responsibility import ManagerWorkScope
+    from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
+
+
+class ManagerIntentAcceptancePort(Protocol):
+    def confirm(
+        self,
+        reviews: tuple[ManagerIntentReview, ...],
+        access: ConversationAccess,
+        *,
+        idempotency_key: str,
+    ) -> ManagerIntentCommandReceipt:
+        """Atomically preserve per-item outcomes and actual work under current human review.
+
+        An accepted item owns immutable operational goal/receipt/Case/Decision
+        links. It never proves active monitoring, dispatch, delivery or completion.
+        Replay revalidates current authority, but not the expired private draft.
+        """
+        ...
+
+    def snapshot(
+        self, snapshot_id: str, *, scope: ManagerWorkScope, actor: ManagerRepositoryActor
+    ) -> ManagerAcceptedIntentSnapshot | None:
+        """Accepting owner/current audited service; no inherited private conversation access."""
+        ...

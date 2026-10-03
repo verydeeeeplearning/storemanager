@@ -1,0 +1,430 @@
+"""Atomic private interpretation results, with real draft/run ownership and live claim fences."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import asdict
+from datetime import datetime
+from hashlib import sha256
+from typing import Any
+from uuid import NAMESPACE_URL, uuid5
+
+from psycopg.types.json import Jsonb
+
+from src.domain.entities.manager_case import CompletionContract
+from src.domain.entities.manager_conversation import (
+    ConversationAccess,
+    ConversationMessage,
+    MessageProcessingStatus,
+    complete_message_processing,
+)
+from src.domain.entities.manager_events import ManagerEvent
+from src.domain.entities.manager_intent import (
+    ManagerIntentDraft,
+    ManagerIntentKind,
+    ManagerIntentPayload,
+    intent_json_metadata,
+    intent_payload,
+    intent_preview_hash,
+)
+from src.domain.entities.manager_next_action import (
+    ManagerActionBasis,
+    ManagerNextAction,
+    NextActionSubjectKind,
+)
+from src.domain.entities.manager_responsibility import (
+    ManagerContractConflict,
+    ManagerWorkScope,
+    ResponsibilityPolicyBinding,
+)
+from src.domain.entities.redacted_summary import normalize_summary_body
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import ManagerIntentRepositoryPort, ManagerRepositoryActor
+from src.domain.value_objects.manager import CaseLifecycle
+from src.infrastructure.persistence.manager_decision_repository import (
+    PostgresManagerDecisionRepository,
+)
+from src.infrastructure.persistence.manager_message_processing import (
+    PostgresManagerMessageProcessingRepository,
+)
+
+
+def decode_intent_payload(raw: dict[str, Any]) -> ManagerIntentPayload:
+    payload = dict(raw)
+    if payload.get("schema_version") != 2:
+        raise ManagerContractConflict("legacy intent draft requires fresh operational-goal review")
+    completion = dict(payload["completion_contract"])
+    for field in (
+        "required_facts",
+        "required_internal_writes",
+        "required_approvals",
+        "required_external_receipts",
+        "reopen_signals",
+    ):
+        completion[field] = frozenset(completion[field])
+    completion["allowed_terminal_states"] = frozenset(
+        CaseLifecycle(v) for v in completion["allowed_terminal_states"]
+    )
+    completion["forbidden_claims"] = tuple(completion["forbidden_claims"])
+    payload["completion_contract"] = CompletionContract(**completion)
+    payload["kind"] = ManagerIntentKind(payload["kind"])
+    payload["scope"] = ManagerWorkScope(**payload["scope"])
+    payload["policy"] = ResponsibilityPolicyBinding(**payload["policy"])
+    payload["due_at"] = datetime.fromisoformat(payload["due_at"]) if payload["due_at"] else None
+    payload["target_refs"], payload["ambiguity_codes"] = (
+        tuple(payload["target_refs"]),
+        tuple(payload["ambiguity_codes"]),
+    )
+    payload["basis"] = tuple(
+        ManagerActionBasis(
+            v["evidence_ref"],
+            v["version"],
+            datetime.fromisoformat(v["observed_at"]),
+            datetime.fromisoformat(v["stale_after"]),
+        )
+        for v in payload["basis"]
+    )
+    return ManagerIntentPayload(**payload)
+
+
+def _decode(raw: dict[str, Any]) -> ManagerIntentDraft:
+    values = dict(raw)
+    values["payload"] = decode_intent_payload(raw["payload"])
+    values["created_at"], values["expires_at"] = (
+        datetime.fromisoformat(values["created_at"]),
+        datetime.fromisoformat(values["expires_at"]),
+    )
+    return ManagerIntentDraft(**values)
+
+
+class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
+    def __init__(
+        self,
+        processing: PostgresManagerMessageProcessingRepository,
+        decisions: PostgresManagerDecisionRepository,
+    ) -> None:
+        self._processing, self._decisions = processing, decisions
+
+    @staticmethod
+    def _drafts(cur: Any, tenant: str, source: str) -> tuple[ManagerIntentDraft, ...]:
+        cur.execute(
+            "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
+            "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
+            "AND r.draft_version=i.current_version "
+            "WHERE i.tenant_id=%s AND i.source_message_id=%s ORDER BY i.item_index",
+            (tenant, source),
+        )
+        return tuple(_decode(row["payload"]) for row in cur.fetchall())
+
+    def get(
+        self, intent_id: str, access: ConversationAccess, *, now: datetime
+    ) -> ManagerIntentDraft | None:
+        from src.domain.entities.manager_responsibility import _uuid
+
+        _uuid(intent_id, "intent_id")
+        with self._processing._session(access) as cur:
+            cur.execute(
+                "SELECT conversation_id FROM agent_intent_drafts "
+                "WHERE tenant_id=%s AND intent_id=%s",
+                (access.tenant_id, intent_id),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return None
+            self._processing._load(cur, str(row["conversation_id"]), access, now=now)
+            cur.execute(
+                "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
+                "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
+                "AND r.draft_version=i.current_version WHERE i.tenant_id=%s AND i.intent_id=%s",
+                (access.tenant_id, intent_id),
+            )
+            return _decode(cur.fetchone()["payload"])
+
+    def for_message(
+        self, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> tuple[ManagerIntentDraft, ...]:
+        with self._processing._session(access) as cur:
+            self._processing._locked_processing(cur, message_id, access, now)
+            return self._drafts(cur, access.tenant_id, message_id)
+
+    def publish(
+        self,
+        drafts: tuple[ManagerIntentDraft, ...],
+        decisions: tuple[ManagerNextAction, ...],
+        events: tuple[ManagerEvent, ...],
+        result: ConversationMessage,
+        access: ConversationAccess,
+        *,
+        processor_owner: str,
+        expected_generation: int,
+        now: datetime,
+        before_publish: Callable[[Any], None] | None = None,
+    ) -> tuple[ManagerIntentDraft, ...]:
+        return self._publish(
+            drafts,
+            decisions,
+            events,
+            result,
+            access,
+            processor_owner=processor_owner,
+            expected_generation=expected_generation,
+            now=now,
+            before_publish=before_publish,
+        )
+
+    def publish_text(
+        self,
+        drafts: tuple[ManagerIntentDraft, ...],
+        decisions: tuple[ManagerNextAction, ...],
+        events: tuple[ManagerEvent, ...],
+        body: str,
+        access: ConversationAccess,
+        *,
+        processor_owner: str,
+        expected_generation: int,
+        now: datetime,
+        before_publish: Callable[[Any], None] | None = None,
+    ) -> tuple[ManagerIntentDraft, ...]:
+        return self._publish(
+            drafts,
+            decisions,
+            events,
+            normalize_summary_body(body),
+            access,
+            processor_owner=processor_owner,
+            expected_generation=expected_generation,
+            now=now,
+            before_publish=before_publish,
+        )
+
+    def _publish(
+        self,
+        drafts: tuple[ManagerIntentDraft, ...],
+        decisions: tuple[ManagerNextAction, ...],
+        events: tuple[ManagerEvent, ...],
+        result: ConversationMessage | str,
+        access: ConversationAccess,
+        *,
+        processor_owner: str,
+        expected_generation: int,
+        now: datetime,
+        before_publish: Callable[[Any], None] | None = None,
+    ) -> tuple[ManagerIntentDraft, ...]:
+        if (
+            not isinstance(drafts, tuple)
+            or not 1 <= len(drafts) <= 20
+            or len(decisions) != len(drafts)
+            or len(events) != len(drafts)
+        ):
+            raise InvalidValue(
+                "interpretation needs one initial decision/audit for each bounded draft"
+            )
+        if tuple(d.item_index for d in drafts) != tuple(range(len(drafts))):
+            raise InvalidValue("interpretation item indexes must be contiguous and ordered")
+        source = drafts[0].source_message_id
+        binding = dict(
+            drafts=[intent_payload(d) for d in drafts],
+            decisions=[
+                {
+                    key: value
+                    for key, value in asdict(d).items()
+                    if key != "business_capability_ref" or value is not None
+                }
+                for d in decisions
+            ],
+            events=[asdict(e) for e in events],
+            result={"body": result} if isinstance(result, str) else asdict(result),
+            owner=processor_owner,
+            generation=expected_generation,
+        )
+        digest = sha256(
+            json.dumps(
+                binding,
+                sort_keys=True,
+                separators=(",", ":"),
+                default=intent_json_metadata,
+            ).encode()
+        ).hexdigest()
+        with self._processing._session(access) as cur:
+            conversation, receipt = self._processing._locked_processing(cur, source, access, now)
+            cur.execute(
+                "SELECT * FROM agent_intent_publications "
+                "WHERE tenant_id=%s AND source_message_id=%s",
+                (access.tenant_id, source),
+            )
+            replay = cur.fetchone()
+            if replay:
+                if (
+                    replay["request_hash"] != digest
+                    or receipt.status is not MessageProcessingStatus.COMPLETED
+                    or (
+                        not isinstance(result, str)
+                        and receipt.result_message_id != result.message_id
+                    )
+                ):
+                    raise ManagerContractConflict("interpretation publication was rebound")
+                original = self._drafts(cur, access.tenant_id, source)
+                if len(original) != len(drafts):
+                    raise ManagerContractConflict("published review expired; fresh review required")
+                return original
+            if before_publish is not None:
+                before_publish(cur)
+            if isinstance(result, str):
+                content = self._processing._prepare(cur, conversation, result, now)
+                result = ConversationMessage(
+                    conversation.tenant_id,
+                    conversation.conversation_id,
+                    str(
+                        uuid5(
+                            NAMESPACE_URL,
+                            f"manager-answer:{access.tenant_id}:{source}:{expected_generation}",
+                        )
+                    ),
+                    str(
+                        uuid5(
+                            NAMESPACE_URL,
+                            f"manager-answer-client:{access.tenant_id}:{source}:{expected_generation}",
+                        )
+                    ),
+                    conversation.last_sequence + 1,
+                    "assistant",
+                    content,
+                    now,
+                )
+            # Validate before any inserts, then complete rechecks the same claim again.
+            complete_message_processing(
+                receipt,
+                owner=processor_owner,
+                generation=expected_generation,
+                now=now,
+                result_message_id=result.message_id,
+            )
+            cur.execute(
+                "SELECT m.content_id,m.created_at,m.sequence,c.expires_at "
+                "FROM agent_conversation_messages m JOIN agent_conversation_contents c "
+                "ON c.tenant_id=m.tenant_id AND c.content_id=m.content_id "
+                "WHERE m.tenant_id=%s AND m.message_id=%s",
+                (access.tenant_id, source),
+            )
+            source_row = cur.fetchone()
+            if source_row is None:
+                raise PermissionDenied("interpretation source content is unavailable")
+            cur.execute(
+                "SELECT id::text,statement_timestamp() AS now FROM tenant_memberships "
+                "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
+                "ORDER BY id LIMIT 1 FOR SHARE",
+                (access.tenant_id, access.actor_id, access.role),
+            )
+            member = cur.fetchone()
+            if member is None:
+                raise PermissionDenied("current interpretation owner is unavailable")
+            actor = ManagerRepositoryActor(
+                access.tenant_id,
+                access.actor_id,
+                "human",
+                f"membership:{member['id']}",
+                member["now"],
+                0,
+            )
+            for draft, decision, event in zip(drafts, decisions, events, strict=True):
+                if (
+                    draft.payload.scope.tenant_id != access.tenant_id
+                    or draft.owner_actor_id != access.actor_id
+                    or draft.conversation_id != conversation.conversation_id
+                    or draft.source_message_id != source
+                    or draft.source_claim_generation != expected_generation
+                    or draft.version != 1
+                    or (
+                        draft.payload.scope.store_id is not None
+                        and draft.payload.scope.store_id not in conversation.store_ids
+                    )
+                    or draft.payload.objective_ref
+                    != f"private-conversation:{source_row['content_id']}"
+                    or draft.expires_at > min(conversation.expires_at, source_row["expires_at"])
+                    or draft.created_at > now
+                    or draft.expires_at <= now
+                    or decision.subject_kind is not NextActionSubjectKind.INTENT_DRAFT
+                    or decision.subject_id != draft.intent_id
+                    or decision.subject_version != draft.version
+                    or decision.scope != draft.payload.scope
+                    or decision.basis != draft.payload.basis
+                ):
+                    raise ManagerContractConflict(
+                        "interpretation draft/source/decision binding differs"
+                    )
+                if not any(
+                    b.evidence_ref == f"manager-message:{source}"
+                    and b.version == source_row["sequence"]
+                    and b.observed_at == source_row["created_at"]
+                    and b.stale_after <= source_row["expires_at"]
+                    for b in draft.payload.basis
+                ):
+                    raise ManagerContractConflict(
+                        "interpretation needs its actual source message basis"
+                    )
+                cur.execute(
+                    "INSERT INTO agent_intent_drafts(tenant_id,intent_id,conversation_id,"
+                    "owner_actor_id,source_message_id,item_index,source_claim_generation,"
+                    "current_version,created_at,expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        access.tenant_id,
+                        draft.intent_id,
+                        draft.conversation_id,
+                        draft.owner_actor_id,
+                        source,
+                        draft.item_index,
+                        expected_generation,
+                        1,
+                        draft.created_at,
+                        draft.expires_at,
+                    ),
+                )
+                cur.execute(
+                    "INSERT INTO agent_intent_revisions(tenant_id,intent_id,draft_version,"
+                    "payload,preview_hash) VALUES (%s,%s,1,%s,%s)",
+                    (
+                        access.tenant_id,
+                        draft.intent_id,
+                        Jsonb(intent_payload(draft)),
+                        intent_preview_hash(draft),
+                    ),
+                )
+                self._decisions.append_in_transaction(cur, decision, actor=actor, event=event)
+            self._processing.complete_in_transaction(
+                cur,
+                source,
+                access,
+                result,
+                owner=processor_owner,
+                expected_generation=expected_generation,
+                now=now,
+            )
+            cur.execute(
+                "INSERT INTO agent_intent_publications(tenant_id,source_message_id,conversation_id,"
+                "owner_actor_id,result_message_id,claim_generation,processor_owner,request_hash) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    access.tenant_id,
+                    source,
+                    conversation.conversation_id,
+                    access.actor_id,
+                    result.message_id,
+                    expected_generation,
+                    processor_owner,
+                    digest,
+                ),
+            )
+            for draft, decision in zip(drafts, decisions, strict=True):
+                cur.execute(
+                    "INSERT INTO agent_intent_publication_items(tenant_id,source_message_id,"
+                    "item_index,intent_id,initial_decision_id) VALUES (%s,%s,%s,%s,%s)",
+                    (
+                        access.tenant_id,
+                        source,
+                        draft.item_index,
+                        draft.intent_id,
+                        decision.decision_id,
+                    ),
+                )
+            return drafts

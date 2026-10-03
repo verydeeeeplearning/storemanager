@@ -1,0 +1,110 @@
+"""PLAN_68 K03: scoped, bounded pagination survives a new codec process."""
+
+from dataclasses import replace
+from datetime import timedelta
+
+import pytest
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.conversation_cursor import ConversationCursorCodec
+
+from test.unit.domain.test_manager_conversation_contracts import NOW, access, conversation
+
+KEY = b"plan68-synthetic-cursor-signing-key"
+
+
+def issue(**kwargs):
+    return ConversationCursorCodec(KEY).encode(
+        replace(conversation(), last_sequence=10),
+        access(),
+        after_sequence=5,
+        high_watermark=10,
+        now=NOW,
+        limit=20,
+        **kwargs,
+    )
+
+
+def test_signed_page_keeps_snapshot_when_new_messages_arrive():
+    token = issue()
+    page = ConversationCursorCodec(KEY).decode(
+        token, replace(conversation(), last_sequence=12), access(), now=NOW, limit=20
+    )
+    assert (page.after_sequence, page.high_watermark) == (5, 10)
+
+
+def test_cursor_tampering_and_wrong_key_are_rejected():
+    token = issue()
+    altered = ("A" if token[0] != "A" else "B") + token[1:]
+    for candidate, codec in (
+        (altered, ConversationCursorCodec(KEY)),
+        (token, ConversationCursorCodec(b"another-synthetic-key-of-32-bytes")),
+    ):
+        with pytest.raises(InvalidValue):
+            codec.decode(candidate, conversation(), access(), now=NOW, limit=20)
+
+
+def test_revoked_membership_or_another_actor_cannot_reuse_a_cursor():
+    from uuid import UUID
+
+    for denied in (
+        access(authorized_store_ids=frozenset()),
+        access(actor_id=str(UUID(int=99))),
+    ):
+        with pytest.raises(PermissionDenied):
+            ConversationCursorCodec(KEY).decode(issue(), conversation(), denied, now=NOW, limit=20)
+
+
+def test_cursor_cannot_be_replayed_for_another_conversation_or_page_shape():
+    from uuid import UUID
+
+    for target, limit in (
+        (replace(conversation(), conversation_id=str(UUID(int=99)), last_sequence=10), 20),
+        (replace(conversation(), last_sequence=10), 21),
+    ):
+        with pytest.raises(InvalidValue):
+            ConversationCursorCodec(KEY).decode(issue(), target, access(), now=NOW, limit=limit)
+
+
+def test_expired_cursor_and_regressed_snapshot_require_a_fresh_page():
+    for target, now in (
+        (replace(conversation(), last_sequence=10), NOW + timedelta(minutes=15)),
+        (replace(conversation(), last_sequence=9), NOW),
+    ):
+        with pytest.raises(InvalidValue):
+            ConversationCursorCodec(KEY).decode(issue(), target, access(), now=now, limit=20)
+
+
+def test_fractional_expiry_is_preserved_without_issuing_an_already_expired_cursor():
+    target = replace(conversation(), last_sequence=10)
+    token = issue(ttl=timedelta(milliseconds=500))
+    codec = ConversationCursorCodec(KEY)
+    assert codec.decode(token, target, access(), now=NOW, limit=20).high_watermark == 10
+    assert (
+        codec.decode(
+            token, target, access(), now=NOW + timedelta(milliseconds=499), limit=20
+        ).high_watermark
+        == 10
+    )
+    with pytest.raises(InvalidValue):
+        codec.decode(token, target, access(), now=NOW + timedelta(milliseconds=500), limit=20)
+
+
+@pytest.mark.parametrize("token", ["", "a.b.c", "a." + "0" * 64, "x" * 2049])
+def test_malformed_cursor_has_a_bounded_generic_failure(token):
+    with pytest.raises(InvalidValue, match="invalid conversation cursor"):
+        ConversationCursorCodec(KEY).decode(token, conversation(), access(), now=NOW, limit=20)
+
+
+@pytest.mark.parametrize(
+    "after,watermark,limit", [(11, 10, 20), (5, 11, 20), (-1, 10, 20), (5, 10, 0), (True, 10, 20)]
+)
+def test_invalid_sequence_boundaries_cannot_be_signed(after, watermark, limit):
+    with pytest.raises(InvalidValue):
+        ConversationCursorCodec(KEY).encode(
+            replace(conversation(), last_sequence=10),
+            access(),
+            after_sequence=after,
+            high_watermark=watermark,
+            now=NOW,
+            limit=limit,
+        )

@@ -35,8 +35,9 @@ def test_capability_definition_exact_shape_and_no_routing_authority():
     )
 
 
-def test_current_runtime_capabilities_and_mon02_have_one_catalog():
+def test_runtime_and_staged_capabilities_have_one_catalog():
     assert set(CAPABILITY_CATALOG) == {
+        "mgr01",
         "mon03",
         "exe01",
         "peo01",
@@ -55,6 +56,8 @@ def test_current_runtime_capabilities_and_mon02_have_one_catalog():
     assert "mon02_runtime_sensor_pending" in require_capability("mon02").readiness_requirements
     with pytest.raises(InvalidValue, match="not enabled"):
         require_agent_run_capability("mon02")
+    with pytest.raises(InvalidValue, match="not enabled"):
+        require_agent_run_capability("mgr01")
 
 
 def test_adopted_phase2_capabilities_are_catalogued_but_not_falsely_runnable():

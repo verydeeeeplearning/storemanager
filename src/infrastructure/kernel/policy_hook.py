@@ -212,6 +212,10 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:okf_search": _OKF_SEARCH_SCHEMA,
         "schema:okf_view": _EMPTY_SCHEMA,
         "schema:state_query": _EMPTY_SCHEMA,
+        "schema:manager_schedule_context": _EMPTY_SCHEMA,
+        "schema:manager_margin_evidence": _EMPTY_SCHEMA,
+        "schema:manager_margin_compute": _EMPTY_SCHEMA,
+        "schema:manager_grant_context": _EMPTY_SCHEMA,
         "schema:session_search": _EMPTY_SCHEMA,
         "schema:grant_api_fetch": _EMPTY_SCHEMA,
         "schema:web_search": _WEB_SEARCH_SCHEMA,
@@ -288,6 +292,16 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             _tool_spec("okf_search", "context", ActionRiskTier.R1),
             _tool_spec("okf_view", "context", ActionRiskTier.R1),
             _tool_spec("state_query", "read", ActionRiskTier.R0),
+            _tool_spec(
+                "manager_schedule_context", "read", ActionRiskTier.R0, capabilities=("mgr01",)
+            ),
+            _tool_spec(
+                "manager_margin_evidence", "read", ActionRiskTier.R0, capabilities=("mgr01",)
+            ),
+            _tool_spec("manager_grant_context", "read", ActionRiskTier.R0, capabilities=("mgr01",)),
+            _tool_spec(
+                "manager_margin_compute", "domain", ActionRiskTier.R2, capabilities=("mgr01",)
+            ),
             _tool_spec("session_search", "read", ActionRiskTier.R1),
             _tool_spec("grant_api_fetch", "driver", ActionRiskTier.R1),
             _tool_spec("web_search", "driver", ActionRiskTier.R1),

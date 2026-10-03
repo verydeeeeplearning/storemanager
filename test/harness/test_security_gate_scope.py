@@ -93,8 +93,11 @@ def _contributors() -> dict[str, int]:
 #:    155/612 로 올라 기준선이 **78건 뒤처져** 있었다. 하한이 실측보다 78 낮으면 그만큼의
 #:    감소를 감지하지 못한다. 즉 보안 테스트 78건이 통째로 사라져도 이 센서는 초록이다.
 #:    아래 `test_the_baseline_has_not_drifted_far_behind_reality` 가 그 표류를 막는다.
-_BASELINE_FILE_COUNT: Final = 155
-_BASELINE_TEST_COUNT: Final = 612
+# 2026-10-04: `_contributors()` 재실측 171파일/682함수. 새 private intake 보안
+# 회귀가 10% 표류 한계를 넘겨 하한을 올렸다. 매개변수 확장 case 수와 다르다.
+# 측정 전체 목록: docs/release/plan68/evidence/manager-security-scope-refreeze.json
+_BASELINE_FILE_COUNT: Final = 171
+_BASELINE_TEST_COUNT: Final = 682
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의

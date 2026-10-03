@@ -13,7 +13,8 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
@@ -34,8 +35,23 @@ from src.infrastructure.composition import config
 from src.infrastructure.onboarding_config import grace_policy_from_env
 
 if TYPE_CHECKING:
+    from src.application.use_cases.manager_conversations import ManagerConversations
+    from src.application.use_cases.manager_intents import ManagerIntents
+    from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
     from src.domain.interfaces.ports import (
         DeclarationInboxPort,
+        ManagerDecisionRepositoryPort,
+        ManagerEventRepositoryPort,
+        ManagerIntelligencePort,
+        ManagerIntentAcceptancePort,
+        ManagerIntentRepositoryPort,
+        ManagerInterpretationRepositoryPort,
+        ManagerMessageInputSourcePort,
+        ManagerMessageProcessingPort,
+        ManagerResponsibilityRepositoryPort,
+        ManagerWorkEvidencePort,
+        ModelGatewayPort,
+        RunContext,
         ToolRegistryPort,
         WorkPlanAuthoringPort,
     )
@@ -54,6 +70,16 @@ if TYPE_CHECKING:
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
     from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.governance.store import PostgresGovernanceService
+    from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+    from src.infrastructure.persistence.manager_intent_repository import (
+        PostgresManagerIntentRepository,
+    )
+    from src.infrastructure.persistence.manager_message_processing import (
+        PostgresManagerMessageProcessingRepository,
+    )
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
@@ -319,7 +345,12 @@ def build_product_approval_service() -> object | None:
     return PostgresProductApprovalService(lambda: psycopg.connect(dsn))
 
 
-def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryPort:
+_AUTO_MANAGER_SOURCES = object()
+
+
+def build_runtime_tool_registry(
+    mcp_runtime: Any | None = None, *, manager_sources: Any = _AUTO_MANAGER_SOURCES
+) -> ToolRegistryPort:
     """Build the canonical registry used by both run freeze and active execution."""
 
     from src.infrastructure.kernel.capability_sensors import CONTEXT_SENSOR_TOOL_NAMES
@@ -331,6 +362,12 @@ def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryP
         *CONTEXT_SENSOR_TOOL_NAMES,
         "schedule_confirm",
     ]
+    if manager_sources is _AUTO_MANAGER_SOURCES:
+        manager_sources = build_manager_work_sources()
+    if manager_sources is not None:
+        from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES
+
+        local_names.extend(MANAGER_TOOL_NAMES)
     if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
         local_names.append("sandbox_execute")
     local_registry = StaticToolRegistry().bind_executables(local_names)
@@ -608,6 +645,424 @@ def build_manager_service() -> PostgresManagerService | None:
     from src.infrastructure.api.manager import PostgresManagerService
 
     return PostgresManagerService(lambda: psycopg.connect(dsn))
+
+
+def build_manager_conversations_service() -> ManagerConversations | None:
+    """Opt-in durable storage. A flag never claims that a processor is running."""
+    if os.environ.get("MANAGER_CONVERSATIONS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    policy = os.environ.get("MANAGER_RETENTION_POLICY_REF", "").strip()
+    seconds = os.environ.get("MANAGER_RETENTION_SECONDS", "").strip()
+    if not policy or not seconds:
+        raise RuntimeError("manager conversations require explicit retention policy and duration")
+    try:
+        duration = int(seconds)
+    except ValueError as exc:
+        raise RuntimeError("MANAGER_RETENTION_SECONDS must be an integer") from exc
+    key = config._required_secret_bytes("MANAGER_CURSOR_SECRET")
+
+    from src.application.use_cases.manager_conversations import ManagerConversations
+    from src.domain.services.conversation_cursor import ConversationCursorCodec
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.conversation_repository import (
+        PostgresManagerConversationRepository,
+    )
+
+    connect = config._conn_factory(dsn)
+    return ManagerConversations(
+        PostgresManagerConversationRepository(connect),
+        PostgresManagerConversationAccess(connect),
+        cursor_codec=ConversationCursorCodec(key),
+        retention_policy_ref=policy,
+        retention_seconds=duration,
+        # K04 must supply an actual configured processor before intake can open.
+        processing_ready=None,
+    )
+
+
+def _manager_metadata_settings() -> tuple[str, str, int] | None:
+    """Explicit storage settings; independent source/worker admission is not implied."""
+    flags = (
+        "MANAGER_CONVERSATIONS_ENABLED",
+        "MANAGER_MESSAGE_PROCESSING_ENABLED",
+        "MANAGER_DECISIONS_ENABLED",
+    )
+    if not any(os.environ.get(flag, "").lower() in {"1", "true", "on"} for flag in flags):
+        return None
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    policy = os.environ.get("MANAGER_RETENTION_POLICY_REF", "").strip()
+    seconds = os.environ.get("MANAGER_RETENTION_SECONDS", "").strip()
+    if not policy or not seconds:
+        raise RuntimeError("manager metadata requires explicit retention policy and duration")
+    try:
+        duration = int(seconds)
+    except ValueError as exc:
+        raise RuntimeError("MANAGER_RETENTION_SECONDS must be an integer") from exc
+    return dsn, policy, duration
+
+
+def build_manager_event_repository() -> ManagerEventRepositoryPort | None:
+    """Construct finite-retention metadata storage; no source consumer is started."""
+    settings = _manager_metadata_settings()
+    if settings is None:
+        return None
+    dsn, policy, duration = settings
+    from src.infrastructure.persistence.manager_event_repository import (
+        PostgresManagerEventRepository,
+    )
+    from src.infrastructure.persistence.manager_repository_access import (
+        PostgresManagerRepositoryAccess,
+    )
+
+    return PostgresManagerEventRepository(
+        PostgresManagerRepositoryAccess(config._conn_factory(dsn)),
+        retention_policy_ref=policy,
+        retention_seconds=duration,
+    )
+
+
+def build_manager_responsibility_repository() -> ManagerResponsibilityRepositoryPort | None:
+    """Proposed-work storage only. Canonical lifecycle owners and consumers remain gated."""
+    settings = _manager_metadata_settings()
+    if settings is None:
+        return None
+    dsn, policy, duration = settings
+    from src.infrastructure.persistence.manager_event_repository import (
+        PostgresManagerEventRepository,
+    )
+    from src.infrastructure.persistence.manager_repository_access import (
+        PostgresManagerRepositoryAccess,
+    )
+    from src.infrastructure.persistence.manager_responsibility_repository import (
+        PostgresManagerResponsibilityRepository,
+    )
+
+    access = PostgresManagerRepositoryAccess(config._conn_factory(dsn))
+    return PostgresManagerResponsibilityRepository(
+        access,
+        PostgresManagerEventRepository(
+            access, retention_policy_ref=policy, retention_seconds=duration
+        ),
+        retention_policy_ref=policy,
+        retention_seconds=duration,
+    )
+
+
+def build_manager_decision_repository(
+    *, runtime_artifacts: RuntimeArtifactResolver, registry: ToolRegistryPort
+) -> ManagerDecisionRepositoryPort | None:
+    """Validated decision storage; the runtime supplies its actual artifact/registry owners."""
+    if os.environ.get("MANAGER_DECISIONS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    settings = _manager_metadata_settings()
+    if settings is None:
+        return None
+    dsn, policy, duration = settings
+    try:
+        raw = json.loads(os.environ.get("MANAGER_DECISION_VALIDATION_KEYS_JSON", ""))
+        if not isinstance(raw, dict) or not raw:
+            raise ValueError("explicit tenant keys required")
+        keys = {tenant: bytes.fromhex(value) for tenant, value in raw.items()}
+        if not env_text("MANAGER_SOURCE_FRESHNESS_SECONDS", ""):
+            raise ValueError("explicit source freshness required")
+        freshness = env_int("MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000)
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError(
+            "manager decisions require explicit tenant keys and source freshness"
+        ) from exc
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+    from src.infrastructure.persistence.manager_event_repository import (
+        PostgresManagerEventRepository,
+    )
+    from src.infrastructure.persistence.manager_repository_access import (
+        PostgresManagerRepositoryAccess,
+    )
+    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+    from src.infrastructure.runtime.manager_decision_runtime import ManagerDecisionRuntimeResolver
+
+    connect = config._conn_factory(dsn)
+    access = PostgresManagerRepositoryAccess(connect)
+    return PostgresManagerDecisionRepository(
+        access,
+        PostgresManagerEventRepository(
+            access, retention_policy_ref=policy, retention_seconds=duration
+        ),
+        ManagerDecisionRuntimeResolver(runtime_artifacts, registry),
+        PostgresPolicyProvider(connect, registry=registry),
+        retention_policy_ref=policy,
+        retention_seconds=duration,
+        source_freshness_seconds=freshness,
+        validation_keys=keys,
+    )
+
+
+def build_manager_work_sources(*, conn_factory: Callable[[], Any] | None = None) -> Any | None:
+    """Construct current-authority read sources only; no manager run/consumer admission."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    if conn_factory is None:
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        conn_factory = config._conn_factory(dsn)
+    from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
+
+    return PostgresManagerWorkSources(
+        conn_factory,
+        expected_grant_sources=_WATCHED_SOURCE_IDS,
+        source_stale_after=_SOURCE_STALE_AFTER,
+    )
+
+
+def build_manager_message_input_source(
+    *, processing: PostgresManagerMessageProcessingRepository
+) -> ManagerMessageInputSourcePort | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_message_input import (
+        PostgresManagerMessageInputSource,
+    )
+
+    if not env_text("MANAGER_SOURCE_FRESHNESS_SECONDS", ""):
+        raise RuntimeError("manager input requires explicit source lifetime")
+    lifetime = env_int("MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000)
+    return PostgresManagerMessageInputSource(processing, input_ttl_seconds=lifetime)
+
+
+def build_manager_intelligence(
+    *,
+    context: RunContext,
+    gateway: ModelGatewayPort,
+    source_validator: Callable[[ManagerIntelligenceInput, str], None] | None = None,
+) -> ManagerIntelligencePort | None:
+    """Bind a resolver-supplied run; no source/run producer or worker readiness implied."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    if (
+        context.capability != "mgr01"
+        or context.policy.data_classification_policy_ref != "manager-dc-v1"
+    ):
+        raise InvalidValue("manager intelligence requires its actual runtime/privacy profile")
+    if not callable(source_validator):
+        raise InvalidValue("manager intelligence requires a current source validator")
+    from src.infrastructure.agents.manager_intelligence import GatewayManagerIntelligence
+
+    return GatewayManagerIntelligence(context, gateway, source_validator=source_validator)
+
+
+def build_manager_run_producer(*, inputs: ManagerMessageInputSourcePort, runs: Any) -> Any | None:
+    """Use the supplied canonical run factory; never override staged admission."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.runtime.manager_run_producer import PostgresManagerRunProducer
+
+    return PostgresManagerRunProducer(inputs, runs)
+
+
+def build_manager_message_run_handoff(
+    *, inputs: Any, producer: Any, references: Any = None, preparer: Any = None
+) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_message_run_handoff import (
+        PostgresManagerMessageRunHandoff,
+    )
+
+    return PostgresManagerMessageRunHandoff(
+        inputs, producer, references=references, preparer=preparer
+    )
+
+
+def build_process_manager_message(
+    *,
+    store: Any,
+    processing: Any,
+    handoff: Any,
+    lease_seconds: int,
+    max_attempts: int,
+    settlement: Any = None,
+) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.application.use_cases.process_manager_message import ProcessManagerMessage
+
+    return ProcessManagerMessage(
+        store,
+        processing,
+        handoff,
+        lease_seconds=lease_seconds,
+        max_attempts=max_attempts,
+        settlement=settlement,
+    )
+
+
+def build_manager_message_settlement(
+    *, handoff: Any, results: Any, publication: Any, max_attempts: int
+) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_message_settlement import (
+        PostgresManagerMessageSettlement,
+    )
+
+    return PostgresManagerMessageSettlement(
+        handoff, results, publication, max_attempts=max_attempts
+    )
+
+
+def build_manager_interpretation_repository(
+    *, processing: PostgresManagerMessageProcessingRepository, inputs: Any
+) -> ManagerInterpretationRepositoryPort | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_interpretation_repository import (
+        PostgresManagerInterpretationRepository,
+    )
+
+    return PostgresManagerInterpretationRepository(processing, inputs)
+
+
+def build_manager_work_evidence(
+    *, interpretations: Any, sources: Any
+) -> ManagerWorkEvidencePort | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_work_evidence import PostgresManagerWorkEvidence
+
+    return PostgresManagerWorkEvidence(interpretations, sources)
+
+
+def build_manager_plan_preparer(*, work: Any) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_plan_preparation import PostgresManagerPlanPreparer
+
+    return PostgresManagerPlanPreparer(work)
+
+
+def build_manager_plan_source(*, preparer: Any, producer: Any, references: Any) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_plan_source import PostgresManagerPlanSource
+
+    return PostgresManagerPlanSource(preparer, producer, references)
+
+
+def build_manager_plan_results(*, source: Any) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_plan_results import PostgresManagerPlanResults
+
+    return PostgresManagerPlanResults(source)
+
+
+def build_manager_plan_publication(*, results: Any, intents: Any) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_plan_publication import (
+        PostgresManagerPlanPublication,
+    )
+
+    return PostgresManagerPlanPublication(results, intents)
+
+
+def build_manager_intent_repository(
+    *,
+    processing: PostgresManagerMessageProcessingRepository,
+    decisions: PostgresManagerDecisionRepository,
+) -> ManagerIntentRepositoryPort | None:
+    """Assemble supplied live-claim/decision owners; no model worker or intake readiness implied."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.infrastructure.persistence.manager_intent_repository import (
+        PostgresManagerIntentRepository,
+    )
+
+    return PostgresManagerIntentRepository(processing, decisions)
+
+
+def build_manager_intent_acceptance_repository(
+    *,
+    intents: PostgresManagerIntentRepository,
+    cases: PostgresManagerCaseRepository,
+    manager_sources: Any | None = None,
+) -> ManagerIntentAcceptancePort | None:
+    """Use supplied owners and independent operational retention; never start a consumer."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    policy = os.environ.get("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "").strip()
+    if not env_text("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", ""):
+        raise RuntimeError("manager acceptance requires explicit operational retention")
+    duration = env_int(
+        "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", 0, minimum=1, maximum=31_536_000
+    )
+    if not policy or len(policy) > 512 or not 0 < duration <= 31_536_000:
+        raise RuntimeError("manager acceptance requires explicit bounded operational retention")
+    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
+        PostgresManagerIntentAcceptanceRepository,
+    )
+
+    return PostgresManagerIntentAcceptanceRepository(
+        intents,
+        cases,
+        retention_policy_ref=policy,
+        retention_seconds=duration,
+        manager_sources=manager_sources,
+    )
+
+
+def build_manager_intents_service(
+    *,
+    drafts: ManagerIntentRepositoryPort,
+    acceptance: ManagerIntentAcceptancePort,
+) -> ManagerIntents | None:
+    """Runtime supplies its real publishers/acceptance owners; default API stays closed."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    from src.application.use_cases.manager_intents import ManagerIntents
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+
+    return ManagerIntents(
+        drafts, acceptance, PostgresManagerConversationAccess(config._conn_factory(dsn))
+    )
+
+
+def build_manager_message_processing_repository() -> ManagerMessageProcessingPort | None:
+    """Build storage only; this does not start a worker or open message intake."""
+    if os.environ.get("MANAGER_MESSAGE_PROCESSING_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    maintenance_dsn = os.environ.get("MANAGER_MESSAGE_MAINTENANCE_DSN", "").strip()
+    if not maintenance_dsn:
+        raise RuntimeError("manager message processing requires a separate maintenance DSN")
+    from src.infrastructure.persistence.manager_message_processing import (
+        PostgresManagerMessageProcessingRepository,
+    )
+
+    maintenance_connect = config._conn_factory(maintenance_dsn)
+
+    @contextmanager
+    def connect_maintenance() -> Iterator[Any]:
+        with maintenance_connect() as conn, conn.transaction():
+            # This role must not survive return to the shared connection pool.
+            conn.execute("SET LOCAL ROLE manager_message_maintenance")
+            yield conn
+
+    return PostgresManagerMessageProcessingRepository(
+        config._conn_factory(dsn), maintenance_conn_factory=connect_maintenance
+    )
 
 
 def build_customer_case_service() -> PostgresCustomerCaseService | None:

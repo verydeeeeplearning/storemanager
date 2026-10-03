@@ -25,7 +25,7 @@ import json
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
@@ -60,6 +60,13 @@ class GatewayBoundModelFactory:
     purpose: ModelPurpose = "store_monitor"
     data_class: str = "internal"
     model_route: str = "identity"
+    data_classification_row_id: str | None = None
+    trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"] = (
+        "redacted_trace"
+    )
+    pii_categories: tuple[str, ...] = ()
+    legal_basis: str = "legitimate_interest"
+    allowed_provider_transfer: bool = True
     """어느 frozen 슬롯이 이 호출을 소유하는가. 근거 대조는 `"review"` — 판정 모델과
     다른 모델이어야 하고, 그 동일성 거부는 게이트웨이가 한다(PLAN_46 Phase 3)."""
 
@@ -154,6 +161,11 @@ class GatewayBoundModel(BaseChatModel):
             raw_payload=payload,
             model_route=self.factory.model_route,
             tool_schemas=_tool_schemas(self.bound_tools),
+            data_classification_row_id=self.factory.data_classification_row_id,
+            trace_policy=self.factory.trace_policy,
+            pii_categories=self.factory.pii_categories,
+            legal_basis=self.factory.legal_basis,
+            allowed_provider_transfer=self.factory.allowed_provider_transfer,
         )
         return self.factory.gateway.complete(request, ctx.policy, budget)
 
@@ -170,6 +182,13 @@ def build_agent_model_request(
     request_id: str | None = None,
     model_route: str = "identity",
     tool_schemas: tuple[Mapping[str, Any], ...] = (),
+    data_classification_row_id: str | None = None,
+    trace_policy: Literal[
+        "metrics_only", "redacted_trace", "debug_trace", "eval_trace"
+    ] = "redacted_trace",
+    pii_categories: tuple[str, ...] = (),
+    legal_basis: str = "legitimate_interest",
+    allowed_provider_transfer: bool = True,
 ) -> ModelRequest:
     """도너 경로의 `ModelRequest`를 **한 곳에서** 만든다 (PLAN_45 Phase 3.5b에서 추출).
 
@@ -192,13 +211,13 @@ def build_agent_model_request(
         request_id=request_id,
         purpose=purpose,
         data_class=data_class,  # type: ignore[arg-type]
-        allowed_provider_transfer=True,
+        allowed_provider_transfer=allowed_provider_transfer,
         redaction_profile=_REDACTION_PROFILE,
-        trace_policy="redacted_trace",
-        legal_basis="legitimate_interest",
+        trace_policy=trace_policy,
+        legal_basis=legal_basis,
         consent_refs=(),
         policy_version=ctx.policy.policy_version,
-        data_classification_row_id=_DATA_CLASS_ROW[data_class],
+        data_classification_row_id=data_classification_row_id or _DATA_CLASS_ROW[data_class],
         data_classification_policy_ref=ctx.policy.data_classification_policy_ref,
     )
     return ModelRequest(
@@ -206,11 +225,11 @@ def build_agent_model_request(
         identity=ctx.identity,
         purpose=purpose,
         data_class=data_class,  # type: ignore[arg-type]
-        pii_categories=(),
+        pii_categories=pii_categories,
         consent_refs=(),
-        legal_basis="legitimate_interest",
+        legal_basis=legal_basis,
         redaction_profile=_REDACTION_PROFILE,
-        trace_policy="redacted_trace",
+        trace_policy=trace_policy,
         eval_sampling_policy="default",
         retention_class="short",
         provider_allowlist=ctx.policy.provider_allowlist,
@@ -222,6 +241,8 @@ def build_agent_model_request(
         output_schema_ref=output_schema_ref,
         model_route=model_route,  # type: ignore[arg-type]
         tool_schemas=tool_schemas,
+        lease_owner=ctx.lease_owner,
+        run_version=ctx.run_version,
     )
 
 

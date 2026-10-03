@@ -1,0 +1,176 @@
+"""PLAN68 K03 service binds current access, durable receipts and page snapshots."""
+
+from dataclasses import replace
+from datetime import timedelta
+from uuid import UUID
+
+import pytest
+from src.application.use_cases.manager_conversations import ManagerConversations
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_conversation import (
+    ConversationMessage,
+    PreparedConversationContent,
+)
+from src.domain.errors import AgentRuntimeUnavailable, InvalidValue, PermissionDenied
+from src.domain.services.conversation_cursor import ConversationCursorCodec
+
+from test.unit.domain.test_manager_conversation_contracts import (
+    CLIENT,
+    CONVERSATION,
+    NOW,
+    OWNER,
+    STORE,
+    TENANT,
+    access,
+    conversation,
+)
+
+IDENTITY = ProductIdentity(TENANT, OWNER, "owner")
+
+
+class Access:
+    def __init__(self):
+        self.current = access()
+
+    def resolve(self, identity):
+        assert identity == IDENTITY
+        return self.current
+
+
+class Store:
+    def __init__(self):
+        self.item = replace(conversation(), last_sequence=3)
+        self.calls = []
+        self.rows = tuple(
+            ConversationMessage(
+                TENANT,
+                CONVERSATION,
+                str(UUID(int=20 + n)),
+                str(UUID(int=30 + n)),
+                n,
+                "user",
+                PreparedConversationContent(f"body:{n}", "a" * 64, "retention:test", NOW),
+                NOW,
+            )
+            for n in range(1, 4)
+        )
+
+    def create(self, item, granted, **kwargs):
+        self.calls.append((item, granted, kwargs))
+        return self.item
+
+    def load(self, conversation_id, granted, **kwargs):
+        assert conversation_id == CONVERSATION
+        return self.item
+
+    def messages(self, conversation_id, granted, **kwargs):
+        self.calls.append(kwargs)
+        return tuple(
+            row
+            for row in self.rows
+            if kwargs["after_sequence"] < row.sequence <= kwargs["high_watermark"]
+        )[: kwargs["limit"]]
+
+    def read_content(self, ref, granted, **kwargs):
+        return f"text for {ref}"
+
+    def processing_receipt(self, message_id, granted, **kwargs):
+        return None
+
+    def append_text(self, *args, **kwargs):
+        self.calls.append(kwargs)
+        raise RuntimeError("synthetic transaction rollback")
+
+
+def service(*, ready=None):
+    store, resolver = Store(), Access()
+    value = ManagerConversations(
+        store,
+        resolver,
+        cursor_codec=ConversationCursorCodec(b"test-purpose-signing-key-32-bytes!"),
+        retention_policy_ref="retention:test",
+        retention_seconds=86400,
+        now=lambda: NOW,
+        processing_ready=ready,
+    )
+    return value, store, resolver
+
+
+def test_create_binds_current_access_and_stable_request_hash_not_generated_ids():
+    value, store, _ = service()
+    for _ in range(2):
+        assert value.create(IDENTITY, store_ids=(STORE,), idempotency_key="create") == store.item
+    first, second = store.calls
+    assert first[0].conversation_id != second[0].conversation_id
+    assert first[2]["request_hash"] == second[2]["request_hash"]
+    assert first[0].expires_at == NOW + timedelta(days=1)
+    assert first[0].owner_actor_id == OWNER
+
+
+def test_create_rejects_a_store_outside_the_current_authority():
+    value, store, resolver = service()
+    resolver.current = access(authorized_store_ids=frozenset())
+    with pytest.raises(PermissionDenied):
+        value.create(IDENTITY, store_ids=(STORE,), idempotency_key="create")
+    assert store.calls == []
+
+
+def test_unconfigured_processor_cannot_create_a_permanent_pending_message():
+    value, store, _ = service()
+    with pytest.raises(AgentRuntimeUnavailable):
+        value.append(
+            IDENTITY,
+            CONVERSATION,
+            client_message_id=CLIENT,
+            message="hello",
+            expected_version=1,
+            idempotency_key="send",
+        )
+    assert store.calls == []
+
+
+def test_message_privacy_rejection_precedes_persistence():
+    value, store, _ = service(ready=lambda: True)
+    with pytest.raises(InvalidValue):
+        value.append(
+            IDENTITY,
+            CONVERSATION,
+            client_message_id=CLIENT,
+            message="contact someone@example.com",
+            expected_version=1,
+            idempotency_key="send",
+        )
+    assert store.calls == []
+
+
+def test_failed_atomic_storage_never_returns_a_synthetic_acceptance():
+    value, store, _ = service(ready=lambda: True)
+    with pytest.raises(RuntimeError, match="rollback"):
+        value.append(
+            IDENTITY,
+            CONVERSATION,
+            client_message_id=CLIENT,
+            message="hello",
+            expected_version=1,
+            idempotency_key="send",
+        )
+    assert store.calls[0]["client_message_id"] == CLIENT
+
+
+def test_history_uses_a_fixed_watermark_and_resolves_only_authorized_content():
+    value, store, _ = service()
+    first = value.messages(IDENTITY, CONVERSATION, cursor=None, limit=2)
+    assert [item["sequence"] for item in first["items"]] == [1, 2]
+    assert "body_ref" not in first["items"][0]
+    store.item = replace(store.item, last_sequence=4)
+    second = value.messages(IDENTITY, CONVERSATION, cursor=first["next_cursor"], limit=2)
+    assert [item["sequence"] for item in second["items"]] == [3]
+    assert store.calls[-1]["high_watermark"] == 3
+    assert second["next_cursor"] is None
+
+
+def test_changed_authority_prevents_history_even_when_storage_double_returns_a_row():
+    value, _, resolver = service()
+    resolver.current = access(authorized_store_ids=frozenset())
+    with pytest.raises(PermissionDenied):
+        value.messages(IDENTITY, CONVERSATION, cursor=None, limit=2)

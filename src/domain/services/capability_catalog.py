@@ -14,6 +14,7 @@ from typing import Literal
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier, RuntimeControlKnobs
+from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES
 from src.domain.value_objects.model import ModelDataClass, ModelPurpose
 
 DecisionMode = Literal[
@@ -142,6 +143,18 @@ def _definition(
 
 
 _DEFINITIONS = (
+    # The actual source/typed candidate contracts exist. Outer run admission is
+    # still closed until canonical message producer/selector/consumer are wired.
+    _definition(
+        "mgr01",
+        ("F03", "F05", "F06"),
+        "manager_intake",
+        "confidential",
+        decision_modes=("typed_model", "bounded_inner_agent"),
+        tool_names=MANAGER_TOOL_NAMES,
+        max_risk_tier=ActionRiskTier.R2,
+        readiness_requirements=("runtime_artifact", "manager_sources", "manager_consumer"),
+    ),
     _definition(
         "mon03",
         ("F06",),

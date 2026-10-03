@@ -132,6 +132,10 @@ from src.infrastructure.composition.parts import (
     build_law_driver,
     build_law_egress_policy,
     build_local_file_storage,
+    build_manager_conversations_service,
+    build_manager_event_repository,
+    build_manager_message_processing_repository,
+    build_manager_responsibility_repository,
     build_manager_service,
     build_map_search_adapter,
     build_notification_preference_service,
@@ -172,6 +176,54 @@ from src.infrastructure.composition.parts import (
     otlp_endpoint_accepted,
     resolve_at_rest_key,
     run_source_health_check,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_decision_repository as build_manager_decision_repository,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_intelligence as build_manager_intelligence,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_intent_acceptance_repository as build_manager_intent_acceptance_repository,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_intent_repository as build_manager_intent_repository,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_intents_service as build_manager_intents_service,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_interpretation_repository as build_manager_interpretation_repository,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_message_input_source as build_manager_message_input_source,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_message_run_handoff as build_manager_message_run_handoff,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_message_settlement as build_manager_message_settlement,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_plan_preparer as build_manager_plan_preparer,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_plan_publication as build_manager_plan_publication,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_plan_results as build_manager_plan_results,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_plan_source as build_manager_plan_source,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_run_producer as build_manager_run_producer,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_work_evidence as build_manager_work_evidence,
+)
+from src.infrastructure.composition.parts import (
+    build_process_manager_message as build_process_manager_message,
 )
 from src.infrastructure.composition.runtime import (
     _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES,
@@ -226,6 +278,12 @@ from src.infrastructure.composition.runtime import (
     ingest_law,
     run_source_watch,
     trace_sink_ready,
+)
+from src.infrastructure.composition.runtime import (
+    build_manager_interpretation_consumer as build_manager_interpretation_consumer,
+)
+from src.infrastructure.composition.runtime import (
+    build_manager_plan_consumer as build_manager_plan_consumer,
 )
 
 __all__ = [
@@ -361,6 +419,10 @@ __all__ = [
     "build_law_egress_policy",
     "build_local_file_storage",
     "build_manager_service",
+    "build_manager_conversations_service",
+    "build_manager_event_repository",
+    "build_manager_message_processing_repository",
+    "build_manager_responsibility_repository",
     "build_map_search_adapter",
     "build_model_gateway",
     "build_notification_preference_service",

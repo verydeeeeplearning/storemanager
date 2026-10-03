@@ -113,6 +113,29 @@ Allowed transfer/storage decisions:
 
 ## Enforcement Contract
 
+### PLAN_68 private intake policy (`manager-dc-v1`, 2026-10-04)
+
+`DCM-009` is a new policy version's row, not an addition to the frozen `dc1` or
+`static-dc` registries. It covers private manager text and derived interpretation/
+planning candidates: data class `confidential`, purpose `manager_intake`, legal
+basis `contract`, finite explicitly configured conversation retention, existing
+redaction required, and `metrics_only` model traces. Provider raw transfer is
+false; only the gateway's admitted redacted projection may leave the backend.
+Declared personal-name/staff-id data in unstructured messages is blocked before
+the provider. Declared credentials, tax documents, staff photos and national
+identifiers are denied under this row even if a caller labels the request as
+confidential; the private row cannot lower their restrictions. The gateway
+rejects borrowing this row for another purpose, legal
+basis or payload trace. This row does not authorize employee data processing,
+external messages, consent changes, effect tools or cross-user private reads.
+
+An actual mgr01 producer must freeze this explicit policy version and current
+source/actor/claim binding. Existing policies do not gain the row automatically.
+Catalog/tools/sensors and a recoverable consumer must be assembled and verified
+before intake admission. The source privacy preparation, pseudonymization,
+export/purge and physical tombstone lifecycle remain K15 acceptance work; regex
+normalization alone does not prove all personal names were removed.
+
 ModelGateway privacy decisions must include the matrix row id/hash or fail closed. Missing policy behavior is `deny` for provider transfer and `trace_allowed=deny` for payload traces.
 
 `PolicySnapshotRef.data_classification_policy_ref` must identify the matrix version used for each run/job/eval sample so replay and audit can reconstruct the privacy decision.

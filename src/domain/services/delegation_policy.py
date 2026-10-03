@@ -211,7 +211,7 @@ class NoDelegationDeclaration:
 
 
 def declare_no_delegation(*, tenant_id: str, purpose: str) -> NoDelegationDeclaration:
-    """플랫폼 배치용 — 위임 정책을 **컴파일하지 않고 부재를 선언**한다.
+    """플랫폼 배치/비실행 메시지 해석 — 위임을 컴파일하지 않고 부재를 선언한다.
 
     ## 왜 컴파일하지 않는가
 

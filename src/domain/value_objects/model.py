@@ -3,6 +3,7 @@
 from typing import Literal
 
 ModelPurpose = Literal[
+    "manager_intake",
     "manual_check",
     "grant_match",
     "grant_draft",

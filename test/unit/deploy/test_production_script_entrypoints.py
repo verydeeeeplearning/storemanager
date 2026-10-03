@@ -26,11 +26,14 @@ def test_production_script_resolves_repo_imports_in_isolated_mode(
         if key not in {"PYTHONPATH", "APP_ENV", "STOREOS_LOCAL_MIGRATIONS"}
     }
     result = subprocess.run(
-        [sys.executable, "-I", str(ROOT / script)],
+        # -I ignores PYTHONUTF8; explicitly align the child and parent pipe codec
+        # for tracebacks containing the repository's Korean/space path.
+        [sys.executable, "-I", "-X", "utf8", str(ROOT / script)],
         cwd=ROOT,
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=30,
         check=False,
     )

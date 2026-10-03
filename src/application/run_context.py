@@ -23,7 +23,7 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
 from src.domain.services.async_handoff import VersionUnavailable
-from src.domain.services.capability_catalog import require_agent_run_capability
+from src.domain.services.capability_catalog import require_agent_run_capability, require_capability
 
 # 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. budget.py는
 # 0/None을 '무제한'으로 해석하므로 누락 cap을 0으로 채우면 게이트가 조용히 꺼진다(fail-open).
@@ -49,6 +49,26 @@ class RunContextResolver:
     ) -> None:
         self._run_store = run_store
         self._artifact_available = artifact_available
+
+    def resolve_reference(self, run_id: str, scope: TenantScope) -> RunContext:
+        """Read successful manager provenance; never issue an execution lease/admission."""
+        state = self._run_store.load(run_id, scope)
+        if (
+            state.capability != "mgr01"
+            or state.status != "completed"
+            or state.termination_reason != "completed"
+            or state.stop_requested_at is not None
+            or state.workflow is not None
+            or state.policy is None
+        ):
+            raise InvalidValue("manager reference requires successful completed provenance")
+        return RunContext(
+            identity=state.identity,
+            policy=state.policy,
+            control=self._control_from_policy(state.policy, state.capability, reference_only=True),
+            capability=state.capability,
+            run_version=state.run_version,
+        )
 
     def resolve(
         self,
@@ -96,7 +116,9 @@ class RunContextResolver:
         )
 
     @staticmethod
-    def _control_from_policy(policy: PolicySnapshot, capability: str) -> RuntimeControlKnobs:
+    def _control_from_policy(
+        policy: PolicySnapshot, capability: str, *, reference_only: bool = False
+    ) -> RuntimeControlKnobs:
         """policy.budget_caps에서 실 budget(RuntimeControlKnobs)을 fail-closed로 파생한다.
 
         필수 cap이 하나라도 누락되면 .get(key, 0)으로 0(=무제한)을 채우는 대신
@@ -119,7 +141,11 @@ class RunContextResolver:
                 "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms is missing, "
                 "not a canonical integer string, or out of bounds"
             )
-        definition = require_agent_run_capability(capability)
+        definition = (
+            require_capability(capability)
+            if reference_only
+            else require_agent_run_capability(capability)
+        )
         defaults = definition.default_runtime_controls
         return RuntimeControlKnobs(
             max_turns=caps["max_turns"],

@@ -91,6 +91,28 @@ from src.domain.interfaces.ports.knowledge import (
     OKFPort,
     OKFSearchResult,
 )
+from src.domain.interfaces.ports.manager_conversations import (
+    ManagerConversationAccessPort,
+    ManagerConversationRepositoryPort,
+    ManagerConversationStorePort,
+    ManagerMessageProcessingPort,
+)
+from src.domain.interfaces.ports.manager_intelligence import ManagerIntelligencePort
+from src.domain.interfaces.ports.manager_intent_acceptance import ManagerIntentAcceptancePort
+from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryPort
+from src.domain.interfaces.ports.manager_interpretations import ManagerInterpretationRepositoryPort
+from src.domain.interfaces.ports.manager_message_input import ManagerMessageInputSourcePort
+from src.domain.interfaces.ports.manager_message_run_handoff import ManagerMessageRunHandoffPort
+from src.domain.interfaces.ports.manager_message_settlement import ManagerMessageSettlementPort
+from src.domain.interfaces.ports.manager_plan_results import ManagerPlanResultsPort
+from src.domain.interfaces.ports.manager_plan_source import ManagerPlanSourcePort
+from src.domain.interfaces.ports.manager_responsibilities import (
+    ManagerDecisionRepositoryPort,
+    ManagerEventRepositoryPort,
+    ManagerRepositoryActor,
+    ManagerResponsibilityRepositoryPort,
+)
+from src.domain.interfaces.ports.manager_work_evidence import ManagerWorkEvidencePort
 from src.domain.interfaces.ports.model_gateway import (
     AgentContextProjection,
     AgentDecision,
@@ -208,6 +230,24 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "ManagerConversationAccessPort",
+    "ManagerConversationStorePort",
+    "ManagerIntentRepositoryPort",
+    "ManagerIntentAcceptancePort",
+    "ManagerIntelligencePort",
+    "ManagerMessageInputSourcePort",
+    "ManagerInterpretationRepositoryPort",
+    "ManagerWorkEvidencePort",
+    "ManagerPlanSourcePort",
+    "ManagerPlanResultsPort",
+    "ManagerConversationRepositoryPort",
+    "ManagerMessageProcessingPort",
+    "ManagerMessageRunHandoffPort",
+    "ManagerMessageSettlementPort",
+    "ManagerResponsibilityRepositoryPort",
+    "ManagerDecisionRepositoryPort",
+    "ManagerEventRepositoryPort",
+    "ManagerRepositoryActor",
     "DocumentRevisionPort",
     "AnswerPhrasingPort",
     "DecideResult",

@@ -18,11 +18,26 @@ from src.domain.entities.phase2_foundations import VersionBundle
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import (
     AGENT_RUN_CAPABILITY_IDS,
+    CapabilityDefinition,
     require_agent_run_capability,
+    require_capability,
 )
 from src.domain.value_objects.executable_digest import require_executable_digest
 
 MANIFEST_SCHEMA_VERSION = 2
+# A private manager proposal may be bound to compiled artifacts before execution
+# admission. Readiness and traffic-bearing registry checks still use runnable IDs.
+ARTIFACT_CAPABILITY_IDS = AGENT_RUN_CAPABILITY_IDS | frozenset({"mgr01"})
+
+
+def require_artifact_capability(capability: str) -> CapabilityDefinition:
+    return (
+        require_capability(capability)
+        if capability == "mgr01"
+        else require_agent_run_capability(capability)
+    )
+
+
 _MAX_MANIFEST_BYTES = 30 * 1024
 _MAX_ARTIFACTS = 32
 _MAX_TEXT = 200
@@ -127,7 +142,7 @@ class RuntimeArtifact:
 
     def __post_init__(self) -> None:
         require_executable_digest(self.executable_digest)
-        definition = require_agent_run_capability(self.capability)
+        definition = require_artifact_capability(self.capability)
         for kind in definition.required_artifact_kinds:
             field = _ARTIFACT_KIND_FIELDS[kind]
             if not getattr(self, field):
@@ -385,7 +400,7 @@ def parse_runtime_artifact_manifest(
         _exact_keys(raw, MANIFEST_ARTIFACT_FIELDS, f"artifact[{index}]")
         values = {field: _text(raw.get(field), f"artifact[{index}].{field}") for field in raw}
         capability = values["capability"]
-        if capability not in AGENT_RUN_CAPABILITY_IDS:
+        if capability not in ARTIFACT_CAPABILITY_IDS:
             raise RuntimeArtifactManifestError(f"artifact[{index}] capability is not canonical")
         for field, supported in _COMPILED_IMPLEMENTATION_VERSIONS.items():
             if values[field] not in supported:

@@ -210,3 +210,58 @@ def test_snapshot_carries_the_compiled_forbidden_list_and_hashes_it() -> None:
     assert banned.snapshot_hash != open_.snapshot_hash, (
         "금지 목록이 달라졌는데 스냅샷 해시가 같다 — 프리즈가 그 변화를 담지 못한다"
     )
+
+
+@pytest.mark.parametrize(
+    "declared,requested",
+    [(None, None), ("F06", None), ("F10", "F05"), (None, "F06")],
+)
+def test_manager_policy_cannot_guess_or_rebind_workload_feature(declared, requested):
+    authority = {"manager_subject_kind": "case"}
+    if declared is not None:
+        authority["manager_feature_id"] = declared
+    identity = make_identity(model_name="model-a", authority_context=authority)
+    with pytest.raises(InvalidValue):
+        _provider().snapshot_from_cursor(
+            _Cursor([]), identity, capability="mon02", feature_id=requested
+        )
+
+
+@pytest.mark.parametrize("declared,requested", [("F10", None), (None, "F10"), ("F10", "F10")])
+def test_manager_policy_reads_the_selected_feature_policy_instead_of_catalog_first(
+    declared, requested
+):
+    authority = {"manager_subject_kind": "case"}
+    if declared is not None:
+        authority["manager_feature_id"] = declared
+    identity = make_identity(model_name="model-a", authority_context=authority)
+    policy = create_delegation_policy_version(
+        policy_id=str(uuid4()),
+        tenant_id=identity.tenant_id,
+        scope_kind=DelegationScope.FEATURE,
+        store_id=None,
+        feature_id="F10",
+        version=1,
+        goal="Review campaign candidates only.",
+        thresholds={},
+        digest_schedule=(),
+        escalation_chain=("owner",),
+        allowed_a0_actions=(),
+        a1_bundle_limits={},
+        forbidden_actions=("campaign_send",),
+        retention_days=30,
+        effective_from=datetime.now(UTC) - timedelta(minutes=1),
+        expires_at=None,
+        created_by="owner-1",
+        approved_by="owner-1",
+        supersedes_version=None,
+    )
+    snapshot = _provider().snapshot_from_cursor(
+        _Cursor([], policies=[policy.__dict__]),
+        identity,
+        capability="mon02",
+        feature_id=requested,
+    )
+    assert snapshot.delegation_policy_ref == f"delegation-policy:{policy.policy_id}"
+    assert snapshot.forbidden_actions == ("campaign_send",)
+    assert snapshot.allowed_tools == {}

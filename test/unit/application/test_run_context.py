@@ -69,6 +69,40 @@ def test_resolve_uses_pinned_policy_budget_and_capability():
     assert ctx.identity.model_name == "claude"  # 생성 시 고정된 모델을 그대로 복원
 
 
+def test_completed_manager_reference_restores_actual_budget_without_execution_lease():
+    policy = make_policy(
+        budget_caps={
+            "max_turns": 4,
+            "step_budget": 24,
+            "max_input_tokens": 10000,
+            "max_output_tokens": 2000,
+            "max_cost_krw": 100,
+            "max_no_progress_turns": 2,
+            "max_repeated_tool_calls": 2,
+        }
+    )
+    state = replace(
+        _state("mgr01", policy), status="completed", termination_reason="completed", run_version=2
+    )
+    resolver = RunContextResolver(run_store=_FakeStore(state))
+    reference = resolver.resolve_reference("run-1", FakeTenantScope(_TENANT))
+    assert reference.control.max_turns == 4 and reference.lease_owner is None
+    assert reference.run_version == 2
+    with pytest.raises(InvalidValue, match="not enabled"):
+        resolver.resolve("run-1", FakeTenantScope(_TENANT))
+
+
+@pytest.mark.parametrize(
+    "status,reason", [("running", None), ("completed", "failed"), ("completed", "cancelled")]
+)
+def test_manager_reference_rejects_unsuccessful_history(status, reason):
+    state = replace(_state("mgr01", make_policy()), status=status, termination_reason=reason)
+    with pytest.raises(InvalidValue, match="successful completed"):
+        RunContextResolver(run_store=_FakeStore(state)).resolve_reference(
+            "run", FakeTenantScope(_TENANT)
+        )
+
+
 def test_resolve_fails_closed_on_missing_budget_cap():
     # 부분 정책(일부 cap 누락)은 예산 게이트를 조용히 끄므로 fail-closed(raise)여야 한다.
     partial = make_policy(tenant_id=_TENANT, budget_caps={"max_turns": 8})

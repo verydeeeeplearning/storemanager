@@ -117,6 +117,7 @@ _ALWAYS_SENSITIVE_FIELDS = {
 }
 _CONTACT_FIELDS = {"phone", "email", "address", "owner_name", "personal_name"}
 _ROW_SENSITIVE_FIELDS = {
+    "DCM-009": _CONTACT_FIELDS | {"staff_id", "staff_name", "employee_id", "employee_name"},
     "DCM-001": _CONTACT_FIELDS,
     "DCM-002": _CONTACT_FIELDS
     | {
@@ -216,6 +217,7 @@ _DCM_ROWS: dict[str, tuple[str, str, str | None]] = {
     "DCM-008": ("internal", "allow", None),
 }
 _DCM_REGISTRIES = {"dc1": _DCM_ROWS, "static-dc": _DCM_ROWS}
+_DCM_REGISTRIES["manager-dc-v1"] = {"DCM-009": ("confidential", "allow_redacted", None)}
 
 
 def _has_unstructured_message_pii(
@@ -1312,6 +1314,16 @@ class StaticModelGateway:
         row = rows.get(pd.data_classification_row_id)
         if row is None or row[0] != request.data_class:
             return ModelDecision.BLOCK, "data classification row mismatch"
+        if pd.data_classification_row_id == "DCM-009" and (
+            request.purpose != "manager_intake"
+            or request.trace_policy != "metrics_only"
+            or legal_basis != "contract"
+            or bool(
+                {"credential_secret", "tax_document", "staff_photo", "national_id"}
+                & set(request.pii_categories)
+            )
+        ):
+            return ModelDecision.BLOCK, "private manager classification purpose/trace mismatch"
         if pd.data_classification_row_id == "DCM-008":
             return ModelDecision.BLOCK, "trace metadata row cannot authorize model payloads"
         if row[1] == "deny":

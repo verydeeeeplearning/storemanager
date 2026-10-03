@@ -974,6 +974,97 @@ def build_runtime_canary_reconciler(
     )
 
 
+def build_manager_interpretation_consumer(
+    *,
+    producer: Any,
+    inputs: Any,
+    interpretations: Any,
+    access: Any,
+    gateway: Any,
+    work_evidence: Any = None,
+) -> Any | None:
+    """Use the actual source/Gateway owners; does not enable staged mgr01 admission."""
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.application.use_cases.product_actions import ProductIdentity, ProductRole
+    from src.infrastructure.runtime.manager_interpretation_consumer import (
+        ManagerInterpretationConsumer,
+    )
+
+    def current_access(context: Any) -> Any:
+        identity = context.identity
+        return access.resolve(
+            ProductIdentity(
+                identity.tenant_id,
+                identity.actor_id,
+                cast(ProductRole, identity.actor_role),
+                identity.store_id,
+            )
+        )
+
+    def intelligence_for(context: Any, value: Any, current: Any) -> Any:
+        def validate(candidate: Any, stage: str) -> None:
+            if stage != "interpret":
+                raise InvalidValue("interpretation consumer cannot borrow a planning model")
+            inputs.validate_interpretation(
+                candidate,
+                current,
+                processor_owner=context.identity.authority_context["manager_processor_owner"],
+                now=datetime.now(UTC),
+            )
+
+        intelligence = parts.build_manager_intelligence(
+            context=context, gateway=gateway, source_validator=validate
+        )
+        if intelligence is None:
+            raise InvalidValue("manager interpretation was disabled before the model call")
+        return intelligence
+
+    return ManagerInterpretationConsumer(
+        producer=producer,
+        access_for=current_access,
+        intelligence_for=intelligence_for,
+        interpretations=interpretations,
+        work_evidence=work_evidence,
+    )
+
+
+def build_manager_plan_consumer(
+    *, source: Any, results: Any, access: Any, gateway: Any
+) -> Any | None:
+    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    from src.application.use_cases.product_actions import ProductIdentity, ProductRole
+    from src.infrastructure.runtime.manager_plan_consumer import ManagerPlanConsumer
+
+    def current_access(context: Any) -> Any:
+        identity = context.identity
+        return access.resolve(
+            ProductIdentity(
+                identity.tenant_id,
+                identity.actor_id,
+                cast(ProductRole, identity.actor_role),
+                identity.store_id,
+            )
+        )
+
+    def intelligence(context: Any, prepared: Any, current: Any) -> Any:
+        def validate(value: Any, stage: str) -> None:
+            if stage != "plan" or source.restore(context, current).input != value:
+                raise InvalidValue("planning model source differs from its frozen preparation")
+
+        model = parts.build_manager_intelligence(
+            context=context, gateway=gateway, source_validator=validate
+        )
+        if model is None:
+            raise InvalidValue("manager plan consumer was disabled before model call")
+        return model
+
+    return ManagerPlanConsumer(
+        source=source, results=results, access_for=current_access, intelligence_for=intelligence
+    )
+
+
 def build_agent_tick_driver(
     *,
     resolve_context: Any,
@@ -996,6 +1087,8 @@ def build_agent_tick_driver(
     kernel_tools_for: Callable[[Any, Any], tuple[Any, Any]] | None = None,
     work_engine_for: Callable[[Any, Any, Any], tuple[Any, Any]] | None = None,
     approval_resume: Any | None = None,
+    manager_intake_for: Callable[[Any, Any, Any], Any] | None = None,
+    manager_plan_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1064,6 +1157,24 @@ def build_agent_tick_driver(
             lease_owner=claimed.lease_owner or None,
             run_version=claimed.run_version,
         )
+        if ctx.capability == "mgr01":
+            if ctx.identity.authority_context.get("manager_stage") == "plan":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_plan_context,
+                )
+
+                if manager_plan_for is None:
+                    raise InvalidValue("manager run requires its actual typed plan consumer")
+                require_private_plan_context(ctx)
+                return manager_plan_for(ctx, claimed, scope)
+            if manager_intake_for is None:
+                raise InvalidValue("manager run requires its actual typed intake consumer")
+            from src.infrastructure.runtime.manager_instructions import (
+                require_private_interpretation_context,
+            )
+
+            require_private_interpretation_context(ctx)
+            return manager_intake_for(ctx, claimed, scope)
         # 🔑 **지시 조회보다 먼저다.** preparation 에 얼려 둔 결정은 모델이 다시 판단할
         #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
         #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
@@ -1538,7 +1649,8 @@ def build_agent_kernel_tools(
     #    registry 로 스펙을 찾고, 못 찾으면 *"has no registered category/spec"* 로 DENY
     #    한다 — 즉 A6 으로 도구를 보여 주고서 부르면 막는 상태가 된다. run freeze 와
     #    활성 실행이 쓰는 **정본 registry** 를 그대로 쓴다.
-    tool_registry = parts.build_runtime_tool_registry(mcp_runtime)
+    manager_sources = parts.build_manager_work_sources(conn_factory=app_factory)
+    tool_registry = parts.build_runtime_tool_registry(mcp_runtime, manager_sources=manager_sources)
     # 🔒 게이트웨이와 resolver 가 **같은 registry** 를 본다. 갈리면 스펙 불일치가 인자
     #    검증에서야 드러난다(`_build_prepared_decision_driver` 의 같은 주석 참조).
     gateway = StaticToolPolicyGateway(
@@ -1562,6 +1674,7 @@ def build_agent_kernel_tools(
     def _for(ctx: Any, scope: Any) -> tuple[Any, Any]:
         execution = ToolExecutionRegistry(
             PostgresStateRepository(app_factory),
+            manager_sources=manager_sources,
             # 🔒 `build_knowledge_retrieval` 은 여태 **호출자가 0건**이었다 — 검색측
             #    injection 게이트를 단일 경로로 강제하려고 만든 use case 인데 아무도
             #    쓰지 않아, `okf_search` 가 붙는 순간 그 게이트가 함께 켜진다.
@@ -1574,6 +1687,15 @@ def build_agent_kernel_tools(
         )
         allowed = getattr(getattr(ctx, "policy", None), "allowed_tools", {}) or {}
         capability = str(getattr(ctx, "capability", "") or "")
+        manager_allowed = None
+        if capability == "mgr01":
+            from src.domain.services.manager_workload_catalog import MANAGER_WORKLOAD_ROUTES
+
+            feature = getattr(getattr(ctx, "identity", None), "authority_context", {}).get(
+                "manager_feature_id"
+            )
+            route = MANAGER_WORKLOAD_ROUTES.get(str(feature))
+            manager_allowed = {route.context_tool, route.compute_tool} if route else set()
         # 🔴 **capability 도 함께 좁힌다.** 31개 스펙 중 8개가 capability 로 묶여 있고
         #    그중 5개가 로컬 6종이다(`propose_schedule`→peo01, `review_labor_calculation`
         #    →lab01 …). 안 좁히면 mon03 run 이 peo01 도구를 보고 부르고 **거절당한다** —
@@ -1584,7 +1706,11 @@ def build_agent_kernel_tools(
             name: tool_registry.resolve(name, capability) for name in execution.supported_tools
         }
         specs = tuple(
-            spec for name, spec in resolved.items() if name in allowed and spec is not None
+            spec
+            for name, spec in resolved.items()
+            if name in allowed
+            and spec is not None
+            and (manager_allowed is None or name in manager_allowed)
         )
         if not specs:
             # 허용된 커널 도구가 하나도 없으면 **미들웨어도 주지 않는다** — 컨테이너가

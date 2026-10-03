@@ -153,7 +153,7 @@ class PostgresAgentRunFactory:
         self,
         *,
         tenant_id: str,
-        store_id: str,
+        store_id: str | None,
         actor_id: str,
         actor_role: str,
         session_id: str,
@@ -165,7 +165,7 @@ class PostgresAgentRunFactory:
     ) -> CreatedAgentRun:
         values = {
             "tenant_id": tenant_id,
-            "store_id": store_id,
+            "store_id": store_id or "",
             "actor_id": actor_id,
             "actor_role": actor_role,
             "session_id": session_id,
@@ -173,8 +173,17 @@ class PostgresAgentRunFactory:
             "idempotency_key": idempotency_key,
             "salt_version": salt_version,
         }
-        if any(not value.strip() for value in values.values()):
+        private_tenant_intake = (
+            capability == "mgr01"
+            and (authority_context or {}).get("manager_stage") == "interpret"
+            and actor_role in {"owner", "hq_admin"}
+            and store_id is None
+        )
+        required = {k: v for k, v in values.items() if k != "store_id" or not private_tenant_intake}
+        if any(not value.strip() for value in required.values()):
             raise InvalidValue("agent run identity, capability, and routing salt are required")
+        if capability == "mgr01" and workflow is not None:
+            raise InvalidValue("private manager intake cannot borrow a business workflow")
         require_agent_run_capability(capability)
         frozen_authority = dict(authority_context or {})
         if any(
@@ -438,6 +447,12 @@ class PostgresAgentRunFactory:
             authority_context=authority_context,
         )
         policy = self._policy_provider.snapshot_from_cursor(cur, identity, capability=capability)
+        if capability == "mgr01" and authority_context.get("manager_stage") == "plan":
+            from src.infrastructure.runtime.manager_instructions import (
+                require_manager_preview_policy,
+            )
+
+            require_manager_preview_policy(authority_context, policy)
         if require_high_risk_hitl and not all(
             policy.approval_thresholds.get(tier) for tier in ("R3", "R4")
         ):

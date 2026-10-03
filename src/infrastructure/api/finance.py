@@ -977,27 +977,33 @@ class PostgresFinanceService:
         store_id: str,
         business_date: date,
     ) -> MarginFeatureEnvelopeDTO:
-        now = self._clock()
-        if now.tzinfo is None or now.utcoffset() is None:
-            raise InvalidValue("finance projection clock must be timezone-aware")
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                member_store_ids = self._require_access(cur, identity, store_id)
-                cost_rows, sales_rows = self._read_inputs(cur, identity, store_id, business_date)
-                variable_by_menu, fixed_cost_row = self._read_contribution_inputs(
-                    cur, identity, store_id, business_date
+                return self.margins_from_cursor(
+                    cur, identity, store_id=store_id, business_date=business_date
                 )
-                # ⚠️ 또래 조회는 **같은 트랜잭션·같은 스코프 안**에서 한다. 밖으로 빼면
-                #    RLS GUC 가 풀린 연결에서 다른 매장을 읽게 된다.
-                peer_rates = self._peer_rates(
-                    cur,
-                    identity,
-                    store_id=store_id,
-                    business_date=business_date,
-                    member_store_ids=member_store_ids,
-                )
+
+    def margins_from_cursor(
+        self, cur: Any, identity: ProductIdentity, *, store_id: str, business_date: date
+    ) -> MarginFeatureEnvelopeDTO:
+        """Reuse the canonical projection inside an already scoped publication transaction."""
+        now = self._clock()
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise InvalidValue("finance projection clock must be timezone-aware")
+        member_store_ids = self._require_access(cur, identity, store_id)
+        cost_rows, sales_rows = self._read_inputs(cur, identity, store_id, business_date)
+        variable_by_menu, fixed_cost_row = self._read_contribution_inputs(
+            cur, identity, store_id, business_date
+        )
+        peer_rates = self._peer_rates(
+            cur,
+            identity,
+            store_id=store_id,
+            business_date=business_date,
+            member_store_ids=member_store_ids,
+        )
 
         warnings: list[str] = []
         # 🔒 정규화·가격 판정은 **또래 매장과 같은 함수**를 쓴다(PLAN_54 C2 Phase 2).

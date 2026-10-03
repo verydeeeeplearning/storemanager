@@ -9,6 +9,26 @@ M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose
 Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐다. `test/unit/phase2/`는 순수 domain/use-case 규칙, `test/integration/test_phase2_platform_schema.py`는 로컬 schema/JWT/RLS, FastAPI composition root는 runtime approval CAS→approval-linked outbox→run resume, control/quota, signed POS webhook, eval/promotion/canary, growth/internal-operation, dashboard, automation registry를 연결한다. `e2e/tests/`와 web/mobile typecheck는 runtime approval·대시보드 inspector·직원 출퇴근/업무/동의 표면을 센싱한다. 이 GREEN은 **로컬 DB/API 경계**의 증거일 뿐, hosted 배포나 외부 공급자 실행의 완료를 뜻하지 않는다. PLAN_21은 PLAN_35/36으로 superseded 상태를 유지한다. 활성 `awaiting_impl` RED는 **0개**다(2026-09-06 실측. `uv run pytest -m awaiting_impl --collect-only` 가 6,835건을 수집하고 **0건**을 고른다). 🔴 **같은 날 4개였다가 다시 0개가 됐다.** PLAN_65 Phase 1 이 샌드박스 제어 서비스 계약을 RED 4건으로 세웠고(`test/integration/test_sandbox_control_contract.py`), Phase 2 가 실 앱(`src/infrastructure/api/sandbox_control.py`)을 세우며 같은 날 마커를 뗐다. 그 스위트는 실 `httpx.Client`(`fastapi.testclient.TestClient`)를 실 ASGI 앱에 연결해, 단위 층의 `FakeClient` 가 통과시키던 것과 같은 것을 **서버가 실제로 만들 수 있는지** 묻는다. 거절 규칙은 성공 경로만으로는 확인되지 않으므로 `test/unit/api/test_sandbox_control_service.py` 가 인증·버전·격리·한도·참조 소유자를 각각 잰다. 세 규칙은 뮤테이션으로 발화를 실측했다(남의 테넌트 참조 통과·`not_found` 응답에 칸 추가·조회 응답이 원장 대신 헤더를 되울림). Phase 3(같은 날)은 그 서비스에 **내구 원장과 실행 엔진**을 붙였다 — 마이그레이션 `0107` 이 전용 역할 `sandbox_control`·전용 GUC `sandbox.tenant_id`·phase 역행 금지 트리거를 세우고, `test/security/test_sandbox_control_ledger_rls.py` 가 제품 `app` 역할에 권한이 0인지까지 잰다(같은 DB 를 쓰는 이유는 레포의 절단·격리 기계를 그대로 쓰기 위해서이며, 권한은 나눈다). 실행 엔진은 둘이다 — `test/unit/sandbox/test_cloud_run_executor.py`(15건)는 Job 트리거 형태·대기 상한·매니페스트 해석을 재고, **판정이 없는 실행을 성공으로 읽지 않는다**를 정본 규칙으로 고정한다; `test/unit/sandbox/test_local_process_executor.py`(11건)는 그 편의가 운영으로 새지 않도록 두 겹(운영 거부·`acknowledged_unsafe` 요구)을 **먼저** 잰다. ⚠️ 두 파일 어느 쪽도 **실제 Cloud Run Job 이 요청을 받아들이는지는 재지 못한다**(GCP 프로젝트 재구축 전). 진입점은 `test/unit/api/test_sandbox_control_entrypoint.py`(17건)가 잰다 — 개발에서 제어 경로 일곱이 전부 503 `sandbox_control_unconfigured` 를 주고(404 는 *"그런 경로가 없다"* 로 읽혀 운영자를 클라이언트 URL 로 보낸다), 운영에서는 프로세스가 **아예 뜨지 못한다**. 🔴 **이 단계에서 인증 전 형식 누출이 실측으로 드러났다**: `_authority_guard` 는 인증을 먼저 하도록 쓰여 있었지만 FastAPI 의 바디 검증은 그 함수보다 앞서 끝나므로, 토큰 없는 호출이 빈 바디를 보내면 422 가 필수 필드를 하나하나 알려 주었다. `RequestValidationError` 처리기가 인증되지 않은 호출자에게 `_bearer` 와 글자까지 같은 401 을 주고, 두 401 코드(`_missing`·`_rejected`)를 그대로 따라간다 — 하나로 합치면 바디 형식이 맞았는지가 그 차이로 드러난다(이것도 시험이 잡았다). 네 규칙을 뮤테이션으로 실측했다(검증 처리기 무력화·인증된 호출자에게도 401·미조립 응답 404·진입점이 요청 강화 미부착). Phase 4(같은 날)는 그 서비스를 **배포 가능한 형태**로 만들었다 — `scripts/workers/run_sandbox_task.py`(러너)와 Terraform 선언(서비스 1·Job 1·신원 2·버킷 1·시크릿 2), 그리고 `backend-deploy.yml` 배선이다. 🔴 **이 단계가 Phase 3 의 설계 결함 하나를 고쳤다**: 제어 서비스가 매니페스트만 읽고 참조를 만들면, 원장이 가리키는 바이트를 **실행된 코드가 나중에 다시 쓸 수 있다.** 그래서 러너 버킷을 제품 버킷과 분리하고, 제어 서비스가 바이트를 옮기며 상한을 다시 건다 — 러너가 자기 안에서 건 상한은 러너를 장악한 코드가 지우면 그만이므로, 강제는 경계 바깥에서만 성립한다. `test/unit/sandbox/test_sandbox_runner.py`(11건)는 러너가 **항상 0 으로 끝나는지**(자식 코드로 끝나면 Cloud Run 이 재시도하고 재시도는 같은 요청을 두 번 실행한다), 매니페스트를 **마지막에** 적는지, 자식이 출력 버킷·접두사를 물려받지 않는지를 잰다. 배포 쪽은 `test/unit/deploy/`(418건)가 지킨다 — `test_the_sandbox_control_service_is_deployed_private`(내부 전용·제품 시크릿 없음·러너 Job 에 시크릿 0·재시도 0)와 `test_runtime_definition_parity.py::test_the_on_demand_job_is_deliberately_unscheduled`(러너에 Scheduler 가 붙으면 **아무도 요청하지 않은 샌드박스 실행이 주기적으로 돈다**). 🔴 **이 과정에서 연결 예산 센서가 지도를 하나 더 세고 있던 것이 드러났다** — `test_connection_budget.py` 의 Job 파서가 `local.jobs` 의 닫는 중괄호를 종료로 읽지 못해 `local.job_schedules` 까지 삼켰고, Job 9개를 15개로 셌다. 그 오차는 예산을 **보수적인 쪽으로** 틀리게 했으므로 아무 신호도 내지 않았고, 값이 상한 100 에 정확히 걸려 있다가 Job 을 하나 더하자 그때서야 빨개졌다. 파서를 고치고 대조 시험을 함께 뒀다. ⚠️ `--no-allow-unauthenticated` 금지 규칙은 **구간별로** 좁혔다 — 배포되는 서비스가 제품 API 하나뿐일 때만 옳은 규칙이었고, 그대로 두면 반드시 비공개여야 하는 서비스가 비공개라고 선언하지 못한 채 배포된다. ⚠️ GCP 프로젝트가 없어(`terraform init` 이 상태 버킷에서 403) `terraform validate` 는 백엔드를 뗀 사본에서만 돌렸고 `plan`·`apply` 와 워크플로 실행은 하지 못했다. 이 단계가 세운 것은 **선언과 그 선언을 지키는 센서**다. 🔴 **2026-09-04 정정.** 이 자리는 오래 *"1개다(2026-08-30) — `test_prod_assembly_succeeds_with_reviewed_artifacts`(PLAN_60 P1.4). 그 1건이 §1 종착점 T1 이라 자동 skip 되는 동안 그 문장은 한 번도 초록이었던 적이 없다"* 고 적혀 있었다. 결제 벤더가 토스페이먼츠로 정해지며 그 마커를 실제로 뗐고 **T1 은 초록이 됐다**; 짝이던 `test_payment_adapter_is_the_first_code_gap` 은 지우지 않고 `test_removing_the_payment_vendor_still_fails_closed`(벤더 env 를 빼면 여전히 막히는가)로 옮겨 적어 대조군으로 남겼다. 매니페스트가 둘을 `release_claim_allowed`로 가르는 구조는 그대로다(공백 등재는 초록이 곧 미준비다). 2026-08-15~08-29 사이에도 0개였다. ⚠️ 이 숫자는 손으로 세지 않는다 — 위 `--collect-only` 명령이 정본이고, 문서가 그것과 갈리면 문서가 틀린 것이다. PLAN_46 **F-13**이 RED 2건을 세웠다가 같은 세션에 해소했다 — `_messages_payload`·`_to_messages` 양쪽이 도구 대화 필드를 버려서 툴을 부른 뒤 **두 번째 모델 호출**이 `KeyError: 'tool_call_id'`로 죽었다. C2는 한 턴만 재므로 이 칸을 보지 못했다. 지금은 `test/unit/agents/test_message_roundtrip.py`(왕복 보존)와 `test/security/test_tool_call_payload_scan.py`(도구 인자가 PII 스캔을 지나는가 + OpenAI 형상을 payload에 쓰지 않는 이유)가 함께 지킨다. PLAN_46 Phase 1이 컨테이너 배선 결함 2건을 RED로 세웠고 Phase 2·3이 배선하며 마커를 제거했다 — `test/harness/test_agent_container_wiring.py`는 이제 **회귀가드**로 상시 GREEN이다(배선을 되돌리거나 도너가 새 포트를 추가하면 빨개진다). 짝이 되는 `test/harness/test_donor_reachability.py`는 도너 미도달 집합을 의도 목록과 양방향 대조하고, ModelGateway를 우회하는 도너 모듈이 도달 가능해지면 실패한다. 세 번째 짝인 `test/harness/test_langchain_ecosystem.py`(상시 GREEN, 13건)는 **LangChain 생태계 계약**을 설치본에서 직접 확인한다 — 선언(`pyproject.toml`)과 설치본 정합, 우리가 의존하는 심볼·인자(`ToolStrategy`·`ProviderStrategy`·`create_agent(response_format=)`·`create_deep_agent`)의 실재, 도메인 파생 JSON 스키마가 프레임워크 바인딩을 통과하는지. 규약 정본은 `AGENTS.md` "항상 적용되는 규약"이고, 근거와 결정 이력은 `docs/agents/langchain-ecosystem.md` 다. 아직 만족시키지 못한 계약은 `_KNOWN_GAPS` 대장에 **소유 PLAN과 함께** 등록되고, 공백이 메워지면 센서가 빨개져 항목 삭제를 강제한다 — **현재 0건**(F-11이 Phase 3B에서 해소되며 센서가 실제로 빨개져 갱신을 강제했고, 같은 자리가 회귀가드로 뒤집혔다). 모델 경계의 도구·구조화 출력 채널은 `test/unit/model/test_provider_tool_channel.py`(상류: 실 provider가 `bind_tools`로 스키마를 걸고 3-튜플을 돌려주는가)·`test/unit/agents/test_structured_output_channel.py`(하류: `structured_response`가 실제로 나오는가, 예산이 스키마를 세는가)·`test/unit/agents/test_agent_tool_roundtrip.py`(**실 조립 end-to-end** — `build_container`→`build_patrol_agent`→seam→실 게이트웨이→실 provider, HTTP 한 지점에서만 멈춘다)가 함께 지킨다. PLAN_46 Phase 7(신원 3축)은 네 파일이 지킨다: `test/unit/domain/test_identity_axes.py`(축 경계·평평한 직렬화 왕복·`UNPINNED_NO_GRAPH`가 지어낸 핀을 대체했는지 — composition이 다시 `"g1"`을 심으면 빨개진다), `test/unit/kernel/test_tool_policy_graph_pin.py`(R0/R1 면제·**R2+ 필수**·반쪽 핀 거부, 그리고 **공허한 일치 금지** — tenant를 지닌 정책은 부재를 선언할 수 없다), `test/unit/agents/test_donor_tool_registry.py`(도달 가능한 도너 도구 7종의 canonical spec·H-13 티어 배정표·주입 권위가 모델 인자로 새지 않는지), `test/unit/agents/test_mcp_tier_gate.py`(R2+는 MCP 경계에서 실행되지 않고 job handle을 돌려준다 — **등록 경로를 실제로 통과시켜** 확인한다). PLAN_46 종료 후 자기점검(2026-08-15)이 **조립 이음매** 두 건을 더 세웠다: `test/integration/agents/test_source_watch_assembly.py`(상시 실행 — 네트워크 드라이버만 대역, 나머지는 실 PG·RLS·읽는 쪽까지 실물. 소스 감시는 부품이 M32~M35로 전부 덮여 있었지만 그것들을 **묶는** `composition.run_source_watch`는 호출자·테스트가 둘 다 0건이었다. 성공 주기가 읽는 축의 정지 판정을 뒤집는 교차를 단언한다 — 두 축을 잇는 유일한 테스트다. 짝인 `test/integration/test_source_watch_live.py`는 실 키가 있을 때 상류 `apply_end` 형식 가정을 잰다)와 `test/harness/test_env_key_parity.py::test_no_key_is_documented_as_an_empty_value_with_a_trailing_comment`(`.env.example`에 `KEY=  # 설명` 형태 금지 — python-dotenv·pydantic-settings는 **주석을 값으로** 읽고 `uv --env-file`은 빈 값으로 읽는다. 47줄이 그 형태였고 거기 크레덴셜 5개가 있어 `cp .env.example .env`만으로 `use_tavily`가 True가 됐다). 같은 세션에서 **트레이스 싱크를 self-host Langfuse로 단일화**했고(사용자 판정, AGENTS.md §5) 두 센서가 이를 지킨다: `test/unit/observability/test_trace_schema.py`(속성 이름이 `storeos.*` + 매핑 필드 `langfuse.session.id`이며 — 🔒 **싱크 교체가 정보를 넓히지 않는다**: `actor_id`·`actor_role`은 이전에도 지금도 미노출이고 `langfuse.user.id`를 주지 않는다. 벤더 접두사 금지도 함께 고정한다)와 `test/integration/test_otel_exporter.py::TestOtlpAuthHeadersComeFromOneSource`(OTLP Basic auth를 `LANGFUSE_*`에서 **파생** — 손으로 넣으면 같은 키가 두 출처가 되어 갱신 때 트레이스가 조용히 401로 죽는다. 명시 `OTEL_EXPORTER_OTLP_HEADERS`가 이기고, 비-Langfuse endpoint는 파생하지 않으며, 키 부재는 경고를 남긴다). **PLAN_48(D10 온보딩 인증 제거, 2026-08-16)** 은 문서 결정을 스키마 센서로 못박았다 — `test/harness/test_no_blocking_uniqueness.py`(상시 GREEN, 4건)는 마이그레이션 전량에서 UNIQUE를 뽑아 🔒 **금지 컬럼**(`canonical_key`·`address_normalized`·`phone_hash`)과 **금지 이름**(`uq_store_claims_single_active`·`uq_biz_verif_active`)에 닿으면 실패시킨다. 인증을 제거하면 악용 방어 3건(어뷰저 등록·알바 선점·관리주체 무통지 이관)이 근거를 잃는데, 셋의 뿌리가 `canonical_key UNIQUE`가 만드는 **전역 단일 ACTIVE Claim이라는 희소 자원**이었다 — 자원을 안 만들면 경합이 없다. 문제는 `UNIQUE`가 개발자에게 자연스러운 선택이라 결정이 조용히 뒤집히기 쉽고, 그 실패가 우리 테스트가 아니라 **고객 등록 화면에서**(분점·양수도·동명이인 등록 불가) 나타난다는 것이다. 그래서 컬럼이 생기기 **전에** 문지기를 세웠다. 공허한 통과 방지로 인벤토리 비어있지 않음 + **양성 대조**(파서가 실재하는 `tenant_id,id`·`tenant_id,staff_id` UNIQUE를 실제로 찾아낸다 — 파서가 고장 나면 금지 항목도 못 찾으므로 대조가 없으면 센서 전체가 무의미하다)를 함께 걸었고, **뮤테이션 4회로 실측**했다(금지 3종 전부 탐지 · 무해한 `stores(tenant_id, name)` UNIQUE는 통과 — 과탐 없음). 같은 결정으로 ~~`src/domain/services/business_verification.py`~~와 그 테스트가 제거됐다 — 판정할 정책이 사라지면 판정기도 사라진다. 반면 `BusinessRegistrationCheck` DTO와 `NtsBusinessDriver`는 PLAN_02 드라이버 계약이라 **남는다**(`test_runtime_contracts.py:199`가 검증하는 것은 도메인 서비스가 아니라 DTO다). **PLAN_50(정제 요약 저장소, 2026-08-17)** 은 네 층 48건을 세웠다 — 사고·고객문의 인입이 `redacted:` 참조를 **필수**로 받는데 그것이 가리키는 텍스트를 저장하는 곳이 레포에 **0건**이었다(에이전트 경로마저 `f"redacted:{dedupe_key}"`로 dangling ref를 만든다). `test/unit/domain/test_redacted_summary.py`(27건)의 요점은 거부 규칙이 아니라 **양성 대조**다: `119`·`3번 냉장고`·`-18도`·`재부팅 3회`가 통과해야 한다 — 숫자를 통째로 막는 구현으로 후퇴하면 PII는 막히지만 **사고를 설명할 수 없게 되고**, 그건 기능이 없는 것만 못하다. 같은 파일이 **알려진 한계 2건**(한국어 인명 미탐지·한국어 지시문 미탐지)을 실패가 아니라 고정된 사실로 적어, 다음 사람이 보장 범위를 오해하지 않게 한다. `test/unit/api/test_redacted_summary_api.py`(10건)는 **DB를 건드리면 `AssertionError`를 던지는 연결 팩토리**로 역할 검사·본문 거부가 연결을 여는 것보다 **앞**임을 증명한다(뒤에서 하면 거부한 원문이 쿼리 로그에 남고 인가 없는 호출이 DB 왕복을 얻는다) — 주석으로만 적었으면 다음 리팩터에서 조용히 뒤집힌다. `test/integration/test_redacted_summary_pg.py`(7건)는 계획에 없던 층인데, 유닛(가짜 서비스)과 security(직접 SQL) 어느 쪽도 **API를 통과한 저장**을 보지 않아 딱 그 구멍이 있었다 — 핵심 단언은 "거부했다"가 아니라 **"쓰이지 않았다"**(`count(*)==0`)다. `test/security/test_redacted_summary_rls.py`(4건)는 cross-tenant 불가시·`WITH CHECK` 심기 방지·**추가 전용**(UPDATE/DELETE 모두 `InsufficientPrivilege`)·복합 FK를 잰다. 마이그레이션 `0078`의 CHECK은 `length`가 아니라 **`octet_length`**다 — `length`는 문자 수라 한글 2000자(6000바이트)를 허용해 도메인 한도와 어긋나고, **DB는 받고 도메인은 거부하는 값**이 생긴다. **PLAN_51 Phase 0·1(Langfuse 관측 완결, 2026-08-17)** 은 관을 넓히기 전에 **유출을 줄이고 목적지를 고정**했다 — 순서를 이렇게 잡은 이유는 교차 검토가 계획 자체에서 PII 유출 지시를 찾았기 때문이다(`review_plan51_SYNTHESIS.md` F-1). `_safe_ref`는 *"콜론 있고 공백 없으면 이미 ref"*로 판정했는데 이 레포의 정본 직렬화가 `separators=(",", ":")`라 **압축 JSON이 그 조건을 만족했고**, `payload_ref`는 `data_class`와 무관하게 **무조건** export되는 유일한 속성이다. 즉 통과형 조건 하나가 가장 넓은 채널의 유일한 문지기였다 — 실측으로 `{"name":…,"phone":"010…"}`·`hong@example.com:010-1234-5678`· `owner:sk-live-…`·`note:hong@example.com` 4/4가 무변환 통과했다. `test/security/test_trace_ref_opacity.py`(33건)는 화이트리스트 반전을 고정하고, **짝 센서**가 파이썬 정규식 문자열이 마이그레이션 `0079`에 6회(ref 컬럼 수) 등장하는지 대조한다 — 이 설계의 유일한 실패 모드가 **한쪽만 고치는 것**이라서다(한쪽만 고치면 DB가 받는데 파이썬이 해싱하거나, 파이썬이 통과시키는데 DB가 거부해 tick이 죽는다). `test/integration/test_trace_ref_opacity_pg.py`(7건)는 실 Postgres가 정말 거부하는지 본다. 🔒 **PII 패턴 검사는 DB에 넣지 않았다** — 정상 ref 오탐이 INSERT 실패가 되고 그건 `tick.py:196-206`의 lease 반납+재raise로 **결정론적 무한 재시도**가 된다. `test/security/test_trace_sink_destination.py`(14건)는 `AGENTS.md §5`의 self-host 결정을 코드로 만든다 — 그전까지 강제 코드가 **0줄**이라 `https://cloud.langfuse.com/api/public/otel`이 경로 검사를 통과하고 **Basic 인증까지 붙어** 정상 전송됐다(실측). 벤더 SaaS 도메인은 allowlist로도 열리지 않고, prod에서 `STOREOS_TRACE_SINK_HOSTS` 미설정은 **조립 실패**다. `test/security/test_trace_tenant_optout.py`(4건)는 3층을 관통하는 `tenant_trace_enabled`에 production 공급자가 **0건**이었던 것을 닫는다 — 옵션 인자를 아무도 넘기지 않으면 그건 미설정이 아니라 *"전 테넌트 항상 국외 전송"*이라는 **동작**이다. ⚠️ 이 파일은 처음에 **잘못된 이유로 통과했다**: 빌더 기본 `trace_policy_ref="tp1"`이 도메인 allowlist에 없어 `prepare_trace_export`가 ValueError를 내고 `_fan_out`이 삼켜 export 다리가 애초에 안 열렸다 — 실 정책 ref로 바꿔 *"기본 테넌트는 나간다"*를 함께 단언해 차이가 옵트아웃 때문임을 고정했다. Phase 1은 **계측 층을 옮겼다**: `test/unit/observability/test_span_export_visibility.py`(4건)의 핵심 단언은 `sink.export(...) is True` **이면서** `counts.failed == 1`이다 — `BatchSpanProcessor`가 span을 큐에 넣고 True를 돌려주므로 401·타임아웃은 **워커 스레드**에서 일어나고, 발행 경로(`_fan_out`)에 계측을 달면 영원히 0을 센다. 그래서 `CountingSpanExporter`가 `BatchSpanProcessor` **안쪽**에 들어간다. 로그에는 `span_id`(조인 키)와 예외 **타입**만 남긴다 — psycopg 예외 문자열에는 컬럼 값이 실린다(실측 `Key (email)=(hong@example.com)`). 실 스모크에서 틀린 키의 실패 모드는 깔끔한 401이 아니라 **10초 read timeout**이었다. `test/unit/observability/test_trace_record_is_not_fatal.py`(5건)는 SC-7이 미래 위험이 아니라 **현존 위반**임을 고정한다 — `fail_closed=False`는 export 다리만 지배하고 raise 지점 대부분이 그 앞(`_validate_envelope`·`register_baseline`· 내구 저장소)이다. `record` 계약은 그대로 두고(삼키면 A-6 baseline 보호가 사라진다) 호출 지점만 `record_guarded`로 봉쇄하며, **AST 짝 센서**가 `build_agent_tick_driver`의 `tracer.*` 호출이 `record_guarded`뿐임을 강제한다(호출자가 기억해야 하는 규약은 지켜지지 않는다). 🔒 두 Phase 1 파일에 **`readiness` 마커를 달지 않았다** — 그 마커는 `readiness_manifest.json`(32개 큐레이션 게이트)의 정확집합 센서에 등재돼야 하고 등재는 곧 blocking 게이트+소유자 선언이다. readiness 3상태 설계는 PLAN_51 Phase 7이 소유한다.
 
 ## 0. 현재 상태
+### PLAN_68 자율형 운영 매니저 — 계약 구현 착수 (2026-10-03)
+
+[제품 계약](docs/specs/autonomous_manager_contract.md)과 [48개 작업 실행 대장](docs/release/plan68/implementation-status.json)이 신규 범위를 소유한다. 현재 대화/책임/다음 행동/이벤트의 도메인과 포트, 순수 웹 상태 계약을 구현 중이다. PostgreSQL repository·API·worker·실제 UI·모델 행동·운영 인수는 별도로 연결하고 검증한다. `awaiting_impl`이 0이어도 계획의 미구현 작업이 완료되는 것은 아니다.
+
+| 소유 작업 | 계약 센서 | 검증하는 경계 |
+|---|---|---|
+| K01·K03 | `test/unit/domain/test_manager_conversation_contracts.py` | 개인 대화의 현재 scope·보존 만료, 메시지와 접수 결속, lease 세대·stale worker·재시도 상한 |
+| K03 | `test/unit/domain/test_conversation_cursor.py` | 서명 변조·사용자/매장/대화 변경·만료·조회 상한과 snapshot high-watermark |
+| K01 | `test/unit/domain/test_responsibility_contracts.py` | 책임 수명·정책 결속·중지 barrier·CAS·반복 책임과 회차의 완료 구분 |
+| K01 | `test/unit/domain/test_manager_next_action_contracts.py` | 다음 행동 후보의 근거·정책·도구·scope·현재 버전과 선택 가능성 |
+| K01 | `test/unit/domain/test_manager_event_contracts.py` | 원천 사건의 immutable 결속·중복 전달·동일 키 다른 내용 충돌 |
+| K01 | `test/unit/domain/test_runtime_contracts.py` | 단일 포트 표면의 재수출과 지속 접수/처리 계약 |
+| U01 | `web/lib/manager-conversation-contract.test.ts` | 메시지 접수·처리, 업무 접수, 실제 예약, 증거 있는 완료를 독립 표시 |
+| U01 | `test/unit/domain/test_manager_conversation_label_parity.py` | MESSAGE_LABELS와 서버 처리 enum의 정확 일치·한국어 표시 및 변조 반례 |
+| K02 | `test/integration/test_manager_conversations_pg.py`, `test/security/test_manager_conversation_rls_pg.py` | 실제 app-role PG의 private RLS·현재 권한·atomic append·replay·CAS·DB 전이 가드 |
+| K03 | `test/integration/test_manager_conversations_api_pg.py` | 실제 FastAPI→서비스→PG 접수·재조회·scope·권한 철회·고정 cursor. processor readiness는 명시 controlled seam |
+| K03 | `test/unit/application/test_manager_conversations.py`, `test/unit/api/test_manager_conversations_api.py`, `test/unit/api/test_manager_conversation_routes.py`, `test/unit/infrastructure/test_manager_conversations_composition.py` | 서비스·HTTP·실 app 라우팅·구성 경계; 소비자 미구성 시 접수 차단 |
+
+실행 명령·RED/GREEN·한계는 `docs/release/plan68/evidence/`에 기록한다. 위 단위 센서로 DB 원자성·RLS·실 worker 복구나 고객 흐름이 통과했다고 주장하지 않는다. 전용 로컬 PG 준비와 실제 DB 인수는 대장의 해당 증거를 따른다.
+
 ### PLAN_66 상용화 보강의 검증 범위 (2026-09-10)
 
 **완료 판정 정정:** 과거 국소 테스트 통과만으로 표시한 17개 완료 판정을 철회했다. 현재 제품 경로의 미연결·파기 효과 미검증 등은 [완료 주장 감사](docs/release/plan66/completion-claim-audit.md)에 기록한다. 아래 실행 수치를 해당 변경 이후 전체 기능의 통과 증거로 재사용하지 않는다.
@@ -885,3 +905,320 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 `docs/release/plan66/local-continuation-evidence-20260911.json`을 따른다.
 새로운 원천 manifest와 반환 seal은 migrations 0136~0138이다.
 실제 외부 색인·GCP·고객 자료·법정 서명은 이 로컬 시험의 통과에 포함하지 않는다.
+
+# PLAN68 지속 메시지 처리 저장 검증 (2026-10-03)
+
+- `test/integration/test_manager_message_processing_pg.py`: 실제 app-role PG의 중복 claim,
+  저장소 재조립 후 결과 commit, 만료 lease 재claim와 stale 결과 거절, 실패 재시도 상한,
+  private content 결속, 결과·sequence·processing의 원자성, 현재 권한 철회 및 보존 만료.
+- `test/unit/infrastructure/test_manager_message_processing_composition.py`: 기본 off,
+  별도 maintenance 설정, app DSN fallback 금지, 좁은 maintenance role 조립.
+- migration `0140_manager_message_retirement.sql`: NOLOGIN maintenance role은 DB가 확인한
+  권한 철회/보존 만료의 receipt만 종료한다. app/PUBLIC 실행 권한·개인 원문 읽기 권한 없음.
+  배포 시 worker login에 대한 명시적 role 부여가 필요하며 migration은 login·암호를 만들지 않는다.
+- 모델·intent·Case 처리 소비자와 재시작 worker는 후속 K04 인수다. 저장 adapter 구성과
+  국소 테스트 성공만으로 intake readiness·업무 완료·PLAN68 전체 gate를 올리지 않는다.
+
+# PLAN68 scoped 사건 metadata 검증 (2026-10-03)
+
+- `test/integration/test_manager_events_pg.py`: current membership/service credential·epoch,
+  origin actor와 actual caller 분리, source 원본 replay·내용 충돌·경합, app RLS/immutable,
+  보존 만료·재전달 보존 연장 금지, 현재 매장 변경, 다매장 source identity.
+- `test/unit/domain/test_manager_source_event_identity.py`: tenant/store/source/영업일/행/version/
+  사건 종류의 stable key, 전달 반복 안정성과 입력 검증. 첫 K07 producer에서 factory 사용을 인수한다.
+- `test/unit/infrastructure/test_manager_event_composition.py`: 기본 off·explicit retention,
+  구성 시 무접속과 intake off / processing on의 metadata 저장소 조립.
+- migration0141은 raw payload가 없는 immutable 사건 metadata에 current actor/scope RLS를
+  적용한다. Role 접근·current authority는 private conversation ACL과 별도이며 개인 원문 권한을 주지 않는다.
+- 실제 source writer commit/전달·inbox 소비·Case 재개, 장기 감사 tombstone과 파기는 후속 인수다.
+  국소 기록과 독립 review는 `docs/release/plan68/event-storage-implementation-20261003.md` 참조.
+
+# PLAN68 책임 초안·중지 barrier 저장 검증 (2026-10-03)
+
+- `test/integration/test_manager_responsibilities_pg.py`: 실제 app-role PG의 현재 인가,
+  책임 초안과 감사·command receipt의 원자 저장, 원본 snapshot replay, command/hash 충돌,
+  concurrent create/stop CAS, stop_epoch·scope·policy 결속, 보존 만료와 연장 금지.
+- raw app INSERT/UPDATE는 트랜잭션 종료 시 exact command/audit를 요구한다. matching triplet을
+  직접 써도 current policy version/hash가 다르면 전체가 rollback된다. 기존 책임 초안의 중지에는
+  새 정책이 필요하지 않으며 current authority는 항상 다시 검사한다.
+- `test/unit/infrastructure/test_manager_responsibility_composition.py`: 기본 off·명시 보존,
+  연결을 열지 않는 구성, intake off / processing on 저장 조립. 실제 worker readiness는 별도다.
+- migration0142의 상태 허용은 `PROPOSED`와 `STOP_REQUESTED`뿐이다. 문자열 acceptance/wakeup/
+  control/completion ref를 넣어 ACTIVE나 완료를 주장할 수 없다. 이 제한은 K04/05/10/11의
+  typed canonical owners·FK·retention 의미와 실제 caller를 연결한 후 별도 migration으로 확장한다.
+- 현재 broad Responsibility 포트에 adapter 참조가 생긴 것은 전체 lifecycle 구현 증거가 아니다.
+  실 mgr01/intent/source/wakeup 소비자, UI 및 SMB/PLUS 인수는 여전히 미완이다.
+  Decision adapter의 후속 구현은 아래 내구 판단 저장·선택 기록을 따른다.
+
+# PLAN68 판단 배포·정책·전체 관련 근거 검증 (2026-10-03)
+
+- `ManagerNextAction`은 runtime artifact와 compiled authorization digest를 필수로 가진다.
+  선택 guard는 현재 model/prompt/executable/toolset/authorization을 별도로 비교한다.
+- `current_basis`는 canonical reader가 공급하는 전체 relevant set이다. 새 관련 source fact가
+  추가됐으면 기존 근거가 아직 fresh여도 old decision을 거절하고 재판단해야 한다.
+- `test/unit/runtime/test_manager_decision_runtime.py`: 실제 manifest/registry 기반 binding,
+  frozen policy pin/tenant/model, schema drift, forbidden action, unknown/rebound tool, immutable 결과.
+- migration0142 current policy는 latest-effective 선택 후 expiry를 적용한다. 만료된 최신 버전 대신
+  과거 버전을 부활시키지 않으며 raw app triplet도 동일하다. 기존 초안 stop은 계속 가능하다.
+- 해당 체크포인트 이후 실제 Decision 저장/선택·normalized source metadata reader·producer-run
+  provenance/head CAS를 구현했다. 최신 검증은 아래 기록을 따른다.
+
+# PLAN68 내구 판단 저장·선택 (2026-10-03)
+
+- `test/integration/test_manager_decisions_pg.py`: 실제 graph_runs schema v4 생산자와 현재
+  Case/Responsibility·정책 compiler·runtime artifact/executable registry·normalized source basis를
+  사용한다. 새 관련 fact·취소된 Case·현재 권한 철회·만료·policy/runtime drift는 선택을 차단한다.
+- migration0143 app는 판단/선택/head SELECT만 받는다. scoped NOLOGIN/NOBYPASSRLS writer의
+  두 mutation 함수는 DB canonical full-body/transaction/principal/auth-context HMAC를 요구한다.
+  app는 private key를 조회/생성하거나 writer 역할을 맡을 수 없다. 기본 키는 없다.
+- source INSERT의 DB trigger와 selection은 같은 correlation fence를 취한다. 최신 source generation을
+  먼저 읽고 expiry를 판정한다. expired latest가 older fact를 되살리거나 expired head가 dispatch로
+  연결되지 않는다. key INSERT/UPDATE/DELETE와 proof verifier도 같은 tenant-key fence를 취한다.
+- 증명은 repository 검증 provenance이며 승인/effect 권한이 아니다. 실제 gateway/outbox,
+  private intent owner, mgr01/message/source/wakeup 소비자 및 전체 UI/SMB 인수는 계속 남는다.
+- 최신 결과와 운영 제한은 `docs/release/plan68/decision-storage-implementation-20261003.md`와
+  candidate/final XML을 따른다. K01/K02 및 전체 LOCAL/PILOT/EXPAND를 완료로 해석하지 않는다.
+
+# PLAN68 private intent publication (2026-10-03)
+
+- `ManagerIntentRepositoryPort.publish`: source message/live claim과 개인 owner/scope를 검증하고
+  draft/revision + initial private Decision + assistant result + processing DONE을 동일 TX로 저장한다.
+  payload/version/source/item/generation/policy/basis/기간 전체를 preview hash로 묶는다.
+- migration0144: conversation/message/owner/revision composite FK와 private/full-scope RLS,
+  immutable publication과 양방향 deferred integrity. raw publication marker만 commit할 수 없다.
+- 최초 draft Decision은 실제 graph run의 private owner/subject/version/frozen preview hash와 결속한다.
+  intent draft를 dispatch head로 선택하거나 다른 tenant-wide owner에게 private payload를 노출하지 않는다.
+- `test/integration/test_manager_intent_publication_pg.py`: restart/replay/concurrency/rollback/current
+  revocation/private Decision/non-dispatch/multiitem/expiry 및 raw marker poison RED→GREEN을 검증한다.
+- `validate_intent_review`는 검토 조건 guard다. 성공이 accepted command/Case/current-policy 검증은
+  아니다. 이 게시 증분 뒤 accepted/confirm/Case handoff/API는 아래 2026-10-04에서 보강했으며 실 mgr01 worker/UI 인수는 남는다.
+- 최신 결과와 전체 게이트 제한은 `docs/release/plan68/intent-publication-implementation-20261003.md`를
+  따른다. publication 부품의 존재를 실제 message consumer/intake readiness로 올리지 않는다.
+
+
+# PLAN68 인간 업무 확정·운영 snapshot·실 API (2026-10-04)
+
+- `ManagerIntentAcceptancePort.confirm`은 current human authority·review/hash·canonical targets·최신
+  source/policy/runtime을 확인해 operational accepted snapshot/command/item links·기존 Case·새 Decision
+  selected head/audit를 한 TX로 저장한다. v2 goal/CompletionContract/observation/args가 preview에 포함된다.
+- migration0145: private TTL 독립 운영 보존, accepting owner/current audited service 접근, 원 message/content
+  provenance 식별자, deferred exact command↔link bijection과 accepted Case/source/goal/FK 결속.
+  실제 파기·최종 tombstone lifecycle은 K15 인수이며 storage expiry와 동치가 아니다.
+- `test/integration/test_manager_intent_acceptance_pg.py`: actual work/replay, source/policy/current scope,
+  concurrent keys, private TTL 뒤 accepted 복구, 다른 owner 비노출, raw link/orphan Case, partial outcome,
+  progressed head의 original acceptance alias를 검증한다. 접수 provenance가 current head는 아니다.
+- `test/integration/test_manager_intents_api_pg.py`: mounted app→service→actual PG/RLS의 GET/batch/single
+  confirm, body identity spoof 거절, no-store/private DTO, auth와 unconfigured503, idempotency를 검증한다.
+- `test/integration/test_manager_decisions_pg.py`: ordinary selected head advance와 old selection replay가
+  head를 되돌리지 않음을 포함한다. selector는 initial INSERT / locked version+1 UPDATE CAS를 사용한다.
+- `test/unit/policy/test_postgres_policy_provider.py`: 실제 multi-feature capability의 frozen workload
+  feature·현재 정책 선택, 미지정/다른 feature 거절을 검증한다. catalog 첫 feature를 추정하지 않는다.
+- 관련400/0skip과 최종 config-feature52/0skip, static/web/기존 panel E2E 및 전체 gate 실패의 정확한
+  범위는 `docs/release/plan68/intent-confirm-implementation-20261004.md`와 candidate/XML을 따른다.
+- 실제 mgr01 모델·message consumer·새 UI·ACTIVE 책임/wakeup/dispatch/effects/completion은 미완이다.
+  builder와 API의 존재만으로 intake readiness 또는 K04/LOCAL/PILOT/EXPAND를 완료로 올리지 않는다.
+
+
+# PLAN68 bounded manager intelligence / private model policy (2026-10-04)
+
+- `ManagerIntelligencePort` returns interpretation/next-action candidates only. Stdlib domain DTOs
+  enforce bounded source/target/basis/options/time and output shape; candidate is not work/effect authority.
+- Actual `GatewayManagerIntelligence` uses LangChain create_agent + explicit ToolStrategy(handle_errors=False),
+  per-turn frozen-input/expiry guard and ModelCallBudget max4. No manual LLM JSON parser, second durable loop,
+  effect tool, independent checkpoint or success fallback. Current runtime source/profile is caller-owned.
+- `manager_intake` ModelPurpose and manager-dc-v1/DCM009 keep old dc1/static-dc unchanged. Confidential
+  redacted projection/contract/metrics_only only; restricted declared categories cannot lower their class.
+- The private invocation disables SDK tracing and uses the yielded set_config_context Context to cut
+  inherited callbacks/tags/metadata. callbacks=[] alone was shown insufficient by an actual handler probe.
+- Model seam carries resolver lease_owner/run_version to the actual PostgreSQL budget ledger; valid claim
+  reaches provider once and stale version reaches it zero more times.
+- Functional: test/unit/agents/test_manager_intelligence.py. Release security includes actor/input binding,
+  PII-label and callback/trace tests plus test/security/test_manager_intelligence_privacy.py. Actual ledger
+  seam: test/integration/test_model_budget_ledger.py. Role/source/registry/schema ownership remains canonical.
+- Scope refreeze is measured by test_security_gate_scope::_contributors:171files/682AST test functions;
+  parametrized pytest case counts differ. Evidence is manager-security-scope-refreeze.json.
+- Final180/0skip, earlier agent853/0skip and PG19/0skip, static/OpenAPI and broad/full gate limitations are
+  recorded in docs/release/plan68/manager-intelligence-implementation-20261004.md. These counts overlap.
+- At this checkpoint actual mgr01 catalog/artifact/profile/readers/sensors/selector, canonical writer/message consumer and
+  private source preparation/PII lifecycle/UI remain unassembled. No live-provider L2 acceptance or intake
+  readiness/LOCAL/PILOT/EXPAND/whole-plan completion is implied by the bounded adapter tests.
+
+### PLAN68 실제 업무 source/tool 증분 (2026-10-04)
+
+- mgr01 is staged in the catalog; outer_graph and real run admission remain closed. F03/F05/F06 routes
+  and four empty closed-schema read/domain tools are explicit. Source reads fence current actor/store,
+  membership and feature entitlement; source gaps and stale evidence cannot be treated as no work.
+- Finance reuses canonical margins and preserves freshness/watermarks without human observation writes.
+  Schedule returns cycle/current draft and response aggregates without employee identity. Grants retain
+  source health/catalog/dossier context and do not claim eligibility. These are observations, not Decision basis.
+- The actual kernel supplier injects one app-factory source into registry and execution. Regression uses
+  an absent environment DSN and proves four tool advertisements with the same executable source.
+- Sources: test/integration/test_manager_work_sources_pg.py. Tool/DI/security boundaries:
+  test/unit/runtime/test_manager_work_tools.py. Catalog: test/unit/domain/test_capability_catalog.py.
+- Actual PG38/0skip and unit86/0skip, source Ruff/format/mypy and OpenAPI are scoped evidence in
+  docs/release/plan68/manager-work-sources-implementation-20261004.md. Whole verify:full still stops at
+  pre-existing lint182. Actual runtime profile/artifact/sensor/selector, producer/consumer, private source
+  preparation, writer/worker and new UI remain incomplete; no LOCAL/PILOT/EXPAND readiness is implied.
+
+### PLAN68 canonical message input / current source guard (2026-10-04)
+
+- ManagerMessageInputSourcePort/root export/sentinel bind real private user source to processing owner/generation/lease,
+  content hash/retention, current store alias options and exact immutable model input. Snapshot body is excluded from repr.
+- Postgres loader reuses current app-role conversation/claim transactions. validate_interpretation reloads canonical
+  source/membership/aliases and compares the whole prepared value. It is not workload planning source validation.
+- Production intelligence builder requires a callable current source validator. The LangChain input middleware
+  invokes it before each model turn; no long model transaction, handwritten provider parser or second durable loop.
+- test/integration/test_manager_message_input_pg.py covers source/claim/membership/name/content/basis fences and
+  two-store alias mapping. Controlled framework provider receives zero calls after pre-model revocation and only
+  one call when membership is revoked during the first turn. This is real PG/framework L1, not live-model L2/runtime admission.
+- Final PG34/unit89 passed0skip; broad harness774passed7failed2skip and fullverify old lint182 remain. Source
+  Ruff/format622/mypy671/OpenAPI current and scoped CLEAR/APPROVE are recorded in
+  docs/release/plan68/manager-message-input-implementation-20261004.md. Counts overlap; all handles terminal.
+- Actual mgr01 runtime artifact/profile/sensor/selector, run producer/input digest publication, recoverable
+  message consumer/canonical writer/private workload planning/PII lifecycle and new UI remain incomplete.
+  K04/intake/LOCAL/PILOT/EXPAND/whole-goal readiness is not inferred from this component.
+
+### PLAN68 runtime/business capability and compiled instructions (2026-10-04)
+
+- ManagerNextAction.capability_ref remains the actual producer/runtime; mgr01 carries explicit
+  business_capability_ref(peo01/mon02/mon03). Legacy non-manager payload/publication hashes omit the new null field.
+- Forward0146 enforces runtime producer, business owner, subject feature, plan instruction/private DCM
+  with the0144 private source/preview/policy/basis/audit checks preserved. Manager responsibility remains closed.
+- runtime/manager_instructions.py is the shared deployment-owned registry. Model/Python/SQL check frozen
+  instruction refs; actual create_agent prompt and kernel tool advertisement use the specific workload.
+- test/integration/test_manager_business_capability_pg.py is synthetic lower-SQL structure proof; the public
+  repository still rejects staged mgr01. It is not actual runtime/admission/readiness evidence.
+- Final PG79/0skip, model/domain/ports/DI/tool148/0skip, donor/cleanarch+related161/0skip are overlapping
+  evidence in docs/release/plan68/manager-business-instructions-implementation-20261004.md. Broad832/8fail/2skip
+  had one own donor import issue fixed by moving registry to runtime;7deleted-doc failures and lint182 remain.
+- Ruff/format624/mypy672/API current; scoped final CLEAR/APPROVE issues0. All handles terminal. Actual
+  artifact/profile/run producer/sensor/selector/consumer/publication/private planning/general questions/UI
+  and whole48/SMB/PLUS/Seamless LOCAL/PILOT/EXPAND acceptance remain incomplete.
+
+### PLAN68 private interpretation producer/profile/checkpoint consumer (2026-10-04)
+
+- Real mgr01 policy freeze distinguishes no-delegation, tool/A0-free private interpretation from explicit workload plans.
+  Producer/restore and final tick guard verify frozen source input and stage/DCM/metrics/no-delegation authority.
+- ManagerInterpretationRepositoryPort/root export/sentinel and forward0147 bind private classification to current
+  source/claim/run provenance. Source validation and cache/save occur in one short app-role transaction; model outside it.
+  Raw DB item targets/due/schema and cached items are both checked. Earlier saved run versions may be reused under
+  a newer current claim with the same frozen input; future provenance is rejected.
+- Actual typed consumer assembly restores input, revalidates cached classification, uses real LangChain ToolStrategy
+  and GatewayManagerIntelligence only on miss, and persists a private stage checkpoint. Message stays PROCESSING;
+  no draft/Decision/work/effect is created. Canonical factory still rejects staged mgr01; default caller is unconnected.
+- test/integration/test_manager_interpretation_checkpoint_pg.py uses explicit synthetic producer rows and controlled
+  provider L1, not artifact/admission/live-model L2 proof. Final related PG46/unit-boundary106 passed0skip. Root API current,
+  Ruff/format629/mypy677 passed. Initial raw-target/cache HIGH was reproduced as2RED and fixed; final CLEAR/APPROVE0.
+- Broad778passed7failed2skip predates final cache hardening; deleted-doc failures remain. Fullverify stopped at old
+  lint182. All handles terminal. Sources/checks/limits: docs/release/plan68/manager-interpretation-implementation-20261004.md.
+  Whole48/SMB/PLUS/Seamless, new UI/3D/voice, production intake and LOCAL/PILOT/EXPAND remain incomplete.
+
+### PLAN68 actual private work evidence / bounded planning input (2026-10-04)
+
+- Optional business_date is a calendar date distinct from due_at; legacy snapshot codec omits newNone and accepts
+  missing date. Forward0148 preserves0147 guards and adds private versioned work evidence bound to live classification.
+- ManagerWorkEvidencePort/root/sentinel and actual adapter read canonical workload owners. Reuse/plan inputs check
+  full private source binding, actual projection/hash, stored row/latest version and expiry. Source change needs a new
+  evidence version. Model as_of is evidence.observed_at; no numeric clipping or invented basis refs.
+- Supported question/task may prepare observations; unsupported/responsibility/control needs other owners.
+  No target/date/source is filled as today/0/healthy. Private source read after revocation commits nothing.
+- Frozen R0read/R2compute and compiled workload toolset constrain model options. Pure mgr tools retain actual closed
+  empty args schema. Foreign source arguments are rejected; source refs/watermarks remain in private snapshot/hash.
+- Final related PG44/API13/unit-boundary111 passed0skip, Ruff/format631/mypy680/root API current, CLEAR/APPROVE0.
+  Controlled planning context/framework/source L1 does not prove actual factory/admission/Decision readiness.
+- Broad773passed7failed2skip and fullverify old lint182 remain. Broad diagnostic predates last narrow hardening;
+  final scoped checks cover it. All handles terminal. Exact scope/sources: docs/release/plan68/manager-work-evidence-implementation-20261004.md.
+  Default caller/artifact/plan run/draft/Decision/publication/settlement and whole48/SMB/PLUS/UI/3D/voice gates remain incomplete.
+
+### PLAN68 completed interpretation handoff / task preview / plan producer (2026-10-04)
+
+- for_planning is a separate current-private-source read for exact live producer or successful completed/closed-lease
+  history. failed/policy_denied/cancelled are denied; get/save remain live-only and never reopen completed runs.
+- Actual task preparer binds bounded work input/current compiled delegation/original private objective, stable
+  UUID5/evidence observation time and provisional human-verified completion material. Question/no-store yieldsNone.
+- Plan producer revalidates current source/evidence/input plus deterministic draft id/item/version/time/objective.
+  Initial forged-preview HIGH was reproduced as5RED and repaired before factory. Actual factory remainsnotenabled;
+  after-freeze policy guard compares preview ref/version/hash/compiledDigest beforeINSERT when admission is available.
+- Final PG45/unit-boundary109 passed0skip; Ruff/format633/mypy682/root API current; final CLEAR/APPROVE0.
+  Broad781passed7failed2skip predates forged-preview repair. Fullverify old lint182 remains. All handles terminal.
+- Source/checks/limitations: docs/release/plan68/manager-plan-handoff-implementation-20261004.md.
+  Material durability/exact rederive consumer/default caller/artifact/Decision/publication/settlement and full goals
+  remainWATCH; component request capture/structural PG never substitutes for canonical runtime admission.
+
+### PLAN68 restart plan source / private candidate consumer (2026-10-04)
+
+- `resolve_reference` restores only successfully completed mgr01 provenance without an execution lease.
+  Frozen budget remains required; ordinary executable resolution still rejects staged mgr01 admission.
+  Postgres state decoding preserves the actual terminal reason.
+- Actual plan source restores frozen child authority, completed parent, current private message/evidence,
+  exact stable preview/input/hash/policy. Drift, revocation, stale lease/version and stop are denied.
+- Typed plan consumer saves one immutable private candidate; a fresh instance after run reclaim reuses it
+  without a second model call. Candidate storage is neither Decision/draft publication nor message settlement.
+- Forward0149 validates exact candidate envelope, pure tool/risk/empty args, unique allowed basis/inputs,
+  wait/recheck/null semantics and aware next time after actual evidence observation. Raw app malformed INSERT
+  was reproduced RED before the fix;18 raw negatives and3 valid non-tool round trips are retained.
+- Final synthetic PG39/unit115 passed0skip; Ruff/format639,mypy src634,root API current; scoped CLEAR/APPROVE0.
+  Broad harness685passed7failed2skip (existing removed-doc citations/scan/PLAN66 source), fullverify old lint182
+  remain failures. All handles terminal; no web UI/3D/voice changes or actual admission/default caller enabled.
+- Source/checks/limitations: docs/release/plan68/manager-plan-consumer-implementation-20261004.md.
+
+### PLAN68 saved plan -> initial private Decision/publication (2026-10-04)
+
+- mgr01 manifest metadata is available for private planning pins, while run admission, readiness and active
+  traffic routing stay closed. Actual model/prompt/executable/toolset/current policy are required for Decision.
+- Separate for_publication contracts allow current live or successful completed/closed-lease plans;
+  ordinary restore/get/save remain live-only. Saved candidate created_at binds stable initial Decision/audit.
+- Actual publisher reuses existing draft/Decision/result/message-DONE transaction, rechecks all task items,
+  private claim/run/cache/latest evidence/current source/current policy before inserts. No Case/outbox/dispatch.
+- Canonical finance margins_from_cursor and manager source read_from_cursor permit current projection reread
+  in the same publication transaction; existing finance API uses that calculation/access owner.
+- PG58 and final source/finance PG40 passed0skip (overlap, not summed); unit91 passed0skip, finance unit6/4skip
+  and its skipped DB security4 passed in PG40. Ruff/format638,mypy src635,root API current; CLEAR/APPROVE0.
+- Fullverify old docs/tmp lint182 remains; broad harness evidence is separate. No new web/3D/voice acceptance.
+  Actual human confirm's manager-work-evidence basis/review TTL, multi-item worker/answer/recovery/default caller,
+  sensors/admission and all whole-plan gates remain pending.
+- Source/checks/limitations: docs/release/plan68/manager-plan-publication-implementation-20261004.md.
+
+### PLAN68 actual manager plan confirm / retained review lifetime (2026-10-04)
+
+- Input source lifetime is explicit, bounded and capped by real content/conversation expiry plus message
+  created_at+configured source freshness. Processing lease is still mandatory on every load/model/write.
+  Forward0150 changes only classification retention maximum; current processing/run lease guards remain.
+- Manager human confirm requires injected actual sources, complete current message/event/private work basis,
+  exact evidence identity/version/hash/latest and same-cursor current projection/policy/runtime validation.
+- Forward0151 and Python preserve successful completed/closed-lease/no-stop monotonic mgr01 review provenance;
+  live mgr remains exact lease/version and non-manager keeps exact version. Metadata head does not open runs.
+- Final synthetic PG81 passed0skip: real confirm/Case/head/replay, source/authority/provenance rejection and
+  actual TTL12 private draft expiry while accepted receipt/selected head remain restorable. No illegal UPDATE
+  or trigger bypass used to fake expiry; physical purge is separate K15 work.
+- Unit123 and later composition12 passed0skip (overlap); Ruff/format639,mypy src635,root API current;
+  independent CLEAR/APPROVE0. Whole fullverify old182lint and broad harness remain separate failures.
+- Source/checks/limitations: docs/release/plan68/manager-plan-acceptance-implementation-20261004.md.
+  Default worker/caller/heartbeat/recovery/mixed items/answers/sensors/admission, UI/3D/voice and whole gates pending.
+
+### PLAN68 first message-worker pass / frozen interpretation run handoff (2026-10-04)
+
+- Explicit renew keeps current live owner/generation/attempts and extends only lease_until (max300seconds).
+  Forward0152 preserves every other processing field and never revives an expired claim.
+- Frozen private request0153 stores original source window/hash/run ref without prompt/body/private URI.
+  prepare -> existing canonical producer/factory -> current-source immutable link is intentionally split.
+- Port-only ProcessManagerMessage is finite: terminal receipt or claim/renew/interpretation_requested;
+  it never runs the model itself or publishes result/DONE. Builders opt-in, default caller/admission closed.
+- Final synthetic PG38/unit63 passed0skip; Ruff/format642,mypy src638,root API current; CLEAR/APPROVE0.
+  Controlled allocation/link gap is not actual mgr01 admission. Actual factory rejection has graph0/linkNULL.
+- Raw app request hash/owner/generation/expiry rewrite and run relink denied; source drift denies allocation;
+  lease stale owner/generation/authority/expiry denied. Current classic processing/producer regressions included.
+- Source/checks/limitations: docs/release/plan68/manager-message-worker-first-pass-20261004.md.
+  Plan continuation/answers/mixed item/actual default caller/active sensors/admission/full goals remain pending.
+
+## PLAN68 메시지 continuation — 2026-10-04
+
+`ManagerMessageRunHandoffPort.advance`는 현재 frozen request/link의 정상 completed interpretation을 actual reference/current source로 복원하고 supported TASK의 work evidence/preparer/canonical create_plan을 요청한다. `ManagerMessageContinuation`은 pending item을 명시하며 DONE을 표현하지 않는다. 포트 sentinel과 application caller를 함께 갱신했다.
+
+검증: `test/integration/test_manager_message_continuation_pg.py`(12), `test_manager_work_evidence_pg.py`(23), 기존 handoff(9)의 synthetic PG44; 관련 unit/ports/composition/clean architecture65. 응답 손실 후 item key/evidence 재사용, 마지막 allocation 권한 철회, failed terminal/current source/link/dependency/staged factory 거절을 포함한다. stopped run은 실제 DB audit shape를 갖춰 종료 전에 요청하며 guard를 약화하지 않는다. 전체 gate의 기존 lint182와 harness의 기존 삭제 문서 실패는 별도다. 정본은 [checkpoint](docs/release/plan68/manager-message-continuation-20261004.md), [snapshot](docs/release/plan68/evidence/manager-message-continuation-candidate.json)이다.
+
+## PLAN68 all-task 메시지 settlement — 2026-10-04
+
+`ManagerMessageSettlementPort.settle`은 actual parent/link/current source와 모든 indexed child의 result를 검증해 durable terminal receipt를 반환한다. None은 아직 전체 result가 준비되지 않았다는 뜻이다. application caller는 tenant/message/generation과 terminal status를 검사한다. `ManagerIntentRepositoryPort.publish_text`는 정제 답변 content까지 기존 private publication transaction에 포함하며 orphan answer를 남기지 않는다. 포트 sentinel/DI/caller를 함께 갱신했다.
+
+RED: text method 부재2·실 worker settlement 부재·다른 result reference owner를 받아들이는 construction 반례. 핵심 synthetic PG7와 기존 text/publication12 통과 뒤 관련 회귀를 합쳐 재실행한다. unit/ports/composition/clean architecture67 통과, 완료 후보의 검토 문구·20항목 2KB·receipt rebinding·reference owner mismatch를 포함한다. 정확한 최종 PG/static/harness 수치는 [checkpoint](docs/release/plan68/manager-message-settlement-20261004.md)와 [snapshot](docs/release/plan68/evidence/manager-message-settlement-candidate.json)을 따른다. mixed owners/default caller/admission/UI/3D/voice/전체 gate는 완료되지 않았다.

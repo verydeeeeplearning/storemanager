@@ -153,12 +153,13 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 `Role`은 5종: `platform` · `tenant` · `store_mgr` · `staff` · **`agent`**.
 에이전트는 독립 주체로 모델링되며 **staging까지만** 가능하다 — 최종 제출 권한이 없다.
 
-### 4.2 Capability 카탈로그 (실측 12개)
+### 4.2 Capability 카탈로그 (13개, 실제 outer run 허용 5개)
 
 `src/domain/services/capability_catalog.py`가 서버 소유 메타데이터로 보유한다. 각 capability는 **어떤 판단 방식을 쓸 수 있는지**를 선언하고, 그 선언이 런타임에서 강제된다.
 
 | id | 기능(F01~F10) | 용도 | 데이터등급 | 최대위험 | 판단 방식 |
 |---|---|---|---|---|---|
+| `mgr01` | F03,F05,F06 | manager_intake | confidential | R2 | typed_model, bounded_inner_agent |
 | `mon03` | F06 | grant_match | internal | R3 | outer_graph, typed_model, **bounded_inner_agent, async_deep_agent** |
 | `exe01` | F02 | manual_check | internal | R3 | outer_graph, typed_model, **bounded_inner_agent** |
 | `peo01` | F03 | schedule_explain | confidential | R3 | outer_graph, typed_model |
@@ -180,7 +181,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 4. `bounded_inner_agent` — 제한된 LangChain 내부 루프
 5. `async_deep_agent` — 비동기 Deep Agent. **`async_job_kind` 지정 필수**
 
-**`bounded_inner_agent`·`async_deep_agent`를 가진 capability는 `mon03` 하나뿐이다.** 가장 자유로운 두 모드는 정부지원사업 탐색이라는 단일 저위험 도메인에만 열려 있다.
+**`async_deep_agent`는 `mon03`만 허용한다.** `bounded_inner_agent`는 `mon03`·`exe01`에 허용하며, `mgr01`은 실제 자료 조회·비공개 지시 해석을 위한 staged 계약이다. `mgr01`의 메시지 생산자·실행 프로필·결과 소비자가 연결되기 전에는 `outer_graph`를 허용하지 않는다. 조회 결과는 관측이며 정규화 이벤트나 Decision의 권한 근거를 대신하지 않는다.
 
 카탈로그는 `__post_init__`에서 **불변식을 생성 시점에 강제**한다 — 예: `typed_model`인데 `model_policy` 아티팩트가 없으면 객체 생성 자체가 실패한다.
 

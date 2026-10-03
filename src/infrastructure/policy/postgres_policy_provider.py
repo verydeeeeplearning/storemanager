@@ -33,6 +33,7 @@ from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.manager_instructions import manager_instruction
 
 ConnFactory = Callable[[], Connection]
 
@@ -128,12 +129,14 @@ class PostgresPolicyProvider:
                 return self.platform_snapshot_from_cursor(cur, identity, purpose=purpose)
 
     def snapshot_from_cursor(
-        self, cur: Any, identity: RuntimeIdentity, *, capability: str
+        self, cur: Any, identity: RuntimeIdentity, *, capability: str, feature_id: str | None = None
     ) -> PolicySnapshot:
         """Read and freeze policy inside the caller's atomic run-create transaction."""
         if not capability.strip():
             raise InvalidValue("capability is required for tool-policy projection")
-        return self._snapshot(cur, identity, capability=capability, purpose=None)
+        return self._snapshot(
+            cur, identity, capability=capability, purpose=None, feature_id=feature_id
+        )
 
     def platform_snapshot_from_cursor(
         self, cur: Any, identity: RuntimeIdentity, *, purpose: str
@@ -151,6 +154,26 @@ class PostgresPolicyProvider:
             raise InvalidValue("purpose is required for a platform snapshot")
         return self._snapshot(cur, identity, capability=None, purpose=purpose)
 
+    @staticmethod
+    def _delegation_feature(
+        identity: RuntimeIdentity, features: tuple[str, ...], requested: str | None
+    ) -> str:
+        declared = identity.authority_context.get("manager_feature_id")
+        if declared is not None and (not isinstance(declared, str) or declared not in features):
+            raise InvalidValue("manager feature is outside capability scope")
+        if requested is not None and (
+            requested not in features or declared is not None and requested != declared
+        ):
+            raise InvalidValue("canonical manager feature differs from frozen producer context")
+        if (
+            len(features) > 1
+            and identity.authority_context.get("manager_subject_kind")
+            and requested is None
+            and declared is None
+        ):
+            raise InvalidValue("manager multi-feature policy requires explicit workload feature")
+        return requested or declared or features[0]
+
     def _snapshot(
         self,
         cur: Any,
@@ -158,9 +181,30 @@ class PostgresPolicyProvider:
         *,
         capability: str | None,
         purpose: str | None,
+        feature_id: str | None = None,
     ) -> PolicySnapshot:
         if not identity.model_name:
             raise InvalidValue("a frozen model is required before policy snapshot creation")
+        manager_profile = None
+        manager_interpret = False
+        if capability == "mgr01":
+            stage = identity.authority_context.get("manager_stage")
+            if stage not in {"interpret", "plan"}:
+                raise InvalidValue("manager policy requires an explicit bounded stage")
+            manager_profile = manager_instruction(
+                str(stage), identity.authority_context.get("manager_feature_id")
+            )
+            if (
+                identity.authority_context.get("manager_instruction_ref")
+                != manager_profile.reference
+            ):
+                raise InvalidValue("manager policy instruction differs from compiled workload")
+            manager_interpret = stage == "interpret"
+            if manager_interpret and (
+                feature_id is not None
+                or identity.authority_context.get("manager_feature_id") is not None
+            ):
+                raise InvalidValue("message interpretation cannot freeze a business feature")
         cur.execute(
             "SELECT monthly_model_budget_krw,max_runs_per_day,allowed_models,"
             "allowed_tools,hitl_approval_timeout_ms,updated_at FROM tenant_policies "
@@ -199,6 +243,8 @@ class PostgresPolicyProvider:
                     # capability.  Freeze the per-run intersection; a known tool intended for
                     # another capability must not make this run impossible to create.
                     continue
+                if manager_profile is not None and name not in manager_profile.tool_names:
+                    continue
                 tools[name] = spec.action_risk_tier.value
 
         monthly_cap = int(row["monthly_model_budget_krw"])
@@ -220,19 +266,23 @@ class PostgresPolicyProvider:
         review_provider = self._providers[0] if review_model else None
 
         delegation: Any
-        if capability is None:
-            # 🔴 **위임을 컴파일하지 않고 부재를 선언한다** (사용자 결정 2026-08-19).
+        if capability is None or manager_interpret:
+            # Platform jobs and pre-work message interpretation have no business
+            # delegation. Classification must not borrow the first F feature.
             #    `compile_delegation_policy` 는 제품 기능(F01~F10)에 대한 에이전트 위임을
             #    컴파일한다. 플랫폼 배치는 위임할 것이 없으므로 F 번호를 빌리면 **그 기능의
             #    위임 권한이 배치에 얼어붙는다.** 근거는 `declare_no_delegation` docstring.
-            delegation = declare_no_delegation(tenant_id=identity.tenant_id, purpose=purpose or "")
+            delegation = declare_no_delegation(
+                tenant_id=identity.tenant_id,
+                purpose="manager_intake" if manager_interpret else purpose or "",
+            )
         else:
             definition = require_capability(capability)
             delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
                 cur,
                 tenant_id=identity.tenant_id,
                 store_id=identity.store_id,
-                feature_id=definition.feature_ids[0],
+                feature_id=self._delegation_feature(identity, definition.feature_ids, feature_id),
                 now=datetime.now(UTC),
             )
 
@@ -264,6 +314,15 @@ class PostgresPolicyProvider:
             #    해시가 그대로면, 프리즈된 정책이 바뀐 사실을 아무도 알아채지 못한다.
             "forbidden_actions": list(delegation.forbidden_actions),
             "allowed_a0_actions": list(delegation.allowed_a0_actions),
+            **(
+                {
+                    "manager_instruction_ref": manager_profile.reference,
+                    "data_classification_policy_ref": "manager-dc-v1",
+                    "trace_policy_ref": "metrics-only-v1",
+                }
+                if manager_profile is not None
+                else {}
+            ),
         }
         digest = hashlib.sha256(
             json.dumps(
@@ -282,9 +341,9 @@ class PostgresPolicyProvider:
             tool_policy_version=f"tool-policy:{identity.policy_version}",
             budget_policy_version=f"budget-policy:{identity.policy_version}",
             approval_policy_version=f"approval-policy:{identity.policy_version}",
-            data_classification_policy_ref="dc1",
+            data_classification_policy_ref="manager-dc-v1" if manager_profile else "dc1",
             redaction_policy_ref="redact-contact-v1",
-            trace_policy_ref="trace-redacted-v1",
+            trace_policy_ref="metrics-only-v1" if manager_profile else "trace-redacted-v1",
             delegation_policy_ref=delegation.delegation_policy_ref,
             delegation_policy_version=delegation.delegation_policy_version,
             delegation_policy_hash=delegation.delegation_policy_hash,

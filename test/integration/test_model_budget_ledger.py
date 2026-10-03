@@ -82,6 +82,36 @@ def _reserve(ledger, request, policy, *, output=80):
     )
 
 
+def test_gateway_bound_model_carries_actual_claim_to_postgres_budget_admission(
+    _seed, app_conn_factory, scope_a
+):
+    from src.infrastructure.agents.model_seam import GatewayBoundModelFactory, ModelCallBlocked
+
+    identity, policy = _run(app_conn_factory, scope_a)
+    base = make_run_context(lease_owner="model-test", run_version=0)
+    ctx = replace(
+        base, identity=identity, policy=policy, control=replace(base.control, token_budget=_BUDGET)
+    )
+    seen = []
+
+    def provider(payload):
+        seen.append(payload)
+        return "candidate", make_model_usage(input_tokens=5, output_tokens=2)
+
+    gateway = StaticModelGateway(
+        provider=provider,
+        provider_name="anthropic",
+        model_name="claude",
+        budget_ledger=PostgresModelBudgetLedger(app_conn_factory),
+    )
+    message = GatewayBoundModelFactory(ctx, gateway)("claude").invoke("hi")
+    assert message.content == "candidate" and len(seen) == 1
+    stale = replace(ctx, run_version=1)
+    with pytest.raises(ModelCallBlocked, match="claim mismatch"):
+        GatewayBoundModelFactory(stale, gateway)("claude").invoke("hi")
+    assert len(seen) == 1
+
+
 def test_postgres_ledger_settles_actual_usage_and_enforces_remaining(
     _seed, app_conn_factory, scope_a
 ):
