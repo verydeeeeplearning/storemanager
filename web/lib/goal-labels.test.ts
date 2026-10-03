@@ -7,7 +7,7 @@ import { refDisplay } from '@/lib/ref-display';
  * 케이스 상세가 **읽히는가** (PLAN_54 C1 Phase 2).
  *
  * 🔴 상세의 첫 줄이 `goal:daily-store-operations` 였고, 확정 사실·근거는
- *    `evidence:cheongsolro9-demo:…` 였다. 값은 옳고 렌더도 성공한다 — 읽을 수 없다는
+ *    `evidence:<시드 식별자>:…` 원문이었다. 값은 옳고 렌더도 성공한다. 반면 읽을 수 없다는
  *    것만이 문제라 어떤 기존 검사도 걸리지 않았다.
  *
  * 백엔드 어휘와의 동기화는 `test/harness/test_goal_ref_parity.py` 가 파이썬 원본을
@@ -45,10 +45,10 @@ describe('refDisplay — 지우지 말고 쪼갠다', () => {
        보이고 `full` 을 `title` 로 내린다 — **지우지 않고 접는다.**
   */
   it('종류는 사람 말로, 식별자는 그대로', () => {
-    expect(refDisplay('evidence:cheongsolro9-demo:margin-chilgok')).toEqual({
+    expect(refDisplay('evidence:franchise-demo:margin-store-a')).toEqual({
       kind: '근거',
-      token: 'cheongsolro9-demo:margin-chilgok',
-      full: 'cheongsolro9-demo:margin-chilgok',
+      token: 'franchise-demo:margin-store-a',
+      full: 'franchise-demo:margin-store-a',
     });
   });
 
@@ -70,8 +70,8 @@ describe('refDisplay — 지우지 말고 쪼갠다', () => {
 
   it('🔒 사람이 읽는 토큰은 자르지 않는다 (음성 대조)', () => {
     // 이것까지 자르면 뜻이 사라진다 — 자르는 근거는 *길이*가 아니라 *UUID 모양*이다.
-    expect(refDisplay('evidence:cheongsolro9-demo:margin-chilgok').token).toBe(
-      'cheongsolro9-demo:margin-chilgok',
+    expect(refDisplay('evidence:franchise-demo:margin-store-a').token).toBe(
+      'franchise-demo:margin-store-a',
     );
   });
 

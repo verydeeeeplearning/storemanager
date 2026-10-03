@@ -123,7 +123,7 @@ def seeded() -> tuple[str, str]:
         conn.execute(
             "INSERT INTO stores(id,tenant_id,name,onboarding_state) "
             "VALUES (%s,%s,%s,'STORE_ACTIVE') ON CONFLICT (id) DO NOTHING",
-            (store_id, _TENANT, "청솔로 9호점(라이브)"),
+            (store_id, _TENANT, "샘플 9호점(라이브)"),
         )
     PostgresStandardsWriter(_admin).plant(_plan(template_id, store_id))
     return template_id, store_id

@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 import { DEMO_API_PORT, DEMO_BASE_URL, DEMO_WEB_PORT } from './e2e/demo/harness';
 
 /**
- * 시연 **릴레이 리허설** — `docs/biz/청솔로9_미팅_20260822/20_시연시나리오_전체_3역할릴레이.md` §8.
+ * 시연 **릴레이 리허설**. 원본 절차는 고객사 미팅 기록 `20_시연시나리오_전체_3역할릴레이.md` §8 이다
+ * (2026-09-15 삭제, 원문은 커밋 `4a171237`).
  *
  * ## `playwright.demo.config.ts` 와 무엇이 다른가
  *
@@ -14,7 +15,7 @@ import { DEMO_API_PORT, DEMO_BASE_URL, DEMO_WEB_PORT } from './e2e/demo/harness'
  * 🔴 **그래서 돌리고 나면 DB 가 시연 출발 상태가 아니다.** 최소한 브리핑 카드가 하나
  *    늘어난다(점주가 원가를 근거로 남기면 제품이 카드를 만든다 — 그게 확인하려는 것이다).
  *    `manager_case_events` 가 append-only 라 행만 지울 수 없으므로, 리허설 뒤에는
- *    **DB 재생성 → 재시드**가 필요하다(`13_테스트_가이드` §2·§3).
+ *    **DB 재생성 → 재시드**가 필요하다(`docs/agents/e2e-control.md` §B 의 `storeos_dev` 재생성).
  *
  * 🔒 **그래서 `e2e/demo/tests/` 안에 두지 않았다.** 거기 두면 `pnpm run e2e:demo` 가
  *    시연 직전 점검을 돌릴 때마다 시연 데이터를 오염시킨다. 파일은 `e2e/demo/rehearsal/`
@@ -24,7 +25,7 @@ import { DEMO_API_PORT, DEMO_BASE_URL, DEMO_WEB_PORT } from './e2e/demo/harness'
  *
  *     pnpm run e2e:rehearsal
  *
- * 선행: `storeos_dev` 에 `seed_local_dev.py` + `seed_cheongsolro9_demo.py` 적용.
+ * 선행: `storeos_dev` 에 `seed_local_dev.py` + `seed_franchise_demo.py` 적용.
  * ⚠️ 떠 있는 `pnpm dev` 를 먼저 멈춘다 — Next 16 은 같은 디렉터리에 dev 서버 두 개를
  *    거부한다(포트가 달라도).
  */

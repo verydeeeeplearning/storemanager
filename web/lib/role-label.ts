@@ -20,11 +20,13 @@
  */
 
 export const ROLE_LABEL: Record<string, string> = {
-  // 🔴 `demo/cheongsolro9` — `owner` 를 **본사**로 읽는다.
-  //    청솔로9 테넌트의 주인은 가맹 본사이고, 그 계정이 테넌트 전 매장을 본다
+  // 🔴 `owner` 를 **본사 관리자**로 읽는다. `owner` 는 테넌트 전 매장을 보는 역할이다
   //    (`authz.TENANT_WIDE_ROLES_DEFAULT` 에 `owner` 가 들어 있는 이유가 그것이다).
-  //    "점주"로 표기하면 12개 매장을 보는 화면과 라벨이 어긋난다.
-  //    ⚠️ `main` 은 단일 매장 점주가 기본이므로 되돌릴 때 `'점주'` 로 복구한다.
+  //    이 표기는 2026-08-21 고객사 시연 때 도입했고, 이후 명부 화면과 `role-label.test.ts`
+  //    가 `owner` 와 `hq_admin` 의 라벨 일치를 전제한다. 따라서 고객사 시연 프로젝트가
+  //    종료된(2026-09-14) 뒤에도 유지한다.
+  //    ⚠️ 결제·자료 반환 화면 문구에는 '점주' 표기가 남아 있다(`BillingPanel.tsx`,
+  //       `DataReturnWorkspace.tsx`). 표기 통일은 제품 결정이다.
   //
   // 🔴 **`ADMIN · 본사` 였다** (리뷰 A-10). 영문 원문이 26개 화면 전부의 좌하단에
   //    떠 있었고, `/settings/members` 명부에서는 같은 열의 `직원`·`매니저` 옆에

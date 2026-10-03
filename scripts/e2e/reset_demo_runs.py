@@ -12,7 +12,8 @@
 
 그 한 줄이 다음 실행의 브리핑에서 `자동 처리 중 1` 이 되고, 초록 띠가
 `매장 12곳 중 3곳` → `4곳` 으로 바뀐다. 시연 문서(`11_시연_시나리오` §S1)가 적어 둔
-출발 상태는 `지금 볼 일 3 · 자동 처리 중 0 · 관리 매장 12` 다.
+출발 상태는 `지금 볼 일 3 · 자동 처리 중 0 · 관리 매장 12` 다. 시연 문서는 2026-09-15 에
+삭제했으며, 원문은 커밋 `4a171237` 에 있다.
 
 ## 🔒 지우지 않고 **취소로 닫는다**
 
@@ -51,7 +52,7 @@ from scripts.e2e.reset_live_e2e import (  # noqa: E402
     reset_relay_tasks,
     reset_schedules,
 )
-from scripts.seed.seed_cheongsolro9_demo import (  # noqa: E402
+from scripts.seed.seed_franchise_demo import (  # noqa: E402
     DEMO_STAFF_IDS,
     SEED_CYCLE_PREFIX,
     SEED_TASK_TITLES,

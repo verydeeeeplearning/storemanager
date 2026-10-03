@@ -352,7 +352,7 @@ export function probeDatabase(): LiveProbe {
  * 시드가 만든 매장(`seed_local_dev.py` 의 `DEV_STORE_ID`).
  *
  * 🔴 **이름을 상수로 박지 않는다**(2026-08-22 실측). 데모 시드
- *    (`seed_cheongsolro9_demo.py`)가 같은 `storeos_dev` 에서 같은 id 를 다른 상호로
+ *    (`seed_franchise_demo.py`)가 같은 `storeos_dev` 에서 같은 id 를 다른 상호로
  *    덮어쓰자, `00-harness` 의 양성 대조가 *"fixture 가 켜졌다"* 가 아니라
  *    **"시드 이름이 바뀌었다"** 라는 이유로 빨개졌다 — 증상이 원인을 가리키지 않았다.
  *    대조 대상은 밖에서, 즉 **DB 에서** 읽는다.

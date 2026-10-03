@@ -143,8 +143,8 @@ function FactRows({ title, items }: { title: string; items: Record<string, unkno
     <section className="case-card" aria-label={title}>
       <h2>{title}</h2>
       {isRefOnly(items) ? (
-        // 🔒 ref 문자열은 **일부러 남긴다** — 추적 가능하다는 증거다(시연 시나리오 S2).
-        //    다만 통째로 두면 `evidence:cheongsolro9-demo:…` 가 그대로 뜬다. 종류만
+        // 🔒 ref 문자열은 **일부러 남긴다**. 추적 가능하다는 증거이기 때문이다.
+        //    다만 통째로 두면 `evidence:franchise-demo:…` 같은 원문이 그대로 뜬다. 종류만
         //    사람 말로 앞세우고 식별자는 그대로 둔다 — 읽을 문장과 추적할 토큰을 둘 다.
         <ul className="case-refs">
           {items.map((item) => {

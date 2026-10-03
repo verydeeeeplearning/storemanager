@@ -1,18 +1,20 @@
 /**
  * 시연 백업 자료 생성 — 노트북이 안 켜져도 미팅이 진행되게 한다.
  *
- * `09_구현_SPEC_데모.md` §10 이 이 항목을 **자르지 말라**고 적어 뒀다:
+ * 고객사 미팅 기록의 `09_구현_SPEC_데모.md` §10 은 이 항목을 **자르지 말라**고 적어 뒀다.
+ * 고객사 미팅 기록은 2026-09-15 에 삭제했고, 원문은 커밋 `4a171237` 의 `docs/biz/` 에 있다. 해당 문장은 다음과 같다:
  *
  * > 데모가 현장에서 죽는다 → 화면 5개 스크린샷을 미리 찍어 둔다.
  * >   노트북이 안 켜져도 미팅이 진행된다.
  *
  * 🔴 **그런데 그 스크린샷이 그 노트북 안에만 있었다.** `playwright.demo.config.ts` 의
- *    `screenshot: 'on'` 이 남기는 `test-results-demo/` 는 `.gitignore:34` 대상이라
+ *    `screenshot: 'on'` 이 남기는 `test-results-demo/` 는 `.gitignore` 의 `/test-results-*/` 대상이라
  *    레포에도, 다른 기기에도 없다. 노트북이 안 켜지면 백업도 같이 안 켜진다 —
  *    **백업이 백업의 조건을 만족하지 못하는 상태**였다.
  *
- * 이 스크립트는 그 산출물을 골라 `docs/biz/…/백업화면/` 으로 옮기고 PDF 한 장으로 묶는다.
- * 커밋되면 레포를 통해 어느 기기에서도 열린다.
+ * 이 스크립트는 그 산출물을 골라 `--out` 디렉터리로 옮기고 PDF 한 장으로 묶는다.
+ * 고객사 미팅 기록 폴더(예: `docs/biz/<고객사_미팅>/백업화면`)를 주고 커밋하면 레포를 통해
+ * 어느 기기에서도 열린다. `--out` 을 주지 않으면 추적되지 않는 `test-results-demo-backup/` 에 쓴다.
  *
  * ## 🔒 골라내되, 조용히 빠뜨리지 않는다
  *
@@ -28,22 +30,39 @@
  *
  * ## 실행
  *
- *     node scripts/e2e/build_demo_backup.mjs
+ *     node scripts/e2e/build_demo_backup.mjs [--out <디렉터리>] [--customer <고객사>] [--meeting <미팅>] [--scenario <문서>]
+ *
+ * `--out` 의 상대 경로는 레포 루트를 기준으로 해석한다. `--customer` 는 표지 제목에 들어간다.
+ * `--meeting` 과 `--scenario` 는 표지의 해당 행에 들어가며, 생략하면 그 행이 빠진다.
  *
  * 선행: `pnpm run e2e:demo` 를 한 번 돌려 `test-results-demo/` 가 있어야 한다.
  * 시연 직전에 화면이 바뀌었으면 e2e:demo 를 다시 돌린 뒤 이 스크립트를 다시 돌린다.
  */
 
 import { readdirSync, readFileSync, mkdirSync, copyFileSync, writeFileSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { chromium } from '@playwright/test';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// 🔴 이 파일은 `scripts/e2e/` 에 있다. 커밋 `258cd250` 이 `scripts/` 에서 이곳으로 옮기면서 `..` 를
+//    한 단계 더 올리지 않았고, 그 뒤로 `ROOT` 는 레포 루트가 아니라 `scripts/` 를 가리켰다(2026-09-15 실측).
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SOURCE_DIR = join(ROOT, 'test-results-demo');
-const OUT_DIR = join(ROOT, 'docs/biz/청솔로9_미팅_20260822/백업화면');
+const { values: args } = parseArgs({
+  options: {
+    out: { type: 'string', default: 'test-results-demo-backup' },
+    customer: { type: 'string' },
+    meeting: { type: 'string' },
+    scenario: { type: 'string' },
+  },
+});
+// 🔒 고객사 이름은 인자로만 받는다. 스크립트에 이름을 적으면 다음 고객사 시연의 표지에
+//    옛 고객사 이름이 남는다.
+const OUT_DIR = resolve(ROOT, args.out);
+const TITLE = args.customer ? `${args.customer} 시연 백업 화면` : '시연 백업 화면';
 
 /**
  * 시연 순서 → 어떤 테스트의 화면을 쓸지.
@@ -52,10 +71,12 @@ const OUT_DIR = join(ROOT, 'docs/biz/청솔로9_미팅_20260822/백업화면');
  * 쓰지 않는 이유: Playwright 가 긴 제목을 해시로 줄이는 경우가 있어(`--444dc-` 형태)
  * 이름을 그대로 박으면 다음 실행에서 조용히 안 맞는다.
  *
- * `say` 는 발표자가 이 PDF 하나로 말할 수 있게 하려는 것이다. 출처는 **두 종류**다:
- *   - `S0`~`S5` + `③` 7건 — `11_시연_시나리오.md` §1 대사의 축약·정규화(구어체→문어체).
+ * `say` 는 발표자가 이 PDF 하나로 말할 수 있게 하려는 것이다. 출처는 **세 종류**다:
+ *   - `S1`~`S5` + `③` 6건 — `11_시연_시나리오.md` §1 대사의 축약·정규화(구어체→문어체).
  *     ⚠️ `③` 만 S 번호가 없다. 2026-08-21 에 시나리오를 **업무 흐름**으로 다시 쓰면서
  *        생긴 단계라, 화면 목록에는 자리가 없고 흐름에만 있다.
+ *   - `S0` 1건. 2026-09-15 에 새로 썼다. 고객사 브랜드로 칠한 화면을 설명하던 대사였는데,
+ *     제품 기본 디자인으로 되돌리면서 고객사 이름을 뺐다.
  *   - `보조` 2건 — §1 **밖**이다. 그 두 화면은 "물어보시면 여는" 비-스크립트 화면이라
  *     §1 이 다루지 않는다. 여기서 새로 쓴 요약문이고, 내용(두 화면이 같은 과금 대상 수를
  *     말한다)은 `06-no-contradiction` 이 테스트로 고정한다.
@@ -68,7 +89,7 @@ const MANIFEST = [
     step: 'S0',
     title: '로그인',
     match: '05-no-jargon-login',
-    say: '제품 이름만 바꾼 게 아니라 청솔로9 브랜드 시스템으로 다시 칠했습니다. 색은 홈페이지 KV 에서 직접 뽑았습니다.',
+    say: '가게 운영의 다음 행동을 한곳에서 관리하는 제품입니다. 시연 계정으로 들어갑니다.',
   },
   {
     step: 'S1',
@@ -170,7 +191,7 @@ MANIFEST.forEach((entry, index) => {
 });
 
 const html = `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>청솔로9 시연 백업 화면</title>
+<html lang="ko"><head><meta charset="utf-8"><title>${escapeHtml(TITLE)}</title>
 <style>
   @page { size: A4 landscape; margin: 10mm; }
   * { box-sizing: border-box; }
@@ -196,12 +217,12 @@ const html = `<!doctype html>
 </style></head><body>
 
 <section class="sheet cover">
-  <h1>청솔로9 시연 — 백업 화면</h1>
+  <h1>${escapeHtml(TITLE)}</h1>
   <div class="sub">노트북이 안 켜져도 이 문서로 진행한다</div>
   <dl>
-    <dt>미팅</dt><dd>2026-08-22 · 청솔로9 대표</dd>
+${args.meeting ? `    <dt>미팅</dt><dd>${escapeHtml(args.meeting)}</dd>` : ''}
     <dt>촬영 시점</dt><dd>${stamp} · <code>pnpm run e2e:demo</code> 실 Postgres 관통 실행</dd>
-    <dt>시나리오 정본</dt><dd>docs/biz/청솔로9_미팅_20260822/11_시연_시나리오.md</dd>
+${args.scenario ? `    <dt>시나리오</dt><dd>${escapeHtml(args.scenario)}</dd>` : ''}
     <dt>담은 화면</dt><dd>시연 7단계 + 물으면 여는 보조 2장</dd>
   </dl>
   <div class="warn">
@@ -229,8 +250,8 @@ ${pages
 </body></html>`;
 
 // 🔒 HTML 은 레포에 남기지 않는다 — 이미지를 base64 로 품어 780KB 가 되는데, 그건
-//    PDF 와 같은 내용의 **두 번째 사본**이다. 커밋되는 산출물은 PNG 8장 + PDF 뿐이다.
-const htmlPath = join(tmpdir(), 'cheongsolro9-backup.html');
+//    PDF 와 같은 내용의 **두 번째 사본**이다. 커밋되는 산출물은 PNG 9장(`MANIFEST` 항목 수) + PDF 뿐이다.
+const htmlPath = join(tmpdir(), 'demo-backup.html');
 writeFileSync(htmlPath, html, 'utf8');
 
 const browser = await chromium.launch();

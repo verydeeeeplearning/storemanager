@@ -12,7 +12,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ mode: 'serial' });
 
-const OUT = 'docs/biz/청솔로9_미팅_20260822/21_화면캡처';
+/**
+ * 캡처 출력 디렉터리.
+ *
+ * 고객사 미팅 자료로 남기려면 `DEMO_CAPTURE_DIR` 에 그 고객사 기록 폴더를 준다
+ * (예: `docs/biz/<고객사_미팅>/21_화면캡처`). 비우면 추적되지 않는 `test-results-demo-capture/` 에 쓴다.
+ * 🔒 `test-results-demo/` 는 Playwright 가 실행을 시작할 때 비우므로, 캡처를 그 아래에 두지 않는다.
+ */
+const OUT = process.env.DEMO_CAPTURE_DIR || 'test-results-demo-capture';
 const SECRET = 'local-only';
 const INVITEE_ACCESS_TOKEN = 'e2e-mock-invitee-token';
 const DEV_STORE_ID = '22222222-2222-4222-8222-222222222222'; // 수성점

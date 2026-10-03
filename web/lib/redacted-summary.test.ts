@@ -20,7 +20,7 @@ describe('summaryIdOf', () => {
   });
 
   it('다른 종류의 참조는 대상이 아니다 — null 이면 화면이 아무것도 안 붙인다', () => {
-    expect(summaryIdOf('evidence:cheongsolro9-demo:x')).toBeNull();
+    expect(summaryIdOf('evidence:franchise-demo:x')).toBeNull();
     expect(summaryIdOf('incident:abc')).toBeNull();
   });
 

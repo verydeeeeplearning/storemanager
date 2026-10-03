@@ -43,7 +43,7 @@ describe('InviteAccept — claim refresh lifecycle', () => {
         new Response(JSON.stringify({ tenantId: 't', requiresTokenRefresh: true }), { status: 200 }),
       ),
     );
-    render(<InviteAccept token={TOKEN} storeName="청솔로9" role="staff" today={TODAY} />);
+    render(<InviteAccept token={TOKEN} storeName="성수 1호점" role="staff" today={TODAY} />);
     fillForm();
 
     fireEvent.click(screen.getByRole('button', { name: '합류하기' }));
@@ -58,7 +58,7 @@ describe('InviteAccept — claim refresh lifecycle', () => {
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ tenantId: 't' }), { status: 200 })),
     );
-    render(<InviteAccept token={TOKEN} storeName="청솔로9" role="staff" today={TODAY} />);
+    render(<InviteAccept token={TOKEN} storeName="성수 1호점" role="staff" today={TODAY} />);
     fillForm();
 
     fireEvent.click(screen.getByRole('button', { name: '합류하기' }));
@@ -77,7 +77,7 @@ describe('InviteAccept — claim refresh lifecycle', () => {
         new Response(JSON.stringify({ tenantId: 't', requiresTokenRefresh: true }), { status: 200 }),
       ),
     );
-    render(<InviteAccept token={TOKEN} storeName="청솔로9" role="staff" today={TODAY} />);
+    render(<InviteAccept token={TOKEN} storeName="성수 1호점" role="staff" today={TODAY} />);
     fillForm();
 
     fireEvent.click(screen.getByRole('button', { name: '합류하기' }));

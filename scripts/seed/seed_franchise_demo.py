@@ -1,6 +1,7 @@
-"""청솔로9 데모 시드 — 실 엔진이 계산할 재료를 넣는다 (`demo/cheongsolro9`).
+"""가맹 본사 시연 시드. 실 엔진이 계산할 재료를 넣는다.
 
-정본: `docs/biz/청솔로9_미팅_20260822/09_구현_SPEC_데모.md` §6.
+원래 요구사항은 고객사 미팅 기록의 `09_구현_SPEC_데모.md` §6 이다.
+고객사 미팅 기록은 2026-09-15 에 삭제했고, 원문은 커밋 `4a171237` 의 `docs/biz/` 에 있다.
 
 ## 이 스크립트가 만드는 그림
 
@@ -20,7 +21,15 @@
 ⚠️ **pytest 공유 DB(`storeos`)에 쓰지 마라.** 다른 세션의 `pg_migrated` 가
    `DROP SCHEMA public CASCADE` 를 돌린다. dbname 이 `storeos_dev` 로 시작하지 않으면 거부한다.
 
-    uv run python scripts/seed/seed_cheongsolro9_demo.py
+    uv run python scripts/seed/seed_franchise_demo.py
+
+## 고객사 맞춤
+
+지도 후보에 보이는 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다.
+기본값은 '데모 브랜드' 다. 식별자 네임스페이스 `franchise-demo` 는 이름과
+무관하게 고정한다. 따라서 이름을 바꿔 재시드해도 행이 두 벌로 늘지 않는다.
+반면 2026-09-15 이전의 옛 네임스페이스로 시드한 DB 는 `seed_stores` 가
+거부하므로, `storeos_dev` 를 다시 만든 뒤 시드해야 한다.
 """
 
 from __future__ import annotations
@@ -133,11 +142,18 @@ def seoul_date(moment: datetime) -> date:
 
 SEOUL_TODAY = seoul_date(NOW)
 
-# 🔒 가상 매장명이다 (결정 2026-08-21 · `08_데모_기획` §9 A).
-#    실명 매장에 "지원 종료 D-30"·"운영 신호 저하" 를 붙이면 대표가 아는 점주에 대한
-#    부정적 서술이 된다. 브랜드는 실물, 매장은 가상으로 가른다.
+#: 지도 후보에 표시하는 브랜드 이름이다. 고객사 시연 때 `DEMO_BRAND_NAME` 으로 설정한다.
+#: 🔒 식별자는 이 값에서 유도하지 않는다.
+#:    따라서 이름을 바꿔 재시드해도 매장이 늘지 않는다.
+DEMO_BRAND_NAME = os.environ.get("DEMO_BRAND_NAME") or "데모 브랜드"
+
+# 🔒 가상 매장명이다(결정 2026-08-21).
+#    실제 매장 이름에 "지원 종료 D-30"·"운영 신호 저하" 를 표시하면,
+#    고객사 대표가 아는 점주에 대한 부정적 서술이 된다.
+#    따라서 브랜드 이름은 `DEMO_BRAND_NAME` 으로 설정하고, 매장 이름은 가상 값을 사용한다.
+#    결정을 적은 시연 기획 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다.
 #
-# 대구 7 · 부산 5 — 영남권 밀집이라는 실제 구조를 반영한다.
+#    대구 7개, 부산 5개다. 매장이 한 권역에 집중된 가맹 본사를 가정한 배치다.
 STORES: list[tuple[str, str, str]] = [
     ("수성점", "대구", "대구 수성구 들안로 1"),
     ("범어점", "대구", "대구 수성구 범어로 2"),
@@ -156,7 +172,7 @@ STORES: list[tuple[str, str, str]] = [
 
 def store_uuid(name: str) -> str:
     """이름에서 결정론적 UUID — 재실행이 매장을 늘리지 않게 한다."""
-    return str(uuid5(NAMESPACE_URL, f"store-os:cheongsolro9-demo:store:{name}"))
+    return str(uuid5(NAMESPACE_URL, f"store-os:franchise-demo:store:{name}"))
 
 
 def place_ref(name: str) -> str:
@@ -172,12 +188,39 @@ def place_ref(name: str) -> str:
     12곳 전부에 **"🔒 지도 확인 전입니다"** 를 붙였다 — DB 는 확정인데 화면은 미확정이라
     두 화면이 서로를 반박했다.
     """
-    return f"cheongsolro9-demo:place:{name}"
+    return f"franchise-demo:place:{name}"
 
 
 def guard(dsn: str) -> None:
     if not dsn.rsplit("/", 1)[-1].startswith("storeos_dev"):
         raise SystemExit(f"거부: {dsn!r} 은 dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
+
+
+def refuse_stores_from_an_old_namespace(cur: Any) -> None:
+    """옛 식별자 네임스페이스로 시드한 매장이 남아 있으면 시드를 멈춘다.
+
+    🔴 **식별자 네임스페이스가 2026-09-15 에 바뀌었다.** 그 전에 시드한 DB 에는
+       같은 이름의 매장이 옛 id 로 남아 있다. 그대로 upsert 하면 그 매장이 새 id 로
+       한 번 더 생기고, 매출·원가·동의처럼 접두사로 구분하는 행도 두 벌이 된다.
+       화면은 그 상태를 오류가 아니라 늘어난 숫자로 보여주므로 사람이 알아채기 어렵다.
+
+    🔒 이름은 같고 id 가 다른 매장만 센다. 따라서 새 DB 와 새 네임스페이스로 이미
+       시드한 DB 는 그대로 통과한다.
+    """
+    expected = {
+        name: DEV_STORE_ID if index == 0 else store_uuid(name)
+        for index, (name, _region, _address) in enumerate(STORES)
+    }
+    rows = cur.execute(
+        "SELECT name, id::text FROM stores WHERE tenant_id=%s AND name = ANY(%s)",
+        (DEV_TENANT_ID, list(expected)),
+    ).fetchall()
+    stale = sorted(name for name, store_id in rows if store_id != expected[name])
+    if stale:
+        raise SystemExit(
+            f"거부: 옛 식별자 네임스페이스로 시드한 매장이 남아 있다({', '.join(stale)}). "
+            "`storeos_dev` 를 다시 만든 뒤 시드한다(절차: docs/agents/e2e-control.md §B)."
+        )
 
 
 def seed_stores(dsn: str) -> dict[str, str]:
@@ -189,6 +232,7 @@ def seed_stores(dsn: str) -> dict[str, str]:
             "DELETE FROM stores WHERE tenant_id=%s AND name LIKE 'E2E-LIVE%%'",
             (DEV_TENANT_ID,),
         )
+        refuse_stores_from_an_old_namespace(cur)
         for index, (name, region, address) in enumerate(STORES):
             # 🔒 첫 매장만 기존 id 다. `tenant_memberships` 가 그 매장을 가리키고 있어서
             #    지우면 브리핑이 **빈 화면이 아니라 403** 이 된다.
@@ -221,11 +265,11 @@ def seed_stores(dsn: str) -> dict[str, str]:
                 "ON CONFLICT (tenant_id,store_id,place_ref) DO UPDATE SET "
                 "  name=EXCLUDED.name, address=EXCLUDED.address",
                 (
-                    str(uuid5(NAMESPACE_URL, f"store-os:cheongsolro9-demo:candidate:{name}")),
+                    str(uuid5(NAMESPACE_URL, f"store-os:franchise-demo:candidate:{name}")),
                     DEV_TENANT_ID,
                     store_id,
                     ref,
-                    f"청솔로9 {name}",
+                    f"{DEMO_BRAND_NAME} {name}",
                     address,
                 ),
             )
@@ -265,13 +309,13 @@ def sync_billable_stores(cur: Any) -> int:
         "  billable_stores=EXCLUDED.billable_stores, updated_at=now() "
         "RETURNING billable_stores",
         (
-            str(uuid5(NAMESPACE_URL, "store-os:cheongsolro9-demo:subscription")),
+            str(uuid5(NAMESPACE_URL, "store-os:franchise-demo:subscription")),
             DEV_TENANT_ID,
             BillingState.ACTIVE,
             DEV_TENANT_ID,
             StoreOnboardingState.ACTIVE,
             MapState.CONFIRMED,
-            "cs9-demo-plan",
+            "franchise-demo-plan",
         ),
     )
     row = cur.fetchone()
@@ -308,13 +352,13 @@ def _projection(
         owner_ref="role:store-manager",
         observed_at=observed,
         stale_after=observed + timedelta(hours=8),
-        source_watermark=f"cheongsolro9-demo-{slug}-v1",
+        source_watermark=f"franchise-demo-{slug}-v1",
         confidence=1.0,
         confidence_basis="deterministic_rule",
         data_source_mode=DataSourceMode.LIVE,
         effect_capability=EffectCapability.PROPOSAL_ONLY,
-        canonical_refs=(f"decision:cheongsolro9-demo:{slug}",),
-        evidence_refs=(f"evidence:cheongsolro9-demo:{slug}",),
+        canonical_refs=(f"decision:franchise-demo:{slug}",),
+        evidence_refs=(f"evidence:franchise-demo:{slug}",),
         next_check_at=NOW + timedelta(minutes=30),
         # 🔴 **기한이 한 번도 심기지 않았다** — 컬럼도 계약도 있는데 3건 전부 `None`
         #    이었다(실측 2026-08-25). 그래서 알림함이 *"오늘 안에 정해야 하는 일"* 을
@@ -332,14 +376,14 @@ def _projection(
             ApprovalContract.A1 if action_kind is NextActionKind.APPROVE else ApprovalContract.A0
         ),
         next_action_preview_hash=(
-            hashlib.sha256(f"cheongsolro9-demo:{slug}".encode()).hexdigest()
+            hashlib.sha256(f"franchise-demo:{slug}".encode()).hexdigest()
             if action_kind is NextActionKind.APPROVE
             else None
         ),
     )
 
 
-DEMO_CASE_SOURCE_PREFIX = "decision:cheongsolro9-demo:"
+DEMO_CASE_SOURCE_PREFIX = "decision:franchise-demo:"
 
 #: 케이스를 지우려면 잠깐 내려야 하는 append-only 트리거 — (표, 트리거 이름).
 #: ⚠️ 이름을 손으로 적는다. 바뀌면 `ALTER TABLE` 이 즉시 에러를 내므로 조용히 빗나가지
@@ -369,7 +413,14 @@ def purge_foreign_cases(dsn: str) -> int:
        예외가 없다(`manager case audit is append-only`, 실측). 그래서 잠깐 내렸다가
        **`finally` 로 반드시 되켠다**. 같은 관용구가 `scripts/e2e/reset_live_e2e.py` 에 있고,
        이 스크립트가 **dev DB 로 못박혀 있는**(`guard`) 이유가 바로 이것이다.
+
+    🔴 **옛 식별자 네임스페이스로 시드한 DB 에서는 지우지 않는다** (리뷰 2026-09-15).
+       옛 네임스페이스 DB 의 시드 케이스 3건은 옛 접두사를 가지므로 아래 삭제 조건에 해당한다.
+       시드 경로는 `seed_stores` 가 먼저 거부하지만, 시연 리셋(`reset_demo_runs.py`)은 삭제
+       함수를 바로 호출한다. 따라서 삭제 전에 매장 id 로 옛 시드를 확인하고 중단한다.
     """
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        refuse_stores_from_an_old_namespace(cur)
     return _delete_cases(dsn, "source_ref NOT LIKE %s", (DEMO_CASE_SOURCE_PREFIX + "%",))
 
 
@@ -519,7 +570,7 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
             scope,
             target=target,
             actor_type="platform_service_account",
-            actor_ref="seed:cheongsolro9-demo",
+            actor_ref="seed:franchise-demo",
             occurred_at=NOW,
         )
         case_ids.append(str(case.case_id))
@@ -626,7 +677,7 @@ def seed_approvals(dsn: str, store_id: str) -> None:
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
             "DELETE FROM pending_writes WHERE tenant_id=%s AND idempotency_key LIKE %s",
-            (DEV_TENANT_ID, "cs9-demo-%"),
+            (DEV_TENANT_ID, "franchise-demo-%"),
         )
     # 🔴 **제안이 실을 수 있는 자유 문장은 이것 하나뿐이다** (PLAN_56 Phase 5).
     #    `stage_product_action` 이 만드는 `pending_writes.diff` 는 `action` 만 담는다 —
@@ -643,13 +694,13 @@ def seed_approvals(dsn: str, store_id: str) -> None:
             "orders",
             "우유 발주 단가 조정 제안 — 3개월 평균 대비 12% 올랐습니다. "
             "그대로 두면 이번 달 재료비가 18만원 늘어납니다.",
-            "cs9-demo-orders-1",
+            "franchise-demo-orders-1",
         ),
         (
             "campaigns",
             "재방문 쿠폰 발송 제안 — 60일 넘게 안 오신 단골 24명이 대상입니다. "
             "지난 회차에는 5명이 다시 오셨습니다.",
-            "cs9-demo-campaigns-1",
+            "franchise-demo-campaigns-1",
         ),
     ):
         status, detail = _api(
@@ -685,7 +736,7 @@ def seed_policies() -> None:
         {
             "scope_kind": "TENANT",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-tenant-1",
+            "idempotency_key": "franchise-policy-tenant-1",
             "goal": (
                 "본사 확인 없이 매장에 나가는 조치를 만들지 않는다. "
                 "이상은 근거와 함께 담당자에게만 올린다."
@@ -696,7 +747,7 @@ def seed_policies() -> None:
         {
             "scope_kind": "TENANT",
             "expected_version": 1,
-            "idempotency_key": "cs9-policy-tenant-2",
+            "idempotency_key": "franchise-policy-tenant-2",
             "goal": (
                 "본사 확인 없이 매장에 나가는 조치를 만들지 않는다. "
                 "이상은 근거와 함께 담당자에게 올리고, 매일 오전에 한 번 묶어 보고한다."
@@ -711,7 +762,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F02",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-f02-1",
+            "idempotency_key": "franchise-policy-f02-1",
             "goal": "체크리스트 이상은 담당자에게만 알린다. 점주에게 직접 나가지 않는다.",
             "allowed_a0_actions": ["조회", "이상 표시"],
             "forbidden_actions": ["점주에게 직접 발송"],
@@ -720,7 +771,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F02",
             "expected_version": 1,
-            "idempotency_key": "cs9-policy-f02-2",
+            "idempotency_key": "franchise-policy-f02-2",
             "goal": "체크리스트 이상은 담당자에게 바로 알린다. 점주에게 직접 나가지 않는다.",
             "allowed_a0_actions": ["조회", "이상 표시"],
             "forbidden_actions": ["점주에게 직접 발송"],
@@ -732,7 +783,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F05",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-f05-1",
+            "idempotency_key": "franchise-policy-f05-1",
             "goal": "마진이 표준보다 낮으면 근거를 모아 올린다. 가격은 사람이 정한다.",
             "allowed_a0_actions": ["조회", "요약 작성"],
             "forbidden_actions": ["판매가 변경", "원가 수정", "점주에게 직접 발송"],
@@ -745,7 +796,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F07",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-f07-1",
+            "idempotency_key": "franchise-policy-f07-1",
             "goal": "품절이 예상되면 발주안까지 만들어 둔다. 보내는 것은 사람이 누른다.",
             "allowed_a0_actions": ["조회", "발주안 작성"],
             "forbidden_actions": ["발주 확정", "외부 발송"],
@@ -758,7 +809,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F08",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-f08-1",
+            "idempotency_key": "franchise-policy-f08-1",
             "goal": "문의는 분류해서 담당자에게 넘긴다. 고객에게 직접 답하지 않는다.",
             "allowed_a0_actions": ["조회", "분류", "답변 초안 작성"],
             "forbidden_actions": ["고객에게 직접 답장", "환불 결정"],
@@ -771,7 +822,7 @@ def seed_policies() -> None:
             "scope_kind": "FEATURE",
             "feature_id": "F10",
             "expected_version": 0,
-            "idempotency_key": "cs9-policy-f10-1",
+            "idempotency_key": "franchise-policy-f10-1",
             "goal": "캠페인은 대상과 문구를 준비만 한다. 발송은 점주가 누른다.",
             "allowed_a0_actions": ["조회", "대상 추리기", "문구 초안 작성"],
             "forbidden_actions": ["고객에게 직접 발송", "쿠폰 발행", "외부 발송"],
@@ -804,7 +855,8 @@ def seed_policies() -> None:
 #
 #    🔒 **이것은 결함이 아니라 지켜지고 있는 불변식이다.** 우회하지 않는다.
 #    시연 직전에 신선한 데이터가 필요하면 **DB 를 새로 만든다** — 절차는
-#    `docs/biz/청솔로9_미팅_20260822/11_시연_시나리오.md` §0 에 있다.
+#    고객사 미팅 기록 `11_시연_시나리오.md` §0 에 있었다(2026-09-15 삭제, 커밋 `4a171237`).
+#    마이그레이션과 시드 명령은 `docs/agents/e2e-control.md` §B 에 있다.
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -931,8 +983,8 @@ def seed_contribution_inputs(dsn: str, ids: dict[str, str]) -> None:
     business_date = SEOUL_TODAY
     effective_from = business_date - timedelta(days=30)
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
-        cur.execute("DELETE FROM menu_variable_costs WHERE source_ref LIKE 'cs9-demo:%%'")
-        cur.execute("DELETE FROM store_fixed_costs WHERE source_ref LIKE 'cs9-demo:%%'")
+        cur.execute("DELETE FROM menu_variable_costs WHERE source_ref LIKE 'franchise-demo:%%'")
+        cur.execute("DELETE FROM store_fixed_costs WHERE source_ref LIKE 'franchise-demo:%%'")
 
         for menu_id, _name, _cost, price in MENUS:
             packaging, supplies, other = MENU_VARIABLE_COSTS[menu_id]
@@ -943,14 +995,14 @@ def seed_contribution_inputs(dsn: str, ids: dict[str, str]) -> None:
                 "packaging_krw, supplies_krw, other_krw, source, source_ref, "
                 "effective_from, created_at) VALUES (%s,%s,NULL,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
-                    uuid5(NAMESPACE_URL, f"cs9-variable:{menu_id}"),
+                    uuid5(NAMESPACE_URL, f"franchise-variable:{menu_id}"),
                     DEV_TENANT_ID,
                     menu_id,
                     packaging,
                     supplies,
                     other,
                     "user_input",
-                    f"cs9-demo:variable/{menu_id}",
+                    f"franchise-demo:variable/{menu_id}",
                     effective_from,
                     NOW,
                 ),
@@ -969,12 +1021,12 @@ def seed_contribution_inputs(dsn: str, ids: dict[str, str]) -> None:
                 "monthly_fixed_cost_krw, operating_days_per_month, source_ref, "
                 "effective_from, created_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
-                    uuid5(NAMESPACE_URL, f"cs9-fixed:{store_name}"),
+                    uuid5(NAMESPACE_URL, f"franchise-fixed:{store_name}"),
                     DEV_TENANT_ID,
                     ids[store_name],
                     monthly,
                     OPERATING_DAYS_PER_MONTH,
-                    f"cs9-demo:fixed/{store_name}",
+                    f"franchise-demo:fixed/{store_name}",
                     effective_from,
                     NOW,
                 ),
@@ -1051,9 +1103,6 @@ def seed_grants_catalog(dsn: str) -> None:
         ),
     ]
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
-        # 🔒 **구 시연 행까지 함께 지운다.** 안 지우면 없는 주소를 가진 3행이 그대로 남아
-        #    교체가 아니라 **추가**가 되고, 목록에 404 링크가 다시 섞인다.
-        cur.execute("DELETE FROM grants_catalog WHERE external_id LIKE 'cs9-grant-%%'")
         cur.execute(
             "DELETE FROM grants_catalog WHERE external_id = ANY(%s)",
             ([row[0] for row in rows],),
@@ -1068,7 +1117,7 @@ def seed_grants_catalog(dsn: str) -> None:
                 "confidence, ttl_days, extracted_at, apply_start, apply_end) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
-                    uuid5(NAMESPACE_URL, f"cs9-grant:{external_id}"),
+                    uuid5(NAMESPACE_URL, f"franchise-grant:{external_id}"),
                     DEV_TENANT_ID,
                     spec.source,
                     "카페",
@@ -1110,8 +1159,8 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
     business_date = SEOUL_TODAY
     effective_from = business_date - timedelta(days=30)
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
-        cur.execute("DELETE FROM sales WHERE source_row_id LIKE 'cs9-demo:%%'")
-        cur.execute("DELETE FROM menu_costs WHERE source_ref LIKE 'cs9-demo:%%'")
+        cur.execute("DELETE FROM sales WHERE source_row_id LIKE 'franchise-demo:%%'")
+        cur.execute("DELETE FROM menu_costs WHERE source_ref LIKE 'franchise-demo:%%'")
 
         # ① 테넌트 공통 원가 (store_id NULL) — 표준 원가다.
         for menu_id, name, cost, price in MENUS:
@@ -1120,7 +1169,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                 "sell_price_krw, priced, store_id, basis_kind, source, source_ref, "
                 "effective_from, created_at) VALUES (%s,%s,%s,%s,%s,%s,true,NULL,%s,%s,%s,%s,%s)",
                 (
-                    uuid5(NAMESPACE_URL, f"cs9-cost:{menu_id}"),
+                    uuid5(NAMESPACE_URL, f"franchise-cost:{menu_id}"),
                     DEV_TENANT_ID,
                     menu_id,
                     name,
@@ -1128,7 +1177,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                     price,
                     "recipe",
                     "user_input",
-                    f"cs9-demo:cost/{menu_id}",
+                    f"franchise-demo:cost/{menu_id}",
                     effective_from,
                     NOW,
                 ),
@@ -1141,7 +1190,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                 "sell_price_krw, priced, store_id, basis_kind, source, source_ref, "
                 "effective_from, created_at) VALUES (%s,%s,%s,%s,%s,%s,true,%s,%s,%s,%s,%s,%s)",
                 (
-                    uuid5(NAMESPACE_URL, f"cs9-cost-chilgok:{menu_id}"),
+                    uuid5(NAMESPACE_URL, f"franchise-cost-chilgok:{menu_id}"),
                     DEV_TENANT_ID,
                     menu_id,
                     name,
@@ -1150,7 +1199,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                     ids["칠곡점"],
                     "recipe",
                     "user_input",
-                    f"cs9-demo:cost/chilgok/{menu_id}",
+                    f"franchise-demo:cost/chilgok/{menu_id}",
                     effective_from,
                     NOW,
                 ),
@@ -1184,7 +1233,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                         (
                             # ⚠️ 셋 다 **날짜를 포함해야 한다.** 안 그러면 7일이 같은 키로
                             #    충돌해 마지막 하루만 남고, 증상은 "추이가 여전히 비었다" 다.
-                            uuid5(NAMESPACE_URL, f"cs9-sale:{store_name}:{menu_id}:{day}"),
+                            uuid5(NAMESPACE_URL, f"franchise-sale:{store_name}:{menu_id}:{day}"),
                             DEV_TENANT_ID,
                             ids[store_name],
                             sold_at,
@@ -1193,9 +1242,9 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                             sold * price,
                             sold,
                             "user_input",
-                            f"cs9-demo:sale/{store_name}/{menu_id}/{day}",
+                            f"franchise-demo:sale/{store_name}/{menu_id}/{day}",
                             day,
-                            f"cs9-demo-sale-{store_name}-{menu_id}-{day}",
+                            f"franchise-demo-sale-{store_name}-{menu_id}-{day}",
                             NOW,
                         ),
                     )
@@ -1262,8 +1311,8 @@ def seed_inventory(ids: dict[str, str]) -> None:
                 #    어렵습니다"* 라고 **정확히** 말했으므로 제품 결함처럼 보이지도 않는다.
                 # 🔒 날짜를 물리면 하루 안에서는 여전히 멱등이고(재실행이 안전하다), 날이
                 #    바뀌면 새로 심는다 — 시연 자산의 다른 것들과 같은 규칙이다.
-                "sourceWatermark": f"cs9-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
-                "idempotencyKey": f"cs9-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
+                "sourceWatermark": f"franchise-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
+                "idempotencyKey": f"franchise-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
                 "lines": [
                     {
                         "sku": sku,
@@ -1297,8 +1346,8 @@ def seed_inventory(ids: dict[str, str]) -> None:
                     "leadTimeDays": lead,
                     "packSize": pack,
                     "minOrderQty": moq,
-                    "supplierId": "cs9-demo-supplier",
-                    "idempotencyKey": f"cs9-demo-pol-{store_name}-{sku}",
+                    "supplierId": "franchise-demo-supplier",
+                    "idempotencyKey": f"franchise-demo-pol-{store_name}-{sku}",
                 },
                 method="PUT",
             )
@@ -1319,15 +1368,15 @@ def seed_inventory(ids: dict[str, str]) -> None:
 #    필요한 전체 워크플로), 그러면 두 화면은 *종결된* 사례만 보여준다.
 #
 # 🔒 기본값은 **시연 서사를 지키는 쪽**이다. 필요하면 켠다:
-#       CS9_SEED_CASES=1 uv run python scripts/seed/seed_cheongsolro9_demo.py
+#       DEMO_SEED_CASES=1 uv run python scripts/seed/seed_franchise_demo.py
 #    ⚠️ 켠 뒤에는 `pnpm run e2e:demo` 가 5건 실패한다 — 그것이 정상이다.
-SEED_ATTENTION_CASES = os.environ.get("CS9_SEED_CASES") == "1"
+SEED_ATTENTION_CASES = os.environ.get("DEMO_SEED_CASES") == "1"
 
 
 def seed_customer_cases(dsn: str, ids: dict[str, str]) -> None:
     """F08 — 고객 문의 2건."""
     if not SEED_ATTENTION_CASES:
-        print("  문의       건너뜀 (CS9_SEED_CASES=1 로 켠다 — 브리핑 3건이 흔들린다)")
+        print("  문의       건너뜀 (DEMO_SEED_CASES=1 로 켠다 — 브리핑 3건이 흔들린다)")
         return
     # 🔒 **기본 선택 매장(광안점)을 반드시 포함한다.** 화면은 선택된 매장을 보므로, 첫
     #    진입 매장에 아무것도 없으면 기능이 비어 보인다 — 실제로 그 상태를 한 번 만들었다.
@@ -1339,7 +1388,7 @@ def seed_customer_cases(dsn: str, ids: dict[str, str]) -> None:
         ("해운대점", "review_issue", "normal", "리뷰에 대기 시간 관련 지적", "2"),
     ]
     for store_name, case_type, severity, _memo, suffix in cases:
-        if _seeded(dsn, "customer_cases", f"channel:cs9-demo/case-{suffix}"):
+        if _seeded(dsn, "customer_cases", f"channel:franchise-demo/case-{suffix}"):
             print(f"  문의 {store_name:6} 이미 있음")
             continue
         status, detail = _api(
@@ -1347,11 +1396,11 @@ def seed_customer_cases(dsn: str, ids: dict[str, str]) -> None:
             {
                 "storeId": ids[store_name],
                 "caseType": case_type,
-                "sourceRef": f"channel:cs9-demo/case-{suffix}",
-                "channelRef": f"kakao:cs9-demo/ch-{suffix}",
+                "sourceRef": f"channel:franchise-demo/case-{suffix}",
+                "channelRef": f"kakao:franchise-demo/ch-{suffix}",
                 # 🔒 본문은 **참조만** 싣는다. 원문은 격리 저장소에 두는 것이 이 제품의 계약이고,
                 #    시드가 그 계약을 우회하면 화면이 검증하는 것이 달라진다.
-                "redactedBodyRef": f"redacted:cs9-demo/case-{suffix}",
+                "redactedBodyRef": f"redacted:franchise-demo/case-{suffix}",
                 "occurredAt": (NOW - timedelta(hours=5)).isoformat().replace("+00:00", "Z"),
                 "slaDueAt": (NOW + timedelta(hours=19)).isoformat().replace("+00:00", "Z"),
                 "severity": severity,
@@ -1363,7 +1412,7 @@ def seed_customer_cases(dsn: str, ids: dict[str, str]) -> None:
 def seed_incidents(dsn: str, ids: dict[str, str]) -> None:
     """F09 — 사고 2건. 기본 끔 — `SEED_ATTENTION_CASES` 주석 참조."""
     if not SEED_ATTENTION_CASES:
-        print("  사고       건너뜀 (CS9_SEED_CASES=1 로 켠다 — 브리핑 3건이 흔들린다)")
+        print("  사고       건너뜀 (DEMO_SEED_CASES=1 로 켠다 — 브리핑 3건이 흔들린다)")
         return
     rows = [
         ("광안점", "facility_issue_reported", "제빙기 소음", False, "gwangan-icemaker"),
@@ -1371,7 +1420,7 @@ def seed_incidents(dsn: str, ids: dict[str, str]) -> None:
         ("수성점", "critical_staff_absence", "오픈 담당 결근", False, "suseong-absence"),
     ]
     for store_name, incident_type, _memo, major, slug in rows:
-        if _seeded(dsn, "incidents", f"signal:cs9-demo/{slug}"):
+        if _seeded(dsn, "incidents", f"signal:franchise-demo/{slug}"):
             print(f"  사고 {store_name:6} 이미 있음")
             continue
         status, detail = _api(
@@ -1379,8 +1428,8 @@ def seed_incidents(dsn: str, ids: dict[str, str]) -> None:
             {
                 "storeId": ids[store_name],
                 "incidentType": incident_type,
-                "sourceRef": f"signal:cs9-demo/{slug}",
-                "redactedSummaryRef": f"redacted:cs9-demo/{slug}",
+                "sourceRef": f"signal:franchise-demo/{slug}",
+                "redactedSummaryRef": f"redacted:franchise-demo/{slug}",
                 "startedAt": (NOW - timedelta(hours=3)).isoformat().replace("+00:00", "Z"),
                 "nextCheckAt": (NOW + timedelta(hours=1)).isoformat().replace("+00:00", "Z"),
                 "majorOperationalImpact": major,
@@ -2135,13 +2184,11 @@ def seed_agent_observations(dsn: str, ids: dict[str, str]) -> None:
 #: 시연 테넌트의 서비스 주체. 🔒 **사람이 아니어야 한다** —
 #: `resolve_platform_service_principal_from_cursor` 가 `human_membership is False` 를
 #: 요구한다(`tenant_memberships` 에 이 id 가 있으면 거부).
-DEMO_SERVICE_PRINCIPAL_ID = str(
-    uuid5(NAMESPACE_URL, "store-os:cheongsolro9-demo:service-principal")
-)
+DEMO_SERVICE_PRINCIPAL_ID = str(uuid5(NAMESPACE_URL, "store-os:franchise-demo:service-principal"))
 
 #: exe01 자동화 등록부 항목. 🔒 매장 단위다 — `allow_tenant_wide=False` 라 `store_id`
 #: 가 없으면 run 생성이 거부된다.
-DEMO_AUTOMATION_ID = str(uuid5(NAMESPACE_URL, "store-os:cheongsolro9-demo:automation:exe01"))
+DEMO_AUTOMATION_ID = str(uuid5(NAMESPACE_URL, "store-os:franchise-demo:automation:exe01"))
 
 
 def seed_agent_automation(dsn: str, store_id: str) -> None:
@@ -2160,7 +2207,7 @@ def seed_agent_automation(dsn: str, store_id: str) -> None:
                 DEV_TENANT_ID,
                 DEMO_SERVICE_PRINCIPAL_ID,
                 "demo-v1",
-                "cheongsolro9-demo:seed",
+                "franchise-demo:seed",
             ),
         )
         made_principal = cur.rowcount
@@ -2179,10 +2226,10 @@ def seed_agent_automation(dsn: str, store_id: str) -> None:
                 DEV_TENANT_ID,
                 store_id,
                 DEMO_AUTOMATION_EVENT,
-                json.dumps({"source": "cheongsolro9-demo", "kind": "platform_service_account"}),
-                json.dumps({"source": "cheongsolro9-demo", "max_action_risk_tier": "R3"}),
-                "seed:cheongsolro9-demo",
-                "seed:cheongsolro9-demo",
+                json.dumps({"source": "franchise-demo", "kind": "platform_service_account"}),
+                json.dumps({"source": "franchise-demo", "max_action_risk_tier": "R3"}),
+                "seed:franchise-demo",
+                "seed:franchise-demo",
             ),
         )
     print(
@@ -2357,7 +2404,7 @@ def trigger_agent_run(store_id: str) -> str | None:
         print("  살아 있는 run 이 이미 있다 — 새로 만들지 않는다")
         return None
     suffix = "" if attempt == 0 else f":r{attempt}"
-    event_id = f"cheongsolro9-demo:{DEMO_AUTOMATION_EVENT}:{SEOUL_TODAY.isoformat()}{suffix}"
+    event_id = f"franchise-demo:{DEMO_AUTOMATION_EVENT}:{SEOUL_TODAY.isoformat()}{suffix}"
     payload = json.dumps({"store_id": store_id, "date": SEOUL_TODAY.isoformat()}, sort_keys=True)
     try:
         created = worker.handle(
@@ -2498,8 +2545,8 @@ def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
     #    비율을 현실적으로 만든다(24명 중 1명 ≈ 4.2%).
     # 🔒 수신거부 0명으로 만들지 않는다. 화면의 "제외" 집계가 0이면 그 칸이 무슨 뜻인지
     #    보여줄 수 없고, 동의·이탈을 세고 있다는 사실 자체가 전달되지 않는다.
-    people = [(f"cs9-demo-cust-{n}", 2 + (n * 3) % 12, False) for n in range(1, 24)]
-    people.append(("cs9-demo-cust-24", 9, True))
+    people = [(f"franchise-demo-cust-{n}", 2 + (n * 3) % 12, False) for n in range(1, 24)]
+    people.append(("franchise-demo-cust-24", 9, True))
     # 🔴 **동의 기록의 `subject_id` 가 `customerRef` 와 글자 그대로 같아야 한다**
     #    (`growth.py::_verify_marketing_consent` 가 `subject_id=%s` 로 대조한다).
     #    처음엔 고객 참조에 매장 접미사를 붙이고 동의는 접미사 없이 넣어 **20건 전부 422**
@@ -2520,7 +2567,7 @@ def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
                 "VALUES (%s,%s,%s,'marketing','kakao_friendtalk','granted',%s,%s) "
                 "ON CONFLICT (id) DO NOTHING",
                 (
-                    str(uuid5(NAMESPACE_URL, f"cs9-consent:{customer_ref}")),
+                    str(uuid5(NAMESPACE_URL, f"franchise-consent:{customer_ref}")),
                     DEV_TENANT_ID,
                     customer_ref,
                     SEOUL_TODAY,
@@ -2538,7 +2585,7 @@ def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
                     "storeId": ids[store_name],
                     "customerRef": customer_ref,
                     "visits": visits,
-                    "consentId": str(uuid5(NAMESPACE_URL, f"cs9-consent:{customer_ref}")),
+                    "consentId": str(uuid5(NAMESPACE_URL, f"franchise-consent:{customer_ref}")),
                     "optedOut": opted_out,
                     "sendsInPeriod": 0,
                 },
@@ -2692,7 +2739,7 @@ CHECKS: tuple[Check, ...] = (
         #    바로 아래 `menu_costs` 검사가 이미 같은 방식을 쓴다.
         "SELECT count(*) FROM sales WHERE tenant_id=%s AND business_date=%s "
         "AND source_row_id LIKE %s",
-        (DEV_TENANT_ID, SEOUL_TODAY, "cs9-demo:%"),
+        (DEV_TENANT_ID, SEOUL_TODAY, "franchise-demo:%"),
     ),
     # 🔴 **시드가 멱등이 아니라 제목마다 19행이 쌓여 있었다** (실측 2026-08-25).
     #    `/ops/tasks` 가 같은 카드 76장을, 점검 현황이 `기한 지난 업무 23건` 을 그렸다 —
@@ -2721,7 +2768,7 @@ CHECKS: tuple[Check, ...] = (
         "AND source_row_id LIKE %s AND business_date > %s AND business_date <= %s",
         (
             DEV_TENANT_ID,
-            "cs9-demo:%",
+            "franchise-demo:%",
             SEOUL_TODAY - timedelta(days=TREND_DAYS),
             SEOUL_TODAY,
         ),
@@ -2732,7 +2779,7 @@ CHECKS: tuple[Check, ...] = (
         "menu_costs",
         len(MENUS) * 2,
         "SELECT count(*) FROM menu_costs WHERE tenant_id=%s AND source_ref LIKE %s",
-        (DEV_TENANT_ID, "cs9-demo:%"),
+        (DEV_TENANT_ID, "franchise-demo:%"),
     ),
     # 🔴 **화면이 읽는 것과 같은 것을 센다** (PLAN_56 Phase 3 항목 3.13).
     #

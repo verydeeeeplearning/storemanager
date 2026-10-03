@@ -51,7 +51,7 @@ export const INTERNAL_CODE =
  */
 export const SNAKE_IDENTIFIER = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/;
 
-/** 화면에 남아 있어도 되는 것 — 근거·추적성의 증거다(`10_UIUX_진단_개선계획` §11.5). */
+/** 화면에 남아 있어도 되는 것 — 근거·추적성의 증거다(`10_UIUX_진단_개선계획` §11.5, 2026-09-15 삭제 · 커밋 `4a171237`). */
 const ALLOWED = [
   /delegation-policy:[0-9a-f-]+:v\d+/, // 정책 참조 — 어느 정책이 적용됐는지의 증거
   /sha256:[0-9a-f]+/, // 정책 지문

@@ -31,7 +31,7 @@ def _row(**overrides: Any) -> dict[str, Any]:
     row: dict[str, Any] = {
         "run_id": "51000000-0000-0000-0000-000000000001",
         "store_id": "52000000-0000-0000-0000-000000000001",
-        "store_name": "청솔로9",
+        "store_name": "성수 1호점",
         "capability_id": "mon03",
         "run_status": "running",
         "run_version": 1,

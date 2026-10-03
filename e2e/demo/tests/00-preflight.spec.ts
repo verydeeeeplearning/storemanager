@@ -51,7 +51,7 @@ test('🔒 fixture 가 아니라 실 백엔드를 보고 있다 (양성 대조)'
       rows(page.getByRole('region', { name: '내 결정이 필요한 일' })).filter({
         hasText: DEMO_CASES[0].title,
       }),
-      '시연 시드가 없다 — `uv run python scripts/seed/seed_cheongsolro9_demo.py` 를 먼저 실행하라',
+      '시연 시드가 없다 — `uv run python scripts/seed/seed_franchise_demo.py` 를 먼저 실행하라',
     ).toHaveCount(1);
   });
 });
@@ -96,7 +96,7 @@ test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page
         cards.filter({ hasText: demo.store }).filter({ hasText: demo.title }),
         `"${demo.store} — ${demo.title}" 가 브리핑에 없다. 리허설로 캠페인 화면을 연 적이 ` +
           `있으면 그때 만들어진 케이스가 이것을 밀어냈다 — ` +
-          `13_테스트_가이드.md §2 의 DB 재생성이 필요하다(감사 테이블이 append-only 라 행만 못 지운다).`,
+          `docs/agents/e2e-control.md §B 의 storeos_dev 재생성 절차가 필요하다(감사 테이블이 append-only 라 행만 못 지운다).`,
       ).toHaveCount(1);
     }
   });

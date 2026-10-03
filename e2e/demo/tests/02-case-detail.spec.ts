@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { DEMO_CASES, ROUTES } from '../harness';
 import { actionCell, rows } from '../../fixtures/table';
 
-/** **S2 — 케이스 상세** (`11_시연_시나리오` §1 S2). "판단 과정이 남아 있다" 를 지킨다. */
+/** **S2 — 케이스 상세** (`11_시연_시나리오` §1 S2, 2026-09-15 삭제 · 커밋 `4a171237`). "판단 과정이 남아 있다" 를 지킨다. */
 
 test('S2-① 자세히 보기로 상세에 도달한다', async ({ page }) => {
   await page.goto(ROUTES.today);

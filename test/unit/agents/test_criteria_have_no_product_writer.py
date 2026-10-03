@@ -11,8 +11,9 @@
 ## 🔒 왜 이것이 결함이 아니라 **등재된 공백**인가
 
 비즈 문서가 기준을 *"개발 없이 값만 넣으면 되는 것"* — 파일럿 준비 기간의 **설정
-항목** — 으로 분류해 뒀다(`01_미팅운영_브리핑` §설정, `04_파일럿_협의_워크시트`).
-즉 표를 먼저 만드는 것이 아니라 청솔로9와 항목을 확정한 뒤 넣는 순서다.
+항목** — 으로 분류해 뒀다(`01_미팅운영_브리핑` §설정, `04_파일럿_협의_워크시트`. 두 문서는
+2026-09-15 에 삭제했고, 원문은 커밋 `4a171237` 에 있다).
+즉 표를 먼저 만드는 것이 아니라 고객사와 항목을 확정한 뒤 넣는 순서다.
 
 ⚠️ 문제는 그 순서가 **아무 데도 기록되지 않으면** 조용히 영구가 된다는 것이다. 기준이
 없으면 에이전트는 지시문대로 *"기준을 못 찾으면 요청하지 말고 그대로 두십시오"* 를
@@ -33,7 +34,7 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
 _SRC = _ROOT / "src"
-_SEED = _ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+_SEED = _ROOT / "scripts" / "seed" / "seed_franchise_demo.py"
 
 _FACT_TYPES = ("StoreFact", "ManualCheckFact", "NoticeFact", "CriterionFact")
 

@@ -59,14 +59,14 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | 파일 | 대상 DB | 비고 |
 |---|---|---|
 | `seed_local_dev.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | 로컬 개발 기본 시드 |
-| `seed_cheongsolro9_demo.py` | `storeos_dev` | 시연 시드(3,000줄). 제품 서비스 경로로만 쓴다 |
+| `seed_franchise_demo.py` | `storeos_dev` | 시연 시드(3,000줄). 제품 서비스 경로로만 쓴다. 지도 후보의 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다. 화면의 서비스 이름, 로고, 색은 바뀌지 않는다 |
 | `seed_qa_screens.py` | `storeos_qa` | 동적 라우트 ID. **API 를 탄다**(8300 에 dev API 필요) |
 | `seed_qa_foreign_tenant.py` | `storeos_qa` | 교차테넌트 검사용 테넌트 B |
 | `live_e2e_seed_grant.py` | `storeos_live` | 지원사업 매칭 상태 |
 | `live_e2e_seed_campaign_opportunity.py` | `storeos_live` | 캠페인 기회 상태 |
 | `_qa_guard.py` | — | 진입점 아님. QA 시드 둘이 공유하는 대상 DB 가드 |
 
-🔒 `seed_cheongsolro9_demo.py` 는 raw `INSERT` 가 아니라 제품 서비스 메서드를 부른다.
+🔒 `seed_franchise_demo.py` 는 raw `INSERT` 가 아니라 제품 서비스 메서드를 부른다.
 `test/unit/test_demo_seed_uses_the_product_path.py` 가 AST 로 그것을 고정한다.
 
 ## e2e/ — 스위트 출발 상태 · 증거 (5)

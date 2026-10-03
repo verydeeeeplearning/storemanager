@@ -45,7 +45,7 @@ _SELF = ("observation_projection.py", "observation_source.py")
 
 #: 🔒 시연 시드는 **production 이 아니다.** 여기 한 줄 더하는 것은 *"이 경로는 제품이
 #: 아니다"* 라는 선언이므로, 늘릴 때는 왜인지 적어라.
-_NOT_PRODUCTION = {"scripts/seed/seed_cheongsolro9_demo.py"}
+_NOT_PRODUCTION = {"scripts/seed/seed_franchise_demo.py"}
 
 
 def _importers(root: str) -> list[str]:
@@ -82,7 +82,7 @@ def _importers(root: str) -> list[str]:
 def _store_fact(store_id: str) -> StoreFact:
     return StoreFact(
         store_id=StoreId(store_id),
-        name="청솔로9 성수점",
+        name="성수 1호점",
         business_types=("카페",),
         attributes={"region": "서울 성동구"},
         active=True,

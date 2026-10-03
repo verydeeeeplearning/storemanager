@@ -579,8 +579,8 @@ _DEMO_RESET_DUTIES = (
 def test_the_demo_reset_clears_everything_the_suites_write() -> None:
     """🔴 **리허설을 두 번 돌릴 수 없었다.**
 
-    처방이 *"DB 를 통째로 다시 만들어라"* (`13_테스트_가이드 §2`)였다 — 시연 전날 두 번
-    돌려 보는 것이 큰 일이 된다는 뜻이다. 막힌 자리는 넷이었고 **넷 다 제품 결함처럼
+    처방이 *"DB 를 통째로 다시 만들어라"* (`docs/agents/e2e-control.md` §B)였다 — 시연 전날
+    두 번 돌려 보는 것이 큰 일이 된다는 뜻이다. 막힌 자리는 넷이었고 **넷 다 제품 결함처럼
     생긴 증상**을 냈다(옵션 없음 · 이미 기록됨 · 실행 연결 없음 · 자동 처리 중 1).
 
     🔒 각 책임은 **한 임자**가 계산하고 리셋은 그것을 부른다. 사본을 만들면 다음에
@@ -636,7 +636,7 @@ def test_the_reset_keep_list_covers_every_task_the_seed_creates() -> None:
     2. 그 제목이 소스에 **한 번만** 적혀 있다 — 함수 안에 다시 타이핑하면 1번이 참인
        채로 실제 행은 다른 제목이 되어, 검사가 통과하면서 데이터가 사라진다.
     """
-    seed = _load("seed_cheongsolro9_demo")
+    seed = _load("seed_franchise_demo")
     assert seed.AUTO_ASSIGNED_TASK_TITLE in seed.SEED_TASK_TITLES, (
         "자동배정 업무 제목이 `SEED_TASK_TITLES` 에 없다 — 데모 리셋이 매 실행 앞에서 "
         "그것을 지우고, 시연에서는 `자동으로 배정된 업무` 구획이 사라진다"
@@ -645,7 +645,7 @@ def test_the_reset_keep_list_covers_every_task_the_seed_creates() -> None:
     for title in seed.SEED_MANUAL_TASK_TITLES:
         assert title in seed.SEED_TASK_TITLES, f"시드 업무 {title!r} 가 리셋 보존 목록에 없다"
 
-    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_cheongsolro9_demo.py")
+    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_franchise_demo.py")
     source = seed_path.read_text(encoding="utf-8")
     literal = f'"{seed.AUTO_ASSIGNED_TASK_TITLE}"'
     assert source.count(literal) == 1, (
@@ -677,7 +677,7 @@ def test_the_demo_suite_targets_the_store_the_seed_actually_fills() -> None:
     🥇 이 검사는 Python 에 산다. vitest 는 `.py` 를 읽을 수 없다
        (`[[sensor-cannot-reach-across-the-boundary]]`).
     """
-    seed = _load("seed_cheongsolro9_demo")
+    seed = _load("seed_franchise_demo")
     declared = re.findall(
         r"^export const DEMO_STORE_ID = '([0-9a-f-]{36})';$",
         (_REPO_ROOT.joinpath("e2e", "demo", "harness.ts")).read_text(encoding="utf-8"),
@@ -726,12 +726,12 @@ def test_the_seed_and_the_reset_agree_on_how_seeded_cycles_are_recognised() -> N
     시드가 붙이는 멱등키와 리셋이 찾는 접두사가 갈리면, 리셋은 아무것도 못 찾아
     **전부 지운다** — 0건과 못 찾은 것이 같은 모양이라 어떤 신호도 나지 않는다.
     """
-    seed = _load("seed_cheongsolro9_demo")
+    seed = _load("seed_franchise_demo")
     reset = _load("reset_demo_runs")
     assert reset.SEED_CYCLE_PREFIX == seed.SEED_CYCLE_PREFIX
     # 🥇 양성 대조 — 접두사가 시드의 실제 멱등키와 맞는가(상수만 같고 사용처가 다르면
     #    두 값은 일치하면서 아무것도 가리키지 않는다).
-    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_cheongsolro9_demo.py")
+    seed_path = _REPO_ROOT.joinpath("scripts", "seed", "seed_franchise_demo.py")
     source = seed_path.read_text(encoding="utf-8")
     assert 'f"{SEED_CYCLE_PREFIX}' in source, "시드가 그 접두사로 멱등키를 만들지 않는다"
 
@@ -788,7 +788,7 @@ def test_the_seed_notices_a_run_that_was_left_open() -> None:
     ⚠️ 개수만 세면 잔여 run 이 섞여도 1 이 되어 옛 문제가 그대로 돌아온다 — 그래서
        `capability` 로 가른다.
     """
-    seed = _load("seed_cheongsolro9_demo")
+    seed = _load("seed_franchise_demo")
     by_label = {check.label: check for check in seed.CHECKS}
 
     expected = {"에이전트 자율 run": 1, "그 밖의 미종료 실행": 0}

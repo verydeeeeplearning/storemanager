@@ -41,7 +41,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SEED = ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+SEED = ROOT / "scripts" / "seed" / "seed_franchise_demo.py"
 
 
 def _load() -> ModuleType:
@@ -49,7 +49,7 @@ def _load() -> ModuleType:
 
     🔒 매번 새 모듈이라 `API_FAILURES` 같은 모듈 상태가 테스트 사이에 새지 않는다.
     """
-    spec = importlib.util.spec_from_file_location("cs9_seed_loudness", SEED)
+    spec = importlib.util.spec_from_file_location("demo_seed_loudness", SEED)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -249,3 +249,118 @@ def test_the_network_tripwire_actually_fires(monkeypatch: pytest.MonkeyPatch) ->
 
     with pytest.raises(AssertionError, match="네트워크에 닿았다"):
         module._api("/v1/actions", {})
+
+
+class _StoreRows:
+    """`seed_stores` 가 읽는 매장 행을 흉내 내는 커서다. 실행한 SQL 도 적어 둔다."""
+
+    def __init__(self, rows: list[tuple[str, str]]) -> None:
+        self.rows = rows
+        self.statements: list[str] = []
+
+    def execute(self, sql: str, params: Any = None) -> _StoreRows:
+        self.statements.append(sql)
+        return self
+
+    def fetchall(self) -> list[tuple[str, str]]:
+        return self.rows
+
+    # 🔒 `with psycopg.connect(dsn) as conn, conn.cursor() as cur:` 자리에도 넣을 수 있게
+    #    연결과 커서 역할을 함께 맡는다.
+    def __enter__(self) -> _StoreRows:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def cursor(self) -> _StoreRows:
+        return self
+
+
+def test_a_store_seeded_under_the_old_namespace_stops_the_seed() -> None:
+    """🔴 **옛 네임스페이스로 시드한 DB 에 재시드하면 행이 두 벌이 된다** (2026-09-15).
+
+    식별자 네임스페이스를 고객사 이름에서 `franchise-demo` 로 바꿨다.
+    따라서 그 전에 시드한 DB 에는 같은 이름의 매장이 다른 id 로 남아 있고,
+    upsert 는 그 매장을 새 id 로 한 번 더 만든다. 화면은 그 상태를 오류가
+    아니라 늘어난 숫자로 보여주므로, 시드가 먼저 멈춰야 한다.
+    """
+    module = _load()
+    cursor = _StoreRows([("범어점", "11111111-2222-4333-8444-555555555555")])
+
+    with pytest.raises(SystemExit) as stopped:
+        module.refuse_stores_from_an_old_namespace(cursor)
+
+    assert "범어점" in str(stopped.value.code), "어느 매장이 옛 id 인지 말하지 않는다"
+    assert "tenant_id" in cursor.statements[0], "테넌트를 좁히지 않고 매장을 센다"
+
+
+def test_a_database_seeded_under_the_current_namespace_is_not_refused() -> None:
+    """🥇 **양성 대조.** 무엇이든 거부하는 구현도 위 테스트는 통과한다.
+
+    새 네임스페이스로 이미 시드한 DB 와 매장이 하나도 없는 새 DB 는 둘 다
+    통과해야 한다. 첫 매장만 `DEV_STORE_ID` 를 재사용하므로, 기대 id 도 시드와
+    같은 규칙으로 만든다.
+    """
+    module = _load()
+    current = [
+        (name, module.DEV_STORE_ID if index == 0 else module.store_uuid(name))
+        for index, (name, _region, _address) in enumerate(module.STORES)
+    ]
+
+    module.refuse_stores_from_an_old_namespace(_StoreRows(current))
+    module.refuse_stores_from_an_old_namespace(_StoreRows([]))
+
+
+def test_purging_foreign_cases_stops_on_a_database_seeded_under_the_old_namespace(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔴 **시연 리셋이 옛 네임스페이스 DB 의 시드 케이스를 지울 수 있었다** (리뷰 2026-09-15).
+
+    `purge_foreign_cases` 는 새 접두사로 시작하지 않는 케이스를 지운다. 옛 네임스페이스로
+    시드한 DB 에서는 시드 케이스 3건도 삭제 조건에 해당한다. 시드 경로는 `seed_stores` 의
+    가드가 먼저 중단하지만, 시연 리셋(`reset_demo_runs.py`)은 삭제 함수를 바로 호출한다.
+    따라서 삭제 함수가 삭제 전에 직접 확인하고 중단해야 한다.
+    """
+    module = _load()
+    old_store = [("범어점", "11111111-2222-4333-8444-555555555555")]
+    deleted: list[str] = []
+
+    def record(dsn: str, where: str, params: tuple[Any, ...]) -> int:
+        deleted.append(where)
+        return 0
+
+    monkeypatch.setattr(module.psycopg, "connect", lambda *a, **k: _StoreRows(old_store))
+    monkeypatch.setattr(module, "_delete_cases", record)
+
+    with pytest.raises(SystemExit):
+        module.purge_foreign_cases("postgresql://not-used")
+
+    assert deleted == [], "옛 네임스페이스 DB 에서 케이스 삭제가 실행됐다"
+
+
+def test_purging_foreign_cases_still_deletes_on_a_current_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🥇 **양성 대조.** 모든 DB 를 거부하는 구현도 위 테스트는 통과한다.
+
+    새 네임스페이스로 시드한 DB 에서는 삭제가 그대로 실행되어야 한다. 삭제가 실행되지
+    않으면 리셋이 리허설 케이스를 정리하지 못하고, 시연 브리핑에 리허설 케이스가 다시
+    표시된다.
+    """
+    module = _load()
+    current = [
+        (name, module.DEV_STORE_ID if index == 0 else module.store_uuid(name))
+        for index, (name, _region, _address) in enumerate(module.STORES)
+    ]
+    deleted: list[tuple[Any, ...]] = []
+
+    def record(dsn: str, where: str, params: tuple[Any, ...]) -> int:
+        deleted.append(params)
+        return 2
+
+    monkeypatch.setattr(module.psycopg, "connect", lambda *a, **k: _StoreRows(current))
+    monkeypatch.setattr(module, "_delete_cases", record)
+
+    assert module.purge_foreign_cases("postgresql://not-used") == 2
+    assert deleted == [(module.DEMO_CASE_SOURCE_PREFIX + "%",)]

@@ -23,7 +23,7 @@ import { rows } from '../../fixtures/table';
  *
  * ## ⚠️ 이 spec 은 수성점을 전제한다
  *
- * 직원·근무표·근태 시드는 수성점 한 곳이다(`seed_cheongsolro9_demo.DEMO_STORE_ID`).
+ * 직원·근무표·근태 시드는 수성점 한 곳이다(`seed_franchise_demo.DEMO_STORE_ID`).
  * 다른 매장이 선택돼 있으면 카드가 비는데, 그 빈 화면은 **결함처럼 보이지 않는다** —
  * 그래서 매 테스트가 먼저 매장을 고정한다.
  *
@@ -38,7 +38,7 @@ import { rows } from '../../fixtures/table';
  *    다음 단계를 말하지 않으면 사람은 원인을 다른 곳에서 찾는다).
  */
 
-const RESEED = 'uv run python scripts/seed/seed_cheongsolro9_demo.py 로 시드를 다시 넣어라';
+const RESEED = 'uv run python scripts/seed/seed_franchise_demo.py 로 시드를 다시 넣어라';
 
 async function openOps(page: Page) {
   await page.goto(ROUTES.today);

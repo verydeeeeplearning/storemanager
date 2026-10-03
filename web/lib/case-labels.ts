@@ -1,5 +1,5 @@
 /**
- * 운영 케이스 어휘 → 사람 말 (`demo/cheongsolro9`).
+ * 운영 케이스 어휘 → 사람 말.
  *
  * 🔴 **왜 공용 모듈인가.** 처음엔 `BriefingBoard` 안에만 뒀는데, 같은 원시 enum 이
  *    케이스 상세(`ManagerCaseDetailSurface`)에도 그대로 떴다. 한 화면만 고치면

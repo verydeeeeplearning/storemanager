@@ -10,7 +10,7 @@ import {
 
 /**
  * 시연 시나리오 관통 E2E — 브라우저 → BFF → FastAPI → 실 Postgres.
- * 정본 시나리오: `docs/biz/청솔로9_미팅_20260822/11_시연_시나리오.md`
+ * 시나리오 원본: 고객사 미팅 기록 `11_시연_시나리오.md`(2026-09-15 삭제, 원문은 커밋 `4a171237`).
  *
  * ## 왜 설정이 세 개인가
  *
@@ -45,7 +45,7 @@ import {
  *
  *     pnpm run e2e:demo
  *
- * 선행: 로컬 Postgres(5433) `storeos_dev` 에 `scripts/seed/seed_cheongsolro9_demo.py` 적용.
+ * 선행: 로컬 Postgres(5433) `storeos_dev` 에 `scripts/seed/seed_franchise_demo.py` 적용.
  */
 
 // 🔒 DSN 정본은 `e2e/demo/harness.ts` 다 — 리셋 setup 도 같은 값을 쓴다.

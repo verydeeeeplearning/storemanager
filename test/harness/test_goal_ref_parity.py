@@ -43,7 +43,7 @@ def _enum_values(path: Path, class_name: str) -> set[str]:
     return set()
 
 
-_SEED = _ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+_SEED = _ROOT / "scripts" / "seed" / "seed_franchise_demo.py"
 
 # 🔴 **시드만 만드는 목표.** `goal:daily-store-operations` 는 `src/` 어디에서도 나오지
 #    않는다(2026-08-21 실측) — 시연에서 가장 많이 열리는 카드의 목표인데 production

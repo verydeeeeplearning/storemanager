@@ -1046,9 +1046,9 @@ def test_non_membership_role_keys_say_where_they_come_from() -> None:
 def test_every_membership_role_the_schema_accepts_has_a_korean_label() -> None:
     """🔴 역할은 셸 좌측 하단에 **항상** 보인다 — 번역이 빠지면 영문 코드가 상시 노출된다.
 
-    ⚠️ 이 표의 라벨 **문구**는 브랜치마다 다를 수 있다(`demo/cheongsolro9` 는 `owner` 를
-       "본사" 로 읽는다). 그래서 여기서는 문구가 아니라 **키 집합**만 본다 — 프로즈를
-       지키는 센서는 만들지 않는다.
+    ⚠️ 이 표의 라벨 **문구**는 제품 결정에 따라 바뀔 수 있다(예: `owner` 를 '본사 관리자'
+       로 읽는다). 따라서 여기서는 문구가 아니라 **키 집합**만 본다. 프로즈를 지키는 센서는
+       만들지 않는다.
     """
 
     roles = _sql_role_vocabulary()

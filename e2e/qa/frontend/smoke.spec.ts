@@ -65,7 +65,7 @@ const FATAL_TEXT: readonly { label: string; pattern: RegExp }[] = [
   { label: 'Next 오류 오버레이', pattern: /Unhandled Runtime Error|Application error:/i },
   { label: '서버 예외 노출', pattern: /Internal Server Error|500: Internal/i },
   { label: 'DSN 노출', pattern: /postgres(ql)?:\/\/[^\s]+/i },
-  { label: '미치환 템플릿', pattern: /\[object Object\]|undefined · 청솔로9/ },
+  { label: '미치환 템플릿', pattern: /\[object Object\]|undefined · 마이파이소/ },
 ];
 
 /**
@@ -232,7 +232,7 @@ test.describe('전 화면 스모크 (실 백엔드)', () => {
             .toBeDefined();
           expect(target.url(), `${url}: 분기 목적지가 기대와 다르다`).toMatch(screen.redirectTo!);
         } else {
-          // 루트 레이아웃 템플릿이 `'%s · 청솔로9'` 이므로 제목 조각으로 대조한다.
+          // 루트 레이아웃 템플릿이 `'%s · 마이파이소'` 이므로 제목 조각으로 대조한다.
           await expect(target, `${url}: 다른 화면이 렌더됐다(제목 불일치)`).toHaveTitle(
             new RegExp(screen.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
           );

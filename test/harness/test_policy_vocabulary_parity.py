@@ -5,7 +5,7 @@
 위임 정책의 `thresholds` 와 `a1_bundle_limits` 는 계약상 **자유 키**(`Mapping[str, int]`)다.
 백엔드 어디에도 이 키를 소비하는 코드가 없다 — 즉 **정본이 두 곳으로 갈라져 있다**:
 
-* 값을 만드는 곳 = `scripts/seed/seed_cheongsolro9_demo.py` (Python)
+* 값을 만드는 곳 = `scripts/seed/seed_franchise_demo.py` (Python)
 * 뜻을 붙이는 곳 = `web/lib/feature-vocab.ts` (TypeScript)
 
 한쪽만 고치면 **시연 화면에 영문 키가 그대로 뜬다**. `margin_drop_pp` 같은 문자열이
@@ -33,7 +33,7 @@ from pathlib import Path
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
-_SEED = _ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+_SEED = _ROOT / "scripts" / "seed" / "seed_franchise_demo.py"
 _VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
 #: 역할 이름표의 단일 출처 (PLAN_59 Phase 8 · 리뷰 F-04).
 _ROLE_LABEL = _ROOT / "web" / "lib" / "role-label.ts"

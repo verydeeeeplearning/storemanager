@@ -49,7 +49,7 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
 
   await test.step('실행 상태·status_basis·승인 검토 액션이 보인다', async () => {
     // 계약 어휘(ExecutionStatus 'not_executed')를 **사람 말로** 표시한다
-    // (`demo/cheongsolro9`). 계약값 자체는 그대로이고 라벨만 붙는다 — 매핑에 없는
+    // (`web/lib/case-labels.ts`). 계약값 자체는 그대로이고 라벨만 붙는다. 매핑에 없는
     // 값은 원문이 그대로 나오므로 새 enum 이 조용히 숨지 않는다.
     await expect(card.getByText('아직 실행 안 함')).toBeVisible();
     // 🔴 `근거: 승인 기록`(StatusBasis)은 **카드 앞면에서 뺐다**. 사용자에게 의미가

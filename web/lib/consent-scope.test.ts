@@ -81,6 +81,6 @@ describe('주체 표시', () => {
     // ⚠️ 모양을 안 보고 자르면 `local-dev-staff` 가 `고객 local-de` 가 된다 —
     //    읽을 수 있던 이름을 읽을 수 없게 만드는 셈이다.
     expect(subjectLabel({ subject_id: 'local-dev-staff' }, OWNER)).toBe('local-dev-staff');
-    expect(subjectLabel({ subject_id: 'cs9-demo-cust-24@광안점' }, OWNER)).toBe('cs9-demo-cust-24@광안점');
+    expect(subjectLabel({ subject_id: 'franchise-demo-cust-24@광안점' }, OWNER)).toBe('franchise-demo-cust-24@광안점');
   });
 });

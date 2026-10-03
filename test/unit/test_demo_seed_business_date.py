@@ -40,12 +40,12 @@ from types import ModuleType
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SEED = ROOT / "scripts" / "seed" / "seed_cheongsolro9_demo.py"
+SEED = ROOT / "scripts" / "seed" / "seed_franchise_demo.py"
 
 
 def _load() -> ModuleType:
     """시드 모듈을 부작용 없이 import 한다 (`main()` 은 `__main__` 가드 뒤에 있다)."""
-    spec = importlib.util.spec_from_file_location("cs9_seed_under_test", SEED)
+    spec = importlib.util.spec_from_file_location("demo_seed_under_test", SEED)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

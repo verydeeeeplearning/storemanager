@@ -244,7 +244,9 @@
   "global_static": {
     "exit_code": 1,
     "existing_E501_count": 25,
-    "file": "docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py"
+    "removed_file": "docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py",
+    "citation_status": "superseded",
+    "citation_note": "2026-10-04: 청솔로9 고객 문서 제거로 이 미추적 빌드 스크립트가 삭제되었다. 당시 verify:static 실패 원인의 기록으로 보존하며 현재 파일을 가리키지 않는다(PLAN_66 §8.5)."
   },
   "baseline_cold_start": [
     {

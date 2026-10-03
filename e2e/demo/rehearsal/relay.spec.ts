@@ -4,7 +4,8 @@ import { DEMO_API_PORT, DEMO_STORE_COUNT, NEVER_REAL } from '../harness';
 import { psql } from '../../fixtures/db';
 
 /**
- * 시연 릴레이 리허설 — `docs/biz/청솔로9_미팅_20260822/20_시연시나리오_전체_3역할릴레이.md` §8.
+ * 시연 릴레이 리허설. 원본 절차는 고객사 미팅 기록 `20_시연시나리오_전체_3역할릴레이.md` §8 이다.
+ * 고객사 미팅 기록은 2026-09-15 에 삭제했고, 원문은 커밋 `4a171237` 의 `docs/biz/` 에 있다.
  *
  * ## 이 파일이 확인하는 것
  *
@@ -25,7 +26,7 @@ import { psql } from '../../fixtures/db';
  *    컬럼과 어긋나는 것이 정확히 잡고 싶은 종류의 결함이다. `sql()` 이 되읽는다.
  *
  * 🔴 **이 스위트는 DB 를 바꾼다.** 돌린 뒤에는 시연 출발 상태가 아니다 —
- *    `13_테스트_가이드` §2 의 DB 재생성 → §3 재시드가 필요하다.
+ *    `docs/agents/e2e-control.md` §B 의 `storeos_dev` 재생성 절차와 재시드가 필요하다.
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -169,7 +170,7 @@ test('R0 [체크 6] 실 DB 를 보고 있다 — fixture 가 아니다', async (
   // 🔒 **부재만 보면 빈 화면도 통과한다.** 양성 대조를 함께 단언한다.
   await expect(
     page.getByText(`매장 ${DEMO_STORE_COUNT}곳`),
-    '시연 시드가 없다 — `seed_cheongsolro9_demo.py` 를 먼저 돌려라',
+    '시연 시드가 없다 — `seed_franchise_demo.py` 를 먼저 돌려라',
   ).toBeVisible({ timeout: 20_000 });
   await expect(
     page.getByText(NEVER_REAL),
