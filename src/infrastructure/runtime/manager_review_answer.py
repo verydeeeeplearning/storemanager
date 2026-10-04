@@ -61,6 +61,8 @@ def manager_review_answer(
 
 _REASONS = {
     "unsupported": "지원 범위 밖의 요청이라 지금은 맡을 수 없어요.",
+    # A supported question, responsibility, change or stop item whose owner is not wired yet.
+    "owner_not_wired": "이 종류의 요청을 처리하는 기능이 아직 연결되지 않아 지금은 맡을 수 없어요.",
     "target_required": "어떤 대상인지 정해 주셔야 진행할 수 있어요.",
     "details_required": "결정할 내용을 알려 주셔야 진행할 수 있어요.",
     # Inputs are listed once below, so 20 question items stay within retained content.

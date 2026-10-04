@@ -62,20 +62,22 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
             reason, missing = "target_required", ("input:target",)
         elif item.ambiguity_codes:
             pass
-        elif item.kind is ManagerIntentKind.QUESTION:
-            if not item.target_refs[0].startswith("store:"):
-                # Work evidence reads store sources only. Menu/staff/case questions wait for
-                # their own answer owner instead of failing the message on every tick.
-                return None
-            evidence = self._work.prepare(source, context, access, item_index=item_index)
-            if evidence is None:
+        elif item.kind is ManagerIntentKind.TASK:
+            return None  # A planned task belongs to the plan owner, not to an item result.
+        elif item.kind is ManagerIntentKind.QUESTION and item.target_refs[0].startswith("store:"):
+            prepared = self._work.prepare(source, context, access, item_index=item_index)
+            if prepared is None:
                 raise PermissionDenied("question source evidence is unavailable")
-            inputs = json.loads(evidence.projection_json)["missing_inputs"]
-            if not inputs:
-                return None  # Actual factual answer owner is a separate next stage.
-            reason, missing = "evidence_required", tuple(inputs)
+            inputs = json.loads(prepared.projection_json)["missing_inputs"]
+            if inputs:
+                evidence, reason, missing = prepared, "evidence_required", tuple(inputs)
+            else:
+                # The factual answer owner is not wired yet (K03). Close this item only.
+                disposition, reason, missing = "unsupported", "owner_not_wired", ()
         else:
-            return None  # Confident responsibility/control/task owners are not fabricated.
+            # Menu/staff/case questions and confident responsibility, change and stop items have
+            # no owner yet. Closing them explicitly frees the rest of the message (M1 gate).
+            disposition, reason, missing = "unsupported", "owner_not_wired", ()
         now = datetime.now(UTC)
         result = ManagerMessageItemResult(
             source.scope.tenant_id,
@@ -148,6 +150,13 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
                 and not _target_required(item)
                 or result.reason_code == "details_required"
                 and not item.ambiguity_codes
+                or result.reason_code == "owner_not_wired"
+                and (
+                    item.kind is ManagerIntentKind.TASK
+                    or item.workload == "unsupported"
+                    or _target_required(item)
+                    or item.ambiguity_codes
+                )
             ):
                 raise PermissionDenied(
                     "item clarification reason differs from actual classification"

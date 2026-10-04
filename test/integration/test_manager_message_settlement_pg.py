@@ -373,3 +373,24 @@ def test_item_result_without_its_publication_does_not_commit(pending_item):
         .fetchone()["n"]
         == 0
     )
+
+
+def test_db_rejects_owner_not_wired_for_an_out_of_scope_item(pending_item):
+    """0146: 'owner not wired' is only for a confident in-scope non-task item. A forged row that
+    relabels an out-of-scope item is refused by the trigger even if the domain check is skipped."""
+    from copy import copy
+
+    from psycopg.errors import ForeignKeyViolation
+
+    env, resolved = pending_item
+    assert resolved.workload == "unsupported"
+    forged = copy(resolved)
+    object.__setattr__(forged, "reason_code", "owner_not_wired")
+    with pytest.raises(ForeignKeyViolation, match="actual owner reason"):
+        _insert_item_result(env, forged)
+    assert (
+        env["admin"]
+        .execute("SELECT count(*) n FROM agent_manager_message_item_results")
+        .fetchone()["n"]
+        == 0
+    )

@@ -133,3 +133,17 @@ def test_twenty_question_items_with_every_missing_input_fit_retained_content():
     )
     assert len(answer.encode()) <= 2000
     assert "20. 질문에 답하려면" in answer and "결정할 내용" in answer
+
+
+def test_every_item_reason_has_a_line_that_claims_no_work():
+    """M1 gate: an ownerless item says it is not connected yet, never that it was handled."""
+    from typing import get_args
+
+    from src.domain.entities.manager_message_item_result import ItemResultReason
+
+    for reason in get_args(ItemResultReason):
+        missing = ("input:target",) if reason == "target_required" else ()
+        answer = manager_mixed_answer((), (item_result(0, reason, missing),))
+        assert "접수했" not in answer and "완료" not in answer
+    ownerless = manager_mixed_answer((), (item_result(0, "owner_not_wired"),))
+    assert "아직 연결되지 않아" in ownerless

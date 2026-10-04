@@ -13,8 +13,12 @@ from src.domain.errors import InvalidValue
 
 ItemResultDisposition = Literal["unsupported", "clarification"]
 ItemResultReason = Literal[
-    "unsupported", "target_required", "details_required", "evidence_required"
+    "unsupported", "owner_not_wired", "target_required", "details_required", "evidence_required"
 ]
+"""`owner_not_wired`: a confident supported question, responsibility, change or stop item whose
+owner is not wired yet. Only this item closes explicitly, so the whole message never waits
+forever (M1 gate)."""
+_UNSUPPORTED_REASONS: tuple[ItemResultReason, ...] = ("unsupported", "owner_not_wired")
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,16 +80,18 @@ class ManagerMessageItemResult:
             raise InvalidValue("item result requires actual private source evidence")
         if self.evidence_id is not None:
             _uuid(self.evidence_id, "item result evidence")
+        ownerless = self.reason_code == "owner_not_wired"
         if (
             self.disposition == "unsupported"
             and (
-                self.workload != "unsupported"
-                or self.reason_code != "unsupported"
+                self.reason_code not in _UNSUPPORTED_REASONS
+                or (self.workload == "unsupported") == ownerless
+                or (ownerless and self.kind is ManagerIntentKind.TASK)
                 or self.missing_inputs
                 or self.evidence_id
             )
             or self.disposition == "clarification"
-            and (self.reason_code == "unsupported" or not self.missing_inputs)
+            and (self.reason_code in _UNSUPPORTED_REASONS or not self.missing_inputs)
             or self.reason_code == "target_required"
             and self.missing_inputs != ("input:target",)
             or self.reason_code == "details_required"

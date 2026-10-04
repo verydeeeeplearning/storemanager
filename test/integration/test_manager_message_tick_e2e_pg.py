@@ -451,6 +451,62 @@ def test_message_without_supported_work_publishes_only_clarifications(env, start
         assert _count(env, table) == 0
 
 
+def test_items_without_an_owner_settle_with_an_explicit_result_and_free_the_task(env, start_worker):
+    """M1 gate (2026-10-04): a confident responsibility and an answerable question have no
+    owner yet. They must close as 'owner not wired' instead of keeping the whole message,
+    including its supported task, waiting forever."""
+    base = {
+        "workload": "margin",
+        "due_at": None,
+        "ambiguity_codes": [],
+        "target_tokens": ["$store"],
+    }
+    items = (
+        {
+            **base,
+            "kind": "responsibility",
+            "work_summary": "매일 마진을 계속 살핍니다.",
+            "business_date": None,
+        },
+        {
+            **base,
+            "kind": "question",
+            "work_summary": "오늘 마진이 얼마인가요?",
+            "business_date": "2026-07-14",
+        },
+    )
+    runner, gateway = start_worker(FixedModelGateway(extra_items=items))
+    report = _tick_until_completed(env, runner, attempts=4)
+    receipt = _receipt(env)
+    assert receipt["status"] == "completed", (receipt, report["manager_message_errors"])
+    assert gateway.stages == ["interpret", "plan"], "only the task is planned"
+    assert _count(env, "agent_intent_drafts") == 1
+    results = (
+        env["admin"]
+        .execute(
+            "SELECT item_index,disposition,reason_code,missing_inputs "
+            "FROM agent_manager_message_item_results ORDER BY item_index"
+        )
+        .fetchall()
+    )
+    assert results == [
+        {
+            "item_index": 1,
+            "disposition": "unsupported",
+            "reason_code": "owner_not_wired",
+            "missing_inputs": [],
+        },
+        {
+            "item_index": 2,
+            "disposition": "unsupported",
+            "reason_code": "owner_not_wired",
+            "missing_inputs": [],
+        },
+    ]
+    for table in ("manager_cases", "agent_responsibilities", "outbox"):
+        assert _count(env, table) == 0
+
+
 def test_ambiguous_stop_request_asks_for_target_and_changes_no_work(env, start_worker):
     """R68-02 M1: 'that one, cancel it' without a case target is a question, not a change."""
     from src.infrastructure.persistence.manager_case_repository import (

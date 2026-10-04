@@ -115,6 +115,42 @@ def test_unsupported_disposition_requires_the_unsupported_workload():
         replace(unsupported(), workload="margin")
 
 
+def owner_not_wired(kind=ManagerIntentKind.RESPONSIBILITY):
+    return replace(unsupported(), kind=kind, workload="margin", reason_code="owner_not_wired")
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        ManagerIntentKind.QUESTION,
+        ManagerIntentKind.RESPONSIBILITY,
+        ManagerIntentKind.CHANGE,
+        ManagerIntentKind.STOP,
+    ],
+)
+def test_a_supported_item_without_an_owner_closes_as_owner_not_wired(kind):
+    """M1 gate: a confident non-task item closes explicitly instead of waiting forever."""
+    result = owner_not_wired(kind)
+    assert (result.disposition, result.reason_code) == ("unsupported", "owner_not_wired")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        # A task always has the plan owner, so it can never be ownerless.
+        {"kind": ManagerIntentKind.TASK},
+        # An out-of-scope request is 'unsupported', not 'owner not wired'.
+        {"workload": "unsupported"},
+        {"missing_inputs": ("input:target",)},
+        {"evidence_id": EVIDENCE},
+        {"disposition": "clarification", "missing_inputs": ("input:human_decision",)},
+    ],
+)
+def test_owner_not_wired_cannot_hide_other_outcomes(change):
+    with pytest.raises(InvalidValue):
+        replace(owner_not_wired(), **change)
+
+
 STORE_REF = f"store:{UUID}"
 CASE_REF = f"case:{EVIDENCE}"
 
