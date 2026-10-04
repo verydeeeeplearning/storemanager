@@ -119,4 +119,48 @@ describe('ManagerCaseDetailSurface', () => {
     expect(unnamed).not.toContain('수성점');
     expect(unnamed).not.toContain('매장 미지정');
   });
+
+  /*
+    PLAN68 K05 — 다음 확인은 재개 약속 원장에 등록된 약속일 때만 '예정' 으로 보인다.
+    🔒 원장에 없는 시각(기능 화면이 정한 마감, 예전 writer 의 값)을 예정처럼 보이지 않는다.
+  */
+  it.each([
+    ['scheduled', '2026-08-26T09:00:00Z', 'cmt-1', ['다음 확인', '8월 26일 18:00', '아직 연결되지 않았어요'], ['등록되지 않았']],
+    ['overdue', '2026-08-26T09:00:00Z', 'cmt-1', ['예정 시각이 지났어요'], []],
+    ['unregistered', '2026-08-26T09:00:00Z', null, ['다시 확인할 일정이 등록되지 않았어요'], ['8월 26일 18:00']],
+    ['mismatch', '2026-08-26T09:00:00Z', 'cmt-1', ['등록된 일정과 표시 시각이 달라요'], []],
+    ['orphaned', null, 'cmt-1', ['업무에 표시된 시각이 없어요'], []],
+    ['none', null, null, [], ['다음 확인']],
+  ] as const)('next check state %s is shown from the ledger state', (state, at, commitment, shown, hidden) => {
+    const base = {
+      case: {
+        case_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', store_id: null,
+        feature_id: 'F05', primary_capability_id: 'exe01', kind: 'task', title: '마진 확인',
+        lifecycle: 'monitoring', severity: 'attention', user_attention: 'digest', confidence: 0.8,
+        execution_status: 'not_executed', status_basis: 'INTERNAL_STATE', retry_state: 'none',
+        cancel_outcome: 'not_requested', available_actions: [], evidence_count: 0,
+        version: 2, updated_at: '2026-08-26T08:00:00+09:00',
+      },
+      summary: '', goal: '마진 회복', state: 'monitoring', state_reason: '',
+      plan_steps: [], canonical_facts: [], evidence: [], policy_snapshot_summary: {},
+      approvals: [], execution_receipts: [], execution_status: 'not_executed', retry_state: 'none',
+      status_basis: 'INTERNAL_STATE', timeline_cursor: null, available_actions: [],
+      privacy_notice: null, completion_status: 'not_satisfied', forbidden_claims: [], limitations: [],
+    } as ManagerCaseBundle['detail'];
+    const detail: ManagerCaseBundle['detail'] = {
+      ...base,
+      execution_next_check_at: at,
+      next_check_state: state,
+      next_check_commitment_id: commitment,
+    };
+    const html = renderToStaticMarkup(
+      createElement(ManagerCaseDetailSurface, {
+        bundle: { detail, events: { items: [], next_cursor: null } },
+        storeName: null,
+        shellStoreId: null,
+      }),
+    );
+    for (const text of shown) expect(html).toContain(text);
+    for (const text of hidden) expect(html).not.toContain(text);
+  });
 });

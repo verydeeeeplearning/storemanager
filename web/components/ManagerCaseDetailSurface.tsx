@@ -10,6 +10,7 @@ import {
   COMPLETION_LABEL,
   EXECUTION_LABEL,
   LIFECYCLE_LABEL,
+  NEXT_CHECK_LABEL,
   dropInternalText,
   label,
 } from '@/lib/case-labels';
@@ -198,6 +199,25 @@ function MissingSections({ names }: { names: string[] }) {
     <p className="case-missing">
       아직 기록되지 않았습니다 — {names.join(' · ')}
     </p>
+  );
+}
+
+/** PLAN68 K05: 원장에 등록된 약속일 때만 시각을 예정으로 보인다. */
+function NextCheck({ detail }: { detail: ManagerCaseBundle['detail'] }) {
+  const state = detail.next_check_state ?? 'none';
+  if (state === 'none') return null;
+  const showsTime = state === 'scheduled' || state === 'overdue';
+  const at =
+    showsTime && detail.execution_next_check_at ? displayTime(detail.execution_next_check_at) : null;
+  const reason = NEXT_CHECK_LABEL[state] ?? state;
+  return (
+    <div>
+      <dt>다음 확인</dt>
+      <dd data-next-check={state}>
+        {at}
+        {reason ? <span className="case-next-check-reason"> {reason}</span> : null}
+      </dd>
+    </div>
   );
 }
 
@@ -406,7 +426,7 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
           <div><dt>상태</dt><dd>{label(LIFECYCLE_LABEL, detail.state)}</dd></div>
           <div><dt>실행</dt><dd>{label(EXECUTION_LABEL, detail.execution_status)}</dd></div>
           <div><dt>완료 근거</dt><dd>{label(COMPLETION_LABEL, detail.completion_status)}</dd></div>
-          
+          <NextCheck detail={detail} />
         </dl>
       </header>
 

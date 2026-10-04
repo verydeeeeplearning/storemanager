@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.domain.entities.wakeup_commitment import NextCheckState
 from src.domain.errors import InvalidValue
 from src.domain.services.capability_catalog import require_capability
 from src.domain.services.delegation_policy import DelegationScope
@@ -355,6 +356,10 @@ class CaseDetailDTO(_ContractModel):
     execution_status: ExecutionStatus
     retry_state: RetryState
     execution_next_check_at: datetime | None = None
+    # PLAN68 K05: 위 시각이 재개 약속 원장의 active 약속인지 나타낸다.
+    # 원장에 없는 시각을 예정으로 보이지 않는다.
+    next_check_state: NextCheckState = NextCheckState.NONE
+    next_check_commitment_id: str | None = None
     cancel_outcome: CancelOutcome | None = None
     status_basis: StatusBasis
     last_receipt_at: datetime | None = None

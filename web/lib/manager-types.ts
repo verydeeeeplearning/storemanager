@@ -108,6 +108,10 @@ export type ManagerCaseDetail = {
   completion_status: string;
   forbidden_claims: string[];
   limitations: string[];
+  /** PLAN68 K05: 다음 확인 시각과 재개 약속 원장의 관계, 그리고 그 약속의 ID. */
+  execution_next_check_at?: string | null;
+  next_check_state?: components['schemas']['NextCheckState'];
+  next_check_commitment_id?: string | null;
 };
 
 export type ManagerCaseEvent = {

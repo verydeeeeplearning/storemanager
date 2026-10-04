@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T18:00:00+00:00",
+  "updated_at": "2026-10-04T19:00:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -441,8 +441,15 @@
         "P68-K02",
         "P68-K04"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-04T19:00:00+00:00",
+          "artifact": "migration 0145 agent_wakeup_commitments; src/domain/entities/wakeup_commitment.py; src/infrastructure/persistence/wakeup_repository.py; resume-monitoring schedules in the case transaction; CaseDetailDTO next_check_state/next_check_commitment_id; case detail screen row",
+          "checks": "Domain 25 unit tests (supersede, cancel, horizon, KST/UTC instant, drift states, cron ownership guard). PG on private storeos_k05: next-check owner 16 (one active commitment traced by the detail, replay, takeover cancels via DB trigger, rejected schedule rolls back the case, closed case shows none, KST/UTC, concurrent same-purpose leaves one active, app cannot rewrite/delete, raw insert binding, RLS other tenant 0 with positive control, repository replay); impacted case PG 98 earlier, 27 after fixes. Mutation checks: removing the scheduling hook failed 9 tests; removing the cancel trigger failed 2. Web vitest 9 (6 next-check states), tsc, api:check. Independent verify PASS (0 blocking); simplify 8 changes.",
+          "limitations": "No K06 consumer yet, so the screen says automatic recheck is not connected even for 'scheduled'. Only resume-monitoring writes the ledger: manual-result into monitoring stays 'unregistered' (its next_check_at is a projection the user never chose), there is no reschedule-while-monitoring command, so supersede has no API producer yet. Incident/customer adapters, responsibility activation (K10), backfill of pre-0145 monitoring cases, recurring commitments and list/briefing ledger state are not done. A direct next_check edit on a monitoring case is prevented by the lifecycle guard, so MISMATCH/ORPHANED are covered by unit and render tests only."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {

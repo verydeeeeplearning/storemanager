@@ -149,6 +149,23 @@ export const RETRY_LABEL: Record<string, string> = {
   MANUAL_REQUIRED: '사람이 다시 해야 함',
 };
 
+/**
+ * `NextCheckState` (PLAN68 K05): 화면의 다음 확인 시각이 재개 약속 원장에 등록된 약속인지 나타낸다.
+ *
+ * 🔒 `scheduled` 만 시각을 예정으로 표시한다. 반면 나머지 상태는 시각보다 **그 시각을 믿을 수 없는
+ *    이유**를 먼저 표시한다. 원장에 없는 시각을 예정처럼 표시하면, 사용자는 아무도 다시 확인하지
+ *    않는 업무를 기다리게 된다.
+ */
+export const NEXT_CHECK_LABEL: Record<string, string> = {
+  none: '',
+  // K06 소비자가 연결되기 전까지는 예정 시각이 와도 자동으로 다시 확인하지 않는다.
+  scheduled: '예정 시각에 자동으로 다시 확인하는 기능은 아직 연결되지 않았어요.',
+  overdue: '예정 시각이 지났어요. 자동 재확인은 아직 연결되지 않았어요.',
+  unregistered: '다시 확인할 일정이 등록되지 않았어요.',
+  mismatch: '등록된 일정과 표시 시각이 달라요. 업무를 다시 열어 확인해 주세요.',
+  orphaned: '일정은 등록됐지만 업무에 표시된 시각이 없어요.',
+};
+
 /** `CancelOutcome` — 취소 요청이 **어떻게 됐는가.** */
 export const CANCEL_LABEL: Record<string, string> = {
   NONE: '없음',

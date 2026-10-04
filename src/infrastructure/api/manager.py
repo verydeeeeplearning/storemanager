@@ -26,6 +26,7 @@ from src.domain.entities.manager_case import (
     revise_manager_case_plan,
     transition_manager_case,
 )
+from src.domain.entities.wakeup_commitment import next_check_state
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports.runtime_control import HITL_APPROVAL_TIMEOUT_KEY
 from src.domain.services.approval_action_policy import (
@@ -107,6 +108,7 @@ from src.infrastructure.persistence.manager_case_repository import (
     PostgresManagerCaseRepository,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
 from src.infrastructure.runtime.manager_case_control import (
     PostgresManagerCaseControlCoordinator,
 )
@@ -774,6 +776,11 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
     )
 
 
+_CLOSED_LIFECYCLES = frozenset(
+    {CaseLifecycle.RESOLVED, CaseLifecycle.CANCELLED, CaseLifecycle.FAILED}
+)
+
+
 class PostgresManagerService:
     """Project tenant/store manager views and bounded manual-case controls."""
 
@@ -785,6 +792,7 @@ class PostgresManagerService:
     ) -> None:
         self._connect = conn_factory
         self._cases = PostgresManagerCaseRepository(conn_factory)
+        self._wakeups = PostgresWakeupLedger(conn_factory)
         self._case_controls = PostgresManagerCaseControlCoordinator(
             conn_factory,
             cases=self._cases,
@@ -1113,6 +1121,8 @@ class PostgresManagerService:
     def case_detail(self, identity: ProductIdentity, case_id: str) -> CaseDetailDTO:
         scope, case = self._load_case(identity, case_id)
         events = self._cases.list_events(case_id, scope, store_id=case.store_id)
+        now = self._now()
+        active_wakeup = self._wakeups.active_for_cases(scope, (case.case_id,)).get(case.case_id)
         projection = _case_execution(case)
         policy_refs = tuple(
             dict.fromkeys(
@@ -1125,7 +1135,7 @@ class PostgresManagerService:
         if case.effect_capability is EffectCapability.EXTERNAL_EFFECT and not case.receipt_refs:
             limitations.append("No normalized external outcome receipt is linked.")
         return CaseDetailDTO(
-            case=_case_summary(case, self._now()),
+            case=_case_summary(case, now),
             summary=case.title,
             goal=case.goal_ref,
             state=case.lifecycle.value,
@@ -1145,6 +1155,16 @@ class PostgresManagerService:
             execution_status=projection.status,
             retry_state=projection.retry_state,
             execution_next_check_at=case.next_check_at,
+            # 닫힌 업무는 다시 확인할 일이 없으므로 남은 표시 시각을 '미등록' 으로 보이지 않는다.
+            # 반면 닫힌 업무에 active 약속이 남아 있으면 ORPHANED 로 드러난다.
+            next_check_state=next_check_state(
+                next_check_at=None if case.lifecycle in _CLOSED_LIFECYCLES else case.next_check_at,
+                active=active_wakeup,
+                now=now,
+            ),
+            next_check_commitment_id=(
+                active_wakeup.commitment_id if active_wakeup is not None else None
+            ),
             cancel_outcome=projection.cancel_outcome,
             status_basis=projection.status_basis,
             last_receipt_at=None,
@@ -1190,6 +1210,7 @@ class PostgresManagerService:
         command: str,
         mutation: CaseMutationDTO,
         build: Callable[[ManagerCase, str, datetime, str], Any],
+        then: Callable[[Any, ManagerCase, str, datetime], object] | None = None,
     ) -> ManagerCaseSummaryDTO:
         scope, case = self._load_case(identity, case_id)
         wall_now = self._now()
@@ -1219,6 +1240,11 @@ class PostgresManagerService:
             mutation.expected_case_version,
             scope,
             store_id=case.store_id,
+            then=(
+                None
+                if then is None
+                else lambda cur, updated_case: then(cur, updated_case, event_id, occurred_at)
+            ),
         )
         return _case_summary(updated, occurred_at)
 
@@ -1396,6 +1422,17 @@ class PostgresManagerService:
                 actor_ref=identity.actor_id,
                 occurred_at=now,
                 evidence_refs=(request_ref, *mutation.evidence_refs),
+            ),
+            # PLAN68 K05: 다음 확인은 원장의 약속으로 등록해야 실제 due 가 된다.
+            # 따라서 업무 변경과 같은 트랜잭션에서 원장에 등록한다.
+            then=lambda cur, updated, event_id, now: (
+                self._wakeups.schedule_case_monitoring_in_transaction(
+                    cur,
+                    updated,
+                    source_ref=f"case-event:{event_id}",
+                    created_by=identity.actor_id,
+                    now=now,
+                )
             ),
         )
 

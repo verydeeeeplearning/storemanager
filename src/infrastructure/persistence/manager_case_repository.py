@@ -538,17 +538,23 @@ class PostgresManagerCaseRepository:
         scope: Any,
         *,
         store_id: str | None,
+        then: Callable[[Any, ManagerCase], object] | None = None,
     ) -> ManagerCase:
+        """`then` 은 같은 트랜잭션에서 갱신된 업무로 실행된다. 실패하면 업무 변경도 되돌린다."""
+
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                return self.compare_and_set_in_transaction(
+                updated = self.compare_and_set_in_transaction(
                     cur,
                     change,
                     expected_version,
                     scope,
                     store_id=store_id,
                 )
+                if then is not None:
+                    then(cur, updated)
+                return updated
 
     def lock_in_transaction(
         self,
