@@ -139,7 +139,12 @@
         "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_claiming_is_reclaimed_after_its_lease",
         "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_creating_the_run_links_that_same_run",
         "test/integration/test_manager_wakeup_recovery_pg.py::test_two_workers_racing_on_one_occurrence_create_one_run",
-        "test/integration/test_manager_wakeup_recovery_pg.py::test_a_run_left_unlinked_after_the_owner_took_the_case_over_ends_without_effect"
+        "test/integration/test_manager_wakeup_recovery_pg.py::test_a_run_left_unlinked_after_the_owner_took_the_case_over_ends_without_effect",
+        "test/integration/test_manager_source_event_tick_e2e_pg.py::test_missing_data_entered_later_completes_the_same_case",
+        "test/integration/test_manager_source_inbox_pg.py::test_a_crash_before_completion_converges_on_one_event_and_one_move",
+        "test/integration/test_manager_source_inbox_pg.py::test_out_of_order_and_duplicate_entries_converge",
+        "test/integration/test_manager_source_inbox_pg.py::test_a_running_round_defers_the_receipt_without_spending_an_attempt",
+        "test/integration/test_margin_entry_manager_events_pg.py::test_the_finance_row_and_the_receipt_roll_back_together"
       ],
       "evidence_layer": "L1",
       "latest_run_id": null

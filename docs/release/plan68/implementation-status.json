@@ -514,8 +514,15 @@
         "P68-K05",
         "P68-K06"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T21:00:00+00:00",
+          "artifact": "K07 first producer (owner-entered menu cost and sales count): migration 0150 agent_source_event_receipts written in the finance writers' transaction; 0151 scoped target lookup and data-waiting monitoring guard branch; 0152 recheck source_read_state and source_digest; ConsumeManagerSourceEvents tick stage behind MANAGER_SOURCE_EVENTS_ENABLED; per-case source.fact_changed events by the service principal; K06 rounds include advanced commitments and keep the pre-advance interval; a failed source read keeps monitoring",
+          "checks": "PG on private storeos_k05: receipts 9, inbox 12, vertical tick e2e 3 (partial coverage keeps the same case waiting, the later entry completes it on the same Case ID, 0 model calls after acceptance), advanced rounds/interval 1; manager and finance PG regression 523 passed. Unit+harness 6304 passed with 1 pre-existing unrelated failure (deploy workflow pnpm pin). Phase 1-2 independent verify: 0 blocking, recommendations R1-R3, R5, R6 applied.",
+          "limitations": "Resolve on the real path still needs owner attestation (seam used, same as K06). Only the margin entry producer exists; staff replies, case status and provider receipts are not adapted. Receipts have no retention period; deferrals have no upper bound. A cost receipt reaches only cases of its effective_from day. The flag is off by default."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
