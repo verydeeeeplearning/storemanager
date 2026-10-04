@@ -15,6 +15,7 @@ from src.domain.entities.wakeup_commitment import (
     WakeupStatus,
     WakeupSubjectKind,
     cancel_wakeup,
+    consume_wakeup,
     next_check_state,
     schedule_wakeup,
 )
@@ -133,6 +134,19 @@ def test_cancel_closes_only_an_active_commitment() -> None:
     assert cancelled.version == first.version + 1
     with pytest.raises(IllegalTransition):
         cancel_wakeup(cancelled, reason_code="stop_requested", now=NOW)
+
+
+def test_consume_closes_only_an_active_commitment() -> None:
+    """PLAN68 K06: a recheck that completes the work consumes its occurrence."""
+    first = _schedule().commitment
+    consumed = consume_wakeup(first, now=NOW)
+    assert (consumed.status, consumed.closed_at, consumed.version) == (
+        WakeupStatus.CONSUMED,
+        NOW,
+        first.version + 1,
+    )
+    with pytest.raises(IllegalTransition):
+        consume_wakeup(consumed, now=NOW)
 
 
 def test_closed_and_active_status_must_agree_with_closed_at() -> None:

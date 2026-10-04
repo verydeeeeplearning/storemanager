@@ -91,9 +91,41 @@ def require_private_plan_pins(identity: RuntimeIdentity, policy: PolicySnapshot)
     require_manager_preview_policy(dict(authority), policy)
 
 
+#: K06 재확인은 모델을 부르지 않으므로 프롬프트와 도구가 없다(D68-18).
+RECHECK_INSTRUCTION_REF = "manager.recheck.v1"
+
+
+def require_private_recheck_context(context: RunContext) -> None:
+    """PLAN68 K06: a recheck run calls no model and no tool; it only re-reads its workload."""
+    authority, policy = context.identity.authority_context, context.policy
+    feature = authority.get("manager_feature_id")
+    if (
+        context.capability != "mgr01"
+        or context.workflow is not None
+        or authority.get("manager_stage") != "recheck"
+        or authority.get("manager_instruction_ref") != RECHECK_INSTRUCTION_REF
+        or not isinstance(feature, str)
+        or feature not in MANAGER_WORKLOAD_ROUTES
+        or not isinstance(authority.get("manager_case_id"), str)
+        or not isinstance(authority.get("manager_wakeup_commitment_id"), str)
+        or context.identity.auth_type != "on_behalf_of"
+        or context.identity.caller_actor_id != context.identity.actor_id
+        or policy.data_classification_policy_ref != "manager-dc-v1"
+        or policy.trace_policy_ref != "metrics-only-v1"
+        or policy.delegation_policy_ref != NO_DELEGATION_POLICY_REF
+        or policy.allowed_tools
+        or policy.allowed_a0_actions
+    ):
+        raise InvalidValue("manager run requires its private recheck profile")
+
+
 def manager_instruction(stage: str, feature_id: object = None) -> ManagerInstruction:
     if stage == "interpret":
         return ManagerInstruction("manager.intake.v1", COMMON_MANAGER_INSTRUCTION, ())
+    if stage == "recheck":
+        if not isinstance(feature_id, str) or feature_id not in MANAGER_WORKLOAD_ROUTES:
+            raise InvalidValue("manager recheck requires an explicit supported workload")
+        return ManagerInstruction(RECHECK_INSTRUCTION_REF, "", ())
     if (
         stage != "plan"
         or not isinstance(feature_id, str)

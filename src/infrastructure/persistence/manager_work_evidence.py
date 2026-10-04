@@ -37,7 +37,7 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
 
 _FEATURES = {"staffing": "F03", "margin": "F05", "grants": "F06"}
-_RESULTS = {
+MANAGER_RESULT_FACTS = {
     "F03": "result:staffing_assessment",
     "F05": "result:margin_assessment",
     "F06": "result:grant_assessment",
@@ -325,6 +325,6 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
             facts=(*source.facts, *facts),
             tools=tools,
             now=evidence.observed_at,
-            expected_result_refs=(_RESULTS[feature],),
+            expected_result_refs=(MANAGER_RESULT_FACTS[feature],),
             expires_at=min(source.expires_at, evidence.expires_at),
         )

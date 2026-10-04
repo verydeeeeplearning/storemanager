@@ -87,7 +87,7 @@ def _receipt(raw: dict[str, Any]) -> ManagerIntentCommandReceipt:
     return ManagerIntentCommandReceipt(**values)
 
 
-def _snapshot(raw: dict[str, Any]) -> ManagerAcceptedIntentSnapshot:
+def decode_accepted_snapshot(raw: dict[str, Any]) -> ManagerAcceptedIntentSnapshot:
     p = dict(raw)
     p["scope"] = ManagerWorkScope(**p["scope"])
     p["reviewed_payload"] = decode_intent_payload(p["reviewed_payload"])
@@ -144,7 +144,7 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 (scope.tenant_id, snapshot_id, scope.store_id),
             )
             row = cur.fetchone()
-            return _snapshot(row["payload"]) if row else None
+            return decode_accepted_snapshot(row["payload"]) if row else None
 
     @staticmethod
     def _actor(cur: Any, access: ConversationAccess) -> ManagerRepositoryActor:
@@ -267,7 +267,7 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                         "WHERE tenant_id=%s AND snapshot_id=%s",
                         (access.tenant_id, prior["snapshot_id"]),
                     )
-                    saved = _snapshot(cur.fetchone()["payload"])
+                    saved = decode_accepted_snapshot(cur.fetchone()["payload"])
                     if (
                         saved.review_hash != review.preview_hash
                         or review.expected_version != saved.draft_version

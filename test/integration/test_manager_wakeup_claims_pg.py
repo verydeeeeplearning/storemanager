@@ -116,7 +116,10 @@ def test_spent_attempts_close_the_claim_for_a_person(due, app_conn_factory):
     [closed] = _claim(app_conn_factory, due["tenant"], owner="tick-b:2", max_attempts=1)
     assert closed.stored.claim.status is WakeupClaimStatus.ATTENTION
     assert closed.stored.claim.error_code == "attempt_limit"
-    assert _claim(app_conn_factory, due["tenant"], owner="tick-c:3") == []
+    # Until the handover moves the case out of monitoring (which cancels the commitment), the
+    # occurrence comes back unchanged so a failed handover is retried rather than lost.
+    [pending] = _claim(app_conn_factory, due["tenant"], owner="tick-c:3")
+    assert pending.stored == closed.stored
 
 
 def test_a_stale_version_cannot_overwrite_a_newer_claim(due, app_conn_factory):
@@ -220,3 +223,64 @@ def test_a_monitoring_case_may_only_move_its_next_check_while_staying_in_monitor
     ):
         with pytest.raises(psycopg.Error), pg_admin.transaction():
             _case_update(pg_admin, case_id, assignments, params)
+
+
+@pytest.mark.security
+def test_the_owner_lookup_answers_only_the_worker_for_a_claimed_occurrence(due, app_conn_factory):
+    """0148: the SECURITY DEFINER lookup is narrower than the snapshot RLS it steps around."""
+    tenant, commitment_id = due["tenant"], str(due["commitment"]["commitment_id"])
+    lookup = "SELECT * FROM app.manager_recheck_owner(%s,%s)"
+    with _tx(app_conn_factory, tenant) as cur:
+        cur.execute(lookup, (tenant, commitment_id))
+        assert cur.fetchall() == [], "no claim yet, so nothing is being consumed"
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(tenant, str(uuid4()), "owner").apply(conn)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(lookup, (tenant, commitment_id))
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(str(uuid4())).apply(conn)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(lookup, (tenant, commitment_id))
+
+
+def test_recheck_rounds_restart_after_a_person_resumes(due, pg_admin, app_conn_factory):
+    """Only the unbroken run of recheck-made commitments counts toward the round limit."""
+    first = due["commitment"]
+    columns = [name for name in first if name not in {"version"}]
+
+    def insert(source_ref: str, supersedes: Any) -> str:
+        commitment_id = str(uuid4())
+        values = {
+            **{name: first[name] for name in columns},
+            "commitment_id": commitment_id,
+            "source_ref": source_ref,
+            "supersedes_id": supersedes,
+            "status": "superseded",
+            "closed_at": first["created_at"],
+        }
+        pg_admin.execute(
+            f"INSERT INTO agent_wakeup_commitments({','.join(values)},version) "
+            f"VALUES ({','.join(['%s'] * len(values))},2)",
+            tuple(values.values()),
+        )
+        return commitment_id
+
+    # Bypass the binding triggers only to build a history the counting query reads.
+    pg_admin.execute("SET session_replication_role=replica")
+    try:
+        a = str(first["commitment_id"])
+        b = insert(f"wakeup-recheck:{a}", a)
+        c = insert(f"wakeup-recheck:{b}", b)
+        d = insert("case-event:person-resumed-again", c)
+        e = insert(f"wakeup-recheck:{d}", d)
+    finally:
+        pg_admin.execute("SET session_replication_role=DEFAULT")
+    ledger = PostgresWakeupLedger(app_conn_factory)
+    with _tx(app_conn_factory, due["tenant"]) as cur:
+        rounds = {
+            name: ledger.consecutive_rounds_in_transaction(
+                cur, ledger.get_in_transaction(cur, due["tenant"], value), "wakeup-recheck:"
+            )
+            for name, value in {"a": a, "b": b, "c": c, "d": d, "e": e}.items()
+        }
+    assert rounds == {"a": 0, "b": 1, "c": 2, "d": 0, "e": 1}

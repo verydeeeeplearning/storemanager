@@ -16,17 +16,23 @@ from src.domain.entities.wakeup_claim import (
     WakeupClaim,
     WakeupClaimStatus,
     claim_wakeup,
+    hold_claim_for_attention,
 )
 from src.domain.entities.wakeup_commitment import CASE_MONITORING_RECHECK, WakeupCommitment
+from src.domain.value_objects.run_state import TERMINAL_STATES
 from src.infrastructure.persistence.manager_case_repository import ManagerCaseConflict
-from src.infrastructure.persistence.wakeup_repository import _COLUMNS as _COMMITMENT_COLUMNS
-from src.infrastructure.persistence.wakeup_repository import _decode as _decode_commitment
+from src.infrastructure.persistence.wakeup_repository import (
+    COMMITMENT_COLUMNS,
+    decode_commitment,
+)
 
 _CLAIM_COLUMNS = (
     "tenant_id,commitment_id,status,claim_generation,attempts,lease_owner,lease_until,run_id,"
     "error_code,version"
 )
-_ALIASED_COMMITMENT_COLUMNS = ",".join(f"c.{name}" for name in _COMMITMENT_COLUMNS.split(","))
+#: graph_runs 종료 상태. 이 상태의 run 은 더 이상 재확인 결과를 반영하지 않는다.
+_ENDED_RUN_STATUSES = sorted(status.value for status in TERMINAL_STATES)
+_ALIASED_COMMITMENT_COLUMNS = ",".join(f"c.{name}" for name in COMMITMENT_COLUMNS.split(","))
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +85,11 @@ class PostgresWakeupClaims:
 
         잠긴 약속은 건너뛰므로(SKIP LOCKED) 두 worker 가 같은 회차를 맡지 않는다. 시도를 다 쓴
         회차는 attention 으로 닫혀 결과에 포함되며, 호출자가 업무를 사람에게 넘긴다.
+
+        🔒 약속이 아직 active 인 동안에는 다음 두 경우도 다시 돌려준다. 먼저 attention claim 은
+           사람에게 넘기는 단계가 끝나지 않은 회차다(넘기면 업무가 monitoring 을 떠나 약속이
+           취소된다). 다음으로 연결된 run 이 결과를 반영하지 못하고 끝난 회차는 attention 으로
+           닫는다. 이 두 경우를 빼면 회차가 어떤 worker 에게도 다시 배정되지 않는다.
         """
 
         if type(limit) is not int or not 1 <= limit <= 100:
@@ -89,23 +100,32 @@ class PostgresWakeupClaims:
             "LEFT JOIN agent_wakeup_claims k "
             "ON k.tenant_id=c.tenant_id AND k.commitment_id=c.commitment_id "
             "WHERE c.tenant_id=%s AND c.status='active' AND c.purpose=%s AND c.due_at<=%s "
-            "AND (k.commitment_id IS NULL OR (k.status='claimed' AND k.lease_until<=%s)) "
+            "AND (k.commitment_id IS NULL OR (k.status='claimed' AND k.lease_until<=%s) "
+            "OR k.status='attention' OR (k.status='linked' AND EXISTS("
+            "SELECT 1 FROM graph_runs r WHERE r.tenant_id=k.tenant_id AND r.run_id=k.run_id "
+            "AND r.status=ANY(%s)))) "
             "ORDER BY c.due_at,c.commitment_id LIMIT %s FOR UPDATE OF c SKIP LOCKED",
-            (tenant_id, CASE_MONITORING_RECHECK, now, now, limit),
+            (tenant_id, CASE_MONITORING_RECHECK, now, now, _ENDED_RUN_STATUSES, limit),
         )
-        commitments = [_decode_commitment(row) for row in cur.fetchall()]
+        commitments = [decode_commitment(row) for row in cur.fetchall()]
         claimed: list[ClaimedWakeup] = []
         for commitment in commitments:
             current = self.get_in_transaction(cur, tenant_id, commitment.commitment_id)
-            claim = claim_wakeup(
-                current.claim if current is not None else None,
-                commitment,
-                owner=owner,
-                now=now,
-                lease_seconds=lease_seconds,
-                max_attempts=max_attempts,
-            )
-            stored = self._write(cur, claim, current, now)
+            if current is not None and current.claim.status is WakeupClaimStatus.ATTENTION:
+                stored = current
+            elif current is not None and current.claim.status is WakeupClaimStatus.LINKED:
+                ended = hold_claim_for_attention(current.claim, error_code="run_ended_unapplied")
+                stored = self._write(cur, ended, current, now)
+            else:
+                claim = claim_wakeup(
+                    current.claim if current is not None else None,
+                    commitment,
+                    owner=owner,
+                    now=now,
+                    lease_seconds=lease_seconds,
+                    max_attempts=max_attempts,
+                )
+                stored = self._write(cur, claim, current, now)
             claimed.append(ClaimedWakeup(commitment, stored))
         return claimed
 

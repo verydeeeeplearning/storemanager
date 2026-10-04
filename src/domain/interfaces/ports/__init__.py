@@ -113,6 +113,14 @@ from src.domain.interfaces.ports.manager_responsibilities import (
     ManagerRepositoryActor,
     ManagerResponsibilityRepositoryPort,
 )
+from src.domain.interfaces.ports.manager_wakeups import (
+    DueWakeup,
+    ManagerRecheckHandoverPort,
+    ManagerRecheckRunPort,
+    ManagerRecheckTargetPort,
+    ManagerWakeupClaimsPort,
+    RecheckTarget,
+)
 from src.domain.interfaces.ports.manager_work_evidence import ManagerWorkEvidencePort
 from src.domain.interfaces.ports.model_gateway import (
     AgentContextProjection,
@@ -231,6 +239,12 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "DueWakeup",
+    "ManagerRecheckHandoverPort",
+    "ManagerRecheckRunPort",
+    "ManagerRecheckTargetPort",
+    "ManagerWakeupClaimsPort",
+    "RecheckTarget",
     "ManagerConversationAccessPort",
     "ManagerConversationStorePort",
     "ManagerIntentRepositoryPort",

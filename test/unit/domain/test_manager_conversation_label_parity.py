@@ -90,10 +90,10 @@ def test_next_check_labels_match_the_wakeup_ledger_states() -> None:
 
 def test_completion_result_labels_match_the_work_evidence_results() -> None:
     """U04: the review card names exactly the result facts work evidence can require."""
-    from src.infrastructure.persistence.manager_work_evidence import _RESULTS
+    from src.infrastructure.persistence.manager_work_evidence import MANAGER_RESULT_FACTS
 
     labels = _label_map(_VIEW, "COMPLETION_RESULT_LABELS")
     assert labels, "COMPLETION_RESULT_LABELS was not parsed; an empty table is not parity"
-    assert all(fact.startswith("result:") for fact in _RESULTS.values())
-    assert set(labels) == {fact.removeprefix("result:") for fact in _RESULTS.values()}
+    assert all(fact.startswith("result:") for fact in MANAGER_RESULT_FACTS.values())
+    assert set(labels) == {fact.removeprefix("result:") for fact in MANAGER_RESULT_FACTS.values()}
     assert all(re.search(r"[가-힣]", label) for label in labels.values())

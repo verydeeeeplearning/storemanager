@@ -483,8 +483,21 @@
       "depends_on": [
         "P68-K05"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-04T23:30:00+00:00",
+          "artifact": "commit c3c8936e: wakeup_claim domain, manager_recheck decision rules, migration 0147 (agent_wakeup_claims, narrow monitoring self-update, ledger-match deferred trigger), wakeup_claim_repository",
+          "checks": "Domain unit tests for claim lease/generation/attempts and recheck outcomes; PG on private storeos_k05 for claims, RLS, two-connection race and the 0051 guard regression.",
+          "limitations": "Phases 1-2 only: no consumer, run or tick stage."
+        },
+        {
+          "at": "2026-10-05T09:00:00+00:00",
+          "artifact": "K06 Phases 3-4: ConsumeManagerWakeups use case and ports, manager_wakeup_store adapters, mgr01 'recheck' stage (instruction, policy without tools or delegation, private context guard, driver branch), ManagerRecheckConsumer, migration 0148 (scoped owner lookup, agent_manager_recheck_results), tick _manager_wakeups stage behind MANAGER_WAKEUPS_ENABLED",
+          "checks": "PG on private storeos_k05: recheck tick e2e 3 (keep monitoring with next commitment, lost acceptor handed over without reading the source, resolve through a seam that removes only owner attestation; 0 model calls), recovery 5 (died after claim, died after run creation, two workers, attempts spent, owner takeover before link), claims 14 (lookup scope, rounds restart after a person resumes); manager PG regression 116 passed. Unit+harness 6226 passed with 1 pre-existing unrelated failure (deploy workflow pnpm pin). Independent verify found 2 blocking defects (renamed import in a unit test, orphan run looping after takeover before link); both fixed and covered. Simplify applied 7 changes.",
+          "limitations": "Phase 5 (worker heartbeat, '처리 지연' display) and Phase 6 records are not done, so the case screen still cannot claim automatic rechecks run. Every accepted contract requires owner attestation, so automatic resolve does not happen on the real path yet. No backoff for a handover that keeps failing; retention expiry is reported as owner_access_lost. The K07 four-state source record is pending K07 (source_coverage is stored now). The flag is off by default and mgr01 stays dev-admission only."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {

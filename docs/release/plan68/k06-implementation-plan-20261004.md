@@ -2,7 +2,7 @@
 
 **Status**: In Progress
 **Started**: 2026-10-04
-**Last Updated**: 2026-10-04
+**Last Updated**: 2026-10-05
 
 **CRITICAL INSTRUCTIONS**: 각 단계를 마치면 체크박스를 갱신하고, 품질 게이트를 모두 통과한 뒤에만 다음 단계로 간다. 실패한 검사를 건너뛰지 않는다.
 
@@ -26,16 +26,16 @@ K05가 만든 재개 약속 원장(`agent_wakeup_commitments`)의 active 약속�
 | Layer | Components | Responsibility |
 |---|---|---|
 | Domain | `wakeup_claim.py`(claim 수명), `manager_recheck.py`(재조회 결과 → 업무 결과 판정, 다음 회차 시각) | 순수 규칙. lease·generation·attempts, 결과 판정 |
-| Application | `consume_manager_wakeups.py`(claim → 접수자 권한 → run 생성 → link), 포트 `WakeupClaimPort`, `RecheckRunPort`, `CaseOwnerAuthorityPort` | 순서 조정만 한다 |
+| Application | `consume_manager_wakeups.py`(claim → 접수자 권한 → run 생성 → link), 포트 `ManagerWakeupClaimsPort`, `ManagerRecheckTargetPort`, `ManagerRecheckRunPort`, `ManagerRecheckHandoverPort` | 순서 조정만 한다 |
 | Infrastructure | migration 0147, `wakeup_claim_repository.py`, recheck run producer, `manager_recheck_consumer.py`, tick 단계 조립, heartbeat 저장 | DB, run 큐, 원천 재조회 |
 | Presentation | 접수 화면의 '처리 지연' 표시, `scripts/workers/run_manager_wakeups.py`(1회 실행) | 입출력 |
 
 | Decision | Rationale | Trade-offs |
 |---|---|---|
 | claim은 별도 표 `agent_wakeup_claims` | 0145 원장은 close-only이며 active 1개 부분 unique 인덱스의 의미를 바꾸지 않는다 | 표가 1개 늘어난다 |
-| run 멱등 키는 `wakeup:{commitment_id}`(generation 제외) | §4.2의 'run 생성 뒤 죽어도 같은 key로 같은 run 회수'와 맞는다 | 재claim 시 기존 run을 찾아 link해야 한다 |
+| run 멱등 키는 `manager-wakeup:{commitment_id}:recheck`(generation 제외) | §4.2의 'run 생성 뒤 죽어도 같은 key로 같은 run 회수'와 맞는다 | 재claim 시 기존 run을 찾아 link해야 한다 |
 | 0147에서 monitoring→monitoring 갱신을 좁게 허용 | 현재 가드(0051)는 이 전이를 금지한다. next_check_at 변경과 run_refs·evidence_refs 추가 외에는 바꾸지 않을 때만 허용한다 | 0051 함수를 재정의하므로 기존 전이 시험 전체를 회귀로 돌린다 |
-| recheck는 새 evidence 버전을 남긴다 | 확정 시점 재조회와 같은 근거 사슬을 재사용하고, 다음 회차와 K08이 비교 기준을 가진다 | 근거 행이 회차마다 늘어난다(보존은 K15) |
+| recheck는 결과 행에 판정과 원천 coverage를 남긴다(구현 시 변경, Notes 참조) | 업무 근거 표는 메시지·대화에 결속되어 있어 회차 재조회를 같은 표에 쓰면 결속 규칙을 넓혀야 한다 | 변화 비교 기준은 K07·K08이 정한다 |
 | heartbeat는 tick 단위 행 1개(tenant 무관 전역 표, maintenance 역할만 쓰기) | 접수 화면이 '처리 지연'을 판단할 수 있어야 한다 | 새 역할 권한 시험이 필요하다 |
 
 ## Implementation Phases
@@ -86,4 +86,19 @@ K05가 만든 재개 약속 원장(`agent_wakeup_commitments`)의 active 약속�
 
 - Phase 1: 100% (도메인 규칙)
 - Phase 2: 100% (0147, claim 저장소, 원장 일치 지연 트리거)
-- Phase 3~6: 0%
+- Phase 3: 100% (소비 use case, 포트 어댑터, 'recheck' 단계 정책, tick 조립, 복구 PG 시험 4건)
+- Phase 4: 100% (0148 결과 표와 접수자 조회 함수, recheck consumer, tick e2e PG 시험 3건)
+- Phase 5~6: 0%
+
+## Notes & Learnings
+
+- 접수 직후 업무는 detected 상태다. 따라서 재개 약속은 확인(acknowledge), 인계(takeover), monitoring 재개를 거친 업무에서만 생긴다. tick e2e 시험은 이 순서를 실제 API로 실행한다.
+- tick 단계는 사람 GUC 없이 tenant 범위로 실행되므로 접수 스냅숏을 직접 읽을 수 없다. 따라서 0148에 접수자와 역할 후보만 돌려주는 SECURITY DEFINER 조회 함수를 추가했다. 멤버십과 매장 범위는 그 뒤 사람 세션에서 다시 검증한다.
+- 계획에 적은 1회 실행 스크립트(`scripts/workers/run_manager_wakeups.py`)는 만들지 않았다. 스크립트가 만든 재확인 run도 결국 tick이 구동해야 하므로, 별도 진입점은 tick과 같은 단계를 한 번 더 두는 결과가 된다. 또한 진입점이 둘이면 한쪽만 실행되는 운영 상태가 생길 수 있다.
+- claim 조회는 약속이 active인 동안 attention claim(사람에게 넘기는 단계가 끝나지 않은 회차)과 종료된 run에 연결된 claim도 다시 돌려준다. 이 두 경우를 제외하면 회차가 어떤 worker에게도 다시 배정되지 않는다.
+- 현재 모든 접수 업무의 완료 계약은 점주 확인을 요구한다(K11 전까지 유지하는 보호 장치). 따라서 실제 경로의 자동 완료는 아직 일어나지 않으며, resolve 분기는 그 요구만 제거한 시험으로 확인했다.
+- 연결 전에 버려진 재확인 run을 tick이 lease 만료 전에 구동하면 consumer는 원천을 읽지 않고 run을 큐로 돌려보낸다(done=False). 그 이유는 실패로 끝내면 회차가 사람에게 넘어가기 때문이다. 재claim이 같은 멱등 키로 그 run을 연결하면 다음 구동이 결과를 반영한다(복구 시험 2번).
+- 독립 검증(2026-10-05)이 차단 결함 2건을 찾았고 같은 변경에서 고쳤다. 먼저 `MANAGER_RESULT_FACTS` 이름 변경이 단위 시험 import 를 깨뜨렸다. 다음으로 run 을 연결하기 전에 점주가 업무를 인계받아 약속이 닫히면 남은 run 이 매 tick 큐로 돌아가며 끝나지 않았다. 따라서 consumer 는 약속이 닫힌 미연결 claim 을 attention(`commitment_closed`)으로 닫고 반영 없이 run 을 끝낸다.
+- 같은 검증의 보안 권고에 따라 0148 조회 함수를 좁혔다. 함수는 사람 actor GUC 가 없는 세션에만 답하고, claim 이 있는 active 약속의 업무에 대해서만 행을 돌려준다. 또한 재확인 회차 수는 사람이 마지막으로 재개한 약속 이후 이어진 재확인 약속만 센다. 따라서 상한에 닿아 사람에게 넘어간 업무를 다시 재개하면 회차가 0부터 시작한다.
+- 결과 행에 `source_coverage`(complete, partial, unknown, stale)를 남긴다. 원천을 읽지 않은 회차는 비워 둔다. PLAN_68A K06 추가 수용 조건의 'K07 4가지 상태' 기록은 K07이 어휘를 정한 뒤 이 값에서 대응시킨다. 따라서 그 조건은 K07 완료 전까지 열린 항목이다.
+- 후속 항목은 다음과 같다. 첫째, 사람에게 넘기는 단계가 계속 실패하면 같은 회차가 매 tick 다시 반환되며 backoff 가 없다. 또한 그런 회차가 tenant 상한(기본 5) 이상이면 뒤의 due 회차가 claim 되지 않는다. 둘째, 접수 스냅숏 보존 기한이 지난 업무도 사유 `owner_access_lost` 로 넘어간다. 보존 만료와 권한 상실을 구분하는 사유는 K15 보존 정책과 함께 정한다.

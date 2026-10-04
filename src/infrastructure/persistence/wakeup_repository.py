@@ -22,6 +22,7 @@ from src.domain.entities.wakeup_commitment import (
     WakeupScheduleChange,
     WakeupStatus,
     WakeupSubjectKind,
+    consume_wakeup,
     schedule_wakeup,
 )
 from src.domain.value_objects.manager import CaseLifecycle
@@ -30,15 +31,15 @@ from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
 )
 
-_COLUMNS = (
+COMMITMENT_COLUMNS = (
     "tenant_id,commitment_id,subject_kind,subject_id,store_id,purpose,due_at,"
     "recurrence_seconds,status,version,supersedes_id,source_ref,reason_code,created_by,"
     "created_at,closed_at"
 )
-_PLACEHOLDERS = ",".join(["%s"] * len(_COLUMNS.split(",")))
+_PLACEHOLDERS = ",".join(["%s"] * len(COMMITMENT_COLUMNS.split(",")))
 
 
-def _decode(row: dict[str, Any]) -> WakeupCommitment:
+def decode_commitment(row: dict[str, Any]) -> WakeupCommitment:
     return WakeupCommitment(
         tenant_id=str(row["tenant_id"]),
         commitment_id=str(row["commitment_id"]),
@@ -96,12 +97,12 @@ class PostgresWakeupLedger:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    f"SELECT {_COLUMNS} FROM agent_wakeup_commitments "
+                    f"SELECT {COMMITMENT_COLUMNS} FROM agent_wakeup_commitments "
                     "WHERE tenant_id=%s AND subject_kind='manager_case' "
                     "AND subject_id=ANY(%s::uuid[]) AND purpose=%s AND status='active'",
                     (scope.tenant_id, ids, purpose),
                 )
-                return {str(row["subject_id"]): _decode(row) for row in cur.fetchall()}
+                return {str(row["subject_id"]): decode_commitment(row) for row in cur.fetchall()}
 
     def schedule_case_monitoring_in_transaction(
         self,
@@ -111,6 +112,7 @@ class PostgresWakeupLedger:
         source_ref: str,
         created_by: str,
         now: datetime,
+        reason_code: str = "monitoring_resumed",
     ) -> WakeupCommitment:
         """monitoring 업무의 다음 확인을 원장에 등록한다.
 
@@ -145,11 +147,62 @@ class PostgresWakeupLedger:
             due_at=case.next_check_at,
             recurrence_seconds=None,
             source_ref=source_ref,
-            reason_code="monitoring_resumed",
+            reason_code=reason_code,
             created_by=created_by,
             now=now,
         )
         return self._apply(cur, change)
+
+    def get_in_transaction(
+        self, cur: Any, tenant_id: str, commitment_id: str, *, lock: bool = False
+    ) -> WakeupCommitment | None:
+        return self._select(
+            cur,
+            "tenant_id=%s AND commitment_id=%s" + (" FOR UPDATE" if lock else ""),
+            (tenant_id, commitment_id),
+        )
+
+    def consume_in_transaction(
+        self, cur: Any, current: WakeupCommitment, *, now: datetime
+    ) -> WakeupCommitment:
+        consumed = consume_wakeup(current, now=now)
+        cur.execute(
+            "UPDATE agent_wakeup_commitments SET status=%s,closed_at=%s,version=%s "
+            "WHERE tenant_id=%s AND commitment_id=%s AND version=%s AND status='active' "
+            f"RETURNING {COMMITMENT_COLUMNS}",
+            (
+                consumed.status.value,
+                consumed.closed_at,
+                consumed.version,
+                consumed.tenant_id,
+                consumed.commitment_id,
+                current.version,
+            ),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ManagerCaseConflict("the active wakeup commitment changed concurrently")
+        return decode_commitment(row)
+
+    def consecutive_rounds_in_transaction(
+        self, cur: Any, commitment: WakeupCommitment, prefix: str
+    ) -> int:
+        """이 약속부터 supersedes 를 거슬러 올라가며 출처가 `prefix` 인 약속이 이어진 수.
+
+        사람이 monitoring 을 다시 재개하면 그 약속의 출처가 달라지므로 수는 0 부터 다시 센다.
+        """
+
+        cur.execute(
+            "WITH RECURSIVE chain AS ("
+            "SELECT commitment_id,supersedes_id,source_ref FROM agent_wakeup_commitments "
+            "WHERE tenant_id=%s AND commitment_id=%s "
+            "UNION ALL SELECT w.commitment_id,w.supersedes_id,w.source_ref "
+            "FROM agent_wakeup_commitments w JOIN chain ON w.commitment_id=chain.supersedes_id "
+            "WHERE w.tenant_id=%s AND starts_with(chain.source_ref,%s)) "
+            "SELECT count(*) AS n FROM chain WHERE starts_with(source_ref,%s)",
+            (commitment.tenant_id, commitment.commitment_id, commitment.tenant_id, prefix, prefix),
+        )
+        return int(cur.fetchone()["n"])
 
     def _apply(self, cur: Any, change: WakeupScheduleChange) -> WakeupCommitment:
         closed = change.superseded
@@ -170,16 +223,18 @@ class PostgresWakeupLedger:
                 raise ManagerCaseConflict("the active wakeup commitment changed concurrently")
         try:
             cur.execute(
-                f"INSERT INTO agent_wakeup_commitments({_COLUMNS}) "
-                f"VALUES ({_PLACEHOLDERS}) RETURNING {_COLUMNS}",
+                f"INSERT INTO agent_wakeup_commitments({COMMITMENT_COLUMNS}) "
+                f"VALUES ({_PLACEHOLDERS}) RETURNING {COMMITMENT_COLUMNS}",
                 _values(change.commitment),
             )
         except errors.UniqueViolation as exc:
             raise ManagerCaseConflict("another active wakeup commitment was registered") from exc
-        return _decode(cur.fetchone())
+        return decode_commitment(cur.fetchone())
 
     @staticmethod
     def _select(cur: Any, where: str, params: tuple[Any, ...]) -> WakeupCommitment | None:
-        cur.execute(f"SELECT {_COLUMNS} FROM agent_wakeup_commitments WHERE {where}", params)
+        cur.execute(
+            f"SELECT {COMMITMENT_COLUMNS} FROM agent_wakeup_commitments WHERE {where}", params
+        )
         row = cur.fetchone()
-        return _decode(row) if row is not None else None
+        return decode_commitment(row) if row is not None else None

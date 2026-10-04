@@ -970,6 +970,69 @@ def resume_manager_case_monitoring(
     )
 
 
+def reschedule_manager_case_recheck(
+    *,
+    case: ManagerCase,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    next_check_at: datetime,
+    run_ref: str,
+    evidence_ref: str,
+    event_id: str,
+    idempotency_key: str,
+    occurred_at: datetime,
+) -> CaseChange:
+    """PLAN68 K06: a recheck keeps monitoring and moves only the next round.
+
+    🔒 This is the only monitoring self-update. The 0147 guard accepts exactly this shape and
+       its deferred trigger requires the ledger's active commitment to match by commit time.
+    """
+
+    if case.tenant_id != expected_tenant_id or case.store_id != expected_store_id:
+        raise CrossTenantAccess("manager case tenant/store scope mismatch")
+    _aware(occurred_at, "occurred_at")
+    _aware(next_check_at, "next_check_at")
+    if occurred_at < case.updated_at:
+        raise IllegalTransition("case events cannot move the audit clock backwards")
+    if case.lifecycle is not CaseLifecycle.MONITORING:
+        raise IllegalTransition("only a monitoring case schedules its next recheck")
+    if next_check_at <= occurred_at or next_check_at == case.next_check_at:
+        raise InvalidValue("the next recheck must be a new future time")
+    _required(run_ref, "run_ref")
+    _required(evidence_ref, "evidence_ref")
+    updated = replace(
+        case,
+        next_check_at=next_check_at,
+        run_refs=tuple(dict.fromkeys((*case.run_refs, run_ref))),
+        evidence_refs=tuple(dict.fromkeys((*case.evidence_refs, evidence_ref))),
+        version=case.version + 1,
+        updated_at=occurred_at,
+    )
+    return CaseChange(
+        case=updated,
+        event=_event(
+            updated,
+            event_id=event_id,
+            event_type="case.recheck_scheduled",
+            idempotency_key=idempotency_key,
+            actor_type="manager_agent",
+            actor_ref="manager-recheck",
+            occurred_at=occurred_at,
+            payload={
+                "external_effect_performed": False,
+                "next_check_at": next_check_at.isoformat(),
+                "previous_next_check_at": (
+                    case.next_check_at.isoformat() if case.next_check_at else None
+                ),
+                "run_ref": run_ref,
+            },
+            evidence_refs=(evidence_ref,),
+            source_type="manager_recheck",
+            source_ref=run_ref,
+        ),
+    )
+
+
 def kst_day_bounds(moment: datetime) -> tuple[datetime, datetime]:
     """`moment` 가 속한 **KST 달력 하루**의 반열린 구간 `[시작, 끝)`.
 

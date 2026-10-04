@@ -214,6 +214,12 @@ def cancel_wakeup(
     return replace(_close(current, WakeupStatus.CANCELLED, now), reason_code=reason_code)
 
 
+def consume_wakeup(current: WakeupCommitment, *, now: datetime) -> WakeupCommitment:
+    """K06 재확인이 업무를 완료로 옮길 때 그 회차의 약속을 소비한 것으로 닫는다."""
+
+    return _close(current, WakeupStatus.CONSUMED, now)
+
+
 def next_check_state(
     *, next_check_at: datetime | None, active: WakeupCommitment | None, now: datetime
 ) -> NextCheckState:

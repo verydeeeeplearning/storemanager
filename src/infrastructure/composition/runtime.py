@@ -39,6 +39,7 @@ from src.infrastructure.runtime.tick_policy import (
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.application.use_cases.consume_manager_wakeups import ManagerWakeupPassReport
     from src.application.use_cases.manager_intents import ManagerIntents
     from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
     from src.domain.interfaces.ports import RunContext
@@ -1085,6 +1086,9 @@ class ManagerMessageRuntime:
     intake_for: Callable[[Any, Any, Any], Any]
     plan_for: Callable[[Any, Any, Any], Any]
     run_pass: Callable[[str], ManagerMessagePassReport]
+    # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
+    recheck_for: Callable[[Any, Any, Any], Any] | None = None
+    wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
 
 
 def build_manager_message_runtime(
@@ -1204,9 +1208,73 @@ def build_manager_message_runtime(
         salt_version=salt_version,
         limit=per_tenant,
     )
-    return ManagerMessageRuntime(
-        staged_admission=admission, intake_for=intake, plan_for=plan, run_pass=messages.run
+    recheck_for, wakeup_pass = _build_manager_wakeups(
+        app_factory, runs=runs, sources=sources, salt_version=salt_version, worker_id=worker_id
     )
+    return ManagerMessageRuntime(
+        staged_admission=admission,
+        intake_for=intake,
+        plan_for=plan,
+        run_pass=messages.run,
+        recheck_for=recheck_for,
+        wakeup_pass=wakeup_pass,
+    )
+
+
+def _build_manager_wakeups(
+    app_factory: Callable[[], Any],
+    *,
+    runs: Any,
+    sources: Any,
+    salt_version: str,
+    worker_id: str,
+) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
+    """PLAN68 K06 재개 약속 소비 단계와 recheck consumer 를 조립한다 (D68-18).
+
+    🔒 `MANAGER_WAKEUPS_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 due 약속은 원장에
+       남고, 업무 상세는 다음 확인을 예정으로 계속 보여 준다.
+    """
+    if not parts._flag_enabled("MANAGER_WAKEUPS_ENABLED"):
+        return None, None
+    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+    from src.infrastructure.persistence.manager_wakeup_store import (
+        PostgresManagerRecheckHandover,
+        PostgresManagerRecheckTargets,
+        PostgresManagerWakeupClaims,
+    )
+    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+    from src.infrastructure.runtime.manager_recheck_consumer import ManagerRecheckConsumer
+    from src.infrastructure.runtime.manager_recheck_runs import PostgresManagerRecheckRuns
+
+    cases = PostgresManagerCaseRepository(app_factory)
+    targets = PostgresManagerRecheckTargets(app_factory)
+    stage = ConsumeManagerWakeups(
+        claims=PostgresManagerWakeupClaims(app_factory),
+        targets=targets,
+        runs=PostgresManagerRecheckRuns(runs, salt_version=salt_version),
+        handover=PostgresManagerRecheckHandover(app_factory, cases),
+        # 인스턴스마다 다른 owner 다(메시지 pass 와 같은 이유).
+        owner=f"{worker_id}:wakeups:{uuid.uuid4().hex[:12]}",
+        lease_seconds=config._bounded_int_env(
+            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
+        ),
+        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
+        max_attempts=config._bounded_int_env(
+            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
+        ),
+    )
+    consumer = ManagerRecheckConsumer(
+        app_factory,
+        sources=sources,
+        targets=targets,
+        cases=cases,
+        ledger=PostgresWakeupLedger(app_factory),
+        max_rounds=config._bounded_int_env("MANAGER_RECHECK_MAX_ROUNDS", 6, minimum=1, maximum=100),
+    )
+    return consumer, stage.run
 
 
 def build_default_manager_intents_service(
@@ -1285,6 +1353,7 @@ def build_agent_tick_driver(
     approval_resume: Any | None = None,
     manager_intake_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_plan_for: Callable[[Any, Any, Any], Any] | None = None,
+    manager_recheck_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1354,7 +1423,17 @@ def build_agent_tick_driver(
             run_version=claimed.run_version,
         )
         if ctx.capability == "mgr01":
-            if ctx.identity.authority_context.get("manager_stage") == "plan":
+            manager_stage = ctx.identity.authority_context.get("manager_stage")
+            if manager_stage == "recheck":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_recheck_context,
+                )
+
+                if manager_recheck_for is None:
+                    raise InvalidValue("manager recheck run requires its actual recheck consumer")
+                require_private_recheck_context(ctx)
+                return manager_recheck_for(ctx, claimed, scope)
+            if manager_stage == "plan":
                 from src.infrastructure.runtime.manager_instructions import (
                     require_private_plan_context,
                 )
@@ -2163,6 +2242,7 @@ def _build_default_agent_driver(
         ),
         manager_intake_for=manager.intake_for if manager else None,
         manager_plan_for=manager.plan_for if manager else None,
+        manager_recheck_for=manager.recheck_for if manager else None,
     )
 
 
@@ -2616,30 +2696,62 @@ def build_tick_runtime(
         incident_signal_errors: list[str] = []
         manager_message_outcomes: list[list[str]] = []
         manager_message_errors: list[list[str]] = []
+        manager_wakeup_outcomes: list[list[str]] = []
+        manager_wakeup_errors: list[list[str]] = []
+        wakeup_pass = manager_messages.wakeup_pass if manager_messages is not None else None
+
+        def _manager_pass(
+            tid: str,
+            run_pass: Callable[[str], ManagerMessagePassReport | ManagerWakeupPassReport],
+            *,
+            name: str,
+            outcomes: list[list[str]],
+            pass_errors: list[list[str]],
+        ) -> None:
+            # 메시지 pass 와 재개 약속 pass 가 공유하는 기록 규칙이다. 실패는 tenant 별
+            # marker 1개로 `errors` 에 남기고 다른 tick 책무를 막지 않는다.
+            marker = f"manager-{name}s:{tid}"
+            if time.monotonic() >= tick_hard_deadline - safety_margin:
+                pass_errors.append([tid, "", "DeadlineExhausted"])
+                return
+            try:
+                result = run_pass(tid)
+            except Exception as exc:  # noqa: BLE001 — 다른 tick 책무를 막지 않는다
+                _log.warning("manager %s pass failed %s: %s", name, tid, type(exc).__name__)
+                pass_errors.append([tid, "", type(exc).__name__])
+                if marker not in errors:
+                    errors.append(marker)
+                return
+            outcomes.extend([tid, item_id, status] for item_id, status in result.outcomes)
+            if result.errors:
+                pass_errors.extend([tid, item_id, code] for item_id, code in result.errors)
+                if marker not in errors:
+                    errors.append(marker)
+
+        def _manager_wakeups(tid: str) -> None:
+            # PLAN68 K06: due 회차를 claim 하고 재확인 run 을 만든다. 모델을 부르지 않으며,
+            # 같은 tick 의 run_tick 이 그 run 을 구동해 결과를 반영한다.
+            if wakeup_pass is not None:
+                _manager_pass(
+                    tid,
+                    wakeup_pass,
+                    name="wakeup",
+                    outcomes=manager_wakeup_outcomes,
+                    pass_errors=manager_wakeup_errors,
+                )
 
         def _manager_messages(tid: str) -> None:
             # PLAN_68 K04: 앞 pass 가 해석 run 을 만들면 같은 tick 의 run_tick 이 그 run 을
             # 구동할 수 있고, 뒤 pass 가 해석 결과로 계획 run 을 만든다. 계획 run 구동과
             # 게시는 다음 tick 부터다.
-            if manager_messages is None:
-                return
-            marker = f"manager-messages:{tid}"
-            if time.monotonic() >= tick_hard_deadline - safety_margin:
-                manager_message_errors.append([tid, "", "DeadlineExhausted"])
-                return
-            try:
-                result = manager_messages.run_pass(tid)
-            except Exception as exc:  # noqa: BLE001 — 다른 tick 책무를 막지 않는다
-                _log.warning("manager message pass failed %s: %s", tid, type(exc).__name__)
-                manager_message_errors.append([tid, "", type(exc).__name__])
-                if marker not in errors:
-                    errors.append(marker)
-                return
-            manager_message_outcomes.extend([tid, mid, status] for mid, status in result.outcomes)
-            if result.errors:
-                manager_message_errors.extend([tid, mid, code] for mid, code in result.errors)
-                if marker not in errors:
-                    errors.append(marker)
+            if manager_messages is not None:
+                _manager_pass(
+                    tid,
+                    manager_messages.run_pass,
+                    name="message",
+                    outcomes=manager_message_outcomes,
+                    pass_errors=manager_message_errors,
+                )
 
         tick_started = time.monotonic()
         deep_agent_drain_deadline = tick_started + deep_drain_seconds
@@ -2664,6 +2776,7 @@ def build_tick_runtime(
             # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
             tenant_driver = drive or agent_driver or parts._unconfigured_agent_driver
             _manager_messages(tid)
+            _manager_wakeups(tid)
             report = None
             outer_error: Exception | None = None
             try:
@@ -2889,6 +3002,9 @@ def build_tick_runtime(
             "manager_messages_configured": manager_messages is not None,
             "manager_message_outcomes": manager_message_outcomes,
             "manager_message_errors": manager_message_errors,
+            "manager_wakeups_configured": wakeup_pass is not None,
+            "manager_wakeup_outcomes": manager_wakeup_outcomes,
+            "manager_wakeup_errors": manager_wakeup_errors,
             "canary_outcomes": canary_outcomes,
             "canary_errors": canary_errors,
             "canary_reconciliation_configured": canary_reconciler is not None,
