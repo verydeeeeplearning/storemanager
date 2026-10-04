@@ -1,4 +1,4 @@
-"""PLAN68 U01: MESSAGE_LABELS translates exactly the durable message-processing enum."""
+"""PLAN68 U01: MESSAGE_PROCESSING_LABELS translates exactly the durable message-processing enum."""
 
 from __future__ import annotations
 
@@ -16,10 +16,12 @@ _WEB = _ROOT / "web" / "lib" / "manager-conversation-contract.ts"
 
 def _assert_message_labels(path: Path) -> None:
     expected = {status.value for status in MessageProcessingStatus}
-    labels = _label_map(path, "MESSAGE_LABELS")
+    labels = _label_map(path, "MESSAGE_PROCESSING_LABELS")
     assert len(expected) == 4, "processing vocabulary changed; review its web labels together"
-    assert labels, "MESSAGE_LABELS was not parsed; an empty table is not parity"
-    assert set(labels) == expected, "MESSAGE_LABELS must exactly match MessageProcessingStatus"
+    assert labels, "MESSAGE_PROCESSING_LABELS was not parsed; an empty table is not parity"
+    assert set(labels) == expected, (
+        "MESSAGE_PROCESSING_LABELS must exactly match MessageProcessingStatus"
+    )
     assert all(label.strip() and re.search(r"[가-힣]", label) for label in labels.values()), (
         "each message-processing state needs a nonempty Korean label"
     )
@@ -33,7 +35,7 @@ def test_message_processing_labels_match_the_backend_contract_and_are_korean() -
 def test_label_sensor_detects_key_and_translation_drift(tmp_path: Path, mutation: str) -> None:
     """Mutate only a temporary copy, proving this sensor inspects content, not its name."""
     source = _WEB.read_text(encoding="utf-8")
-    label = _label_map(_WEB, "MESSAGE_LABELS")[MessageProcessingStatus.PENDING.value]
+    label = _label_map(_WEB, "MESSAGE_PROCESSING_LABELS")[MessageProcessingStatus.PENDING.value]
     original = f"pending: '{label}',"
     replacements = {
         "missing": "",

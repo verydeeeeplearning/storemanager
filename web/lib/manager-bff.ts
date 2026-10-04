@@ -83,6 +83,13 @@ export type ManagerProxyInput = {
   query?: Readonly<Record<string, string>>;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  /** 상류가 `Idempotency-Key` 헤더로 요구하는 쓰기의 키. 라우트가 먼저 검증한다. */
+  idempotencyKey?: string;
+  /**
+   * 화면이 상태를 구분해야 하는 상류 `detail` 코드 allowlist.
+   * 🔒 목록에 있는 고정 어휘만 통과한다. 그 밖의 본문은 계속 버린다.
+   */
+  upstreamDetails?: ReadonlySet<string>;
 };
 
 export type ManagerJsonProxyInput = ManagerProxyInput & {
@@ -96,6 +103,7 @@ export function managerError(
   retryable: boolean,
   nextSafeAction: string,
   traceRef: string | null = null,
+  detail?: string,
 ) {
   return NextResponse.json(
     {
@@ -104,42 +112,48 @@ export function managerError(
       retryable,
       next_safe_action: nextSafeAction,
       trace_ref: traceRef,
+      ...(detail === undefined ? {} : { detail }),
     },
     { status },
   );
 }
 
-/** 게이트 응답 본문의 상한. 실제 본문은 ~60바이트다 — 이보다 크면 게이트가 아니다. */
-const MAX_GATE_BODY_BYTES = 4096;
+/** upstream 오류 본문의 상한. 게이트(~60바이트)와 FastAPI `detail`(수십 바이트)만 읽는다. */
+const MAX_ERROR_BODY_BYTES = 4096;
 
 /**
- * upstream 503 이 **기능 게이트**인지 읽는다.
+ * upstream 오류 본문을 크기 상한 안에서 JSON 으로 읽는다. 읽지 못하면 `undefined`.
  *
- * 반환: 플래그(알려진 이름) · `null`(게이트지만 이름 미상) · `undefined`(게이트 아님).
- *
- * 🔒 **본문을 그대로 흘려보내지 않는다.** upstream 오류 본문은 내부 메시지를 담을 수
- *    있어 통째로 전달하면 안 된다. 여기서 꺼내는 것은 `featureFlag` **하나뿐**이고
- *    그마저 알려진 어휘일 때만 통과시킨다.
+ * 🔒 **반환값을 그대로 흘려보내지 않는다.** upstream 오류 본문은 내부 메시지를 담을 수
+ *    있다. 호출자는 `upstreamGateFlagOf`(알려진 플래그)와 `allowlistedDetail`(고정 어휘)로만
+ *    값을 꺼내고, 그 밖의 필드는 버린다.
  */
-async function readFeatureGate(
-  upstream: Response,
-): Promise<Plan40Flag | null | undefined> {
+async function readUpstreamError(upstream: Response): Promise<unknown> {
   if (!(upstream.headers.get('content-type') ?? '').includes('application/json')) return undefined;
   // ⚠️ `content-length` 는 **있다고 가정하지 않는다.** 중간 프록시가 chunked 로 다시
   //    실어 보내면 헤더가 사라지고, 헤더를 전제로 짜면 게이트 판별이 그때부터 조용히
   //    실패한다(테스트는 통과한 채로). 있으면 먼저 걸러 내고, 없으면 읽고 나서 잰다 —
   //    ok 경로가 이미 쓰는 방식과 같다.
   const declared = Number(upstream.headers.get('content-length') ?? '0');
-  if (Number.isFinite(declared) && declared > MAX_GATE_BODY_BYTES) return undefined;
+  if (Number.isFinite(declared) && declared > MAX_ERROR_BODY_BYTES) return undefined;
   let payload: unknown;
   try {
     const text = await upstream.text();
-    if (Buffer.byteLength(text, 'utf8') > MAX_GATE_BODY_BYTES) return undefined;
+    if (Buffer.byteLength(text, 'utf8') > MAX_ERROR_BODY_BYTES) return undefined;
     payload = JSON.parse(text);
   } catch {
     return undefined;
   }
-  return upstreamGateFlagOf(payload);
+  return payload;
+}
+
+function allowlistedDetail(
+  payload: unknown,
+  allowed: ReadonlySet<string> | undefined,
+): string | undefined {
+  if (!allowed || typeof payload !== 'object' || payload === null) return undefined;
+  const detail = (payload as Record<string, unknown>).detail;
+  return typeof detail === 'string' && allowed.has(detail) ? detail : undefined;
 }
 
 /**
@@ -1194,6 +1208,7 @@ async function proxyManager(
       headers: {
         authorization: `Bearer ${input.accessToken}`,
         ...(encodedBody ? { 'content-type': 'application/json' } : {}),
+        ...(input.idempotencyKey ? { 'idempotency-key': input.idempotencyKey } : {}),
       },
       body: encodedBody,
       cache: 'no-store',
@@ -1217,7 +1232,9 @@ async function proxyManager(
   const traceRef = trace && TRACE_REF.test(trace) ? trace : null;
   if (!upstream.ok) {
     const status = SAFE_UPSTREAM_STATUS.has(upstream.status) ? upstream.status : 502;
-    const gate = status === 503 ? await readFeatureGate(upstream) : undefined;
+    const payload =
+      status === 503 || input.upstreamDetails ? await readUpstreamError(upstream) : undefined;
+    const gate = status === 503 ? upstreamGateFlagOf(payload) : undefined;
     if (gate !== undefined) return featureGateError(gate, traceRef);
     return managerError(
       status,
@@ -1226,6 +1243,7 @@ async function proxyManager(
       [429, 503].includes(status),
       UPSTREAM_SAFE_ACTION[status] ?? '잠시 후 다시 조회해 주세요.',
       traceRef,
+      allowlistedDetail(payload, input.upstreamDetails),
     );
   }
   const contentType = upstream.headers.get('content-type') ?? '';

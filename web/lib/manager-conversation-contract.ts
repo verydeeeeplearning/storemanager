@@ -96,7 +96,7 @@ function messageStatus(value: unknown): value is MessageProcessingStatus {
   return value === 'pending' || value === 'processing' || value === 'completed' || value === 'failed';
 }
 
-const MESSAGE_LABELS: Record<MessageProcessingStatus, string> = {
+export const MESSAGE_PROCESSING_LABELS: Record<MessageProcessingStatus, string> = {
   pending: '메시지가 접수됐어요.',
   processing: '메시지를 확인하고 있어요.',
   completed: '메시지 처리가 끝났어요.',
@@ -124,7 +124,7 @@ export function projectManagerMessageReceipt(payload: unknown): ManagerMessagePr
   // Completed here means message processing only. Work acceptance has a separate receipt.
   return {
     state: processing.status,
-    label: MESSAGE_LABELS[processing.status],
+    label: MESSAGE_PROCESSING_LABELS[processing.status],
     receipt: {
       message_id: payload.message_id,
       client_message_id: payload.client_message_id,

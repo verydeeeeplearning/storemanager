@@ -11,10 +11,10 @@
 ### 성공 기준
 
 - [x] 기존 실패 중 원인이 명확한 게이트 센서 2종(기능 플래그, 시험 DB 격리 목록)을 해소한다.
-- [ ] 대화 목록 API와 메시지별 intent 초안 조회 API가 OpenAPI와 웹 타입에 반영된다.
-- [ ] 개발·검증 환경에서 TASK 메시지 1건이 실제 run factory, 실행 허가, 소비자를 거쳐 해석, 계획, 게시까지 처리된다. 모델은 고정 응답 Gateway로 대체하고 '고정 모델 증거'로 표시한다.
-- [ ] worker를 강제 종료한 뒤 같은 receipt로 복구되고, 게시가 1회만 일어난다.
-- [ ] 운영(prod) 환경에서는 mgr01 실행 허가가 계속 닫혀 있고, 개발 허가 플래그가 켜져 있으면 기동이 실패한다.
+- [x] 대화 목록 API와 메시지별 intent 초안 조회 API가 OpenAPI와 웹 타입에 반영된다.
+- [x] 개발·검증 환경에서 TASK 메시지 1건이 실제 run factory, 실행 허가, 소비자를 거쳐 해석, 계획, 게시까지 처리된다. 모델은 고정 응답 Gateway로 대체하고 '고정 모델 증거'로 표시한다.
+- [x] worker를 강제 종료한 뒤 같은 receipt로 복구되고, 게시가 1회만 일어난다.
+- [x] 운영(prod) 환경에서는 mgr01 실행 허가가 계속 닫혀 있고, 개발 허가 플래그가 켜져 있으면 기동이 실패한다.
 - [ ] BFF와 U02~U04 최소 웹 화면이 503 상세 코드별 상태를 구분해 표시한다.
 
 ## 결정
@@ -39,7 +39,7 @@
 - [x] RED/GREEN: 목록 커서(`test/unit/domain/test_conversation_cursor.py`), use case(`test/unit/application/test_manager_conversations.py`), PG API(`test/integration/test_manager_conversations_api_pg.py`)
 - [x] `GET /v1/manager/conversations`, OpenAPI 타입 재생성
 - [x] 메시지별 intent 초안 조회 `GET /v1/manager/intents?message_id=`(읽기 전용 포트 메서드 `review_drafts`, 처리 잠금 없음)
-- [ ] intents 서비스 기본 조립: decision 저장소, 실행 아티팩트, 도구 레지스트리, case 저장소를 worker와 공유해야 하므로 4단계의 조립 함수에서 함께 처리한다.
+- [x] intents 서비스 기본 조립: `build_default_manager_intents_service()`가 worker와 같은 방식으로 처리 저장소, 결정 저장소, case 저장소를 조립하고, `create_app`이 기본값으로 쓴다.
 
 ### 3단계: 개발 한정 실행 허가
 
@@ -52,17 +52,26 @@
 - [x] application `RunManagerMessages`: 소유자의 현재 접근 권한으로 worker를 실행한다. 권한 거절은 DB 조건으로 은퇴를 시도하고, 은퇴 조건이 없으면 오류로 남긴다.
 - [x] `build_manager_message_runtime`: 개발 허가가 열려 있고 저장소, 결정 저장소, salt가 모두 있을 때만 조립한다. worker owner는 인스턴스마다 다르다.
 - [x] `build_tick_runtime`: 기동 시 가장 먼저 허가를 검사하고(운영+dev면 실패), gateway 1개를 driver와 manager runtime이 공유한다. `run_tick` 앞뒤로 메시지 pass를 실행하며 tick 마감 시각을 지킨다.
-- [ ] API 준비 probe(`processing_ready`), intents 서비스 기본 조립, 개발 시드
+- [x] API 준비 probe: `manager_message_worker_configured()`는 tick이 메시지 runtime을 조립하는 데 필요한 설정(허가, 플래그 3개, 상태 DB, 유지보수 DSN, salt, 실행 아티팩트 manifest, 보존 정책, 결정 검증 키, 원천 신선도)을 연결 없이 확인한다. 모델 Gateway 연결과 tick 실행 여부는 확인하지 않으므로, 실제 실행 여부는 후속 heartbeat 센서가 맡는다. 검토 API도 같은 probe가 참일 때만 조립한다.
+- [x] intents 서비스 기본 조립(2단계 항목과 같음)
+- [ ] 개발 시드: 로컬 dev DB에 mgr01 라우트, 서명 키, 마진 원천, 매니저 도구 정책을 심는 스크립트(M1 시연 단계에서 처리)
 - [ ] 후속(설계 결정 필요): 만료된 대화와 전체 membership이 해지된 소유자의 receipt는 선택기에 나오지 않으므로 은퇴되지 않는다. 별도 은퇴 sweep 또는 선택기의 '은퇴 대상' 열이 필요하다.
 
 ### 5단계: 종단 시험과 강제 종료 복구
 
-- [ ] TASK 1건 종단 PG 시험(고정 모델 증거)
-- [ ] 강제 종료 후 같은 receipt 복구 시험
+- [x] TASK 1건 종단 PG 시험(고정 모델 증거): `test/integration/test_manager_message_tick_e2e_pg.py`. 실제 run factory, 개발 허가, tick claim, 두 소비자, 게시를 거친다.
+- [x] 강제 종료 후 같은 receipt 복구 시험: 하위 프로세스가 claim 직후 `os._exit(137)`로 끝나고, 새 worker가 generation 2로 재claim해 답변, 초안, 결정을 각각 1건만 게시한다.
+- [x] `0142_manager_live_run_statuses.sql`: factory run은 tick이 첫 단계를 구동하는 동안 'created' 상태로 남으므로, 3개 SQL fence와 Python fence 3곳의 실행 중 상태 집합을 커널 집합 5개로 맞춘다. lease, run_version, stop 조건은 그대로 적용한다.
+- [x] 공개 decision writer(`append`)는 staged mgr01을 거절한다. mgr01 결정은 해석·계획 게시 트랜잭션 안(`append_in_transaction`)에서만 기록된다. 기존 실패 `test_public_writer_does_not_admit_manager_runs_without_real_runtime`가 이 수정으로 통과한다.
+- [ ] 후속: claim을 잃은 generation의 run이 구동되면 receipt 전이에서 `IllegalTransition`('claim is stale')이 발생한다. 이 오류는 재시도하지 않는 `tool_error`로 분류되어 run은 failed로 종결된다. 동작은 안전하지만, 운영 지표에서 실제 도구 오류와 구분되지 않으므로 별도 종결 사유로 분류해야 한다(lease 2초 시험에서 관찰).
 
 ### 6단계: BFF와 U02~U04 최소 웹
 
-- [ ] BFF 라우트와 vitest, `/manager` 셸, 대화, 검토·확정 화면
+- [x] BFF 공용 헬퍼: `idempotencyKey`를 상류 `Idempotency-Key` 헤더로 보내고, `upstreamDetails` allowlist에 있는 상류 `detail` 코드만 응답에 싣는다.
+- [x] BFF 라우트 5개(대화 목록·생성, 대화 상세, 메시지 목록·전송, 메시지별 초안, 일괄 확정)와 `conversation-routes.test.ts`
+- [x] `/manager` 화면: 대화 시작, 메시지 기록, 전송(응답 유실 시 같은 ID와 키로 재확인), 처리 상태 문구, 초안 검토 카드, 확정 결과. 503 상세 코드별로 '기능 준비 중', '처리 준비 안 됨', '저장소 미연결', '일시 불가'를 구분한다.
+- [ ] U02 세 목적지 셸(매니저, 맡긴 일, 우리 가게)과 `/today` 진입 링크: 기능 플래그 상태를 화면이 알 수 없어, 꺼진 기능을 켜진 것처럼 보이는 링크를 아직 두지 않았다.
+- [ ] 실기 텍스트 smoke(iOS Safari, Android Chrome): 기기가 없어 '실기 텍스트 미검증'이다.
 
 ## 위험
 
@@ -79,3 +88,6 @@
 - 2026-10-04: 2·3단계 검증. 독립 검증에서 정적 검사, Clean Architecture, 기능 확인(커서 교차 사용 거절, keyset 경계, 잠금 없는 초안 조회, 허가 기본 닫힘)은 통과했다. 차단 1건은 intents 라우트 추가 뒤 웹 타입을 재생성하지 않은 누락이었고, 재생성 후 루트 `pnpm run api:check`가 통과했다. 수정 후 관련 단위·PG 시험 2,026건 통과.
 - 2026-10-04: 알려진 제약. 대화 수가 limit의 배수이면 마지막 페이지에도 `next_cursor`가 발급되고 다음 요청이 빈 목록을 반환한다. 중복과 누락은 없으며, 웹 클라이언트는 빈 페이지에서 멈추지 않아야 한다. `manager_staged_admission()`은 아직 기본 조립에서 호출하지 않으므로 4단계 전까지 `MANAGER_RUN_ADMISSION`은 효과가 없다.
 - 2026-10-04: 4단계 검토. 단순화 검토가 결함 4건을 찾았다. (1) 결정 저장소가 꺼져 있어도 runtime이 조립되어 게시 단계에서 실패하는 문제, (2) worker 실행 중 권한 거절이 은퇴되지 않아 대기열 앞자리를 차지하는 문제, (3) 만료·전체 해지 receipt 미은퇴(후속으로 기록), (4) tick 마감 시각 미확인. 독립 검증은 모든 인스턴스가 같은 worker owner를 공유하는 위험과, tenant 회전 때문에 시각에 따라 실패하는 시험을 찾았다. (3)을 제외하고 모두 고쳤다.
+- 2026-10-04: 5단계. 종단 시험이 처음에는 'classification producer claim or frozen context is stale'로 실패했다. 원인은 실제 factory가 만든 run이 'created' 상태로 구동되는데 fence가 'planning', 'running'만 허용한 것이었다. 기존 PG 시험은 run을 'running'으로 직접 시드해서 이 차이를 드러내지 못했다. 독립 검증은 정적 검사, 지정 범위 7,013건 통과(실패 2건, 오류 13건은 알려진 항목), 함수 본문 1줄 차이, 재적용 멱등성을 확인했다. 검증이 지적한 decision 저장소의 상태 집합 불일치와 run 중복 단언 부재를 고쳤다. 강제 종료 시험은 처음에 모든 worker의 lease를 2초로 두어, 느린 tick에서 새 worker도 claim을 잃고 시도 한도에 도달하는 간헐 실패가 있었다. 따라서 죽은 worker만 짧은 lease를 쓰고 복구 worker는 기본 lease를 쓰도록 바꿨다.
+- 2026-10-04: 5단계 후속과 6단계 검토. 백엔드 독립 검증은 PG 402건 통과, 기존 실패였던 공개 결정 기록 시험 통과를 확인했다. 지적 사항은 두 가지였다. 첫째, 준비 probe가 tick 조립 조건 일부만 확인해 메시지는 접수되지만 처리되지 않을 수 있었다. 둘째, 웹 변경과 Python 센서 7건(라벨 표 이름, QA 화면 목록, BFF 동적 경로 목록)이 어긋났다. 웹 독립 검증은 응답 유실 재확인이 최초 `expected_version`을 보존하지 않아 같은 키의 다른 요청(409)이 되고, 그 뒤 재전송으로 중복 접수가 생길 수 있음을 찾았다. 또한 이력을 첫 100건만 읽는 문제, 폴링이 실패 한 번으로 멈추는 문제, 확정·대화 시작 실패 뒤 재시도 수단이 없는 문제를 찾았다. 모두 고치고 시험을 추가했다.
+- 2026-10-04: 알려진 제약(6단계). 매장을 바꾸면 화면을 다시 마운트하므로 미전송 초안과 접수 여부를 모르는 메시지가 확인 없이 사라진다. 대화 목록은 첫 100건에서 선택 매장의 대화를 찾는다. 전용 Playwright spec(`agent-conversation.spec.ts`, `agent-intake.spec.ts`)은 아직 없고, `readable-surfaces.spec.ts`는 fixture 모드에서 '저장소 미연결' 패널만 검사한다. U04의 후보 선택, 항목 수정, 취소는 구현하지 않았다.

@@ -37,6 +37,10 @@ _RUNTIME_CONTROL = _ROOT / "src" / "domain" / "interfaces" / "ports" / "runtime_
 _MANAGER_CONTRACTS = _ROOT / "src" / "infrastructure" / "api" / "manager_contracts.py"
 
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
+_MANAGER_CONVERSATION_CONTRACT_TS = _ROOT / "web" / "lib" / "manager-conversation-contract.ts"
+_MANAGER_CONVERSATION_VIEW_TS = _ROOT / "web" / "lib" / "manager-conversation-view.ts"
+_MANAGER_CONVERSATION_PY = _ROOT / "src" / "domain" / "entities" / "manager_conversation.py"
+_MANAGER_INTENT_PY = _ROOT / "src" / "domain" / "entities" / "manager_intent.py"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _FEATURE_VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
 _OPERATION_SESSION_TS = _ROOT / "web" / "lib" / "operation-session.ts"
@@ -703,6 +707,21 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="DOSSIER_OUTCOME_LABEL",
         web_size=4,
         required=((_GRANTS_PY, "DossierResultDTO.outcome", 4),),
+    ),
+    Pair(
+        # PLAN68 U03: 메시지 처리 상태는 업무 접수가 아니다. 문구는 U01 계약 함수가 소유한다.
+        label="매니저 메시지 처리 (MessageProcessingStatus)",
+        web_file=_MANAGER_CONVERSATION_CONTRACT_TS,
+        web_map="MESSAGE_PROCESSING_LABELS",
+        web_size=4,
+        required=((_MANAGER_CONVERSATION_PY, "MessageProcessingStatus", 4),),
+    ),
+    Pair(
+        label="매니저 의도 종류 (ManagerIntentKind)",
+        web_file=_MANAGER_CONVERSATION_VIEW_TS,
+        web_map="INTENT_KIND_LABELS",
+        web_size=5,
+        required=((_MANAGER_INTENT_PY, "ManagerIntentKind", 5),),
     ),
 )
 

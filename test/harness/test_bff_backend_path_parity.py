@@ -196,6 +196,9 @@ _UNCHECKED_DYNAMIC = frozenset(
         "/v1/attendance/corrections/${correctionId}/${action}",
         "/v1/customer-cases/${caseId}/${raw.action}",
         "/v1/grants/${opportunityId}/dossiers",
+        # PLAN68 U03: 대화 ID 를 경로에 싣는 두 경로. 공용 헬퍼에 자리인자로 넘긴다.
+        "/v1/manager/conversations/${conversationId}",
+        "/v1/manager/conversations/${conversationId}/messages",
         "/v1/growth/campaign-opportunities/${opportunityId}/plans",
         # 🔴 2026-08-23: 운영 세션 5경로가 이 목록에서 **내려갔다.** 허용목록을
         #    `lib/operation-routes.ts` 로 꺼내면서 `path:` 명명인자 형태가 됐고,

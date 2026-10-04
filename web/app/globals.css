@@ -2141,3 +2141,24 @@ input[type="checkbox"], input[type="radio"] {
   .asst-entry { bottom: calc(var(--tabbar-h) + var(--s-3)); }
   .asst-panel { bottom: calc(var(--tabbar-h) + var(--touch-min) + var(--s-3)); }
 }
+
+/* PLAN68 U02~U04 매니저 대화 */
+.mgr-panel { display: grid; gap: var(--s-3); }
+.mgr-notice { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--paper); }
+.mgr-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.mgr-message { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); max-width: 42rem; }
+.mgr-message[data-role='user'] { justify-self: end; background: var(--brand-bg); }
+.mgr-message[data-role='assistant'] { justify-self: start; border: 1px solid var(--line); }
+.mgr-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mgr-status { margin: 0; font-size: var(--t-sm); }
+.mgr-intents { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.mgr-intent { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--line); }
+.mgr-intent-kind { margin: 0; font-size: var(--t-caption); font-weight: var(--w-strong); }
+.mgr-intent-summary { margin: 0; }
+.mgr-intent-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-3); margin: 0; font-size: var(--t-sm); }
+.mgr-intent-facts dd { margin: 0; }
+.mgr-composer { display: grid; gap: var(--s-2); }
+/* 16px 미만이면 iOS Safari 가 입력할 때 화면을 확대한다. */
+.mgr-composer textarea { font-size: 16px; min-height: 88px; padding: var(--s-3); border-radius: var(--r-md); }
+.mgr-message .button, .mgr-intent .button, .mgr-composer .button { justify-self: start; }
+.mgr-time { margin: 0; color: var(--sub); font-size: var(--t-caption); }

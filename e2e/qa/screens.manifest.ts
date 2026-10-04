@@ -174,6 +174,8 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/standards', title: '기준 확인' },
   { route: '/promotions', title: '에이전트에게 맡기기' },
   { route: '/support', title: '고객지원' },
+  // PLAN68 U03/U04 매니저 대화. 처리 준비가 닫힌 환경에서는 그 사실을 알리는 패널을 읽는다.
+  { route: '/manager', title: '매니저 대화' },
   { route: '/today', title: '오늘' },
   { route: '/work', title: '오늘 근무', session: 'staff' },
   { route: '/work/account', title: '내 계정', session: 'staff' },

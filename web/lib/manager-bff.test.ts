@@ -594,3 +594,73 @@ describe('featureMutation — 변동비·고정비', () => {
     expect(featureMutation('store-fixed-cost-entry', minimal)).toEqual(minimal);
   });
 });
+
+describe('manager conversation proxy options', () => {
+  const ok = () =>
+    vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 201,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+
+  it('forwards the idempotency key as the upstream header and nothing else', async () => {
+    const fetchImpl = ok();
+    const response = await proxyManagerJson({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/conversations',
+      requestSignal: signal,
+      body: { store_ids: [] },
+      idempotencyKey: 'manager-create-0001',
+      fetchImpl,
+    });
+    expect(response.status).toBe(201);
+    expect(fetchImpl.mock.calls[0][1]?.headers).toEqual({
+      authorization: 'Bearer verified-token',
+      'content-type': 'application/json',
+      'idempotency-key': 'manager-create-0001',
+    });
+  });
+
+  const failing = (status: number, body: unknown) =>
+    proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/conversations',
+      requestSignal: signal,
+      upstreamDetails: new Set(['manager_message_processing_not_configured']),
+      fetchImpl: vi.fn(
+        async () =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    });
+
+  it('passes an allowlisted upstream detail code through', async () => {
+    const response = await failing(503, {
+      detail: 'manager_message_processing_not_configured',
+    });
+    expect(response.status).toBe(503);
+    const payload = await response.json();
+    expect(payload.code).toBe('manager_upstream_503');
+    expect(payload.detail).toBe('manager_message_processing_not_configured');
+  });
+
+  it('drops a detail that is not allowlisted', async () => {
+    const payload = await (await failing(503, { detail: 'internal cred://leak' })).json();
+    expect(payload.detail).toBeUndefined();
+    expect(JSON.stringify(payload)).not.toContain('cred://');
+  });
+
+  it('still maps the feature gate when details are allowlisted', async () => {
+    const payload = await (
+      await failing(503, { detail: 'feature_disabled', featureFlag: 'AGENT_MANAGER_CONVERSATION' })
+    ).json();
+    expect(payload.code).toBe('manager_upstream_feature_disabled');
+    expect(payload.featureFlag).toBe('AGENT_MANAGER_CONVERSATION');
+  });
+});

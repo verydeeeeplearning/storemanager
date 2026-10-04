@@ -4,6 +4,9 @@ import { cache } from 'react';
 import { getVerifiedIdentity, type VerifiedIdentity } from '@/lib/auth';
 import { managerTimeoutMs, proxyManagerGet } from '@/lib/manager-bff';
 import { e2eManagerBriefing } from '@/lib/manager-briefing-e2e';
+import { CONVERSATION_DETAILS } from '@/lib/manager-conversation-bff';
+import type { ManagerConversationsLoad } from '@/lib/manager-conversation-view';
+import { managerProxyContext } from '@/lib/manager-route';
 import {
   isManagerBriefing,
   isManagerCaseDetail,
@@ -72,4 +75,22 @@ export async function loadManagerCase(
   return isManagerCaseDetail(detail) && isManagerCaseEvents(events)
     ? { detail, events }
     : null;
+}
+
+/** PLAN68 U02/U03: `/manager` 첫 렌더의 대화 목록. 실패도 상태 번호와 함께 돌려준다. */
+export async function loadManagerConversations(): Promise<ManagerConversationsLoad> {
+  // 라우트와 같은 판정(401 미로그인 · 503 미구성)을 쓴다.
+  const context = await managerProxyContext();
+  if (!context.ok) {
+    return { ok: false, status: context.response.status, payload: await context.response.json() };
+  }
+  const response = await proxyManagerGet({
+    ...context,
+    path: '/v1/manager/conversations',
+    query: { limit: '100' },
+    upstreamDetails: CONVERSATION_DETAILS,
+    requestSignal: new AbortController().signal,
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  return response.ok ? { ok: true, page: payload } : { ok: false, status: response.status, payload };
 }
