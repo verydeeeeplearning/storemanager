@@ -134,3 +134,6 @@ override.tf.json
 
 # 유출 사고(2026-08-15)의 백업 파일. 키는 회전했고(사용자 확인 2026-09-04) 파일은 저장소에 두지 않는다.
 .env.bak*
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
