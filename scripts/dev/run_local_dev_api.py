@@ -313,13 +313,22 @@ def _nonblank(value: str | None) -> str | None:
     return stripped or None
 
 
-def local_runtime_artifacts() -> list[dict[str, str]]:
+def local_runtime_artifacts(*, include_manager: bool = False) -> list[dict[str, str]]:
     """로컬에서 띄우는 아티팩트 목록 — 운영과 같은 5개 capability.
 
     🔒 `executable_digest` 를 넣지 않는다. 그것은 조립이 이 트리에서 **계산**한다.
-    """
-    from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
 
+    `include_manager=True` 는 PLAN68 M1 로컬 시연(`run_manager_demo.py`)만 쓴다. mgr01 은
+    카탈로그에서 staged 이므로 기본 목록에 넣지 않고, 시연이 개발 한정 허가와 함께 연다.
+    """
+    from src.domain.services.capability_catalog import (
+        AGENT_RUN_CAPABILITY_IDS,
+        STAGED_ADMISSION_CANDIDATES,
+    )
+
+    capabilities = set(AGENT_RUN_CAPABILITY_IDS)
+    if include_manager:
+        capabilities |= STAGED_ADMISSION_CANDIDATES
     return [
         {
             "artifact_ref": LOCAL_ARTIFACT_REF,
@@ -334,7 +343,7 @@ def local_runtime_artifacts() -> list[dict[str, str]]:
             "okf_commit_sha": "okf-v1",
             "ruleset_version": "rules-v1",
         }
-        for capability in sorted(AGENT_RUN_CAPABILITY_IDS)
+        for capability in sorted(capabilities)
     ]
 
 
@@ -374,7 +383,9 @@ def refresh_runtime_routes(cur: Any) -> int:
     return cur.rowcount
 
 
-def enable_local_run_producer(env: dict[str, str] | None = None) -> str:
+def enable_local_run_producer(
+    env: dict[str, str] | None = None, *, include_manager: bool = False
+) -> str:
     """`graph_runs` 생산자를 로컬에서 **켠다** (PLAN_54 C3 Phase 5).
 
     🔴 이것이 없으면 `build_product_workflow_gateway()` 가 dev 에서 조용히 `None` 이고,
@@ -405,7 +416,7 @@ def enable_local_run_producer(env: dict[str, str] | None = None) -> str:
         from src.infrastructure.runtime.executable_digest import current_executable_digest
 
         target["RUNTIME_ARTIFACT_MANIFEST_JSON"] = compose_runtime_artifact_manifest(
-            local_runtime_artifacts(),
+            local_runtime_artifacts(include_manager=include_manager),
             deployment_id=deployment_id,
             executable_digest=current_executable_digest(),
         )

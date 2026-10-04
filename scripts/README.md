@@ -54,12 +54,13 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 별개라 따로 설치해야 한다. 안 하면 `/tick` 이 500 이고 브리핑은 "자동 처리 중 0" 만
 말한다. 절차는 AGENTS.md §D·§E 에 있다.
 
-## seed/ — 시드 (6+1)
+## seed/ — 시드 (7+1)
 
 | 파일 | 대상 DB | 비고 |
 |---|---|---|
 | `seed_local_dev.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | 로컬 개발 기본 시드 |
 | `seed_franchise_demo.py` | `storeos_dev` | 시연 시드(3,000줄). 제품 서비스 경로로만 쓴다. 지도 후보의 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다. 화면의 서비스 이름, 로고, 색은 바뀌지 않는다 |
+| `seed_manager_demo.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | PLAN68 M1 매니저 시연 행(mgr01 라우트, 합성 서명 키, 마진 원천, 매니저 도구 정책). 기본 시드와 매장 활성화가 먼저다. ⚠️ 테넌트 정책에 매니저 도구 2개를 추가하므로, 그 DB에서는 일반 `run_local_dev_api.py` 대신 `run_manager_demo.py api`를 써야 다른 capability의 run 생성이 실패하지 않는다. 되돌리려면 `tenant_policies.allowed_tools`에서 `manager_margin_evidence`, `manager_margin_compute`를 지운다. mgr01 run 기록의 `model_name`은 허용 모델 정책 때문에 실 모델 이름으로 남으므로, 고정 모델 실행은 초안 요약의 '고정 모델 시연:' 접두어와 경고 로그로 구분한다 |
 | `seed_qa_screens.py` | `storeos_qa` | 동적 라우트 ID. **API 를 탄다**(8300 에 dev API 필요) |
 | `seed_qa_foreign_tenant.py` | `storeos_qa` | 교차테넌트 검사용 테넌트 B |
 | `live_e2e_seed_grant.py` | `storeos_live` | 지원사업 매칭 상태 |
@@ -90,16 +91,18 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `smoke_model_providers.py` | 고정된 텍스트·임베딩 provider 가 응답하지 않으면 롤아웃 실패 | 배포 이미지 · CI |
 | `smoke_okf_worker_assembly.py` | 인입 워커 이미지 **안에서** 조립이 서는지 | 배포 이미지 · CI |
 
-## dev/ — 로컬 전용 (2)
+## dev/ — 로컬 전용 (4)
 
 | 파일 | 하는 일 |
 |---|---|
 | `run_local_dev_api.py` | 실 DB 데이터로 제품을 띄우는 개발 API. **인증을 우회한다** |
 | `capture_surface.mjs` | 화면 한 장을 그림으로 남긴다(사람 눈 검사용, 손으로 부른다) |
+| `run_manager_demo.py` | PLAN68 M1 시연 실행기. `api`(매니저 환경 dev API), `tick`(고정 모델 tick) |
+| `manager_demo_gateway.py` | 진입점 아님. 고정 응답 모델 Gateway. 실 모델 증거가 아니다 |
 
 🔒 `run_local_dev_api.py` 는 배포 이미지에 실리지 않고 `APP_ENV=prod` 면 조립 시점에
 죽는다. `test/unit/test_local_dev_api_guard.py` 가 그 셋을 고정한다 — 이 파일을 손볼 때
-그 테스트를 먼저 읽는다.
+그 테스트를 먼저 읽는다. 매니저 시연 파일 3개의 같은 가드는 `test/unit/test_manager_demo_guard.py` 가 고정한다.
 
 ## tools/ — 도구 (4)
 
