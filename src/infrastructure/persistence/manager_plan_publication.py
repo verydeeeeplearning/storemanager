@@ -1,6 +1,7 @@
 """Canonical saved plan -> initial private Decision and existing atomic publication."""
 
 import json
+from collections.abc import Callable
 from datetime import datetime
 from hashlib import sha256
 from typing import Any, cast
@@ -9,6 +10,7 @@ from uuid import NAMESPACE_URL, uuid5
 from src.domain.entities.manager_conversation import ConversationAccess, ConversationMessage
 from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
 from src.domain.entities.manager_intent import ManagerIntentDraft
+from src.domain.entities.manager_message_item_result import ManagerMessageItemResult
 from src.domain.entities.manager_next_action import (
     ManagerNextAction,
     NextActionKind,
@@ -51,6 +53,34 @@ class PostgresManagerPlanPublication:
     ) -> tuple[ManagerIntentDraft, ...]:
         return self._publish(contexts, access, body, now=now)
 
+    def publish_mixed_text(
+        self,
+        contexts: tuple[RunContext, ...],
+        item_results: tuple[ManagerMessageItemResult, ...],
+        access: ConversationAccess,
+        body: str,
+        *,
+        processor_owner: str,
+        now: datetime,
+        validate_results: Callable[[Any], None],
+    ) -> tuple[ManagerIntentDraft, ...]:
+        """Supported plans and typed non-work item results in one private publication.
+
+        🔒 `validate_results` re-checks every item result against its current private
+        classification and evidence inside the publication transaction.
+        """
+        if not item_results:
+            raise ManagerContractConflict("mixed publication requires item results")
+        return self._publish(
+            contexts,
+            access,
+            body,
+            now=now,
+            item_results=item_results,
+            processor_owner=processor_owner,
+            validate_results=validate_results,
+        )
+
     def _publish(
         self,
         contexts: tuple[RunContext, ...],
@@ -58,8 +88,16 @@ class PostgresManagerPlanPublication:
         result: ConversationMessage | str,
         *,
         now: datetime,
+        item_results: tuple[ManagerMessageItemResult, ...] = (),
+        processor_owner: str | None = None,
+        validate_results: Callable[[Any], None] | None = None,
     ) -> tuple[ManagerIntentDraft, ...]:
-        if not isinstance(contexts, tuple) or not 1 <= len(contexts) <= 20:
+        if (
+            not isinstance(contexts, tuple)
+            or not 1 <= len(contexts) + len(item_results) <= 20
+            or (item_results and (validate_results is None or not isinstance(result, str)))
+            or (not contexts and processor_owner is None)
+        ):
             raise ManagerContractConflict("publication requires bounded actual planning runs")
         snapshots = tuple(self._results.for_publication(ctx, access) for ctx in contexts)
         drafts = tuple(prepared.draft for prepared, _, _ in snapshots)
@@ -139,23 +177,33 @@ class PostgresManagerPlanPublication:
                 )
             )
 
+        keys = {
+            (p.input.message_id, p.input.claim_generation, p.source_input_sha256)
+            for p, *_ in snapshots
+        } | {(r.message_id, r.claim_generation, r.input_sha256) for r in item_results}
+        if len(keys) != 1:
+            raise ManagerContractConflict("item results belong to another classification")
+        ((message_id, generation, input_sha256),) = keys
+
         def guard(cur: Any) -> None:
-            first = snapshots[0][0]
             cur.execute(
                 "SELECT payload,input_sha256 FROM agent_message_interpretations "
                 "WHERE tenant_id=%s AND message_id=%s AND claim_generation=%s",
-                (access.tenant_id, first.input.message_id, first.input.claim_generation),
+                (access.tenant_id, message_id, generation),
             )
             interpretation = cur.fetchone()
+            items = interpretation["payload"]["items"] if interpretation else []
             if (
                 interpretation is None
-                or interpretation["input_sha256"] != first.source_input_sha256
-                or len(interpretation["payload"]["items"]) != len(drafts)
-                or any(item["kind"] != "task" for item in interpretation["payload"]["items"])
+                or interpretation["input_sha256"] != input_sha256
+                or len(items) != len(drafts) + len(item_results)
+                or any(items[draft.item_index]["kind"] != "task" for draft in drafts)
             ):
                 raise ManagerContractConflict(
                     "publication must account for every interpretation item"
                 )
+            if validate_results is not None:
+                validate_results(cur)
             for ctx, (prepared, candidate, _), action in zip(
                 contexts, snapshots, decisions, strict=True
             ):
@@ -215,6 +263,13 @@ class PostgresManagerPlanPublication:
                         "initial preview policy changed before publication"
                     )
 
+        owner = (
+            str(contexts[0].identity.authority_context["manager_processor_owner"])
+            if contexts
+            else processor_owner
+        )
+        if owner is None or (processor_owner is not None and owner != processor_owner):
+            raise ManagerContractConflict("publication processor owner differs")
         if isinstance(result, str):
             return self._intents.publish_text(
                 drafts,
@@ -222,12 +277,11 @@ class PostgresManagerPlanPublication:
                 tuple(events),
                 result,
                 access,
-                processor_owner=str(
-                    contexts[0].identity.authority_context["manager_processor_owner"]
-                ),
-                expected_generation=drafts[0].source_claim_generation,
+                processor_owner=owner,
+                expected_generation=generation,
                 now=now,
                 before_publish=guard,
+                item_results=item_results,
             )
         return self._intents.publish(
             drafts,
@@ -235,8 +289,8 @@ class PostgresManagerPlanPublication:
             tuple(events),
             result,
             access,
-            processor_owner=str(contexts[0].identity.authority_context["manager_processor_owner"]),
-            expected_generation=drafts[0].source_claim_generation,
+            processor_owner=owner,
+            expected_generation=generation,
             now=now,
             before_publish=guard,
         )

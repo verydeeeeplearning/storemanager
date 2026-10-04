@@ -162,7 +162,8 @@ def test_message_continuation_assembly_uses_explicit_reference_and_work_owners(m
 def test_message_settlement_and_worker_keep_supplied_owners_without_db_discovery(monkeypatch):
     from types import SimpleNamespace
 
-    processing, preparer, references, producer = object(), object(), object(), object()
+    processing, references, producer = object(), object(), object()
+    preparer = SimpleNamespace(_work=object())
     handoff = SimpleNamespace(
         _preparer=preparer,
         _references=references,
@@ -196,6 +197,8 @@ def test_message_settlement_and_worker_keep_supplied_owners_without_db_discovery
     )
     assert value._handoff is handoff and value._results is results
     assert value._publication is publication and worker._settlement is value
+    # Unsupported and clarification items are resolved over the same work evidence owner.
+    assert value._item_results._work is preparer._work
 
 
 def test_message_settlement_rejects_a_different_result_reference_resolver(monkeypatch):
@@ -204,7 +207,8 @@ def test_message_settlement_rejects_a_different_result_reference_resolver(monkey
     from src.domain.errors import InvalidValue
 
     monkeypatch.setenv("MANAGER_INTENTS_ENABLED", "1")
-    processing, preparer, references, producer = object(), object(), object(), object()
+    processing, references, producer = object(), object(), object()
+    preparer = SimpleNamespace(_work=object())
     handoff = SimpleNamespace(
         _preparer=preparer,
         _references=references,

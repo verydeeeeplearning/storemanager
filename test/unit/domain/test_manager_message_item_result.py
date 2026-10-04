@@ -1,0 +1,115 @@
+"""PLAN_68A K04: typed non-work item results never claim accepted or completed work."""
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from src.domain.entities.manager_intent import ManagerIntentKind
+from src.domain.entities.manager_message_item_result import (
+    ManagerMessageItemResult,
+    item_result_payload,
+)
+from src.domain.entities.manager_next_action import ManagerActionBasis
+from src.domain.errors import InvalidValue
+
+NOW = datetime(2026, 10, 4, 5, 0, tzinfo=UTC)
+BASIS = ManagerActionBasis("message:input", 1, NOW, NOW + timedelta(hours=1))
+UUID = "11111111-1111-4111-8111-111111111111"
+EVIDENCE = "22222222-2222-4222-8222-222222222222"
+
+
+def unsupported() -> ManagerMessageItemResult:
+    return ManagerMessageItemResult(
+        UUID,
+        UUID,
+        UUID,
+        UUID,
+        1,
+        0,
+        ManagerIntentKind.TASK,
+        "unsupported",
+        "unsupported",
+        "unsupported",
+        (),
+        (BASIS,),
+        "a" * 64,
+        UUID,
+        1,
+        None,
+        NOW,
+        NOW + timedelta(days=1),
+    )
+
+
+def clarification(reason: str, missing: tuple[str, ...], evidence: str | None = None):
+    return replace(
+        unsupported(),
+        workload="margin",
+        disposition="clarification",
+        reason_code=reason,
+        missing_inputs=missing,
+        evidence_id=evidence,
+    )
+
+
+def test_valid_results_cover_each_reason():
+    assert unsupported().disposition == "unsupported"
+    assert clarification("target_required", ("input:target",)).missing_inputs == ("input:target",)
+    assert clarification("details_required", ("input:human_decision",)).evidence_id is None
+    question = clarification("evidence_required", ("input:cost_coverage",), EVIDENCE)
+    assert question.evidence_id == EVIDENCE
+
+
+def test_payload_is_plain_json_with_the_stored_fields():
+    payload = item_result_payload(clarification("target_required", ("input:target",)))
+    assert payload["reason_code"] == "target_required"
+    assert payload["missing_inputs"] == ["input:target"]
+    assert payload["kind"] == "task"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"disposition": "accepted"},
+        {"disposition": "completed"},
+        {"reason_code": "answered"},
+        {"item_index": 20},
+        {"item_index": -1},
+        {"claim_generation": 0},
+        {"basis": ()},
+        {"input_sha256": "not-a-digest"},
+        {"tenant_id": "tenant"},
+        {"missing_inputs": ("input:target", "input:target")},
+        {"missing_inputs": ("input:unknown",)},
+        {"workload": "made_up"},
+        {"expires_at": NOW},
+        {"created_at": NOW.replace(tzinfo=None)},
+    ],
+)
+def test_unbounded_or_work_claiming_results_are_rejected(change):
+    with pytest.raises(InvalidValue):
+        replace(unsupported(), **change)
+
+
+@pytest.mark.parametrize(
+    ("reason", "missing", "evidence"),
+    [
+        # Unsupported needs the unsupported workload and no inputs.
+        ("unsupported", ("input:target",), None),
+        # Each clarification names exactly its own missing input.
+        ("target_required", ("input:human_decision",), None),
+        ("details_required", ("input:target",), None),
+        ("target_required", (), None),
+        # Only a data question carries evidence, and it must.
+        ("details_required", ("input:human_decision",), EVIDENCE),
+        ("evidence_required", ("input:cost_coverage",), None),
+    ],
+)
+def test_reason_inputs_and_evidence_must_agree(reason, missing, evidence):
+    with pytest.raises(InvalidValue):
+        clarification(reason, missing, evidence)
+
+
+def test_unsupported_disposition_requires_the_unsupported_workload():
+    with pytest.raises(InvalidValue):
+        replace(unsupported(), workload="margin")

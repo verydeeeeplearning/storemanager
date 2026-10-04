@@ -965,12 +965,22 @@ def build_manager_message_settlement(
 ) -> Any | None:
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
+    from src.infrastructure.persistence.manager_message_item_results import (
+        PostgresManagerMessageItemResults,
+    )
     from src.infrastructure.persistence.manager_message_settlement import (
         PostgresManagerMessageSettlement,
     )
 
+    # Unsupported and clarification items settle with the same publication; other
+    # unplanned items (answers, responsibilities) still wait for their own owners.
+    preparer = handoff._preparer
     return PostgresManagerMessageSettlement(
-        handoff, results, publication, max_attempts=max_attempts
+        handoff,
+        results,
+        publication,
+        max_attempts=max_attempts,
+        item_results=PostgresManagerMessageItemResults(preparer._work) if preparer else None,
     )
 
 

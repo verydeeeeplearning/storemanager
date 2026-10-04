@@ -80,7 +80,7 @@ def settlement(continuation):
     intents = publication_owners(env, source.scope.tenant_id, contexts[0], env["processing"])
     publisher = PostgresManagerPlanPublication(results, intents)
 
-    def worker():
+    def worker(*, item_results=None):
         from src.infrastructure.persistence.manager_message_settlement import (
             PostgresManagerMessageSettlement,
         )
@@ -90,7 +90,7 @@ def settlement(continuation):
             env["processing"],
             handoff(),
             settlement=PostgresManagerMessageSettlement(
-                adapter, results, publisher, max_attempts=3
+                adapter, results, publisher, max_attempts=3, item_results=item_results
             ),
             lease_seconds=60,
             max_attempts=3,
@@ -278,5 +278,98 @@ def test_settlement_rejects_incomplete_or_rebound_child_manifest_without_publica
     )
     assert (
         env["admin"].execute("SELECT count(*) n FROM agent_intent_publications").fetchone()["n"]
+        == 0
+    )
+
+
+def test_supported_tasks_and_unsupported_item_publish_one_complete_mixed_result(settlement):
+    from src.infrastructure.persistence.manager_message_item_results import (
+        PostgresManagerMessageItemResults,
+    )
+
+    env, contexts, _, worker, _, _, adapter = settlement
+    for context in contexts:
+        finish(env, context)
+    owner = PostgresManagerMessageItemResults(adapter._preparer._work)
+    completed = execute(env, worker(item_results=owner))
+    assert completed.status == "completed"
+    assert execute(env, worker(item_results=owner)) == completed
+    assert env["admin"].execute("SELECT count(*) n FROM agent_intent_drafts").fetchone()["n"] == 2
+    rows = env["admin"].execute("SELECT * FROM agent_manager_message_item_results").fetchall()
+    assert len(rows) == 1 and rows[0]["item_index"] == 2 and rows[0]["disposition"] == "unsupported"
+    body = (
+        env["admin"]
+        .execute(
+            "SELECT c.body FROM agent_conversation_messages m "
+            "JOIN agent_conversation_contents c USING(tenant_id,content_id) "
+            "WHERE m.role='assistant'"
+        )
+        .fetchone()["body"]
+    )
+    assert "3." in body and "지원 범위 밖" in body and "검토" in body
+    assert env["admin"].execute("SELECT count(*) n FROM manager_cases").fetchone()["n"] == 0
+    assert env["admin"].execute("SELECT count(*) n FROM outbox").fetchone()["n"] == 0
+
+
+def _insert_item_result(env, result):
+    """The production insert, so the trigger tests see exactly the rows publication writes."""
+    from src.infrastructure.persistence.manager_intent_repository import insert_item_result
+
+    with env["processing"]._session(env["access"]) as cur:
+        insert_item_result(cur, result)
+
+
+@pytest.fixture
+def pending_item(settlement, continuation):
+    """Plans still running, so the claim is live; resolve the unsupported third item."""
+    from src.infrastructure.persistence.manager_message_item_results import (
+        PostgresManagerMessageItemResults,
+    )
+
+    env, _, _, worker, _, _, adapter = settlement
+    _, source, parent, *_ = continuation
+    owner = PostgresManagerMessageItemResults(adapter._preparer._work)
+    assert execute(env, worker(item_results=owner)).status == "items_pending"
+    receipt = env["processing"].processing_receipt(
+        env["message"].message_id, env["access"], now=datetime.now(UTC)
+    )
+    value = adapter.prepare(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        generation=receipt.claim_generation,
+        now=datetime.now(UTC),
+    )
+    scope = GucTenantScope(source.scope.tenant_id, env["access"].actor_id, env["access"].role)
+    parent_context = adapter._references.resolve_reference(parent.identity.run_id, scope)
+    resolved = owner.resolve(value, parent_context, env["access"], item_index=2)
+    assert resolved is not None and resolved.disposition == "unsupported"
+    return env, resolved
+
+
+def test_item_result_cannot_be_rebound_to_another_classified_item(pending_item):
+    from psycopg.errors import SerializationFailure
+
+    env, resolved = pending_item
+    with pytest.raises(SerializationFailure, match="current private completed classification"):
+        _insert_item_result(env, replace(resolved, item_index=0))
+    assert (
+        env["admin"]
+        .execute("SELECT count(*) n FROM agent_manager_message_item_results")
+        .fetchone()["n"]
+        == 0
+    )
+
+
+def test_item_result_without_its_publication_does_not_commit(pending_item):
+    from psycopg.errors import ForeignKeyViolation
+
+    env, resolved = pending_item
+    with pytest.raises(ForeignKeyViolation, match="completed user/assistant claim result"):
+        _insert_item_result(env, resolved)
+    assert (
+        env["admin"]
+        .execute("SELECT count(*) n FROM agent_manager_message_item_results")
+        .fetchone()["n"]
         == 0
     )

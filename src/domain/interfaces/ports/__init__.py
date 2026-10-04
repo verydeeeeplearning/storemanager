@@ -102,6 +102,7 @@ from src.domain.interfaces.ports.manager_intent_acceptance import ManagerIntentA
 from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryPort
 from src.domain.interfaces.ports.manager_interpretations import ManagerInterpretationRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import ManagerMessageInputSourcePort
+from src.domain.interfaces.ports.manager_message_item_results import ManagerMessageItemResultsPort
 from src.domain.interfaces.ports.manager_message_run_handoff import ManagerMessageRunHandoffPort
 from src.domain.interfaces.ports.manager_message_settlement import ManagerMessageSettlementPort
 from src.domain.interfaces.ports.manager_plan_results import ManagerPlanResultsPort
@@ -244,6 +245,7 @@ __all__ = [
     "ManagerMessageProcessingPort",
     "ManagerMessageRunHandoffPort",
     "ManagerMessageSettlementPort",
+    "ManagerMessageItemResultsPort",
     "ManagerResponsibilityRepositoryPort",
     "ManagerDecisionRepositoryPort",
     "ManagerEventRepositoryPort",

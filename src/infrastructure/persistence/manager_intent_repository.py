@@ -28,6 +28,10 @@ from src.domain.entities.manager_intent import (
     intent_payload,
     intent_preview_hash,
 )
+from src.domain.entities.manager_message_item_result import (
+    ManagerMessageItemResult,
+    item_result_payload,
+)
 from src.domain.entities.manager_next_action import (
     ManagerActionBasis,
     ManagerNextAction,
@@ -96,6 +100,36 @@ def _decode(raw: dict[str, Any]) -> ManagerIntentDraft:
         datetime.fromisoformat(values["expires_at"]),
     )
     return ManagerIntentDraft(**values)
+
+
+def insert_item_result(cur: Any, item: ManagerMessageItemResult) -> None:
+    """Row columns and payload come from one serialization; the 0143 CHECK compares them."""
+    payload = item_result_payload(item)
+    cur.execute(
+        "INSERT INTO agent_manager_message_item_results(tenant_id,conversation_id,"
+        "message_id,owner_actor_id,claim_generation,item_index,disposition,"
+        "reason_code,missing_inputs,producer_run_id,producer_run_version,"
+        "evidence_id,input_sha256,payload,created_at,expires_at) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        (
+            item.tenant_id,
+            item.conversation_id,
+            item.message_id,
+            item.owner_actor_id,
+            item.claim_generation,
+            item.item_index,
+            item.disposition,
+            item.reason_code,
+            Jsonb(payload["missing_inputs"]),
+            item.producer_run_id,
+            item.producer_run_version,
+            item.evidence_id,
+            item.input_sha256,
+            Jsonb(payload),
+            item.created_at,
+            item.expires_at,
+        ),
+    )
 
 
 class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
@@ -203,6 +237,7 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
         expected_generation: int,
         now: datetime,
         before_publish: Callable[[Any], None] | None = None,
+        item_results: tuple[ManagerMessageItemResult, ...] = (),
     ) -> tuple[ManagerIntentDraft, ...]:
         return self._publish(
             drafts,
@@ -214,6 +249,7 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             expected_generation=expected_generation,
             now=now,
             before_publish=before_publish,
+            item_results=item_results,
         )
 
     def _publish(
@@ -228,19 +264,24 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
         expected_generation: int,
         now: datetime,
         before_publish: Callable[[Any], None] | None = None,
+        item_results: tuple[ManagerMessageItemResult, ...] = (),
     ) -> tuple[ManagerIntentDraft, ...]:
         if (
             not isinstance(drafts, tuple)
-            or not 1 <= len(drafts) <= 20
+            or not isinstance(item_results, tuple)
+            or not 1 <= len(drafts) + len(item_results) <= 20
             or len(decisions) != len(drafts)
             or len(events) != len(drafts)
         ):
             raise InvalidValue(
                 "interpretation needs one initial decision/audit for each bounded draft"
             )
-        if tuple(d.item_index for d in drafts) != tuple(range(len(drafts))):
+        draft_indexes = tuple(d.item_index for d in drafts)
+        if draft_indexes != tuple(sorted(draft_indexes)) or tuple(
+            sorted((*draft_indexes, *(r.item_index for r in item_results)))
+        ) != tuple(range(len(drafts) + len(item_results))):
             raise InvalidValue("interpretation item indexes must be contiguous and ordered")
-        source = drafts[0].source_message_id
+        source = drafts[0].source_message_id if drafts else item_results[0].message_id
         binding = dict(
             drafts=[intent_payload(d) for d in drafts],
             decisions=[
@@ -253,6 +294,8 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             ],
             events=[asdict(e) for e in events],
             result={"body": result} if isinstance(result, str) else asdict(result),
+            # Legacy all-draft publications keep their original replay hash.
+            **({"items": [item_result_payload(r) for r in item_results]} if item_results else {}),
             owner=processor_owner,
             generation=expected_generation,
         )
@@ -409,6 +452,20 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
                     ),
                 )
                 self._decisions.append_in_transaction(cur, decision, actor=actor, event=event)
+            for item in item_results:
+                if (
+                    item.tenant_id != access.tenant_id
+                    or item.owner_actor_id != access.actor_id
+                    or item.conversation_id != conversation.conversation_id
+                    or item.message_id != source
+                    or item.claim_generation != expected_generation
+                    or item.expires_at > min(conversation.expires_at, source_row["expires_at"])
+                    or item.created_at > now
+                ):
+                    raise ManagerContractConflict("message item result binding differs")
+                # Inserted while the claim is still processing; the deferred publication
+                # trigger then checks that drafts and results cover every item exactly once.
+                insert_item_result(cur, item)
             self._processing.complete_in_transaction(
                 cur,
                 source,

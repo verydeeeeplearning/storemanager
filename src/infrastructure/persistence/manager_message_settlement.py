@@ -1,7 +1,8 @@
 """Current linked interpretation and every successful plan -> atomic private publication."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import cast
+from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.entities.manager_conversation import (
@@ -10,11 +11,15 @@ from src.domain.entities.manager_conversation import (
     MessageProcessingStatus,
 )
 from src.domain.entities.manager_interpretation import ManagerMessageContinuation
+from src.domain.entities.manager_message_item_result import ManagerMessageItemResult
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerMessageSettlementPort, TenantScope
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.domain.value_objects.run_state import TERMINAL_STATES
+from src.infrastructure.persistence.manager_message_item_results import (
+    PostgresManagerMessageItemResults,
+)
 from src.infrastructure.persistence.manager_message_run_handoff import (
     PostgresManagerMessageRunHandoff,
 )
@@ -22,7 +27,10 @@ from src.infrastructure.persistence.manager_plan_publication import PostgresMana
 from src.infrastructure.persistence.manager_plan_results import PostgresManagerPlanResults
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.manager_instructions import manager_instruction
-from src.infrastructure.runtime.manager_review_answer import manager_review_answer
+from src.infrastructure.runtime.manager_review_answer import (
+    manager_mixed_answer,
+    manager_review_answer,
+)
 
 
 class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
@@ -33,6 +41,7 @@ class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
         publication: PostgresManagerPlanPublication,
         *,
         max_attempts: int,
+        item_results: PostgresManagerMessageItemResults | None = None,
     ) -> None:
         if type(max_attempts) is not int or not 1 <= max_attempts <= 20:
             raise InvalidValue("message settlement requires a bounded attempt limit")
@@ -44,10 +53,14 @@ class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
             or results._source._references is not handoff._references
             or publication._results is not results
             or publication._intents._processing is not handoff._inputs._processing
+            or item_results is not None
+            and (handoff._preparer is None or item_results._work is not handoff._preparer._work)
         ):
             raise InvalidValue("message settlement requires the same canonical source owners")
         self._handoff, self._results, self._publication = handoff, results, publication
         self._processing, self._max_attempts = handoff._inputs._processing, max_attempts
+        # Without an item result owner, unplanned items keep the message waiting.
+        self._item_results = item_results
 
     def settle(
         self,
@@ -88,13 +101,12 @@ class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
         if self._handoff._producer.restore_interpretation(parent, access) != value:
             raise PermissionDenied("message settlement original source was rebound")
         classification = preparer._work._interpretations.for_planning(value, parent, access)
-        if classification is None or tuple(
-            sorted([i for i, _ in planning_runs] + list(pending_items))
-        ) != tuple(range(len(classification.items))):
+        planned = tuple(i for i, _ in planning_runs)
+        if classification is None or tuple(sorted(planned + pending_items)) != tuple(
+            range(len(classification.items))
+        ):
             raise ManagerContractConflict("message settlement must account for every item")
-        if pending_items:
-            return None
-        if tuple(i for i, _ in planning_runs) != tuple(range(len(classification.items))):
+        if planned != tuple(sorted(planned)):
             raise ManagerContractConflict("message settlement plans must retain item order")
         failed, waiting = False, False
         with self._processing._session(access) as cur:
@@ -151,6 +163,27 @@ class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
             )
         if waiting:
             return None
+        # Item results are resolved only after every plan finished, so a running plan
+        # does not re-read question sources on each tick.
+        item_results: tuple[ManagerMessageItemResult, ...] = ()
+        validate_results: Callable[[Any], None] | None = None
+        if pending_items:
+            item_owner = self._item_results
+            if item_owner is None:
+                return None
+            resolved = []
+            for index in pending_items:
+                result = item_owner.resolve(value, parent, access, item_index=index)
+                if result is None:
+                    # No owner can answer this item yet; never publish a partial reply.
+                    return None
+                resolved.append(result)
+            item_results = tuple(resolved)
+
+            def validate_results(cur: Any) -> None:
+                for result in item_results:
+                    item_owner.validate_in_transaction(cur, result, value, parent, access)
+
         contexts, plans = [], []
         for index, run_id in planning_runs:
             context = references.resolve_reference(run_id, scope)
@@ -164,9 +197,20 @@ class PostgresManagerMessageSettlement(ManagerMessageSettlementPort):
                 raise PermissionDenied("message settlement result was rebound")
             contexts.append(context)
             plans.append((prepared, candidate))
-        self._publication.publish_text(
-            tuple(contexts), access, manager_review_answer(tuple(plans)), now=datetime.now(UTC)
-        )
+        if validate_results is not None:
+            self._publication.publish_mixed_text(
+                tuple(contexts),
+                item_results,
+                access,
+                manager_mixed_answer(tuple(plans), item_results),
+                processor_owner=owner,
+                now=datetime.now(UTC),
+                validate_results=validate_results,
+            )
+        else:
+            self._publication.publish_text(
+                tuple(contexts), access, manager_review_answer(tuple(plans)), now=datetime.now(UTC)
+            )
         completed = self._processing.processing_receipt(message_id, access, now=datetime.now(UTC))
         if completed is None or completed.status is not MessageProcessingStatus.COMPLETED:
             raise ManagerContractConflict("message publication did not settle its durable receipt")

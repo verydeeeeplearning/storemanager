@@ -23,7 +23,12 @@ from src.domain.entities.manager_work_evidence import (
     work_evidence_digest,
 )
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import ManagerWorkEvidencePort, RunContext, TenantScope
+from src.domain.interfaces.ports import (
+    ManagerWorkEvidencePort,
+    RunContext,
+    RuntimeIdentity,
+    TenantScope,
+)
 from src.domain.services.manager_workload_catalog import MANAGER_WORKLOAD_ROUTES
 from src.infrastructure.persistence.manager_interpretation_repository import (
     PostgresManagerInterpretationRepository,
@@ -52,6 +57,24 @@ def _decode(raw: dict[str, Any]) -> ManagerWorkEvidenceSnapshot:
     for name in ("observed_at", "expires_at"):
         values[name] = datetime.fromisoformat(values[name])
     return ManagerWorkEvidenceSnapshot(**values)
+
+
+def canonical_json(data: object) -> str:
+    """Stored projection bytes; a re-read compares against exactly this encoding."""
+    return json.dumps(
+        data, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+
+
+def source_identity(
+    context: RunContext, store_id: str, feature: str, business_date: date | None
+) -> RuntimeIdentity:
+    authority = {**context.identity.authority_context, "manager_feature_id": feature}
+    if business_date is not None:
+        authority["manager_business_date"] = business_date.isoformat()
+    else:
+        authority.pop("manager_business_date", None)
+    return replace(context.identity, store_id=store_id, authority_context=authority)
 
 
 class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
@@ -131,16 +154,9 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
                 else ["input:target"],
             }
         else:
-            authority = {**context.identity.authority_context, "manager_feature_id": feature}
-            if item.business_date is not None:
-                authority["manager_business_date"] = item.business_date.isoformat()
-            else:
-                authority.pop("manager_business_date", None)
             # Read-only projection uses actual current on-behalf/store/feature authorization.
             # It is not a fabricated frozen planning run and never enters a model or tool gateway.
-            identity = replace(
-                context.identity, store_id=scope.store_id, authority_context=authority
-            )
+            identity = source_identity(context, scope.store_id, feature, item.business_date)
             data = self._sources.read(
                 identity,
                 cast(
@@ -148,10 +164,7 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
                     GucTenantScope(scope.tenant_id, identity.actor_id, identity.actor_role),
                 ),
             )
-        encoded = json.dumps(
-            data, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
-        )
-        return scope, feature, encoded
+        return scope, feature, canonical_json(data)
 
     def prepare(
         self,

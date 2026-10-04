@@ -69,27 +69,39 @@ BUNDLE = {
 class FixedModelGateway:
     """Test-only fake: answers with options the server put in the request; records each stage."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self, *, extra_items: tuple[dict[str, Any], ...] = (), with_task: bool = True
+    ) -> None:
         self.stages: list[str] = []
+        self.extra_items = extra_items
+        self.with_task = with_task
 
     def complete(self, request: Any, policy: Any, budget: Any) -> Any:
         output_schema = request.tool_schemas[-1]["function"]["name"]
         payload = json.loads(request.raw_payload["messages"][-1]["content"])
         if output_schema == "ManagerInterpretationOutput":
             self.stages.append("interpret")
-            arguments: dict[str, Any] = {
-                "items": [
-                    {
-                        "kind": "task",
-                        "workload": "margin",
-                        "work_summary": "오늘 상품별 마진을 확인합니다.",
-                        "target_tokens": [payload["target_options"][0]["option_ref"]],
-                        "ambiguity_codes": [],
-                        "due_at": None,
-                        "business_date": "2026-07-14",
-                    }
-                ]
+            store_ref = payload["target_options"][0]["option_ref"]
+            task = {
+                "kind": "task",
+                "workload": "margin",
+                "work_summary": "오늘 상품별 마진을 확인합니다.",
+                "target_tokens": [store_ref],
+                "ambiguity_codes": [],
+                "due_at": None,
+                "business_date": "2026-07-14",
             }
+            # "$store" stands for the store option the server put in this request.
+            extra = [
+                {
+                    **item,
+                    "target_tokens": [
+                        store_ref if t == "$store" else t for t in item["target_tokens"]
+                    ],
+                }
+                for item in self.extra_items
+            ]
+            arguments: dict[str, Any] = {"items": [task, *extra] if self.with_task else extra}
         elif output_schema == "ManagerNextActionOutput":
             self.stages.append("plan")
             arguments = {
@@ -120,7 +132,7 @@ def _forbidden(*_args: object, **_kwargs: object) -> Any:
 
 
 @pytest.fixture
-def start_worker(env, monkeypatch, admin_conn_factory) -> Callable[[], tuple[Any, Any]]:
+def start_worker(env, monkeypatch, admin_conn_factory) -> Callable[..., tuple[Any, Any]]:
     tenant = env["access"].tenant_id
     admin = env["admin"]
     admin.execute(
@@ -160,7 +172,7 @@ def start_worker(env, monkeypatch, admin_conn_factory) -> Callable[[], tuple[Any
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(composition.config, "_list_tenant_ids", lambda _factory: [tenant])
-    return lambda: _start_worker(env["app"], admin_conn_factory)
+    return lambda gateway=None: _start_worker(env["app"], admin_conn_factory, gateway)
 
 
 def _artifacts() -> RuntimeArtifactResolver:
@@ -190,9 +202,11 @@ def manager_runtime(app_factory: Any, gateway: Any, worker_id: str = "tick-e2e")
     return manager
 
 
-def _start_worker(app_factory: Any, admin_factory: Any) -> tuple[Any, FixedModelGateway]:
+def _start_worker(
+    app_factory: Any, admin_factory: Any, gateway: FixedModelGateway | None = None
+) -> tuple[Any, FixedModelGateway]:
     """Simulate a worker restart in this interpreter: new objects and owner, only DB state."""
-    gateway = FixedModelGateway()
+    gateway = gateway or FixedModelGateway()
     manager = manager_runtime(app_factory, gateway)
     driver = build_agent_tick_driver(
         resolve_context=RunContextResolver(
@@ -323,6 +337,118 @@ def test_default_api_lists_and_confirms_the_draft_the_tick_published(
     assert outcome["status"] == "accepted" and len(outcome["case_ids"]) == 1
     assert _count(env, "manager_cases") == 1
     assert _count(env, "outbox") == 0
+
+
+def test_mixed_message_publishes_one_plan_and_one_unsupported_result_together(env, start_worker):
+    """PLAN_68A K04 mixed request: a supported task and an unsupported item in one reply."""
+    unsupported = {
+        "kind": "task",
+        "workload": "unsupported",
+        "work_summary": "직원 채용 공고를 올립니다.",
+        "target_tokens": [],
+        "ambiguity_codes": [],
+        "due_at": None,
+        "business_date": None,
+    }
+    runner, gateway = start_worker(FixedModelGateway(extra_items=(unsupported,)))
+    report = _tick_until_completed(env, runner, attempts=4)
+    receipt = _receipt(env)
+    assert receipt["status"] == "completed", (receipt, report["manager_message_errors"])
+    assert gateway.stages == ["interpret", "plan"], "only the supported item is planned"
+    assert _count(env, "agent_intent_drafts") == 1
+    assert _count(env, "agent_action_decisions") == 1
+    results = (
+        env["admin"]
+        .execute(
+            "SELECT item_index,disposition,reason_code FROM agent_manager_message_item_results"
+        )
+        .fetchall()
+    )
+    assert results == [
+        {"item_index": 1, "disposition": "unsupported", "reason_code": "unsupported"}
+    ]
+    body = (
+        env["admin"]
+        .execute(
+            "SELECT c.body FROM agent_conversation_messages m "
+            "JOIN agent_conversation_contents c USING(tenant_id,content_id) "
+            "WHERE m.role='assistant'"
+        )
+        .fetchone()["body"]
+    )
+    assert "1. 마진" in body and "2. 지원 범위 밖" in body
+    for table in ("manager_cases", "agent_responsibilities", "outbox"):
+        assert _count(env, table) == 0
+
+
+def test_message_without_supported_work_publishes_only_clarifications(env, start_worker):
+    """PLAN_68A K04: no plan run; target, decision and data clarifications in one reply."""
+    base = {"kind": "task", "workload": "margin", "due_at": None, "business_date": None}
+    items = (
+        {**base, "work_summary": "마진을 확인합니다.", "target_tokens": [], "ambiguity_codes": []},
+        {
+            **base,
+            "work_summary": "그 날 마진을 확인합니다.",
+            "target_tokens": ["$store"],
+            "ambiguity_codes": ["date.unclear"],
+        },
+        {
+            **base,
+            "kind": "question",
+            "work_summary": "어제 마진이 얼마였나요?",
+            "target_tokens": ["$store"],
+            "ambiguity_codes": [],
+            "business_date": "2026-07-13",
+        },
+    )
+    runner, gateway = start_worker(FixedModelGateway(extra_items=items, with_task=False))
+    report = _tick_until_completed(env, runner, attempts=4)
+    receipt = _receipt(env)
+    assert receipt["status"] == "completed", (receipt, report["manager_message_errors"])
+    assert gateway.stages == ["interpret"], "nothing is planned without supported work"
+    assert _count(env, "agent_intent_drafts") == 0
+    assert _count(env, "agent_action_decisions") == 0
+    results = (
+        env["admin"]
+        .execute(
+            "SELECT item_index,disposition,reason_code,evidence_id IS NOT NULL AS evidence "
+            "FROM agent_manager_message_item_results ORDER BY item_index"
+        )
+        .fetchall()
+    )
+    assert results == [
+        {
+            "item_index": 0,
+            "disposition": "clarification",
+            "reason_code": "target_required",
+            "evidence": False,
+        },
+        {
+            "item_index": 1,
+            "disposition": "clarification",
+            "reason_code": "details_required",
+            "evidence": False,
+        },
+        {
+            "item_index": 2,
+            "disposition": "clarification",
+            "reason_code": "evidence_required",
+            "evidence": True,
+        },
+    ]
+    body = (
+        env["admin"]
+        .execute(
+            "SELECT c.body FROM agent_conversation_messages m "
+            "JOIN agent_conversation_contents c USING(tenant_id,content_id) "
+            "WHERE m.role='assistant'"
+        )
+        .fetchone()["body"]
+    )
+    assert body.startswith("요청 3개를 확인했어요. 지금 맡길 업무는 없어요.")
+    assert "검토함" not in body
+    for table in ("manager_cases", "agent_responsibilities", "outbox"):
+        assert _count(env, table) == 0
 
 
 _KILLED_WORKER = """
