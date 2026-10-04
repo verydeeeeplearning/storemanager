@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T16:00:00+00:00",
+  "updated_at": "2026-10-04T18:00:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -1226,7 +1226,7 @@
       "evidence": []
     }
   ],
-  "next_action": "M1 local evidence is complete except the real-device mobile text smoke (no devices). Next: M1 gate review record, then M2 K05 wakeup ledger (next_check writer inventory in scratchpad), K06 due worker (include the per-process lease owner follow-up), K07, K08, U05, Q03. Holds unchanged.",
+  "next_action": "M1 is NOT closed (independent gate review 2026-10-04: K04, U03, U04 NOT_MET in M1 scope; K01, Q01 M0 deliverables missing). Follow docs/release/plan68/m1-closure-gaps-20261004.md: K04 item owners, U04 card fields, U03 store-switch guard, mgr01 sensor, K01 routing table, Q01 matrix, hard-exit tests, ledger hygiene, then Q02 rerun and the M1 gate record. K05 wakeup ledger is in verification. Holds unchanged.",
   "running_checks": [],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [
@@ -1951,6 +1951,18 @@
       ],
       "followup_plan": "docs/plans/PLAN_69_smb_work_packages.md",
       "preserved_holds": "GCP 배포, 시크릿 교체, 카카오 활성화, LAB-01 보류는 변경하지 않았다."
+    },
+    {
+      "at": "2026-10-04T18:00:00+00:00",
+      "decision": "D68-16",
+      "summary": "After the independent M1 gate review the user deferred candidate selection and correction supersedes links to K08, and judged the M1 exit utterance's 'recheck after data arrives' part at the M2 first re-observation acceptance.",
+      "files": [
+        "docs/plans/PLAN_68_agent_first_manager.md",
+        "docs/plans/PLAN_68A_agent_manager_contracts.md",
+        "docs/plans/PLAN_68B_agent_manager_experience.md",
+        "docs/release/plan68/m1-closure-gaps-20261004.md"
+      ],
+      "correction": "The previous next_action said M1 local evidence was complete except the device smoke; that contradicted K04 remaining_acceptance and is withdrawn."
     }
   ]
 }

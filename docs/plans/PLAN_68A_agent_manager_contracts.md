@@ -344,6 +344,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** `build_assistant_service`와 분리된 신규 builder를 `composition/runtime.py`에 추가하고 `api/main.py:749` 인접 위치에서 새 router 등록. 기존 단발 endpoint는 compatibility facade로 보존하거나 명시 deprecation 시점까지 병존.
 - **수용 관측:** 서버 재시작 후 같은 conversation/messages/업무 refs를 읽는다. 페이지 경계 메시지 중복·누락 0을 ID 목록으로 확인. 기존 숫자 근거 검사 유지.
 - **롤백:** persistent UI를 끄고 기존 단발 질문으로 복귀. 저장된 대화는 read-only로 남고 추가 ingest 중지. 대화 삭제로 rollback하지 않는다.
+- **M1 범위 조정(D68-16, 2026-10-04):** 원문 수정의 교정 메시지와 supersedes 참조는 K08 revision과 함께 구현한다. 따라서 M1의 수정은 해당 초안을 '접수하지 않음'으로 표시한 뒤 새 발화로 처리한다(PLAN_68B U04). 교정 연결이 없다는 사실은 M1 게이트 기록에 남긴다.
 
 ### P68-K04 — intent→검토·책임·Case 멱등 접수 (M1)
 
@@ -360,6 +361,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **수용 관측:** 재전송 때 responsibility/case/command IDs가 동일. 아직 예약하지 않은 시각을 확정 약속으로 반환하지 않음. 접수한 각 item의 독립 상태가 유지됨.
 - **도메인 adapter 제한:** 마진의 `web/lib/margin-observation.ts`가 사용하는 기존 observation 저장은 관리자 수기 행위 계약이다. 자동 조사에서 관리자를 사칭해 이 API를 호출하지 않는다. 기본은 읽기+Case evidence 기록이며, service principal과 새 source kind를 지원하는 도메인 계약 확대는 상위 계획의 D68 결정 뒤 별도 검증한다.
 - **롤백:** 새 intent accept flag off, 기존 읽기 대화 유지. 이미 접수된 업무의 due/stop/read 경로는 유지.
+- **M1 범위 조정(D68-16, 2026-10-04):** 모호한 대상은 M1에서 확인 질문(target_required 등)으로 처리하고, 후보 목록 반환은 초안 revision(v2 이상)이 생기는 K08에서 구현한다. 반면 모호한 상태로 업무를 만들지 않는다는 규칙은 M1에도 그대로 적용한다.
 
 ### P68-K05 — wakeup 원장·next_check 단일 소유 (M2)
 
