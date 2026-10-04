@@ -20,8 +20,12 @@ from src.domain.entities.manager_intent import (
 )
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
+    IntentReviewState,
     ManagerIntentCommandReceipt,
+    ManagerIntentDismissal,
+    ManagerIntentDismissRequest,
     ManagerIntentReview,
+    ManagerIntentReviewItem,
 )
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import (
@@ -40,7 +44,15 @@ class ManagerIntentService(Protocol):
 
     def review_drafts(
         self, identity: ProductIdentity, message_id: str
-    ) -> tuple[ManagerIntentDraft, ...]: ...
+    ) -> tuple[ManagerIntentReviewItem, ...]: ...
+
+    def dismiss(
+        self,
+        identity: ProductIdentity,
+        request: ManagerIntentDismissRequest,
+        *,
+        idempotency_key: str,
+    ) -> ManagerIntentDismissal: ...
 
     def confirm(
         self,
@@ -84,6 +96,32 @@ class IntentBatchBody(BaseModel):
         return items
 
 
+class IntentDismissBody(BaseModel):
+    """Exact current review only; dismissal resolves no target and grants nothing."""
+
+    model_config = ConfigDict(extra="forbid")
+    intent_id: UUID
+    draft_version: int = Field(gt=0, strict=True)
+    expected_version: int = Field(gt=0, strict=True)
+    preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
+
+    def request(self) -> ManagerIntentDismissRequest:
+        return ManagerIntentDismissRequest(
+            intent_id=str(self.intent_id),
+            draft_version=self.draft_version,
+            expected_version=self.expected_version,
+            preview_hash=self.preview_hash,
+        )
+
+
+class IntentDismissalDTO(BaseModel):
+    intent_id: str
+    draft_version: int
+    review_state: Literal["dismissed"] = "dismissed"
+    dismissal_id: str
+    dismissed_at: datetime
+
+
 class IntentDraftDTO(BaseModel):
     intent_state: Literal["draft"] = "draft"
     intent_id: str
@@ -102,8 +140,13 @@ class IntentDraftDTO(BaseModel):
     expires_at: datetime
 
 
+class IntentReviewItemDTO(IntentDraftDTO):
+    review_state: IntentReviewState
+    dismissed_at: datetime | None
+
+
 class IntentDraftListDTO(BaseModel):
-    items: list[IntentDraftDTO]
+    items: list[IntentReviewItemDTO]
 
 
 class IntentOutcomeDTO(BaseModel):
@@ -148,6 +191,14 @@ def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
         ambiguity_codes=list(payload.ambiguity_codes),
         due_at=payload.due_at,
         expires_at=draft.expires_at,
+    )
+
+
+def _review_item(item: ManagerIntentReviewItem) -> IntentReviewItemDTO:
+    return IntentReviewItemDTO(
+        **_draft(item.draft).model_dump(),
+        review_state=item.state,
+        dismissed_at=item.dismissed_at,
     )
 
 
@@ -223,9 +274,29 @@ def create_manager_intents_router(
         identity = identify(request)
         try:
             drafts = configured().review_drafts(identity, str(message_id))
-            return IntentDraftListDTO(items=[_draft(item) for item in drafts])
+            return IntentDraftListDTO(items=[_review_item(item) for item in drafts])
         except Exception as exc:
             translate(exc)
+
+    @router.post("/dismiss", response_model=IntentDismissalDTO)
+    def dismiss_intent(
+        body: IntentDismissBody,
+        request: Request,
+        idempotency_key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=1, max_length=200)
+        ],
+    ) -> IntentDismissalDTO:
+        identity = identify(request)
+        try:
+            record = configured().dismiss(identity, body.request(), idempotency_key=idempotency_key)
+        except Exception as exc:
+            translate(exc)
+        return IntentDismissalDTO(
+            intent_id=record.intent_id,
+            draft_version=record.draft_version,
+            dismissal_id=record.dismissal_id,
+            dismissed_at=record.dismissed_at,
+        )
 
     @router.get("/{intent_id}", response_model=IntentDraftDTO)
     def get_intent(intent_id: UUID, request: Request) -> IntentDraftDTO:

@@ -15,12 +15,15 @@ from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
 from src.domain.entities.manager_intent import (
     ManagerIntentKind,
     intent_json_metadata,
+    validate_intent_dismissal,
     validate_intent_review,
 )
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     ManagerAcceptedIntentSnapshot,
     ManagerIntentCommandReceipt,
+    ManagerIntentDismissal,
+    ManagerIntentDismissRequest,
     ManagerIntentItemOutcome,
     ManagerIntentReview,
 )
@@ -91,6 +94,24 @@ def _snapshot(raw: dict[str, Any]) -> ManagerAcceptedIntentSnapshot:
     for field in ("accepted_at", "expires_at"):
         p[field] = datetime.fromisoformat(p[field])
     return ManagerAcceptedIntentSnapshot(**p)
+
+
+def _dismissal(row: dict[str, Any]) -> ManagerIntentDismissal:
+    return ManagerIntentDismissal(
+        dismissal_id=str(row["dismissal_id"]),
+        tenant_id=str(row["tenant_id"]),
+        actor_id=str(row["owner_actor_id"]),
+        intent_id=str(row["intent_id"]),
+        draft_version=row["draft_version"],
+        idempotency_key=row["idempotency_key"],
+        request_hash=row["request_hash"],
+        dismissed_at=row["dismissed_at"],
+    )
+
+
+def _bounded_key(key: str, operation: str) -> None:
+    if not isinstance(key, str) or not 1 <= len(key) <= 200 or not key.strip():
+        raise InvalidValue(f"{operation} requires a bounded idempotency key")
 
 
 class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
@@ -207,27 +228,12 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
             or len({r.intent_id for r in reviews}) != len(reviews)
         ):
             raise InvalidValue("confirm requires bounded unique item reviews")
-        if (
-            not isinstance(idempotency_key, str)
-            or not 1 <= len(idempotency_key) <= 200
-            or not idempotency_key.strip()
-        ):
-            raise InvalidValue("confirm requires a bounded idempotency key")
+        _bounded_key(idempotency_key, "confirm")
         request_hash = sha256(
             json.dumps([asdict(r) for r in reviews], sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
         with self._intents._processing._session(access) as cur:
-            actor = self._actor(cur, access)
-            anchor = next(iter(sorted(access.authorized_store_ids)), None)
-            self._decisions._access.bind_in_transaction(
-                cur, ManagerWorkScope(access.tenant_id, anchor), actor
-            )
-            cur.execute(
-                "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
-                # One short tenant-local write fence also covers overlapping batches
-                # and different command keys; no model/remote work runs under it.
-                (f"{access.tenant_id}:intent-confirm",),
-            )
+            actor = self._fence(cur, access)
             cur.execute(
                 "SELECT * FROM agent_intent_commands "
                 "WHERE tenant_id=%s AND actor_id=%s AND idempotency_key=%s",
@@ -303,6 +309,20 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 if draft is None:
                     raise PermissionDenied("private intent review is unavailable")
                 signing_store = signing_store or draft.payload.scope.store_id
+                cur.execute(
+                    "SELECT 1 FROM agent_intent_dismissals WHERE tenant_id=%s AND intent_id=%s",
+                    (access.tenant_id, review.intent_id),
+                )
+                if cur.fetchone():
+                    outcomes.append(
+                        ManagerIntentItemOutcome(
+                            review.intent_id,
+                            review.draft_version,
+                            IntentAcceptanceStatus.NEEDS_REVIEW,
+                            "intent_dismissed",
+                        )
+                    )
+                    continue
                 try:
                     with cur.connection.transaction():
                         outcome = self._accept_item(
@@ -344,6 +364,104 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 {"payload": {"scope": asdict(signing_scope)}, "response": _json(receipt)},
             )
             return receipt
+
+    def _fence(self, cur: Any, access: ConversationAccess) -> ManagerRepositoryActor:
+        actor = self._actor(cur, access)
+        anchor = next(iter(sorted(access.authorized_store_ids)), None)
+        self._decisions._access.bind_in_transaction(
+            cur, ManagerWorkScope(access.tenant_id, anchor), actor
+        )
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+            # One short tenant-local write fence also covers overlapping batches,
+            # different command keys and dismissals; no model/remote work runs under it.
+            (f"{access.tenant_id}:intent-confirm",),
+        )
+        return actor
+
+    def dismiss(
+        self,
+        request: ManagerIntentDismissRequest,
+        access: ConversationAccess,
+        *,
+        idempotency_key: str,
+    ) -> ManagerIntentDismissal:
+        if not isinstance(request, ManagerIntentDismissRequest):
+            raise InvalidValue("dismiss requires one typed exact review")
+        _bounded_key(idempotency_key, "dismiss")
+        request_hash = sha256(
+            json.dumps(asdict(request), sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        tenant = access.tenant_id
+        with self._intents._processing._session(access) as cur:
+            actor = self._fence(cur, access)
+            cur.execute(
+                "SELECT * FROM agent_intent_dismissals "
+                "WHERE tenant_id=%s AND owner_actor_id=%s AND idempotency_key=%s",
+                (tenant, access.actor_id, idempotency_key),
+            )
+            replay = cur.fetchone()
+            if replay:
+                if replay["request_hash"] != request_hash:
+                    raise ManagerContractConflict("dismiss key was rebound")
+                return _dismissal(replay)
+            cur.execute(
+                "SELECT conversation_id FROM agent_intent_drafts "
+                "WHERE tenant_id=%s AND intent_id=%s",
+                (tenant, request.intent_id),
+            )
+            private = cur.fetchone()
+            if private is None:
+                raise PermissionDenied("private intent review is unavailable")
+            cur.execute("SELECT statement_timestamp() now")
+            now = cur.fetchone()["now"]
+            self._intents._processing._load(
+                cur, str(private["conversation_id"]), access, now=now, lock=True, write=True
+            )
+            draft = self._intents._current(cur, tenant, request.intent_id)
+            validate_intent_dismissal(
+                draft,
+                access=access,
+                expected_version=request.expected_version,
+                preview_hash=request.preview_hash,
+                now=now,
+            )
+            if request.draft_version != draft.version:
+                raise ManagerContractConflict("intent dismissal version is stale")
+            if draft.payload.scope.store_id is not None:
+                self._decisions._access.bind_in_transaction(cur, draft.payload.scope, actor)
+            cur.execute(
+                "SELECT 1 FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                (tenant, request.intent_id, draft.version),
+            )
+            if cur.fetchone():
+                raise IllegalTransition("accepted intent cannot be dismissed")
+            cur.execute(
+                "SELECT * FROM agent_intent_dismissals WHERE tenant_id=%s AND intent_id=%s",
+                (tenant, request.intent_id),
+            )
+            existing = cur.fetchone()
+            if existing:
+                # A second press with a new key converges on the first dismissal.
+                return _dismissal(existing)
+            dismissal_name = f"intent-dismissal:{access.actor_id}:{idempotency_key}"
+            dismissal_id = uuid5(UUID(tenant), dismissal_name)
+            cur.execute(
+                "INSERT INTO agent_intent_dismissals(tenant_id,intent_id,draft_version,"
+                "preview_hash,owner_actor_id,dismissal_id,idempotency_key,request_hash) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                (
+                    tenant,
+                    request.intent_id,
+                    draft.version,
+                    request.preview_hash,
+                    access.actor_id,
+                    str(dismissal_id),
+                    idempotency_key,
+                    request_hash,
+                ),
+            )
+            return _dismissal(cur.fetchone())
 
     @staticmethod
     def _link(

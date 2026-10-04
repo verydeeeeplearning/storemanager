@@ -28,6 +28,10 @@ from src.domain.entities.manager_intent import (
     intent_payload,
     intent_preview_hash,
 )
+from src.domain.entities.manager_intent_acceptance import (
+    IntentReviewState,
+    ManagerIntentReviewItem,
+)
 from src.domain.entities.manager_message_item_result import (
     ManagerMessageItemResult,
     item_result_payload,
@@ -151,6 +155,35 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
         )
         return tuple(_decode(row["payload"]) for row in cur.fetchall())
 
+    @staticmethod
+    def _current(cur: Any, tenant: str, intent_id: str) -> ManagerIntentDraft:
+        cur.execute(
+            "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
+            "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
+            "AND r.draft_version=i.current_version WHERE i.tenant_id=%s AND i.intent_id=%s",
+            (tenant, intent_id),
+        )
+        return _decode(cur.fetchone()["payload"])
+
+    @staticmethod
+    def _review_items(
+        cur: Any, tenant: str, drafts: tuple[ManagerIntentDraft, ...]
+    ) -> tuple[ManagerIntentReviewItem, ...]:
+        if not drafts:
+            return ()
+        cur.execute(
+            "SELECT intent_id::text intent_id,dismissed_at FROM agent_intent_dismissals "
+            "WHERE tenant_id=%s AND intent_id=ANY(%s::uuid[])",
+            (tenant, [draft.intent_id for draft in drafts]),
+        )
+        dismissed = {row["intent_id"]: row["dismissed_at"] for row in cur.fetchall()}
+        items = []
+        for draft in drafts:
+            dismissed_at = dismissed.get(draft.intent_id)
+            state = IntentReviewState.OPEN if dismissed_at is None else IntentReviewState.DISMISSED
+            items.append(ManagerIntentReviewItem(draft, state, dismissed_at))
+        return tuple(items)
+
     def get(
         self, intent_id: str, access: ConversationAccess, *, now: datetime
     ) -> ManagerIntentDraft | None:
@@ -167,13 +200,7 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             if row is None:
                 return None
             self._processing._load(cur, str(row["conversation_id"]), access, now=now)
-            cur.execute(
-                "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
-                "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
-                "AND r.draft_version=i.current_version WHERE i.tenant_id=%s AND i.intent_id=%s",
-                (access.tenant_id, intent_id),
-            )
-            return _decode(cur.fetchone()["payload"])
+            return self._current(cur, access.tenant_id, intent_id)
 
     def for_message(
         self, message_id: str, access: ConversationAccess, *, now: datetime
@@ -184,7 +211,7 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
 
     def review_drafts(
         self, message_id: str, access: ConversationAccess, *, now: datetime
-    ) -> tuple[ManagerIntentDraft, ...] | None:
+    ) -> tuple[ManagerIntentReviewItem, ...] | None:
         from src.domain.entities.manager_responsibility import _uuid
 
         _uuid(message_id, "message_id")
@@ -198,7 +225,8 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             if row is None:
                 return None
             self._processing._load(cur, str(row["conversation_id"]), access, now=now)
-            return self._drafts(cur, access.tenant_id, message_id)
+            drafts = self._drafts(cur, access.tenant_id, message_id)
+            return self._review_items(cur, access.tenant_id, drafts)
 
     def publish(
         self,

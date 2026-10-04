@@ -7,6 +7,7 @@ import {
   conversationListQuery,
   conversationMessageMutation,
   intentConfirmMutation,
+  intentDismissMutation,
   intentDraftQuery,
 } from './manager-conversation-bff';
 
@@ -141,5 +142,29 @@ describe('upstream parity edges', () => {
   it('bounds versions to a PostgreSQL integer', () => {
     const base = { client_message_id: CLIENT, message: '안녕', idempotency_key: KEY };
     expect(conversationMessageMutation({ ...base, expected_version: 2_147_483_648 })).toBeNull();
+  });
+});
+
+describe('intent dismiss', () => {
+  const item = { intent_id: INTENT, draft_version: 1, expected_version: 1, preview_hash: HASH };
+
+  it('passes only the exact review and moves the key to the header', () => {
+    expect(intentDismissMutation({ ...item, idempotency_key: KEY })).toEqual({
+      body: item,
+      idempotencyKey: KEY,
+    });
+  });
+
+  it.each([
+    { ...item, idempotency_key: 'short' },
+    { ...item, preview_hash: 'ABC', idempotency_key: KEY },
+    { ...item, draft_version: 0, idempotency_key: KEY },
+    { ...item, intent_id: 'not-a-uuid', idempotency_key: KEY },
+    { ...item, resolved_target_refs: [], idempotency_key: KEY },
+    { ...item, actor_id: INTENT, idempotency_key: KEY },
+    item,
+    null,
+  ])('rejects %j', (raw) => {
+    expect(intentDismissMutation(raw)).toBeNull();
   });
 });

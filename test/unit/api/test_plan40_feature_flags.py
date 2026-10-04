@@ -47,6 +47,7 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
         ("GET", "/v1/manager/intents/i-1"): "AGENT_MANAGER_CONVERSATION",
         ("POST", "/v1/manager/intents/i-1/confirm"): "AGENT_MANAGER_CONVERSATION",
         ("POST", "/v1/manager/intents/confirm"): "AGENT_MANAGER_CONVERSATION",
+        ("POST", "/v1/manager/intents/dismiss"): "AGENT_MANAGER_CONVERSATION",
         ("POST", "/v1/automations/x/runs"): "AUTOMATION_GRAPH_RUNS",
         ("GET", "/v1/operations/sessions/session-1"): "F02_OPERATION_SESSIONS",
         ("GET", "/v1/operations/daily-status"): "F02_OPERATION_SESSIONS",

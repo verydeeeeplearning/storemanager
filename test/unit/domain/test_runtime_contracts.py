@@ -1622,3 +1622,12 @@ def test_private_intent_publication_requires_claim_and_initial_decision_inputs()
     for field in ("processor_owner", "expected_generation", "now"):
         assert parameters[field].kind is inspect.Parameter.KEYWORD_ONLY
         assert parameters[field].default is inspect.Parameter.empty
+
+
+def test_intent_dismissal_requires_an_exact_review_current_access_and_command_key():
+    """U04: non-acceptance is a keyed human command, never a model or anonymous write."""
+    parameters = inspect.signature(ports.ManagerIntentAcceptancePort.dismiss).parameters
+    assert set(parameters) == {"self", "request", "access", "idempotency_key"}
+    assert parameters["idempotency_key"].kind is inspect.Parameter.KEYWORD_ONLY
+    for name in ("request", "access", "idempotency_key"):
+        assert parameters[name].default is inspect.Parameter.empty

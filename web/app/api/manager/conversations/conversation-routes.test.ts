@@ -7,6 +7,7 @@ import { managerProxyContext } from '@/lib/manager-route';
 
 import { GET as getIntents } from '../intents/route';
 import { POST as confirmIntents } from '../intents/confirm/route';
+import { POST as dismissIntent } from '../intents/dismiss/route';
 import { GET as getConversation } from './[conversationId]/route';
 import { GET as listMessages, POST as sendMessage } from './[conversationId]/messages/route';
 import { GET as listConversations, POST as createConversation } from './route';
@@ -171,5 +172,31 @@ describe('intent routes', () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       'https://api.example.com/v1/manager/intents/confirm',
     );
+  });
+
+  it('dismisses one intent through the static upstream path and passes the conflict detail', async () => {
+    const fetchMock = upstream(409, { detail: 'manager_intent_conflict' });
+    const response = await dismissIntent(
+      post('http://web.test/x', {
+        intent_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        draft_version: 1,
+        expected_version: 1,
+        preview_hash: 'a'.repeat(64),
+        idempotency_key: KEY,
+      }),
+    );
+    expect(response.status).toBe(409);
+    expect((await response.json()).detail).toBe('manager_intent_conflict');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe('https://api.example.com/v1/manager/intents/dismiss');
+    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe(KEY);
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty('idempotency_key');
+  });
+
+  it('rejects a dismiss body that is not one exact review', async () => {
+    const fetchMock = upstream(200, {});
+    const response = await dismissIntent(post('http://web.test/x', { idempotency_key: KEY }));
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

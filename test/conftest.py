@@ -57,6 +57,7 @@ _DB_TABLES = (
     "agent_action_decisions",
     "agent_intent_publication_items",
     "agent_intent_publications",
+    "agent_intent_dismissals",
     "agent_intent_revisions",
     "agent_intent_drafts",
     "agent_accepted_intent_links",

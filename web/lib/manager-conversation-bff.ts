@@ -157,6 +157,40 @@ export function intentConfirmMutation(
   return { body: { items }, idempotencyKey: raw.idempotency_key };
 }
 
+type IntentDismissBody = {
+  intent_id: string;
+  draft_version: number;
+  expected_version: number;
+  preview_hash: string;
+};
+
+/**
+ * U04 '접수하지 않음'. 확정과 달리 대상을 고르지 않으므로 `resolved_target_refs` 를 받지 않는다.
+ * 정확히 한 초안의 현재 검토(버전·hash)만 상류로 보낸다.
+ */
+export function intentDismissMutation(raw: unknown): KeyedMutation<IntentDismissBody> | null {
+  if (
+    !exact(raw, ['intent_id', 'draft_version', 'expected_version', 'preview_hash', 'idempotency_key'])
+    || !key(raw.idempotency_key)
+    || !uuid(raw.intent_id)
+    || !positive(raw.draft_version)
+    || !positive(raw.expected_version)
+    || typeof raw.preview_hash !== 'string'
+    || !HASH.test(raw.preview_hash)
+  ) {
+    return null;
+  }
+  return {
+    body: {
+      intent_id: raw.intent_id,
+      draft_version: raw.draft_version,
+      expected_version: raw.expected_version,
+      preview_hash: raw.preview_hash,
+    },
+    idempotencyKey: raw.idempotency_key,
+  };
+}
+
 /** 대화·메시지 목록 쿼리. `cursor`, `limit` 외의 값은 버린다. */
 export function conversationListQuery(params: URLSearchParams): Record<string, string> | null {
   const query: Record<string, string> = {};

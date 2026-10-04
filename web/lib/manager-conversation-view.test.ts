@@ -6,6 +6,7 @@ import {
   mergeMessagePages,
   newPendingMessage,
   sendFailureState,
+  DISMISSED_LABEL,
   intentCardLabel,
   managerSurfaceError,
   type PendingMessage,
@@ -123,6 +124,24 @@ describe('intentCardLabel', () => {
         acceptance_decision_id: null,
       }),
     ).toBe('업무 접수를 확인하지 못했어요.');
+  });
+
+  it('names a dismissed item instead of asking to review it again', () => {
+    expect(
+      intentCardLabel({
+        intent_id: 'i1',
+        draft_version: 1,
+        status: 'needs_review',
+        intent_state: 'draft',
+        reason_code: 'intent_dismissed',
+        command_receipt_id: null,
+        accepted_at: null,
+        case_ids: [],
+        responsibility_ids: [],
+        snapshot_id: null,
+        acceptance_decision_id: null,
+      }),
+    ).toBe(DISMISSED_LABEL);
   });
 });
 

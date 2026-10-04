@@ -168,6 +168,38 @@ def intent_preview_hash(draft: ManagerIntentDraft) -> str:
     ).hexdigest()
 
 
+def _require_private_review_access(
+    draft: ManagerIntentDraft, access: ConversationAccess, now: datetime, *, require_store: bool
+) -> None:
+    _aware(now, "review now")
+    scope = draft.payload.scope
+    if (
+        scope.tenant_id != access.tenant_id
+        or draft.owner_actor_id != access.actor_id
+        or now >= draft.expires_at
+        or access.role not in {"owner", "hq_admin", "store_manager"}
+        or (
+            (require_store or scope.store_id is not None)
+            and scope.store_id not in access.authorized_store_ids
+        )
+    ):
+        raise PermissionDenied("private intent is not accessible")
+
+
+def validate_intent_dismissal(
+    draft: ManagerIntentDraft,
+    *,
+    access: ConversationAccess,
+    expected_version: int,
+    preview_hash: str,
+    now: datetime,
+) -> None:
+    """Non-acceptance only narrows, so questions, ambiguity and stale basis stay dismissible."""
+    _require_private_review_access(draft, access, now, require_store=False)
+    if expected_version != draft.version or preview_hash != intent_preview_hash(draft):
+        raise ManagerContractConflict("intent dismissal version/hash is stale")
+
+
 def validate_intent_review(
     draft: ManagerIntentDraft,
     *,
@@ -177,16 +209,7 @@ def validate_intent_review(
     resolved_target_refs: tuple[str, ...],
     now: datetime,
 ) -> None:
-    _aware(now, "review now")
-    scope = draft.payload.scope
-    if (
-        scope.tenant_id != access.tenant_id
-        or draft.owner_actor_id != access.actor_id
-        or now >= draft.expires_at
-        or access.role not in {"owner", "hq_admin", "store_manager"}
-        or scope.store_id not in access.authorized_store_ids
-    ):
-        raise PermissionDenied("private intent is not accessible")
+    _require_private_review_access(draft, access, now, require_store=True)
     if draft.payload.kind is ManagerIntentKind.QUESTION:
         raise IllegalTransition("a question cannot be accepted as work")
     if (

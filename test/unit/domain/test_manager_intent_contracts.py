@@ -12,7 +12,14 @@ from src.domain.entities.manager_intent import (
     ManagerIntentKind,
     ManagerIntentPayload,
     intent_preview_hash,
+    validate_intent_dismissal,
     validate_intent_review,
+)
+from src.domain.entities.manager_intent_acceptance import (
+    IntentReviewState,
+    ManagerIntentDismissal,
+    ManagerIntentDismissRequest,
+    ManagerIntentReviewItem,
 )
 from src.domain.entities.manager_next_action import ManagerActionBasis
 from src.domain.entities.manager_responsibility import (
@@ -152,3 +159,115 @@ def test_review_hash_covers_operational_goal_completion_and_observation_contract
         replace(value.payload, completion_contract=CompletionContract())
     with pytest.raises(InvalidValue):
         replace(value.payload, observation_scope_ref="unowned:scope")
+
+
+def dismiss(value, **changes):
+    store = value.payload.scope.store_id
+    args = dict(
+        access=ConversationAccess(
+            value.payload.scope.tenant_id,
+            value.owner_actor_id,
+            frozenset([store] if store else []),
+            "owner",
+        ),
+        expected_version=value.version,
+        preview_hash=intent_preview_hash(value),
+        now=datetime.now(UTC),
+    )
+    args.update(changes)
+    return validate_intent_dismissal(value, **args)
+
+
+def test_dismissal_requires_private_owner_scope_and_unexpired_draft():
+    value = draft()
+    tenant, store = value.payload.scope.tenant_id, value.payload.scope.store_id
+    for access in (
+        ConversationAccess(tenant, str(uuid4()), frozenset([store]), "owner"),
+        ConversationAccess(str(uuid4()), value.owner_actor_id, frozenset([store]), "owner"),
+        ConversationAccess(tenant, value.owner_actor_id, frozenset(), "owner"),
+        ConversationAccess(tenant, value.owner_actor_id, frozenset([store]), "staff"),
+    ):
+        with pytest.raises(PermissionDenied):
+            dismiss(value, access=access)
+    with pytest.raises(PermissionDenied):
+        dismiss(value, now=value.expires_at)
+    dismiss(value)
+
+
+@pytest.mark.parametrize("changes", [dict(expected_version=2), dict(preview_hash="a" * 64)])
+def test_dismissal_rejects_stale_version_or_preview_hash(changes):
+    with pytest.raises(ManagerContractConflict):
+        dismiss(draft(), **changes)
+
+
+def test_ambiguous_question_or_stale_basis_draft_can_still_be_dismissed():
+    value = draft()
+    now = datetime.now(UTC)
+    stale = (ManagerActionBasis("source:reviewed", 1, now - timedelta(hours=2), now),)
+    for payload in (
+        replace(value.payload, kind=ManagerIntentKind.QUESTION),
+        replace(value.payload, ambiguity_codes=("missing_date",)),
+        replace(value.payload, basis=stale),
+    ):
+        changed = replace(value, payload=payload)
+        dismiss(changed, preview_hash=intent_preview_hash(changed))
+
+
+def test_storeless_draft_dismissal_checks_owner_not_store():
+    value = draft()
+    scope = ManagerWorkScope(value.payload.scope.tenant_id, None)
+    storeless = replace(
+        value,
+        payload=replace(
+            value.payload,
+            kind=ManagerIntentKind.QUESTION,
+            scope=scope,
+            target_refs=(),
+            observation_scope_ref=f"manager-observation:*:{value.payload.feature_id}",
+        ),
+    )
+    access = ConversationAccess(scope.tenant_id, value.owner_actor_id, frozenset(), "owner")
+    dismiss(storeless, access=access, preview_hash=intent_preview_hash(storeless))
+    stranger = ConversationAccess(scope.tenant_id, str(uuid4()), frozenset(), "owner")
+    with pytest.raises(PermissionDenied):
+        dismiss(storeless, access=stranger, preview_hash=intent_preview_hash(storeless))
+
+
+def test_dismiss_request_and_review_item_are_bounded_and_consistent():
+    value = draft()
+    now = datetime.now(UTC)
+    ManagerIntentDismissRequest(value.intent_id, 1, 1, "a" * 64)
+    for bad in (
+        dict(intent_id="not-a-uuid"),
+        dict(draft_version=0),
+        dict(expected_version=True),
+        dict(preview_hash="short"),
+    ):
+        args = dict(intent_id=value.intent_id, draft_version=1, expected_version=1)
+        args["preview_hash"] = "a" * 64
+        args.update(bad)
+        with pytest.raises(InvalidValue):
+            ManagerIntentDismissRequest(**args)
+    record = dict(
+        dismissal_id=str(uuid4()),
+        tenant_id=value.payload.scope.tenant_id,
+        actor_id=value.owner_actor_id,
+        intent_id=value.intent_id,
+        draft_version=1,
+        idempotency_key="manager-dismiss-key",
+        request_hash="c" * 64,
+        dismissed_at=now,
+    )
+    ManagerIntentDismissal(**record)
+    for bad in (dict(dismissed_at=now.replace(tzinfo=None)), dict(idempotency_key=" ")):
+        with pytest.raises(InvalidValue):
+            ManagerIntentDismissal(**{**record, **bad})
+    ManagerIntentReviewItem(value, IntentReviewState.OPEN, None)
+    ManagerIntentReviewItem(value, IntentReviewState.DISMISSED, now)
+    for state, at in (
+        (IntentReviewState.OPEN, now),
+        (IntentReviewState.DISMISSED, None),
+        ("dismissed", now),
+    ):
+        with pytest.raises(InvalidValue):
+            ManagerIntentReviewItem(value, state, at)

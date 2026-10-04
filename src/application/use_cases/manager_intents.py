@@ -10,7 +10,10 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_intent import ManagerIntentDraft
 from src.domain.entities.manager_intent_acceptance import (
     ManagerIntentCommandReceipt,
+    ManagerIntentDismissal,
+    ManagerIntentDismissRequest,
     ManagerIntentReview,
+    ManagerIntentReviewItem,
 )
 from src.domain.errors import PermissionDenied
 from src.domain.interfaces.ports import (
@@ -41,7 +44,7 @@ class ManagerIntents:
 
     def review_drafts(
         self, identity: ProductIdentity, message_id: str
-    ) -> tuple[ManagerIntentDraft, ...]:
+    ) -> tuple[ManagerIntentReviewItem, ...]:
         access = self._access.resolve(identity)
         drafts = self._drafts.review_drafts(message_id, access, now=self._now())
         if drafts is None:
@@ -59,3 +62,14 @@ class ManagerIntents:
         # Replay authorizes the operational receipt directly, independent of draft TTL.
         access = self._access.resolve(identity)
         return self._acceptance.confirm(reviews, access, idempotency_key=idempotency_key)
+
+    def dismiss(
+        self,
+        identity: ProductIdentity,
+        request: ManagerIntentDismissRequest,
+        *,
+        idempotency_key: str,
+    ) -> ManagerIntentDismissal:
+        _command_key(idempotency_key)
+        access = self._access.resolve(identity)
+        return self._acceptance.dismiss(request, access, idempotency_key=idempotency_key)

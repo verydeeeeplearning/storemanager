@@ -172,3 +172,64 @@ def test_review_screen_restores_every_draft_of_a_source_message(intent_api):
     )
     assert missing.status_code == 404
     assert client.get(BASE, headers=headers()).status_code == 422
+
+
+def dismissal(value):
+    body = review(value)
+    body.pop("resolved_target_refs")
+    return body
+
+
+def test_api_dismiss_then_list_restores_the_dismissed_state(intent_api):
+    value, client = intent_api, intent_api["client"]
+    message = value["draft"].source_message_id
+    before = client.get(BASE, params={"message_id": message}, headers=headers())
+    assert [i["review_state"] for i in before.json()["items"]] == ["open"]
+    key = "synthetic:api-dismiss"
+    first = client.post(f"{BASE}/dismiss", headers=headers(key=key), json=dismissal(value))
+    assert first.status_code == 200, first.text
+    assert first.json()["review_state"] == "dismissed"
+    replay = client.post(f"{BASE}/dismiss", headers=headers(key=key), json=dismissal(value))
+    assert replay.json() == first.json()
+    after = client.get(BASE, params={"message_id": message}, headers=headers()).json()["items"]
+    assert [(i["review_state"], i["dismissed_at"]) for i in after] == [
+        ("dismissed", first.json()["dismissed_at"])
+    ]
+
+
+def test_api_confirm_after_dismiss_reports_dismissed_without_case(intent_api):
+    value, client = intent_api, intent_api["client"]
+    dismissed = client.post(
+        f"{BASE}/dismiss", headers=headers(key="synthetic:api-dismiss"), json=dismissal(value)
+    )
+    assert dismissed.status_code == 200, dismissed.text
+    confirmed = client.post(f"{BASE}/confirm", headers=headers(), json={"items": [review(value)]})
+    assert confirmed.status_code == 200, confirmed.text
+    (item,) = confirmed.json()["outcomes"]
+    assert (item["status"], item["reason_code"], item["case_ids"]) == (
+        "needs_review",
+        "intent_dismissed",
+        [],
+    )
+
+
+def test_api_other_owner_dismiss_is_not_found_and_changes_nothing(intent_api):
+    value, client = intent_api, intent_api["client"]
+    response = client.post(
+        f"{BASE}/dismiss",
+        headers=headers(token="other", key="synthetic:api-dismiss"),
+        json=dismissal(value),
+    )
+    assert (response.status_code, response.json()["detail"]) == (404, "intent_not_found")
+    rows = value["admin"].execute("SELECT count(*) n FROM agent_intent_dismissals").fetchone()
+    assert rows["n"] == 0
+
+
+def test_api_dismiss_after_accept_is_a_conflict(intent_api):
+    value, client = intent_api, intent_api["client"]
+    accepted = client.post(f"{BASE}/confirm", headers=headers(), json={"items": [review(value)]})
+    assert accepted.json()["outcomes"][0]["status"] == "accepted"
+    response = client.post(
+        f"{BASE}/dismiss", headers=headers(key="synthetic:api-dismiss"), json=dismissal(value)
+    )
+    assert (response.status_code, response.json()["detail"]) == (409, "manager_intent_conflict")

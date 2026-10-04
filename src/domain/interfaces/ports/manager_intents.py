@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from src.domain.entities.manager_conversation import ConversationAccess, ConversationMessage
     from src.domain.entities.manager_events import ManagerEvent
     from src.domain.entities.manager_intent import ManagerIntentDraft
+    from src.domain.entities.manager_intent_acceptance import ManagerIntentReviewItem
     from src.domain.entities.manager_next_action import ManagerNextAction
 
 
@@ -74,8 +75,11 @@ class ManagerIntentRepositoryPort(Protocol):
         access: ConversationAccess,
         *,
         now: datetime,
-    ) -> tuple[ManagerIntentDraft, ...] | None:
+    ) -> tuple[ManagerIntentReviewItem, ...] | None:
         """Read-only review restore for one source message, in item order.
+
+        Each item carries its private review state, so a dismissed draft stays
+        visible as dismissed instead of disappearing.
 
         Unlike `for_message`, takes no processing lock. A message hidden by RLS returns
         None; a visible message outside the current owner/store scope raises

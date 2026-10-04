@@ -12,7 +12,7 @@ import {
 
 type Schemas = components['schemas'];
 export type ConversationMessage = Schemas['ManagerConversationMessageDTO'];
-export type IntentDraft = Schemas['IntentDraftDTO'];
+export type IntentDraft = Schemas['IntentReviewItemDTO'];
 export type IntentOutcome = Schemas['IntentOutcomeDTO'];
 
 /** 서버 로더가 첫 렌더에 넘기는 대화 목록, 또는 화면이 구분할 실패 상태와 본문. */
@@ -210,8 +210,12 @@ export function conversationTimeline(
   return rows;
 }
 
+/** U04 '접수하지 않음' 을 고른 항목의 고정 문구. 업무가 생기지 않았다는 뜻이다. */
+export const DISMISSED_LABEL = '접수하지 않기로 했어요.';
+
 /** 확정 결과 문구. 서버가 Case 나 책임 ID 를 돌려준 경우에만 접수로 말한다. */
 export function intentCardLabel(outcome: IntentOutcome): string {
+  if (outcome.reason_code === 'intent_dismissed') return DISMISSED_LABEL;
   if (outcome.status === 'needs_review') return '내용이 바뀌어 다시 확인이 필요해요.';
   if (outcome.status === 'unsupported') return '이 요청은 아직 맡길 수 없어요.';
   return projectManagerIntentWork(outcome).label;

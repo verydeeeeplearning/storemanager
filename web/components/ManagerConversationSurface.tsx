@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { components } from '@/lib/api/generated';
 import { displayDateTime } from '@/lib/display-date';
 import {
+  DISMISSED_LABEL,
   INTENT_KIND_LABELS,
   confirmLabel,
   conversationTimeline,
@@ -32,6 +33,8 @@ type Review = {
   loadError: ManagerSurfaceError | null;
   confirmError: ManagerSurfaceError | null;
   outcomes: Record<string, IntentOutcome>;
+  /** 이 화면에서 방금 '접수하지 않음' 을 고른 초안. 새로고침 뒤에는 서버 `review_state` 가 정본이다. */
+  dismissed: Record<string, true>;
   busy: boolean;
 };
 
@@ -125,6 +128,7 @@ export function ManagerConversationSurface({
   const [polls, setPolls] = useState(0);
   // 대화 시작 응답이 유실돼도 다시 누르면 같은 요청으로 수렴한다.
   const startKey = useRef<string | null>(null);
+  const input = useRef<HTMLTextAreaElement | null>(null);
 
   const apply = useCallback((snapshot: Snapshot) => {
     if (snapshot.detail.ok) setConversation(snapshot.detail.payload as Conversation);
@@ -259,6 +263,7 @@ export function ManagerConversationSurface({
         loadError: null,
         confirmError: null,
         outcomes: current[messageId]?.outcomes ?? {},
+        dismissed: current[messageId]?.dismissed ?? {},
         busy: true,
       },
     }));
@@ -312,6 +317,57 @@ export function ManagerConversationSurface({
       }
       return { ...current, [messageId]: { ...review, busy: false, confirmError: null, outcomes } };
     });
+  }
+
+  /**
+   * U04 '접수하지 않음'. 다른 초안은 바꾸지 않는다. `edit` 이면 취소가 성공한 뒤에만 요약을
+   * 입력창에 옮긴다(자동 전송하지 않는다). 원요청을 조용히 바꾸지 않고 새 발화로 고치기 위해서다.
+   */
+  async function dismiss(messageId: string, item: IntentDraft, edit: boolean) {
+    setReviews((current) => ({
+      ...current,
+      [messageId]: { ...current[messageId], busy: true, confirmError: null },
+    }));
+    const result = await postJson('/api/manager/intents/dismiss', {
+      intent_id: item.intent_id,
+      draft_version: item.draft_version,
+      expected_version: item.draft_version,
+      preview_hash: item.preview_hash,
+      // 같은 초안 버전의 재시도는 같은 키로 수렴한다.
+      idempotency_key: `manager-dismiss-${item.intent_id}-v${item.draft_version}`,
+    });
+    if (!result.ok) {
+      const error = managerSurfaceError(result.status, result.payload);
+      setReviews((current) => ({
+        ...current,
+        [messageId]: { ...current[messageId], busy: false, confirmError: error },
+      }));
+      if (error.kind === 'conflict') {
+        // 다른 변경이 먼저 반영됐다. 서버 상태를 다시 읽은 뒤, 화면이 바뀐 이유를 남긴다.
+        await openReview(messageId);
+        setReviews((current) => ({
+          ...current,
+          [messageId]: { ...current[messageId], confirmError: error },
+        }));
+      }
+      return;
+    }
+    setReviews((current) => {
+      const review = current[messageId];
+      return {
+        ...current,
+        [messageId]: {
+          ...review,
+          busy: false,
+          confirmError: null,
+          dismissed: { ...review.dismissed, [item.intent_id]: true },
+        },
+      };
+    });
+    if (edit) {
+      setDraft((current) => (current.trim() ? current : item.work_summary));
+      input.current?.focus();
+    }
   }
 
   if (!store) {
@@ -406,6 +462,7 @@ export function ManagerConversationSurface({
                 <IntentReviewList
                   review={review}
                   onConfirm={(item) => confirm(reviewMessageId, item)}
+                  onDismiss={(item, edit) => dismiss(reviewMessageId, item, edit)}
                 />
               ) : null}
             </li>
@@ -431,6 +488,7 @@ export function ManagerConversationSurface({
         <label htmlFor="mgr-input">매니저에게 보낼 메시지</label>
         {/* Enter 는 줄바꿈이다. 전송은 이름 있는 버튼으로만 한다. */}
         <textarea
+          ref={input}
           id="mgr-input"
           value={draft}
           maxLength={MAX_MESSAGE_CHARS}
@@ -454,14 +512,25 @@ export function ManagerConversationSurface({
 function IntentAction({
   item,
   outcome,
+  dismissed,
   busy,
   onConfirm,
+  onDismiss,
 }: {
   item: IntentDraft;
   outcome: IntentOutcome | undefined;
+  dismissed: boolean;
   busy: boolean;
   onConfirm: (item: IntentDraft) => void;
+  onDismiss: (item: IntentDraft, edit: boolean) => void;
 }) {
+  if (dismissed || item.review_state === 'dismissed') {
+    return (
+      <p className="mgr-status" data-status="dismissed">
+        {DISMISSED_LABEL}
+      </p>
+    );
+  }
   if (outcome) {
     const caseId = outcome.status === 'accepted' ? outcome.case_ids[0] : undefined;
     return (
@@ -476,33 +545,54 @@ function IntentAction({
       </p>
     );
   }
-  if (item.ambiguity_codes.length > 0) {
-    return (
-      <p className="mgr-status">
-        확인이 필요한 부분이 있어 바로 맡길 수 없어요. 내용을 고쳐 다시 보내 주세요.
-      </p>
-    );
-  }
   if (item.kind === 'question') return <p className="mgr-status">질문은 업무로 맡기지 않아요.</p>;
+  const ambiguous = item.ambiguity_codes.length > 0;
   return (
-    <button
-      className="button"
-      type="button"
-      disabled={busy}
-      aria-busy={busy}
-      onClick={() => onConfirm(item)}
-    >
-      {confirmLabel(item.kind)}
-    </button>
+    <div className="mgr-intent-actions">
+      {ambiguous ? (
+        <p className="mgr-status">
+          확인이 필요한 부분이 있어 바로 맡길 수 없어요. 내용을 고쳐 다시 보내 주세요.
+        </p>
+      ) : (
+        <button
+          className="button"
+          type="button"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => onConfirm(item)}
+        >
+          {confirmLabel(item.kind)}
+        </button>
+      )}
+      <button
+        className="button secondary"
+        type="button"
+        disabled={busy}
+        onClick={() => onDismiss(item, false)}
+      >
+        접수하지 않기
+      </button>
+      {/* 이 항목을 먼저 접수하지 않음으로 표시한 뒤, 고쳐 쓸 내용을 입력창에 옮긴다. */}
+      <button
+        className="button secondary"
+        type="button"
+        disabled={busy}
+        onClick={() => onDismiss(item, true)}
+      >
+        이 항목 빼고 고쳐서 다시 말하기
+      </button>
+    </div>
   );
 }
 
 function IntentReviewList({
   review,
   onConfirm,
+  onDismiss,
 }: {
   review: Review;
   onConfirm: (item: IntentDraft) => void;
+  onDismiss: (item: IntentDraft, edit: boolean) => void;
 }) {
   if (review.loadError) return <ErrorNotice error={review.loadError} />;
   if (review.drafts === null) {
@@ -535,8 +625,10 @@ function IntentReviewList({
             <IntentAction
               item={item}
               outcome={review.outcomes[item.intent_id]}
+              dismissed={review.dismissed?.[item.intent_id] === true}
               busy={review.busy}
               onConfirm={onConfirm}
+              onDismiss={onDismiss}
             />
           </li>
         ))}

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from src.domain.entities.manager_intent import ManagerIntentPayload
+from src.domain.entities.manager_intent import ManagerIntentDraft, ManagerIntentPayload
 from src.domain.entities.manager_responsibility import (
     ManagerWorkScope,
     _aware,
@@ -33,6 +33,66 @@ class ManagerIntentReview:
         _integer(self.expected_version, "expected_version")
         _digest(self.preview_hash, "preview_hash")
         _references(self.resolved_target_refs, "resolved target refs")
+
+
+@dataclass(frozen=True, slots=True)
+class ManagerIntentDismissRequest:
+    """Explicit human non-acceptance of one exact private review; it grants nothing."""
+
+    intent_id: str
+    draft_version: int
+    expected_version: int
+    preview_hash: str
+
+    def __post_init__(self) -> None:
+        _uuid(self.intent_id, "intent_id")
+        _integer(self.draft_version, "draft_version")
+        _integer(self.expected_version, "expected_version")
+        _digest(self.preview_hash, "preview_hash")
+
+
+@dataclass(frozen=True, slots=True)
+class ManagerIntentDismissal:
+    """Private dismissal record; it lives and expires with the draft, not as accepted work."""
+
+    dismissal_id: str
+    tenant_id: str
+    actor_id: str
+    intent_id: str
+    draft_version: int
+    idempotency_key: str
+    request_hash: str
+    dismissed_at: datetime
+
+    def __post_init__(self) -> None:
+        for field in ("dismissal_id", "tenant_id", "actor_id", "intent_id"):
+            _uuid(getattr(self, field), field)
+        _integer(self.draft_version, "draft_version")
+        _text(self.idempotency_key, "idempotency_key")
+        _digest(self.request_hash, "request_hash")
+        _aware(self.dismissed_at, "dismissed_at")
+
+
+class IntentReviewState(StrEnum):
+    OPEN = "open"
+    DISMISSED = "dismissed"
+
+
+@dataclass(frozen=True, slots=True)
+class ManagerIntentReviewItem:
+    draft: ManagerIntentDraft
+    state: IntentReviewState
+    dismissed_at: datetime | None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.draft, ManagerIntentDraft) or not isinstance(
+            self.state, IntentReviewState
+        ):
+            raise InvalidValue("review item requires a typed draft and state")
+        if (self.state is IntentReviewState.DISMISSED) != (self.dismissed_at is not None):
+            raise InvalidValue("dismissed state and dismissal time must agree")
+        if self.dismissed_at is not None:
+            _aware(self.dismissed_at, "dismissed_at")
 
 
 class IntentAcceptanceStatus(StrEnum):
