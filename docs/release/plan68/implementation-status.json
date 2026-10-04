@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T22:30:00+00:00",
+  "updated_at": "2026-10-04T23:30:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -701,6 +701,12 @@
           "artifact": "test/unit/test_manager_e2e_harness_contract.py, test/unit/domain/test_manager_conversation_label_parity.py",
           "checks": "Harness contract sensor (actor/store ids match the dev bypass, local dev DBs only, localhost, no server reuse, ports disjoint from the live suite) 4 passed. Full test/harness found 2 failures: the new E2E env keys lacked a template (fixed in e2e/.env.example) and DISMISSED_LABEL from the U04 commit e0be34b9 was outside every sensor (fixed with a parity test tied to intent_dismissed and review_state). After the fix the full test/harness rerun: 699 passed, 2 skipped.",
           "limitations": "The suite is not in CI (same decision as the live suite)."
+        },
+        {
+          "at": "2026-10-04T23:30:00+00:00",
+          "artifact": "docs/release/plan68/m1-gate-record-20261004.md; evidence/m1-q02-rerun-manager-pg.xml, -l0.txt, -web-vitest.txt, -e2e-manager.txt",
+          "checks": "Manager PG on storeos_plan68_intake 444 passed 0 skipped; L0 2841 passed 8 skipped; web vitest 2847 passed 6 skipped; e2e:manager 6 passed (run 2; run 1 had 1 dev-compile wait timeout fixed in 458353d8).",
+          "limitations": "Real-device mobile text smoke unverified (no devices). Fixed-model gateway only."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -885,6 +891,12 @@
           "artifact": "e2e/manager/tests/agent-conversation.spec.ts (uncommitted until the Q02 rerun)",
           "checks": "aria-current assertions added for the open shell's three destinations; type check only, not yet run.",
           "limitations": "Settles F15: the open-shell spec existed for navigation but did not check aria-current. It runs in the Q02 rerun."
+        },
+        {
+          "at": "2026-10-04T23:30:00+00:00",
+          "artifact": "commit 458353d8",
+          "checks": "Open-shell aria-current assertions passed in e2e:manager run 2.",
+          "limitations": "Closed-shell current marker still deferred by ADR; no real devices."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -1279,9 +1291,17 @@
       "id": "G68-EXPAND",
       "status": "unverified",
       "evidence": []
+    },
+    {
+      "id": "G68-M1",
+      "status": "met_locally_with_recorded_gaps",
+      "evidence": [
+        "docs/release/plan68/m1-gate-record-20261004.md"
+      ],
+      "limitations": "Scope per D68-16 (intake and revisit). Real-device mobile text smoke unverified. Not a release, pilot or customer claim."
     }
   ],
-  "next_action": "M1 closure items 1-8 from docs/release/plan68/m1-closure-gaps-20261004.md are committed (K04 owner_not_wired e6b2ad0f, hard exits f47cf59f, D68-17 sensor decision 078ecf0f, K01 table df50598f, Q01 dbccdee0, U03/U04 cf48ee83). Next: Q02 rerun of the §5 PG and web suites plus the manager Playwright suite (with the new open-shell aria-current assertions), then the M1 gate record. Real-device mobile text smoke stays unverified. Then M2 K06 per D68-18. Holds unchanged.",
+  "next_action": "M1 gate recorded locally with gaps (docs/release/plan68/m1-gate-record-20261004.md). Next: M2 K06 wakeup consumer per D68-18 (new /tick stage, claim table beside the close-only 0145 ledger, owner-delegated reread, deterministic recheck run without a model call, monitoring/needs_takeover/resolved-only-when-unmet-empty), plus the worker liveness heartbeat (D68-17). Holds unchanged.",
   "running_checks": [],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [

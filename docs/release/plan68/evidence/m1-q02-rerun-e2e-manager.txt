@@ -1,0 +1,15 @@
+
+> naega-store-manager-e2e@0.1.0 e2e:manager C:\Users\aquap\Desktop\내 가게 매니저
+> playwright test --config=playwright.manager.config.ts
+
+
+Running 6 tests using 1 worker
+
+  ok 1 [seed] › e2e\manager\fixtures\seed.setup.ts:16:6 › 시연 시드를 넣고 점주 세션을 발급받는다 (4.2s)
+  ok 2 [manager] › e2e\manager\tests\agent-conversation.spec.ts:8:5 › 다른 목적지로 갔다가 돌아오면 보낸 메시지와 답변이 같은 대화에 남아 있다 (26.9s)
+  ok 3 [manager] › e2e\manager\tests\agent-conversation.spec.ts:29:5 › Enter 는 줄바꿈이고 메시지는 보내기 버튼으로만 전송된다 (1.1s)
+  ok 4 [manager] › e2e\manager\tests\agent-conversation.spec.ts:44:5 › 검토 카드를 연 대화 화면은 320px 에서 가로로 넘치지 않는다 (22.1s)
+  ok 5 [manager] › e2e\manager\tests\agent-intake.spec.ts:13:5 › 맡긴 일을 접수하지 않으면 그 상태가 새로고침 뒤에도 서버에서 복원된다 (23.8s)
+  ok 6 [manager] › e2e\manager\tests\agent-intake.spec.ts:34:5 › 초안을 맡기면 업무 접수 결과와 업무 링크가 보인다 (26.8s)
+
+  6 passed (2.0m)

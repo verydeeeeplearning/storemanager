@@ -1,0 +1,19 @@
+
+ RUN  v4.1.10 C:/Users/aquap/Desktop/내 가게 매니저/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  229 passed | 3 skipped (232)
+      Tests  2847 passed | 6 skipped (2853)
+   Start at  22:47:33
+   Duration  86.96s (transform 103.25s, setup 209.65s, import 177.55s, tests 187.05s, environment 824.61s)
+
