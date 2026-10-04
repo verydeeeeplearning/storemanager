@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -12,6 +13,7 @@ from psycopg.rows import dict_row
 from src.domain.entities.manager_conversation import (
     ConversationAccess,
     ConversationMessage,
+    DueManagerMessage,
     ManagerConversation,
     MessageProcessingReceipt,
     MessageProcessingStatus,
@@ -274,15 +276,8 @@ class PostgresManagerMessageProcessingRepository(
             )
             return self._persist_processing(cur, failed)
 
-    def retire_unprocessable(
-        self, *, tenant_id: str, message_id: str, now: datetime
-    ) -> MessageProcessingReceipt | None:
-        _now(now)
-        try:
-            UUID(tenant_id)
-            UUID(message_id)
-        except (ValueError, TypeError, AttributeError) as exc:
-            raise InvalidValue("retirement scope must use UUID identifiers") from exc
+    @contextmanager
+    def _maintenance_cursor(self) -> Iterator[Any]:
         with self._maintenance_connect() as conn, conn.transaction():
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
@@ -295,11 +290,40 @@ class PostgresManagerMessageProcessingRepository(
                     or role["rolsuper"]
                     or role["rolbypassrls"]
                 ):
-                    raise PermissionDenied("message retirement requires its maintenance role")
-                # The database verifies membership/scope/expiry using its own clock.
-                # Caller-supplied now cannot manufacture a retirement condition.
-                cur.execute(
-                    "SELECT * FROM app.retire_manager_message(%s,%s)", (tenant_id, message_id)
+                    raise PermissionDenied("message maintenance requires its maintenance role")
+                yield cur
+
+    def due_messages(self, *, tenant_id: str, limit: int) -> tuple[DueManagerMessage, ...]:
+        try:
+            UUID(tenant_id)
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise InvalidValue("discovery scope must use a UUID tenant") from exc
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise InvalidValue("discovery limit must be between 1 and 100")
+        with self._maintenance_cursor() as cur:
+            cur.execute("SELECT * FROM app.due_manager_messages(%s,%s)", (tenant_id, limit))
+            return tuple(
+                DueManagerMessage(
+                    tenant_id=tenant_id,
+                    message_id=str(row["message_id"]),
+                    owner_actor_id=str(row["owner_actor_id"]),
+                    owner_role=row["owner_role"],
                 )
-                row = cur.fetchone()
-                return _processing(row) if row is not None else None
+                for row in cur.fetchall()
+            )
+
+    def retire_unprocessable(
+        self, *, tenant_id: str, message_id: str, now: datetime
+    ) -> MessageProcessingReceipt | None:
+        _now(now)
+        try:
+            UUID(tenant_id)
+            UUID(message_id)
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise InvalidValue("retirement scope must use UUID identifiers") from exc
+        with self._maintenance_cursor() as cur:
+            # The database verifies membership/scope/expiry using its own clock.
+            # Caller-supplied now cannot manufacture a retirement condition.
+            cur.execute("SELECT * FROM app.retire_manager_message(%s,%s)", (tenant_id, message_id))
+            row = cur.fetchone()
+            return _processing(row) if row is not None else None

@@ -808,8 +808,8 @@ def manager_staged_admission() -> frozenset[str]:
     """PLAN_68 dev/verification-only mgr01 run admission; production cannot opt in.
 
     🔒 The capability catalog keeps mgr01 staged. This set is the only way to admit it.
-    Calling this in production with the dev value raises instead of ignoring it; the
-    tick/worker composition must call it at startup (PLAN_68 M1 plan, stage 4).
+    `build_tick_runtime` calls this first at startup, so a production tick configured
+    with the dev value refuses to start instead of ignoring it.
     """
     value = os.environ.get("MANAGER_RUN_ADMISSION", "").strip()
     if value in {"", "none"}:

@@ -16,6 +16,7 @@ import logging
 import os
 import uuid
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, cast
 
@@ -38,9 +39,16 @@ from src.infrastructure.runtime.tick_policy import (
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
     from src.domain.interfaces.ports import RunContext
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.api.operations import PostgresOperationsService
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+    from src.infrastructure.persistence.manager_message_processing import (
+        PostgresManagerMessageProcessingRepository,
+    )
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
@@ -1065,6 +1073,138 @@ def build_manager_plan_consumer(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ManagerMessageRuntime:
+    """The one PLAN_68 manager graph shared by the tick driver and the message pass."""
+
+    staged_admission: frozenset[str]
+    intake_for: Callable[[Any, Any, Any], Any]
+    plan_for: Callable[[Any, Any, Any], Any]
+    run_pass: Callable[[str], ManagerMessagePassReport]
+
+
+def build_manager_message_runtime(
+    app_factory: Callable[[], Any],
+    *,
+    artifacts: Any,
+    mcp_runtime: Any,
+    gateway: Any,
+    worker_id: str,
+) -> ManagerMessageRuntime | None:
+    """Assemble mgr01 intake/plan consumers and the message pass, or nothing.
+
+    🔒 Closed unless `MANAGER_RUN_ADMISSION=dev` outside production (startup fails
+    in production). Every owner below is built once and shared: the settlement
+    rejects a handoff/results/publication graph whose owners are not identical.
+    """
+    admission = parts.manager_staged_admission()
+    if not admission:
+        return None
+    processing = cast(
+        "PostgresManagerMessageProcessingRepository | None",
+        parts.build_manager_message_processing_repository(),
+    )
+    if processing is None or artifacts is None:
+        _log.warning("manager message runtime unavailable: storage or flags are not configured")
+        return None
+    inputs = parts.build_manager_message_input_source(processing=processing)
+    sources = parts.build_manager_work_sources(conn_factory=app_factory)
+    if inputs is None or sources is None:
+        _log.warning("manager message runtime unavailable: storage or flags are not configured")
+        return None
+    salt_version = os.environ.get("RUNTIME_CANARY_SALT_VERSION", "").strip()
+    if not salt_version:
+        _log.warning("manager message runtime unavailable: no RUNTIME_CANARY_SALT_VERSION")
+        return None
+    max_attempts = config._bounded_int_env("MANAGER_MESSAGE_MAX_ATTEMPTS", 3, minimum=1, maximum=20)
+    lease_seconds = config._bounded_int_env(
+        "MANAGER_MESSAGE_LEASE_SECONDS", 120, minimum=1, maximum=300
+    )
+    per_tenant = config._bounded_int_env("MANAGER_MESSAGES_PER_TENANT", 5, minimum=1, maximum=100)
+    registry = parts.build_runtime_tool_registry(mcp_runtime, manager_sources=sources)
+    decisions = parts.build_manager_decision_repository(
+        runtime_artifacts=artifacts, registry=registry
+    )
+    if decisions is None:
+        # 게시 단계가 최초 Decision 을 같은 transaction 에 쓰므로 없으면 조립하지 않는다.
+        _log.warning("manager message runtime unavailable: manager decisions are not configured")
+        return None
+    from src.application.run_context import RunContextResolver
+    from src.application.use_cases.run_manager_messages import RunManagerMessages
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+
+    runs = PostgresAgentRunFactory(
+        app_factory,
+        policy_provider=build_runtime_policy_provider(app_factory, registry=registry),
+        artifact_resolver=artifacts,
+        staged_admission=admission,
+    )
+    # 완료된 run 의 provenance 만 읽는다(reference). 실행 허가가 필요 없다.
+    references = RunContextResolver(run_store=PostgresRunStateStore(app_factory))
+    interpretations = parts.build_manager_interpretation_repository(
+        processing=processing, inputs=inputs
+    )
+    work = parts.build_manager_work_evidence(interpretations=interpretations, sources=sources)
+    preparer = parts.build_manager_plan_preparer(work=work)
+    producer = parts.build_manager_run_producer(inputs=inputs, runs=runs)
+    handoff = parts.build_manager_message_run_handoff(
+        inputs=inputs, producer=producer, references=references, preparer=preparer
+    )
+    plan_source = parts.build_manager_plan_source(
+        preparer=preparer, producer=producer, references=references
+    )
+    results = parts.build_manager_plan_results(source=plan_source)
+    intents = parts.build_manager_intent_repository(
+        processing=processing,
+        decisions=cast("PostgresManagerDecisionRepository", decisions),
+    )
+    publication = parts.build_manager_plan_publication(results=results, intents=intents)
+    settlement = parts.build_manager_message_settlement(
+        handoff=handoff, results=results, publication=publication, max_attempts=max_attempts
+    )
+    worker = parts.build_process_manager_message(
+        store=processing,
+        processing=processing,
+        handoff=handoff,
+        settlement=settlement,
+        lease_seconds=lease_seconds,
+        max_attempts=max_attempts,
+    )
+    access = PostgresManagerConversationAccess(app_factory)
+    intake = build_manager_interpretation_consumer(
+        producer=producer,
+        inputs=inputs,
+        interpretations=interpretations,
+        access=access,
+        gateway=gateway,
+        work_evidence=work,
+    )
+    plan = build_manager_plan_consumer(
+        source=plan_source, results=results, access=access, gateway=gateway
+    )
+    # 지금은 위의 MANAGER_INTENTS_ENABLED 검사와 같은 조건이지만, builder 가 갈라질 때의 방어선이다.
+    if worker is None or intake is None or plan is None or settlement is None:
+        _log.warning("manager message runtime unavailable: a manager owner is not configured")
+        return None
+    messages = RunManagerMessages(
+        processing,
+        access,
+        worker,
+        # 🔒 인스턴스마다 다른 owner 다. 같은 문자열을 공유하면 다른 인스턴스의 live lease 를
+        #    claim 이 아니라 renew 로 이어받아 상호 배제가 사라진다. 같은 프로세스 안에서는
+        #    고정이므로 다음 tick 이 자기 lease 를 이어 간다. 재시작 뒤에는 lease 만료 후
+        #    재claim(generation+1)으로 복구한다.
+        owner=f"{worker_id}:{uuid.uuid4().hex[:12]}",
+        salt_version=salt_version,
+        limit=per_tenant,
+    )
+    return ManagerMessageRuntime(
+        staged_admission=admission, intake_for=intake, plan_for=plan, run_pass=messages.run
+    )
+
+
 def build_agent_tick_driver(
     *,
     resolve_context: Any,
@@ -1884,6 +2024,8 @@ def _build_default_agent_driver(
     tracer: Any,
     mcp_runtime: Any = None,
     sandbox_runtime: Any = None,
+    gateway: Any = None,
+    manager: ManagerMessageRuntime | None = None,
 ) -> Any:
     """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1903,13 +2045,18 @@ def _build_default_agent_driver(
     if not checkpoint_dsn:
         _log.warning("agent driver unavailable: no state DSN for a durable checkpointer")
         return None
-    try:
-        gateway = build_model_gateway()
-    except Exception as exc:  # noqa: BLE001 — 게이트웨이 부재가 tick 전체를 죽이지 않는다
-        _log.warning("agent driver unavailable: model gateway (%s)", type(exc).__name__)
-        return None
+    if gateway is None:
+        try:
+            gateway = build_model_gateway()
+        except Exception as exc:  # noqa: BLE001 — 게이트웨이 부재가 tick 전체를 죽이지 않는다
+            _log.warning("agent driver unavailable: model gateway (%s)", type(exc).__name__)
+            return None
     return build_agent_tick_driver(
-        resolve_context=RunContextResolver(run_store=PostgresRunStateStore(app_factory)).resolve,
+        # PLAN_68: mgr01 run 복원은 manager runtime 이 조립됐을 때(개발 허가)만 열린다.
+        resolve_context=RunContextResolver(
+            run_store=PostgresRunStateStore(app_factory),
+            staged_admission=manager.staged_admission if manager else frozenset(),
+        ).resolve,
         approvals=PostgresApprovalDecisionReader(app_factory),
         approval_resume=PostgresApprovalResumeAcknowledger(app_factory),
         gateway=gateway,
@@ -1958,6 +2105,8 @@ def _build_default_agent_driver(
         work_engine_for=build_work_engine_supplier(
             app_factory, gateway=gateway, tracer=tracer, mcp_runtime=mcp_runtime
         ),
+        manager_intake_for=manager.intake_for if manager else None,
+        manager_plan_for=manager.plan_for if manager else None,
     )
 
 
@@ -2104,6 +2253,8 @@ def build_tick_runtime(
     approval_sweeper: Any | None = None,
     aggregate_saga_worker: Any | None = None,
     incident_signal_worker: Any | None = None,
+    model_gateway: Any | None = None,
+    manager_messages: ManagerMessageRuntime | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
@@ -2113,6 +2264,8 @@ def build_tick_runtime(
     model/MCP/sandbox/deep-agent/golden-eval
     구성을 모두 검증하고 누락 시 시작 또는 readiness 단계에서 실패한다.
     """
+    # 🔒 PLAN_68: 운영에 mgr01 개발 허가가 설정돼 있으면 다른 구성보다 먼저 기동이 실패한다.
+    parts.manager_staged_admission()
     prod = config._is_prod()
     if app_factory is None:
         app_dsn = config.state_db_dsn()
@@ -2208,10 +2361,26 @@ def build_tick_runtime(
             mcp_runtime=mcp_runtime,
             artifact_resolver=artifacts,
         )
+        gateway = model_gateway
+        if gateway is None:
+            try:
+                gateway = build_model_gateway()
+            except Exception as exc:  # noqa: BLE001 — 아래 driver 조립이 같은 실패를 기록한다
+                _log.warning("tick model gateway unavailable (%s)", type(exc).__name__)
+        if manager_messages is None and gateway is not None:
+            manager_messages = build_manager_message_runtime(
+                app_factory,
+                artifacts=artifacts,
+                mcp_runtime=mcp_runtime,
+                gateway=gateway,
+                worker_id=worker_id,
+            )
         # 트레이서는 위에서 이미 주입 exporter로 만들었다 — 하나만 존재해야 drain이 전부
         # 비운다(PLAN_51 Phase 2). 새로 만들면 버퍼가 둘이 된다.
         agent_driver = _build_default_agent_driver(
             app_factory,
+            gateway=gateway,
+            manager=manager_messages,
             tracer=runtime_tracer,
             # 🔒 dispatcher 와 **같은 런타임**을 준다. 각자 만들면 MCP 세션이 둘이 되고,
             #    도구 목록이 갈려 모델이 고른 도구를 dispatcher 가 모를 수 있다.
@@ -2389,6 +2558,33 @@ def build_tick_runtime(
         incident_signals_deduplicated = 0
         incident_signal_observations = 0
         incident_signal_errors: list[str] = []
+        manager_message_outcomes: list[list[str]] = []
+        manager_message_errors: list[list[str]] = []
+
+        def _manager_messages(tid: str) -> None:
+            # PLAN_68 K04: 앞 pass 가 해석 run 을 만들면 같은 tick 의 run_tick 이 그 run 을
+            # 구동할 수 있고, 뒤 pass 가 해석 결과로 계획 run 을 만든다. 계획 run 구동과
+            # 게시는 다음 tick 부터다.
+            if manager_messages is None:
+                return
+            marker = f"manager-messages:{tid}"
+            if time.monotonic() >= tick_hard_deadline - safety_margin:
+                manager_message_errors.append([tid, "", "DeadlineExhausted"])
+                return
+            try:
+                result = manager_messages.run_pass(tid)
+            except Exception as exc:  # noqa: BLE001 — 다른 tick 책무를 막지 않는다
+                _log.warning("manager message pass failed %s: %s", tid, type(exc).__name__)
+                manager_message_errors.append([tid, "", type(exc).__name__])
+                if marker not in errors:
+                    errors.append(marker)
+                return
+            manager_message_outcomes.extend([tid, mid, status] for mid, status in result.outcomes)
+            if result.errors:
+                manager_message_errors.extend([tid, mid, code] for mid, code in result.errors)
+                if marker not in errors:
+                    errors.append(marker)
+
         tick_started = time.monotonic()
         deep_agent_drain_deadline = tick_started + deep_drain_seconds
         tick_hard_deadline = tick_started + tick_request_timeout
@@ -2411,6 +2607,7 @@ def build_tick_runtime(
             # 미배선은 버그가 아니라 상태다 — `None`을 그대로 넘기면 claim된 run이
             # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
             tenant_driver = drive or agent_driver or parts._unconfigured_agent_driver
+            _manager_messages(tid)
             report = None
             outer_error: Exception | None = None
             try:
@@ -2449,6 +2646,7 @@ def build_tick_runtime(
                 if report.failed or report.failure_recording_errors:
                     errors.append(tid)
                 outer_deadline_exhausted = outer_deadline_exhausted or report.deadline_exhausted
+                _manager_messages(tid)
             if report is not None and signal_runtime is not None:
                 try:
                     signal_report = signal_runtime.ingest_tenant(tid)
@@ -2632,6 +2830,9 @@ def build_tick_runtime(
             "incident_signals_deduplicated": incident_signals_deduplicated,
             "incident_signal_observations": incident_signal_observations,
             "incident_signal_errors": incident_signal_errors,
+            "manager_messages_configured": manager_messages is not None,
+            "manager_message_outcomes": manager_message_outcomes,
+            "manager_message_errors": manager_message_errors,
             "canary_outcomes": canary_outcomes,
             "canary_errors": canary_errors,
             "canary_reconciliation_configured": canary_reconciler is not None,

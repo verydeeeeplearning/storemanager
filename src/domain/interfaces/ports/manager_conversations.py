@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from src.domain.entities.manager_conversation import (
         ConversationAccess,
         ConversationMessage,
+        DueManagerMessage,
         ManagerConversation,
         MessageAcceptedReceipt,
         MessageProcessingReceipt,
@@ -171,6 +172,14 @@ class ManagerMessageProcessingPort(Protocol):
         max_attempts: int,
         retry_at: datetime | None = None,
     ) -> MessageProcessingReceipt: ...
+
+    def due_messages(self, *, tenant_id: str, limit: int) -> tuple[DueManagerMessage, ...]:
+        """Trusted worker discovery of pending or claimed receipts, oldest first.
+
+        Metadata only, via the maintenance role; the database clock decides due-ness.
+        Callers must claim through the RLS-bound path, which rechecks current access.
+        """
+        ...
 
     def retire_unprocessable(
         self, *, tenant_id: str, message_id: str, now: datetime

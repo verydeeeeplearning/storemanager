@@ -60,6 +60,26 @@ class ConversationAccess:
 
 
 @dataclass(frozen=True, slots=True)
+class DueManagerMessage:
+    """Worker discovery metadata; carries no content and grants no access by itself.
+
+    The worker must re-resolve current access for `owner_actor_id` and claim the
+    receipt through the RLS-bound repository before any processing.
+    """
+
+    tenant_id: str
+    message_id: str
+    owner_actor_id: str
+    owner_role: str
+
+    def __post_init__(self) -> None:
+        for name in ("tenant_id", "message_id", "owner_actor_id"):
+            _uuid(getattr(self, name), name)
+        if self.owner_role not in {"owner", "hq_admin", "store_manager"}:
+            raise InvalidValue("owner_role must be a manager-conversation role")
+
+
+@dataclass(frozen=True, slots=True)
 class ManagerConversation:
     conversation_id: str
     tenant_id: str

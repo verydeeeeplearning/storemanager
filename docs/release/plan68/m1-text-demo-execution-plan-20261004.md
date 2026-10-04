@@ -48,9 +48,12 @@
 
 ### 4단계: worker와 tick 연결
 
-- [ ] 처리 대상 선택기(migration, port, adapter)
-- [ ] `build_manager_message_worker`, 기본 tick driver의 mgr01 소비자, `model_gateway` 주입 인자
-- [ ] API 준비 probe와 개발 시드
+- [x] 처리 대상 선택기: `0141_manager_message_discovery.sql`의 `app.due_manager_messages`(유지보수 역할 전용, 메타데이터만 반환), 포트 `due_messages`, 어댑터
+- [x] application `RunManagerMessages`: 소유자의 현재 접근 권한으로 worker를 실행한다. 권한 거절은 DB 조건으로 은퇴를 시도하고, 은퇴 조건이 없으면 오류로 남긴다.
+- [x] `build_manager_message_runtime`: 개발 허가가 열려 있고 저장소, 결정 저장소, salt가 모두 있을 때만 조립한다. worker owner는 인스턴스마다 다르다.
+- [x] `build_tick_runtime`: 기동 시 가장 먼저 허가를 검사하고(운영+dev면 실패), gateway 1개를 driver와 manager runtime이 공유한다. `run_tick` 앞뒤로 메시지 pass를 실행하며 tick 마감 시각을 지킨다.
+- [ ] API 준비 probe(`processing_ready`), intents 서비스 기본 조립, 개발 시드
+- [ ] 후속(설계 결정 필요): 만료된 대화와 전체 membership이 해지된 소유자의 receipt는 선택기에 나오지 않으므로 은퇴되지 않는다. 별도 은퇴 sweep 또는 선택기의 '은퇴 대상' 열이 필요하다.
 
 ### 5단계: 종단 시험과 강제 종료 복구
 
@@ -75,3 +78,4 @@
 - 2026-10-04: 대화 목록 API 구현. `web/package.json`의 `api:generate`/`api:check`는 시스템 Python(3.12)을 써서 `uv` 환경(3.13)과 다른 스키마 이름(`ManualPlanBody-Input`)을 만든다. 정본은 루트 `pnpm run api:check`(`uv run`)다.
 - 2026-10-04: 2·3단계 검증. 독립 검증에서 정적 검사, Clean Architecture, 기능 확인(커서 교차 사용 거절, keyset 경계, 잠금 없는 초안 조회, 허가 기본 닫힘)은 통과했다. 차단 1건은 intents 라우트 추가 뒤 웹 타입을 재생성하지 않은 누락이었고, 재생성 후 루트 `pnpm run api:check`가 통과했다. 수정 후 관련 단위·PG 시험 2,026건 통과.
 - 2026-10-04: 알려진 제약. 대화 수가 limit의 배수이면 마지막 페이지에도 `next_cursor`가 발급되고 다음 요청이 빈 목록을 반환한다. 중복과 누락은 없으며, 웹 클라이언트는 빈 페이지에서 멈추지 않아야 한다. `manager_staged_admission()`은 아직 기본 조립에서 호출하지 않으므로 4단계 전까지 `MANAGER_RUN_ADMISSION`은 효과가 없다.
+- 2026-10-04: 4단계 검토. 단순화 검토가 결함 4건을 찾았다. (1) 결정 저장소가 꺼져 있어도 runtime이 조립되어 게시 단계에서 실패하는 문제, (2) worker 실행 중 권한 거절이 은퇴되지 않아 대기열 앞자리를 차지하는 문제, (3) 만료·전체 해지 receipt 미은퇴(후속으로 기록), (4) tick 마감 시각 미확인. 독립 검증은 모든 인스턴스가 같은 worker owner를 공유하는 위험과, tenant 회전 때문에 시각에 따라 실패하는 시험을 찾았다. (3)을 제외하고 모두 고쳤다.
