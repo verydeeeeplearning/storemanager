@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T13:00:00+00:00",
+  "updated_at": "2026-10-04T15:00:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -830,6 +830,12 @@
           "artifact": "commit 015682d2 (AgentOwnerShell, agent-entry-routing.ts, /manager/work, /manager/context, /today entry link)",
           "checks": "tsc, eslint clean; web unit 2810 passed; e2e mock 66 of 67 passed incl. agent-manager-shell.spec.ts 5 (closed guidance, hidden entry link, staff redirect); the 1 failure is an existing transient-state contrast defect on /notifications/approvals, 3 isolated reruns passed.",
           "limitations": "Mock e2e cannot reach the open shell (no upstream); no open-shell browser test, no 320/375/768/1366px measurement, D3 aria-current on the closed notice deferred (AppShell unchanged in M1)."
+        },
+        {
+          "at": "2026-10-04T15:00:00+00:00",
+          "artifact": "in-app browser session against the real local backend (no mock upstream)",
+          "checks": "Local browser demo: API scripts/dev/run_manager_demo.py api on storeos_dev (55468, seeded by scripts/seed/seed_manager_demo.py), web pnpm dev with STOREOS_API_URL=127.0.0.1:8080 and E2E test session (owner). /today shows the manager entry link; /manager, /manager/work, /manager/context open with aria-current on the matching destination (매니저, 맡긴 일, 우리 가게); store switch to 수성점 works. Horizontal overflow measured by documentElement.scrollWidth vs innerWidth on all 3 routes at 320, 375, 768, 1366px: 12/12 without overflow. All a/button elements have a text or aria-label name (0 unnamed); the empty names reported by the accessibility-tree tool were a tool display artifact.",
+          "limitations": "Real iOS Safari and Android Chrome not tested (no devices). Closed-shell notice still marks '오늘' as current (deferred by M1 AppShell ADR). No Playwright spec for the open shell."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -878,6 +884,12 @@
           "artifact": "commit (U04 dismiss): migration 0144 agent_intent_dismissals, POST /v1/manager/intents/dismiss, review_state on intent list, ManagerConversationSurface dismiss/edit buttons",
           "checks": "Domain/use case/API unit 86 passed; PG on private DB storeos_u04: dismissal 16, intents API 11, impacted manager PG 71 passed (dismiss replay, key rebind 409, new-key convergence, stale review, dismissed confirm -> needs_review/intent_dismissed without case or snapshot, accepted cannot be dismissed, other owner 404 + RLS 0 rows with owner positive control, fresh review restore, append-only, concurrent confirm/dismiss settle to one state, writer raw snapshot of dismissed intent rejected by DEFINER trigger, raw app dismissal binding owner/version/hash). Web vitest 90 (dismiss surface 6), tsc, eslint, api:check. Independent verify PASS (0 blocking); simplify 5 behavior-preserving changes.",
           "limitations": "Candidate selection not implemented: draft payload has no candidate list and draft version is fixed at v1; needs K04 candidate return and K08 revision. Edit is dismiss + new utterance (PLAN_68B U03 rule). Storeless and expired draft PG paths untested (domain unit only). No agent-intake.spec.ts browser test."
+        },
+        {
+          "at": "2026-10-04T15:00:00+00:00",
+          "artifact": "in-app browser session against the real local backend",
+          "checks": "Local browser demo: API scripts/dev/run_manager_demo.py api on storeos_dev (55468, seeded by scripts/seed/seed_manager_demo.py), web pnpm dev with STOREOS_API_URL=127.0.0.1:8080 and E2E test session (owner). Sent '오늘 상품별 마진을 확인해 주세요.'; CLI tick (run_manager_demo.py tick) processed it in 2 passes; the draft card showed '고정 모델 시연: 상품별 마진을 확인합니다.' with confirm, dismiss and edit buttons. Dismiss showed '접수하지 않기로 했어요.', and the state was restored from review_state after reload.",
+          "limitations": "Fixed-model evidence only (ManagerDemoGateway); the run record keeps the real route model_name. Candidate selection still deferred to K04/K08. No agent-intake.spec.ts."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
