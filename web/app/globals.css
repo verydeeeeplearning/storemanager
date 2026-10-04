@@ -2162,3 +2162,19 @@ input[type="checkbox"], input[type="radio"] {
 .mgr-composer textarea { font-size: 16px; min-height: 88px; padding: var(--s-3); border-radius: var(--r-md); }
 .mgr-message .button, .mgr-intent .button, .mgr-composer .button { justify-self: start; }
 .mgr-time { margin: 0; color: var(--sub); font-size: var(--t-caption); }
+
+/* PLAN68 U02 점주 Agent-first 셸. 레이아웃은 `.pos-*` 를 그대로 쓰고 셸 고유 줄만 둔다.
+   🔒 역할과 매장은 헤더에 남는다. 768px 이하 탭바에는 계정 줄이 들어가지 않기 때문이다. */
+.agent-shell-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
+.agent-shell-scope b { color: var(--ink); font-weight: var(--w-strong); }
+.agent-shell-scope a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
+.agent-shell-degraded { margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
+.manager-entry { margin: 0 0 var(--s-4); }
+.manager-panel { display: grid; gap: var(--s-3); margin-bottom: var(--s-5); }
+.manager-panel h2 { margin: 0; font-size: var(--t-h3); }
+.manager-panel p { margin: 0; }
+.manager-work-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.manager-work-list li { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+/* 누르는 대상은 링크다. 줄 높이가 아니라 링크 자체가 44px 를 채운다. */
+.manager-work-list a { display: flex; align-items: center; min-height: var(--touch-min); }
+.manager-context-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }

@@ -181,7 +181,7 @@ function recordList(value: unknown): value is Record<string, unknown>[] {
   return Array.isArray(value) && value.every(record);
 }
 
-function isManagerCaseSummary(value: unknown): value is ManagerCaseSummary {
+export function isManagerCaseSummary(value: unknown): value is ManagerCaseSummary {
   return record(value)
     && typeof value.case_id === 'string'
     && (value.store_id === null || typeof value.store_id === 'string')

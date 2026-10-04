@@ -78,17 +78,39 @@ export async function loadManagerCase(
 }
 
 /** PLAN68 U02/U03: `/manager` 첫 렌더의 대화 목록. 실패도 상태 번호와 함께 돌려준다. */
-export async function loadManagerConversations(): Promise<ManagerConversationsLoad> {
-  // 라우트와 같은 판정(401 미로그인 · 503 미구성)을 쓴다.
+export function loadManagerConversations(): Promise<ManagerConversationsLoad> {
+  return loadManagerList('/v1/manager/conversations', { limit: '100' }, CONVERSATION_DETAILS);
+}
+
+/**
+ * PLAN68 U02: 셸 진입 판정용 1건 조회. 열림 여부는 서버 응답으로만 정한다.
+ * 요청 단위 `cache()` 다. 같은 요청에서 여러 번 불려도 상류를 한 번만 치고 같은 판정을 쓴다.
+ */
+export const probeManagerConversations = cache(
+  (): Promise<ManagerConversationsLoad> =>
+    loadManagerList('/v1/manager/conversations', { limit: '1' }, CONVERSATION_DETAILS),
+);
+
+/** PLAN68 U02 '맡긴 일': 선택 매장의 업무 목록. 매장이 없으면 서버가 허용한 범위 전체다. */
+export function loadManagerWork(storeId: string | null): Promise<ManagerConversationsLoad> {
+  return loadManagerList('/v1/manager/cases', storeId ? { storeId, limit: '50' } : { limit: '50' });
+}
+
+/** 목록 조회 공용 경로. 라우트와 같은 판정(401 미로그인 · 503 미구성)을 쓴다. */
+async function loadManagerList(
+  path: string,
+  query: Readonly<Record<string, string>>,
+  upstreamDetails?: ReadonlySet<string>,
+): Promise<ManagerConversationsLoad> {
   const context = await managerProxyContext();
   if (!context.ok) {
     return { ok: false, status: context.response.status, payload: await context.response.json() };
   }
   const response = await proxyManagerGet({
     ...context,
-    path: '/v1/manager/conversations',
-    query: { limit: '100' },
-    upstreamDetails: CONVERSATION_DETAILS,
+    path,
+    query,
+    upstreamDetails,
     requestSignal: new AbortController().signal,
   });
   const payload: unknown = await response.json().catch(() => null);

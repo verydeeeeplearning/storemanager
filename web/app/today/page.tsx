@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { BriefingBoard } from '@/components/BriefingBoard';
 import { GraceBanner } from '@/components/GraceBanner';
+import { managerAvailability, showManagerEntry } from '@/lib/agent-entry-routing';
+import { getVerifiedIdentity } from '@/lib/auth';
 import { autoClosedCount, triage } from '@/lib/briefing-triage';
-import { loadTodayBriefing } from '@/lib/manager-server';
+import { loadTodayBriefing, probeManagerConversations } from '@/lib/manager-server';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
@@ -24,12 +26,16 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '오늘' };
 
 export default async function TodayPage() {
-  const [shellIdentity, status, briefing] = await Promise.all([
+  const [shellIdentity, status, briefing, identity, managerProbe] = await Promise.all([
     loadShellIdentity(),
     loadOnboardingStatus(),
     // 🔒 셸이 긴급 배너를 그리려고 읽는 것과 **같은 호출**이다 (리뷰 A-20).
     loadTodayBriefing(),
+    getVerifiedIdentity(),
+    probeManagerConversations(),
   ]);
+  // PLAN68 U02: 서버가 매니저 대화 열림을 확인한 점주에게만 진입 링크를 보인다.
+  const managerEntry = showManagerEntry(identity?.role, managerAvailability(managerProbe));
   const autoClosed = autoClosedCount(briefing);
 
   return (
@@ -40,6 +46,13 @@ export default async function TodayPage() {
       identity={shellIdentity}
       banner={<GraceBanner status={status} />}
     >
+      {managerEntry ? (
+        <p className="manager-entry">
+          <Link className="button" href="/manager">
+            매니저에게 일 맡기기
+          </Link>
+        </p>
+      ) : null}
       <BriefingBoard briefing={briefing} />
       <section className="auto-closed" aria-labelledby="auto-closed-title">
         <h2 id="auto-closed-title">

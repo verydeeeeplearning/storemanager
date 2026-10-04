@@ -52,6 +52,11 @@ const ALL = pages(APP_DIR).sort();
 const source = (page: string) => readFileSync(join(APP_DIR, page), 'utf8');
 const usesAppShell = (page: string) => APP_SHELL_MARKERS.some((m) => source(page).includes(m));
 const usesStaffShell = (page: string) => source(page).includes('StaffShell');
+/**
+ * PLAN68 U02 점주 Agent-first 셸. 매니저 대화가 곧 대화 입구이므로 패널을 따로 올리지 않는다.
+ * 🔒 닫힌 기능 안내는 `AppShell` 로 그리므로, 이 분류는 셸이 열린 화면에만 해당한다.
+ */
+const usesAgentOwnerShell = (page: string) => source(page).includes('AgentOwnerShell');
 
 describe('대화 표면이 뜨는 자리', () => {
   it('모든 화면이 셋 중 하나로 분류된다 — 미분류가 0이다', () => {
@@ -59,7 +64,10 @@ describe('대화 표면이 뜨는 자리', () => {
     //    아무도 모르는 상태가 된다 — v1 이 정확히 그 상태에서 숫자를 적었다.
     const unclassified = ALL.filter(
       (page) =>
-        !usesAppShell(page) && !usesStaffShell(page) && !INTENTIONALLY_SHELL_LESS.includes(page),
+        !usesAppShell(page)
+        && !usesStaffShell(page)
+        && !usesAgentOwnerShell(page)
+        && !INTENTIONALLY_SHELL_LESS.includes(page),
     );
     expect(
       unclassified,
@@ -77,7 +85,7 @@ describe('대화 표면이 뜨는 자리', () => {
   it('의도된 부재 화면은 실제로 셸을 쓰지 않는다', () => {
     // 🔴 v1 이 여기서 틀렸다 — `/onboarding` 을 부재로 적었는데 `AppShell` 을 쓴다.
     const actuallyShelled = INTENTIONALLY_SHELL_LESS.filter(
-      (page) => usesAppShell(page) || usesStaffShell(page),
+      (page) => usesAppShell(page) || usesStaffShell(page) || usesAgentOwnerShell(page),
     );
     expect(
       actuallyShelled,
@@ -91,6 +99,17 @@ describe('대화 표면이 뜨는 자리', () => {
     expect(shell).toContain('AssistantPanel');
     // 🔒 문맥을 넘긴다 — 화면별 제안이 그 위에 선다.
     expect(shell).toMatch(/AssistantPanel\s+screenKey=\{active\}/);
+  });
+
+  it('매니저 셸은 대화 패널을 다시 올리지 않는다', () => {
+    // 🔒 같은 화면에 대화 버튼이 2개 생기면 어느 쪽이 업무를 맡기는지 알 수 없다.
+    const shell = readFileSync(join(process.cwd(), 'components', 'AgentOwnerShell.tsx'), 'utf8');
+    expect(shell).not.toMatch(/<AssistantPanel/);
+    expect(ALL.filter(usesAgentOwnerShell)).toEqual([
+      'manager/context/page.tsx',
+      'manager/page.tsx',
+      'manager/work/page.tsx',
+    ]);
   });
 
   it('분류가 실제로 나뉜다 — 양성 대조', () => {

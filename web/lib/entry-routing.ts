@@ -24,7 +24,7 @@ export type EntryDestination =
   | '/onboarding/intro';
 
 /** 점주 셸을 쓰는 역할. `22` §2 의 "ADMIN 포함". */
-const OWNER_ROLES: ReadonlySet<string> = new Set(['owner', 'hq_admin', 'store_manager']);
+export const OWNER_ROLES: ReadonlySet<string> = new Set(['owner', 'hq_admin', 'store_manager']);
 
 export function entryDestination(
   role: string | null | undefined,
