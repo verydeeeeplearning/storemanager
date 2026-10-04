@@ -8,7 +8,7 @@ monitoring 을 떠날 때의 취소는 모든 writer 를 덮도록 DB 트리거�
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
@@ -185,24 +185,67 @@ class PostgresWakeupLedger:
         return decode_commitment(row)
 
     def consecutive_rounds_in_transaction(
-        self, cur: Any, commitment: WakeupCommitment, prefix: str
+        self, cur: Any, commitment: WakeupCommitment, *prefixes: str
     ) -> int:
-        """이 약속부터 supersedes 를 거슬러 올라가며 출처가 `prefix` 인 약속이 이어진 수.
+        """이 약속부터 supersedes 를 거슬러 올라가며 출처가 `prefixes` 중 하나인 약속이 이어진 수.
 
         사람이 monitoring 을 다시 재개하면 그 약속의 출처가 달라지므로 수는 0 부터 다시 센다.
+        PLAN68 K07: 새 자료가 앞당긴 약속도 회차에 포함한다(사용자 결정 2026-10-05). 호출자가
+        두 출처를 모두 넘긴다.
         """
 
+        if not prefixes:
+            raise ValueError("at least one source prefix is required")
+        patterns = list(prefixes)
         cur.execute(
             "WITH RECURSIVE chain AS ("
             "SELECT commitment_id,supersedes_id,source_ref FROM agent_wakeup_commitments "
             "WHERE tenant_id=%s AND commitment_id=%s "
             "UNION ALL SELECT w.commitment_id,w.supersedes_id,w.source_ref "
             "FROM agent_wakeup_commitments w JOIN chain ON w.commitment_id=chain.supersedes_id "
-            "WHERE w.tenant_id=%s AND starts_with(chain.source_ref,%s)) "
-            "SELECT count(*) AS n FROM chain WHERE starts_with(source_ref,%s)",
-            (commitment.tenant_id, commitment.commitment_id, commitment.tenant_id, prefix, prefix),
+            "WHERE w.tenant_id=%s AND EXISTS(SELECT 1 FROM unnest(%s::text[]) p "
+            "WHERE starts_with(chain.source_ref,p))) "
+            "SELECT count(*) AS n FROM chain WHERE EXISTS(SELECT 1 FROM unnest(%s::text[]) p "
+            "WHERE starts_with(source_ref,p))",
+            (
+                commitment.tenant_id,
+                commitment.commitment_id,
+                commitment.tenant_id,
+                patterns,
+                patterns,
+            ),
         )
         return int(cur.fetchone()["n"])
+
+    def recheck_interval_in_transaction(
+        self, cur: Any, commitment: WakeupCommitment, *, advanced_prefix: str
+    ) -> timedelta | None:
+        """앞당기기 전의 확인 간격. supersedes 를 거슬러 올라가 앞당긴 약속이 아닌 첫 약속의 간격.
+
+        PLAN68 K07: 새 자료가 약속을 앞당겨도 다음 회차는 원래 간격으로 돌아간다(사용자 결정
+        2026-10-05). 사슬 전체가 앞당긴 약속이면(자료 대기 monitoring 으로 시작) None 이다.
+        """
+
+        cur.execute(
+            "WITH RECURSIVE chain AS ("
+            "SELECT commitment_id,supersedes_id,source_ref,due_at,created_at,0 AS depth "
+            "FROM agent_wakeup_commitments WHERE tenant_id=%s AND commitment_id=%s "
+            "UNION ALL SELECT w.commitment_id,w.supersedes_id,w.source_ref,w.due_at,"
+            "w.created_at,chain.depth+1 FROM agent_wakeup_commitments w "
+            "JOIN chain ON w.commitment_id=chain.supersedes_id WHERE w.tenant_id=%s "
+            "AND starts_with(chain.source_ref,%s)) "
+            "SELECT due_at-created_at AS interval FROM chain "
+            "WHERE NOT starts_with(source_ref,%s) ORDER BY depth LIMIT 1",
+            (
+                commitment.tenant_id,
+                commitment.commitment_id,
+                commitment.tenant_id,
+                advanced_prefix,
+                advanced_prefix,
+            ),
+        )
+        row = cur.fetchone()
+        return row["interval"] if row is not None else None
 
     def _apply(self, cur: Any, change: WakeupScheduleChange) -> WakeupCommitment:
         closed = change.superseded

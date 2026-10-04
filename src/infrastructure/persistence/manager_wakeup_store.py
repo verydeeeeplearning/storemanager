@@ -81,17 +81,21 @@ def record_recheck_result(
     next_commitment_id: str | None,
     decided_at: datetime,
     source_coverage: str | None = None,
+    source_read_state: str | None = None,
+    source_digest: str | None = None,
 ) -> None:
     """회차마다 결과 1행을 남긴다. 같은 회차의 재실행은 처음 기록을 유지한다.
 
     `source_coverage` 는 원천을 읽은 회차만 갖는다. 읽지 않은 회차(권한 상실, 사람에게 넘김)는
-    비워 두므로 '조회 성공' 과 '조회하지 않음' 이 섞이지 않는다.
+    비워 두므로 '조회 성공' 과 '조회하지 않음' 이 섞이지 않는다. PLAN68 K07 의 조회 상태와
+    digest 도 같은 규칙을 따른다. 조회 실패 회차는 상태만 있고 digest 는 없다.
     """
 
     cur.execute(
         "INSERT INTO agent_manager_recheck_results(tenant_id,commitment_id,case_id,run_id,"
-        "outcome,reason_code,unmet,next_commitment_id,decided_at,source_coverage) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "outcome,reason_code,unmet,next_commitment_id,decided_at,source_coverage,"
+        "source_read_state,source_digest) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
         "ON CONFLICT (tenant_id,commitment_id) DO NOTHING",
         (
             commitment.tenant_id,
@@ -104,6 +108,8 @@ def record_recheck_result(
             next_commitment_id,
             decided_at,
             source_coverage,
+            source_read_state,
+            source_digest,
         ),
     )
 

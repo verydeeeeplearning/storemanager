@@ -39,6 +39,9 @@ from src.infrastructure.runtime.tick_policy import (
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.application.use_cases.consume_manager_source_events import (
+        ManagerSourceEventPassReport,
+    )
     from src.application.use_cases.consume_manager_wakeups import ManagerWakeupPassReport
     from src.application.use_cases.manager_intents import ManagerIntents
     from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
@@ -1089,6 +1092,8 @@ class ManagerMessageRuntime:
     # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
     recheck_for: Callable[[Any, Any, Any], Any] | None = None
     wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
+    # PLAN68 K07: None unless MANAGER_SOURCE_EVENTS_ENABLED and the K06 stage is assembled.
+    source_event_pass: Callable[[str], ManagerSourceEventPassReport] | None = None
     # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
     record_heartbeat: Callable[[bool], Any] | None = None
 
@@ -1220,6 +1225,11 @@ def build_manager_message_runtime(
         run_pass=messages.run,
         recheck_for=recheck_for,
         wakeup_pass=wakeup_pass,
+        source_event_pass=(
+            _build_manager_source_events(app_factory, worker_id=worker_id)
+            if wakeup_pass is not None
+            else None
+        ),
         record_heartbeat=_heartbeat_recorder(),
     )
 
@@ -1299,6 +1309,76 @@ def _build_manager_wakeups(
         max_rounds=config._bounded_int_env("MANAGER_RECHECK_MAX_ROUNDS", 6, minimum=1, maximum=100),
     )
     return consumer, stage.run
+
+
+def _build_manager_source_events(
+    app_factory: Callable[[], Any], *, worker_id: str
+) -> Callable[[str], ManagerSourceEventPassReport] | None:
+    """PLAN68 K07 원천 사건 inbox 단계를 조립한다.
+
+    🔒 `MANAGER_SOURCE_EVENTS_ENABLED` 가 꺼져 있거나 K06 단계가 없으면 만들지 않는다. 앞당긴
+       재확인을 소비할 단계가 없으면 이동이 의미가 없기 때문이다. 이 경우 영수증은 pending 으로
+       남고, 단계를 켠 뒤의 tick 이 처리한다. 사건 보존 정책(`MANAGER_RETENTION_*`)이 없을 때도
+       만들지 않는다.
+    """
+    if not parts._flag_enabled("MANAGER_SOURCE_EVENTS_ENABLED"):
+        return None
+    settings = parts._manager_metadata_settings()
+    if settings is None:
+        _log.warning("manager source events unavailable: event retention is not configured")
+        return None
+    _, policy, duration = settings
+    from src.application.use_cases.consume_manager_source_events import (
+        ConsumeManagerSourceEvents,
+    )
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+    from src.infrastructure.persistence.manager_event_repository import (
+        PostgresManagerEventRepository,
+    )
+    from src.infrastructure.persistence.manager_repository_access import (
+        PostgresManagerRepositoryAccess,
+    )
+    from src.infrastructure.persistence.manager_source_event_store import (
+        PostgresSourceDataCases,
+        PostgresSourceEventPublisher,
+        PostgresSourceEventTargets,
+        PostgresSourceReceiptInbox,
+    )
+    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+
+    access = PostgresManagerRepositoryAccess(app_factory)
+    stage = ConsumeManagerSourceEvents(
+        inbox=PostgresSourceReceiptInbox(app_factory),
+        targets=PostgresSourceEventTargets(app_factory),
+        publisher=PostgresSourceEventPublisher(
+            access,
+            PostgresManagerEventRepository(
+                access, retention_policy_ref=policy, retention_seconds=duration
+            ),
+        ),
+        cases=PostgresSourceDataCases(
+            app_factory,
+            PostgresManagerCaseRepository(app_factory),
+            PostgresWakeupLedger(app_factory),
+        ),
+        # 인스턴스마다 다른 owner 다(메시지 pass 와 같은 이유).
+        owner=f"{worker_id}:source-events:{uuid.uuid4().hex[:12]}",
+        lease_seconds=config._bounded_int_env(
+            "MANAGER_SOURCE_EVENT_LEASE_SECONDS", 60, minimum=1, maximum=300
+        ),
+        limit=config._bounded_int_env(
+            "MANAGER_SOURCE_EVENTS_PER_TENANT", 20, minimum=1, maximum=100
+        ),
+        max_attempts=config._bounded_int_env(
+            "MANAGER_SOURCE_EVENT_MAX_ATTEMPTS", 3, minimum=1, maximum=20
+        ),
+        retry_seconds=config._bounded_int_env(
+            "MANAGER_SOURCE_EVENT_RETRY_SECONDS", 30, minimum=1, maximum=3600
+        ),
+    )
+    return stage.run
 
 
 def build_default_manager_intents_service(
@@ -2722,11 +2802,19 @@ def build_tick_runtime(
         manager_message_errors: list[list[str]] = []
         manager_wakeup_outcomes: list[list[str]] = []
         manager_wakeup_errors: list[list[str]] = []
+        manager_source_event_outcomes: list[list[str]] = []
+        manager_source_event_errors: list[list[str]] = []
         wakeup_pass = manager_messages.wakeup_pass if manager_messages is not None else None
+        source_event_pass = (
+            manager_messages.source_event_pass if manager_messages is not None else None
+        )
 
         def _manager_pass(
             tid: str,
-            run_pass: Callable[[str], ManagerMessagePassReport | ManagerWakeupPassReport],
+            run_pass: Callable[
+                [str],
+                ManagerMessagePassReport | ManagerWakeupPassReport | ManagerSourceEventPassReport,
+            ],
             *,
             name: str,
             outcomes: list[list[str]],
@@ -2762,6 +2850,18 @@ def build_tick_runtime(
                     name="wakeup",
                     outcomes=manager_wakeup_outcomes,
                     pass_errors=manager_wakeup_errors,
+                )
+
+        def _manager_source_events(tid: str) -> None:
+            # PLAN68 K07: 저장과 같은 commit 에 남은 원천 영수증을 업무별 사건으로 기록하고,
+            # 대상 업무의 재확인을 앞당긴다. 바로 다음 재개 약속 pass 가 그 회차를 소비한다.
+            if source_event_pass is not None:
+                _manager_pass(
+                    tid,
+                    source_event_pass,
+                    name="source-event",
+                    outcomes=manager_source_event_outcomes,
+                    pass_errors=manager_source_event_errors,
                 )
 
         def _manager_messages(tid: str) -> None:
@@ -2800,6 +2900,7 @@ def build_tick_runtime(
             # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
             tenant_driver = drive or agent_driver or parts._unconfigured_agent_driver
             _manager_messages(tid)
+            _manager_source_events(tid)
             _manager_wakeups(tid)
             report = None
             outer_error: Exception | None = None
@@ -3049,6 +3150,9 @@ def build_tick_runtime(
             "manager_wakeups_configured": wakeup_pass is not None,
             "manager_wakeup_outcomes": manager_wakeup_outcomes,
             "manager_wakeup_errors": manager_wakeup_errors,
+            "manager_source_events_configured": source_event_pass is not None,
+            "manager_source_event_outcomes": manager_source_event_outcomes,
+            "manager_source_event_errors": manager_source_event_errors,
             "manager_heartbeat": manager_heartbeat,
             "canary_outcomes": canary_outcomes,
             "canary_errors": canary_errors,

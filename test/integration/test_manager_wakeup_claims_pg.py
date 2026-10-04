@@ -284,3 +284,71 @@ def test_recheck_rounds_restart_after_a_person_resumes(due, pg_admin, app_conn_f
             for name, value in {"a": a, "b": b, "c": c, "d": d, "e": e}.items()
         }
     assert rounds == {"a": 0, "b": 1, "c": 2, "d": 0, "e": 1}
+
+
+def test_advanced_rounds_count_and_keep_the_interval_before_the_advance(
+    due, pg_admin, app_conn_factory
+):
+    """PLAN68 K07 (user decision 2026-10-05): a source-event commitment is a round, and the
+    next round after it returns to the interval that was in force before the advance."""
+    first = due["commitment"]
+    columns = [name for name in first if name not in {"version"}]
+    base = first["created_at"]
+
+    def insert(source_ref: str, supersedes: Any, interval: timedelta) -> str:
+        commitment_id = str(uuid4())
+        values = {
+            **{name: first[name] for name in columns},
+            "commitment_id": commitment_id,
+            "source_ref": source_ref,
+            "supersedes_id": supersedes,
+            "status": "superseded",
+            "created_at": base,
+            "due_at": base + interval,
+            "closed_at": base + interval,
+        }
+        pg_admin.execute(
+            f"INSERT INTO agent_wakeup_commitments({','.join(values)},version) "
+            f"VALUES ({','.join(['%s'] * len(values))},2)",
+            tuple(values.values()),
+        )
+        return commitment_id
+
+    pg_admin.execute("SET session_replication_role=replica")
+    try:
+        a = str(first["commitment_id"])
+        b = insert(f"wakeup-recheck:{a}", a, timedelta(hours=4))
+        c = insert(f"source-event:{uuid4()}:{first['subject_id']}", b, timedelta(seconds=1))
+        d = insert(f"source-event:{uuid4()}:{first['subject_id']}", c, timedelta(seconds=1))
+        e = insert(f"wakeup-recheck:{d}", d, timedelta(hours=4))
+        alone = insert(f"source-event:{uuid4()}:{first['subject_id']}", None, timedelta(seconds=1))
+    finally:
+        pg_admin.execute("SET session_replication_role=DEFAULT")
+    ledger = PostgresWakeupLedger(app_conn_factory)
+    with _tx(app_conn_factory, due["tenant"]) as cur:
+
+        def get(value):
+            return ledger.get_in_transaction(cur, due["tenant"], value)
+
+        rounds = {
+            name: ledger.consecutive_rounds_in_transaction(
+                cur, get(value), "wakeup-recheck:", "source-event:"
+            )
+            for name, value in {"a": a, "b": b, "c": c, "d": d, "e": e}.items()
+        }
+        intervals = {
+            name: ledger.recheck_interval_in_transaction(
+                cur, get(value), advanced_prefix="source-event:"
+            )
+            for name, value in {"b": b, "c": c, "d": d, "e": e, "alone": alone}.items()
+        }
+        only_rechecks = ledger.consecutive_rounds_in_transaction(cur, get(e), "wakeup-recheck:")
+    assert rounds == {"a": 0, "b": 1, "c": 2, "d": 3, "e": 4}
+    assert only_rechecks == 1, "the K06-only count still stops at an advanced commitment"
+    assert intervals == {
+        "b": timedelta(hours=4),
+        "c": timedelta(hours=4),
+        "d": timedelta(hours=4),
+        "e": timedelta(hours=4),
+        "alone": None,
+    }

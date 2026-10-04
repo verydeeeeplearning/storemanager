@@ -8,6 +8,7 @@ import pytest
 from src.domain.entities.manager_case import CompletionContract
 from src.domain.errors import InvalidValue
 from src.domain.services.manager_recheck import (
+    DATA_WAIT_RECHECK_INTERVAL,
     MAX_RECHECK_INTERVAL,
     MIN_RECHECK_INTERVAL,
     RecheckObservation,
@@ -114,3 +115,35 @@ def test_inputs_are_validated():
         RecheckObservation(owner_access=True, stale=False, missing_inputs=["x"], result_fact=None)
     with pytest.raises(InvalidValue):
         RecheckObservation(owner_access=True, stale=False, missing_inputs=(), result_fact="bad")
+
+
+def test_a_failed_source_read_keeps_monitoring_and_is_not_a_result():
+    # PLAN68 K07: a transient read failure is recorded and retried in the next round.
+    outcome = _decide(_observe(read_failed=True, result_fact=None))
+    assert outcome.kind is RecheckOutcomeKind.KEEP_MONITORING
+    assert outcome.reason_code == "source_read_failed" and outcome.unmet == ()
+    assert outcome.next_check_at == NOW + timedelta(hours=4)
+
+
+def test_a_failed_read_still_counts_toward_the_round_limit():
+    outcome = _decide(_observe(read_failed=True, result_fact=None), rounds_done=10)
+    assert outcome.kind is RecheckOutcomeKind.NEEDS_TAKEOVER
+    assert outcome.reason_code == "recheck_limit"
+
+
+def test_a_failed_read_carries_no_source_facts():
+    with pytest.raises(InvalidValue):
+        _observe(read_failed=True)
+    with pytest.raises(InvalidValue):
+        _observe(read_failed=True, result_fact=None, missing_inputs=("input:cost",))
+    with pytest.raises(InvalidValue):
+        _observe(read_failed=1, result_fact=None)
+
+
+def test_lost_access_wins_over_a_failed_read():
+    outcome = _decide(_observe(owner_access=False, read_failed=True, result_fact=None))
+    assert outcome.reason_code == "owner_access_lost"
+
+
+def test_the_data_wait_interval_is_within_the_recheck_bounds():
+    assert MIN_RECHECK_INTERVAL <= DATA_WAIT_RECHECK_INTERVAL <= MAX_RECHECK_INTERVAL

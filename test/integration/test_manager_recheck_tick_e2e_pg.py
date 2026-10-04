@@ -112,8 +112,8 @@ def _api(env, monkeypatch) -> TestClient:
     return TestClient(create_app(product_identity_resolver=lambda _token: owner))
 
 
-def monitoring_case(env, runner, monkeypatch) -> dict[str, Any]:
-    """Accept the tick's draft, take the case over, and resume monitoring due in 2 seconds."""
+def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+    """Accept the tick's draft through the product API. The case starts detected."""
     _tick_until_completed(env, runner, attempts=4)
     client = _api(env, monkeypatch)
     headers = {"Authorization": "Bearer owner", "Idempotency-Key": "synthetic:k06-confirm"}
@@ -137,6 +137,12 @@ def monitoring_case(env, runner, monkeypatch) -> dict[str, Any]:
     )
     assert confirmed.status_code == 200, confirmed.text
     [case_id] = confirmed.json()["outcomes"][0]["case_ids"]
+    return client, case_id
+
+
+def monitoring_case(env, runner, monkeypatch, due_in: timedelta = _DUE_IN) -> dict[str, Any]:
+    """Accept the tick's draft, take the case over, and resume monitoring due after `due_in`."""
+    client, case_id = accepted_case(env, runner, monkeypatch)
     auth = {"Authorization": "Bearer owner"}
     version = client.get(f"/v1/manager/cases/{case_id}", headers=auth).json()["case"]["version"]
     # An accepted case starts detected; acknowledge it before a person takes it over.
@@ -153,7 +159,7 @@ def monitoring_case(env, runner, monkeypatch) -> dict[str, Any]:
         )
         assert response.status_code == 200, (command, response.text)
         version = response.json()["version"]
-    due = datetime.now(UTC) + _DUE_IN
+    due = datetime.now(UTC) + due_in
     resumed = client.post(
         f"/v1/manager/cases/{case_id}/resume-monitoring",
         headers=auth,

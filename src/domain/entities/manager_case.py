@@ -1033,6 +1033,160 @@ def reschedule_manager_case_recheck(
     )
 
 
+AWAITS_SOURCE_DATA = frozenset(
+    {CaseLifecycle.DETECTED, CaseLifecycle.ASSESSING, CaseLifecycle.PLANNED}
+)
+
+
+def _check_source_data_change(
+    case: ManagerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    next_check_at: datetime,
+    evidence_ref: str,
+    occurred_at: datetime,
+) -> None:
+    if case.tenant_id != expected_tenant_id or case.store_id != expected_store_id:
+        raise CrossTenantAccess("manager case tenant/store scope mismatch")
+    _aware(occurred_at, "occurred_at")
+    _aware(next_check_at, "next_check_at")
+    if occurred_at < case.updated_at:
+        raise IllegalTransition("case events cannot move the audit clock backwards")
+    if next_check_at <= occurred_at:
+        raise InvalidValue("the next recheck must be in the future")
+    _required(evidence_ref, "evidence_ref")
+
+
+def _apply_source_data_change(
+    case: ManagerCase,
+    *,
+    lifecycle: CaseLifecycle,
+    next_check_at: datetime,
+    evidence_ref: str,
+    event_type: str,
+    event_id: str,
+    idempotency_key: str,
+    occurred_at: datetime,
+) -> CaseChange:
+    updated = replace(
+        case,
+        lifecycle=lifecycle,
+        next_check_at=next_check_at,
+        evidence_refs=tuple(dict.fromkeys((*case.evidence_refs, evidence_ref))),
+        version=case.version + 1,
+        updated_at=occurred_at,
+    )
+    return CaseChange(
+        case=updated,
+        event=_event(
+            updated,
+            event_id=event_id,
+            event_type=event_type,
+            idempotency_key=idempotency_key,
+            actor_type="manager_agent",
+            actor_ref="manager-source-events",
+            occurred_at=occurred_at,
+            payload={
+                "external_effect_performed": False,
+                "from": case.lifecycle.value,
+                "next_check_at": next_check_at.isoformat(),
+                "previous_next_check_at": (
+                    case.next_check_at.isoformat() if case.next_check_at else None
+                ),
+                "to": lifecycle.value,
+            },
+            evidence_refs=(evidence_ref,),
+            source_type="manager_source_event",
+            source_ref=evidence_ref,
+        ),
+    )
+
+
+def advance_manager_case_recheck(
+    *,
+    case: ManagerCase,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    next_check_at: datetime,
+    evidence_ref: str,
+    event_id: str,
+    idempotency_key: str,
+    occurred_at: datetime,
+) -> CaseChange:
+    """PLAN68 K07: 새 원천 자료가 monitoring 업무의 다음 재확인을 앞당긴다.
+
+    🔒 0147 의 monitoring 자기 갱신과 같은 모양이다. next_check_at 만 더 이른 시각으로 바뀌고
+       evidence_refs 만 늘어난다. 같은 트랜잭션에서 원장의 약속도 supersede 해야 한다.
+    """
+
+    _check_source_data_change(
+        case,
+        expected_tenant_id=expected_tenant_id,
+        expected_store_id=expected_store_id,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        occurred_at=occurred_at,
+    )
+    if case.lifecycle is not CaseLifecycle.MONITORING:
+        raise IllegalTransition("only a monitoring case advances its next recheck")
+    if case.next_check_at is not None and case.next_check_at <= next_check_at:
+        raise IllegalTransition("the next recheck is already at or before this time")
+    return _apply_source_data_change(
+        case,
+        lifecycle=CaseLifecycle.MONITORING,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        event_type="case.recheck_advanced",
+        event_id=event_id,
+        idempotency_key=idempotency_key,
+        occurred_at=occurred_at,
+    )
+
+
+def await_manager_case_source_data(
+    *,
+    case: ManagerCase,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    next_check_at: datetime,
+    evidence_ref: str,
+    event_id: str,
+    idempotency_key: str,
+    occurred_at: datetime,
+) -> CaseChange:
+    """PLAN68 K07: 자료가 도착한 agent 업무를 '자료 대기 monitoring'으로 전환한다.
+
+    사용자 결정(2026-10-05)이다. detected, assessing, planned 상태이고 agent 가 맡은 업무만
+    전환한다. 🔒 사람이 맡은 업무, 사람에게 넘어간 업무, 승인·실행 중인 업무, 종료된 업무는
+    바꾸지 않는다. 바뀌는 열은 lifecycle, next_check_at, evidence_refs 뿐이며 0151 가드가 같은
+    모양만 허용한다. 같은 트랜잭션에서 원장에 재개 약속을 추가해야 한다.
+    """
+
+    _check_source_data_change(
+        case,
+        expected_tenant_id=expected_tenant_id,
+        expected_store_id=expected_store_id,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        occurred_at=occurred_at,
+    )
+    if case.lifecycle not in AWAITS_SOURCE_DATA:
+        raise IllegalTransition("only a detected, assessing or planned case awaits source data")
+    if case.owner_kind is not CaseOwnerKind.AGENT:
+        raise IllegalTransition("a case a person owns does not switch to monitoring by itself")
+    return _apply_source_data_change(
+        case,
+        lifecycle=CaseLifecycle.MONITORING,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        event_type="case.source_data_awaited",
+        event_id=event_id,
+        idempotency_key=idempotency_key,
+        occurred_at=occurred_at,
+    )
+
+
 def kst_day_bounds(moment: datetime) -> tuple[datetime, datetime]:
     """`moment` 가 속한 **KST 달력 하루**의 반열린 구간 `[시작, 끝)`.
 

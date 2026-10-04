@@ -22,6 +22,8 @@ from src.domain.value_objects.manager import CaseLifecycle
 
 MIN_RECHECK_INTERVAL = timedelta(minutes=5)
 MAX_RECHECK_INTERVAL = timedelta(days=7)
+#: PLAN68 K07: 사람이 정한 간격이 없는 자료 대기 monitoring 의 재확인 간격.
+DATA_WAIT_RECHECK_INTERVAL = timedelta(hours=1)
 
 _RESULT_FACT = re.compile(r"^result:[a-z][a-z0-9_]{0,63}$")
 
@@ -34,16 +36,26 @@ class RecheckOutcomeKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class RecheckObservation:
-    """원천 재조회가 확인한 사실. 완결일 때만 그 업무의 결과 사실(`result:*`)을 가진다."""
+    """원천 재조회가 확인한 사실. 완결일 때만 그 업무의 결과 사실(`result:*`)을 가진다.
+
+    `read_failed` 는 원천을 읽지 못한 회차다(PLAN68 K07). 이 회차는 사실을 갖지 않는다.
+    """
 
     owner_access: bool
     stale: bool
     missing_inputs: tuple[str, ...]
     result_fact: str | None
+    read_failed: bool = False
 
     def __post_init__(self) -> None:
-        if type(self.owner_access) is not bool or type(self.stale) is not bool:
-            raise InvalidValue("owner_access and stale must be booleans")
+        if (
+            type(self.owner_access) is not bool
+            or type(self.stale) is not bool
+            or type(self.read_failed) is not bool
+        ):
+            raise InvalidValue("owner_access, stale and read_failed must be booleans")
+        if self.read_failed and (self.stale or self.missing_inputs or self.result_fact):
+            raise InvalidValue("a failed source read carries no source facts")
         if not isinstance(self.missing_inputs, tuple) or any(
             not isinstance(value, str) or not value.strip() for value in self.missing_inputs
         ):
@@ -95,8 +107,12 @@ def decide_recheck(
         return RecheckOutcome(RecheckOutcomeKind.NEEDS_TAKEOVER, "owner_access_lost", None)
     if observation.stale:
         return RecheckOutcome(RecheckOutcomeKind.NEEDS_TAKEOVER, "source_stale", None)
-    if observation.missing_inputs or observation.result_fact is None:
-        unmet: tuple[str, ...] = observation.missing_inputs
+    unmet: tuple[str, ...] = ()
+    if observation.read_failed:
+        # 🔒 읽지 못한 회차는 '변화 없음'이나 '자료 부족'이 아니다. 다음 회차에 다시 읽는다.
+        reason = "source_read_failed"
+    elif observation.missing_inputs or observation.result_fact is None:
+        unmet = observation.missing_inputs
         reason = "evidence_required"
     else:
         unmet = contract.unmet(CompletionEvidence(facts=frozenset({observation.result_fact})))
