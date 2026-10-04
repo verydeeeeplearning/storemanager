@@ -3,9 +3,10 @@
   "objective": "좋아 전체 구현계획과 설계문서를 기반으로 구현 진행하자",
   "source": "docs/design/agent-manager-smb-expansion.md",
   "foundation_plan": "docs/plans/PLAN_68_agent_first_manager.md",
+  "followup_plan": "docs/plans/PLAN_69_smb_work_packages.md",
   "scope": "All 12 SMB and 5 PLUS requirements, connector verification inventory, and all eight seamless acceptance scenarios. PLAN68 completion alone cannot complete this scope.",
   "status": "in_progress",
-  "updated_at": "2026-10-03T08:50:02Z",
+  "updated_at": "2026-10-04T09:22:56Z",
   "requirements": [
     {
       "id": "SMB-01",
@@ -13,6 +14,12 @@
       "status": "unverified",
       "foundation_tasks": [
         "P68-U16"
+      ],
+      "followup_tasks": [
+        "P69-D01",
+        "P69-C01",
+        "P69-I01",
+        "P69-A01"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -29,6 +36,9 @@
         "P68-U04",
         "P68-U05"
       ],
+      "followup_tasks": [
+        "P69-W06"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -41,6 +51,10 @@
         "P68-K07",
         "P68-K08",
         "P68-U12"
+      ],
+      "followup_tasks": [
+        "P69-W03",
+        "P69-W04"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -55,6 +69,9 @@
         "P68-K11",
         "P68-U06"
       ],
+      "followup_tasks": [
+        "P69-W06"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -68,6 +85,13 @@
         "P68-K11",
         "P68-U09"
       ],
+      "followup_tasks": [
+        "P69-D01",
+        "P69-I01",
+        "P69-W01",
+        "P69-W02",
+        "P69-W04"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -80,6 +104,10 @@
         "P68-K12",
         "P68-K13",
         "P68-U12"
+      ],
+      "followup_tasks": [
+        "P69-W03",
+        "P69-G01"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -96,6 +124,9 @@
         "P68-U03",
         "P68-U05"
       ],
+      "followup_tasks": [
+        "P69-W04"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -108,6 +139,10 @@
         "P68-U04",
         "P68-U05",
         "P68-U09"
+      ],
+      "followup_tasks": [
+        "P69-W02",
+        "P69-W04"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -123,6 +158,7 @@
         "P68-K07",
         "P68-K08"
       ],
+      "followup_tasks": [],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -136,6 +172,7 @@
         "P68-K15",
         "P68-U11"
       ],
+      "followup_tasks": [],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -151,6 +188,10 @@
         "P68-U06",
         "P68-U16"
       ],
+      "followup_tasks": [
+        "P69-C01",
+        "P69-A01"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -164,6 +205,7 @@
         "P68-U13",
         "P68-U14"
       ],
+      "followup_tasks": [],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -175,6 +217,11 @@
       "foundation_tasks": [
         "P68-K08",
         "P68-K11"
+      ],
+      "followup_tasks": [
+        "P69-W01",
+        "P69-W05",
+        "P69-W06"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -190,6 +237,12 @@
         "P68-U07",
         "P68-U08"
       ],
+      "followup_tasks": [
+        "P69-W03",
+        "P69-W04",
+        "P69-W05",
+        "P69-W07"
+      ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -202,6 +255,7 @@
         "P68-U07",
         "P68-Q10"
       ],
+      "followup_tasks": [],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -213,6 +267,15 @@
       "foundation_tasks": [
         "P68-U09",
         "P68-U10"
+      ],
+      "followup_tasks": [
+        "P69-D01",
+        "P69-C01",
+        "P69-I01",
+        "P69-W01",
+        "P69-W02",
+        "P69-G01",
+        "P69-A01"
       ],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
@@ -228,6 +291,7 @@
         "P68-U11",
         "P68-Q10"
       ],
+      "followup_tasks": [],
       "requires_followup_work_breakdown": true,
       "acceptance_evidence": [],
       "remaining_scope": "Actual data, current authority, artifacts, allowed execution, outcomes and cross-feature acceptance from the design must be verified."
@@ -281,6 +345,128 @@
       "scenario": "사업 성과",
       "status": "unverified",
       "acceptance_evidence": []
+    }
+  ],
+  "connector_inventory": [
+    {
+      "id": "CONN-KR-01",
+      "provider": "네이버 스마트스토어",
+      "scope": "커머스 API: 인증, 문의, 상품, 주문, 정산",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "커머스솔루션 입점 심사가 별도로 필요하며, 판매자 ID·비밀번호 수집을 연결 방식으로 사용하지 않는다."
+    },
+    {
+      "id": "CONN-KR-02",
+      "provider": "네이버 스마트플레이스",
+      "scope": "솔루션 제휴 안내(예약·리뷰·업체 정보 권한은 미확인)",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "제휴 계약을 확인하기 전까지 예약·리뷰·업체 정보 권한을 미확인으로 표시하고, 스마트스토어나 지역검색 API로 대체하지 않는다."
+    },
+    {
+      "id": "CONN-KR-03",
+      "provider": "토스플레이스",
+      "scope": "앱 설치 매장의 주문·결제·카탈로그 조회, 지원 이벤트, 제한된 쓰기",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "현재 pos_sales.py의 /v1/sales 경로는 DRAFT이므로 공식 API와의 대조와 교체는 PLAN66 POS-03이 소유한다."
+    },
+    {
+      "id": "CONN-KR-04",
+      "provider": "카페24",
+      "scope": "OAuth 기반 상품·주문·회원 관리자 기능",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "쇼핑몰별 동의·scope·토큰 갱신·쿼터를 연결 상태로 기록하고, 회원 자료는 PLAN66 GOV(D66-07) 범위 결정 뒤 처리한다."
+    },
+    {
+      "id": "CONN-KR-05",
+      "provider": "쿠팡",
+      "scope": "판매자용 상품·주문·물류·반품 Open API",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": "gcp_deploy_hold_ip_allowlist",
+      "owner_task": "P69-C01",
+      "notes": "IP 허용이 배포 환경과 연결되므로 실제 연결은 GCP 배포 보류 해제 뒤에 가능하며, 쿠팡이츠와 별도 항목으로 관리한다."
+    },
+    {
+      "id": "CONN-KR-06",
+      "provider": "카카오 알림톡",
+      "scope": "정보성 메시지, 승인 템플릿, 공식 딜러 경로",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": "kakao_external_hold",
+      "owner_task": "P69-C01",
+      "notes": "공급자 발송 수락을 고객 도달이나 회신으로 기록하지 않으며, 이 등록은 카카오 보류를 해제하지 않는다."
+    },
+    {
+      "id": "CONN-KR-07",
+      "provider": "카카오 상담톡",
+      "scope": "사업용 상담 서비스",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": "kakao_external_hold",
+      "owner_task": "P69-C01",
+      "notes": "상담 솔루션 계약과 대화 수신·응답 범위를 확인하기 전까지 지원 목록에 올리지 않으며, 개인 카톡 이력 수집으로 확대하지 않는다."
+    },
+    {
+      "id": "CONN-KR-08",
+      "provider": "카카오 브랜드 메시지",
+      "scope": "광고 메시지용 대상·채널·딜러 요건",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": "kakao_external_hold",
+      "owner_task": "P69-C01",
+      "notes": "알림톡 승인을 광고 발송에 재사용하지 않으며, 고객별 광고 수신 상태와 채널 심사 결과를 실행 직전에 다시 확인해야 한다."
+    },
+    {
+      "id": "CONN-KR-09",
+      "provider": "팝빌",
+      "scope": "전자문서, 홈택스수집, 계좌조회 등 개별 API 상품",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "홈택스수집은 공급자의 스크래핑 방식이며 국세청 범용 API가 아니므로 연결 상태 설명에 수집 방식을 표시해야 한다."
+    },
+    {
+      "id": "CONN-KR-10",
+      "provider": "이카운트",
+      "scope": "거래처·품목·영업·구매·생산·재고의 방향별 API",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "고객 계정의 상세 매뉴얼로 메뉴별 입력·조회 지원을 확인하고, 발주 생성 같은 양방향 지원을 가정하지 않는다."
+    },
+    {
+      "id": "CONN-KR-11",
+      "provider": "기업마당",
+      "scope": "지원사업·행사정보 API와 신청 안내",
+      "official_docs_status": "reviewed_in_research_20261004",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "현재 bizinfo.py는 지원사업 조회만 다루며, 지역·지원 대상·첨부 정규화는 P69-G01이 소유한다."
+    },
+    {
+      "id": "CONN-KR-12",
+      "provider": "배달앱·다른 POS·예약툴·구인 서비스",
+      "scope": "제품별 권한과 범용 API 계약 미확인",
+      "official_docs_status": "not_reviewed",
+      "product_verification": "not_started",
+      "hold": null,
+      "owner_task": "P69-C01",
+      "notes": "API를 확인하지 못했다는 사실을 API가 없다는 결론으로 기록하지 않으며, 그 전에는 허용된 내보내기 파일이나 사업주 제공 파일로 준비 업무부터 검증한다."
     }
   ],
   "notes": [

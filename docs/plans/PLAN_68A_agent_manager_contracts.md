@@ -14,6 +14,8 @@ LangGraph runtime·checkpoint·승인 resume, LangChain 구조화 출력 경계,
 
 직원 외부 메시지는 특정 수신자·문구·기간·후속 횟수를 포함한 승인 묶음 경계를 유지한다. 지속 책임 등록은 불특정 미래 직원 연락의 포괄 승인이 아니다. LAB-01 검수, 외부 provider·GCP 작업·실 고객 도입에 관한 기존 보류는 유지한다. 현재 설계의 개인 선호·절차 개선도 **확인 후 적용**이며 묵시적 권한 확대는 포함하지 않는다.
 
+후속 계획 PLAN_69(SMB 업무 확장·국내 업무 패키지)는 이 문서의 책임·wakeup·승인·완료·비용 계약을 재사용하되 K01~K18의 소유 범위와 완료 조건에 포함되지 않으며, 새 scheduler, 승인 엔진, 비용 원장을 만들지 않는다.
+
 ### 0.1 현물 근거와 확인 한계
 
 행 번호는 2026-10-03 읽기 전용 조사 기준이다. 이후 변경 시 심볼로 다시 찾는다. 코드 존재는 운영 환경 실행 증거와 구분한다.
@@ -317,6 +319,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 우선 순수 계약과 fake. 실제 조립은 `composition/runtime.py:173` assistant와 `parts.py:601` manager 공급자에 포트를 연결할 수 있도록 경계를 확정한다. 새 framework DI 금지.
 - **수용 관측:** 각 쓰기 필드에 단일 권위 표가 존재하고 권한 없는 전이가 생성자/도메인 함수에서 거절된다. 기존 Case/Policy schema를 복제하지 않는다.
 - **롤백:** 새 포트 export/사용자가 없을 때 독립 철회 가능. 계약이 사용된 뒤 enum 의미를 재사용하지 않고 schema_version을 새로 발급한다.
+- **추가 수용 조건(2026-10-04 조사 반영):** §1.1.2의 `capability-routing-contract` 각 행은 기존 열(workload부터 sensor까지)에 더해 시작·재개 조건, 필요한 자료와 신뢰 조건, 허용된 준비와 효과, 외부 서비스의 실제 지원 능력과 검증 상태, 필요한 사람 결정, 완료와 예외 조건, 보고·비용·보존 규칙의 열을 포함해야 한다. 다만 K01 완료 조건은 세 업무의 행만 요구하며, 세 업무 외의 행은 후속 계획이 채운다. 또한 후속 계획 PLAN_69가 추가하는 새 업무는 같은 등록 행 형식으로 이 표에 등록해야 하며, 업무별로 별도 scheduler, 승인, 비용 원장을 만들지 않는다. 근거: Gumloop 조사 §넓은 업무 범위를 지원하는 최소 설계 원칙(업무별로 명시할 7개 항목).
 
 ### P68-K02 — 저장·연결·RLS migration (M1)
 
@@ -379,6 +382,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** `composition/runtime.py` 신규 worker builder에서 기존 `PostgresAgentRunFactory`·service principal resolver를 공급. worker entrypoint는 실제 builder를 호출. 배포 선언/실행은 별도 승인된 lane에서 연결하며 계획 단계에 cloud job을 만들지 않음.
 - **수용 관측:** 새 프로세스 복구에서 회차→run 1개, 승인·발송 중복 없음. due backlog age/claimed/linked/error/missed가 각각 측정됨. `APP_ENV=prod` 미구성은 exit 2/503 등 기존 convention으로 닫힘.
 - **롤백:** claim intake 중지·lease drain·linked run 계속 관측. 같은 commitment를 legacy cron으로 재생하지 않음. run 미결은 인계/조정 목록에 남김.
+- **추가 수용 조건(2026-10-04 조사 반영):** 책임의 첫 회차는 이전 기준과 비교하지 않고 현재 자료 자체를 평가해야 하며, 변화 감지는 비교할 이전 기준이 확보된 다음 회차부터 적용한다. 따라서 첫 자료가 이미 위험한 경우를 '변화 없음'으로 처리하지 않는다. 또한 각 회차의 조회 결과는 K07이 정의하는 4가지 상태 중 하나로 기록해야 한다. 재확인 회차의 상한은 Gumloop의 횟수·시간 상한을 복사하지 않고 Store OS의 처리 창과 비용 실측으로 정한다. 근거: Gumloop 조사 A1·B2.
 
 ### P68-K07 — source event 정규화·inbox (M2)
 
@@ -393,6 +397,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 기존 source transaction 뒤 내구 normalized event 전달; source commit과 event 누락을 막는 transaction adapter 또는 recovery scan을 문서화. inbox worker→K05 schedule port→K06 run 경로로 연결.
 - **수용 관측:** 같은 회신 3회가 업무 재개 1회로 수렴하고 늦은 불가 응답이 다음 미발송 연락을 차단한다. malformed event가 다음 정상 event를 막지 않음.
 - **롤백:** source별 mapping flag off, inbox 보존·격리. 기존 source 기능 유지. 재활성화 시 동일 key replay 가능.
+- **추가 수용 조건(2026-10-04 조사 반영):** 원천 조회 결과는 '조회 성공·변화 없음', '조회 실패', '자료 오래됨', '초기 기준 미확보'의 4가지 상태로 구분해 기록해야 한다. 조회 실패와 초기 기준 미확보는 '변화 없음'으로 집계하지 않는다. 또한 국내 공급자를 source adapter 목록에 올리려면 PLAN_69 연동 확인 대장(P69-C01)에서 해당 공급자가 '제품 검증' 상태여야 하며, 공식 문서 확인만으로는 source adapter를 등록하지 않는다. 근거: Gumloop 조사 A1·B2, 국내화 조사 §국내 연동의 확인 결과·§연결이 부족해도 업무를 이어가는 방식 1번.
 
 ### P68-K08 — 동시 지시·우선순위·충돌·CAS (M2)
 
@@ -419,6 +424,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** `parts.py:310` product approval service adapter를 재사용해 `api/main.py` 신규 projection/router에 주입. 신규 direct dispatcher 없음. work_engine의 기존 approval producer gap은 별도 계약 검증 없이 채웠다고 주장하지 않음.
 - **수용 관측:** 실제 outbox envelope가 preview hash와 일치. 중복 승인에서 linked outbox 1개. UI 성공 응답은 승인 접수이며 외부 완료 아님.
 - **롤백:** 대화 승인 진입 off, 기존 검토함 deep link로 복귀. 이미 승인된 outbox/resume은 기존 경계로 계속 관측·취소.
+- **추가 수용 조건(2026-10-04 조사 반영):** preview hash에는 연락 목적(거래 안내, 광고)을 포함해야 한다. 목적, 대상, 채널, 내용, 기간, 횟수, 발신 주체 중 하나라도 바뀌면 기존 승인을 재사용하지 않고 새 승인을 요구한다. 예를 들어 정보 안내 초안에 할인 홍보를 추가하면 목적이 광고로 바뀌므로 기존 승인을 재사용하지 않는다. 이 목적 구분은 현재 지원하는 직원 연락에도 적용할 수 있지만, 외부 고객 발송을 활성화하는 근거가 아니며 카카오 보류(D68-12)를 유지한다. 근거: 국내화 조사 §한국형 데이터와 대화 계약 '연락 목적' 행·§국내화 인수 시나리오 '정보 안내 초안에 할인 홍보 추가' 행.
 
 ### P68-K10 — 중지·재개·인계 (M3)
 
@@ -431,6 +437,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 기존 `PostgresManagerCaseControlCoordinator.control`을 감싼 상위 coordinator만 추가. `parts.py:601` manager service builder에 주입. 다수 Case 제어는 가짜 단일 원자 transaction 대신 stop barrier+내구 진행표로 복구.
 - **수용 관측:** 취소 확인 전 “중지 요청됨”, 미발송 효과의 차단 확인 뒤 “중지됨”. 이미 발신한 이력 보존. 한 자식 실패가 다른 자식 상태를 성공으로 위장하지 않음.
 - **롤백:** 신규 control UI를 숨겨도 진행 중 stop 작업의 복구 worker 유지. 안전상 중지된 책임을 flag rollback으로 자동 활성화하지 않음.
+- **추가 수용 조건(2026-10-04 조사 반영):** 사람 인계 요청은 PLAN66 SUP-03과 같은 인계 기록 필드를 사용해야 한다. 인계 기록 필드는 문제, 영향 매장, 시급성, 확인한 근거, 이미 시도한 조치, 남은 결정, 담당자, 다음 확인 시점이다. 다만 운영지원 사건(PLAN66)과 매장 업무 인계(PLAN68)는 같은 필드 형식을 사용하되 사건 원장은 분리한다. 근거: Gumloop 조사 A8·B9.
 
 ### P68-K11 — 증거 투영·완료 권위 (M3)
 
@@ -442,6 +449,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** manager read model과 conversation task card가 같은 projection을 사용. 도메인 완료 event→existing projector→responsibility projection 순서를 `parts.py:601` builder에 연결.
 - **수용 관측:** 같은 업무가 대화/목록/상세에서 동일 결과·다음 확인·증거 수준. provider 결과불명은 완료 수에 포함되지 않음.
 - **롤백:** 새 projection version off, 기존 ManagerCase read 유지. canonical status를 과거 UI enum으로 역쓰기하지 않음.
+- **추가 수용 조건(2026-10-04 조사 반영):** 업무 결과물에는 결과물 버전, 사용한 자료의 기준시각, 부족한 자료, 다음 행동을 결속해야 한다. 결과물의 새 버전은 이전 버전에 근거한 승인과 완료 기록을 덮어쓰지 않으며, 과거 이력은 그대로 보존한다. 또한 완료 projection은 '조치안 준비', '사용자 완료 보고', '공급자 확인'을 서로 다른 증거 수준으로 표시해야 하며, 사용자 완료 보고를 공급자 확인으로 승격하지 않는다. 나중에 연결이 생기면 같은 업무에 공급자 확인 증거를 추가한다. 같은 방식으로 '입금 예정'과 '입금 확인', '자료 전달'과 '전문가 검토 완료'를 서로 다른 증거 수준으로 표시하며, 입금 확인을 회계상 매출·이익 판단과 같은 상태로 표시하지 않는다. 다만 입금과 전문가 검토의 증거 수준은 PLAN_69 업무가 사용하는 projection 값이며, K11 인수에 실제 입금·세무 자료 처리를 포함하지 않는다. 근거: Gumloop 조사 A7·B6, 국내화 조사 §연결이 부족해도 업무를 이어가는 방식 3번·§제품 화면 제안 '확인된 결과'·§한국형 데이터와 대화 계약 '전문가 협업' 행.
 
 ### P68-K12 — 선제 보고 집계·인앱 게시 (M4)
 
@@ -453,6 +461,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** manager service의 briefing projection에 report reader, 신규 report worker에 기존 in-app driver 주입. 대화에도 동일 report_ref를 연결하고 두 표면에서 별도 생성하지 않음.
 - **수용 관측:** 변경 없는 반복 run은 보고 spam을 만들지 않으며 중요한 결정·실패는 예정된 window/기한 안에 게시. 생성·게시 실패 수가 분리됨.
 - **롤백:** 새 aggregate reporting off, 기존 briefing 유지. 이미 게시된 report를 숨겨 미결 결정이 사라지지 않게 read 유지.
+- **추가 수용 조건(2026-10-04 조사 반영):** 같은 원인과 같은 원천 버전의 이상은 하나의 보고로 유지해야 하며, 재알림은 시급성 상향, 기한 접근, 새 원천 버전 중 하나가 있을 때만 생성한다. 재알림 간격과 상한은 Gumloop의 값을 복사하지 않고 Store OS의 처리 창과 비용 실측으로 정한다. 근거: Gumloop 조사 B2.
 
 ### P68-K13 — 채널 도달·결과 추상화 (M4)
 
@@ -464,6 +473,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 기존 dispatcher를 port adapter로 연결. provider-specific 구현은 공급자·승인·credential·정책 결정 뒤 별도 작업. fake contract를 실 provider 검증으로 합산하지 않음.
 - **수용 관측:** 앱에 게시됨과 앱 밖 도달 실패를 동시에 정확히 표현. 설정 없는 채널은 전송 완료를 반환하지 않음.
 - **롤백:** 채널별 intake off, 기존 UNKNOWN 조정과 receipt 수신 유지. 실패 채널을 다른 외부 채널로 자동 우회하지 않음.
+- **추가 수용 조건(2026-10-04 조사 반영):** 알림톡 공급자의 발송 수락을 고객 도달이나 고객 회신으로 기록하지 않는다. 또한 템플릿 심사 통과는 수신 관계와 발송 적정성을 보증하지 않으므로, 실행 계약은 템플릿 심사 결과를 수신 관계와 발송 적정성 검증으로 대체하지 않는다. 이 조건은 카카오 채널을 활성화하는 근거가 아니며, 카카오 보류(D68-12)는 그대로 유지한다. 근거: 국내화 조사 §국내 연동의 확인 결과 '카카오 알림톡' 행·§한국형 데이터와 대화 계약 표 뒤 문단(알림톡 심사 가이드).
 
 ### P68-K14 — 유형별 개선 제안·적용·철회·영향 재검토 (M4)
 
@@ -475,6 +485,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 신규 review service에 기존 preference/standard/policy writer를 주입. 각 type adapter가 적용 결과 ref와 affected-case inventory를 반환. 범용 agent_store.put을 authority writer로 사용하지 않음.
 - **수용 관측:** 비긴급 18시 보고 선호 apply/revoke가 실제 report timing에 반영되고 긴급 보고는 유지. 사실 정정 후 영향 Case의 basis version이 새 버전으로 재검토되며 옛 승인 자동 재사용 없음.
 - **롤백:** 제안 생성/apply off, 이미 적용된 변경 read/revoke 유지. 일괄 메모리 삭제나 기준 성숙도 강제 하향 대신 정본 철회 경로 사용.
+- **추가 수용 조건(2026-10-04 조사 반영):** 적용한 개선안에는 근거 사건, 원인 분류, 적용 버전, 관찰 기간을 결속해야 하며, 적용 뒤 상태는 '관찰 중', '재발 확인', '효과 판단 자료 부족'으로 구분한다. 관찰 기간 안에 같은 원인 분류의 사건이 다시 발생하면 상태를 '재발 확인'으로 전환하고 새 사건을 연결한다. 또한 거절한 개선안과 같은 근거 집합으로 같은 변경안을 다시 생성하지 않으며, 새 근거가 추가된 경우에만 추가된 근거를 표시해 다시 제안할 수 있다. 개선 후보는 같은 원인 분류의 사건이 최소 건수 이상일 때만 생성하고, 기준에 못 미치면 생성을 생략하고 생략 사유를 기록한다. 최소 건수와 검토 주기는 계획 단계에서 임의로 정하지 않고 K17 비용 실측 뒤 정한다. 마지막으로 권한·절차 변경안의 검토 화면에는 고정된 합성 사례 집합(Q05 fixture와 같은 자료)에 대한 변경 전후 정책 판단 결과와 차이 원인을 현재 영향 업무 목록과 함께 표시해야 하며, 과거 사례에서 차이가 없다는 결과를 미래 입력의 안전 보장으로 표시하지 않는다. 이 조건은 자동 적용을 허용하지 않으며, 반복 승인을 권한 확대 근거로 사용하지 않는다. 근거: Gumloop 조사 A3·B3·B5.
 
 ### P68-K15 — 메모리 privacy·retention·purge (M4)
 
@@ -486,6 +497,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** `parts.py:379` governance service에 새 data-class scope/adapter를 등록하고 기존 return/purge orchestration으로 전달. retention 상태를 책임 projection/재검토와 연결. 독립 스케줄러를 무작정 추가하지 않음.
 - **수용 관측:** “잊기 요청 접수”와 “활성 검색 제외”와 “실제 파기 확인”을 구분. 감사 최소 ref 유지 이유를 읽을 수 있고 원문이 trace/재생 요약에 남지 않음.
 - **롤백:** 신규 content ingestion off, 만료·파기·철회 작업은 유지. rollback으로 삭제 데이터 복원/재인입 금지.
+- **추가 수용 조건(2026-10-04 조사 반영):** 연결된 외부 원천에서 접근 권한이 회수된 문서는 다음 동기화를 기다리지 않고 현재 소속 재검증 시점에 검색 대상에서 제외해야 한다. 원천 ACL을 즉시 확인할 수 없는 공급자의 문서는 '확인 필요' 상태로 표시한다. 다만 현재 PLAN68 범위에는 외부 문서 저장소 연결이 없으므로, 이 조건은 연결이 생길 때 적용하며 K15 완료 조건으로 실제 공급자 검증을 요구하지 않는다. 근거: Gumloop 조사 B4·D5.
 
 ### P68-K16 — 음성 경계·어댑터·예산 (M5)
 
@@ -509,6 +521,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **GREEN·조립:** 기존 `RuntimeTracePublisher`와 gateway budget 공급자에 carrier 추가. 신규 workflow 전용 sink/LLM evaluator 없음. M0 정의한 metric dimensions에 고카디널리티 개인정보를 넣지 않음.
 - **수용 관측:** 흐름별 terminal event와 budget settlement가 조인 가능. export 장애는 사업 실행 성공으로 위장되지 않고 별도 delivery evidence에 남음. 효과 수치는 동일 업무 baseline·기간·분모·불확실성 포함, 본 계획에 미리 달성치를 쓰지 않음.
 - **롤백:** 추가 exporter 경로 없음. 신규 metric만 비활성 가능하되 필수 authority audit와 budget enforcement 유지. 이벤트 schema를 삭제하지 않음.
+- **추가 수용 조건(2026-10-04 조사 반영):** 업무 비용은 감지, 판단, 도구, 보고, 개선 검토의 5가지 항목으로 배분해야 하며, 같은 공급자 호출을 두 항목에 중복 계산하지 않는다. 변화가 없는 감지 회차의 비용도 누락하지 않으며, 재시도와 결과불명 호출의 비용은 해당 업무에 남긴다. 또한 실행 성공 수와 업무 완료 수는 별도 분모로 집계해야 한다. 점주 화면은 진행·대기·필요한 결정·결과를, 본사 운영 화면은 지연·미확정 효과·재발·비용을 같은 업무 ref에서 읽어 표시하며, 화면별로 별도 집계를 만들지 않는다. 근거: Gumloop 조사 A1·A4·B8.
 
 ### P68-K18 — 플래그·호환·schema rollback (M6)
 

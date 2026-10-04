@@ -137,6 +137,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_68A | Accepted | 구현 진행 중 · K01 계약/K02 대화 PG/K03 API 부분 구현 | Open | 외부·사람 조건은 PLAN68 결정 대장과 출시 게이트로 구분 | [서버 계약·지속 실행](PLAN_68A_agent_manager_contracts.md). schema/RLS/API/events/wake/approval/control/learning/voice/operations | PLAN68 하위 계약·서버 작업. 기존 ports·runtime 권위 유지 | 2026-10-03 |
 | PLAN_68B | Accepted | 구현 진행 중 · P68-U01~U16 제품 경험 상세 계획 | Open | 음성·실 채널 활성화는 해당 조건 확인 후. 기존 경로 유지 | [제품 경험·세 업무·음성](PLAN_68B_agent_manager_experience.md). agent-first opt-in과 기존 기능 보존, 단계별 UI·BFF·통합 인수 | PLAN68 하위 화면·사용자 흐름 작업 | 2026-10-03 |
 | PLAN_68C | Accepted | 구현 진행 중 · P68-Q01~Q10 검증·운영 인수 계획 | Open | LOCAL/PILOT/EXPAND는 별도 미검증. canonical readiness 우회 없음 | [검증·전환·복구](PLAN_68C_agent_manager_verification.md). RED·실 PG·장애·동적 웹·eval·음성·비용·현장 검증 | PLAN68 하위 검증. 계획 문서 검증과 기능 증거 분리 | 2026-10-03 |
+| PLAN_69 | Accepted | 구현 미착수 · SMB-01~12·PLUS-01~05 후속 상세 작업 계획 · 첫 묶음은 국내 업무 패키지 12개 작업(P69-D01·C01·I01·W01~W07·G01·A01) | Open | 카카오·GCP·LAB 보류 유지. 공급자별 제품 검증 전 지원 표시 금지. 첫 검증 묶음은 PLAN68 M3 종료 뒤 M4와 병렬, 인수는 합성 자료 G68-LOCAL 수준 | [SMB 업무 확장·국내 업무 패키지](PLAN_69_smb_work_packages.md). M2~M3 동안 P69-D01 계약 RED와 P69-C01 연동 확인 대장 준비(PLAN68 공유 파일 미변경) | PLAN68 49개 작업·게이트와 PLAN66 상용화 조건을 바꾸지 않음. 작업 원장은 확장 인수 대장 | 2026-10-04 |
 
 **열 값 규약** — 이 표에만 적용된다. 값을 늘리기 전에 `test/harness/test_plans_are_registered.py` 를 함께 고친다.
 

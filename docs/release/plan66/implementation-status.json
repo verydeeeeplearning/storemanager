@@ -1994,5 +1994,29 @@
       },
       "all_gate_group_commands_exit_zero": true
     }
-  }
+  },
+  "planning_revision_history": [
+    {
+      "at": "2026-10-04T10:30:00+00:00",
+      "sources": [
+        "docs/research/RESEARCH_gumloop_agent_design_plan66_20261004.md",
+        "docs/research/RESEARCH_korea_smb_agent_localization_20261004.md"
+      ],
+      "scope": "수용 조건 문장 추가만 수행했다. 기존 작업·선행·출시 게이트 상태는 변경하지 않았다.",
+      "acceptance_changes": [
+        "RUN-03 반복 감지 이상의 매장 간 격리",
+        "HQ-01 preview 버전 결속·저장 시 재검증·동시 저장 충돌 보존",
+        "HQ-03 switch 뒤 미실행 승인 무효",
+        "POS-03 세액 역산 금지·정산/입금 원천 분리·DRAFT 경로 교체 또는 폐기·CODEF 승인 총액 구분",
+        "POS-04 API 원천과 사업주 파일의 교차 중복 방지",
+        "IMP-01 연결 주체·권한 회수 대기·판매자 ID와 merchant ID 연결 상태",
+        "IMP-02 사업자·판매자·예약 사업장 명시 매핑",
+        "IMP-04 국내 채널은 P69-C01 제품 검증 항목만 지원 표시",
+        "SUP-03 인계 기록 필수 항목 8개·전달 수락과 담당자 확인 구분",
+        "BUD-03 계약 원가와 업무 비용 구분·조회/메시지/문서 처리/연동 운영 비용 항목",
+        "GOV-02 외부 전문가 제한 접근"
+      ],
+      "scope_boundary": "SMB 업무 패키지는 docs/plans/PLAN_69_smb_work_packages.md가 소유하고 PLAN_66은 공통 상용화 조건만 적용한다(§1.3)."
+    }
+  ]
 }

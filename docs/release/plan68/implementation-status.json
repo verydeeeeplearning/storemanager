@@ -1869,5 +1869,45 @@
     "at": "2026-10-03T21:44:16.511125+00:00",
     "instruction": "일시정지하고 인계",
     "requested_by": "user"
-  }
+  },
+  "planning_revisions": [
+    {
+      "at": "2026-10-04T10:30:00+00:00",
+      "sources": [
+        "docs/research/RESEARCH_gumloop_agent_design_plan66_20261004.md",
+        "docs/research/RESEARCH_korea_smb_agent_localization_20261004.md"
+      ],
+      "decision": "사용자 승인(2026-10-04): 기존 작업에 수용 조건만 추가하고, 새 업무 패키지와 국내 연동 작업은 PLAN_69가 소유한다. 첫 검증 묶음은 M3 종료 뒤 M4와 병렬로 실행한다.",
+      "scope": "명세 문장 추가만 수행했다. 작업 ID, 선행, 단계, 상태, 출시 게이트, 진척 수치는 변경하지 않았다. M1 작업(K02~K04, U02~U04, Q02)에는 조건을 추가하지 않았다.",
+      "amended_tasks": [
+        "P68-K01",
+        "P68-K06",
+        "P68-K07",
+        "P68-K09",
+        "P68-K10",
+        "P68-K11",
+        "P68-K12",
+        "P68-K13",
+        "P68-K14",
+        "P68-K15",
+        "P68-K17",
+        "P68-U05",
+        "P68-U06",
+        "P68-U09",
+        "P68-U10",
+        "P68-U11",
+        "P68-U12",
+        "P68-U16",
+        "P68-Q04",
+        "P68-Q05",
+        "P68-Q10"
+      ],
+      "decision_log_changes": [
+        "D68-01: '음식점 + 온라인 판매자 1유형'을 결정이 아닌 첫 검증 묶음 후보로 기록",
+        "D68-15: 하위 에이전트 위임 보류(작업 ID 없음, G68-EXPAND 이후 재검토)"
+      ],
+      "followup_plan": "docs/plans/PLAN_69_smb_work_packages.md",
+      "preserved_holds": "GCP 배포, 시크릿 교체, 카카오 활성화, LAB-01 보류는 변경하지 않았다."
+    }
+  ]
 }
