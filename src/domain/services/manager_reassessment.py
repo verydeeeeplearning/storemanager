@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from datetime import timedelta
 from enum import StrEnum
 
 from src.domain.entities.manager_reassessment import ActionSignature
@@ -20,6 +21,7 @@ from src.domain.value_objects.manager import CaseLifecycle
 __all__ = [
     "DEFAULT_MAX_REASSESSMENTS",
     "MAX_SAME_ACTION_REPEATS",
+    "REASSESSMENT_DELAY",
     "REASSESSMENT_PREFIX",
     "ActionSignature",
     "ReassessmentVerdict",
@@ -33,6 +35,8 @@ REASSESSMENT_PREFIX = "reassess:"
 #: 새 사실에도 같은 행동을 연속으로 고른 횟수가 이 값에 이르면 다음 같은 행동은 사람에게 넘긴다.
 MAX_SAME_ACTION_REPEATS = 2
 DEFAULT_MAX_REASSESSMENTS = 6
+#: 재판단 예약의 due. 원장은 due_at>created_at 를 요구한다.
+REASSESSMENT_DELAY = timedelta(seconds=1)
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 

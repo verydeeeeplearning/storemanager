@@ -268,12 +268,17 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                 )
             feature = identity.authority_context.get("manager_feature_id")
             route = MANAGER_WORKLOAD_ROUTES.get(str(feature))
+            stage = identity.authority_context.get("manager_stage")
+            # PLAN68 K08-A: only a reassessment run produces a Case decision of its own; it never
+            # produces a private draft decision, and a plan run never produces a bare Case one.
+            reassess = stage == "reassess" and action.subject_kind is NextActionSubjectKind.CASE
             if (
                 route is None
                 or route.business_capability_ref != action.business_capability
-                or identity.authority_context.get("manager_stage") != "plan"
+                or (stage != "plan" and not reassess)
+                or (reassess and action.producer_handoff_ref is not None)
                 or identity.authority_context.get("manager_instruction_ref")
-                != manager_instruction("plan", feature).reference
+                != manager_instruction(str(stage), feature).reference
                 or row["policy_snapshot"].get("data_classification_policy_ref") != "manager-dc-v1"
             ):
                 raise ManagerContractConflict("manager decision producer workload/profile differs")
@@ -498,15 +503,6 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                 if subject["lifecycle"] in {"detected", "assessing", "planned", "monitoring"}
                 else ManagerActionAdmission.BLOCKED
             )
-            fresh = subject["freshness"]
-            basis = [
-                ManagerActionBasis(
-                    f"manager-case:{action.subject_id}",
-                    subject["version"],
-                    datetime.fromisoformat(fresh["observed_at"]),
-                    datetime.fromisoformat(fresh["stale_after"]),
-                )
-            ]
         else:
             if action.capability_ref == "mgr01":
                 raise PermissionDenied("manager responsibility business binding is not assembled")
@@ -517,69 +513,14 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                 if subject["state"] == "ACTIVE"
                 else ManagerActionAdmission.BLOCKED
             )
-            basis = [
-                ManagerActionBasis(
-                    f"manager-responsibility:{action.subject_id}",
-                    subject["version"],
-                    subject["updated_at"],
-                    min(
-                        subject["expires_at"],
-                        subject["updated_at"] + timedelta(seconds=self._freshness_seconds),
-                    ),
-                )
-            ]
-        source_correlations = [f"{action.subject_kind.value}:{action.subject_id}"]
-        if (
-            action.subject_kind is NextActionSubjectKind.CASE
-            and subject["source_type"] == "manager_intent"
-        ):
-            snapshot_ref = subject["goal_ref"].removeprefix("accepted-intent:")
-            cur.execute(
-                "SELECT * FROM app.manager_intent_handoff_metadata(%s,%s,%s)",
-                (action.scope.tenant_id, snapshot_ref, action.subject_id),
-            )
-            accepted = cur.fetchone()
-            if accepted is None:
-                raise ManagerContractConflict("accepted operational goal is unavailable")
-            original_correlation = f"intent_draft:{accepted['intent_id']}"
-            lock_manager_correlation(cur, action.scope, original_correlation)
-            source_correlations.append(original_correlation)
-            basis.append(
-                ManagerActionBasis(
-                    f"manager-accepted-intent:{snapshot_ref}",
-                    1,
-                    accepted["accepted_at"],
-                    accepted["expires_at"],
-                )
-            )
+        # The binding review comes first, so its refusal outranks an expired source and the
+        # freshness clock is read after it, as before K08-A split out the basis read.
         current, binding = self.review_binding(
             cur, identity, action.scope, feature, action.capability_ref
         )
-        source_rows = []
-        for correlation in source_correlations:
-            cur.execute(
-                "SELECT * FROM app.manager_current_source_basis(%s,%s,%s)",
-                (action.scope.tenant_id, action.scope.store_id, correlation),
-            )
-            source_rows.extend(cur.fetchall())
-        cur.execute("SELECT statement_timestamp() AS now")
-        now = cur.fetchone()["now"]
-        for row in source_rows:
-            if row["expires_at"] <= now:
-                raise ManagerContractConflict(
-                    "latest source generation is expired; reassessment required"
-                )
-            basis.append(
-                ManagerActionBasis(
-                    f"manager-event:{row['event_id']}",
-                    row["aggregate_version"],
-                    row["observed_at"],
-                    min(
-                        row["expires_at"],
-                        row["observed_at"] + timedelta(seconds=self._freshness_seconds),
-                    ),
-                )
-            )
+        basis, now = self._current_basis(
+            cur, action.scope, action.subject_kind, action.subject_id, subject
+        )
         validate_manager_next_action_selection(
             action=action,
             scope=action.scope,
@@ -599,11 +540,103 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             prompt_ref=binding.prompt_ref,
             toolset_digest=binding.toolset_digest,
             allowed_tool_names=binding.allowed_tool_names,
-            current_basis=tuple(basis),
+            current_basis=basis,
             admission=admission,
             at=now,
             for_dispatch=True,
         )
+
+    def current_case_basis(
+        self, cur: Any, scope: ManagerWorkScope, case_id: str
+    ) -> tuple[ManagerActionBasis, ...]:
+        """PLAN68 K08-A: the basis a new Case decision must cite, read like selection reads it.
+
+        The caller's session must be the acceptor's (the accepted-goal lookup is owner-bound).
+        Locks follow `select_in_transaction`: the subject row first, then its correlation.
+        """
+        _uuid(case_id, "case_id")
+        subject = self._subject(cur, scope, NextActionSubjectKind.CASE, case_id)
+        lock_manager_correlation(cur, scope, f"case:{case_id}")
+        basis, _ = self._current_basis(cur, scope, NextActionSubjectKind.CASE, case_id, subject)
+        return basis
+
+    def _current_basis(
+        self,
+        cur: Any,
+        scope: ManagerWorkScope,
+        kind: NextActionSubjectKind,
+        subject_id: str,
+        subject: Any,
+    ) -> tuple[tuple[ManagerActionBasis, ...], datetime]:
+        """The subject version, the accepted goal and the latest source generations."""
+        if kind is NextActionSubjectKind.CASE:
+            fresh = subject["freshness"]
+            basis = [
+                ManagerActionBasis(
+                    f"manager-case:{subject_id}",
+                    subject["version"],
+                    datetime.fromisoformat(fresh["observed_at"]),
+                    datetime.fromisoformat(fresh["stale_after"]),
+                )
+            ]
+        else:
+            basis = [
+                ManagerActionBasis(
+                    f"manager-responsibility:{subject_id}",
+                    subject["version"],
+                    subject["updated_at"],
+                    min(
+                        subject["expires_at"],
+                        subject["updated_at"] + timedelta(seconds=self._freshness_seconds),
+                    ),
+                )
+            ]
+        source_correlations = [f"{kind.value}:{subject_id}"]
+        if kind is NextActionSubjectKind.CASE and subject["source_type"] == "manager_intent":
+            snapshot_ref = subject["goal_ref"].removeprefix("accepted-intent:")
+            cur.execute(
+                "SELECT * FROM app.manager_intent_handoff_metadata(%s,%s,%s)",
+                (scope.tenant_id, snapshot_ref, subject_id),
+            )
+            accepted = cur.fetchone()
+            if accepted is None:
+                raise ManagerContractConflict("accepted operational goal is unavailable")
+            original_correlation = f"intent_draft:{accepted['intent_id']}"
+            lock_manager_correlation(cur, scope, original_correlation)
+            source_correlations.append(original_correlation)
+            basis.append(
+                ManagerActionBasis(
+                    f"manager-accepted-intent:{snapshot_ref}",
+                    1,
+                    accepted["accepted_at"],
+                    accepted["expires_at"],
+                )
+            )
+        source_rows = []
+        for correlation in source_correlations:
+            cur.execute(
+                "SELECT * FROM app.manager_current_source_basis(%s,%s,%s)",
+                (scope.tenant_id, scope.store_id, correlation),
+            )
+            source_rows.extend(cur.fetchall())
+        now = _statement_now(cur)
+        for row in source_rows:
+            if row["expires_at"] <= now:
+                raise ManagerContractConflict(
+                    "latest source generation is expired; reassessment required"
+                )
+            basis.append(
+                ManagerActionBasis(
+                    f"manager-event:{row['event_id']}",
+                    row["aggregate_version"],
+                    row["observed_at"],
+                    min(
+                        row["expires_at"],
+                        row["observed_at"] + timedelta(seconds=self._freshness_seconds),
+                    ),
+                )
+            )
+        return tuple(basis), now
 
     @staticmethod
     def _head(cur: Any, scope: ManagerWorkScope, kind: NextActionSubjectKind, subject: str) -> Any:
@@ -613,6 +646,21 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             (scope.tenant_id, kind.value, subject, scope.store_id),
         )
         return cur.fetchone()
+
+    def head_in_transaction(
+        self, cur: Any, scope: ManagerWorkScope, case_id: str
+    ) -> tuple[int, ManagerNextAction] | None:
+        """PLAN68 K08-A: the selected head of a Case and its stored decision, unvalidated.
+
+        A reassessment reads it only to supersede it; the new selection re-validates everything.
+        """
+        head = self._head(cur, scope, NextActionSubjectKind.CASE, case_id)
+        if head is None:
+            return None
+        row = self._load(cur, scope, str(head["decision_id"]))
+        if row is None:
+            raise ManagerContractConflict("selected decision is expired or unavailable")
+        return head["head_version"], _decode(row["payload"])
 
     def selected(
         self,
@@ -736,3 +784,8 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
         if committed != version:
             raise ManagerContractConflict("decision commit returned an unexpected version")
         return version
+
+
+def _statement_now(cur: Any) -> datetime:
+    cur.execute("SELECT statement_timestamp() AS now")
+    return cast(datetime, cur.fetchone()["now"])

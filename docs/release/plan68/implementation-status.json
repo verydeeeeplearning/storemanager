@@ -534,8 +534,15 @@
         "P68-K06",
         "P68-K07"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T23:30:00+00:00",
+          "artifact": "K08-A new-fact reassessment: K06 recheck rounds that read changed sources and keep the case monitoring reserve a case_reassessment commitment (0153); the tick claims it and creates an mgr01 reassess run as the acceptor's proxy; the run calls the real F05 read/compute tools through create_agent with ToolStrategy final output under ModelCallBudget, stores decision_version n+1 superseding the head, selects it by CAS and writes one immutable result row with the tool call record (0154 agent_manager_reassessment_results). New facts during the judgement refuse the selection and reserve again; repeated actions and the reassessment limit hand the case to a person. Behind MANAGER_REASSESSMENT_ENABLED (off by default).",
+          "checks": "PG on private storeos_k05: reassessment tick e2e 8 and reservation requests 9 passed; full manager PG regression 473 passed, then decision/plan/policy/producer and reassessment files 92 passed after the last decision repository change. Unit+harness+security 6880 passed with 1 pre-existing unrelated failure (deploy workflow pnpm pin); reassessment unit files 28 passed after the final fixes. Two independent verify passes: 0 blocking; R1-R4, R6-R10 and N1-N3 applied or recorded.",
+          "limitations": "K08-B (instruction conflict, HOLD, change-intent owner) and K08-C (draft revision, candidates, correction) remain for M3. No dispatcher executes a reassessed head yet. A crash just before the result commit can call the model once more (one result row remains). Rolling back leaves active reassessment commitments that an operator must cancel. Resolve on the real path still needs owner attestation. The flag is off by default."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {

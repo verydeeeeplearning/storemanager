@@ -190,7 +190,7 @@ class PostgresPolicyProvider:
         manager_recheck = False
         if capability == "mgr01":
             stage = identity.authority_context.get("manager_stage")
-            if stage not in {"interpret", "plan", "recheck"}:
+            if stage not in {"interpret", "plan", "recheck", "reassess"}:
                 raise InvalidValue("manager policy requires an explicit bounded stage")
             manager_profile = manager_instruction(
                 str(stage), identity.authority_context.get("manager_feature_id")

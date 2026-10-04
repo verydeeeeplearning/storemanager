@@ -8,13 +8,11 @@ that same transaction, so a crash leaves either everything or nothing.
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from hashlib import sha256
+from datetime import datetime
 from typing import Any
 
 from src.domain.entities.manager_case import (
@@ -35,6 +33,7 @@ from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import RunContext, RuntimeIdentity
 from src.domain.services.manager_event_mapping import SOURCE_EVENT_COMMITMENT_PREFIX
 from src.domain.services.manager_reassessment import (
+    REASSESSMENT_DELAY,
     reassessment_source_ref,
     should_reassess,
 )
@@ -48,7 +47,7 @@ from src.domain.services.manager_recheck import (
 from src.domain.services.manager_source_read_state import (
     SourceReadState,
     classify_source_read,
-    source_digest,
+    work_context_digest,
 )
 from src.domain.value_objects.manager import CaseLifecycle
 from src.infrastructure.persistence.manager_case_repository import (
@@ -78,8 +77,6 @@ from src.infrastructure.runtime.tick import DriveOutcome
 RECHECK_SOURCE_PREFIX = "wakeup-recheck:"
 
 _log = logging.getLogger(__name__)
-#: 재판단 예약의 due. 원장은 due_at>created_at 를 요구한다.
-REASSESSMENT_DELAY = timedelta(seconds=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,20 +90,18 @@ class _Observed:
     attempted: bool
 
 
-def _work_digest(data: dict[str, Any]) -> str:
-    """원천 watermark 가 있으면 그 값으로, 없으면 작업 맥락 전체로 digest 를 만든다."""
-
-    body = data.get("data") or {}
-    evidence = body.get("source_evidence") or []
-    watermarks = {
-        str(item["source_ref"]): str(item["watermark"])
-        for item in evidence
-        if item.get("source_ref") and item.get("watermark")
-    }
-    if not watermarks:
-        canonical = json.dumps(body, sort_keys=True, default=str)
-        watermarks = {"work_context": sha256(canonical.encode()).hexdigest()}
-    return source_digest(watermarks)
+def require_claimed_run(context: RunContext, claimed: Any, scope: Any, stage: str) -> None:
+    """tick 이 claim 한 run 과 driver 가 받은 run context 가 같은 run 인지 확인한다."""
+    identity = context.identity
+    if (
+        identity.tenant_id != scope.tenant_id
+        or identity.run_id != claimed.run_id
+        or not context.lease_owner
+        or context.lease_owner != claimed.lease_owner
+        or context.run_version != claimed.run_version
+        or identity.store_id is None
+    ):
+        raise InvalidValue(f"manager {stage} claim differs from its resolved run")
 
 
 class ManagerRecheckConsumer:
@@ -132,16 +127,8 @@ class ManagerRecheckConsumer:
 
     def __call__(self, context: RunContext, claimed: Any, scope: Any) -> DriveOutcome:
         require_private_recheck_context(context)
+        require_claimed_run(context, claimed, scope, "recheck")
         identity = context.identity
-        if (
-            identity.tenant_id != scope.tenant_id
-            or identity.run_id != claimed.run_id
-            or not context.lease_owner
-            or context.lease_owner != claimed.lease_owner
-            or context.run_version != claimed.run_version
-            or identity.store_id is None
-        ):
-            raise InvalidValue("manager recheck claim differs from its resolved run")
         authority = identity.authority_context
         case_id = str(authority["manager_case_id"])
         commitment_id = str(authority["manager_wakeup_commitment_id"])
@@ -381,7 +368,7 @@ class ManagerRecheckConsumer:
             observation=observation,
             contract=contract,
             coverage=str(data["coverage"]),
-            digest=_work_digest(data),
+            digest=work_context_digest(data),
             attempted=True,
         )
 

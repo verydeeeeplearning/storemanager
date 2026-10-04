@@ -24,7 +24,10 @@ from src.infrastructure.runtime.artifacts import (
     RuntimeArtifactResolver,
     require_artifact_capability,
 )
-from src.infrastructure.runtime.manager_instructions import require_private_plan_pins
+from src.infrastructure.runtime.manager_instructions import (
+    require_private_plan_pins,
+    require_private_reassess_pins,
+)
 
 # An R2/domain label alone is not proof of a pure computation. These names are
 # reviewed deterministic computations; proposals/writes are not added implicitly.
@@ -58,7 +61,11 @@ class ManagerDecisionRuntimeResolver:
             raise CrossTenantAccess("decision runtime policy belongs to another tenant")
         definition = require_artifact_capability(capability)
         if capability == "mgr01":
-            require_private_plan_pins(identity, policy)
+            # PLAN68 K08-A: a reassessment run produces Case decisions through its own profile.
+            if identity.authority_context.get("manager_stage") == "reassess":
+                require_private_reassess_pins(identity, policy)
+            else:
+                require_private_plan_pins(identity, policy)
         artifact = self._artifacts.require(capability, identity)
         if (policy.policy_version, policy.tool_registry_version, policy.model_policy_version) != (
             identity.policy_version,

@@ -15,7 +15,10 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 from src.domain.entities.wakeup_commitment import CASE_REASSESSMENT
-from src.domain.services.manager_reassessment import reassessment_source_ref
+from src.domain.services.manager_reassessment import (
+    REASSESSMENT_DELAY,
+    reassessment_source_ref,
+)
 from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
     PostgresManagerCaseRepository,
@@ -23,7 +26,6 @@ from src.infrastructure.persistence.manager_case_repository import (
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
-from src.infrastructure.runtime.manager_recheck_consumer import REASSESSMENT_DELAY
 
 from test.integration.test_manager_next_check_owner_pg import _commitments
 from test.integration.test_manager_wakeup_claims_pg import _claim, _tx

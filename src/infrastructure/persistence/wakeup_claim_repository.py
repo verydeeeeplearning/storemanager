@@ -18,7 +18,11 @@ from src.domain.entities.wakeup_claim import (
     claim_wakeup,
     hold_claim_for_attention,
 )
-from src.domain.entities.wakeup_commitment import CASE_MONITORING_RECHECK, WakeupCommitment
+from src.domain.entities.wakeup_commitment import (
+    CASE_MONITORING_RECHECK,
+    WAKEUP_PURPOSES,
+    WakeupCommitment,
+)
 from src.domain.value_objects.run_state import TERMINAL_STATES
 from src.infrastructure.persistence.manager_case_repository import ManagerCaseConflict
 from src.infrastructure.persistence.wakeup_repository import (
@@ -80,6 +84,7 @@ class PostgresWakeupClaims:
         lease_seconds: int,
         limit: int,
         max_attempts: int = DEFAULT_MAX_CLAIM_ATTEMPTS,
+        purpose: str = CASE_MONITORING_RECHECK,
     ) -> list[ClaimedWakeup]:
         """due 인 active 약속을 오래된 순서로 잠그고 claim 한다.
 
@@ -94,6 +99,8 @@ class PostgresWakeupClaims:
 
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("limit must be between 1 and 100")
+        if purpose not in WAKEUP_PURPOSES:
+            raise ValueError("claim purpose is unavailable")
         now = db_now(cur)
         cur.execute(
             f"SELECT {_ALIASED_COMMITMENT_COLUMNS} FROM agent_wakeup_commitments c "
@@ -105,7 +112,7 @@ class PostgresWakeupClaims:
             "SELECT 1 FROM graph_runs r WHERE r.tenant_id=k.tenant_id AND r.run_id=k.run_id "
             "AND r.status=ANY(%s)))) "
             "ORDER BY c.due_at,c.commitment_id LIMIT %s FOR UPDATE OF c SKIP LOCKED",
-            (tenant_id, CASE_MONITORING_RECHECK, now, now, _ENDED_RUN_STATUSES, limit),
+            (tenant_id, purpose, now, now, _ENDED_RUN_STATUSES, limit),
         )
         commitments = [decode_commitment(row) for row in cur.fetchall()]
         claimed: list[ClaimedWakeup] = []

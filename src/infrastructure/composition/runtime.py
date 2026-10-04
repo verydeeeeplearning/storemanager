@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import os
@@ -1092,6 +1093,9 @@ class ManagerMessageRuntime:
     # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
     recheck_for: Callable[[Any, Any, Any], Any] | None = None
     wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
+    # PLAN68 K08-A: both None unless MANAGER_REASSESSMENT_ENABLED and the K06 stage exists.
+    reassess_for: Callable[[Any, Any, Any], Any] | None = None
+    reassessment_pass: Callable[[str], ManagerWakeupPassReport] | None = None
     # PLAN68 K07: None unless MANAGER_SOURCE_EVENTS_ENABLED and the K06 stage is assembled.
     source_event_pass: Callable[[str], ManagerSourceEventPassReport] | None = None
     # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
@@ -1218,6 +1222,20 @@ def build_manager_message_runtime(
     recheck_for, wakeup_pass = _build_manager_wakeups(
         app_factory, runs=runs, sources=sources, salt_version=salt_version, worker_id=worker_id
     )
+    reassess_for, reassessment_pass = (
+        _build_manager_reassessments(
+            app_factory,
+            runs=runs,
+            sources=sources,
+            decisions=decisions,
+            gateway=gateway,
+            mcp_runtime=mcp_runtime,
+            salt_version=salt_version,
+            worker_id=worker_id,
+        )
+        if wakeup_pass is not None
+        else (None, None)
+    )
     return ManagerMessageRuntime(
         staged_admission=admission,
         intake_for=intake,
@@ -1225,6 +1243,8 @@ def build_manager_message_runtime(
         run_pass=messages.run,
         recheck_for=recheck_for,
         wakeup_pass=wakeup_pass,
+        reassess_for=reassess_for,
+        reassessment_pass=reassessment_pass,
         source_event_pass=(
             _build_manager_source_events(app_factory, worker_id=worker_id)
             if wakeup_pass is not None
@@ -1310,6 +1330,98 @@ def _build_manager_wakeups(
         reassess=parts._flag_enabled("MANAGER_REASSESSMENT_ENABLED"),
     )
     return consumer, stage.run
+
+
+def _build_manager_reassessments(
+    app_factory: Callable[[], Any],
+    *,
+    runs: Any,
+    sources: Any,
+    decisions: Any,
+    gateway: Any,
+    mcp_runtime: Any,
+    salt_version: str,
+    worker_id: str,
+) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
+    """PLAN68 K08-A 재판단 claim 단계와 재판단 consumer 를 조립한다.
+
+    🔒 `MANAGER_REASSESSMENT_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 K06 재확인은
+       재판단을 예약하지 않고, 이미 예약된 약속은 원장에 남는다.
+    """
+    if not parts._flag_enabled("MANAGER_REASSESSMENT_ENABLED"):
+        return None, None
+    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
+    from src.application.use_cases.reassess_manager_case import ReassessManagerCase
+    from src.domain.entities.wakeup_commitment import CASE_REASSESSMENT
+    from src.domain.services.manager_reassessment import DEFAULT_MAX_REASSESSMENTS
+    from src.infrastructure.agents.manager_reassessment_judge import (
+        GatewayManagerReassessmentJudge,
+    )
+    from src.infrastructure.agents.middleware.manager_reassess_tools import (
+        build_manager_reassess_tool_middleware,
+    )
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+    from src.infrastructure.persistence.manager_reassessment_store import (
+        PostgresManagerReassessments,
+        record_reassessment_handover,
+    )
+    from src.infrastructure.persistence.manager_wakeup_store import (
+        PostgresManagerRecheckHandover,
+        PostgresManagerRecheckTargets,
+        PostgresManagerWakeupClaims,
+    )
+    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+    from src.infrastructure.runtime.manager_reassess_consumer import ManagerReassessConsumer
+    from src.infrastructure.runtime.manager_reassess_runs import PostgresManagerReassessRuns
+
+    cases = PostgresManagerCaseRepository(app_factory)
+    store = PostgresManagerReassessments(
+        app_factory,
+        decisions=decisions,
+        cases=cases,
+        ledger=PostgresWakeupLedger(app_factory),
+        sources=sources,
+    )
+
+    # 첫 재판단 run 에서 한 번 만든다. 재판단을 쓰지 않는 tick 은 도구 조립 비용을 내지 않는다.
+    @functools.cache
+    def kernel_tools() -> Callable[[Any, Any], tuple[Any, Any]]:
+        return build_agent_kernel_tools(
+            app_factory,
+            mcp_runtime=mcp_runtime,
+            middleware_builder=build_manager_reassess_tool_middleware,
+        )
+
+    def kernel_tools_for(ctx: Any, scope: Any) -> tuple[Any, Any]:
+        return kernel_tools()(ctx, scope)
+
+    use_case = ReassessManagerCase(
+        source=store,
+        judge=GatewayManagerReassessmentJudge(gateway, kernel_tools_for),
+        results=store,
+        max_reassessments=config._bounded_int_env(
+            "MANAGER_REASSESSMENT_MAX", DEFAULT_MAX_REASSESSMENTS, minimum=1, maximum=50
+        ),
+    )
+    stage = ConsumeManagerWakeups(
+        claims=PostgresManagerWakeupClaims(app_factory, purpose=CASE_REASSESSMENT),
+        targets=PostgresManagerRecheckTargets(app_factory),
+        runs=PostgresManagerReassessRuns(runs, salt_version=salt_version),
+        handover=PostgresManagerRecheckHandover(
+            app_factory, cases, record=record_reassessment_handover
+        ),
+        owner=f"{worker_id}:reassessments:{uuid.uuid4().hex[:12]}",
+        lease_seconds=config._bounded_int_env(
+            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
+        ),
+        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
+        max_attempts=config._bounded_int_env(
+            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
+        ),
+    )
+    return ManagerReassessConsumer(store=store, reassess=use_case), stage.run
 
 
 def _build_manager_source_events(
@@ -1459,6 +1571,7 @@ def build_agent_tick_driver(
     manager_intake_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_plan_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_recheck_for: Callable[[Any, Any, Any], Any] | None = None,
+    manager_reassess_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1538,6 +1651,17 @@ def build_agent_tick_driver(
                     raise InvalidValue("manager recheck run requires its actual recheck consumer")
                 require_private_recheck_context(ctx)
                 return manager_recheck_for(ctx, claimed, scope)
+            if manager_stage == "reassess":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_reassess_context,
+                )
+
+                if manager_reassess_for is None:
+                    raise InvalidValue(
+                        "manager reassessment run requires its actual reassessment consumer"
+                    )
+                require_private_reassess_context(ctx)
+                return manager_reassess_for(ctx, claimed, scope)
             if manager_stage == "plan":
                 from src.infrastructure.runtime.manager_instructions import (
                     require_private_plan_context,
@@ -1997,6 +2121,7 @@ def build_agent_kernel_tools(
     *,
     mcp_runtime: Any = None,
     sandbox_runtime: Any = None,
+    middleware_builder: Callable[..., Any] | None = None,
 ) -> Callable[[Any, Any], tuple[Any, Any]]:
     """run 마다 커널 도구와 그 인가 미들웨어를 만든다 (PLAN_60 P2.5 · 진단 A5/A6).
 
@@ -2096,7 +2221,8 @@ def build_agent_kernel_tools(
             # 허용된 커널 도구가 하나도 없으면 **미들웨어도 주지 않는다** — 컨테이너가
             # 짝을 검사하므로 한쪽만 주면 조립이 죽는다.
             return (), None
-        middleware = build_kernel_tool_middleware(
+        # PLAN68 K08-A: a reassessment run records its calls and reads their projections.
+        middleware = (middleware_builder or build_kernel_tool_middleware)(
             ctx=ctx,
             scope=scope,
             registry=execution,
@@ -2348,6 +2474,7 @@ def _build_default_agent_driver(
         manager_intake_for=manager.intake_for if manager else None,
         manager_plan_for=manager.plan_for if manager else None,
         manager_recheck_for=manager.recheck_for if manager else None,
+        manager_reassess_for=manager.reassess_for if manager else None,
     )
 
 
@@ -2806,6 +2933,9 @@ def build_tick_runtime(
         manager_source_event_outcomes: list[list[str]] = []
         manager_source_event_errors: list[list[str]] = []
         wakeup_pass = manager_messages.wakeup_pass if manager_messages is not None else None
+        reassessment_pass = (
+            manager_messages.reassessment_pass if manager_messages is not None else None
+        )
         source_event_pass = (
             manager_messages.source_event_pass if manager_messages is not None else None
         )
@@ -2849,6 +2979,15 @@ def build_tick_runtime(
                     tid,
                     wakeup_pass,
                     name="wakeup",
+                    outcomes=manager_wakeup_outcomes,
+                    pass_errors=manager_wakeup_errors,
+                )
+            # PLAN68 K08-A: 재판단 약속도 같은 단계 규칙으로 claim 하고 run 을 만든다.
+            if reassessment_pass is not None:
+                _manager_pass(
+                    tid,
+                    reassessment_pass,
+                    name="reassessment",
                     outcomes=manager_wakeup_outcomes,
                     pass_errors=manager_wakeup_errors,
                 )
@@ -3149,6 +3288,7 @@ def build_tick_runtime(
             "manager_message_outcomes": manager_message_outcomes,
             "manager_message_errors": manager_message_errors,
             "manager_wakeups_configured": wakeup_pass is not None,
+            "manager_reassessments_configured": reassessment_pass is not None,
             "manager_wakeup_outcomes": manager_wakeup_outcomes,
             "manager_wakeup_errors": manager_wakeup_errors,
             "manager_source_events_configured": source_event_pass is not None,

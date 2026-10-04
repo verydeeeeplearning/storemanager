@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, cast
+from typing import Any, Protocol, cast
 from uuid import NAMESPACE_URL, uuid5
 
 from psycopg.rows import dict_row
@@ -27,7 +27,7 @@ from src.domain.entities.wakeup_claim import (
     link_claim_run,
     release_claim,
 )
-from src.domain.entities.wakeup_commitment import WakeupCommitment
+from src.domain.entities.wakeup_commitment import CASE_MONITORING_RECHECK, WakeupCommitment
 from src.domain.errors import PermissionDenied
 from src.domain.interfaces.ports.manager_wakeups import DueWakeup, RecheckTarget
 from src.domain.value_objects.manager import CaseLifecycle
@@ -114,6 +114,40 @@ def record_recheck_result(
     )
 
 
+class HandoverRecorder(Protocol):
+    def __call__(
+        self,
+        cur: Any,
+        commitment: WakeupCommitment,
+        *,
+        run_id: str | None,
+        handed_over: bool,
+        reason_code: str,
+        now: datetime,
+    ) -> None: ...
+
+
+def _record_recheck_handover(
+    cur: Any,
+    commitment: WakeupCommitment,
+    *,
+    run_id: str | None,
+    handed_over: bool,
+    reason_code: str,
+    now: datetime,
+) -> None:
+    record_recheck_result(
+        cur,
+        commitment=commitment,
+        run_id=run_id,
+        outcome="needs_takeover" if handed_over else "skipped",
+        reason_code=reason_code,
+        unmet=(),
+        next_commitment_id=None,
+        decided_at=now,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class _AcceptedWork:
     snapshot: ManagerAcceptedIntentSnapshot
@@ -139,7 +173,14 @@ class _TenantTransactions:
 
 
 class PostgresManagerWakeupClaims(_TenantTransactions):
-    """`ManagerWakeupClaimsPort`: claim, link, release 를 각각 짧은 트랜잭션으로 기록한다."""
+    """`ManagerWakeupClaimsPort`: claim, link, release 를 각각 짧은 트랜잭션으로 기록한다.
+
+    PLAN68 K08-A: 같은 단계를 재판단 목적에도 쓴다. 목적마다 인스턴스를 따로 만든다.
+    """
+
+    def __init__(self, conn_factory: ConnFactory, *, purpose: str = CASE_MONITORING_RECHECK):
+        super().__init__(conn_factory)
+        self._purpose = purpose
 
     def claim_due(
         self,
@@ -158,6 +199,7 @@ class PostgresManagerWakeupClaims(_TenantTransactions):
                 lease_seconds=lease_seconds,
                 limit=limit,
                 max_attempts=max_attempts,
+                purpose=self._purpose,
             )
         return [
             DueWakeup(item.commitment, item.stored.claim, item.stored.version) for item in claimed
@@ -260,9 +302,17 @@ class PostgresManagerRecheckHandover(_TenantTransactions):
     monitoring 이 아니면 claim 만 닫고 결과를 skipped 로 남긴다.
     """
 
-    def __init__(self, conn_factory: ConnFactory, cases: PostgresManagerCaseRepository) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        cases: PostgresManagerCaseRepository,
+        *,
+        record: HandoverRecorder | None = None,
+    ) -> None:
         super().__init__(conn_factory)
         self._cases = cases
+        # PLAN68 K08-A: 재판단 회차는 자기 결과 표에 남긴다. 기본값은 재확인 결과 표다.
+        self._record = record or _record_recheck_handover
 
     def hand_over(self, due: DueWakeup, *, reason_code: str) -> None:
         commitment = due.commitment
@@ -297,13 +347,11 @@ class PostgresManagerRecheckHandover(_TenantTransactions):
                     cur, change, case.version, scope, store_id=store_id
                 )
                 outcome, reason = "needs_takeover", reason_code
-            record_recheck_result(
+            self._record(
                 cur,
-                commitment=commitment,
+                commitment,
                 run_id=current.claim.run_id,
-                outcome=outcome,
+                handed_over=outcome == "needs_takeover",
                 reason_code=reason,
-                unmet=(),
-                next_commitment_id=None,
-                decided_at=now,
+                now=now,
             )

@@ -380,7 +380,15 @@
         "test/unit/runtime/test_manager_work_tools.py::test_unconfigured_sources_are_not_advertised_as_executable_tools",
         "test/integration/test_manager_private_policy_pg.py::test_plan_freezes_only_its_explicit_workload_tools",
         "test/integration/test_manager_work_evidence_pg.py::test_actual_evidence_reaches_bounded_planner_with_current_source_validation",
-        "test/integration/test_manager_interpretation_checkpoint_pg.py::test_actual_consumer_assembly_uses_tool_strategy_and_current_private_source"
+        "test/integration/test_manager_interpretation_checkpoint_pg.py::test_actual_consumer_assembly_uses_tool_strategy_and_current_private_source",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_change_the_next_action_through_real_tool_use",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_during_the_judgement_reserve_the_reassessment_again",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_judgement_reserved_again_counts_toward_the_limit",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_the_reassessment_limit_hands_the_case_to_a_person",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_tool_outside_the_catalog_is_rejected_and_recorded",
+        "test/integration/test_manager_reassessment_tick_e2e_pg.py::test_an_exhausted_model_budget_hands_the_case_to_a_person",
+        "test/unit/agents/test_manager_reassess_intelligence.py::test_the_model_reads_through_the_real_tool_before_its_final_output",
+        "test/unit/agents/test_manager_reassess_intelligence.py::test_a_registry_tool_outside_the_options_is_not_executed_when_called_by_name"
       ],
       "evidence_layer": "L1",
       "latest_run_id": null

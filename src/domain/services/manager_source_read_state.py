@@ -37,6 +37,24 @@ def source_digest(watermarks: Mapping[str, str]) -> str:
     return sha256(canonical).hexdigest()
 
 
+def work_context_digest(data: Mapping[str, object]) -> str:
+    """작업 맥락 투영의 digest. 원천 watermark 가 있으면 그 값으로, 없으면 맥락 전체로 만든다."""
+
+    body = data.get("data") or {}
+    if not isinstance(body, Mapping):
+        raise InvalidValue("work context data must be a mapping")
+    evidence = body.get("source_evidence") or []
+    watermarks = {
+        str(item["source_ref"]): str(item["watermark"])
+        for item in evidence
+        if item.get("source_ref") and item.get("watermark")
+    }
+    if not watermarks:
+        canonical = json.dumps(body, sort_keys=True, default=str)
+        watermarks = {"work_context": sha256(canonical.encode()).hexdigest()}
+    return source_digest(watermarks)
+
+
 def classify_source_read(
     *,
     read_failed: bool,

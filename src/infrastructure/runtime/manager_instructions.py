@@ -119,6 +119,46 @@ def require_private_recheck_context(context: RunContext) -> None:
         raise InvalidValue("manager run requires its private recheck profile")
 
 
+#: PLAN68 K08-A 재판단 단계의 지시. 업무별 plan 지시 뒤에 붙인다.
+REASSESS_INSTRUCTION = """이 요청은 이미 접수된 업무를 새 사실로 다시 판단하는 것입니다.
+previous_action은 직전에 고른 행동이며, 그 뒤 원천 자료가 바뀌었습니다.
+먼저 제공된 도구로 현재 자료를 읽으십시오. 도구 결과의 projection이 판단 자료입니다.
+자료가 부족하면 missing_input 또는 wait를, 계산에 필요한 자료가 갖춰졌으면 계산 도구를 고르십시오.
+basis_refs에는 facts의 ref만 사용하십시오.
+바뀐 자료를 확인하지 않고 이전 행동을 반복하지 마십시오."""
+
+
+def require_private_reassess_context(context: RunContext) -> None:
+    """PLAN68 K08-A: a reassessment run judges one accepted case through its own tools."""
+    if context.capability != "mgr01" or context.workflow is not None:
+        raise InvalidValue("manager run requires its private reassessment profile")
+    require_private_reassess_pins(context.identity, context.policy)
+
+
+def require_private_reassess_pins(identity: RuntimeIdentity, policy: PolicySnapshot) -> None:
+    authority = identity.authority_context
+    feature = authority.get("manager_feature_id")
+    instruction = manager_instruction("reassess", feature)
+    case_id = authority.get("manager_case_id")
+    if (
+        authority.get("manager_stage") != "reassess"
+        or authority.get("manager_instruction_ref") != instruction.reference
+        or authority.get("manager_subject_kind") != "case"
+        or not isinstance(case_id, str)
+        or authority.get("manager_subject_id") != case_id
+        or not isinstance(authority.get("manager_wakeup_commitment_id"), str)
+        or identity.auth_type != "on_behalf_of"
+        or identity.caller_actor_id != identity.actor_id
+        or policy.data_classification_policy_ref != "manager-dc-v1"
+        or policy.trace_policy_ref != "metrics-only-v1"
+        or any(
+            name not in instruction.tool_names or risk not in {"R0", "R2"}
+            for name, risk in policy.allowed_tools.items()
+        )
+    ):
+        raise InvalidValue("manager run requires its private reassessment profile")
+
+
 def manager_instruction(stage: str, feature_id: object = None) -> ManagerInstruction:
     if stage == "interpret":
         return ManagerInstruction("manager.intake.v1", COMMON_MANAGER_INSTRUCTION, ())
@@ -126,6 +166,13 @@ def manager_instruction(stage: str, feature_id: object = None) -> ManagerInstruc
         if not isinstance(feature_id, str) or feature_id not in MANAGER_WORKLOAD_ROUTES:
             raise InvalidValue("manager recheck requires an explicit supported workload")
         return ManagerInstruction(RECHECK_INSTRUCTION_REF, "", ())
+    if stage == "reassess":
+        plan = manager_instruction("plan", feature_id)
+        return ManagerInstruction(
+            plan.reference.replace("manager.", "manager.reassess.", 1),
+            f"{plan.prompt}\n{REASSESS_INSTRUCTION}",
+            plan.tool_names,
+        )
     if (
         stage != "plan"
         or not isinstance(feature_id, str)
