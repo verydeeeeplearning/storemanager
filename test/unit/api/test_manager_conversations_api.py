@@ -413,3 +413,20 @@ def test_history_rejects_unbounded_page_requests(params):
     service = Service()
     assert client(service).get(MESSAGE_PATH, headers=HEADERS, params=params).status_code == 422
     assert service.calls == []
+
+
+@pytest.mark.parametrize("configured", [True, False])
+def test_application_default_readiness_is_the_tick_worker_probe(monkeypatch, configured):
+    from src.infrastructure.api import main
+
+    monkeypatch.setattr(main, "manager_message_worker_configured", lambda: configured)
+    service = Service()
+    app = main.create_app(
+        product_identity_resolver=lambda token: IDENTITY, manager_conversations_service=service
+    )
+    response = TestClient(app).post(MESSAGE_PATH, headers=HEADERS, json=message_body())
+    if configured:
+        assert response.status_code == 201 and len(service.calls) == 1
+    else:
+        assert response.json()["detail"] == "manager_message_processing_not_configured"
+        assert service.calls == []

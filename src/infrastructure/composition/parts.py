@@ -679,8 +679,8 @@ def build_manager_conversations_service() -> ManagerConversations | None:
         cursor_codec=ConversationCursorCodec(key),
         retention_policy_ref=policy,
         retention_seconds=duration,
-        # K04 must supply an actual configured processor before intake can open.
-        processing_ready=None,
+        # Intake opens only while the tick is configured to process what it accepts.
+        processing_ready=manager_message_worker_configured,
     )
 
 
@@ -819,6 +819,45 @@ def manager_staged_admission() -> frozenset[str]:
     if config._is_prod():
         raise RuntimeError("MANAGER_RUN_ADMISSION=dev is forbidden in production")
     return STAGED_ADMISSION_CANDIDATES
+
+
+#: Settings the tick needs to assemble the manager message runtime (checked without connecting).
+_MANAGER_WORKER_SETTINGS = (
+    "MANAGER_MESSAGE_MAINTENANCE_DSN",
+    "RUNTIME_CANARY_SALT_VERSION",
+    "RUNTIME_ARTIFACT_MANIFEST_JSON",
+    "SERVICE_VERSION",
+    "MANAGER_RETENTION_POLICY_REF",
+    "MANAGER_RETENTION_SECONDS",
+    "MANAGER_DECISION_VALIDATION_KEYS_JSON",
+    "MANAGER_SOURCE_FRESHNESS_SECONDS",
+)
+_MANAGER_WORKER_FLAGS = (
+    "MANAGER_MESSAGE_PROCESSING_ENABLED",
+    "MANAGER_INTENTS_ENABLED",
+    "MANAGER_DECISIONS_ENABLED",
+)
+
+
+def _flag_enabled(name: str) -> bool:
+    return os.environ.get(name, "").lower() in {"1", "true", "on"}
+
+
+def manager_message_worker_configured() -> bool:
+    """Whether this deployment's tick is configured to process accepted messages.
+
+    Checks, without connecting, every setting `build_manager_message_runtime` needs
+    to assemble, so message intake does not open while the tick would build nothing.
+    ⚠️ Configuration only: it proves neither a reachable model gateway nor a tick that
+    is currently running. A later K04 heartbeat sensor owns liveness.
+    """
+    if "mgr01" not in manager_staged_admission():
+        return False
+    if not all(_flag_enabled(flag) for flag in _MANAGER_WORKER_FLAGS):
+        return False
+    return bool(config.state_db_dsn()) and all(
+        os.environ.get(name, "").strip() for name in _MANAGER_WORKER_SETTINGS
+    )
 
 
 def build_manager_work_sources(*, conn_factory: Callable[[], Any] | None = None) -> Any | None:

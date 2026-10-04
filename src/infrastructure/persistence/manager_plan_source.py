@@ -65,8 +65,10 @@ class PostgresManagerPlanSource(ManagerPlanSourcePort):
             raise PermissionDenied("planning source is outside its frozen private context")
         require_manager_preview_policy(dict(authority), policy)
         cur.execute(
+            # A factory run stays 'created' while the tick drives its first step (0142).
             "SELECT run_id FROM graph_runs WHERE tenant_id=%s AND run_id=%s AND c"
-            "apability='mgr01' AND run_version=%s AND ((status IN ('planning','running') "
+            "apability='mgr01' AND run_version=%s AND ("
+            "(status IN ('created','context_loading','planning','running','resuming') "
             "AND lease_owner=%s AND lease_expires_at>clock_timestamp()) OR (%s AND "
             "status='completed' AND termination_reason='completed' AND lease_owner IS NULL "
             "AND lease_expires_at IS NULL)) AND "

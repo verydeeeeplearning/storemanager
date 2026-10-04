@@ -107,7 +107,9 @@ class PostgresManagerInterpretationRepository(ManagerInterpretationRepositoryPor
         cur.execute(
             "SELECT run_version FROM graph_runs WHERE tenant_id=%s AND run_id=%s "
             "AND capability='mgr01' AND snapshot_schema_version=%s "
-            "AND ((status IN ('planning','running') AND run_version=%s AND lease_owner=%s "
+            # A factory run stays 'created' while the tick drives its first step (0142).
+            "AND ((status IN ('created','context_loading','planning','running','resuming') "
+            "AND run_version=%s AND lease_owner=%s "
             "AND lease_expires_at>clock_timestamp()) OR (%s AND status='completed' "
             "AND termination_reason='completed' AND run_version>=%s "
             "AND lease_owner IS NULL AND lease_expires_at IS NULL)) "

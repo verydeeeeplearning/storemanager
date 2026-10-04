@@ -54,6 +54,13 @@ from src.infrastructure.runtime.automation_worker import (
 from src.infrastructure.runtime.manager_decision_runtime import ManagerDecisionRuntimeResolver
 from src.infrastructure.runtime.manager_instructions import manager_instruction
 
+#: Kernel live statuses (0033/0047). A factory run stays 'created' while the tick
+#: drives its first step; the lease, version and stop fences still apply (0142).
+_LIVE_RUN_STATUSES = frozenset({"created", "context_loading", "planning", "running", "resuming"})
+_MANAGER_PRODUCER_STATUSES = _LIVE_RUN_STATUSES | {"completed"}
+#: Non-manager producers keep their pre-0142 statuses; only mgr01 runs start at 'created'.
+_AGENT_PRODUCER_STATUSES = frozenset({"planning", "running", "completed"})
+
 
 def _timestamp(value: Any) -> str:
     if isinstance(value, datetime):
@@ -220,8 +227,9 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             (action.scope.tenant_id, action.producer_run_id),
         )
         row = cur.fetchone()
+        manager = action.capability_ref == "mgr01"
         manager_completed = row is not None and (
-            action.capability_ref == "mgr01"
+            manager
             and row["status"] == "completed"
             and row["termination_reason"] == "completed"
             and row["lease_owner"] is None
@@ -234,7 +242,8 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             or row["snapshot_schema_version"] != ACTIVE_SNAPSHOT_SCHEMA_VERSION
             or row["capability"] != action.capability_ref
             or (row["run_version"] != action.producer_run_version and not manager_completed)
-            or row["status"] not in {"planning", "running", "completed"}
+            or row["status"]
+            not in (_MANAGER_PRODUCER_STATUSES if manager else _AGENT_PRODUCER_STATUSES)
         ):
             raise ManagerContractConflict("decision producer run provenance is unavailable")
         identity = RuntimeIdentity(**row["runtime_identity"])
@@ -244,11 +253,11 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             or identity.run_id != action.producer_run_id
         ):
             raise ManagerContractConflict("decision producer subject/scope binding differs")
-        if action.capability_ref == "mgr01":
+        if manager:
             if row["stop_requested_at"] is not None or (
                 not manager_completed
                 and (
-                    row["status"] not in {"planning", "running"}
+                    row["status"] not in _LIVE_RUN_STATUSES
                     or row["lease_owner"] is None
                     or row["lease_expires_at"] is None
                     or row["lease_expires_at"] <= row["checked_at"]
@@ -340,6 +349,10 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
     def append(
         self, decision: ManagerNextAction, *, actor: ManagerRepositoryActor, event: ManagerEvent
     ) -> ManagerNextAction:
+        # The public writer admits only outer-graph capabilities. A staged mgr01 decision
+        # enters only inside its atomic interpretation/plan publication
+        # (append_in_transaction); other non-graph capabilities never had a producer run.
+        require_agent_run_capability(decision.capability_ref)
         try:
             with self._access.session(decision.scope, actor) as cur:
                 return self.append_in_transaction(cur, decision, actor=actor, event=event)

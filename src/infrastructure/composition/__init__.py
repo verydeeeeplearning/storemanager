@@ -225,6 +225,9 @@ from src.infrastructure.composition.parts import (
 from src.infrastructure.composition.parts import (
     build_process_manager_message as build_process_manager_message,
 )
+from src.infrastructure.composition.parts import (
+    manager_message_worker_configured as manager_message_worker_configured,
+)
 from src.infrastructure.composition.runtime import (
     _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES,
     _OKF_INGEST_CAPABILITY,
@@ -252,6 +255,7 @@ from src.infrastructure.composition.runtime import (
     build_authorized_tick_dispatcher,
     build_automation_event_worker,
     build_automation_scheduler,
+    build_default_manager_intents_service,
     build_dossier_worker,
     build_eval_promotion_service,
     build_knowledge_retrieval,
@@ -400,6 +404,7 @@ __all__ = [
     "build_customer_case_service",
     "build_dashboard_service",
     "build_declaration_inbox_service",
+    "build_default_manager_intents_service",
     "build_datagokr_grant_driver",
     "build_dossier_research",
     "build_dossier_worker",

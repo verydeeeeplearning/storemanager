@@ -39,12 +39,16 @@ from src.infrastructure.runtime.tick_policy import (
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.application.use_cases.manager_intents import ManagerIntents
     from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
     from src.domain.interfaces.ports import RunContext
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.api.operations import PostgresOperationsService
     from src.infrastructure.persistence.manager_decision_repository import (
         PostgresManagerDecisionRepository,
+    )
+    from src.infrastructure.persistence.manager_intent_repository import (
+        PostgresManagerIntentRepository,
     )
     from src.infrastructure.persistence.manager_message_processing import (
         PostgresManagerMessageProcessingRepository,
@@ -1203,6 +1207,58 @@ def build_manager_message_runtime(
     return ManagerMessageRuntime(
         staged_admission=admission, intake_for=intake, plan_for=plan, run_pass=messages.run
     )
+
+
+def build_default_manager_intents_service(
+    app_factory: Callable[[], Any] | None = None,
+    *,
+    artifacts: RuntimeArtifactResolver | None = None,
+) -> ManagerIntents | None:
+    """Review/confirm owners for drafts the tick published; no model run is admitted.
+
+    Closed unless the tick is configured to publish drafts at all: a draft's review
+    proof is checked against the same claim and decision owners the worker publishes
+    with, so the API builds them the same way. Missing accepted-intent retention then
+    fails startup loudly instead of silently disabling review.
+    """
+    if not parts.manager_message_worker_configured():
+        return None
+    processing = parts.build_manager_message_processing_repository()
+    if processing is None:
+        return None
+    if app_factory is None:
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        app_factory = config._conn_factory(dsn)
+    artifacts = artifacts or parts.build_runtime_artifact_resolver()
+    sources = parts.build_manager_work_sources(conn_factory=app_factory)
+    if artifacts is None or sources is None:
+        return None
+    registry = parts.build_runtime_tool_registry(None, manager_sources=sources)
+    decisions = parts.build_manager_decision_repository(
+        runtime_artifacts=artifacts, registry=registry
+    )
+    if decisions is None:
+        return None
+    intents = parts.build_manager_intent_repository(
+        processing=cast("PostgresManagerMessageProcessingRepository", processing),
+        decisions=cast("PostgresManagerDecisionRepository", decisions),
+    )
+    if intents is None:
+        return None
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+
+    acceptance = parts.build_manager_intent_acceptance_repository(
+        intents=cast("PostgresManagerIntentRepository", intents),
+        cases=PostgresManagerCaseRepository(app_factory),
+        manager_sources=sources,
+    )
+    if acceptance is None:
+        return None
+    return parts.build_manager_intents_service(drafts=intents, acceptance=acceptance)
 
 
 def build_agent_tick_driver(

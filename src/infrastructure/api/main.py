@@ -154,6 +154,7 @@ from src.infrastructure.composition import (
     build_customer_case_service,
     build_dashboard_service,
     build_declaration_inbox_service,
+    build_default_manager_intents_service,
     build_document_revision_service,
     build_eval_promotion_service,
     build_finance_service,
@@ -192,6 +193,7 @@ from src.infrastructure.composition import (
     build_user_scope_resolver,
     build_work_plan_authoring_service,
     build_workspace_provisioning_service,
+    manager_message_worker_configured,
     trace_sink_ready,
 )
 from src.infrastructure.deploy.contracts import (
@@ -352,6 +354,11 @@ def create_app(
         assistant_service = build_assistant_service()
     if manager_conversations_service is None:
         manager_conversations_service = build_manager_conversations_service()
+    if manager_intents_service is None:
+        manager_intents_service = build_default_manager_intents_service()
+    if manager_message_processing_ready is None:
+        # Message intake opens only while this deployment's tick can process it.
+        manager_message_processing_ready = manager_message_worker_configured
     if invitation_acceptance is None:
         invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
