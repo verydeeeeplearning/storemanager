@@ -37,6 +37,7 @@
     "**/*.ts",
     "../playwright.config.ts",
     "../playwright.live.config.ts",
+    "../playwright.manager.config.ts",
     "../playwright.qa.config.ts"
   ]
 }

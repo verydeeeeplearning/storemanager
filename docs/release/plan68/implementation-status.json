@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T15:00:00+00:00",
+  "updated_at": "2026-10-04T16:00:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -658,6 +658,12 @@
           "artifact": "commit 0827790e (Q02 gap tests), PLAN_68C §5 path correction, TESTING.md Q02 rows",
           "checks": "PLAN_68C §5 seven rows mapped to existing tests; 23 gap tests added. On storeos_plan68_intake: RLS 19, conversations API 14, conversations 13, acceptance 17, intents API replay 3, tick e2e 6 passed; jwt 27, item result 32, web surface 11 passed; harness 64 passed. No app behavior contradicted the plan assertions (0 xfail).",
           "limitations": "Mobile text smoke on real iOS Safari/Android Chrome is unverified (no devices). Live-backend revisit E2E (P3-8) not implemented. Staff private-reason row is out of M1 scope (no staff conversation surface)."
+        },
+        {
+          "at": "2026-10-04T16:00:00+00:00",
+          "artifact": "test/unit/test_manager_e2e_harness_contract.py, test/unit/domain/test_manager_conversation_label_parity.py",
+          "checks": "Harness contract sensor (actor/store ids match the dev bypass, local dev DBs only, localhost, no server reuse, ports disjoint from the live suite) 4 passed. Full test/harness found 2 failures: the new E2E env keys lacked a template (fixed in e2e/.env.example) and DISMISSED_LABEL from the U04 commit e0be34b9 was outside every sensor (fixed with a parity test tied to intent_dismissed and review_state). After the fix the full test/harness rerun: 699 passed, 2 skipped.",
+          "limitations": "The suite is not in CI (same decision as the live suite)."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -858,6 +864,12 @@
           "artifact": "web/components/ManagerConversationSurface.tsx, web/app/api/manager/conversations (commit 7c6b49cc)",
           "checks": "BFF route tests 8, view/bff/surface unit tests; same id/key/expected_version recheck after lost response; cursor page merge",
           "limitations": "Store switch discards unsent draft without confirmation; no agent-conversation.spec.ts; real-device text smoke not verified."
+        },
+        {
+          "at": "2026-10-04T16:00:00+00:00",
+          "artifact": "e2e/manager/tests/agent-conversation.spec.ts",
+          "checks": "pnpm run e2e:manager (new playwright.manager.config.ts, e2e/manager/) on 55468 storeos_dev: seed 1 + 5 customer flows passed, retries 0, server Traceback 0, no 5xx. Real API + real DB; model is the fixed ManagerDemoGateway and tick runs as a subprocess. U03: revisit after navigating to /manager/work keeps the sent message and its answer in the same conversation; Enter inserts a newline and does not send; review card at 320px has no horizontal overflow.",
+          "limitations": "Full reload during 'sending' drops the unaccepted message (M1 rule: no restore after full reload). Real-device mobile smoke unverified."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -890,6 +902,12 @@
           "artifact": "in-app browser session against the real local backend",
           "checks": "Local browser demo: API scripts/dev/run_manager_demo.py api on storeos_dev (55468, seeded by scripts/seed/seed_manager_demo.py), web pnpm dev with STOREOS_API_URL=127.0.0.1:8080 and E2E test session (owner). Sent '오늘 상품별 마진을 확인해 주세요.'; CLI tick (run_manager_demo.py tick) processed it in 2 passes; the draft card showed '고정 모델 시연: 상품별 마진을 확인합니다.' with confirm, dismiss and edit buttons. Dismiss showed '접수하지 않기로 했어요.', and the state was restored from review_state after reload.",
           "limitations": "Fixed-model evidence only (ManagerDemoGateway); the run record keeps the real route model_name. Candidate selection still deferred to K04/K08. No agent-intake.spec.ts."
+        },
+        {
+          "at": "2026-10-04T16:00:00+00:00",
+          "artifact": "e2e/manager/tests/agent-intake.spec.ts",
+          "checks": "pnpm run e2e:manager (new playwright.manager.config.ts, e2e/manager/) on 55468 storeos_dev: seed 1 + 5 customer flows passed, retries 0, server Traceback 0, no 5xx. Real API + real DB; model is the fixed ManagerDemoGateway and tick runs as a subprocess. U04: dismiss shows '접수하지 않기로 했어요.' and is restored from the server after reload; confirm shows '업무가 접수됐어요.' with a /cases/ link.",
+          "limitations": "Fixed-model drafts only (1 item per message); 3-item partial dismiss is covered by vitest and PG tests, not by this browser suite. Candidate selection deferred to K04/K08."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -1208,7 +1226,7 @@
       "evidence": []
     }
   ],
-  "next_action": "Finish M1: browser demo of /manager with the fixed-model seed (open-shell U02 check, 320~1366px), agent-intake/agent-conversation Playwright specs, then M1 gate review. Mobile real-device smoke stays unverified until devices exist. Then continue K05+ in dependency order. Holds unchanged.",
+  "next_action": "M1 local evidence is complete except the real-device mobile text smoke (no devices). Next: M1 gate review record, then M2 K05 wakeup ledger (next_check writer inventory in scratchpad), K06 due worker (include the per-process lease owner follow-up), K07, K08, U05, Q03. Holds unchanged.",
   "running_checks": [],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [

@@ -134,6 +134,7 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 | `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
 | `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
 | `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
+| `pnpm run e2e:manager` (`playwright.manager.config.ts`) | PLAN68 M1 매니저 셸 열림·텍스트 전송·재방문·Enter 줄바꿈·초안 검토(접수하지 않음 복원, 맡기기)·320px. 실 API·실 DB, 모델만 고정 응답(`ManagerDemoGateway`), tick 은 spec 이 하위 프로세스로 실행 | 2026-10-04 55468 서버 `storeos_dev`에서 seed 1 + 고객 흐름 5 통과, 재시도 0, 서버 Traceback 0. tick 을 프로세스마다 새로 띄우면 lease owner 가 달라 진행하지 않으므로 한 프로세스에서 반복한다(`e2e/manager/harness.ts`) |
 | `pnpm run e2e:hq` | HQ01 실 UI 초안 작성→검토→첫 v1 발행→두 매장 적용·새로고침 복구 | 2026-09-10 독립 초기화 5회 통과. 매회 고객 흐름 1건 + reset/auth 2건; 근거 `.omx/plan66/hq-browser-burn/results.json` |
 | `pnpm run e2e:hq-revision` (`playwright.hq-revision.config.ts`) | HQ03 실제 UI 개정·매장 예외·미래 head·과거 원본 복원, 기존 세션/증빙 keep | 전용 `storeos_live`에서 계정·매장만 준비. 2026-09-11 통합 사본의 reset 1 + 고객 흐름 1 통과. 근거 `.omx/plan66/hq-s2-import-20260911/repaired-browsers.json` |
 | `pnpm run e2e:hq-switch` (`playwright.hq-switch.config.ts`) | HQ03 두 매장 진행 기록의 검토된 전환과 새 담당자 수행 | 2026-09-11 통합 사본의 독립 초기화 2회 통과, 매회 reset 1 + 고객 흐름 1. 응답 유실 재전송·구/신 관계·이전 증빙·명시 매장 선택을 대조. 근거 위 `repaired-browsers.json` |

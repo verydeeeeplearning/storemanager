@@ -1,4 +1,4 @@
-"""PLAN68 U01: MESSAGE_PROCESSING_LABELS translates exactly the durable message-processing enum."""
+"""PLAN68 U01/U04: manager conversation labels translate exactly the durable backend vocabulary."""
 
 from __future__ import annotations
 
@@ -7,11 +7,17 @@ from pathlib import Path
 
 import pytest
 from src.domain.entities.manager_conversation import MessageProcessingStatus
+from src.domain.entities.manager_intent_acceptance import IntentReviewState
 
 from test.harness.test_contract_enum_label_parity import _label_map
 
 _ROOT = Path(__file__).resolve().parents[3]
 _WEB = _ROOT / "web" / "lib" / "manager-conversation-contract.ts"
+_VIEW = _ROOT / "web" / "lib" / "manager-conversation-view.ts"
+_SURFACE = _ROOT / "web" / "components" / "ManagerConversationSurface.tsx"
+_ACCEPTANCE = (
+    _ROOT / "src" / "infrastructure" / "persistence" / "manager_intent_acceptance_repository.py"
+)
 
 
 def _assert_message_labels(path: Path) -> None:
@@ -49,3 +55,19 @@ def test_label_sensor_detects_key_and_translation_drift(tmp_path: Path, mutation
     candidate.write_text(changed, encoding="utf-8")
     with pytest.raises(AssertionError):
         _assert_message_labels(candidate)
+
+
+def test_dismissed_label_is_shown_only_for_the_backend_dismissal_vocabulary() -> None:
+    """U04: DISMISSED_LABEL renders the stored dismissal, from both the review state and the
+    confirm outcome reason, and says that no work was accepted."""
+    view = _VIEW.read_text(encoding="utf-8")
+    match = re.search(r"export const DISMISSED_LABEL = '([^']+)';", view)
+    assert match, "DISMISSED_LABEL was not parsed"
+    assert re.search(r"[가-힣]", match.group(1)) and "접수하지 않" in match.group(1)
+    assert IntentReviewState.DISMISSED.value == "dismissed"
+    surface = _SURFACE.read_text(encoding="utf-8")
+    assert "item.review_state === 'dismissed'" in surface and "{DISMISSED_LABEL}" in surface
+    assert "outcome.reason_code === 'intent_dismissed') return DISMISSED_LABEL" in view
+    assert '"intent_dismissed"' in _ACCEPTANCE.read_text(encoding="utf-8"), (
+        "the backend no longer emits intent_dismissed; the web outcome branch is dead"
+    )

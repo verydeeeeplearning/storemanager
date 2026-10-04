@@ -19,6 +19,7 @@
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",
     "e2e:live": "playwright test --config=playwright.live.config.ts",
+    "e2e:manager": "playwright test --config=playwright.manager.config.ts",
     "e2e:hq": "playwright test --config=playwright.hq.config.ts",
     "e2e:hq02": "playwright test --config=playwright.hq02.config.ts",
     "e2e:hq03": "playwright test --config=playwright.hq03.config.ts",

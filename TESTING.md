@@ -853,6 +853,8 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 `e2e/live/tests/` 에 등록 완주·마진·초대·이력·점검/업무지시·근무표/급여가 있다. 판정은 화면이
 아니라 **컬럼**으로 한다(`scripts/e2e/live_e2e_probe.py`).
 
+**매니저 접수 E2E (PLAN68 M1)** — `pnpm run e2e:manager` (CI 미실행). `e2e/manager/tests/` 의 `agent-conversation.spec.ts`(재방문·Enter 줄바꿈·320px)와 `agent-intake.spec.ts`(접수하지 않음 복원·맡기기). 모델은 고정 응답이므로 이 스위트의 초록은 배선의 증거이며 모델 품질의 증거가 아니다. 하네스가 기대는 값은 `test/unit/test_manager_e2e_harness_contract.py` 가 상시 고정한다.
+
 > ⚠️ **이 절이 대신하지 못하는 것**: 위 센서는 전부 *배선*을 본다. 값의 정확성(LAB-01 계산),
 > 레이아웃·대비, 실 외부 연동은 각각 readiness 게이트 · `e2e/tests/readable-surfaces.spec.ts` ·
 > live 스위트의 몫이다.

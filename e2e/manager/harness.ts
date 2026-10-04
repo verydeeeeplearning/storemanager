@@ -1,0 +1,77 @@
+import { spawnSync } from 'node:child_process';
+
+/**
+ * PLAN68 M1 매니저 접수 E2E 하네스 — 브라우저 → BFF → FastAPI → 실 Postgres, 모델만 고정 응답.
+ *
+ * 🔒 **이 스위트의 초록은 배선의 증거이지 모델 품질의 증거가 아니다.** tick 은
+ *    `scripts/dev/run_manager_demo.py tick` 을 하위 프로세스로 실행하고, 그 프로세스는
+ *    `ManagerDemoGateway`(고정 응답)를 쓴다. 화면의 업무 요약 앞에 '고정 모델 시연:' 이 붙는
+ *    것으로 그 사실이 드러난다.
+ *
+ * 🔒 **DB 는 시연 DB(`storeos_dev`)다.** 시드(`seed_manager_demo.py`)는 멱등이고 대화·초안·
+ *    결정 행을 지우지 않으므로 실행마다 행이 쌓인다. 그래서 단언은 이번 실행의 `RUN_TAG` 가
+ *    든 메시지만 대상으로 한다. 기존 live 스위트(`storeos_live`)와 섞지 않는다.
+ */
+
+export const MANAGER_WEB_PORT = Number(process.env.STOREOS_MANAGER_E2E_WEB_PORT ?? 3120);
+export const MANAGER_API_PORT = Number(process.env.STOREOS_MANAGER_E2E_API_PORT ?? 8120);
+
+/** `scripts/dev/run_manager_demo.DEFAULT_APP_DSN` 과 같은 기본값. 다른 서버면 env 로 바꾼다. */
+export const MANAGER_APP_DSN = process.env.STOREOS_MANAGER_E2E_APP_DSN
+  ?? 'postgresql://app:app@127.0.0.1:5433/storeos_dev';
+export const MANAGER_ADMIN_DSN = process.env.STOREOS_MANAGER_E2E_ADMIN_DSN
+  ?? 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev';
+
+/** 🔴 `127.0.0.1` 이 아니라 `localhost` 다. 이유는 `e2e/live/harness.ts` 의 `LIVE_BASE_URL`. */
+export const MANAGER_BASE_URL = `http://localhost:${MANAGER_WEB_PORT}`;
+
+/** `scripts/dev/run_local_dev_api.DEV_ACTOR_ID`·`DEV_STORE_ID` 와 같은 값. */
+export const DEV_ACTOR_ID = '00000000-0000-4000-8000-0000000000a1';
+export const DEV_STORE_ID = '22222222-2222-4222-8222-222222222222';
+
+export const RUN_TAG = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+
+/** 고정 Gateway 가 화면 요약 앞에 붙이는 표시(`manager_demo_gateway.DEMO_SUMMARY_PREFIX`). */
+export const FIXED_MODEL_PREFIX = '고정 모델 시연:';
+
+function uv(args: string[], env: Record<string, string>): string {
+  const result = spawnSync(
+    process.platform === 'win32' ? 'uv.exe' : 'uv',
+    ['run', '--frozen', '--no-sync', 'python', ...args],
+    {
+      encoding: 'utf8',
+      shell: false,
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: '1', ...env },
+      timeout: 120_000,
+    },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `${args[0]} 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
+  return result.stdout;
+}
+
+/** 시연 행(라우트·서명 키·마진 원천·도구 정책)을 넣는다. 멱등이다. */
+export function seedManagerDemo(): void {
+  uv(['scripts/seed/seed_manager_demo.py', MANAGER_ADMIN_DSN], {});
+}
+
+/**
+ * 한 프로세스에서 매니저 메시지 tick 을 여러 번 실행한다. mgr01 이 아닌 실행 대상 run 이 있으면
+ * 실행기가 거부하고, 그 거부는 여기서 예외가 된다. 조용히 건너뛰면 '초안이 안 나온다' 로만 보인다.
+ *
+ * 🔴 **tick 마다 프로세스를 새로 띄우면 진행하지 않는다**(2026-10-04 실측). 처리 receipt 의
+ *    lease owner 는 프로세스마다 다르다(`build_manager_message_runtime` 의 owner). 따라서 새
+ *    프로세스는 앞 프로세스가 잡은 메시지를 lease 가 끝날 때까지(기본 120초) `waiting` 으로
+ *    건너뛰고, 이어받을 때마다 attempts 를 1 소모한다. 그래서 한 프로세스 안에서 반복하고,
+ *    중단된 실행이 남긴 lease 가 빨리 풀리도록 이 스위트의 tick 만 lease 를 짧게 둔다.
+ */
+export function runManagerTicks(count = 6): string {
+  return uv(['scripts/dev/run_manager_demo.py', 'tick', '--loop', '0.5', '--count', String(count)], {
+    DATABASE_URL: MANAGER_APP_DSN,
+    MANAGER_MESSAGE_LEASE_SECONDS: '10',
+  });
+}

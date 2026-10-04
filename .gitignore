@@ -28,6 +28,7 @@ node_modules/
 /playwright/.cache/
 e2e/.auth/
 e2e/live/.auth/
+e2e/manager/.auth/
 e2e/demo/.auth/
 e2e/qa/.auth/
 # QA 시드가 만든 실 ID — 실행마다 달라지므로 추적하지 않는다
