@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-03T21:44:16.511125+00:00",
+  "updated_at": "2026-10-04T05:30:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -416,6 +416,12 @@
           "artifact": "manager-message-settlement-20261004.md",
           "checks": "All-task completed results/current source -> deterministic review answer and atomic content/draft/Decision/DONE; postcommit response loss, failed child, source/policy/revocation rollback; PG44 plus manifest3/unit67.",
           "limitations": "Mixed owners/partial item recovery/default worker/caller/actual admission/complete product are not accepted."
+        },
+        {
+          "at": "2026-10-04T05:30:00+00:00",
+          "artifact": "m1-text-demo-execution-plan-20261004.md (commits e1e53b33, ef4b2b37)",
+          "checks": "tick e2e PG 3 passed (fixed-model): interpret->plan->publish, hard-exit (os._exit) recovery on same receipt with generation 2, default API confirm -> 1 Case; manager PG scope 402 passed in independent verify",
+          "scope": "Dev-only mgr01 admission; single TASK item. Not covered: question/responsibility/ambiguity end-to-end, multi-item per-item acceptance (WIP worktree), two-consumer contention, expired/revoked receipt sweep, worker heartbeat."
         }
       ],
       "remaining_acceptance": "Implement actual recoverable manager message worker on existing runtime/queue: current input/authority, interpret run, item planning runs, exact answer/private publication, heartbeat/lost response/hard exit/reclaim/retry. Complete questions/unsupported/responsibility/change/stop/partial-item owners; supply default API/tick callers and active source sensors before mgr01 admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. GCP/secret/Kakao/LAB holds remain. Scoped evidence does not complete K04/intake/whole plan."
@@ -798,8 +804,15 @@
         "P68-K01",
         "P68-U01"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-04T05:30:00+00:00",
+          "artifact": "web/app/manager/page.tsx (commit 7c6b49cc)",
+          "checks": "typecheck, web unit 2772 passed, readable-surfaces lists /manager",
+          "limitations": "No three-destination shell, no entry link from /today, no 320-1366px Playwright evidence."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -813,8 +826,15 @@
         "P68-U01",
         "P68-U02"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-04T05:30:00+00:00",
+          "artifact": "web/components/ManagerConversationSurface.tsx, web/app/api/manager/conversations (commit 7c6b49cc)",
+          "checks": "BFF route tests 8, view/bff/surface unit tests; same id/key/expected_version recheck after lost response; cursor page merge",
+          "limitations": "Store switch discards unsent draft without confirmation; no agent-conversation.spec.ts; real-device text smoke not verified."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -826,8 +846,15 @@
         "P68-K04",
         "P68-U03"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-04T05:30:00+00:00",
+          "artifact": "web/components/ManagerConversationSurface.tsx (IntentReviewList), web/app/api/manager/intents (commit 7c6b49cc)",
+          "checks": "accepted label only with case/responsibility ids; no confirm for question or ambiguous drafts; failed confirm keeps drafts; PG default-API confirm creates 1 Case",
+          "limitations": "No candidate selection, per-item edit or cancel; no agent-intake.spec.ts."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -1144,7 +1171,7 @@
       "evidence": []
     }
   ],
-  "next_action": "Read HANDOFF_next_agent_20261004.md and complete mixed-item WIP static/schema/settlement/publication/negative recovery tests; preserve full original goal scope and holds.",
+  "next_action": "Finish M1: U02 shell/entry gate, U04 candidate/edit/cancel, local dev seed and M1 demo run (fixed or live model), Q02 adversarial checks; then resume mixed-item WIP (renumber its migration to 0143+) and continue K05+ in dependency order. Holds unchanged.",
   "running_checks": [],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [
@@ -1820,8 +1847,8 @@
   ],
   "counts": {
     "complete": 2,
-    "in_progress": 6,
-    "pending": 40,
+    "in_progress": 9,
+    "pending": 37,
     "verification": 1
   },
   "handoff": "HANDOFF_next_agent_20261004.md",
