@@ -55,12 +55,16 @@ def manager_source_event_id(
     source_row_ref: str,
     source_version: int | str,
     event_type: ManagerEventType,
+    subject_ref: str | None = None,
 ) -> str:
     """Canonical K07 source identity; publishers never hand-concatenate this key.
 
     The business date comes from the source row, not the delivery's UTC clock.
     A row ID reused in another store/day/version/kind produces a different key;
     transport retries produce the same key. This grants no source authority.
+
+    `subject_ref` names the one subject a fanned-out event belongs to (PLAN68 K07: one
+    event per manager case). It is bound only when given, so earlier keys stay unchanged.
     """
     if not isinstance(scope, ManagerWorkScope):
         raise InvalidValue("source identity requires a ManagerWorkScope")
@@ -76,6 +80,8 @@ def manager_source_event_id(
         raise InvalidValue("source_version must be a positive integer or bounded opaque version")
     if not isinstance(event_type, ManagerEventType):
         raise InvalidValue("source identity requires a ManagerEventType")
+    if subject_ref is not None:
+        _text(subject_ref, "subject_ref")
     payload = {
         "schema_version": 1,
         "tenant_id": scope.tenant_id,
@@ -86,6 +92,8 @@ def manager_source_event_id(
         "source_version": str(source_version),
         "event_type": event_type.value,
     }
+    if subject_ref is not None:
+        payload["subject_ref"] = subject_ref
     digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return f"source-v1:{digest}"
 

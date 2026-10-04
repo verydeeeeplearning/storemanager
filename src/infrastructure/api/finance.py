@@ -25,6 +25,7 @@ from src.domain.entities.contribution import (
     VariableCost,
 )
 from src.domain.entities.manager_case import ManagerCaseKind
+from src.domain.entities.source_event_receipt import MENU_COSTS_SOURCE, SALES_SOURCE
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import StoreMarginRate
 from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
@@ -66,6 +67,11 @@ from src.infrastructure.api.manager_contracts import (
     SourceEvidenceDTO,
 )
 from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
+from src.infrastructure.persistence.source_event_receipts import (
+    insert_source_receipt,
+    menu_cost_receipt_payload,
+    sales_receipt_payload,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.finance")
@@ -1653,6 +1659,23 @@ class PostgresFinanceService:
                         self._clock(),
                     ),
                 )
+                # PLAN68 K07: the manager inbox learns about this row from the same commit.
+                insert_source_receipt(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    source=MENU_COSTS_SOURCE,
+                    source_row_id=row_id,
+                    business_date=effective_from,
+                    actor_ref=identity.actor_id,
+                    payload=menu_cost_receipt_payload(
+                        menu_id=body.menu_id,
+                        name=body.name,
+                        unit_cost_krw=body.unit_cost_krw,
+                        sell_price_krw=body.sell_price_krw,
+                        effective_from=effective_from,
+                    ),
+                )
         return MenuCostEntryDTO(
             id=row_id,
             store_id=store_id,
@@ -1842,6 +1865,21 @@ class PostgresFinanceService:
                         body.business_date,
                         now,
                         body.idempotency_key,
+                    ),
+                )
+                # PLAN68 K07: only a new row publishes; the deduplicated retry above returned.
+                insert_source_receipt(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    source=SALES_SOURCE,
+                    source_row_id=row_id,
+                    business_date=body.business_date,
+                    actor_ref=identity.actor_id,
+                    payload=sales_receipt_payload(
+                        menu_id=body.menu_id,
+                        units_sold=body.units_sold,
+                        business_date=body.business_date,
                     ),
                 )
         return (
