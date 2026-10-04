@@ -1,5 +1,22 @@
 # PLAN68 다른 Agent 인계 — 2026-10-04
 
+## 2026-10-04 병합 후 갱신 (이 절이 아래 내용보다 우선한다)
+
+사용자 결정으로 PLAN68 산출물과 이전 세션 변경을 로컬 main에 반영했다(원격 push 없음). 상세 절차와 대응표는 [병합 실행 계획](merge-consolidation-plan-20261004.md)에 있다.
+
+- **migration 번호가 바뀌었다.** 배포한 적 없는 0139~0153은 `0139_manager_conversation_foundation.sql`(원본 0139~0143)과 `0140_manager_intent_pipeline.sql`(원본 0144~0153)로 통합했다. 통합 전후 스키마는 pg_dump와 카탈로그 22개 범주 비교로 같다. 아래 본문과 이전 기록의 0139~0154 번호는 통합 전 번호다. 원본 15개를 이미 적용한 DB는 초기화한 뒤 사용해야 한다.
+- **mixed-item WIP는 main에 없다.** 로컬 브랜치 `wip/plan68-mixed-item`에 있으며, migration은 `0141_manager_mixed_item_results.sql`로 이름을 바꿨다. 정적 오류(Ruff 22, mypy 1)는 고쳤으므로 아래 '현재 정적 진단' 문단은 더 이상 맞지 않는다. 작업 트리에도 같은 파일을 복원해 두었다. settlement 연결, 실 PG 적용, RED 시험 통과는 아직 하지 않았다.
+- **3D 범위를 추가했다.** 아래 6단계의 'Muse UI·3D MyPAISO'는 정식 작업 P68-U17(실시간 3D 매니저 아바타, 요구 R68-21, 결정 D68-14)로 대체한다. 실행 대장은 49개 작업·21개 요구다.
+- **전체 게이트를 다시 실행할 수 있다.** 루트 `tmp/`와 `docs/biz/*/.build/`를 ruff 대상에서 제외해 lint 182건을 해소했다. 청솔로9 문서 삭제를 커밋해 하네스 실패 7건도 해소했다.
+- **병합 시점 검증(통합 브랜치의 커밋된 트리 기준, synthetic PG 연결):** 정적 검사(ruff, format, mypy, `uv lock --check`, `api:check`) 통과. `pnpm run verify:web` 통과(eslint 경고 33건, vitest 2,698 통과·6 skip). `pnpm --dir web build` 통과. pytest는 두 번으로 나눠 실행했다. integration·security 제외분은 6,137건 중 실패 3·skip 30이고, integration·security는 3,204건 중 실패 3·오류 34·skip 20이다.
+- **남은 실패 6건과 오류 34건은 이번 병합 전부터 있던 것이며 아직 고치지 않았다.**
+  1. `test_feature_gate_families`, `test_plan40_route_gate_coverage`: `/v1/manager/*` 경로 6개가 기능 게이트 등록 센서에 없다.
+  2. `test_db_isolation_covers_every_table` 2건: `agent_manager_message_run_requests`, `agent_manager_plan_results`, `agent_manager_work_evidence`, `agent_message_interpretations`가 `test/conftest.py`의 격리 목록에 없다.
+  3. `test_manager_business_capability_pg::test_public_writer_does_not_admit_manager_runs_without_real_runtime`: mgr01 판단 기록이 agent run 허가 대신 일반 capability 검사만 하도록 바뀐 뒤 시험 기대값을 갱신하지 않았다. 의도한 설계 변경인지 확인한 뒤 시험 또는 코드를 정해야 한다.
+  4. `test_backend_deploy_workflow`: origin/main의 dependabot 커밋이 `pnpm/action-setup`을 4.3.0에서 6.0.10으로 올렸지만 고정 해시 센서를 갱신하지 않았다. 메이저 버전 변경을 검토한 뒤 갱신해야 한다.
+  5. 오류 34건: 지식 저장소 DB(kp-db)가 실행되지 않아 OKF·KP RLS 시험이 setup에서 중단되었다. 환경 문제다.
+- **다음 순서 권고(2026-10-04 리뷰):** mixed-item보다 먼저 TASK 경로 하나에 기본 worker·tick 호출자와 개발·검증 환경 한정 mgr01 실행 허가를 연결하고, 대화 목록·메시지별 intent 초안 조회 API와 U02~U04를 구현해 M1 텍스트 시연(PLAN_68 §15.2)을 완성한다.
+
 사용자가 다른 Agent에게 인계하기 위해 남은 범위를 요청했다. 이 파일은 검증된 마지막 단계와 현재 미완성 작업을 분리한다. 전체 목표는 **48개 기반 작업·20개 요구 + SMB12/PLUS5/Seamless + LOCAL/PILOT/EXPAND**이며 축소하거나 완료 처리하지 않는다.
 
 ## 현재 완료 판정

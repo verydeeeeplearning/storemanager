@@ -1,3 +1,5 @@
+> **2026-10-04 병합 후:** migration 0139~0153은 0139·0140 두 파일로 통합되었고 mixed-item WIP는 `wip/plan68-mixed-item` 브랜치에 있다. [인계 문서](HANDOFF_next_agent_20261004.md)의 '병합 후 갱신' 절을 먼저 읽는다.
+>
 > **2026-10-04 인계 요청:** [다음 Agent 인계](HANDOFF_next_agent_20261004.md)를 먼저 읽는다. 현재 mixed-item 작업은 미완성이고, 아래 마지막 검증 수치를 현재 worktree GREEN으로 인용하지 않는다.
 
 # PLAN68 현재 구현 인계

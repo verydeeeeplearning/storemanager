@@ -1,6 +1,6 @@
 # PLAN68 migration 통합과 main 병합 실행 계획 · 2026-10-04
 
-**Status**: In Progress
+**Status**: Complete (로컬 main 반영, push 없음)
 **Started**: 2026-10-04
 **Last Updated**: 2026-10-04
 
@@ -19,13 +19,13 @@
 
 ### 성공 기준
 
-- [ ] 현재 작업 트리 전체가 로컬 백업 브랜치에 보존된다.
-- [ ] migration 0139~0153이 파일 2개로 통합되고, 기존 15개 적용 결과와 스키마 덤프가 같다.
-- [ ] 같은 DB 함수는 통합 파일 안에서 한 번만 정의된다.
-- [ ] 정적 검사, 전체 pytest(실 PG 포함), 웹 검사·빌드, 보안 시험이 커밋 대상 트리에서 실행되고 결과가 기록된다.
-- [ ] mixed-item WIP는 main 커밋에 포함되지 않고 작업 트리와 WIP 브랜치에 남는다.
-- [ ] 로컬 main이 origin/main의 6개 커밋을 포함한 상태로 새 커밋을 갖는다.
-- [ ] P68-U17이 PLAN_68, 68B, 실행 대장에 공수·의존·인수 조건과 함께 등록된다.
+- [x] 현재 작업 트리 전체가 로컬 백업 브랜치에 보존된다.
+- [x] migration 0139~0153이 파일 2개로 통합되고, 기존 15개 적용 결과와 스키마 덤프가 같다.
+- [x] 같은 DB 함수는 통합 파일 안에서 한 번만 정의된다.
+- [x] 정적 검사, 전체 pytest(실 PG 포함), 웹 검사·빌드, 보안 시험이 커밋 대상 트리에서 실행되고 결과가 기록된다. 기존 실패 6건과 kp-db 환경 오류 34건은 해소하지 않고 기록했다.
+- [x] mixed-item WIP는 main 커밋에 포함되지 않고 작업 트리와 WIP 브랜치에 남는다.
+- [x] 로컬 main이 origin/main의 6개 커밋을 포함한 상태로 새 커밋을 갖는다.
+- [x] P68-U17이 PLAN_68, 68B, 실행 대장에 공수·의존·인수 조건과 함께 등록된다.
 
 ## 사전 확인 결과
 
@@ -40,45 +40,45 @@
 
 ### 1단계: 보존
 
-- [ ] 별도 index로 현재 작업 트리 전체(`tmp/`, 128MB 폴더 제외)를 `backup/plan68-worktree-20261004` 브랜치에 커밋한다. 작업 트리와 현재 index는 바꾸지 않는다.
+- [x] 별도 index로 현재 작업 트리 전체(`tmp/`, 128MB 폴더 제외)를 `backup/plan68-worktree-20261004` 브랜치에 커밋한다. 작업 트리와 현재 index는 바꾸지 않는다.
 
 ### 2단계: 게이트 복구
 
-- [ ] `pyproject.toml`의 ruff `extend-exclude`에 커밋하지 않는 빌드 스크립트 경로를 추가한다.
-- [ ] PLAN66 증거의 삭제 파일 인용을 §8.5 규칙에 따라 정리한다.
-- [ ] 하네스를 다시 실행해 7건 해소를 확인한다(청솔로9 삭제는 커밋 후 확인).
+- [x] `pyproject.toml`의 ruff `extend-exclude`에 커밋하지 않는 빌드 스크립트 경로를 추가한다.
+- [x] PLAN66 증거의 삭제 파일 인용을 §8.5 규칙에 따라 정리한다.
+- [x] 하네스를 다시 실행해 7건 해소를 확인한다(청솔로9 삭제는 커밋 후 확인).
 
 ### 3단계: mixed-item WIP 분리
 
-- [ ] WIP 정적 오류(Ruff 22, mypy 1)를 고친다.
-- [ ] WIP 전용 파일 4개와, 공유 파일 2개(`ports/__init__.py`, `test_manager_message_settlement_pg.py`)의 WIP 부분을 분리해 보관한다.
-- [ ] 공유 파일 2개를 마지막 검증 지점의 내용으로 되돌린 상태에서 검증한다.
+- [x] WIP 정적 오류(Ruff 22, mypy 1)를 고친다.
+- [x] WIP 전용 파일 4개와, 공유 파일 2개(`ports/__init__.py`, `test_manager_message_settlement_pg.py`)의 WIP 부분을 분리해 보관한다.
+- [x] 공유 파일 2개를 마지막 검증 지점의 내용으로 되돌린 상태에서 검증한다.
 
 ### 4단계: migration 통합
 
-- [ ] 0139~0143을 `0139_manager_conversation_foundation.sql`, 0144~0153을 `0140_manager_intent_pipeline.sql`로 합친다. 실행 순서는 유지한다.
-- [ ] 여러 번 정의된 함수는 첫 정의 위치에 최종 정의 1개만 남긴다. plpgsql 이외 함수는 생성 시점 의존성을 확인한 뒤 같은 규칙을 적용한다.
-- [ ] 빈 DB 2개에 0001~0138을 적용한 뒤, 하나에는 기존 15개를, 다른 하나에는 통합본 2개를 적용한다. `pg_dump --schema-only` 결과가 같은지 비교한다.
-- [ ] WIP의 0154는 `0141_manager_mixed_item_results.sql`로 이름을 바꿔 WIP 보관본에 둔다.
+- [x] 0139~0143을 `0139_manager_conversation_foundation.sql`, 0144~0153을 `0140_manager_intent_pipeline.sql`로 합친다. 실행 순서는 유지한다.
+- [x] 여러 번 정의된 함수는 첫 정의 위치에 최종 정의 1개만 남긴다. plpgsql 이외 함수는 생성 시점 의존성을 확인한 뒤 같은 규칙을 적용한다.
+- [x] 빈 DB 2개에 0001~0138을 적용한 뒤, 하나에는 기존 15개를, 다른 하나에는 통합본 2개를 적용한다. `pg_dump --schema-only` 결과가 같은지 비교한다.
+- [x] WIP의 0154는 `0141_manager_mixed_item_results.sql`로 이름을 바꿔 WIP 보관본에 둔다.
 
 ### 5단계: 전체 검증
 
-- [ ] `uv lock --check`, `ruff check .`, `ruff format --check .`, `mypy`
-- [ ] 전체 `pytest test`(synthetic PG 연결, PG skip 차단)
-- [ ] `pnpm run verify:web`, `pnpm --dir web build`
-- [ ] `pytest -m security`
-- [ ] 새 실패는 원인을 고친다. 시험을 제외해 숨기지 않는다. 기존 실패는 범위와 사유를 기록한다.
+- [x] `uv lock --check`, `ruff check .`, `ruff format --check .`, `mypy`
+- [x] 전체 `pytest test`(synthetic PG 연결, PG skip 차단)
+- [x] `pnpm run verify:web`, `pnpm --dir web build`
+- [x] `pytest -m security`
+- [x] 새 실패는 원인을 고친다. 시험을 제외해 숨기지 않는다. 기존 실패는 범위와 사유를 기록한다.
 
 ### 6단계: 커밋과 병합
 
-- [ ] `plan68/integration` 브랜치를 origin/main 기준으로 만들고 주제별로 커밋한다.
-- [ ] 로컬 main을 이 브랜치로 fast-forward한다. push하지 않는다.
-- [ ] WIP 보관본을 작업 트리에 복원하고 `wip/plan68-mixed-item` 브랜치에도 보존한다.
-- [ ] 인계 문서에 이전 migration 번호와 새 파일의 대응표를 추가한다.
+- [x] `plan68/integration` 브랜치를 origin/main 기준으로 만들고 주제별로 커밋한다.
+- [x] 로컬 main을 이 브랜치로 fast-forward한다. push하지 않는다.
+- [x] WIP 보관본을 작업 트리에 복원하고 `wip/plan68-mixed-item` 브랜치에도 보존한다.
+- [x] 인계 문서에 이전 migration 번호와 새 파일의 대응표를 추가한다.
 
 ### 7단계: 3D 작업 계획 추가
 
-- [ ] PLAN_68 §4·§6·§9·§12, 68B, 실행 대장에 P68-U17(실시간 3D 매니저 아바타)을 추가한다.
+- [x] PLAN_68 §4·§6·§9·§12, 68B, 실행 대장에 P68-U17(실시간 3D 매니저 아바타)을 추가한다.
 
 ## 원본 대응
 
@@ -109,3 +109,7 @@
 ## 진행 기록
 
 - 2026-10-04: 계획 작성, 사용자 결정 기록.
+- 2026-10-04: 백업 브랜치 `backup/plan68-worktree-20261004` 생성. ruff 제외(루트 `./tmp`, `./docs/biz/*/.build`)와 PLAN66 증거 superseded 표시로 lint 182건·하네스 7건 해소.
+- 2026-10-04: mixed-item WIP 정적 오류 수정 후 분리. 공유 파일 2개는 마지막 검증 시점 해시와 일치하는 내용으로 되돌림. WIP는 `wip/plan68-mixed-item` 브랜치와 작업 트리에 보존.
+- 2026-10-04: migration 통합. 독립 검증 2회(문장 단위 대조, 카탈로그 22개 범주·새 클러스터 비교)에서 동일. 이동 표시 주석 2곳의 사실 오류(중간 정의를 '이동'으로 표기)를 단순화 검토에서 찾아 수정.
+- 2026-10-04: 통합 브랜치 `plan68/integration`에 주제별 커밋 9개를 만든 뒤 로컬 main을 fast-forward. 검증 수치와 남은 실패는 [인계 문서](HANDOFF_next_agent_20261004.md) '병합 후 갱신' 절에 있다.
