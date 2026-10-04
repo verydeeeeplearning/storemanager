@@ -387,6 +387,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **롤백:** claim intake 중지·lease drain·linked run 계속 관측. 같은 commitment를 legacy cron으로 재생하지 않음. run 미결은 인계/조정 목록에 남김.
 - **추가 수용 조건(2026-10-04 조사 반영):** 책임의 첫 회차는 이전 기준과 비교하지 않고 현재 자료 자체를 평가해야 하며, 변화 감지는 비교할 이전 기준이 확보된 다음 회차부터 적용한다. 따라서 첫 자료가 이미 위험한 경우를 '변화 없음'으로 처리하지 않는다. 또한 각 회차의 조회 결과는 K07이 정의하는 4가지 상태 중 하나로 기록해야 한다. 재확인 회차의 상한은 Gumloop의 횟수·시간 상한을 복사하지 않고 Store OS의 처리 창과 비용 실측으로 정한다. 근거: Gumloop 조사 A1·B2.
 
+- **설계 결정(D68-18, 2026-10-04):** 소비자는 /tick 안의 새 단계(claim과 run 생성만)이고, 위 신규 제안 진입점은 1회 실행용 수동·시험 진입점으로 둔다. 원천 재조회는 접수자 대리 권한으로 하며 권한을 잃으면 업무를 needs_takeover로 보낸다. K06 재확인 run은 모델을 호출하지 않고 원천 재조회와 자료 상태·신선도 기록만 한다. 결과 반영은 monitoring 유지와 다음 약속, needs_takeover, 그리고 `CompletionContract.unmet`이 빈 경우의 resolved로 제한하며 failed는 자동으로 만들지 않는다. 약속 claim에는 0145 close-only 원장을 바꾸지 않는 별도 claim 표를 둔다.
 - **heartbeat 센서(D68-17, 2026-10-04):** 이 작업이 메시지 worker와 wakeup 소비자의 liveness heartbeat 센서를 소유한다. 그 이유는 두 소비자 모두 주기 실행이 멈추면 접수된 일이 조용히 대기하기 때문이다. 마지막 성공 tick 시각, 처리 중 lease 수, 가장 오래된 due 대기 시간을 기록하고, 기한을 넘기면 접수 화면과 운영 신호가 '처리 지연'을 표시해야 한다. 설정이 있다는 사실(`manager_message_worker_configured`)을 liveness로 취급하지 않는다.
 
 ### P68-K07 — source event 정규화·inbox (M2)
