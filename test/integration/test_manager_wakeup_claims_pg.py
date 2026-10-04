@@ -1,0 +1,222 @@
+"""PLAN68 K06: a due wakeup occurrence is claimed once, and only a recheck may stay in monitoring.
+
+The commitment comes from the real resume-monitoring API (K05). Its fixed clock is in the past,
+so the commitment is already due by the database clock the claim trigger uses.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import timedelta
+from typing import Any
+from uuid import uuid4
+
+import psycopg
+import pytest
+from psycopg.rows import dict_row
+from src.domain.entities.wakeup_claim import (
+    WakeupClaimStatus,
+    hold_claim_for_attention,
+    release_claim,
+)
+from src.domain.value_objects.manager import CaseLifecycle
+from src.infrastructure.persistence.manager_case_repository import ManagerCaseConflict
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.wakeup_claim_repository import (
+    PostgresWakeupClaims,
+    db_now,
+)
+from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+
+from test.integration.test_manager_next_check_owner_pg import _commitments, _resume, _seed
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def due(pg_admin, app_conn_factory, seed_tenants):
+    client, case = _seed(pg_admin, app_conn_factory, seed_tenants)
+    _resume(client, case)
+    [commitment] = _commitments(pg_admin, case.case_id)
+    return {"tenant": case.tenant_id, "case": case, "commitment": commitment}
+
+
+@contextmanager
+def _tx(app_conn_factory, tenant: str) -> Iterator[Any]:
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(tenant).apply(conn)
+        with conn.cursor(row_factory=dict_row) as cur:
+            yield cur
+
+
+def _claim(app_conn_factory, tenant, owner="tick-a:1", **kwargs):
+    with _tx(app_conn_factory, tenant) as cur:
+        return PostgresWakeupClaims().claim_due_in_transaction(
+            cur, tenant, owner=owner, lease_seconds=kwargs.pop("lease", 60), limit=10, **kwargs
+        )
+
+
+def _row(pg_admin, commitment_id) -> dict:
+    with pg_admin.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT * FROM agent_wakeup_claims WHERE commitment_id=%s", (commitment_id,))
+        return cur.fetchone()
+
+
+def test_a_due_commitment_is_claimed_once_and_a_live_lease_hides_it(due, app_conn_factory):
+    [first] = _claim(app_conn_factory, due["tenant"])
+    assert str(first.commitment.commitment_id) == str(due["commitment"]["commitment_id"])
+    assert first.stored.claim.status is WakeupClaimStatus.CLAIMED
+    assert (first.stored.claim.claim_generation, first.stored.version) == (1, 1)
+    assert _claim(app_conn_factory, due["tenant"], owner="tick-b:2") == []
+
+
+def test_two_workers_racing_get_the_occurrence_exactly_once(due, app_conn_factory, pg_admin):
+    claims = PostgresWakeupClaims()
+    with _tx(app_conn_factory, due["tenant"]) as held:
+        first = claims.claim_due_in_transaction(
+            held, due["tenant"], owner="tick-a:1", lease_seconds=60, limit=10
+        )
+        # The first transaction still holds the commitment row; the second skips it.
+        second = _claim(app_conn_factory, due["tenant"], owner="tick-b:2")
+    assert len(first) == 1 and second == []
+    assert _row(pg_admin, due["commitment"]["commitment_id"])["lease_owner"] == "tick-a:1"
+
+
+def test_a_released_claim_is_reclaimed_with_the_next_generation(due, app_conn_factory):
+    [first] = _claim(app_conn_factory, due["tenant"])
+    claims = PostgresWakeupClaims()
+    with _tx(app_conn_factory, due["tenant"]) as cur:
+        released = release_claim(
+            first.stored.claim,
+            owner="tick-a:1",
+            generation=1,
+            error_code="run_unavailable",
+            now=db_now(cur),
+        )
+        claims.save_in_transaction(cur, released, first.stored)
+    [second] = _claim(app_conn_factory, due["tenant"], owner="tick-b:2")
+    assert (second.stored.claim.claim_generation, second.stored.claim.attempts) == (2, 2)
+    assert second.stored.claim.lease_owner == "tick-b:2"
+
+
+def test_spent_attempts_close_the_claim_for_a_person(due, app_conn_factory):
+    claims = PostgresWakeupClaims()
+    [current] = _claim(app_conn_factory, due["tenant"], max_attempts=1)
+    with _tx(app_conn_factory, due["tenant"]) as cur:
+        released = release_claim(
+            current.stored.claim,
+            owner="tick-a:1",
+            generation=1,
+            error_code="run_unavailable",
+            now=db_now(cur),
+        )
+        claims.save_in_transaction(cur, released, current.stored)
+    [closed] = _claim(app_conn_factory, due["tenant"], owner="tick-b:2", max_attempts=1)
+    assert closed.stored.claim.status is WakeupClaimStatus.ATTENTION
+    assert closed.stored.claim.error_code == "attempt_limit"
+    assert _claim(app_conn_factory, due["tenant"], owner="tick-c:3") == []
+
+
+def test_a_stale_version_cannot_overwrite_a_newer_claim(due, app_conn_factory):
+    [first] = _claim(app_conn_factory, due["tenant"])
+    claims = PostgresWakeupClaims()
+    with _tx(app_conn_factory, due["tenant"]) as cur:
+        claims.save_in_transaction(
+            cur,
+            hold_claim_for_attention(first.stored.claim, error_code="owner_access_lost"),
+            first.stored,
+        )
+    with pytest.raises(ManagerCaseConflict), _tx(app_conn_factory, due["tenant"]) as cur:
+        claims.save_in_transaction(
+            cur,
+            hold_claim_for_attention(first.stored.claim, error_code="run_failed"),
+            first.stored,
+        )
+
+
+def test_another_tenant_sees_and_claims_nothing(due, app_conn_factory, seed_tenants):
+    _claim(app_conn_factory, due["tenant"])
+    other = seed_tenants["tenant_b"]
+    with _tx(app_conn_factory, other) as cur:
+        cur.execute("SELECT count(*) n FROM agent_wakeup_claims")
+        assert cur.fetchone()["n"] == 0
+    assert _claim(app_conn_factory, other) == []
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # a claim never starts past generation 1, and never for a commitment that is not due
+        "UPDATE agent_wakeup_claims SET status='done',run_id=NULL,version=version+1 "
+        "WHERE commitment_id=%(c)s",
+        "UPDATE agent_wakeup_claims SET status='claimed',claim_generation=claim_generation+1,"
+        "attempts=attempts+1,version=version+1 WHERE commitment_id=%(c)s",
+        "DELETE FROM agent_wakeup_claims WHERE commitment_id=%(c)s",
+        "UPDATE agent_wakeup_claims SET attempts=attempts+5,version=version+1,"
+        "lease_until=lease_until-interval '1 second' WHERE commitment_id=%(c)s",
+    ],
+)
+def test_the_database_rejects_moves_the_domain_does_not_make(due, app_conn_factory, sql):
+    _claim(app_conn_factory, due["tenant"])
+    with pytest.raises(psycopg.Error), _tx(app_conn_factory, due["tenant"]) as cur:
+        cur.execute(sql, {"c": str(due["commitment"]["commitment_id"])})
+
+
+def test_the_database_rejects_a_claim_of_a_commitment_that_is_not_due(due, pg_admin):
+    with pytest.raises(psycopg.Error), pg_admin.transaction():
+        pg_admin.execute(
+            "UPDATE agent_wakeup_commitments SET status='cancelled',closed_at=now(),"
+            "version=version+1,reason_code='owner_stopped' WHERE commitment_id=%s",
+            (due["commitment"]["commitment_id"],),
+        )
+        pg_admin.execute(
+            "INSERT INTO agent_wakeup_claims(tenant_id,commitment_id,status,claim_generation,"
+            "attempts,lease_owner,lease_until,version,created_at,updated_at) "
+            "VALUES (%s,%s,'claimed',1,1,'x',now()+interval '1 minute',1,now(),now())",
+            (due["tenant"], due["commitment"]["commitment_id"]),
+        )
+
+
+def _case_update(pg_admin, case_id, assignments: str, params: tuple = ()) -> None:
+    pg_admin.execute(
+        f"UPDATE manager_cases SET {assignments},version=version+1 WHERE case_id=%s",
+        (*params, case_id),
+    )
+
+
+def test_a_monitoring_case_may_only_move_its_next_check_while_staying_in_monitoring(due, pg_admin):
+    """Only a recheck that also supersedes the ledger commitment may stay in monitoring."""
+    case_id = due["case"].case_id
+    row = pg_admin.execute(
+        "SELECT next_check_at FROM manager_cases WHERE case_id=%s", (case_id,)
+    ).fetchone()
+    later = row["next_check_at"] + timedelta(hours=4)
+    with pg_admin.transaction(), pg_admin.cursor(row_factory=dict_row) as cur:
+        _case_update(
+            cur,
+            case_id,
+            "next_check_at=%s,evidence_refs=evidence_refs||%s",
+            (later, [f"manager-work-evidence:{uuid4()}"]),
+        )
+        moved = replace(due["case"], lifecycle=CaseLifecycle.MONITORING, next_check_at=later)
+        PostgresWakeupLedger(lambda: pg_admin).schedule_case_monitoring_in_transaction(
+            cur,
+            moved,
+            source_ref=f"wakeup-recheck:{uuid4()}",
+            created_by="manager-recheck",
+            now=row["next_check_at"],
+        )
+    [active] = [c for c in _commitments(pg_admin, case_id) if c["status"] == "active"]
+    assert active["due_at"] == later
+    for assignments, params in (
+        # moving only the case's next check, without the ledger, is drift (K05 invariant)
+        ("next_check_at=next_check_at+interval '1 hour'", ()),
+        ("next_check_at=next_check_at+interval '1 hour',title=title||' changed'", ()),
+        ("next_check_at=NULL", ()),
+        ("severity=severity", ()),
+        ("evidence_refs='{}'::text[],next_check_at=next_check_at+interval '1 hour'", ()),
+    ):
+        with pytest.raises(psycopg.Error), pg_admin.transaction():
+            _case_update(pg_admin, case_id, assignments, params)

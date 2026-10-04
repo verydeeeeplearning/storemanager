@@ -47,6 +47,7 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    "agent_wakeup_claims",
     "agent_wakeup_commitments",
     "agent_manager_message_item_results",
     "agent_manager_message_run_requests",
