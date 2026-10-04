@@ -133,7 +133,13 @@
         "test/integration/test_manager_next_check_owner_pg.py::test_concurrent_schedules_for_the_same_purpose_leave_one_active",
         "test/integration/test_manager_next_check_owner_pg.py::test_repository_replay_of_the_same_source_returns_the_same_commitment",
         "test/integration/test_manager_events_pg.py::test_two_source_deliveries_commit_one_original",
-        "test/integration/test_manager_message_tick_e2e_pg.py::test_worker_killed_after_claim_is_recovered_on_the_same_receipt"
+        "test/integration/test_manager_message_tick_e2e_pg.py::test_worker_killed_after_claim_is_recovered_on_the_same_receipt",
+        "test/integration/test_manager_recheck_tick_e2e_pg.py::test_an_unmet_completion_keeps_monitoring_and_registers_the_next_round",
+        "test/integration/test_manager_recheck_tick_e2e_pg.py::test_a_lost_acceptor_hands_the_case_over_without_reading_the_source",
+        "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_claiming_is_reclaimed_after_its_lease",
+        "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_creating_the_run_links_that_same_run",
+        "test/integration/test_manager_wakeup_recovery_pg.py::test_two_workers_racing_on_one_occurrence_create_one_run",
+        "test/integration/test_manager_wakeup_recovery_pg.py::test_a_run_left_unlinked_after_the_owner_took_the_case_over_ends_without_effect"
       ],
       "evidence_layer": "L1",
       "latest_run_id": null

@@ -1,6 +1,6 @@
 # Implementation Plan: PLAN68 K06 재개 약속 소비자와 worker heartbeat
 
-**Status**: In Progress
+**Status**: Complete (local evidence; K07 4-state record open)
 **Started**: 2026-10-04
 **Last Updated**: 2026-10-05
 
@@ -89,7 +89,7 @@ K05가 만든 재개 약속 원장(`agent_wakeup_commitments`)의 active 약속�
 - Phase 3: 100% (소비 use case, 포트 어댑터, 'recheck' 단계 정책, tick 조립, 복구 PG 시험 4건)
 - Phase 4: 100% (0148 결과 표와 접수자 조회 함수, recheck consumer, tick e2e PG 시험 3건)
 - Phase 5: 100% (0149 heartbeat 표와 기록·조회 함수, tick 보고, 대화 이력 API의 processing_delayed, 접수 화면 안내)
-- Phase 6: 0%
+- Phase 6: 100% (simplify·verify 2회, 실행 대장, TESTING.md, acceptance-matrix R68-05 시험 목록)
 
 ## Notes & Learnings
 
