@@ -419,13 +419,13 @@ def test_new_command_after_head_advances_preserves_acceptance_without_head_rollb
     ) == (2, newer)
 
 
-def test_batch_accepts_task_and_preserves_question_as_unaccepted(interpretation):
-    value = interpretation
+def _add_item(value, item_index, **payload_changes):
+    """Bind one more draft of the same message to its own run, plan and audit event."""
     second = replace(
         value["draft"],
         intent_id=str(uuid4()),
-        item_index=1,
-        payload=replace(value["draft"].payload, kind=ManagerIntentKind.QUESTION),
+        item_index=item_index,
+        payload=replace(value["draft"].payload, **payload_changes),
     )
     identity = replace(
         value["identity"],
@@ -454,22 +454,32 @@ def test_batch_accepts_task_and_preserves_question_as_unaccepted(interpretation)
         subject_id=second.intent_id,
         producer_run_id=identity.run_id,
     )
+    return second, action, audit(value["decision_env"], action, actor_ref=value["access"].actor_id)
+
+
+def _publish_with(value, items):
     publish(
         value,
-        drafts=(value["draft"], second),
-        decisions=(value["initial"], action),
-        events=(
-            value["event"],
-            audit(value["decision_env"], action, actor_ref=value["access"].actor_id),
-        ),
+        drafts=(value["draft"], *(draft for draft, _, _ in items)),
+        decisions=(value["initial"], *(action for _, action, _ in items)),
+        events=(value["event"], *(event for _, _, event in items)),
     )
     acceptance_repository(value)
-    reviews = tuple(
+    return tuple(
         ManagerIntentReview(
             d.intent_id, d.version, d.version, intent_preview_hash(d), d.payload.target_refs
         )
-        for d in (value["draft"], second)
+        for d in (value["draft"], *(draft for draft, _, _ in items))
     )
+
+
+def _count(value, table):
+    return value["admin"].execute(f"SELECT count(*) n FROM {table}").fetchone()["n"]
+
+
+def test_batch_accepts_task_and_preserves_question_as_unaccepted(interpretation):
+    value = interpretation
+    reviews = _publish_with(value, [_add_item(value, 1, kind=ManagerIntentKind.QUESTION)])
     receipt = confirm(value, reviews=reviews)
     assert [o.status for o in receipt.outcomes] == [
         IntentAcceptanceStatus.ACCEPTED,
@@ -480,3 +490,43 @@ def test_batch_accepts_task_and_preserves_question_as_unaccepted(interpretation)
         value["admin"].execute("SELECT count(*) n FROM agent_accepted_intent_links").fetchone()["n"]
         == 1
     )
+
+
+def _three_task_reviews(value):
+    items = [
+        _add_item(value, index, work_summary=summary)
+        for index, summary in (
+            (1, "재고 부족 품목을 확인합니다."),
+            (2, "이번 주 근무표를 확인합니다."),
+        )
+    ]
+    return _publish_with(value, items)
+
+
+def test_three_task_batch_accepts_three_cases_once(interpretation):
+    value = interpretation
+    reviews = _three_task_reviews(value)
+    before = _count(value, "manager_cases")
+    receipt = confirm(value, reviews=reviews)
+    assert [o.status for o in receipt.outcomes] == [IntentAcceptanceStatus.ACCEPTED] * 3
+    assert len({o.case_id for o in receipt.outcomes}) == 3
+    assert confirm(value, reviews=reviews) == receipt
+    assert _count(value, "manager_cases") == before + 3
+    assert _count(value, "agent_accepted_intent_snapshots") == 3
+    assert _count(value, "agent_accepted_intent_links") == 3
+
+
+def test_one_stale_item_does_not_block_the_other_two(interpretation):
+    value = interpretation
+    reviews = list(_three_task_reviews(value))
+    reviews[1] = replace(reviews[1], preview_hash=sha256(b"stale review").hexdigest())
+    before = _count(value, "manager_cases")
+    receipt = confirm(value, reviews=tuple(reviews))
+    assert [o.status for o in receipt.outcomes] == [
+        IntentAcceptanceStatus.ACCEPTED,
+        IntentAcceptanceStatus.NEEDS_REVIEW,
+        IntentAcceptanceStatus.ACCEPTED,
+    ]
+    assert receipt.outcomes[1].case_id is None
+    assert _count(value, "manager_cases") == before + 2
+    assert _count(value, "agent_accepted_intent_snapshots") == 2

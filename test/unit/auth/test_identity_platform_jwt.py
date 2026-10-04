@@ -235,3 +235,15 @@ def test_the_default_verifier_is_the_firebase_one() -> None:
         id_token._GOOGLE_APIS_CERTS_URL
         == "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
     )
+
+
+def test_an_expired_token_is_a_401() -> None:
+    """만료 판정은 google-auth 가 `ValueError` 로 올린다(PLAN_68C Q02 2-b). 서명 불일치와
+    같은 401 경로이지만, 만료가 503 이나 통과로 바뀌는 회귀를 이름으로 고정한다."""
+
+    def _expired(token: str, audience: str) -> dict[str, Any]:
+        raise ValueError("Token expired, 1759550400 < 1759554000")
+
+    verifier = IdentityPlatformJWTVerifier(project_id=_PROJECT, token_verifier=_expired)
+    with pytest.raises(jwt.InvalidTokenError):
+        verifier.verify(_token())

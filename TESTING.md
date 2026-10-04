@@ -26,6 +26,9 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | K02 | `test/integration/test_manager_conversations_pg.py`, `test/security/test_manager_conversation_rls_pg.py` | 실제 app-role PG의 private RLS·현재 권한·atomic append·replay·CAS·DB 전이 가드 |
 | K03 | `test/integration/test_manager_conversations_api_pg.py` | 실제 FastAPI→서비스→PG 접수·재조회·scope·권한 철회·고정 cursor. processor readiness는 명시 controlled seam |
 | K03 | `test/unit/application/test_manager_conversations.py`, `test/unit/api/test_manager_conversations_api.py`, `test/unit/api/test_manager_conversation_routes.py`, `test/unit/infrastructure/test_manager_conversations_composition.py` | 서비스·HTTP·실 app 라우팅·구성 경계; 소비자 미구성 시 접수 차단 |
+| Q02 | `test/security/test_manager_conversation_rls_pg.py`(+6), `test/integration/test_manager_conversations_api_pg.py`(+6), `test/integration/test_manager_conversations_pg.py`(+3) | app 역할 연결로 판정하는 타 owner 쓰기 거절, 타 tenant·위조 tenant GUC, store_manager 매장 범위, HQ·staff 0행, intake 행 UPDATE·DELETE 권한 없음, 생성·발화 재전송과 충돌 409, 커밋 후 응답 유실 재전송, 토큰 역할과 DB 멤버십 불일치 404, superuser 연결 거절 |
+| Q02 | `test/integration/test_manager_intents_api_replay_pg.py`(신규 3), `test/integration/test_manager_intent_acceptance_pg.py`(+2), `test/integration/test_manager_message_tick_e2e_pg.py`(+1) | 검토 후 철회 시 API 확정 404, 새 앱 인스턴스 재확정의 같은 Case, 같은 확정 key의 다른 검토 409, 세 업무 확정 Case 3건과 1건 stale 시 2건 접수, case 대상 없는 STOP·CHANGE의 `target_required` 확인 질문과 기존 Case 불변 |
+| Q02 | `test/unit/auth/test_identity_platform_jwt.py`(+1), `test/unit/domain/test_manager_message_item_result.py`(+1 함수, 매개변수 9), `web/components/ManagerConversationSurface.test.tsx`(+2) | 만료 토큰 401, STOP·CHANGE 대상 규칙 표, Enter와 IME 조합 중 Enter 미전송, 브라우저 저장소 미기록. 실 백엔드 재방문 E2E와 실기기 모바일 smoke는 미검증 |
 
 실행 명령·RED/GREEN·한계는 `docs/release/plan68/evidence/`에 기록한다. 위 단위 센서로 DB 원자성·RLS·실 worker 복구나 고객 흐름이 통과했다고 주장하지 않는다. 전용 로컬 PG 준비와 실제 DB 인수는 대장의 해당 증거를 따른다.
 

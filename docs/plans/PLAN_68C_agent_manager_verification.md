@@ -190,9 +190,9 @@ uv run pytest test/harness/test_verify_declares_what_it_does_not_run.py test/uni
 
 **단계/의존/소유:** M1; Q01, K01/K02/K03/K04, U01/U02/U03/U04. 보안·BE 검증 3~5일.
 
-**기존 파일:** test/security/test_assistant_scope.py, test/security/test_manager_case_persistence_security.py, test/security/test_jwt_rls.py, test/integration/test_rls_isolation.py, test/unit/domain/test_runtime_contracts.py. 실제 구현 연결점은 src/infrastructure/api/assistant.py, web/app/api/assistant/conversation/route.ts, web/lib/assistant-transport.ts.
+**기존 파일:** test/security/test_assistant_scope.py, test/security/test_manager_case_persistence_security.py, test/security/test_jwt_rls.py, test/integration/test_rls_isolation.py, test/unit/domain/test_runtime_contracts.py. 실제 구현 연결점은 src/infrastructure/api/assistant.py, web/app/api/assistant/conversation/route.ts, web/lib/assistant-transport.ts. (2026-10-04 정정: 매니저 대화의 실제 구현 연결점은 src/infrastructure/api/manager_conversations.py(`/v1/manager/conversations`), src/infrastructure/api/manager_intents.py(`/v1/manager/intents`), web/app/api/manager/conversations/* 이다. 앞에 적은 assistant 경로 3개는 PLAN_55의 읽기 전용 조회 표면이다. 따라서 test_assistant_scope.py, test_jwt_rls.py 는 Q02의 직접 증거가 아니며, 클라이언트가 매장 범위를 본문으로 지정하지 못한다는 원칙의 선례로만 사용한다. 매니저 대화의 기존 시험은 복수형 파일인 test/integration/test_manager_conversations_pg.py, test/security/test_manager_conversation_rls_pg.py, test/integration/test_manager_conversations_api_pg.py, test/integration/test_manager_intents_api_pg.py, test/integration/test_manager_intent_acceptance_pg.py, test/integration/test_manager_message_tick_e2e_pg.py 이다.)
 
-**제안 시험:** test/security/test_manager_conversation_scope.py, test/integration/test_manager_conversation_pg.py, test/unit/domain/test_manager_intake_contracts.py. 테이블·route 이름은 K01/K02 확정 후 대조하고 이 이름 때문에 설계를 역으로 고정하지 않음.
+**제안 시험:** test/security/test_manager_conversation_scope.py, test/integration/test_manager_conversation_pg.py, test/unit/domain/test_manager_intake_contracts.py. 테이블·route 이름은 K01/K02 확정 후 대조하고 이 이름 때문에 설계를 역으로 고정하지 않음. (2026-10-04 정정: 단수형 제안 파일 3개는 만들지 않았다. 기존 복수형 파일과 이름이 혼동되므로, Q02 시험은 기존 복수형 파일에 추가하고 intent API 재전송 시험만 새 파일 test/integration/test_manager_intents_api_replay_pg.py 에 둔다. 추가한 시험은 test/security/test_manager_conversation_rls_pg.py 6개, test/integration/test_manager_conversations_api_pg.py 6개, test/integration/test_manager_conversations_pg.py 3개, test/integration/test_manager_intents_api_replay_pg.py 3개(신규), test/integration/test_manager_intent_acceptance_pg.py 2개, test/integration/test_manager_message_tick_e2e_pg.py 1개, test/unit/auth/test_identity_platform_jwt.py 1개, test/unit/domain/test_manager_message_item_result.py 1개 함수(매개변수 사례 9개), web/components/ManagerConversationSurface.test.tsx 2개다. 실 백엔드 브라우저 재방문 E2E와 실기기 모바일 smoke는 아직 미검증이다.)
 
 | 설정·자극 | 필수 단언/독립 oracle |
 |---|---|
@@ -208,11 +208,13 @@ uv run pytest test/harness/test_verify_declares_what_it_does_not_run.py test/uni
 
 이 smoke는 음성 provider와 무관한 M1 인수이며 Q07까지 미루지 않는다. 기존 desktop Playwright의 좁은 viewport 결과를 실제 Safari/Android 증거로 대체하지 않는다. 제안된 대화 계약 시험과 웹 접수 시험에 동일 사건을 연결하고, 실 기기 종류·OS/browser·IME·화면 녹화 또는 절차 기록·접수 ID·별도 DB 되읽기를 남긴다. 기기가 미확보면 계약/desktop 결과는 남길 수 있으나 M1 모바일 인수는 미검증으로 표시한다.
 
-**명령:** 기존 회귀는 아래 첫 줄. 둘째 줄은 **[제안·파일 생성 후]**이며 L1은 STOREOS_REQUIRE_PG=1과 별도 DB 준비가 선행한다.
+**명령:** 기존 회귀는 아래 첫 줄. 둘째 줄은 **[제안·파일 생성 후]**이며 L1은 STOREOS_REQUIRE_PG=1과 별도 DB 준비가 선행한다. (2026-10-04 정정: 둘째 줄의 원래 경로 test/security/test_manager_conversation_scope.py, test/integration/test_manager_conversation_pg.py, test/unit/domain/test_manager_intake_contracts.py 는 존재하지 않아 수집 대상이 없었다. 따라서 둘째 줄을 실제 Q02 PG 시험으로 바꾸고, PG가 필요 없는 단위·웹 시험을 셋째, 넷째 줄로 추가했다. PG 시험은 공유 DB를 truncate하므로 한 번에 한 pytest 프로세스만 실행해야 한다.)
 
 ~~~powershell
 uv run pytest test/security/test_assistant_scope.py test/security/test_manager_case_persistence_security.py test/security/test_jwt_rls.py test/unit/domain/test_runtime_contracts.py
-uv run pytest test/security/test_manager_conversation_scope.py test/integration/test_manager_conversation_pg.py test/unit/domain/test_manager_intake_contracts.py
+uv run pytest test/security/test_manager_conversation_rls_pg.py test/integration/test_manager_conversations_pg.py test/integration/test_manager_conversations_api_pg.py test/integration/test_manager_intents_api_pg.py test/integration/test_manager_intents_api_replay_pg.py test/integration/test_manager_intent_acceptance_pg.py test/integration/test_manager_message_tick_e2e_pg.py
+uv run pytest test/unit/auth/test_identity_platform_jwt.py test/unit/domain/test_manager_message_item_result.py
+cd web; pnpm vitest run components/ManagerConversationSurface.test.tsx
 ~~~
 
 **수용/증거:** non-skip L1 RLS·rollback·새 세션 복원, 요청과 별개 연결의 DB oracle, trace redaction. 기존 읽기 reader에 쓰기 메서드를 추가해 센서를 무력화하지 않는다. 새 포트·contract sentinel·TESTING 인벤토리를 같은 변경으로 동기화한다.

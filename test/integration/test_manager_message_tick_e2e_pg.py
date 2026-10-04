@@ -451,6 +451,64 @@ def test_message_without_supported_work_publishes_only_clarifications(env, start
         assert _count(env, table) == 0
 
 
+def test_ambiguous_stop_request_asks_for_target_and_changes_no_work(env, start_worker):
+    """R68-02 M1: 'that one, cancel it' without a case target is a question, not a change."""
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    from test.manager_case_support import make_case_change
+
+    tenant, store = env["access"].tenant_id, env["conversation"].store_ids[0]
+    existing = make_case_change(tenant, store)
+    PostgresManagerCaseRepository(env["app"]).create(
+        existing, GucTenantScope(tenant), store_id=store
+    )
+    case_sql = "SELECT * FROM manager_cases WHERE case_id=%s"
+    before = env["admin"].execute(case_sql, (existing.case.case_id,)).fetchone()
+    base = {"workload": "margin", "due_at": None, "business_date": None}
+    items = (
+        {
+            **base,
+            "kind": "stop",
+            "work_summary": "그거 취소해 줘.",
+            "target_tokens": [],
+            "ambiguity_codes": ["target.unclear"],
+        },
+        {
+            **base,
+            "kind": "change",
+            "work_summary": "그거 내일로 바꿔 줘.",
+            "target_tokens": ["$store"],
+            "ambiguity_codes": [],
+        },
+    )
+    runner, gateway = start_worker(FixedModelGateway(extra_items=items, with_task=False))
+    report = _tick_until_completed(env, runner, attempts=4)
+    receipt = _receipt(env)
+    assert receipt["status"] == "completed", (receipt, report["manager_message_errors"])
+    assert gateway.stages == ["interpret"], "an unresolved stop or change is never planned"
+    results = (
+        env["admin"]
+        .execute(
+            "SELECT item_index,disposition,reason_code "
+            "FROM agent_manager_message_item_results ORDER BY item_index"
+        )
+        .fetchall()
+    )
+    assert results == [
+        {"item_index": index, "disposition": "clarification", "reason_code": "target_required"}
+        for index in (0, 1)
+    ]
+    assert _count(env, "agent_intent_drafts") == 0
+    assert _count(env, "agent_action_decisions") == 0
+    for table in ("agent_responsibilities", "outbox"):
+        assert _count(env, table) == 0
+    assert _count(env, "manager_cases") == 1
+    assert env["admin"].execute(case_sql, (existing.case.case_id,)).fetchone() == before
+
+
 _KILLED_WORKER = """
 import os, sys
 from src.infrastructure.composition import config

@@ -40,6 +40,28 @@ def intake(seed_tenants, pg_admin, app_conn_factory, monkeypatch):
             "VALUES (%s,%s,%s,'owner','active')",
             (str(uuid4()), tenant, actor),
         )
+    # Tokens whose verified claims differ from the default tenant-A owner.
+    identities: dict[str, ProductIdentity] = {}
+
+    def add_identity(token, *, role, tenant_id=tenant, store_id=None, actor=None):
+        """Register a token; a new actor also gets a real user and membership row."""
+        if actor is None:
+            actor = str(uuid4())
+            pg_admin.execute(
+                "INSERT INTO users(id,tenant_id,role) VALUES (%s,%s,%s)", (actor, tenant_id, role)
+            )
+            pg_admin.execute(
+                "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+                "VALUES (%s,%s,%s,%s,%s,'active')",
+                (str(uuid4()), tenant_id, actor, store_id, role),
+            )
+        identities[token] = ProductIdentity(tenant_id, actor, role, store_id)
+        return actor
+
+    def resolve(token, selected_store_id):
+        if token in identities:
+            return identities[token]
+        return ProductIdentity(tenant, actors[token], "owner", selected_store_id)
 
     def client(*, ready=True, selected_store_id=None):
         service = ManagerConversations(
@@ -52,9 +74,7 @@ def intake(seed_tenants, pg_admin, app_conn_factory, monkeypatch):
         )
         return TestClient(
             create_app(
-                product_identity_resolver=lambda token: ProductIdentity(
-                    tenant, actors[token], "owner", selected_store_id
-                ),
+                product_identity_resolver=lambda token: resolve(token, selected_store_id),
                 manager_conversations_service=service,
                 manager_message_processing_ready=lambda: ready,
             )
@@ -66,7 +86,9 @@ def intake(seed_tenants, pg_admin, app_conn_factory, monkeypatch):
         "tenant": tenant,
         "store": store,
         "other_store": seed_tenants["store_b"],
+        "other_tenant": seed_tenants["tenant_b"],
         "actors": actors,
+        "add_identity": add_identity,
         "app_factory": app_conn_factory,
     }
 
@@ -313,3 +335,163 @@ def test_revisit_lists_own_conversations_newest_first_across_pages(intake):
     empty = fresh.get(BASE, headers=headers("list", actor="other"))
     assert empty.status_code == 200
     assert empty.json() == {"items": [], "next_cursor": None}
+
+
+_INTAKE_TABLES = (
+    "agent_conversations",
+    "agent_conversation_contents",
+    "agent_conversation_messages",
+    "agent_message_processing",
+    "agent_conversation_commands",
+)
+
+
+def row_counts(intake):
+    """Superuser oracle for durable rows; visibility is judged by the app-role API above."""
+    admin = intake["admin"]
+    return {
+        t: admin.execute(f"SELECT count(*) AS n FROM {t}").fetchone()["n"] for t in _INTAKE_TABLES
+    }
+
+
+def send(client, path, key, text, version, *, actor="owner", client_message_id=None):
+    return client.post(
+        path,
+        headers=headers(key, actor=actor),
+        json={
+            "client_message_id": client_message_id or str(uuid4()),
+            "message": text,
+            "expected_version": version,
+        },
+    )
+
+
+def test_other_actor_cannot_append_or_page_another_private_conversation(intake):
+    client = intake["client"]()
+    conversation_id = create(client, intake)
+    path = f"{BASE}/{conversation_id}/messages"
+    for n in (1, 2):
+        assert send(client, path, f"message-{n}", f"원가 확인 {n}", n).status_code == 201
+    cursor = client.get(path, headers=headers("read"), params={"limit": 1}).json()["next_cursor"]
+    assert cursor
+    before = row_counts(intake)
+    other = headers("read", actor="other")
+    assert client.get(f"{BASE}/{conversation_id}", headers=other).status_code == 404
+    assert client.get(path, headers=other, params={"limit": 1, "cursor": cursor}).status_code == 404
+    assert send(client, path, "intrude", "남의 대화에 추가", 3, actor="other").status_code == 404
+    assert row_counts(intake) == before
+    page = client.get(path, headers=headers("read"), params={"limit": 1, "cursor": cursor})
+    assert page.status_code == 200
+    assert [item["text"] for item in page.json()["items"]] == ["원가 확인 2"]
+
+
+def test_other_tenant_identity_cannot_read_write_or_list_tenant_a_conversation(intake):
+    intake["add_identity"]("tenant-b", role="owner", tenant_id=intake["other_tenant"])
+    client = intake["client"]()
+    conversation_id = create(client, intake)
+    path = f"{BASE}/{conversation_id}/messages"
+    assert send(client, path, "message", "오늘 마진 확인", 1).status_code == 201
+    before = row_counts(intake)
+    foreign = headers("read", actor="tenant-b")
+    assert client.get(f"{BASE}/{conversation_id}", headers=foreign).status_code == 404
+    assert client.get(path, headers=foreign).status_code == 404
+    assert (
+        send(client, path, "intrude", "다른 회사 대화에 추가", 2, actor="tenant-b").status_code
+        == 404
+    )
+    listed = client.get(BASE, headers=foreign)
+    assert listed.status_code == 200
+    assert listed.json() == {"items": [], "next_cursor": None}
+    assert row_counts(intake) == before
+
+
+def test_store_manager_history_and_list_exclude_conversation_after_store_membership_moves(intake):
+    store = intake["store"]
+    manager = intake["add_identity"]("manager", role="store_manager", store_id=store)
+    # The same actor without a selected store: scope comes from current membership only.
+    intake["add_identity"]("manager-unselected", role="store_manager", actor=manager)
+    client = intake["client"]()
+    created = client.post(
+        BASE, headers=headers("create", actor="manager"), json={"store_ids": [store]}
+    )
+    assert created.status_code == 201, created.text
+    conversation_id = created.json()["conversation_id"]
+    path = f"{BASE}/{conversation_id}/messages"
+    assert send(client, path, "message", "매장 재고 확인", 1, actor="manager").status_code == 201
+    listed = client.get(BASE, headers=headers("list", actor="manager-unselected"))
+    assert [item["conversation_id"] for item in listed.json()["items"]] == [conversation_id]
+
+    moved = str(uuid4())
+    intake["admin"].execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'moved store')",
+        (moved, intake["tenant"]),
+    )
+    intake["admin"].execute(
+        "UPDATE tenant_memberships SET store_id=%s WHERE tenant_id=%s AND user_id=%s",
+        (moved, intake["tenant"], manager),
+    )
+    for token in ("manager", "manager-unselected"):
+        assert client.get(path, headers=headers("read", actor=token)).status_code == 404
+        assert (
+            client.get(
+                f"{BASE}/{conversation_id}", headers=headers("read", actor=token)
+            ).status_code
+            == 404
+        )
+    listed = client.get(BASE, headers=headers("list", actor="manager-unselected"))
+    assert listed.status_code == 200
+    assert listed.json() == {"items": [], "next_cursor": None}
+    # Hidden by current scope, not deleted.
+    assert row_counts(intake)["agent_conversations"] == 1
+
+
+def test_create_replay_returns_same_conversation_and_one_row(intake):
+    body = {"store_ids": [intake["store"]]}
+    first = intake["client"]().post(BASE, headers=headers("create"), json=body)
+    assert first.status_code == 201, first.text
+    replay = intake["client"]().post(BASE, headers=headers("create"), json=body)
+    assert replay.status_code == 201, replay.text
+    assert replay.json() == first.json()
+    extra = str(uuid4())
+    intake["admin"].execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'second store')",
+        (extra, intake["tenant"]),
+    )
+    conflict = intake["client"]().post(
+        BASE, headers=headers("create"), json={"store_ids": [intake["store"], extra]}
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"] == "manager_conversation_conflict"
+    counts = row_counts(intake)
+    assert (counts["agent_conversations"], counts["agent_conversation_commands"]) == (1, 1)
+
+
+def test_same_key_different_body_is_409_and_keeps_first_message(intake):
+    client = intake["client"]()
+    conversation_id = create(client, intake)
+    path = f"{BASE}/{conversation_id}/messages"
+    client_id = str(uuid4())
+    first = send(client, path, "message", "첫 번째 요청", 1, client_message_id=client_id)
+    assert first.status_code == 201, first.text
+    for changed_client in (client_id, str(uuid4())):
+        conflict = send(client, path, "message", "바뀐 요청", 1, client_message_id=changed_client)
+        assert conflict.status_code == 409
+        assert conflict.json()["detail"] == "manager_conversation_conflict"
+    history = client.get(path, headers=headers("read"))
+    assert history.status_code == 200
+    assert [item["text"] for item in history.json()["items"]] == ["첫 번째 요청"]
+    assert row_counts(intake)["agent_conversation_contents"] == 1
+
+
+def test_stale_token_role_is_not_authority_over_current_membership(intake):
+    client = intake["client"]()
+    conversation_id = create(client, intake)
+    owner = intake["actors"]["owner"]
+    intake["admin"].execute(
+        "UPDATE tenant_memberships SET role='hq_admin' WHERE tenant_id=%s AND user_id=%s",
+        (intake["tenant"], owner),
+    )
+    intake["add_identity"]("owner-as-hq", role="hq_admin", actor=owner)
+    detail = f"{BASE}/{conversation_id}"
+    assert client.get(detail, headers=headers("read")).status_code == 404
+    assert client.get(detail, headers=headers("read", actor="owner-as-hq")).status_code == 200

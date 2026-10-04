@@ -323,3 +323,89 @@ def test_processing_reader_checks_owner_and_intake_rejects_forged_initial_proces
             request_hash="d" * 64,
             now=at,
         )
+
+
+def _intake_row_counts(env):
+    tables = (
+        "agent_conversation_contents",
+        "agent_conversation_messages",
+        "agent_message_processing",
+    )
+    return [env["admin"].execute(f"SELECT count(*) AS n FROM {t}").fetchone()["n"] for t in tables]
+
+
+def test_same_key_same_body_parallel_replay_returns_one_receipt(conversation_env):
+    from concurrent.futures import ThreadPoolExecutor
+
+    env = conversation_env
+    create(env)
+    client = str(uuid4())
+
+    def attempt(_):
+        return append_text(env, client_message_id=client)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(attempt, range(2))
+    assert first == second
+    assert _intake_row_counts(env) == [1, 1, 1]
+
+
+def test_append_commit_then_response_loss_replays_the_committed_receipt(
+    conversation_env, monkeypatch
+):
+    env = conversation_env
+    item = create(env)
+    client = str(uuid4())
+    committed = []
+    deliver = env["repo"].append_text
+
+    def lose_response_after_commit(*args, **kwargs):
+        committed.append(deliver(*args, **kwargs))
+        raise ConnectionError("response lost after the intake transaction committed")
+
+    monkeypatch.setattr(env["repo"], "append_text", lose_response_after_commit)
+    with pytest.raises(ConnectionError):
+        append_text(env, client_message_id=client)
+    fresh = dict(env, repo=PostgresManagerConversationRepository(env["app"]))
+    replay = append_text(fresh, client_message_id=client, now=env["now"] + timedelta(seconds=5))
+    assert committed == [replay]
+    assert _intake_row_counts(env) == [1, 1, 1]
+    assert fresh["repo"].load(item.conversation_id, env["access"], now=env["now"]).version == 2
+
+
+def test_conversation_access_resolver_rejects_superuser_and_staff(
+    conversation_env, admin_conn_factory
+):
+    from src.application.use_cases.product_actions import ProductIdentity
+    from src.domain.errors import AgentRuntimeUnavailable
+    from src.infrastructure.persistence.conversation_access import (
+        PostgresManagerConversationAccess,
+    )
+
+    env = conversation_env
+    tenant, store = env["access"].tenant_id, env["seeds"]["store_a"]
+    owner = ProductIdentity(tenant, env["access"].actor_id, "owner")
+    resolved = PostgresManagerConversationAccess(env["app"]).resolve(owner)
+    assert resolved.authorized_store_ids == frozenset({store})
+    with pytest.raises(AgentRuntimeUnavailable, match="app database role"):
+        PostgresManagerConversationAccess(admin_conn_factory).resolve(owner)
+    staff = str(uuid4())
+    env["admin"].execute(
+        "INSERT INTO users(id,tenant_id,role) VALUES (%s,%s,'staff')", (staff, tenant)
+    )
+    env["admin"].execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES (%s,%s,%s,%s,'staff','active')",
+        (str(uuid4()), tenant, staff, store),
+    )
+    with pytest.raises(PermissionDenied):
+        PostgresManagerConversationAccess(env["app"]).resolve(
+            ProductIdentity(tenant, staff, "staff", store)
+        )
+    item = create(env)
+    with pytest.raises(PermissionDenied):
+        env["repo"].load(
+            item.conversation_id,
+            ConversationAccess(tenant, staff, frozenset({store}), role="staff"),
+            now=env["now"],
+        )

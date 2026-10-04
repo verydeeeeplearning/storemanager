@@ -154,6 +154,51 @@ describe('ManagerConversationSurface', () => {
     expect(posts[2]).toMatchObject({ expected_version: 3 });
   });
 
+  it('does not send on Enter, including during IME composition', async () => {
+    const posts: unknown[] = [];
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') {
+        posts.push(JSON.parse(String(init.body)));
+        return json({ message_id: 'm1' }, 201);
+      }
+      return conversationReads(url, [])!;
+    });
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    const input = await screen.findByLabelText('매니저에게 보낼 메시지');
+    fireEvent.change(input, { target: { value: '재고 확인' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 229, isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', isComposing: false });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', ctrlKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(posts).toHaveLength(0);
+    // Positive control: the named button is the only way to send.
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+  });
+
+  it('does not write the draft or sent text to browser storage', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const posts: unknown[] = [];
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') {
+        posts.push(JSON.parse(String(init.body)));
+        return json({ message_id: 'm1' }, 201);
+      }
+      return conversationReads(url, [])!;
+    });
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    fireEvent.change(await screen.findByLabelText('매니저에게 보낼 메시지'), {
+      target: { value: '개인 사정으로 내일 쉬어요' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(setItem).not.toHaveBeenCalled();
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      expect(storage.length).toBe(0);
+    }
+    setItem.mockRestore();
+  });
+
   it('marks a send refused for closed processing as not received', async () => {
     stubFetch((url, init) => {
       if (init?.method === 'POST') {
