@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T19:00:00+00:00",
+  "updated_at": "2026-10-04T22:30:00+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -205,6 +205,12 @@
           "checks": "PG79/0skip before same-behavior registry move; final donor/architecture+related161/0skip; Ruff/format624/mypy672/API current; scoped CLEAR/APPROVE issue0. Broad/full gate not passed.",
           "scope": "Runtime/business contract, DB structural guards, actual compiled model instructions and feature tool filtering. Synthetic lower SQL is not mgr runtime admission or actual production producer/consumer/publication proof.",
           "source_snapshot": "evidence/manager-business-instructions-candidate.json"
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit df50598f (capability-routing-contract.md K01 supplement)",
+          "checks": "15 added columns for F03/F05/F06 with file:line evidence (read-only survey).",
+          "limitations": "8 values not found (prod manifest mgr01 row, result-fact writer, run budget values, cost tags, POS/bizinfo collection cadence, heartbeat sensor, 503 location) and 3 doc/code mismatches recorded in the document."
         }
       ],
       "remaining_acceptance": "Actual mgr01 capability/graph/instruction/tool/artifact/sensor, three-workload routing and actual model/consumer handoff/admission remain. Real producer/Decision/private draft publication contracts exist, but they do not prove real planning/worker readiness or full observation scope."
@@ -272,7 +278,7 @@
           "source_snapshot": "evidence/intent-confirm-candidate.json"
         }
       ],
-      "remaining_acceptance": "Accepted-intent snapshots/message tombstones/command and work links, typed acceptance/wakeup/control/completion owners, operational retention/purge remain. Private conversation/processing/events/proposed responsibility/Decision and private intent publication (migrations0139~0144) are implemented supporting components; K02 remains incomplete."
+      "remaining_acceptance": "Migrations 0139-0146 implement conversations, messages, processing receipts, events, responsibilities and commands, intent drafts and commands, accepted-intent snapshots and links, action decisions and heads, item results and wakeup commitments with RLS and replay tests. Remaining: fresh-DB versus upgrade-path migration test, operational retention/purge (K15), and decision dispatches only when a later stage needs them (PLAN_68:434)."
     },
     {
       "id": "P68-K03",
@@ -428,6 +434,24 @@
           "artifact": "commit a3052fce (migration 0143, manager_message_item_results.py, settlement mixed path)",
           "checks": "PG: related 9 files 107 passed, handoff-adjacent 42 passed, settlement+tick e2e 18 passed (fixed-model: 1 plan + 1 unsupported in one reply; zero-plan target/details/evidence clarifications), DB isolation 3 passed. Unit+harness 6022 passed (1 known dependabot SHA failure). Domain entity unit 23 passed, coverage 100%. Independent verify: no high findings; 2 medium fixed in the same commit.",
           "scope": "Mixed message settlement for supported tasks plus unsupported/clarification items, atomic with drafts, decisions, answer and receipt. Not covered: confident question answers, responsibility, change/stop item owners (message waits), non-store question targets (wait), retirement sweep, heartbeat."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit e6b2ad0f (owner_not_wired, migration 0146)",
+          "checks": "Independent verify on private PG storeos_m1fix: unit 50, harness 7, target PG 21, message PG regression 93 passed; 0146 function body equals 0143 plus one branch.",
+          "scope": "Confident question/responsibility/change/stop items without a wired owner now settle as unsupported/owner_not_wired so the message completes. Owners themselves remain unwired."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit f47cf59f (test_manager_message_recovery_pg.py)",
+          "checks": "4 passed on private PG storeos_k05 (191s): hard exit after model return (interpret, plan), right after review publication commit, right after confirm commit; plus the existing claim hard exit.",
+          "scope": "Hard-exit coverage now spans all four PLAN_68A:359 points. The abandoned run ends via the queue's 30s outer retry backoff."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit 078ecf0f (D68-17)",
+          "checks": "User decision recorded in PLAN_68/68A/68C.",
+          "scope": "mgr01 observation source is the work-evidence path; no kernel sensor registration in K04. Liveness heartbeat moved to K06; ToolPolicyGateway audit difference recorded for K15/Q06."
         }
       ],
       "remaining_acceptance": "Implement actual recoverable manager message worker on existing runtime/queue: current input/authority, interpret run, item planning runs, exact answer/private publication, heartbeat/lost response/hard exit/reclaim/retry. Complete questions/unsupported/responsibility/change/stop/partial-item owners; supply default API/tick callers and active source sensors before mgr01 admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. GCP/secret/Kakao/LAB holds remain. Scoped evidence does not complete K04/intake/whole plan."
@@ -639,6 +663,12 @@
           "artifact": "evidence/manager-events-final.xml",
           "checks": "195 passed,0 skipped; event/actor/source identity plus existing private intake/processing/API/RLS, domain and composition/pool/architecture checks.",
           "scope": "Local metadata storage/key factory only; no live source producer, event consumer, model/intent worker, responsibility/decision storage or UI rollout claimed."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit dbccdee0 (acceptance-matrix test_nodeids/evidence_layer/latest_run_id, test-environments.md, test_plan68_verification_inventory.py)",
+          "checks": "Inventory sensor 25 passed (17 negative mutations); with test_verify_declares_what_it_does_not_run 32 passed.",
+          "limitations": "PLAN_68C §4 tasks 2-3 (collection record, aggregate negative fixtures) and L1 preflight code enforcement remain; latest_run_id is null for all 21 requirements."
         }
       ],
       "remaining_acceptance": "Fresh full acceptance after outstanding adapter and baseline/environment issues are resolved; requirement evidence remains partial."
@@ -849,6 +879,12 @@
           "artifact": "in-app browser session against the real local backend (no mock upstream)",
           "checks": "Local browser demo: API scripts/dev/run_manager_demo.py api on storeos_dev (55468, seeded by scripts/seed/seed_manager_demo.py), web pnpm dev with STOREOS_API_URL=127.0.0.1:8080 and E2E test session (owner). /today shows the manager entry link; /manager, /manager/work, /manager/context open with aria-current on the matching destination (매니저, 맡긴 일, 우리 가게); store switch to 수성점 works. Horizontal overflow measured by documentElement.scrollWidth vs innerWidth on all 3 routes at 320, 375, 768, 1366px: 12/12 without overflow. All a/button elements have a text or aria-label name (0 unnamed); the empty names reported by the accessibility-tree tool were a tool display artifact.",
           "limitations": "Real iOS Safari and Android Chrome not tested (no devices). Closed-shell notice still marks '오늘' as current (deferred by M1 AppShell ADR). No Playwright spec for the open shell."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "e2e/manager/tests/agent-conversation.spec.ts (uncommitted until the Q02 rerun)",
+          "checks": "aria-current assertions added for the open shell's three destinations; type check only, not yet run.",
+          "limitations": "Settles F15: the open-shell spec existed for navigation but did not check aria-current. It runs in the Q02 rerun."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -877,6 +913,12 @@
           "artifact": "e2e/manager/tests/agent-conversation.spec.ts",
           "checks": "pnpm run e2e:manager (new playwright.manager.config.ts, e2e/manager/) on 55468 storeos_dev: seed 1 + 5 customer flows passed, retries 0, server Traceback 0, no 5xx. Real API + real DB; model is the fixed ManagerDemoGateway and tick runs as a subprocess. U03: revisit after navigating to /manager/work keeps the sent message and its answer in the same conversation; Enter inserts a newline and does not send; review card at 320px has no horizontal overflow.",
           "limitations": "Full reload during 'sending' drops the unaccepted message (M1 rule: no restore after full reload). Real-device mobile smoke unverified."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit cf48ee83 (leave-guard, StoreSwitcher, ManagerConversationSurface)",
+          "checks": "Simplify before/after equal; independent verify then 2 blockers fixed; vitest 2101 passed, unit+harness 68 passed, tsc/eslint clean.",
+          "limitations": "Store switch and shell links ask before discarding unsent text or unconfirmed messages; new-tab/download/same-screen/external links are not intercepted. No Playwright run for the switch yet."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -915,6 +957,12 @@
           "artifact": "e2e/manager/tests/agent-intake.spec.ts",
           "checks": "pnpm run e2e:manager (new playwright.manager.config.ts, e2e/manager/) on 55468 storeos_dev: seed 1 + 5 customer flows passed, retries 0, server Traceback 0, no 5xx. Real API + real DB; model is the fixed ManagerDemoGateway and tick runs as a subprocess. U04: dismiss shows '접수하지 않기로 했어요.' and is restored from the server after reload; confirm shows '업무가 접수됐어요.' with a /cases/ link.",
           "limitations": "Fixed-model drafts only (1 item per message); 3-item partial dismiss is covered by vitest and PG tests, not by this browser suite. Candidate selection deferred to K04/K08."
+        },
+        {
+          "at": "2026-10-04T22:30:00+00:00",
+          "artifact": "commit cf48ee83 (review card store/business date/completion criterion; IntentReviewItemDTO.business_date)",
+          "checks": "Review tests 3, business-date unit 4, label parity, PG dismissal 16, tick default-API business_date=2026-07-14 assertion passed.",
+          "limitations": "Business date comes only from the exact bound evidence version. Card does not distinguish 'no date' from 'evidence unreadable'. Candidate selection deferred to K08 (D68-16)."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -1233,7 +1281,7 @@
       "evidence": []
     }
   ],
-  "next_action": "M1 is NOT closed (independent gate review 2026-10-04: K04, U03, U04 NOT_MET in M1 scope; K01, Q01 M0 deliverables missing). Follow docs/release/plan68/m1-closure-gaps-20261004.md: K04 item owners, U04 card fields, U03 store-switch guard, mgr01 sensor, K01 routing table, Q01 matrix, hard-exit tests, ledger hygiene, then Q02 rerun and the M1 gate record. K05 wakeup ledger is in verification. Holds unchanged.",
+  "next_action": "M1 closure items 1-8 from docs/release/plan68/m1-closure-gaps-20261004.md are committed (K04 owner_not_wired e6b2ad0f, hard exits f47cf59f, D68-17 sensor decision 078ecf0f, K01 table df50598f, Q01 dbccdee0, U03/U04 cf48ee83). Next: Q02 rerun of the §5 PG and web suites plus the manager Playwright suite (with the new open-shell aria-current assertions), then the M1 gate record. Real-device mobile text smoke stays unverified. Then M2 K06 per D68-18. Holds unchanged.",
   "running_checks": [],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [
@@ -1970,6 +2018,25 @@
         "docs/release/plan68/m1-closure-gaps-20261004.md"
       ],
       "correction": "The previous next_action said M1 local evidence was complete except the device smoke; that contradicted K04 remaining_acceptance and is withdrawn."
+    },
+    {
+      "at": "2026-10-04T22:30:00+00:00",
+      "decision": "D68-17",
+      "summary": "mgr01 observation source is the work-evidence path, not a kernel SensorPort; any future kernel sensor delegates to PostgresManagerWorkSources; liveness heartbeat belongs to K06; audit difference goes to K15/Q06. Q01 matrix lives in acceptance-matrix.json.",
+      "files": [
+        "docs/plans/PLAN_68_agent_first_manager.md",
+        "docs/plans/PLAN_68A_agent_manager_contracts.md",
+        "docs/plans/PLAN_68C_agent_manager_verification.md"
+      ]
+    },
+    {
+      "at": "2026-10-04T22:30:00+00:00",
+      "decision": "D68-18",
+      "summary": "K06 consumer is a new /tick stage (claim and run creation only); source rereads use the accepting owner's re-verified on-behalf authority; K06 recheck runs make no model call; results may keep monitoring with the next commitment, move to needs_takeover, or resolve only when CompletionContract.unmet is empty; failed is never automatic.",
+      "files": [
+        "docs/plans/PLAN_68_agent_first_manager.md",
+        "docs/plans/PLAN_68A_agent_manager_contracts.md"
+      ]
     }
   ]
 }
