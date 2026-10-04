@@ -149,3 +149,26 @@ def test_unconfigured_app_fails_closed_after_authentication(intent_api):
     client = TestClient(create_app(product_identity_resolver=value["identities"].get))
     response = client.get(f"{BASE}/{value['draft'].intent_id}", headers=headers())
     assert response.status_code == 503
+
+
+def test_review_screen_restores_every_draft_of_a_source_message(intent_api):
+    """PLAN_68B U04: 다시 열어도 같은 메시지의 초안 전체를 복원한다."""
+    draft = intent_api["draft"]
+    client = intent_api["client"]
+    response = client.get(BASE, params={"message_id": draft.source_message_id}, headers=headers())
+    assert response.status_code == 200, response.text
+    assert response.headers["Cache-Control"] == "no-store"
+    items = response.json()["items"]
+    assert draft.intent_id in [item["intent_id"] for item in items]
+    assert {item["source_message_id"] for item in items} == {draft.source_message_id}
+
+    # Another owner sees neither the drafts nor whether the message exists.
+    other = client.get(
+        BASE, params={"message_id": draft.source_message_id}, headers=headers(token="other")
+    )
+    assert other.status_code == 404
+    missing = client.get(
+        BASE, params={"message_id": "00000000-0000-4000-8000-000000000999"}, headers=headers()
+    )
+    assert missing.status_code == 404
+    assert client.get(BASE, headers=headers()).status_code == 422

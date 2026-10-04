@@ -278,3 +278,38 @@ def test_owner_selected_store_is_context_not_a_reduction_of_tenant_wide_authorit
     detail = client.get(f"{BASE}/{created.json()['conversation_id']}", headers=headers("read"))
     assert detail.status_code == 200
     assert set(detail.json()["store_ids"]) == {intake["store"], extra}
+
+
+def test_revisit_lists_own_conversations_newest_first_across_pages(intake):
+    """PLAN_68 §15.2: 앱을 다시 열면 같은 대화를 목록에서 다시 찾을 수 있다."""
+    client = intake["client"]()
+    created = []
+    for n in range(3):
+        response = client.post(
+            BASE, headers=headers(f"create-{n}"), json={"store_ids": [intake["store"]]}
+        )
+        assert response.status_code == 201, response.text
+        created.append(response.json()["conversation_id"])
+
+    fresh = intake["client"]()
+    first = fresh.get(BASE, params={"limit": 2}, headers=headers("list"))
+    assert first.status_code == 200, first.text
+    assert first.headers["Cache-Control"] == "private, no-store"
+    assert [item["conversation_id"] for item in first.json()["items"]] == created[:0:-1]
+    assert first.json()["items"][0]["store_ids"] == [intake["store"]]
+    cursor = first.json()["next_cursor"]
+    assert cursor
+
+    second = fresh.get(BASE, params={"limit": 2, "cursor": cursor}, headers=headers("list"))
+    assert second.status_code == 200, second.text
+    assert [item["conversation_id"] for item in second.json()["items"]] == [created[0]]
+    assert second.json()["next_cursor"] is None
+
+    # A cursor issued to one actor cannot page through another actor's list.
+    other = fresh.get(
+        BASE, params={"limit": 2, "cursor": cursor}, headers=headers("list", actor="other")
+    )
+    assert other.status_code == 422
+    empty = fresh.get(BASE, headers=headers("list", actor="other"))
+    assert empty.status_code == 200
+    assert empty.json() == {"items": [], "next_cursor": None}

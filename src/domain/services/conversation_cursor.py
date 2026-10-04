@@ -8,6 +8,8 @@ import hmac
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
 
 from src.domain.entities.manager_conversation import (
     ConversationAccess,
@@ -23,14 +25,59 @@ class MessagePageCursor:
     high_watermark: int
 
 
+@dataclass(frozen=True, slots=True)
+class ConversationListCursor:
+    """Keyset position: the last listed conversation, newest-first order."""
+
+    before_updated_at: datetime
+    before_conversation_id: str
+
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+_LIST_KEY_PURPOSE = b"storeos.manager.conversation-list.v1"
+
+
 def _scope_digest(access: ConversationAccess) -> str:
     value = [access.tenant_id, access.actor_id, sorted(access.authorized_store_ids)]
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
 
 def _epoch_microseconds(value: datetime) -> int:
-    delta = value - datetime(1970, 1, 1, tzinfo=UTC)
+    delta = value - _EPOCH
     return delta.days * 86_400_000_000 + delta.seconds * 1_000_000 + delta.microseconds
+
+
+def _sign(key: bytes, payload: dict[str, object]) -> str:
+    encoded = base64.urlsafe_b64encode(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).rstrip(b"=")
+    return encoded.decode("ascii") + "." + hmac.new(key, encoded, hashlib.sha256).hexdigest()
+
+
+def _verified_payload(key: bytes, token: str, keys: set[str]) -> dict[str, Any]:
+    """Raise ValueError/TypeError unless the token is ours, untampered and has exactly `keys`."""
+    if not isinstance(token, str) or len(token) > 2048:
+        raise ValueError
+    encoded, signature = token.split(".")
+    data = encoded.encode("ascii")
+    expected = hmac.new(key, data, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        raise ValueError
+    raw = base64.b64decode(data + b"=" * (-len(data) % 4), altchars=b"-_", validate=True)
+    payload = json.loads(raw)
+    if not isinstance(payload, dict) or set(payload) != keys:
+        raise ValueError
+    return payload
+
+
+def _lifetime(ttl: timedelta) -> None:
+    if not timedelta(0) < ttl <= timedelta(hours=1):
+        raise InvalidValue("conversation cursor lifetime must be within one hour")
+
+
+def _limit(limit: int) -> None:
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise InvalidValue("invalid conversation cursor bounds")
 
 
 def _bounds(after: int, watermark: int, limit: int, last_sequence: int) -> None:
@@ -49,6 +96,8 @@ class ConversationCursorCodec:
         if not isinstance(key, bytes) or len(key) < 32:
             raise InvalidValue("conversation cursor signing key requires 32 bytes")
         self._key = key
+        # The list cursor gets its own derived key so the two cursor kinds never share a MAC.
+        self._list_key = hmac.new(key, _LIST_KEY_PURPOSE, hashlib.sha256).digest()
 
     def encode(
         self,
@@ -63,9 +112,8 @@ class ConversationCursorCodec:
     ) -> str:
         require_conversation_access(conversation, access, now=now)
         _bounds(after_sequence, high_watermark, limit, conversation.last_sequence)
-        if not timedelta(0) < ttl <= timedelta(hours=1):
-            raise InvalidValue("conversation cursor lifetime must be within one hour")
-        payload = {
+        _lifetime(ttl)
+        payload: dict[str, object] = {
             "v": 1,
             "c": conversation.conversation_id,
             "s": _scope_digest(access),
@@ -74,11 +122,7 @@ class ConversationCursorCodec:
             "l": limit,
             "e": _epoch_microseconds(min(now + ttl, conversation.expires_at)),
         }
-        encoded = base64.urlsafe_b64encode(
-            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-        ).rstrip(b"=")
-        signature = hmac.new(self._key, encoded, hashlib.sha256).hexdigest()
-        return encoded.decode("ascii") + "." + signature
+        return _sign(self._key, payload)
 
     def decode(
         self,
@@ -91,17 +135,7 @@ class ConversationCursorCodec:
     ) -> MessagePageCursor:
         require_conversation_access(conversation, access, now=now)
         try:
-            if not isinstance(token, str) or len(token) > 2048:
-                raise ValueError
-            encoded, signature = token.split(".")
-            data = encoded.encode("ascii")
-            expected = hmac.new(self._key, data, hashlib.sha256).hexdigest()
-            if not hmac.compare_digest(expected, signature):
-                raise ValueError
-            raw = base64.b64decode(data + b"=" * (-len(data) % 4), altchars=b"-_", validate=True)
-            payload = json.loads(raw)
-            if not isinstance(payload, dict) or set(payload) != {"v", "c", "s", "a", "h", "l", "e"}:
-                raise ValueError
+            payload = _verified_payload(self._key, token, {"v", "c", "s", "a", "h", "l", "e"})
             if (
                 type(payload["v"]) is not int
                 or payload["v"] != 1
@@ -115,5 +149,51 @@ class ConversationCursorCodec:
                 raise ValueError
             _bounds(payload["a"], payload["h"], payload["l"], conversation.last_sequence)
             return MessagePageCursor(payload["a"], payload["h"])
+        except (ValueError, TypeError, KeyError, UnicodeError, InvalidValue) as exc:
+            raise InvalidValue("invalid conversation cursor") from exc
+
+    def encode_list(
+        self,
+        access: ConversationAccess,
+        *,
+        before: ConversationListCursor,
+        now: datetime,
+        limit: int,
+        ttl: timedelta = timedelta(minutes=15),
+    ) -> str:
+        _limit(limit)
+        _lifetime(ttl)
+        payload: dict[str, object] = {
+            "v": 1,
+            "s": _scope_digest(access),
+            "u": _epoch_microseconds(before.before_updated_at),
+            "i": before.before_conversation_id,
+            "l": limit,
+            "e": _epoch_microseconds(now + ttl),
+        }
+        return _sign(self._list_key, payload)
+
+    def decode_list(
+        self, token: str, access: ConversationAccess, *, now: datetime, limit: int
+    ) -> ConversationListCursor:
+        """A changed actor or store scope invalidates the cursor instead of widening it."""
+        try:
+            _limit(limit)
+            payload = _verified_payload(self._list_key, token, {"v", "s", "u", "i", "l", "e"})
+            position, conversation_id = payload["u"], payload["i"]
+            if (
+                type(payload["v"]) is not int
+                or payload["v"] != 1
+                or payload["s"] != _scope_digest(access)
+                or type(payload["e"]) is not int
+                or _epoch_microseconds(now) >= payload["e"]
+                or type(position) is not int
+                or not isinstance(conversation_id, str)
+                or payload["l"] != limit
+            ):
+                raise ValueError
+            return ConversationListCursor(
+                _EPOCH + timedelta(microseconds=position), str(UUID(conversation_id))
+            )
         except (ValueError, TypeError, KeyError, UnicodeError, InvalidValue) as exc:
             raise InvalidValue("invalid conversation cursor") from exc

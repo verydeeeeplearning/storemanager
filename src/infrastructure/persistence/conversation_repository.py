@@ -38,6 +38,7 @@ _CONTENT_REF = re.compile(r"^private-conversation:([0-9a-f-]{36})$")
 
 if TYPE_CHECKING:
     from src.domain.interfaces.ports import ManagerConversationRepositoryPort
+    from src.domain.services.conversation_cursor import ConversationListCursor
 
     def _repository_contract(
         adapter: PostgresManagerConversationRepository,
@@ -580,6 +581,36 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 binding=binding,
                 now=now,
             )
+
+    def owned_conversations(
+        self,
+        access: ConversationAccess,
+        *,
+        before: ConversationListCursor | None,
+        limit: int,
+        now: datetime,
+    ) -> tuple[ManagerConversation, ...]:
+        _now(now)
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise InvalidValue("invalid conversation list page")
+        keyset = ""
+        params: list[object] = [access.tenant_id, access.actor_id, now]
+        if before is not None:
+            keyset = " AND (c.updated_at, c.conversation_id) < (%s, %s::uuid)"
+            params += [before.before_updated_at, before.before_conversation_id]
+        with self._session(access) as cur:
+            # RLS already hides conversations whose stores left the actor's membership.
+            cur.execute(
+                "SELECT c.*, ARRAY(SELECT s.store_id::text FROM agent_conversation_stores s "
+                "WHERE s.tenant_id=c.tenant_id AND s.conversation_id=c.conversation_id "
+                "ORDER BY s.store_id) AS store_ids "
+                "FROM agent_conversations c "
+                "WHERE c.tenant_id=%s AND c.owner_actor_id=%s AND c.expires_at>%s"
+                + keyset
+                + " ORDER BY c.updated_at DESC, c.conversation_id DESC LIMIT %s",
+                (*params, limit),
+            )
+            return tuple(_conversation(row) for row in cur.fetchall())
 
     def messages(
         self,

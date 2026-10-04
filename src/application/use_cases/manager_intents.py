@@ -39,6 +39,15 @@ class ManagerIntents:
             raise PermissionDenied("private intent review is unavailable")
         return draft
 
+    def review_drafts(
+        self, identity: ProductIdentity, message_id: str
+    ) -> tuple[ManagerIntentDraft, ...]:
+        access = self._access.resolve(identity)
+        drafts = self._drafts.review_drafts(message_id, access, now=self._now())
+        if drafts is None:
+            raise PermissionDenied("private intent review is unavailable")
+        return drafts
+
     def confirm(
         self,
         identity: ProductIdentity,

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
         MessageProcessingReceipt,
     )
     from src.domain.interfaces.ports.work_plan_authoring import AuthoringIdentity
+    from src.domain.services.conversation_cursor import ConversationListCursor
 
 
 class ManagerConversationRepositoryPort(Protocol):
@@ -41,6 +42,21 @@ class ManagerConversationRepositoryPort(Protocol):
     def load(
         self, conversation_id: str, access: ConversationAccess, *, now: datetime
     ) -> ManagerConversation: ...
+
+    def owned_conversations(
+        self,
+        access: ConversationAccess,
+        *,
+        before: ConversationListCursor | None,
+        limit: int,
+        now: datetime,
+    ) -> tuple[ManagerConversation, ...]:
+        """Unexpired conversations owned by the actor, newest `updated_at` first.
+
+        Keyset order is (updated_at DESC, conversation_id DESC), strictly after
+        `before`. Callers still revalidate each row against the current scope.
+        """
+        ...
 
     def append(
         self,

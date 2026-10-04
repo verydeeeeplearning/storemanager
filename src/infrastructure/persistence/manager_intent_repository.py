@@ -148,6 +148,24 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             self._processing._locked_processing(cur, message_id, access, now)
             return self._drafts(cur, access.tenant_id, message_id)
 
+    def review_drafts(
+        self, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> tuple[ManagerIntentDraft, ...] | None:
+        from src.domain.entities.manager_responsibility import _uuid
+
+        _uuid(message_id, "message_id")
+        with self._processing._session(access) as cur:
+            cur.execute(
+                "SELECT conversation_id FROM agent_conversation_messages "
+                "WHERE tenant_id=%s AND message_id=%s",
+                (access.tenant_id, message_id),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return None
+            self._processing._load(cur, str(row["conversation_id"]), access, now=now)
+            return self._drafts(cur, access.tenant_id, message_id)
+
     def publish(
         self,
         drafts: tuple[ManagerIntentDraft, ...],

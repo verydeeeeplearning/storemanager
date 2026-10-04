@@ -108,3 +108,50 @@ def test_invalid_sequence_boundaries_cannot_be_signed(after, watermark, limit):
             now=NOW,
             limit=limit,
         )
+
+
+# PLAN_68 M1 재방문: 대화 목록 커서는 메시지 커서와 다른 용도이므로 서로 바꿔 쓸 수 없다.
+def list_cursor(**kwargs):
+    from src.domain.services.conversation_cursor import ConversationListCursor
+
+    return ConversationCursorCodec(KEY).encode_list(
+        access(),
+        before=ConversationListCursor(NOW - timedelta(hours=1), conversation().conversation_id),
+        now=NOW,
+        limit=20,
+        **kwargs,
+    )
+
+
+def test_list_cursor_round_trips_the_last_seen_conversation():
+    page = ConversationCursorCodec(KEY).decode_list(list_cursor(), access(), now=NOW, limit=20)
+    assert page.before_updated_at == NOW - timedelta(hours=1)
+    assert page.before_conversation_id == conversation().conversation_id
+
+
+def test_list_and_message_cursors_cannot_be_exchanged():
+    codec = ConversationCursorCodec(KEY)
+    with pytest.raises(InvalidValue):
+        codec.decode(list_cursor(), conversation(), access(), now=NOW, limit=20)
+    with pytest.raises(InvalidValue):
+        codec.decode_list(issue(), access(), now=NOW, limit=20)
+
+
+def test_list_cursor_is_bound_to_actor_scope_page_shape_and_lifetime():
+    from uuid import UUID
+
+    codec = ConversationCursorCodec(KEY)
+    for denied, limit, now in (
+        (access(actor_id=str(UUID(int=99))), 20, NOW),
+        (access(authorized_store_ids=frozenset()), 20, NOW),
+        (access(), 21, NOW),
+        (access(), 20, NOW + timedelta(minutes=15)),
+    ):
+        with pytest.raises(InvalidValue):
+            codec.decode_list(list_cursor(), denied, now=now, limit=limit)
+
+
+@pytest.mark.parametrize("token", ["", "a.b", "x" * 2049])
+def test_malformed_list_cursor_has_a_bounded_generic_failure(token):
+    with pytest.raises(InvalidValue, match="invalid conversation cursor"):
+        ConversationCursorCodec(KEY).decode_list(token, access(), now=NOW, limit=20)

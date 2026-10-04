@@ -41,6 +41,10 @@ class ManagerConversationService(Protocol):
 
     def get(self, identity: ProductIdentity, conversation_id: str) -> ManagerConversation: ...
 
+    def conversations(
+        self, identity: ProductIdentity, *, cursor: str | None, limit: int
+    ) -> dict[str, Any]: ...
+
     def append(
         self,
         identity: ProductIdentity,
@@ -105,6 +109,11 @@ class ManagerConversationDetailDTO(ManagerConversationCreatedDTO):
     expires_at: datetime
 
 
+class ManagerConversationPageDTO(BaseModel):
+    items: list[ManagerConversationDetailDTO]
+    next_cursor: str | None
+
+
 class ManagerMessageProcessingDTO(BaseModel):
     status: MessageProcessingStatus
     result_message_id: str | None
@@ -146,6 +155,19 @@ def _created(conversation: ManagerConversation) -> ManagerConversationCreatedDTO
         conversation_id=conversation.conversation_id,
         version=conversation.version,
         last_sequence=conversation.last_sequence,
+    )
+
+
+def _detail(conversation: ManagerConversation) -> ManagerConversationDetailDTO:
+    return ManagerConversationDetailDTO.model_validate(
+        {
+            **_created(conversation).model_dump(),
+            "store_ids": list(conversation.store_ids),
+            "status": conversation.status,
+            "created_at": conversation.created_at,
+            "updated_at": conversation.updated_at,
+            "expires_at": conversation.expires_at,
+        }
     )
 
 
@@ -243,21 +265,26 @@ def create_manager_conversations_router(
         except Exception as exc:
             translate(exc)
 
+    @router.get("/conversations", response_model=ManagerConversationPageDTO)
+    def list_conversations(
+        request: Request,
+        cursor: Annotated[str | None, Query(min_length=1, max_length=2048)] = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> ManagerConversationPageDTO:
+        try:
+            caller = identity(request)
+            page = configured().conversations(caller, cursor=cursor, limit=limit)
+            return ManagerConversationPageDTO(
+                items=[_detail(item) for item in page["items"]], next_cursor=page["next_cursor"]
+            )
+        except Exception as exc:
+            translate(exc)
+
     @router.get("/conversations/{conversation_id}", response_model=ManagerConversationDetailDTO)
     def get_conversation(conversation_id: UUID, request: Request) -> ManagerConversationDetailDTO:
         try:
             caller = identity(request)
-            result = configured().get(caller, str(conversation_id))
-            return ManagerConversationDetailDTO.model_validate(
-                {
-                    **_created(result).model_dump(),
-                    "store_ids": list(result.store_ids),
-                    "status": result.status,
-                    "created_at": result.created_at,
-                    "updated_at": result.updated_at,
-                    "expires_at": result.expires_at,
-                }
-            )
+            return _detail(configured().get(caller, str(conversation_id)))
         except Exception as exc:
             translate(exc)
 

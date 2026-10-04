@@ -43,3 +43,6 @@ def test_generated_contract_covers_plan40_manager_and_feature_dtos(
     } <= schemas
     assert set(paths["/v1/manager/briefings/today"]) == {"get"}
     assert set(paths["/v1/manager/cases/{case_id}/takeover"]) == {"post"}
+    # PLAN_68 재방문: 대화 목록(GET)과 새 대화 생성(POST)이 같은 경로에 있다.
+    assert set(paths["/v1/manager/conversations"]) == {"get", "post"}
+    assert "ManagerConversationPageDTO" in schemas

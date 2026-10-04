@@ -54,6 +54,14 @@ class Store:
             )
             for n in range(1, 4)
         )
+        self.listed = tuple(
+            replace(
+                conversation(),
+                conversation_id=str(UUID(int=40 + n)),
+                updated_at=NOW + timedelta(minutes=10 - n),
+            )
+            for n in range(1, 4)
+        )
 
     def create(self, item, granted, **kwargs):
         self.calls.append((item, granted, kwargs))
@@ -62,6 +70,10 @@ class Store:
     def load(self, conversation_id, granted, **kwargs):
         assert conversation_id == CONVERSATION
         return self.item
+
+    def owned_conversations(self, granted, **kwargs):
+        self.calls.append(kwargs)
+        return self.listed[: kwargs["limit"]]
 
     def messages(self, conversation_id, granted, **kwargs):
         self.calls.append(kwargs)
@@ -174,3 +186,42 @@ def test_changed_authority_prevents_history_even_when_storage_double_returns_a_r
     resolver.current = access(authorized_store_ids=frozenset())
     with pytest.raises(PermissionDenied):
         value.messages(IDENTITY, CONVERSATION, cursor=None, limit=2)
+
+
+# PLAN_68 §15.2 재방문: 앱을 다시 열면 이전 대화를 최신순으로 찾을 수 있어야 한다.
+def test_conversation_list_pages_newest_first_with_a_keyset_cursor():
+    value, store, _ = service()
+    first = value.conversations(IDENTITY, cursor=None, limit=2)
+    assert [item.conversation_id for item in first["items"]] == [
+        str(UUID(int=41)),
+        str(UUID(int=42)),
+    ]
+    assert first["next_cursor"] is not None
+    assert store.calls[-1]["before"] is None
+
+    value.conversations(IDENTITY, cursor=first["next_cursor"], limit=2)
+    before = store.calls[-1]["before"]
+    assert (before.before_updated_at, before.before_conversation_id) == (
+        NOW + timedelta(minutes=8),
+        str(UUID(int=42)),
+    )
+
+
+def test_last_conversation_page_has_no_cursor():
+    value, _, _ = service()
+    assert value.conversations(IDENTITY, cursor=None, limit=10)["next_cursor"] is None
+
+
+def test_conversation_list_drops_rows_outside_the_current_store_scope():
+    value, store, resolver = service()
+    resolver.current = access(authorized_store_ids=frozenset())
+    page = value.conversations(IDENTITY, cursor=None, limit=10)
+    assert page["items"] == []
+
+
+@pytest.mark.parametrize("limit", [0, 101, True])
+def test_conversation_list_rejects_an_unbounded_page(limit):
+    value, store, _ = service()
+    with pytest.raises(InvalidValue):
+        value.conversations(IDENTITY, cursor=None, limit=limit)
+    assert store.calls == []

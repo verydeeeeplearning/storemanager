@@ -67,3 +67,18 @@ class ManagerIntentRepositoryPort(Protocol):
     ) -> tuple[ManagerIntentDraft, ...]:
         """Restore the original item IDs after publication/ACK loss."""
         ...
+
+    def review_drafts(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        now: datetime,
+    ) -> tuple[ManagerIntentDraft, ...] | None:
+        """Read-only review restore for one source message, in item order.
+
+        Unlike `for_message`, takes no processing lock. A message hidden by RLS returns
+        None; a visible message outside the current owner/store scope raises
+        PermissionDenied. An empty tuple means no draft has been published yet.
+        """
+        ...

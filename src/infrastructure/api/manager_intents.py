@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal, NoReturn, Protocol
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -37,6 +37,10 @@ _log = logging.getLogger("storeos.api.manager_intents")
 
 class ManagerIntentService(Protocol):
     def get(self, identity: ProductIdentity, intent_id: str) -> ManagerIntentDraft: ...
+
+    def review_drafts(
+        self, identity: ProductIdentity, message_id: str
+    ) -> tuple[ManagerIntentDraft, ...]: ...
 
     def confirm(
         self,
@@ -96,6 +100,10 @@ class IntentDraftDTO(BaseModel):
     ambiguity_codes: list[str]
     due_at: datetime | None
     expires_at: datetime
+
+
+class IntentDraftListDTO(BaseModel):
+    items: list[IntentDraftDTO]
 
 
 class IntentOutcomeDTO(BaseModel):
@@ -207,6 +215,17 @@ def create_manager_intents_router(
         if isinstance(exc, AgentRuntimeUnavailable):
             raise HTTPException(status_code=503, detail="manager_intent_unavailable") from exc
         raise exc
+
+    @router.get("", response_model=IntentDraftListDTO)
+    def list_message_intents(
+        request: Request, message_id: Annotated[UUID, Query()]
+    ) -> IntentDraftListDTO:
+        identity = identify(request)
+        try:
+            drafts = configured().review_drafts(identity, str(message_id))
+            return IntentDraftListDTO(items=[_draft(item) for item in drafts])
+        except Exception as exc:
+            translate(exc)
 
     @router.get("/{intent_id}", response_model=IntentDraftDTO)
     def get_intent(intent_id: UUID, request: Request) -> IntentDraftDTO:

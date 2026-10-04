@@ -16,18 +16,27 @@ from src.domain.entities.manager_conversation import (
     require_conversation_access,
 )
 from src.domain.entities.redacted_summary import normalize_summary_body
-from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
+from src.domain.errors import AgentRuntimeUnavailable, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
     ManagerConversationAccessPort,
     ManagerConversationStorePort,
 )
-from src.domain.services.conversation_cursor import ConversationCursorCodec, MessagePageCursor
+from src.domain.services.conversation_cursor import (
+    ConversationCursorCodec,
+    ConversationListCursor,
+    MessagePageCursor,
+)
 
 
 def _request_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     ).hexdigest()
+
+
+def _page_limit(limit: int, name: str) -> None:
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise InvalidValue(f"{name} page limit must be between 1 and 100")
 
 
 def _command_key(key: str) -> None:
@@ -101,6 +110,35 @@ class ManagerConversations:
         require_conversation_access(item, access, now=now)
         return item
 
+    def conversations(
+        self, identity: ProductIdentity, *, cursor: str | None, limit: int
+    ) -> dict[str, Any]:
+        """Newest-first list of the actor's own conversations for a revisit."""
+        _page_limit(limit, "conversation")
+        access, now = self._access.resolve(identity), self._now()
+        before = None
+        if cursor is not None:
+            before = self._cursor.decode_list(cursor, access, now=now, limit=limit)
+        rows = self._store.owned_conversations(access, before=before, limit=limit, now=now)
+        items: list[ManagerConversation] = []
+        for row in rows:
+            try:
+                require_conversation_access(row, access, now=now)
+            except PermissionDenied:
+                # A store-narrowed session must not see a conversation spanning other stores.
+                continue
+            items.append(row)
+        next_cursor = None
+        if len(rows) == limit:
+            last = rows[-1]
+            next_cursor = self._cursor.encode_list(
+                access,
+                before=ConversationListCursor(last.updated_at, last.conversation_id),
+                now=now,
+                limit=limit,
+            )
+        return {"items": items, "next_cursor": next_cursor}
+
     def append(
         self,
         identity: ProductIdentity,
@@ -145,8 +183,7 @@ class ManagerConversations:
     def messages(
         self, identity: ProductIdentity, conversation_id: str, *, cursor: str | None, limit: int
     ) -> dict[str, Any]:
-        if type(limit) is not int or not 1 <= limit <= 100:
-            raise InvalidValue("message page limit must be between 1 and 100")
+        _page_limit(limit, "message")
         access, now = self._access.resolve(identity), self._now()
         conversation = self._store.load(conversation_id, access, now=now)
         require_conversation_access(conversation, access, now=now)
