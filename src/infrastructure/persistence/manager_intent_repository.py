@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime
 from hashlib import sha256
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -136,6 +137,9 @@ def insert_item_result(cur: Any, item: ManagerMessageItemResult) -> None:
     )
 
 
+_WORK_EVIDENCE_PREFIX = "manager-work-evidence:"
+
+
 class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
     def __init__(
         self,
@@ -177,12 +181,53 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             (tenant, [draft.intent_id for draft in drafts]),
         )
         dismissed = {row["intent_id"]: row["dismissed_at"] for row in cur.fetchall()}
+        business_dates = PostgresManagerIntentRepository._business_dates(cur, tenant, drafts)
         items = []
         for draft in drafts:
             dismissed_at = dismissed.get(draft.intent_id)
             state = IntentReviewState.OPEN if dismissed_at is None else IntentReviewState.DISMISSED
-            items.append(ManagerIntentReviewItem(draft, state, dismissed_at))
+            items.append(
+                ManagerIntentReviewItem(
+                    draft, state, dismissed_at, business_dates.get(draft.intent_id)
+                )
+            )
         return tuple(items)
+
+    @staticmethod
+    def _business_dates(
+        cur: Any, tenant: str, drafts: tuple[ManagerIntentDraft, ...]
+    ) -> dict[str, date]:
+        """The date the bound work evidence names, read under the owner's RLS.
+
+        Only the exact basis version counts, and a draft whose evidence names no date or
+        several dates gets none, so the card never shows a date the evidence did not fix.
+        """
+        basis = {
+            (draft.intent_id, value.evidence_ref.removeprefix(_WORK_EVIDENCE_PREFIX), value.version)
+            for draft in drafts
+            for value in draft.payload.basis
+            if value.evidence_ref.startswith(_WORK_EVIDENCE_PREFIX)
+        }
+        if not basis:
+            return {}
+        cur.execute(
+            "SELECT evidence_id::text evidence_id,evidence_version,"
+            "payload->>'business_date' business_date FROM agent_manager_work_evidence "
+            "WHERE tenant_id=%s AND evidence_id::text=ANY(%s)",
+            (tenant, sorted({evidence_id for _, evidence_id, _ in basis})),
+        )
+        named = {
+            (row["evidence_id"], row["evidence_version"]): row["business_date"]
+            for row in cur.fetchall()
+        }
+        found: defaultdict[str, set[str | None]] = defaultdict(set)
+        for intent_id, evidence_id, version in basis:
+            found[intent_id].add(named.get((evidence_id, version)))
+        return {
+            intent_id: date.fromisoformat(only)
+            for intent_id, values in found.items()
+            if len(values) == 1 and (only := next(iter(values))) is not None
+        }
 
     def get(
         self, intent_id: str, access: ConversationAccess, *, now: datetime

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState, useTransition } from 'react';
 
+import { confirmLeave } from '@/lib/leave-guard';
 import { storeBadge, type SwitchableStore } from '@/lib/store-context';
 
 /**
@@ -90,6 +91,8 @@ export function StoreSwitcher({
       setOpen(false);
       return;
     }
+    // PLAN68 U03: 보내지 않은 내용을 잃게 되면 먼저 묻고, 거절하면 매장을 바꾸지 않는다.
+    if (!confirmLeave()) return;
     startTransition(async () => {
       setFailed(false);
       try {

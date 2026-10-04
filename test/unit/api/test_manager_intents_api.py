@@ -1,6 +1,6 @@
 """PLAN68 U04: intent review/dismiss HTTP contract with a controlled service, never PostgreSQL."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 import pytest
@@ -118,7 +118,9 @@ def test_list_items_expose_review_state_and_dismissed_at():
     first, second = draft(), draft(item_index=1)
     service.items = (
         ManagerIntentReviewItem(first, IntentReviewState.OPEN, None),
-        ManagerIntentReviewItem(second, IntentReviewState.DISMISSED, NOW),
+        ManagerIntentReviewItem(
+            second, IntentReviewState.DISMISSED, NOW, business_date=date(2026, 7, 16)
+        ),
     )
     response = client(service).get(
         "/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS
@@ -130,3 +132,5 @@ def test_list_items_expose_review_state_and_dismissed_at():
         (second.intent_id, "dismissed", "2026-10-04T06:00:00Z"),
     ]
     assert items[1]["preview_hash"] == intent_preview_hash(second)
+    # U04: the card shows the actual business date only when the bound evidence names one.
+    assert [i["business_date"] for i in items] == [None, "2026-07-16"]

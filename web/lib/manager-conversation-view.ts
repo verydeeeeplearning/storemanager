@@ -100,6 +100,49 @@ export const INTENT_KIND_LABELS: Record<IntentDraft['kind'], string> = {
 };
 
 /**
+ * 업무 근거가 요구할 수 있는 결과 사실(`result:<키>`)의 사람 말 (PLAN68 U04).
+ * 대조는 `test_manager_conversation_label_parity.py` 가 `manager_work_evidence._RESULTS` 와 한다.
+ */
+export const COMPLETION_RESULT_LABELS: Record<string, string> = {
+  margin_assessment: '상품별 마진 판단 결과',
+  staffing_assessment: '근무 배치 판단 결과',
+  grant_assessment: '지원사업 판단 결과',
+};
+
+const RESULT_FACT_PREFIX = 'result:';
+
+const DESCRIBED_COMPLETION_KEYS = new Set([
+  'required_facts',
+  'human_attestation_required',
+]);
+
+/**
+ * 검토 카드의 완료 기준 문장. 설명할 수 없는 조건이 하나라도 있으면 `null` 을 돌려준다.
+ *
+ * 🔒 아는 결과 사실만 문장으로 옮긴다. 승인, 외부 수신 확인처럼 이 문장이 다루지 않는 조건이
+ *    계약에 있으면 일부만 보여 주지 않고 확인하지 못했다고 표시한다.
+ */
+export function completionCriterion(contract: Record<string, unknown>): string | null {
+  const facts = contract.required_facts;
+  if (!Array.isArray(facts) || facts.length === 0) return null;
+  for (const [key, value] of Object.entries(contract)) {
+    if (DESCRIBED_COMPLETION_KEYS.has(key)) continue;
+    if (key.startsWith('required_') && Array.isArray(value) && value.length > 0) return null;
+  }
+  const labels: string[] = [];
+  for (const fact of facts) {
+    if (typeof fact !== 'string' || !fact.startsWith(RESULT_FACT_PREFIX)) return null;
+    const key = fact.slice(RESULT_FACT_PREFIX.length);
+    if (!Object.hasOwn(COMPLETION_RESULT_LABELS, key)) return null;
+    labels.push(COMPLETION_RESULT_LABELS[key]);
+  }
+  const results = labels.join(', ');
+  return contract.human_attestation_required === true
+    ? `${results}를 받고, 점주님이 결과를 확인하면 완료돼요.`
+    : `${results}를 받으면 완료돼요.`;
+}
+
+/**
  * 서버 접수 전의 로컬 메시지.
  *
  * 🔒 응답 유실 재확인은 ID, 멱등 키, **최초 `expectedVersion`** 을 그대로 보낸다. 상류는

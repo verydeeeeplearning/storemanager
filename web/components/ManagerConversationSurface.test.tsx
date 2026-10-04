@@ -307,4 +307,117 @@ describe('ManagerConversationSurface', () => {
     expect(screen.getByText(/확인이 필요한 부분이 있어/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이 업무 맡기기' })).toBeNull();
   });
+
+  it('registers a leave guard while unsent text exists and releases it when cleared', async () => {
+    const { confirmLeave } = await import('@/lib/leave-guard');
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/messages')) {
+          return new Response(JSON.stringify({ items: [], next_cursor: null }), { status: 200 });
+        }
+        return new Response(JSON.stringify(CONVERSATION), { status: 200 });
+      }),
+    );
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    const input = (await screen.findByLabelText('매니저에게 보낼 메시지')) as HTMLTextAreaElement;
+    expect(confirmLeave()).toBe(true);
+    fireEvent.change(input, { target: { value: '마진 확인해 줘' } });
+    expect(confirmLeave()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('보내지 않은 메시지'));
+    fireEvent.change(input, { target: { value: '' } });
+    confirm.mockClear();
+    expect(confirmLeave()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks before an in-app link leaves the screen with unsent text', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/messages')) {
+          return new Response(JSON.stringify({ items: [], next_cursor: null }), { status: 200 });
+        }
+        return new Response(JSON.stringify(CONVERSATION), { status: 200 });
+      }),
+    );
+    render(
+      <>
+        {/* 셸 링크의 대역이다. 문서 단위 가로채기는 Link 와 a 를 구분하지 않는다. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/manager/work">맡긴 일</a>
+        <ManagerConversationSurface initial={initial} store={STORE} />
+      </>,
+    );
+    const input = (await screen.findByLabelText('매니저에게 보낼 메시지')) as HTMLTextAreaElement;
+    const link = screen.getByRole('link', { name: '맡긴 일' });
+    expect(fireEvent.click(link)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '마진 확인해 줘' } });
+    // fireEvent returns false when the default action (navigation) was prevented.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockReturnValue(true);
+    expect(fireEvent.click(link)).toBe(true);
+  });
+
+  it('does not intercept new-tab, download, external or same-screen links', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/messages')) {
+          return new Response(JSON.stringify({ items: [], next_cursor: null }), { status: 200 });
+        }
+        return new Response(JSON.stringify(CONVERSATION), { status: 200 });
+      }),
+    );
+    const here = window.location.pathname;
+    render(
+      <>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/manager/work">맡긴 일</a>
+        <a href="/manager/work" target="_blank" rel="noreferrer">새 탭</a>
+        <a href="/manager/work" download>내려받기</a>
+        <a href="https://example.com/help">외부 도움말</a>
+        <a href="mailto:help@example.com">메일</a>
+        <a href={`${here}?tab=2`}>같은 화면</a>
+        <ManagerConversationSurface initial={initial} store={STORE} />
+      </>,
+    );
+    const input = (await screen.findByLabelText('매니저에게 보낼 메시지')) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: '마진 확인해 줘' } });
+    const link = (name: string) => screen.getByRole('link', { name });
+    // 수정 키나 가운데 버튼 클릭은 새 창·새 탭이므로 이 화면을 떠나지 않는다.
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+      fireEvent.click(link('맡긴 일'), init);
+    }
+    for (const name of ['새 탭', '내려받기', '외부 도움말', '메일', '같은 화면']) {
+      fireEvent.click(link(name));
+    }
+    // 다른 출처로 떠나는 이동은 beforeunload 가 한 번만 묻는다.
+    expect(confirm).not.toHaveBeenCalled();
+    expect(fireEvent.click(link('맡긴 일'))).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a refused message differently from one whose receipt is unknown', async () => {
+    const { leaveNotice } = await import('./ManagerConversationSurface');
+    expect(leaveNotice('', [])).toBeNull();
+    expect(leaveNotice('초안', [{ state: 'unknown' }])).toContain('보내지 않은 메시지');
+    expect(leaveNotice('', [{ state: 'sending' }])).toContain('접수 여부를 아직 확인하지 못한');
+    expect(leaveNotice('', [{ state: 'not_received' }])).toContain('접수되지 않은 메시지');
+    expect(leaveNotice('', [{ state: 'not_received' }, { state: 'unknown' }])).toContain(
+      '접수 여부를 아직 확인하지 못한',
+    );
+  });
 });
+

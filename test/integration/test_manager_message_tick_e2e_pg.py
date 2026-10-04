@@ -322,6 +322,9 @@ def test_default_api_lists_and_confirms_the_draft_the_tick_published(
     )
     assert listed.status_code == 200, listed.text
     [draft] = listed.json()["items"]
+    # U04: the card's business date is the one the bound work evidence fixed, not today.
+    assert draft["business_date"] == "2026-07-14"
+    assert draft["completion_contract"]["required_facts"] == ["result:margin_assessment"]
     review = {
         "intent_id": draft["intent_id"],
         "draft_version": draft["draft_version"],

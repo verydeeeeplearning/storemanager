@@ -125,6 +125,8 @@ def test_dismissal_state_is_restored_by_a_fresh_review_read(acceptance):
         draft.source_message_id, value["access"], now=draft.created_at
     )
     assert open_item.state is IntentReviewState.OPEN and open_item.dismissed_at is None
+    # This draft has no work-evidence basis, so no business date is invented for the card.
+    assert open_item.business_date is None
     record = dismiss(value)
     (item,) = value["intents"].review_drafts(
         draft.source_message_id, value["access"], now=draft.created_at

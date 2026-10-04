@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal, NoReturn, Protocol
 from uuid import UUID
 
@@ -143,6 +143,7 @@ class IntentDraftDTO(BaseModel):
 class IntentReviewItemDTO(IntentDraftDTO):
     review_state: IntentReviewState
     dismissed_at: datetime | None
+    business_date: date | None
 
 
 class IntentDraftListDTO(BaseModel):
@@ -199,6 +200,7 @@ def _review_item(item: ManagerIntentReviewItem) -> IntentReviewItemDTO:
         **_draft(item.draft).model_dump(),
         review_state=item.state,
         dismissed_at=item.dismissed_at,
+        business_date=item.business_date,
     )
 
 

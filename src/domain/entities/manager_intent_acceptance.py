@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from src.domain.entities.manager_intent import ManagerIntentDraft, ManagerIntentPayload
@@ -83,6 +83,8 @@ class ManagerIntentReviewItem:
     draft: ManagerIntentDraft
     state: IntentReviewState
     dismissed_at: datetime | None
+    # The business date of the bound work evidence; None when no evidence names one.
+    business_date: date | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.draft, ManagerIntentDraft) or not isinstance(
@@ -93,6 +95,8 @@ class ManagerIntentReviewItem:
             raise InvalidValue("dismissed state and dismissal time must agree")
         if self.dismissed_at is not None:
             _aware(self.dismissed_at, "dismissed_at")
+        if self.business_date is not None and type(self.business_date) is not date:
+            raise InvalidValue("review business date must be a plain date")
 
 
 class IntentAcceptanceStatus(StrEnum):

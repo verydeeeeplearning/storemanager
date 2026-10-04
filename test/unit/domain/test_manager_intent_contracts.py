@@ -1,7 +1,7 @@
 """Private review drafts carry no accepted-work or effect authority."""
 
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -271,3 +271,15 @@ def test_dismiss_request_and_review_item_are_bounded_and_consistent():
     ):
         with pytest.raises(InvalidValue):
             ManagerIntentReviewItem(value, state, at)
+
+
+def test_review_item_business_date_is_a_plain_date_or_absent():
+    value = draft()
+    item = ManagerIntentReviewItem(
+        value, IntentReviewState.OPEN, None, business_date=date(2026, 7, 16)
+    )
+    assert item.business_date == date(2026, 7, 16)
+    assert ManagerIntentReviewItem(value, IntentReviewState.OPEN, None).business_date is None
+    for bad in (datetime(2026, 7, 16, tzinfo=UTC), "2026-07-16"):
+        with pytest.raises(InvalidValue):
+            ManagerIntentReviewItem(value, IntentReviewState.OPEN, None, business_date=bad)

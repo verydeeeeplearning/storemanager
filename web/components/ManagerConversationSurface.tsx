@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { components } from '@/lib/api/generated';
-import { displayDateTime } from '@/lib/display-date';
+import { displayDateTime, displayDateWeekday } from '@/lib/display-date';
+import { isInAppLeave, registerLeaveGuard } from '@/lib/leave-guard';
 import {
   DISMISSED_LABEL,
   INTENT_KIND_LABELS,
+  completionCriterion,
   confirmLabel,
   conversationTimeline,
   hasItems,
@@ -23,6 +25,7 @@ import {
   type ManagerSurfaceError,
   type PendingMessage,
 } from '@/lib/manager-conversation-view';
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard';
 
 type Conversation = components['schemas']['ManagerConversationDetailDTO'];
 type Store = { id: string; name: string };
@@ -102,6 +105,23 @@ function ErrorNotice({ error }: { error: ManagerSurfaceError }) {
       {error.message}
     </p>
   );
+}
+
+const DRAFT_LEAVE_NOTICE =
+  '보내지 않은 메시지가 있어요. 이 화면을 떠나거나 매장을 바꾸면 이 내용은 사라지고 다른 대화로 옮겨지지 않아요. 계속할까요?';
+const PENDING_LEAVE_NOTICE =
+  '접수 여부를 아직 확인하지 못한 메시지가 있어요. 이 화면을 떠나거나 매장을 바꾸면 여기서 다시 확인할 수 없어요. 계속할까요?';
+const REFUSED_LEAVE_NOTICE =
+  '접수되지 않은 메시지가 있어요. 이 화면을 떠나거나 매장을 바꾸면 그 내용을 여기서 다시 보낼 수 없어요. 계속할까요?';
+
+/** 이 화면을 떠나면 잃는 것을 설명하는 문장. 잃을 것이 없으면 `null`. */
+export function leaveNotice(
+  draft: string,
+  pending: readonly Pick<PendingMessage, 'state'>[],
+): string | null {
+  if (draft.trim()) return DRAFT_LEAVE_NOTICE;
+  if (pending.some((item) => item.state !== 'not_received')) return PENDING_LEAVE_NOTICE;
+  return pending.length > 0 ? REFUSED_LEAVE_NOTICE : null;
 }
 
 export function ManagerConversationSurface({
@@ -245,6 +265,27 @@ export function ManagerConversationSurface({
   }
 
   const sending = pending.some((item) => item.state === 'sending');
+  // PLAN68 U03: 매장을 바꾸거나 새로고침하면 이 화면의 미전송 초안과 접수 확인 대기가 사라진다.
+  // 다른 매장의 대화로 옮기지 않으므로, 잃는 것이 있을 때만 먼저 묻는다.
+  const leaveRisk = leaveNotice(draft, pending);
+  useEffect(() => {
+    if (!leaveRisk) return undefined;
+    const release = registerLeaveGuard(() => leaveRisk);
+    // 셸의 목적지 링크와 '오늘 화면' 링크도 이 화면을 떠나게 한다. 셸은 서버 컴포넌트라
+    // 여기서 문서 단위로 링크 클릭을 먼저 받아 묻는다. 거절하면 이동하지 않는다.
+    const onLinkClick = (event: MouseEvent) => {
+      if (!isInAppLeave(event, new URL(window.location.href))) return;
+      if (globalThis.confirm(leaveRisk)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener('click', onLinkClick, true);
+    return () => {
+      release();
+      document.removeEventListener('click', onLinkClick, true);
+    };
+  }, [leaveRisk]);
+  useUnsavedGuard(leaveRisk !== null);
 
   function send() {
     const text = draft.trim();
@@ -461,6 +502,7 @@ export function ManagerConversationSurface({
               {reviewMessageId && review ? (
                 <IntentReviewList
                   review={review}
+                  store={store}
                   onConfirm={(item) => confirm(reviewMessageId, item)}
                   onDismiss={(item, edit) => dismiss(reviewMessageId, item, edit)}
                 />
@@ -585,12 +627,20 @@ function IntentAction({
   );
 }
 
+/** 초안의 매장. 매장을 정하지 못한 초안을 다른 매장으로 부르지 않는다. */
+function storeLabel(storeId: string | null, store: Store): string {
+  if (storeId === null) return '매장을 정하지 않았어요';
+  return storeId === store.id ? store.name : '다른 매장';
+}
+
 function IntentReviewList({
   review,
+  store,
   onConfirm,
   onDismiss,
 }: {
   review: Review;
+  store: Store;
   onConfirm: (item: IntentDraft) => void;
   onDismiss: (item: IntentDraft, edit: boolean) => void;
 }) {
@@ -615,6 +665,12 @@ function IntentReviewList({
             <p className="mgr-intent-kind">{INTENT_KIND_LABELS[item.kind]}</p>
             <p className="mgr-intent-summary">{item.work_summary}</p>
             <dl className="mgr-intent-facts">
+              <dt>매장</dt>
+              <dd>{storeLabel(item.store_id, store)}</dd>
+              <dt>영업일</dt>
+              <dd>{displayDateWeekday(item.business_date) ?? '영업일을 정하지 않았어요'}</dd>
+              <dt>완료 기준</dt>
+              <dd>{completionCriterion(item.completion_contract) ?? '완료 기준을 확인하지 못했어요'}</dd>
               <dt>기한</dt>
               <dd>{displayDateTime(item.due_at) ?? '정하지 않았어요'}</dd>
               <dt>확인 대상</dt>
