@@ -39,6 +39,14 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
         ("POST", "/v1/manager/policies/F03/activate"): "DELEGATION_POLICY_EDIT",
         ("GET", "/v1/manager/connections"): "MANAGER_CASES_READ",
         ("GET", "/v1/manager/action-receipts/r-1"): "MANAGER_CASES_READ",
+        # PLAN_68 대화와 intent 확정은 같은 기능이므로 플래그 1개로 함께 잠근다.
+        ("POST", "/v1/manager/conversations"): "AGENT_MANAGER_CONVERSATION",
+        ("GET", "/v1/manager/conversations/c-1"): "AGENT_MANAGER_CONVERSATION",
+        ("POST", "/v1/manager/conversations/c-1/messages"): "AGENT_MANAGER_CONVERSATION",
+        ("GET", "/v1/manager/conversations/c-1/messages"): "AGENT_MANAGER_CONVERSATION",
+        ("GET", "/v1/manager/intents/i-1"): "AGENT_MANAGER_CONVERSATION",
+        ("POST", "/v1/manager/intents/i-1/confirm"): "AGENT_MANAGER_CONVERSATION",
+        ("POST", "/v1/manager/intents/confirm"): "AGENT_MANAGER_CONVERSATION",
         ("POST", "/v1/automations/x/runs"): "AUTOMATION_GRAPH_RUNS",
         ("GET", "/v1/operations/sessions/session-1"): "F02_OPERATION_SESSIONS",
         ("GET", "/v1/operations/daily-status"): "F02_OPERATION_SESSIONS",
@@ -67,6 +75,11 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
     }
 
     assert {key: required_plan40_flag(*key) for key in expected} == expected
+    # 접두사 비교이므로 새 형제 경로(예: conversations-search)도 같은 플래그로 잠긴다.
+    assert required_plan40_flag("GET", "/v1/manager/conversations-search") == (
+        "AGENT_MANAGER_CONVERSATION"
+    )
+    assert required_plan40_flag("GET", "/v1/manager") is None
     assert required_plan40_flag("POST", "/v1/actions") is None
     assert required_plan40_flag("POST", "/v1/growth/campaigns/c-1/send") is None
 

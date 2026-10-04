@@ -16,6 +16,8 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "KNOWLEDGE_CORPUS_UPLOAD",
         # PLAN_55 Phase 5.B — 대화 표면. 새 제품 표면이므로 **플래그 뒤에서** 연다.
         "ASSISTANT_CONVERSATION",
+        # PLAN_68 — 매니저 대화·intent 확정 표면. 배포 자세에는 G68-PILOT 전까지 넣지 않는다.
+        "AGENT_MANAGER_CONVERSATION",
         "F02_OPERATION_SESSIONS",
         "F03_SCHEDULE_CYCLES",
         "F03_VACANCY_COORDINATION",
@@ -77,6 +79,10 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     verb = method.upper()
     normalized = "/" + path.strip("/")
 
+    # 🔒 PLAN_68 대화와 intent 확정은 하나의 기능이다. 대화만 열리고 확정이 닫히면
+    #    사용자는 초안을 볼 수 있지만 확정하지 못한다. 따라서 두 접두사를 같은 플래그로 잠근다.
+    if normalized.startswith(("/v1/manager/conversations", "/v1/manager/intents")):
+        return "AGENT_MANAGER_CONVERSATION"
     if normalized.startswith("/v1/manager/briefings"):
         return "MANAGER_BRIEFING_READ"
     if normalized.startswith("/v1/manager/policies"):
