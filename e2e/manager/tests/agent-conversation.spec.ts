@@ -11,10 +11,17 @@ test('다른 목적지로 갔다가 돌아오면 보낸 메시지와 답변이 �
   await sendMessage(page, text);
   await waitForReview(page, text);
 
-  await page.getByRole('link', { name: '맡긴 일' }).click();
+  // U02 열린 셸: 세 목적지 중 지금 화면 하나만 aria-current 를 가진다.
+  const work = page.getByRole('link', { name: '맡긴 일' });
+  const manager = page.getByRole('link', { name: '매니저', exact: true });
+  await expect(manager).toHaveAttribute('aria-current', 'page');
+  await work.click();
   await expect(page).toHaveURL(/\/manager\/work$/);
-  await page.getByRole('link', { name: '매니저', exact: true }).click();
+  await expect(work).toHaveAttribute('aria-current', 'page');
+  await expect(manager).not.toHaveAttribute('aria-current', 'page');
+  await manager.click();
   await expect(page).toHaveURL(/\/manager$/);
+  await expect(manager).toHaveAttribute('aria-current', 'page');
   await expect(userRow(page, text)).toHaveCount(1);
   await expect(answerRow(page, text).getByRole('button', { name: '맡길 내용 확인하기' })).toBeVisible();
 });

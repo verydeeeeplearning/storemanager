@@ -28,7 +28,9 @@ export async function sendMessage(page: Page, text: string): Promise<void> {
   //    그 상태에서 새로고침하면 요청이 끊겨 메시지가 서버에 닿지 않는다(2026-10-04 실측).
   //    M1 규칙상 전체 새로고침 뒤 미접수 초안은 복원하지 않으므로, 서버가 받은 시각(`.mgr-time`)이
   //    붙은 뒤 새로고침한다. 접수 전 행은 시각이 없다(`TimelineRow.at`).
-  await expect(userRow(page, text).locator('.mgr-time')).toBeVisible();
+  //    첫 요청은 dev 서버가 라우트를 컴파일하느라 POST 5.5초, 목록 8.9초가 걸렸다(2026-10-04 실측).
+  //    접수 자체를 기다리는 단계이므로 기본 5초보다 길게 기다린다.
+  await expect(userRow(page, text).locator('.mgr-time')).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await expect(userRow(page, text)).toBeVisible();
 }
