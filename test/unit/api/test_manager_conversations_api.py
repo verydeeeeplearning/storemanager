@@ -132,7 +132,15 @@ class Service:
         }
 
 
-def client(service, *, role="owner", ready=lambda: True, resolver=None, configured_identity=True):
+def client(
+    service,
+    *,
+    role="owner",
+    ready=lambda: True,
+    resolver=None,
+    configured_identity=True,
+    delayed=None,
+):
     app = FastAPI()
     selected = resolver or (lambda token: ProductIdentity(TENANT, ACTOR, role))
     app.include_router(
@@ -140,6 +148,7 @@ def client(service, *, role="owner", ready=lambda: True, resolver=None, configur
             identity_resolver=selected if configured_identity else None,
             service=service,
             processing_configured=ready,
+            processing_delayed=delayed,
         )
     )
     return TestClient(app)
@@ -214,7 +223,7 @@ def test_history_forwards_page_shape_and_filters_internal_content_references():
     )
     assert response.status_code == 200
     assert service.calls == [("messages", IDENTITY, (CONVERSATION, "signed.previous", 17))]
-    assert set(response.json()) == {"items", "next_cursor"}
+    assert set(response.json()) == {"items", "next_cursor", "processing_delayed"}
     assert set(response.json()["items"][0]) == {
         "message_id",
         "sequence",
@@ -430,3 +439,42 @@ def test_application_default_readiness_is_the_tick_worker_probe(monkeypatch, con
     else:
         assert response.json()["detail"] == "manager_message_processing_not_configured"
         assert service.calls == []
+
+
+@pytest.mark.parametrize(
+    "probe,expected",
+    [(lambda: True, True), (lambda: False, False), (None, False)],
+)
+def test_a_waiting_message_reports_whether_the_worker_ran_recently(probe, expected):
+    """PLAN68 D68-17: the worker's last successful tick, not its configuration, decides."""
+    response = client(Service(), delayed=probe).get(MESSAGE_PATH, headers=HEADERS)
+    assert response.status_code == 200
+    assert response.json()["processing_delayed"] is expected
+
+
+def test_an_unavailable_liveness_probe_is_not_reported_as_healthy(caplog):
+    def broken():
+        raise RuntimeError("password=secret")
+
+    response = client(Service(), delayed=broken).get(MESSAGE_PATH, headers=HEADERS)
+    assert response.json()["processing_delayed"] is True
+    assert "secret" not in caplog.text
+
+
+def test_a_page_without_waiting_messages_does_not_probe_the_worker():
+    service = Service()
+    original = service.messages
+
+    def answered(*args, **kwargs):
+        page = original(*args, **kwargs)
+        page["items"][0]["processing"]["status"] = "completed"
+        page["items"][0]["processing"]["result_message_id"] = MESSAGE
+        return page
+
+    service.messages = answered
+
+    def forbidden():
+        raise AssertionError("no waiting message, so the worker is not asked")
+
+    response = client(service, delayed=forbidden).get(MESSAGE_PATH, headers=HEADERS)
+    assert response.json()["processing_delayed"] is False

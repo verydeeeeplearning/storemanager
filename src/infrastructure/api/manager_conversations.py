@@ -142,6 +142,9 @@ class ManagerConversationMessageDTO(BaseModel):
 class ManagerConversationMessagePageDTO(BaseModel):
     items: list[ManagerConversationMessageDTO]
     next_cursor: str | None
+    # PLAN68 D68-17: true when a message here still waits and the tick has not succeeded
+    # recently. It describes the worker, not the message, so it never marks a message failed.
+    processing_delayed: bool = False
 
 
 def _idempotency_key(value: str) -> str:
@@ -200,6 +203,7 @@ def create_manager_conversations_router(
     identity_resolver: IdentityResolver | None,
     service: ManagerConversationService | None,
     processing_configured: Callable[[], bool] | None = None,
+    processing_delayed: Callable[[], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/manager", dependencies=[Depends(_private_response_headers)])
 
@@ -226,6 +230,15 @@ def create_manager_conversations_router(
             ready = False
         if not ready:
             raise HTTPException(status_code=503, detail="manager_message_processing_not_configured")
+
+    def worker_delayed() -> bool:
+        if processing_delayed is None:
+            return False
+        try:
+            return processing_delayed() is True
+        except Exception as exc:  # noqa: BLE001 — an unknown liveness is not reported as healthy.
+            _log.warning("manager worker liveness unavailable (%s)", type(exc).__name__)
+            return True
 
     def translate(exc: Exception) -> NoReturn:
         if isinstance(exc, DatabaseError):
@@ -332,7 +345,12 @@ def create_manager_conversations_router(
         try:
             caller = identity(request)
             page = configured().messages(caller, str(conversation_id), cursor=cursor, limit=limit)
-            return ManagerConversationMessagePageDTO.model_validate(page)
+            dto = ManagerConversationMessagePageDTO.model_validate(page)
+            waiting = any(
+                item.processing is not None and item.processing.status in {"pending", "processing"}
+                for item in dto.items
+            )
+            return dto.model_copy(update={"processing_delayed": waiting and worker_delayed()})
         except Exception as exc:
             translate(exc)
 

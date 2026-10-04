@@ -88,7 +88,8 @@ K05가 만든 재개 약속 원장(`agent_wakeup_commitments`)의 active 약속�
 - Phase 2: 100% (0147, claim 저장소, 원장 일치 지연 트리거)
 - Phase 3: 100% (소비 use case, 포트 어댑터, 'recheck' 단계 정책, tick 조립, 복구 PG 시험 4건)
 - Phase 4: 100% (0148 결과 표와 접수자 조회 함수, recheck consumer, tick e2e PG 시험 3건)
-- Phase 5~6: 0%
+- Phase 5: 100% (0149 heartbeat 표와 기록·조회 함수, tick 보고, 대화 이력 API의 processing_delayed, 접수 화면 안내)
+- Phase 6: 0%
 
 ## Notes & Learnings
 
@@ -102,3 +103,7 @@ K05가 만든 재개 약속 원장(`agent_wakeup_commitments`)의 active 약속�
 - 같은 검증의 보안 권고에 따라 0148 조회 함수를 좁혔다. 함수는 사람 actor GUC 가 없는 세션에만 답하고, claim 이 있는 active 약속의 업무에 대해서만 행을 돌려준다. 또한 재확인 회차 수는 사람이 마지막으로 재개한 약속 이후 이어진 재확인 약속만 센다. 따라서 상한에 닿아 사람에게 넘어간 업무를 다시 재개하면 회차가 0부터 시작한다.
 - 결과 행에 `source_coverage`(complete, partial, unknown, stale)를 남긴다. 원천을 읽지 않은 회차는 비워 둔다. PLAN_68A K06 추가 수용 조건의 'K07 4가지 상태' 기록은 K07이 어휘를 정한 뒤 이 값에서 대응시킨다. 따라서 그 조건은 K07 완료 전까지 열린 항목이다.
 - 후속 항목은 다음과 같다. 첫째, 사람에게 넘기는 단계가 계속 실패하면 같은 회차가 매 tick 다시 반환되며 backoff 가 없다. 또한 그런 회차가 tenant 상한(기본 5) 이상이면 뒤의 due 회차가 claim 되지 않는다. 둘째, 접수 스냅숏 보존 기한이 지난 업무도 사유 `owner_access_lost` 로 넘어간다. 보존 만료와 권한 상실을 구분하는 사유는 K15 보존 정책과 함께 정한다.
+- Phase 5의 heartbeat는 tenant와 무관한 전역 1행이다. 기록은 maintenance 역할만 실행할 수 있는 함수가 처리 중 lease 수와 가장 오래된 대기 시간을 직접 측정해 남기고, 접수 화면은 마지막 성공 시각만 읽는다. 따라서 어떤 경로도 tenant, 매장, actor, 메시지 식별자를 다루지 않는다. 오류가 있던 tick은 시도 시각만 남기고 마지막 성공 시각을 옮기지 않는다.
+- '처리 지연'은 대화 이력 응답의 `processing_delayed`로 전달한다. 대기 중인 메시지가 있을 때만 판정하고, 판정이 실패하면 정상으로 표시하지 않고 지연으로 표시한다. 메시지 행의 상태 문구는 바꾸지 않는다. 그 이유는 지연이 메시지가 아니라 처리 작업자의 상태이기 때문이다. 업무 상세의 '자동 재확인 연결' 표시(K05가 남긴 제한)는 이 heartbeat를 근거로 바꿀 수 있으나 이번 Phase에는 포함하지 않았다.
+- Phase 5 독립 검증(2026-10-05)은 차단 결함 0건이었다. 권고에 따라 tenant를 하나도 처리하지 않은 tick은 성공으로 기록하지 않도록 고쳤고(`manager_tick_succeeded`, 단위 시험 포함), 대기 시간 측정에 연결된 run이 결과 없이 끝난 회차를 넣었다. 또한 새 SECURITY DEFINER 함수의 search_path 끝에 pg_temp를 명시했다. 기존 migration의 같은 항목은 레포 공통 후속이다.
+- 설계상 선택한 trade-off는 다음과 같다. 먼저, heartbeat는 전역 1행이므로 manager와 무관한 tenant 오류나 tick 기한 초과도 성공을 막는다. 따라서 한 tenant의 run이 계속 실패하면 모든 접수 화면이 '처리 지연'을 표시할 수 있다. 이 방향은 지연을 숨기는 것보다 안전하므로 유지하며, tenant별 판정은 운영 실측 뒤에 정한다. 다음으로, heartbeat 기록 실패는 tick 작업을 중단시키지 않지만 tick 오류 목록에 남아 /tick 응답이 500이 된다. 기록 실패를 운영 경보로 드러내려는 의도다.

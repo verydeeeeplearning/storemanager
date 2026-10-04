@@ -103,3 +103,19 @@ def test_the_private_recheck_profile_is_accepted():
 def test_any_other_profile_is_refused(changes):
     with pytest.raises(InvalidValue):
         require_private_recheck_context(_context(**changes))
+
+
+@pytest.mark.parametrize(
+    "counts,expected",
+    [
+        ({}, True),
+        ({"tenants": 0}, False),
+        ({"message_errors": 1}, False),
+        ({"wakeup_errors": 1}, False),
+        ({"tenant_errors": 1}, False),
+    ],
+)
+def test_only_a_clean_tick_that_processed_a_tenant_moves_the_last_success(counts, expected):
+    """PLAN68 D68-17: a tick that processed nothing proves nothing about the worker."""
+    values = {"tenants": 2, "message_errors": 0, "wakeup_errors": 0, "tenant_errors": 0, **counts}
+    assert runtime.manager_tick_succeeded(**values) is expected

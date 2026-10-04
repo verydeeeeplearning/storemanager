@@ -9,6 +9,7 @@ import { isInAppLeave, registerLeaveGuard } from '@/lib/leave-guard';
 import {
   DISMISSED_LABEL,
   INTENT_KIND_LABELS,
+  PROCESSING_DELAYED_NOTICE,
   completionCriterion,
   confirmLabel,
   conversationTimeline,
@@ -17,6 +18,7 @@ import {
   managerSurfaceError,
   mergeMessagePages,
   newPendingMessage,
+  pageReportsDelay,
   sendFailureState,
   type ConversationMessage,
   type IntentDraft,
@@ -68,11 +70,14 @@ function postJson(path: string, body: unknown): Promise<CallResult> {
   });
 }
 
-type History = { messages: ConversationMessage[] } | { error: ManagerSurfaceError };
+type History =
+  | { messages: ConversationMessage[]; delayed: boolean }
+  | { error: ManagerSurfaceError };
 
 /** 대화 이력 전체를 커서로 이어 읽는다. 상류는 sequence 오름차순으로 준다. */
 async function loadHistory(conversationId: string): Promise<History> {
   const pages: ConversationMessage[][] = [];
+  let delayed = false;
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query = new URLSearchParams({ limit: String(PAGE_LIMIT) });
@@ -82,11 +87,12 @@ async function loadHistory(conversationId: string): Promise<History> {
       return { error: managerSurfaceError(result.status, result.payload) };
     }
     pages.push(result.payload.items);
+    delayed ||= pageReportsDelay(result.payload);
     cursor = result.payload.next_cursor ?? null;
     // 마지막 페이지가 빈 목록일 수 있다. 빈 페이지에서 멈춘다.
     if (!cursor || result.payload.items.length === 0) break;
   }
-  return { messages: mergeMessagePages(pages) };
+  return { messages: mergeMessagePages(pages), delayed };
 }
 
 type Snapshot = { detail: CallResult; history: History };
@@ -140,6 +146,7 @@ export function ManagerConversationSurface({
   const [startError, setStartError] = useState<ManagerSurfaceError | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [historyError, setHistoryError] = useState<ManagerSurfaceError | null>(null);
+  const [delayed, setDelayed] = useState(false);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<ManagerSurfaceError | null>(null);
@@ -154,6 +161,7 @@ export function ManagerConversationSurface({
     if (snapshot.detail.ok) setConversation(snapshot.detail.payload as Conversation);
     if ('messages' in snapshot.history) {
       setMessages(snapshot.history.messages);
+      setDelayed(snapshot.history.delayed);
       setHistoryError(null);
     } else {
       setHistoryError(snapshot.history.error);
@@ -468,6 +476,11 @@ export function ManagerConversationSurface({
     <section className="mgr-panel" aria-labelledby="mgr-conversation-title">
       <h2 id="mgr-conversation-title">{store.name} 매니저 대화</h2>
       {historyError ? <ErrorNotice error={historyError} /> : null}
+      {working && delayed ? (
+        <p className="mgr-notice" role="status" data-kind="processing_delayed">
+          {PROCESSING_DELAYED_NOTICE}
+        </p>
+      ) : null}
       {!historyError && rows.length === 0 ? (
         <p className="reg-hint">아직 보낸 메시지가 없어요. 맡기고 싶은 일을 적어 주세요.</p>
       ) : null}

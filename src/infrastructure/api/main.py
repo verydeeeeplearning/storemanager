@@ -194,6 +194,7 @@ from src.infrastructure.composition import (
     build_work_plan_authoring_service,
     build_workspace_provisioning_service,
     manager_message_worker_configured,
+    manager_worker_delayed,
     trace_sink_ready,
 )
 from src.infrastructure.deploy.contracts import (
@@ -262,6 +263,7 @@ def create_app(
     manager_conversations_service: ManagerConversationService | None = None,
     manager_intents_service: ManagerIntentService | None = None,
     manager_message_processing_ready: Callable[[], bool] | None = None,
+    manager_worker_delayed_probe: Callable[[], bool] | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
@@ -359,6 +361,8 @@ def create_app(
     if manager_message_processing_ready is None:
         # Message intake opens only while this deployment's tick can process it.
         manager_message_processing_ready = manager_message_worker_configured
+    if manager_worker_delayed_probe is None:
+        manager_worker_delayed_probe = manager_worker_delayed
     if invitation_acceptance is None:
         invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
@@ -783,6 +787,7 @@ def create_app(
             identity_resolver=product_identity_resolver,
             service=manager_conversations_service,
             processing_configured=manager_message_processing_ready,
+            processing_delayed=manager_worker_delayed_probe,
         )
     )
     app.include_router(

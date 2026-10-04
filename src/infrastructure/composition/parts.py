@@ -14,7 +14,7 @@ import logging
 import os
 import uuid
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
@@ -849,7 +849,7 @@ def manager_message_worker_configured() -> bool:
     Checks, without connecting, every setting `build_manager_message_runtime` needs
     to assemble, so message intake does not open while the tick would build nothing.
     ⚠️ Configuration only: it proves neither a reachable model gateway nor a tick that
-    is currently running. A later K04 heartbeat sensor owns liveness.
+    is currently running. `manager_worker_delayed` (D68-17) owns liveness.
     """
     if "mgr01" not in manager_staged_admission():
         return False
@@ -1111,13 +1111,20 @@ def build_manager_message_processing_repository() -> ManagerMessageProcessingPor
     dsn = config.state_db_dsn()
     if not dsn:
         return None
-    maintenance_dsn = os.environ.get("MANAGER_MESSAGE_MAINTENANCE_DSN", "").strip()
-    if not maintenance_dsn:
-        raise RuntimeError("manager message processing requires a separate maintenance DSN")
     from src.infrastructure.persistence.manager_message_processing import (
         PostgresManagerMessageProcessingRepository,
     )
 
+    return PostgresManagerMessageProcessingRepository(
+        config._conn_factory(dsn), maintenance_conn_factory=manager_maintenance_connector()
+    )
+
+
+def manager_maintenance_connector() -> Callable[[], AbstractContextManager[Any]]:
+    """One transaction as `manager_message_maintenance` on the separate maintenance DSN."""
+    maintenance_dsn = os.environ.get("MANAGER_MESSAGE_MAINTENANCE_DSN", "").strip()
+    if not maintenance_dsn:
+        raise RuntimeError("manager message processing requires a separate maintenance DSN")
     maintenance_connect = config._conn_factory(maintenance_dsn)
 
     @contextmanager
@@ -1127,9 +1134,28 @@ def build_manager_message_processing_repository() -> ManagerMessageProcessingPor
             conn.execute("SET LOCAL ROLE manager_message_maintenance")
             yield conn
 
-    return PostgresManagerMessageProcessingRepository(
-        config._conn_factory(dsn), maintenance_conn_factory=connect_maintenance
+    return connect_maintenance
+
+
+def manager_worker_delayed() -> bool:
+    """PLAN68 D68-17: whether the configured manager tick has not succeeded recently.
+
+    ⚠️ Configuration is not liveness. Only the last successful tick heartbeat counts, so a
+    deployment whose tick never runs reports a delay instead of a healthy worker.
+    """
+    if not manager_message_worker_configured():
+        return False
+    from src.domain.services.manager_worker_liveness import is_worker_delayed
+    from src.infrastructure.persistence.manager_worker_heartbeat import (
+        manager_worker_last_success,
     )
+
+    stale = config._bounded_int_env("MANAGER_WORKER_STALE_SECONDS", 300, minimum=60, maximum=86_400)
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return True
+    last = manager_worker_last_success(config._conn_factory(dsn))
+    return is_worker_delayed(last, now=datetime.now(UTC), stale_after=timedelta(seconds=stale))
 
 
 def build_customer_case_service() -> PostgresCustomerCaseService | None:

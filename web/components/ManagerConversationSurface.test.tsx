@@ -218,6 +218,24 @@ describe('ManagerConversationSurface', () => {
     expect(screen.getByRole('button', { name: '다시 보내기' })).toBeTruthy();
   });
 
+  it('says processing is delayed only while a message waits and the server reports it', async () => {
+    const waiting = { ...USER, processing: { status: 'pending', result_message_id: null, error_code: null } };
+    stubFetch((url) => {
+      if (url.endsWith(`/conversations/${CONVERSATION.conversation_id}`)) return json(CONVERSATION);
+      return json({ items: [waiting], next_cursor: null, processing_delayed: true });
+    });
+    const { unmount } = render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    expect(await screen.findByText(/메시지 처리가 늦어지고 있어요/)).toBeTruthy();
+    // The row keeps its own status; the delay describes the worker, not the message.
+    expect(screen.getByText('메시지가 접수됐어요.')).toBeTruthy();
+    unmount();
+
+    stubFetch((url) => conversationReads(url, [USER, ANSWER]) ?? json({}));
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    expect(await screen.findByText(ANSWER.text)).toBeTruthy();
+    expect(screen.queryByText(/메시지 처리가 늦어지고 있어요/)).toBeNull();
+  });
+
   it('reads every history page and keeps one copy at page edges', async () => {
     const calls: string[] = [];
     stubFetch((url) => {

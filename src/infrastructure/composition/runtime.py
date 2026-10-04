@@ -1089,6 +1089,8 @@ class ManagerMessageRuntime:
     # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
     recheck_for: Callable[[Any, Any, Any], Any] | None = None
     wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
+    # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
+    record_heartbeat: Callable[[bool], Any] | None = None
 
 
 def build_manager_message_runtime(
@@ -1218,7 +1220,29 @@ def build_manager_message_runtime(
         run_pass=messages.run,
         recheck_for=recheck_for,
         wakeup_pass=wakeup_pass,
+        record_heartbeat=_heartbeat_recorder(),
     )
+
+
+def manager_tick_succeeded(
+    *, tenants: int, message_errors: int, wakeup_errors: int, tenant_errors: int
+) -> bool:
+    """PLAN68 D68-17: whether this tick may move the last success the intake screen reads.
+
+    🔒 A tick that processed no tenant did not show the worker can process anything, so it is
+       not a success. Any manager or tenant error also withholds success. The heartbeat is one
+       platform row, so this errs toward showing a delay rather than hiding one.
+    """
+    return tenants > 0 and not (message_errors or wakeup_errors or tenant_errors)
+
+
+def _heartbeat_recorder() -> Callable[[bool], Any]:
+    from src.infrastructure.persistence.manager_worker_heartbeat import (
+        record_manager_worker_heartbeat,
+    )
+
+    maintenance = parts.manager_maintenance_connector()
+    return lambda success: record_manager_worker_heartbeat(maintenance, success=success)
 
 
 def _build_manager_wakeups(
@@ -2940,6 +2964,26 @@ def build_tick_runtime(
 
         advanced, completed, dispatched, tenant_errors = config._run_tenants(tenant_ids, _run_one)
         errors.extend(tenant_errors)
+        manager_heartbeat: dict[str, Any] | None = None
+        if manager_messages is not None and manager_messages.record_heartbeat is not None:
+            # PLAN68 D68-17: a tick that met an error still records its attempt, but only a
+            # clean manager tick moves the last success the intake screen reads.
+            success = manager_tick_succeeded(
+                tenants=len(tenant_ids),
+                message_errors=len(manager_message_errors),
+                wakeup_errors=len(manager_wakeup_errors),
+                tenant_errors=len(tenant_errors),
+            )
+            try:
+                beat = manager_messages.record_heartbeat(success)
+                manager_heartbeat = {
+                    "success": success,
+                    "in_flight_leases": beat.in_flight_leases,
+                    "oldest_due_wait_seconds": beat.oldest_due_wait_seconds,
+                }
+            except Exception as exc:  # noqa: BLE001 — liveness recording cannot fail the tick
+                _log.warning("manager heartbeat failed: %s", type(exc).__name__)
+                errors.append("manager-heartbeat")
         canary_outcomes: list[dict[str, Any]] = []
         canary_errors: list[str] = []
         if canary_reconciler is not None:
@@ -3005,6 +3049,7 @@ def build_tick_runtime(
             "manager_wakeups_configured": wakeup_pass is not None,
             "manager_wakeup_outcomes": manager_wakeup_outcomes,
             "manager_wakeup_errors": manager_wakeup_errors,
+            "manager_heartbeat": manager_heartbeat,
             "canary_outcomes": canary_outcomes,
             "canary_errors": canary_errors,
             "canary_reconciliation_configured": canary_reconciler is not None,

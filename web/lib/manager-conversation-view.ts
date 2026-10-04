@@ -26,6 +26,19 @@ export function hasItems<T>(value: unknown): value is { items: T[]; next_cursor?
     && Array.isArray((value as { items?: unknown }).items);
 }
 
+/**
+ * PLAN68 D68-17: 메시지가 대기 중인데 서버가 처리 작업자의 최근 성공을 확인하지 못했다는 뜻이다.
+ * 메시지 실패가 아니므로 메시지 행의 상태 문구는 바꾸지 않고 화면에 안내 1개만 더한다.
+ */
+export const PROCESSING_DELAYED_NOTICE =
+  '메시지 처리가 늦어지고 있어요. 접수된 메시지는 그대로 남아 있고, 처리가 다시 시작되면 이어서 확인해요.';
+
+/** 상류 페이지가 처리 지연을 알렸는지. 값이 없거나 true 가 아니면 알리지 않은 것으로 본다. */
+export function pageReportsDelay(payload: unknown): boolean {
+  return typeof payload === 'object' && payload !== null
+    && (payload as { processing_delayed?: unknown }).processing_delayed === true;
+}
+
 export type ManagerSurfaceErrorKind =
   | 'disabled'
   | 'processing_closed'

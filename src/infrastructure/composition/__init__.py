@@ -228,6 +228,9 @@ from src.infrastructure.composition.parts import (
 from src.infrastructure.composition.parts import (
     manager_message_worker_configured as manager_message_worker_configured,
 )
+from src.infrastructure.composition.parts import (
+    manager_worker_delayed as manager_worker_delayed,
+)
 from src.infrastructure.composition.runtime import (
     _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES,
     _OKF_INGEST_CAPABILITY,

@@ -10,6 +10,7 @@ import {
   intentCardLabel,
   managerSurfaceError,
   type PendingMessage,
+  pageReportsDelay,
 } from './manager-conversation-view';
 
 describe('managerSurfaceError', () => {
@@ -188,5 +189,16 @@ describe('confirmLabel', () => {
   it('names what is handed over', () => {
     expect(confirmLabel('task')).toBe('이 업무 맡기기');
     expect(confirmLabel('responsibility')).toBe('계속 살피도록 맡기기');
+  });
+});
+
+describe('pageReportsDelay', () => {
+  it('reports a delay only when the server says so explicitly', () => {
+    expect(pageReportsDelay({ items: [], next_cursor: null, processing_delayed: true })).toBe(true);
+    for (const value of [false, 'true', 1, null, undefined]) {
+      expect(pageReportsDelay({ items: [], processing_delayed: value })).toBe(false);
+    }
+    expect(pageReportsDelay({ items: [] })).toBe(false);
+    expect(pageReportsDelay(null)).toBe(false);
   });
 });
