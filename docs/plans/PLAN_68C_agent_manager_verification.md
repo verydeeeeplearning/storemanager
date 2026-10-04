@@ -165,7 +165,7 @@ PG 강제 모드는 해당 DB·필요 시 KP DB까지 준비한 세션에서만 
 
 **기존 파일:** TESTING.md §2.1/2.2, e2e/SSOT.md, pyproject.toml, package.json, test/conftest.py, test/harness/test_verify_declares_what_it_does_not_run.py, test/unit/test_live_e2e_harness_contract.py, readiness manifest.
 
-**제안 산출물:** requirements-test-matrix.json, docs/release/plan68/test-environments.md, test/harness/test_plan68_verification_inventory.py. 마지막 센서는 테스트가 생긴 뒤 nodeid/마커/프로젝트 membership을 검사한다. 이번 계획에서 존재한다고 주장하지 않는다.
+**제안 산출물:** requirements-test-matrix.json, docs/release/plan68/test-environments.md, test/harness/test_plan68_verification_inventory.py. 2026-10-04 정정(사용자 승인): 요구사항-시험 대조는 새 파일을 만들지 않고 기존 `docs/release/plan68/acceptance-matrix.json`에 `test_nodeids`, `evidence_layer`, `latest_run_id`를 추가해 한 곳에서 관리한다. 마지막 센서는 테스트가 생긴 뒤 nodeid/마커/프로젝트 membership을 검사한다. 이번 계획에서 존재한다고 주장하지 않는다.
 
 **작업/시험:**
 
@@ -378,6 +378,7 @@ uv run pytest test/e2e/agents/test_manager_next_action_live.py
 | 보고 생성/앱 게시/provider receipt/사용자 확인을 따로 주입 | 서로 다른 상태. 읽음 근거 없이 '확인함' 금지. app 게시를 긴급 도달 완료로 취급하지 않음 |
 | 채널 설정 없음/만료 token/공급자 지연/미응답 | 승인된 대체 경로만 사용. 미설정이면 미전달·기한·담당 필요 유지. 자동 새 채널/수신자 확장 없음 |
 | 직원 불가/민감 사유가 포함된 보고 | 개인 사유 최소화, recipient별 projection 분리, trace/로그/알림 preview 누출 없음 |
+| mgr01 업무 근거 읽기(D68-17)와 다른 capability의 ToolPolicyGateway 센서 읽기를 같은 계정에서 비교 | 두 경로 모두 읽은 범위와 시점을 사후에 재구성할 수 있다. 근거 행의 보존·파기 범위가 감사 기록 기준과 같다. 차이를 남긴다면 K15 결정 기록에 사유가 있다 |
 
 **명령:** 기존 회귀와 실제 반환 E2E는 L1 준비 후 실행. 마지막 줄만 **[제안·파일 생성 후]**.
 

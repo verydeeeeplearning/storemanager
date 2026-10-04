@@ -362,6 +362,7 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **도메인 adapter 제한:** 마진의 `web/lib/margin-observation.ts`가 사용하는 기존 observation 저장은 관리자 수기 행위 계약이다. 자동 조사에서 관리자를 사칭해 이 API를 호출하지 않는다. 기본은 읽기+Case evidence 기록이며, service principal과 새 source kind를 지원하는 도메인 계약 확대는 상위 계획의 D68 결정 뒤 별도 검증한다.
 - **롤백:** 새 intent accept flag off, 기존 읽기 대화 유지. 이미 접수된 업무의 due/stop/read 경로는 유지.
 - **M1 범위 조정(D68-16, 2026-10-04):** 모호한 대상은 M1에서 확인 질문(target_required 등)으로 처리하고, 후보 목록 반환은 초안 revision(v2 이상)이 생기는 K08에서 구현한다. 반면 모호한 상태로 업무를 만들지 않는다는 규칙은 M1에도 그대로 적용한다.
+- **관측 원천 정정(D68-17, 2026-10-04):** 위 '실제 결속·저장·소비'의 active sensor 등록 요구는 업무 근거 경로로 충족한다. mgr01 메시지 처리는 커널 SensorPort를 거치지 않고, `PostgresManagerWorkEvidence`가 `PostgresManagerWorkSources`를 직접 읽어 비공개 근거로 저장하며, 확정 시점에 같은 원천을 다시 읽어 비교한다. 따라서 K04에서 `capability_sensors.py`에 mgr01을 등록하지 않는다. 다만 일반 run admission을 열 때 커널 센서가 필요하면 그 센서는 같은 source 객체에 위임해야 하며 별도 쿼리를 만들지 않는다. 메시지 worker liveness heartbeat는 K06이, ToolPolicyGateway 감사 기록 차이는 K15·Q06이 소유한다.
 
 ### P68-K05 — wakeup 원장·next_check 단일 소유 (M2)
 
@@ -385,6 +386,8 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **수용 관측:** 새 프로세스 복구에서 회차→run 1개, 승인·발송 중복 없음. due backlog age/claimed/linked/error/missed가 각각 측정됨. `APP_ENV=prod` 미구성은 exit 2/503 등 기존 convention으로 닫힘.
 - **롤백:** claim intake 중지·lease drain·linked run 계속 관측. 같은 commitment를 legacy cron으로 재생하지 않음. run 미결은 인계/조정 목록에 남김.
 - **추가 수용 조건(2026-10-04 조사 반영):** 책임의 첫 회차는 이전 기준과 비교하지 않고 현재 자료 자체를 평가해야 하며, 변화 감지는 비교할 이전 기준이 확보된 다음 회차부터 적용한다. 따라서 첫 자료가 이미 위험한 경우를 '변화 없음'으로 처리하지 않는다. 또한 각 회차의 조회 결과는 K07이 정의하는 4가지 상태 중 하나로 기록해야 한다. 재확인 회차의 상한은 Gumloop의 횟수·시간 상한을 복사하지 않고 Store OS의 처리 창과 비용 실측으로 정한다. 근거: Gumloop 조사 A1·B2.
+
+- **heartbeat 센서(D68-17, 2026-10-04):** 이 작업이 메시지 worker와 wakeup 소비자의 liveness heartbeat 센서를 소유한다. 그 이유는 두 소비자 모두 주기 실행이 멈추면 접수된 일이 조용히 대기하기 때문이다. 마지막 성공 tick 시각, 처리 중 lease 수, 가장 오래된 due 대기 시간을 기록하고, 기한을 넘기면 접수 화면과 운영 신호가 '처리 지연'을 표시해야 한다. 설정이 있다는 사실(`manager_message_worker_configured`)을 liveness로 취급하지 않는다.
 
 ### P68-K07 — source event 정규화·inbox (M2)
 
@@ -500,6 +503,8 @@ processing key는 `(tenant_id,message_id,processor_kind,schema_version)`으로 �
 - **수용 관측:** “잊기 요청 접수”와 “활성 검색 제외”와 “실제 파기 확인”을 구분. 감사 최소 ref 유지 이유를 읽을 수 있고 원문이 trace/재생 요약에 남지 않음.
 - **롤백:** 신규 content ingestion off, 만료·파기·철회 작업은 유지. rollback으로 삭제 데이터 복원/재인입 금지.
 - **추가 수용 조건(2026-10-04 조사 반영):** 연결된 외부 원천에서 접근 권한이 회수된 문서는 다음 동기화를 기다리지 않고 현재 소속 재검증 시점에 검색 대상에서 제외해야 한다. 원천 ACL을 즉시 확인할 수 없는 공급자의 문서는 '확인 필요' 상태로 표시한다. 다만 현재 PLAN68 범위에는 외부 문서 저장소 연결이 없으므로, 이 조건은 연결이 생길 때 적용하며 K15 완료 조건으로 실제 공급자 검증을 요구하지 않는다. 근거: Gumloop 조사 B4·D5.
+
+- **감사 방식 차이 검토(D68-17, 2026-10-04):** mgr01 업무 근거 경로는 권한을 직접 확인하고 읽은 내용을 비공개 근거 행으로 남기지만, 다른 capability의 센서처럼 ToolPolicyGateway 사전 판단과 결과 감사 기록을 남기지 않는다. 따라서 이 작업은 근거 행의 보존 기간과 파기 범위를 감사 기록과 같은 기준으로 정하고, 감사 기록을 추가로 남겨야 하는지 판단해 결정 기록에 적어야 한다.
 
 ### P68-K16 — 음성 경계·어댑터·예산 (M5)
 
