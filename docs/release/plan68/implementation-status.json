@@ -422,6 +422,12 @@
           "artifact": "m1-text-demo-execution-plan-20261004.md (commits e1e53b33, ef4b2b37)",
           "checks": "tick e2e PG 3 passed (fixed-model): interpret->plan->publish, hard-exit (os._exit) recovery on same receipt with generation 2, default API confirm -> 1 Case; manager PG scope 402 passed in independent verify",
           "scope": "Dev-only mgr01 admission; single TASK item. Not covered: question/responsibility/ambiguity end-to-end, multi-item per-item acceptance (WIP worktree), two-consumer contention, expired/revoked receipt sweep, worker heartbeat."
+        },
+        {
+          "at": "2026-10-04T08:30:00+00:00",
+          "artifact": "commit a3052fce (migration 0143, manager_message_item_results.py, settlement mixed path)",
+          "checks": "PG: related 9 files 107 passed, handoff-adjacent 42 passed, settlement+tick e2e 18 passed (fixed-model: 1 plan + 1 unsupported in one reply; zero-plan target/details/evidence clarifications), DB isolation 3 passed. Unit+harness 6022 passed (1 known dependabot SHA failure). Domain entity unit 23 passed, coverage 100%. Independent verify: no high findings; 2 medium fixed in the same commit.",
+          "scope": "Mixed message settlement for supported tasks plus unsupported/clarification items, atomic with drafts, decisions, answer and receipt. Not covered: confident question answers, responsibility, change/stop item owners (message waits), non-store question targets (wait), retirement sweep, heartbeat."
         }
       ],
       "remaining_acceptance": "Implement actual recoverable manager message worker on existing runtime/queue: current input/authority, interpret run, item planning runs, exact answer/private publication, heartbeat/lost response/hard exit/reclaim/retry. Complete questions/unsupported/responsibility/change/stop/partial-item owners; supply default API/tick callers and active source sensors before mgr01 admission. Preserve all48/SMB12/PLUS5/Seamless, responsibility/wakeup/source/approval/dispatch/stop/completion/report/improvement, Muse UI/3D MyPAISO/voice and LOCAL/PILOT/EXPAND. GCP/secret/Kakao/LAB holds remain. Scoped evidence does not complete K04/intake/whole plan."
@@ -811,6 +817,12 @@
           "artifact": "web/app/manager/page.tsx (commit 7c6b49cc)",
           "checks": "typecheck, web unit 2772 passed, readable-surfaces lists /manager",
           "limitations": "No three-destination shell, no entry link from /today, no 320-1366px Playwright evidence."
+        },
+        {
+          "at": "2026-10-04T08:30:00+00:00",
+          "artifact": "commit 015682d2 (AgentOwnerShell, agent-entry-routing.ts, /manager/work, /manager/context, /today entry link)",
+          "checks": "tsc, eslint clean; web unit 2810 passed; e2e mock 66 of 67 passed incl. agent-manager-shell.spec.ts 5 (closed guidance, hidden entry link, staff redirect); the 1 failure is an existing transient-state contrast defect on /notifications/approvals, 3 isolated reruns passed.",
+          "limitations": "Mock e2e cannot reach the open shell (no upstream); no open-shell browser test, no 320/375/768/1366px measurement, D3 aria-current on the closed notice deferred (AppShell unchanged in M1)."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
