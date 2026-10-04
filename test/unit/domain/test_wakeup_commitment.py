@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from src.domain.entities.wakeup_commitment import (
     CASE_MONITORING_RECHECK,
+    CASE_REASSESSMENT,
     MAX_WAKEUP_HORIZON,
     MIN_RECURRENCE_SECONDS,
     WAKEUP_PURPOSES,
@@ -194,7 +195,8 @@ def test_next_check_state_ignores_a_closed_commitment() -> None:
 
 
 def test_the_purpose_vocabulary_is_closed_and_owned_by_the_ledger() -> None:
-    assert CASE_MONITORING_RECHECK in WAKEUP_PURPOSES
+    # PLAN68 K08-A: the model reassessment is scheduled on the same ledger as the recheck.
+    assert set(WAKEUP_PURPOSES) == {CASE_MONITORING_RECHECK, CASE_REASSESSMENT}
     assert all(owner == "manager_wakeup_ledger" for owner in WAKEUP_PURPOSES.values())
 
 
@@ -207,3 +209,8 @@ def test_the_cron_scheduler_does_not_own_any_wakeup_purpose() -> None:
     assert scheduler, "the cron scheduler source was not read"
     assert "agent_wakeup_commitments" not in scheduler
     assert not any(purpose in scheduler for purpose in WAKEUP_PURPOSES)
+
+
+def test_a_reassessment_commitment_is_scheduled_like_a_recheck() -> None:
+    change = _schedule(purpose=CASE_REASSESSMENT, source_ref="reassess:case:digest")
+    assert change.commitment.purpose == CASE_REASSESSMENT

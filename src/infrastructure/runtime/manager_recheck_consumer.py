@@ -13,7 +13,7 @@ import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Any
 
@@ -32,8 +32,12 @@ from src.domain.entities.wakeup_claim import (
 )
 from src.domain.entities.wakeup_commitment import WakeupCommitment, WakeupStatus
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import RunContext
+from src.domain.interfaces.ports import RunContext, RuntimeIdentity
 from src.domain.services.manager_event_mapping import SOURCE_EVENT_COMMITMENT_PREFIX
+from src.domain.services.manager_reassessment import (
+    reassessment_source_ref,
+    should_reassess,
+)
 from src.domain.services.manager_recheck import (
     DATA_WAIT_RECHECK_INTERVAL,
     RecheckObservation,
@@ -42,6 +46,7 @@ from src.domain.services.manager_recheck import (
     decide_recheck,
 )
 from src.domain.services.manager_source_read_state import (
+    SourceReadState,
     classify_source_read,
     source_digest,
 )
@@ -73,6 +78,8 @@ from src.infrastructure.runtime.tick import DriveOutcome
 RECHECK_SOURCE_PREFIX = "wakeup-recheck:"
 
 _log = logging.getLogger(__name__)
+#: 재판단 예약의 due. 원장은 due_at>created_at 를 요구한다.
+REASSESSMENT_DELAY = timedelta(seconds=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +119,7 @@ class ManagerRecheckConsumer:
         cases: PostgresManagerCaseRepository,
         ledger: PostgresWakeupLedger,
         max_rounds: int,
+        reassess: bool = False,
     ) -> None:
         if type(max_rounds) is not int or not 1 <= max_rounds <= 100:
             raise InvalidValue("manager recheck rounds must be bounded")
@@ -119,6 +127,8 @@ class ManagerRecheckConsumer:
         self._sources, self._targets, self._cases, self._ledger = sources, targets, cases, ledger
         self._claims = PostgresWakeupClaims()
         self._max_rounds = max_rounds
+        # PLAN68 K08-A: MANAGER_REASSESSMENT_ENABLED. 꺼져 있으면 재판단을 예약하지 않는다.
+        self._reassess = reassess
 
     def __call__(self, context: RunContext, claimed: Any, scope: Any) -> DriveOutcome:
         require_private_recheck_context(context)
@@ -205,6 +215,7 @@ class ManagerRecheckConsumer:
                 if source_read
                 else None
             )
+            self._reserve_reassessment(cur, commitment, identity, kind, read_state, observed.digest)
             record_recheck_result(
                 cur,
                 commitment=commitment,
@@ -372,6 +383,42 @@ class ManagerRecheckConsumer:
             coverage=str(data["coverage"]),
             digest=_work_digest(data),
             attempted=True,
+        )
+
+    def _reserve_reassessment(
+        self,
+        cur: Any,
+        commitment: WakeupCommitment,
+        identity: RuntimeIdentity,
+        kind: str,
+        read_state: SourceReadState | None,
+        digest: str | None,
+    ) -> None:
+        """PLAN68 K08-A: 원천 변화를 확인하고 monitoring 을 유지한 회차만 재판단을 예약한다.
+
+        같은 회차의 같은 원천 상태(digest)는 같은 예약으로 수렴한다. 예약은 다음 확인 시각을
+        바꾸지 않는다. 🔒 예약이 실패하면 이 회차의 결과 전체가 롤백된다. 따라서 결과 표에
+        `read_changed` 가 남았는데 예약이 없는 상태는 생기지 않는다.
+        """
+
+        if not self._reassess or digest is None or read_state is not SourceReadState.CHANGED:
+            return
+        case = self._cases.lock_in_transaction(
+            cur,
+            commitment.subject_id,
+            GucTenantScope(identity.tenant_id),
+            store_id=identity.store_id,
+        )
+        if not should_reassess(read_state=read_state, outcome=kind, lifecycle=case.lifecycle):
+            return
+        now = db_now(cur)
+        self._ledger.schedule_case_reassessment_in_transaction(
+            cur,
+            case,
+            source_ref=reassessment_source_ref(case.case_id, commitment.commitment_id, digest),
+            due_at=now + REASSESSMENT_DELAY,
+            created_by=identity.actor_id,
+            now=now,
         )
 
     @staticmethod

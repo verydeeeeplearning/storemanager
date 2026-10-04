@@ -18,6 +18,7 @@ from psycopg.rows import dict_row
 from src.domain.entities.manager_case import ManagerCase
 from src.domain.entities.wakeup_commitment import (
     CASE_MONITORING_RECHECK,
+    CASE_REASSESSMENT,
     WakeupCommitment,
     WakeupScheduleChange,
     WakeupStatus,
@@ -121,10 +122,65 @@ class PostgresWakeupLedger:
 
         if case.lifecycle is not CaseLifecycle.MONITORING or case.next_check_at is None:
             raise ManagerCaseConflict("only a monitoring case with a next check can be scheduled")
+        return self._schedule_case(
+            cur,
+            case,
+            purpose=CASE_MONITORING_RECHECK,
+            due_at=case.next_check_at,
+            source_ref=source_ref,
+            reason_code=reason_code,
+            created_by=created_by,
+            now=now,
+        )
+
+    def schedule_case_reassessment_in_transaction(
+        self,
+        cur: Any,
+        case: ManagerCase,
+        *,
+        source_ref: str,
+        due_at: datetime,
+        created_by: str,
+        now: datetime,
+    ) -> WakeupCommitment:
+        """PLAN68 K08-A: monitoring 업무의 모델 재판단을 원장에 예약한다.
+
+        같은 사실(같은 출처)의 재예약은 같은 약속을 돌려준다. 더 새 사실의 예약은 이전 예약을
+        supersede 한다. 재판단 예약은 업무의 다음 확인 시각을 바꾸지 않는다.
+        """
+
+        if case.lifecycle is not CaseLifecycle.MONITORING:
+            raise ManagerCaseConflict("only a monitoring case can be reassessed")
+        return self._schedule_case(
+            cur,
+            case,
+            purpose=CASE_REASSESSMENT,
+            due_at=due_at,
+            source_ref=source_ref,
+            reason_code="source_changed",
+            created_by=created_by,
+            now=now,
+        )
+
+    def _schedule_case(
+        self,
+        cur: Any,
+        case: ManagerCase,
+        *,
+        purpose: str,
+        due_at: datetime,
+        source_ref: str,
+        reason_code: str,
+        created_by: str,
+        now: datetime,
+    ) -> WakeupCommitment:
+        """같은 출처의 재실행은 같은 약속을 돌려주고, 새 출처는 같은 목적의 활성 약속을
+        supersede 한다."""
+
         replay = self._select(
             cur,
             "tenant_id=%s AND purpose=%s AND source_ref=%s",
-            (case.tenant_id, CASE_MONITORING_RECHECK, source_ref),
+            (case.tenant_id, purpose, source_ref),
         )
         if replay is not None:
             return replay
@@ -132,7 +188,7 @@ class PostgresWakeupLedger:
             cur,
             "tenant_id=%s AND subject_kind='manager_case' AND subject_id=%s "
             "AND purpose=%s AND status='active' FOR UPDATE",
-            (case.tenant_id, case.case_id, CASE_MONITORING_RECHECK),
+            (case.tenant_id, case.case_id, purpose),
         )
         change = schedule_wakeup(
             current=current,
@@ -143,8 +199,8 @@ class PostgresWakeupLedger:
             subject_kind=WakeupSubjectKind.MANAGER_CASE,
             subject_id=case.case_id,
             store_id=case.store_id,
-            purpose=CASE_MONITORING_RECHECK,
-            due_at=case.next_check_at,
+            purpose=purpose,
+            due_at=due_at,
             recurrence_seconds=None,
             source_ref=source_ref,
             reason_code=reason_code,

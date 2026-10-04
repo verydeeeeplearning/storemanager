@@ -1307,6 +1307,7 @@ def _build_manager_wakeups(
         cases=cases,
         ledger=PostgresWakeupLedger(app_factory),
         max_rounds=config._bounded_int_env("MANAGER_RECHECK_MAX_ROUNDS", 6, minimum=1, maximum=100),
+        reassess=parts._flag_enabled("MANAGER_REASSESSMENT_ENABLED"),
     )
     return consumer, stage.run
 
