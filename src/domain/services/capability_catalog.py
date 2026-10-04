@@ -391,6 +391,20 @@ def require_agent_run_capability(capability_id: str) -> CapabilityDefinition:
     return definition
 
 
+#: Staged capabilities a composition root may admit outside production (PLAN_68).
+#: The catalog itself stays staged, so production and every default caller stay closed.
+STAGED_ADMISSION_CANDIDATES = frozenset({"mgr01"})
+
+
+def require_runtime_capability(
+    capability_id: str, *, staged_admission: frozenset[str] = frozenset()
+) -> CapabilityDefinition:
+    """Outer-graph admission plus an explicit, composition-supplied staged override."""
+    if capability_id in staged_admission and capability_id in STAGED_ADMISSION_CANDIDATES:
+        return require_capability(capability_id)
+    return require_agent_run_capability(capability_id)
+
+
 def capability_definition_field_names() -> tuple[str, ...]:
     """Stable contract helper used by parity tests and OpenAPI tooling."""
 

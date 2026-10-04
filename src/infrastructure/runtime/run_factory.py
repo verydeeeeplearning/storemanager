@@ -26,6 +26,7 @@ from src.domain.services.approval_action_policy import (
 )
 from src.domain.services.capability_catalog import (
     require_agent_run_capability,
+    require_runtime_capability,
     risk_tier_exceeds,
 )
 from src.domain.services.workflow_pattern import workflow_pattern_for
@@ -141,10 +142,13 @@ class PostgresAgentRunFactory:
         *,
         policy_provider: Any,
         artifact_resolver: RuntimeArtifactResolver | None = None,
+        staged_admission: frozenset[str] = frozenset(),
     ) -> None:
         self._connect = conn_factory
         self._policy_provider = policy_provider
         self._artifacts = artifact_resolver
+        # Composition supplies this only outside production (PLAN_68 dev admission).
+        self._staged_admission = staged_admission
         self._allocator = PostgresRuntimeCanaryAllocator(
             conn_factory, artifact_resolver=artifact_resolver
         )
@@ -184,7 +188,7 @@ class PostgresAgentRunFactory:
             raise InvalidValue("agent run identity, capability, and routing salt are required")
         if capability == "mgr01" and workflow is not None:
             raise InvalidValue("private manager intake cannot borrow a business workflow")
-        require_agent_run_capability(capability)
+        require_runtime_capability(capability, staged_admission=self._staged_admission)
         frozen_authority = dict(authority_context or {})
         if any(
             not isinstance(key, str)

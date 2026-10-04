@@ -114,3 +114,33 @@ def test_readiness_gaps_and_risk_order_fail_closed():
     )
     assert risk_tier_exceeds(ActionRiskTier.R3, ActionRiskTier.R2)
     assert not risk_tier_exceeds(ActionRiskTier.R2, ActionRiskTier.R2)
+
+
+# PLAN_68 개발·검증 한정 실행 허가: 카탈로그는 바꾸지 않고 composition 이 허가 집합을 준다.
+def test_runtime_admission_is_closed_for_staged_manager_by_default():
+    from src.domain.services.capability_catalog import require_runtime_capability
+
+    with pytest.raises(InvalidValue, match="not enabled"):
+        require_runtime_capability("mgr01")
+    assert require_runtime_capability("mgr01", staged_admission=frozenset({"mgr01"})) is (
+        require_capability("mgr01")
+    )
+
+
+def test_staged_admission_cannot_open_an_unknown_or_unlisted_capability():
+    from src.domain.services.capability_catalog import (
+        CAPABILITY_IDS,
+        STAGED_ADMISSION_CANDIDATES,
+        require_runtime_capability,
+    )
+
+    assert STAGED_ADMISSION_CANDIDATES == frozenset({"mgr01"})
+    with pytest.raises(InvalidValue):
+        require_runtime_capability("unknown", staged_admission=frozenset({"unknown"}))
+    staged_other = next(
+        cap
+        for cap in CAPABILITY_IDS
+        if cap != "mgr01" and not require_capability(cap).agent_run_enabled
+    )
+    with pytest.raises(InvalidValue, match="not enabled"):
+        require_runtime_capability(staged_other, staged_admission=frozenset({staged_other}))

@@ -23,7 +23,7 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
 from src.domain.services.async_handoff import VersionUnavailable
-from src.domain.services.capability_catalog import require_agent_run_capability, require_capability
+from src.domain.services.capability_catalog import require_capability, require_runtime_capability
 
 # 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. budget.py는
 # 0/None을 '무제한'으로 해석하므로 누락 cap을 0으로 채우면 게이트가 조용히 꺼진다(fail-open).
@@ -46,9 +46,12 @@ class RunContextResolver:
         *,
         run_store: RunStateStore,
         artifact_available: Callable[[str, RuntimeIdentity], bool] | None = None,
+        staged_admission: frozenset[str] = frozenset(),
     ) -> None:
         self._run_store = run_store
         self._artifact_available = artifact_available
+        # Composition supplies this only outside production (PLAN_68 dev admission).
+        self._staged_admission = staged_admission
 
     def resolve_reference(self, run_id: str, scope: TenantScope) -> RunContext:
         """Read successful manager provenance; never issue an execution lease/admission."""
@@ -99,7 +102,9 @@ class RunContextResolver:
         policy = state.policy
         if policy is None:
             raise VersionUnavailable(f"run {run_id} has no frozen PolicySnapshot")
-        control = self._control_from_policy(policy, state.capability)
+        control = self._control_from_policy(
+            policy, state.capability, staged_admission=self._staged_admission
+        )
         return RunContext(
             identity=state.identity,
             policy=policy,
@@ -117,7 +122,11 @@ class RunContextResolver:
 
     @staticmethod
     def _control_from_policy(
-        policy: PolicySnapshot, capability: str, *, reference_only: bool = False
+        policy: PolicySnapshot,
+        capability: str,
+        *,
+        reference_only: bool = False,
+        staged_admission: frozenset[str] = frozenset(),
     ) -> RuntimeControlKnobs:
         """policy.budget_caps에서 실 budget(RuntimeControlKnobs)을 fail-closed로 파생한다.
 
@@ -144,7 +153,7 @@ class RunContextResolver:
         definition = (
             require_capability(capability)
             if reference_only
-            else require_agent_run_capability(capability)
+            else require_runtime_capability(capability, staged_admission=staged_admission)
         )
         defaults = definition.default_runtime_controls
         return RuntimeControlKnobs(

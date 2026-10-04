@@ -200,3 +200,26 @@ def test_resolve_rejects_same_version_labels_with_a_different_executable_digest(
 
     with pytest.raises(VersionUnavailable, match="absent from this deployment"):
         resolver.resolve("run-same-label-different-bytes", FakeTenantScope(_TENANT))
+
+
+def test_dev_staged_admission_restores_a_manager_execution_context():
+    """PLAN_68 개발 허가가 주입되면 tick 이 mgr01 run 을 복원할 수 있다."""
+    caps = dict.fromkeys(
+        (
+            "max_turns",
+            "step_budget",
+            "max_input_tokens",
+            "max_output_tokens",
+            "max_cost_krw",
+            "max_no_progress_turns",
+            "max_repeated_tool_calls",
+        ),
+        4,
+    )
+    state = _state("mgr01", make_policy(budget_caps=caps))
+    with pytest.raises(InvalidValue, match="not enabled"):
+        RunContextResolver(run_store=_FakeStore(state)).resolve("run", FakeTenantScope(_TENANT))
+    admitted = RunContextResolver(
+        run_store=_FakeStore(state), staged_admission=frozenset({"mgr01"})
+    )
+    assert admitted.resolve("run", FakeTenantScope(_TENANT)).capability == "mgr01"

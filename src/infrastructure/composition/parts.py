@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, cast
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
 from src.domain.services.capability_catalog import (
     DEFAULT_REQUIRED_CAPABILITIES,
+    STAGED_ADMISSION_CANDIDATES,
     require_agent_run_capability,
 )
 from src.infrastructure.app_env import env_int, env_text
@@ -801,6 +802,23 @@ def build_manager_decision_repository(
         source_freshness_seconds=freshness,
         validation_keys=keys,
     )
+
+
+def manager_staged_admission() -> frozenset[str]:
+    """PLAN_68 dev/verification-only mgr01 run admission; production cannot opt in.
+
+    🔒 The capability catalog keeps mgr01 staged. This set is the only way to admit it.
+    Calling this in production with the dev value raises instead of ignoring it; the
+    tick/worker composition must call it at startup (PLAN_68 M1 plan, stage 4).
+    """
+    value = os.environ.get("MANAGER_RUN_ADMISSION", "").strip()
+    if value in {"", "none"}:
+        return frozenset()
+    if value != "dev":
+        raise RuntimeError("MANAGER_RUN_ADMISSION must be 'dev', 'none' or unset")
+    if config._is_prod():
+        raise RuntimeError("MANAGER_RUN_ADMISSION=dev is forbidden in production")
+    return STAGED_ADMISSION_CANDIDATES
 
 
 def build_manager_work_sources(*, conn_factory: Callable[[], Any] | None = None) -> Any | None:
