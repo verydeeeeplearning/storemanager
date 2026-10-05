@@ -29,8 +29,24 @@ from test.integration.test_schedule_vacancy_source_wait_pg import (
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.security]
-_VALUES = ("available", "unavailable", "question")
+_VALUES = ("available", "partially_available", "unavailable", "question")
 _ROWS = ("membership", "employment")
+
+
+def _reply_body(value, key):
+    return {
+        "response": value,
+        "idempotency_key": key,
+        **(
+            {
+                "available_windows": [
+                    {"start_at": "2026-07-15T01:00:00Z", "end_at": "2026-07-15T08:00:00Z"}
+                ]
+            }
+            if value == "partially_available"
+            else {}
+        ),
+    }
 
 
 def _original_fixture(schedule_client):
@@ -96,9 +112,7 @@ def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
         Event(),
     )
     with ThreadPoolExecutor(max_workers=2) as pool:
-        command = pool.submit(
-            _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
-        )
+        command = pool.submit(_post, service, vacancy, "responses", _reply_body(value, key))
         revoker = None
         try:
             _wait_for_event(command, staged, "actual candidate response staged")
@@ -213,9 +227,7 @@ def test_response_last_check_first_holds_authority_through_actual_receipt_commit
     )
     namespace = f"candidate-response-revoker:{uuid4()}"
     with ThreadPoolExecutor(max_workers=2) as pool:
-        command = pool.submit(
-            _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
-        )
+        command = pool.submit(_post, service, vacancy, "responses", _reply_body(value, key))
         revoker = None
         try:
             _wait_for_event(command, ready, "actual response before commit")
@@ -264,5 +276,24 @@ def test_response_last_check_first_holds_authority_through_actual_receipt_commit
     assert revoker_state.get("committed") is True and not _has_current_authority(admin)
     after = _snapshot(admin, vacancy)
     for table in before:
-        if table != "artifacts":
+        if table == "artifacts":
+            assert len(after[table]) == len(before[table]) + 1
+        elif value == "partially_available" and table.startswith("manager_case"):
+            # Partial intent deliberately creates the common Case in this transaction.
+            assert before[table] == ()
+            assert (
+                len(after[table])
+                == {"manager_cases": 1, "manager_case_events": 2, "manager_case_links": 4}[table]
+            )
+        else:
             assert after[table] == before[table], table
+    if value == "partially_available":
+        row = admin.execute(
+            "SELECT lifecycle,version,run_refs,approval_refs,outbox_refs,receipt_refs "
+            "FROM manager_cases WHERE source_ref=%s",
+            (f"schedule-vacancy:{vacancy}",),
+        ).fetchone()
+        assert row is not None and row["lifecycle"] == "assessing" and row["version"] == 2
+        assert not any(
+            row[field] for field in ("run_refs", "approval_refs", "outbox_refs", "receipt_refs")
+        )

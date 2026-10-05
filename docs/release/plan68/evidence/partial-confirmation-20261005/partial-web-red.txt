@@ -1,0 +1,329 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/staff-vacancy-partial.test.ts (11 tests | 2 failed) 6ms
+     × preserves exact own times even when the full shift is not eligible, and omits private data 4ms
+     × shows no live time promise after the response is withdrawn 0ms
+ ❯ |lib| app/api/vacancies/[[...operation]]/route.test.ts (51 tests | 3 failed) 19ms
+     × forwards only the exact partial times and existing response key 3ms
+     × reads scoped coordination for the verified owner without widening staff access 0ms
+     × denies a staff coordination read before forwarding 0ms
+ ❯ |components| components/StaffAvailabilityReply.partial.test.tsx (3 tests | 3 failed) 3038ms
+     × sends exact Korean-time subset only after an explicit save without collecting a personal reason 1016ms
+     × keeps empty/full/outside windows unsendable 1011ms
+     × locks the exact time command after a lost response and replays the same body/key 1010ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/staff-vacancy-partial.test.ts > own partial response times > preserves exact own times even when the full shift is not eligible, and omits private data
+AssertionError: expected null to match object { …(3) }
+
+- Expected:
+{
+  "availableWindows": [
+    {
+      "endAt": "2026-10-05T21:00:00+09:00",
+      "startAt": "2026-10-05T18:00:00+09:00",
+    },
+  ],
+  "options": [
+    "partially_available",
+    "unavailable",
+    "question",
+  ],
+  "responseState": "partially_available",
+}
+
++ Received:
+null
+
+ ❯ lib/staff-vacancy-partial.test.ts:13:19
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |lib| lib/staff-vacancy-partial.test.ts > own partial response times > shows no live time promise after the response is withdrawn
+AssertionError: expected null to match object { responseState: 'withdrawn', …(1) }
+
+- Expected:
+{
+  "availableWindows": [],
+  "responseState": "withdrawn",
+}
+
++ Received:
+null
+
+ ❯ lib/staff-vacancy-partial.test.ts:20:84
+     18|   });
+     19|   it('shows no live time promise after the response is withdrawn', () …
+     20|     expect(parseStaffVacancy(projection([], { response_state: 'withdra…
+       |                                                                                    ^
+     21|   });
+     22| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > partial response and minimal owner coordination BFF > forwards only the exact partial times and existing response key
+AssertionError: expected 400 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 400
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:194:72
+    192|     const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    193|     const body = { response: 'partially_available', available_windows:…
+    194|     expect((await write([vacancyId, 'responses', 'me'], body)).status)…
+       |                                                                        ^
+    195|     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(body);
+    196|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > partial response and minimal owner coordination BFF > reads scoped coordination for the verified owner without widening staff access
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:205:62
+    203|     identity.mockResolvedValue({ actorId, tenantId: vacancyId, role: '…
+    204|     const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    205|     expect((await read([vacancyId, 'coordination'])).status).toBe(200);
+       |                                                              ^
+    206|     expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v…
+    207|     expect((await read([vacancyId, 'coordination'], '?staff_id=foreign…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > partial response and minimal owner coordination BFF > denies a staff coordination read before forwarding
+AssertionError: expected 404 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:212:62
+    210|   it('denies a staff coordination read before forwarding', async () =>…
+    211|     const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    212|     expect((await read([vacancyId, 'coordination'])).status).toBe(403)…
+       |                                                              ^
+    213|   });
+    214| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.partial.test.tsx > partial reply explicit intent > sends exact Korean-time subset only after an explicit save without collecting a personal reason
+TestingLibraryElementError: Unable to find role="button" and name "일부 시간 가능"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ enterTimes components/StaffAvailabilityReply.partial.test.tsx:13:32
+     11| afterEach(() => vi.unstubAllGlobals());
+     12| async function enterTimes() {
+     13|   fireEvent.click(await screen.findByRole('button', { name: '일부 시간 가능'…
+       |                                ^
+     14|   fireEvent.change(screen.getByLabelText('가능 시작'), { target: { value: …
+     15|   fireEvent.change(screen.getByLabelText('가능 종료'), { target: { value: …
+ ❯ components/StaffAvailabilityReply.partial.test.tsx:24:62
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.partial.test.tsx > partial reply explicit intent > keeps empty/full/outside windows unsendable
+TestingLibraryElementError: Unable to find role="button" and name "일부 시간 가능"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffAvailabilityReply.partial.test.tsx:35:34
+     33|     const post = vi.fn(); vi.stubGlobal('fetch', vi.fn(async (_url, in…
+     34|     render(<StaffAvailabilityReply vacancyId={id} />);
+     35|     fireEvent.click(await screen.findByRole('button', { name: '일부 시간 가…
+       |                                  ^
+     36|     const save = screen.getByRole('button', { name: '일부 가능 시간 기록' }); …
+     37|     for (const start of ['2026-10-05T17:00', '2026-10-05T16:00', '2026…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.partial.test.tsx > partial reply explicit intent > locks the exact time command after a lost response and replays the same body/key
+TestingLibraryElementError: Unable to find role="button" and name "일부 시간 가능"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m요청을 확인하지 못했습니다. 근무 요청이 없는 뜻은 아닙니다. [0m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m다시 확인[0m
+        [36m</button>[39m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ enterTimes components/StaffAvailabilityReply.partial.test.tsx:13:32
+     11| afterEach(() => vi.unstubAllGlobals());
+     12| async function enterTimes() {
+     13|   fireEvent.click(await screen.findByRole('button', { name: '일부 시간 가능'…
+       |                                ^
+     14|   fireEvent.change(screen.getByLabelText('가능 시작'), { target: { value: …
+     15|   fireEvent.change(screen.getByLabelText('가능 종료'), { target: { value: …
+ ❯ components/StaffAvailabilityReply.partial.test.tsx:49:62
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  8 failed | 57 passed (65)
+   Start at  04:33:22
+   Duration  3.79s (transform 112ms, setup 93ms, import 192ms, tests 3.06s, environment 524ms)
+

@@ -1,0 +1,23 @@
+{
+  "src/infrastructure/api/schedules.py": "f39b5b2e6a01c5c71b9142bedcc013c07a78646ea058883aff9970f24b6ac450",
+  "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+  "test/integration/test_schedule_api_pg.py": "a499cbc1d4b7eacd910917f696231e7a6f7eee0db2a8899ecea22a9252da5978",
+  "test/integration/test_schedule_vacancy_response_authority_pg.py": "ff54d0636667090f7a70861d4e98a1c43f4f373dae7344afec794a107e62daca",
+  "web/app/api/vacancies/[[...operation]]/route.test.ts": "615b60a209494438ed5d318e234f00388326d6790a0a0e20a6fac95ae998ab79",
+  "web/app/api/vacancies/[[...operation]]/route.ts": "12ff0ec86682fc272a11a22070b1551b85605b59fdfe1550c01c4c48b5561ca6",
+  "web/app/ops/schedule/vacancies/[vacancyId]/page.test.tsx": "67459ae2b0ccfbfa6e51f0aced39d2ad92a55b5e770a5dc0a05fe74338c463e0",
+  "web/app/ops/schedule/vacancies/[vacancyId]/page.tsx": "568ca7bb74714055968d40b76aac8263c39fe3918ddbbad627decb2962ec9cad",
+  "web/components/StaffAvailabilityReply.tsx": "56b5a06fa8d4729e9308139493c99b4684a866857ceaa7f3ca59fbcf989d64ee",
+  "web/lib/api/generated.ts": "bd504c4b4bb7bf2e1c180cdc857ca3c968f98d4396d8f5529eb7fbf72b3bf93b",
+  "web/lib/manager-bff.ts": "21ecc929195a033268b06b0eee75a4dac67f0cbfb2ff5672f6d5ff206564248c",
+  "web/lib/manager-route.ts": "9e064f0a8210944938bbb151c733c11d99e98282b5a50a5854170b17bac16b7e",
+  "web/lib/staff-vacancy.ts": "c2fb2e68e3d62c6cf58ad93f6bbe668b5c6ff6cf70590052bd36e0e4b4dff323",
+  "test/integration/test_schedule_confirmation_visibility_pg.py": "cf7cbae9d46c5b5ea7afd2c751813c7f6c02d8d7f36662884b4dc023da3983fa",
+  "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+  "web/components/StaffAvailabilityReply.partial.test.tsx": "954b9fa1fcdf4dfa4a3b052518701d8b32dbb2bc829cddf890acf1dc0e55025e",
+  "web/components/VacancyCoordination.test.tsx": "dc82fb45c2276296dbf4378395cb6a0afb288fa94d354238b9f2eb71bf177ae2",
+  "web/components/VacancyCoordination.tsx": "a0496b8cc07f017f1c23c90100064183a8a8f358d68d8163ea50e359ac0e94c7",
+  "web/lib/staff-vacancy-partial.test.ts": "03a4131d2d124285cd0079b657541bc07231058429951d9c69d59a9283c29e1a",
+  "web/lib/vacancy-coordination.test.ts": "a273c496ed3daac8765c2a3a4c91cc38e6fe7c516c84791d973a768682bb4f49",
+  "web/lib/vacancy-coordination.ts": "b613b38fc7713fe3b3c6be04660ff550e336ad3cea439f019a5e06a8742ac7d1"
+}

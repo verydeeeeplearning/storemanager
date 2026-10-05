@@ -6,12 +6,19 @@ type Context = { params: Promise<{ operation?: string[] }> };
 
 export async function GET(request: Request, { params }: Context) {
   const parts = (await params).operation ?? [];
-  const context = await managerProxyContext();
+  const context = await managerProxyContext(parts.length === 2 && parts[1] === 'coordination'
+    ? ['owner', 'hq_admin', 'store_manager'] : undefined);
   if (!context.ok) return context.response;
   if (parts.length === 0) {
     const query = storeRangeQuery(new URL(request.url).searchParams);
     if (!query) return managerError(400, 'invalid_vacancy_query', '대체근무 조회 범위가 올바르지 않습니다.', false, '매장과 42일 이내 기간을 다시 선택해 주세요.');
     return proxyManagerGet({ ...context, path: '/v1/vacancies', requestSignal: request.signal, query });
+  }
+  if (parts.length === 2 && parts[1] === 'coordination') {
+    const vacancyId = managerCaseId(parts[0]);
+    if (!vacancyId) return managerError(404, 'vacancy_route_not_found', '지원하지 않는 응답 조회입니다.', false, '업무에서 다시 선택해 주세요.');
+    if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_coordination_query', '직원 응답은 다른 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
+    return proxyManagerGet({ ...context, path: `/v1/vacancies/${vacancyId}/coordination`, requestSignal: request.signal });
   }
   if (parts.length === 2 && parts[1] === 'fairness-reviews') {
     const vacancyId = managerCaseId(parts[0]);

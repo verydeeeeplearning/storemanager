@@ -2642,6 +2642,12 @@
       "status": "local_scoped_verified_full_failed_preserved",
       "scope": "Actual queue limit repair and evidence/QA sensors; new response final authority",
       "checks": "queueRED1/7p→47p; responseRED18→209p; no whole/task/gate promotion"
+    },
+    {
+      "at": "2026-10-05T19:49:37.401899+00:00",
+      "artifact": "u08-partial-and-confirmed-read-20261005-macmini.md",
+      "checks": "Partial intent actualRED5/8p; expanded authority/partial/confirmation owning35p. Related web241p; actual local BFF/API/PG browser2p/retry0/effectdelta0; static1941/mypy742/types/lint exit0. No totals added across runs.",
+      "limitations": "Current source binding/pending stale approval/unsent notification/participant acknowledgement remain ongoing; full rerun pending; wholeM3/tasks49/requirements21/LOCAL/PILOT/EXPAND not promoted. Existing synthetic DB and external holds retained."
     }
   ]
 }

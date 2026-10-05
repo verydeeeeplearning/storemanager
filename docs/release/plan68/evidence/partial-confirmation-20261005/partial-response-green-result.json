@@ -1,0 +1,40 @@
+{
+  "started_at": "2026-10-05T19:27:55.395731+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py",
+    "test/unit/api/test_schedule_vacancy_self.py",
+    "test/unit/api/test_schedule_vacancy_response_authority.py",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "d273719a6df339ac3ffa2897f7ca43e13b522f1954ef267c1fbd705482a274d4",
+    "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/unit/api/test_schedule_vacancy_self.py": "4243489a09a03031d18f657b7779eb465a0a6b1e478418da6a15c17f6e577933",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "0b92fe463197c5b5a05d331df20c3fc0681bd8ca097400cf01a728eee8046f7e"
+  },
+  "log": "/tmp/plan68-next-partial-response-green.log",
+  "finished_at": "2026-10-05T19:28:18.369620+00:00",
+  "exit_code": 0,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "d273719a6df339ac3ffa2897f7ca43e13b522f1954ef267c1fbd705482a274d4",
+    "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/unit/api/test_schedule_vacancy_self.py": "4243489a09a03031d18f657b7779eb465a0a6b1e478418da6a15c17f6e577933",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "0b92fe463197c5b5a05d331df20c3fc0681bd8ca097400cf01a728eee8046f7e"
+  },
+  "source_unchanged": true,
+  "log_sha256": "149a5d76fa7ed7f0b251bbe6fcc37136c829746627fe4145987ede259dca2ca5"
+}

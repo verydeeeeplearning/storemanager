@@ -9,3 +9,30 @@ docs/release/** text eol=lf
 # not found` 로 첫 줄에서 죽는다. Terraform 이 working tree 의 바이트를 그대로 메타데이터에 싣는다.
 *.tftpl text eol=lf
 *.sh text eol=lf
+
+# Exact byte retention for the reviewed PLAN68 partial/confirmation proof.
+docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-green.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-owning-green2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-red.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-green.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related-v2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-authority-owning-v3.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-red.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-green.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/coordination-web-red.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-green.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-final2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-browser.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-static-final.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-types.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-types-v2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-lint-v2.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/partial-api-generate.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial-staff.png -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial-owner.png -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/browser-playwright.config.ts.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/browser-tests-review.spec.ts.txt -text -eol -diff
+docs/release/plan68/evidence/partial-confirmation-20261005/browser-fixtures-review.py.txt -text -eol -diff

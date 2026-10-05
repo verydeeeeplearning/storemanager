@@ -1,0 +1,37 @@
+{
+  "started_at": "2026-10-05T19:43:02.200504+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py",
+    "test/integration/test_schedule_confirmation_visibility_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "f39b5b2e6a01c5c71b9142bedcc013c07a78646ea058883aff9970f24b6ac450",
+    "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "ff54d0636667090f7a70861d4e98a1c43f4f373dae7344afec794a107e62daca",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "cf7cbae9d46c5b5ea7afd2c751813c7f6c02d8d7f36662884b4dc023da3983fa"
+  },
+  "log": "/tmp/plan68-next-partial-authority-owning-v3.log",
+  "finished_at": "2026-10-05T19:43:33.972073+00:00",
+  "exit_code": 0,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "f39b5b2e6a01c5c71b9142bedcc013c07a78646ea058883aff9970f24b6ac450",
+    "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "ff54d0636667090f7a70861d4e98a1c43f4f373dae7344afec794a107e62daca",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "cf7cbae9d46c5b5ea7afd2c751813c7f6c02d8d7f36662884b4dc023da3983fa"
+  },
+  "source_unchanged": true,
+  "log_sha256": "1d450e089778ae0936c8c12de558c23bdaa85aac4e8843fd39ceb11ff1593a08"
+}

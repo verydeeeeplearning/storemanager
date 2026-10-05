@@ -1,0 +1,37 @@
+
+> naega-store-manager-e2e@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit
+
+app/api/grants/opportunities/[opportunityId]/route.test.ts(34,31): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+app/api/manager/cases/[caseId]/[command]/route.test.ts(14,31): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+app/api/manager/conversations/conversation-routes.test.ts(42,52): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+app/api/manager/manager-evidence-routes.test.ts(14,31): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+app/api/manager/policies/policy-version-routes.test.ts(14,31): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+app/api/manager/policies/route.test.ts(15,31): error TS2345: Argument of type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' is not assignable to parameter of type '{ ok: false; response: NextResponse<{ detail?: string | undefined; code: string; message: string; retryable: boolean; next_safe_action: string; trace_ref: string | null; }>; role?: undefined; accessToken?: undefined; apiUrl?: undefined; timeoutMs?: undefined; } | { ...; }'.
+  Property 'role' is missing in type '{ ok: true; accessToken: string; apiUrl: string; timeoutMs: number; }' but required in type '{ ok: true; role: string; accessToken: string; apiUrl: string; timeoutMs: number; response?: undefined; }'.
+components/StaffAvailabilityReply.partial.test.tsx(13,73): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined, waitForElementOptions?: waitForOptions | undefined): Promise<HTMLElement>', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+  Overload 2 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined, waitForElementOptions?: waitForOptions | undefined): Promise<HTMLElement>', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+components/StaffAvailabilityReply.partial.test.tsx(26,71): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined): HTMLElement', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+  Overload 2 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined): HTMLElement', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+components/StaffAvailabilityReply.partial.test.tsx(35,75): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined, waitForElementOptions?: waitForOptions | undefined): Promise<HTMLElement>', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+  Overload 2 of 2, '(role: ByRoleMatcher, options?: ByRoleOptions | undefined, waitForElementOptions?: waitForOptions | undefined): Promise<HTMLElement>', gave the following error.
+    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.

@@ -1,0 +1,19 @@
+...................................                                      [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.51s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-available]
+0.88s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-unavailable]
+0.59s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-partially_available]
+0.55s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-unavailable]
+0.55s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-question]
+0.54s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.52s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-partially_available]
+0.52s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+0.52s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-available]
+0.52s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-question]
+35 passed, 1 warning in 30.48s

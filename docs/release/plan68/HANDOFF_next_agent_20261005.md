@@ -1,3 +1,7 @@
+# 최신 재개 진행 — 일부 시간 응답/승인된 근무 읽기
+
+[현재 구현·실행 근거](u08-partial-and-confirmed-read-20261005-macmini.md): partial proper-subset 응답/철회·최소 점주 조회·화면의 explicit 저장과 동일 명령 재시도, actual authority16+partial13+confirmation6 담당35pass, 웹 최종 관련241pass, 실제 browser2pass/retry0/effectsdelta0. 승인 handler의 committed 읽기 계약과 lost-receipt seam도 보강했다. shared full재실행 전이며 최신 source binding/old pending approval·unsent notification invalidation와 fresh 조정→확정→당사자 확인을 계속한다. counts/milestone/gate 승격 없음. 아래는 보존된 역사다.
+
 # 재개 진행 — 2026-10-05 Mac mini
 
 현재 최신은 [실제 full 실패3건 수정](u08-full-failure-repairs-20261005-macmini.md)과 [직원 새 응답 최종권한](u08-new-response-authority-20261005-macmini.md)이다. 원래f907 full은10883passed/3failed/40skipped, source변경0, 웹 이후 미실행. queue limit1→2개 actual RED 재현 후47pass, no-log/QA센서는 약화 없이 통과했다. 새 직원 응답 authority는actualRED18→관련209pass/0skip, static1939/mypy742 통과다. 다음 실제 producer/approval/confirmed shift read 및 receipt seam 시험이 진행 중이며 첫 작성본은 실제 queue settle 누락으로 승인대기 상태가 아니었던 fixture오류를 수정했다. 전체/milestone/task 승격 없음. 기존55468/55469재사용·외부effects0·원본clone변경0 유지. 이전 업데이트는 아래 역사다.

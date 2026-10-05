@@ -1,0 +1,181 @@
+FFFFF........                                                            [100%]
+=================================== FAILURES ===================================
+_ test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10d589160>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10cc4e8b0>)
+
+    def test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift(
+        schedule_client,
+    ):
+        client, admin = schedule_client
+        vacancy, _ = _ready_vacancy(schedule_client, response=None)
+        before = _snapshot(admin, vacancy)
+        command = _partial()
+        command["note"] = "private synthetic employee reason"
+        receipt = _reply(client, vacancy, command)
+>       assert receipt.status_code == 201, receipt.text
+E       AssertionError: {"detail":[{"type":"literal_error","loc":["body","response"],"msg":"Input should be 'available', 'unavailable' or 'question'","input":"partially_available","ctx":{"expected":"'available', 'unavailable' or 'question'"}},{"type":"extra_forbidden","loc":["body","available_windows"],"msg":"Extra inputs are not permitted","input":[{"start_at":"2026-07-15T01:00:00Z","end_at":"2026-07-15T08:00:00Z"}]}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+test/integration/test_schedule_vacancy_partial_response_pg.py:42: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:24:59.534067+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "duration_ms": 114, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:24:59.534833+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:24:59.547776+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "duration_ms": 12, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/0745d877-b405-4e7d-b356-8864b669cc09/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:24:59.548343+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0745d877-b405-4e7d-b356-8864b669cc09/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:24:59.557827+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 422, "duration_ms": 1, "method": "POST", "event": "http_access", "path": "/v1/vacancies/7445276d-bcb3-4645-b9f6-1e8109920fa8/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:24:59.558283+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/7445276d-bcb3-4645-b9f6-1e8109920fa8/responses/me \"HTTP/1.1 422 Unprocessable Entity\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0745d877-b405-4e7d-b356-8864b669cc09/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/7445276d-bcb3-4645-b9f6-1e8109920fa8/responses/me "HTTP/1.1 422 Unprocessable Entity"
+_ test_partial_receipt_replays_exactly_but_changed_time_with_same_key_cannot_replace_it _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10dda1090>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10d157050>)
+
+    def test_partial_receipt_replays_exactly_but_changed_time_with_same_key_cannot_replace_it(
+        schedule_client,
+    ):
+        client, admin = schedule_client
+        vacancy, _ = _ready_vacancy(schedule_client, response=None)
+        command = _partial()
+        first = _reply(client, vacancy, command)
+>       assert first.status_code == 201, first.text
+E       AssertionError: {"detail":[{"type":"literal_error","loc":["body","response"],"msg":"Input should be 'available', 'unavailable' or 'question'","input":"partially_available","ctx":{"expected":"'available', 'unavailable' or 'question'"}},{"type":"extra_forbidden","loc":["body","available_windows"],"msg":"Extra inputs are not permitted","input":[{"start_at":"2026-07-15T01:00:00Z","end_at":"2026-07-15T08:00:00Z"}]}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+test/integration/test_schedule_vacancy_partial_response_pg.py:63: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:25:00.157186+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "duration_ms": 94, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.157759+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.169651+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "duration_ms": 11, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/3ef040d1-a2e4-4c9b-8598-b61ce18c7233/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.170143+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/3ef040d1-a2e4-4c9b-8598-b61ce18c7233/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.176138+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 422, "duration_ms": 0, "method": "POST", "event": "http_access", "path": "/v1/vacancies/8813553c-d937-4ce7-a3b7-249a9cce60af/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.176604+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/8813553c-d937-4ce7-a3b7-249a9cce60af/responses/me \"HTTP/1.1 422 Unprocessable Entity\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/3ef040d1-a2e4-4c9b-8598-b61ce18c7233/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/8813553c-d937-4ce7-a3b7-249a9cce60af/responses/me "HTTP/1.1 422 Unprocessable Entity"
+_ test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10e510a50>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e0c8320>)
+
+    def test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance(
+        schedule_client,
+    ):
+        client, _admin = schedule_client
+        vacancy, _ = _ready_vacancy(schedule_client, response=None)
+>       assert _reply(client, vacancy, _partial()).status_code == 201
+E       AssertionError: assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+E        +    where <Response [422 Unprocessable Entity]> = _reply(<starlette.testclient.TestClient object at 0x10e510a50>, '0aaab9a6-1e5b-4e4b-8888-c4b52a8abfc4', {'response': 'partially_available', 'available_windows': [{'start_at': '2026-07-15T01:00:00Z', 'end_at': '2026-07-15T08:00:00Z'}], 'idempotency_key': 'partial-response:1'})
+E        +      where {'response': 'partially_available', 'available_windows': [{'start_at': '2026-07-15T01:00:00Z', 'end_at': '2026-07-15T08:00:00Z'}], 'idempotency_key': 'partial-response:1'} = _partial()
+
+test/integration/test_schedule_vacancy_partial_response_pg.py:77: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:25:00.738474+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "duration_ms": 96, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.739064+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.754169+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "duration_ms": 14, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/2865d231-7788-46f6-bf36-9527aa6e9564/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.754683+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/2865d231-7788-46f6-bf36-9527aa6e9564/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.763416+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 422, "duration_ms": 0, "method": "POST", "event": "http_access", "path": "/v1/vacancies/0aaab9a6-1e5b-4e4b-8888-c4b52a8abfc4/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:00.763889+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/0aaab9a6-1e5b-4e4b-8888-c4b52a8abfc4/responses/me \"HTTP/1.1 422 Unprocessable Entity\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/2865d231-7788-46f6-bf36-9527aa6e9564/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/0aaab9a6-1e5b-4e4b-8888-c4b52a8abfc4/responses/me "HTTP/1.1 422 Unprocessable Entity"
+_ test_manager_coordination_summary_shares_times_without_private_reason_or_rank _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10e0fd480>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e8206e0>)
+
+    def test_manager_coordination_summary_shares_times_without_private_reason_or_rank(schedule_client):
+        client, admin = schedule_client
+        vacancy, _ = _ready_vacancy(schedule_client, response=None)
+        command = _partial()
+        command["note"] = "private synthetic employee reason"
+        reply = _reply(client, vacancy, command)
+>       assert reply.status_code == 201, reply.text
+E       AssertionError: {"detail":[{"type":"literal_error","loc":["body","response"],"msg":"Input should be 'available', 'unavailable' or 'question'","input":"partially_available","ctx":{"expected":"'available', 'unavailable' or 'question'"}},{"type":"extra_forbidden","loc":["body","available_windows"],"msg":"Extra inputs are not permitted","input":[{"start_at":"2026-07-15T01:00:00Z","end_at":"2026-07-15T08:00:00Z"}]}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+test/integration/test_schedule_vacancy_partial_response_pg.py:100: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:25:01.326491+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "duration_ms": 97, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.327078+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.339067+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "duration_ms": 11, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/8f5422d3-3876-4086-9e84-73a7df7d146f/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.339599+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8f5422d3-3876-4086-9e84-73a7df7d146f/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.346680+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 422, "duration_ms": 0, "method": "POST", "event": "http_access", "path": "/v1/vacancies/fca6039d-ee56-4850-9766-0e215f3f5fb2/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.347102+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/fca6039d-ee56-4850-9766-0e215f3f5fb2/responses/me \"HTTP/1.1 422 Unprocessable Entity\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8f5422d3-3876-4086-9e84-73a7df7d146f/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/fca6039d-ee56-4850-9766-0e215f3f5fb2/responses/me "HTTP/1.1 422 Unprocessable Entity"
+___ test_terminal_request_keeps_old_receipt_but_accepts_no_new_partial_reply ___
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10e0ff100>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10ef819a0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10ec761f0>
+
+    def test_terminal_request_keeps_old_receipt_but_accepts_no_new_partial_reply(
+        schedule_client, app_conn_factory
+    ):
+        client, admin = schedule_client
+        vacancy, _ = _ready_vacancy(schedule_client, response=None)
+        first = _reply(client, vacancy, _partial())
+>       assert first.status_code == 201, first.text
+E       AssertionError: {"detail":[{"type":"literal_error","loc":["body","response"],"msg":"Input should be 'available', 'unavailable' or 'question'","input":"partially_available","ctx":{"expected":"'available', 'unavailable' or 'question'"}},{"type":"extra_forbidden","loc":["body","available_windows"],"msg":"Extra inputs are not permitted","input":[{"start_at":"2026-07-15T01:00:00Z","end_at":"2026-07-15T08:00:00Z"}]}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+test/integration/test_schedule_vacancy_partial_response_pg.py:128: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:25:01.925226+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "duration_ms": 115, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.925814+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.936539+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "duration_ms": 10, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/564e8668-3595-4fa3-bdd2-3885985cef3c/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.937094+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/564e8668-3595-4fa3-bdd2-3885985cef3c/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.943327+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 422, "duration_ms": 1, "method": "POST", "event": "http_access", "path": "/v1/vacancies/820125cc-e64f-45c9-998d-f60d6b29caa4/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:25:01.943767+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/820125cc-e64f-45c9-998d-f60d6b29caa4/responses/me \"HTTP/1.1 422 Unprocessable Entity\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/564e8668-3595-4fa3-bdd2-3885985cef3c/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/820125cc-e64f-45c9-998d-f60d6b29caa4/responses/me "HTTP/1.1 422 Unprocessable Entity"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.15s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift
+0.48s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body5]
+0.47s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body1]
+0.47s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_receipt_replays_exactly_but_changed_time_with_same_key_cannot_replace_it
+0.47s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body7]
+0.46s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_manager_coordination_summary_shares_times_without_private_reason_or_rank
+0.46s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance
+0.46s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body6]
+0.46s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_terminal_request_keeps_old_receipt_but_accepts_no_new_partial_reply
+0.46s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body2]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift
+FAILED test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_receipt_replays_exactly_but_changed_time_with_same_key_cannot_replace_it
+FAILED test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance
+FAILED test/integration/test_schedule_vacancy_partial_response_pg.py::test_manager_coordination_summary_shares_times_without_private_reason_or_rank
+FAILED test/integration/test_schedule_vacancy_partial_response_pg.py::test_terminal_request_keeps_old_receipt_but_accepts_no_new_partial_reply
+5 failed, 8 passed, 1 warning in 8.91s

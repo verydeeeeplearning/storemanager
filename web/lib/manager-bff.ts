@@ -799,7 +799,8 @@ export function featureMutation(
       // The existing backend /me handlers derive the staff actor from the session.
       // An unavailable response can omit the private note entirely.
       case 'vacancy-response': return shape(value, {
-        response: literal('available', 'unavailable', 'question'), idempotency_key: idempotency,
+        response: literal('available', 'partially_available', 'unavailable', 'question'), idempotency_key: idempotency,
+        ...((value as JsonRecord)?.response === 'partially_available' ? { available_windows: list(availabilityWindow, 1, 8) } : {}),
       }, { note: (note) => note === null || (typeof note === 'string' && note.length <= 500) });
       case 'vacancy-withdrawal': return shape(value, {
         reason: text(1, 500), idempotency_key: idempotency,

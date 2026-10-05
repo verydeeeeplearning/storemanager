@@ -1,0 +1,45 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/vacancy-coordination.test.ts (0 test)
+ ❯ |components| components/VacancyCoordination.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/vacancy-coordination.test.ts [ lib/vacancy-coordination.test.ts ]
+Error: Cannot find module './vacancy-coordination' imported from /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/vacancy-coordination.test.ts
+ ❯ lib/vacancy-coordination.test.ts:2:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import { parseVacancyCoordination } from './vacancy-coordination';
+       | ^
+      3| const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      4| const store = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |components| components/VacancyCoordination.test.tsx [ components/VacancyCoordination.test.tsx ]
+Error: Failed to resolve import "./VacancyCoordination" from "components/VacancyCoordination.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/VacancyCoordination.test.tsx:3:36
+  1  |  import { fireEvent, render, screen } from "@testing-library/react";
+  2  |  import { afterEach, describe, expect, it, vi } from "vitest";
+  3  |  import { VacancyCoordination } from "./VacancyCoordination";
+     |                                       ^
+  4  |  var _jsxFileName = "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/VacancyCoordina...
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:30366:39
+ ❯ TransformPluginContext.error ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:30363:14
+ ❯ normalizeUrl ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:27393:18
+ ❯ ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:27456:30
+ ❯ TransformPluginContext.transform ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:27424:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:30151:14
+ ❯ loadAndTransform ../node_modules/.pnpm/vite@8.1.4_@types+node@26.1.1_terser@5.49.0_yaml@2.9.0/node_modules/vite/dist/node/chunks/node.js:20098:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  no tests
+   Start at  04:41:43
+   Duration  581ms (transform 16ms, setup 65ms, import 0ms, tests 0ms, environment 401ms)
+

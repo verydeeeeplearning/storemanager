@@ -1,0 +1,30 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T19:46:16.980343+00:00",
+  "command": [
+    "pnpm",
+    "exec",
+    "playwright",
+    "test",
+    "--config=/tmp/plan68-partial-browser/playwright.config.ts"
+  ],
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "f39b5b2e6a01c5c71b9142bedcc013c07a78646ea058883aff9970f24b6ac450",
+    "src/infrastructure/runtime/schedule_approval.py": "c296ffe7ba3ac4aaa8d703c337521e34da93614f0a25fb206691281da6b9ead8",
+    "web/lib/manager-route.ts": "9e064f0a8210944938bbb151c733c11d99e98282b5a50a5854170b17bac16b7e",
+    "web/lib/manager-bff.ts": "21ecc929195a033268b06b0eee75a4dac67f0cbfb2ff5672f6d5ff206564248c",
+    "web/lib/staff-vacancy.ts": "c2fb2e68e3d62c6cf58ad93f6bbe668b5c6ff6cf70590052bd36e0e4b4dff323",
+    "web/components/StaffAvailabilityReply.tsx": "56b5a06fa8d4729e9308139493c99b4684a866857ceaa7f3ca59fbcf989d64ee",
+    "web/components/VacancyCoordination.tsx": "a0496b8cc07f017f1c23c90100064183a8a8f358d68d8163ea50e359ac0e94c7",
+    "web/lib/vacancy-coordination.ts": "b613b38fc7713fe3b3c6be04660ff550e336ad3cea439f019a5e06a8742ac7d1",
+    "web/app/api/vacancies/[[...operation]]/route.ts": "12ff0ec86682fc272a11a22070b1551b85605b59fdfe1550c01c4c48b5561ca6",
+    "web/app/ops/schedule/vacancies/[vacancyId]/page.tsx": "568ca7bb74714055968d40b76aac8263c39fe3918ddbbad627decb2962ec9cad"
+  },
+  "scope": "actual local BFF/API/PG, existing synthetic fixture identity",
+  "retry": 0,
+  "sole_pg_browser_runner": true,
+  "finished_at": "2026-10-05T19:46:31.174587+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "dd8bd501a60ea0381a33da4861237261572f2418e8808d5bbc9d1b88e1467a2e"
+}

@@ -342,6 +342,12 @@ class _ScheduleAggregateHandlers:
                     != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
                 ):
                     raise AggregatePermanentDispatchError("schedule commit target changed")
+                # A durable confirmation is an acknowledgement of an effect
+                # already committed, including a retry after its child receipt
+                # was lost. New effects still validate current inputs below.
+                existing = self._confirmation_receipt(cur, claim, preparation)
+                if existing is not None:
+                    return existing
                 try:
                     validate_schedule_approval_from_cursor(
                         cur,
@@ -354,6 +360,11 @@ class _ScheduleAggregateHandlers:
                         lock_cycle=True,
                     )
                 except ScheduleApprovalStale as exc:
+                    # The cycle lock can wait for another exact commit. Recheck
+                    # its immutable receipt before rejecting a new stale effect.
+                    existing = self._confirmation_receipt(cur, claim, preparation)
+                    if existing is not None:
+                        return existing
                     raise AggregatePermanentDispatchError(str(exc)) from exc
                 confirmation_id = str(
                     uuid5(
@@ -361,21 +372,6 @@ class _ScheduleAggregateHandlers:
                         f"store-os:f03-confirmation:{claim.tenant_id}:{preparation['id']}",
                     )
                 )
-                cur.execute(
-                    "SELECT * FROM schedule_confirmations WHERE tenant_id=%s AND preparation_id=%s",
-                    (claim.tenant_id, preparation["id"]),
-                )
-                existing = cur.fetchone()
-                if existing is not None:
-                    if (
-                        str(existing["approval_request_id"]) != claim.approval_request_id
-                        or existing["aggregate_payload_hash"]
-                        != preparation["aggregate_payload_hash"]
-                    ):
-                        raise AggregatePermanentDispatchError(
-                            "schedule confirmation replay changed authority"
-                        )
-                    return f"state:schedule_confirmations:{existing['id']}"
                 for assignment in payload.get("assignments", []):
                     if not isinstance(assignment, dict):
                         raise AggregatePermanentDispatchError(
@@ -393,7 +389,7 @@ class _ScheduleAggregateHandlers:
                     cur.execute(
                         "INSERT INTO shifts(id,tenant_id,store_id,user_id,start_at,end_at,role,"
                         "shift_id,staff_id,break_minutes,status) "
-                        "VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,'confirmed') "
+                        "VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,'committed') "
                         "ON CONFLICT (tenant_id,store_id,shift_id) WHERE shift_id IS NOT NULL "
                         "DO NOTHING",
                         (
@@ -440,6 +436,22 @@ class _ScheduleAggregateHandlers:
                     ),
                 )
                 return f"state:schedule_confirmations:{confirmation_id}"
+
+    @staticmethod
+    def _confirmation_receipt(cur: Any, claim: Any, preparation: dict[str, Any]) -> str | None:
+        cur.execute(
+            "SELECT * FROM schedule_confirmations WHERE tenant_id=%s AND preparation_id=%s",
+            (claim.tenant_id, preparation["id"]),
+        )
+        existing = cur.fetchone()
+        if existing is None:
+            return None
+        if (
+            str(existing["approval_request_id"]) != claim.approval_request_id
+            or existing["aggregate_payload_hash"] != preparation["aggregate_payload_hash"]
+        ):
+            raise AggregatePermanentDispatchError("schedule confirmation replay changed authority")
+        return f"state:schedule_confirmations:{existing['id']}"
 
     def notify(self, claim: Any, scope: Any) -> str:
         with self._connect() as conn, conn.transaction():

@@ -1,0 +1,584 @@
+FFF.F.                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10fa27230>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f62c9d0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10f635b10>
+
+    def test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces(
+        schedule_client, app_conn_factory
+    ):
+        client, admin, scope, _saga, claim, spec, preparation, draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+        receipt = spec.handler(claim, scope)
+        assert receipt.startswith("state:schedule_confirmations:")
+        shifts = admin.execute(
+            "SELECT shift_id,status FROM shifts WHERE tenant_id=%s", (DB_TENANT_A,)
+        ).fetchall()
+        assert len(shifts) == 1
+        params = {"store_id": DB_STORE_A, "date_from": "2026-07-13", "date_to": "2026-07-19"}
+        owner = client.get("/v1/schedules", headers=_auth("manager"), params=params)
+        staff = client.get("/v1/schedules/me", headers=_auth("staff-a"), params=params)
+        assert owner.status_code == staff.status_code == 200
+>       assert [s["shift_id"] for s in owner.json()["data"]["confirmed_shifts"]] == ["assignment-a"]
+E       AssertionError: assert [] == ['assignment-a']
+E         
+E         Right contains one more item: 'assignment-a'
+E         Use -v to get more diff
+
+test/integration/test_schedule_confirmation_visibility_pg.py:183: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:19:43.509884+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 122, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.511004+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.528642+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "status": 200, "event": "http_access", "duration_ms": 17, "path": "/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.529477+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.545154+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 15, "path": "/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.545733+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.816594+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 165, "path": "/v1/schedules/drafts/7328a3f4-eefd-4acd-9f97-ffee401abf5f/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.817368+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/7328a3f4-eefd-4acd-9f97-ffee401abf5f/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.984685+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "status": 200, "event": "http_access", "duration_ms": 19, "path": "/v1/schedules"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.985460+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.999203+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "status": 200, "event": "http_access", "duration_ms": 13, "path": "/v1/schedules/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:43.999965+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/2f4f62a7-52c2-45f9-a023-1245ff83b4c6/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/7328a3f4-eefd-4acd-9f97-ffee401abf5f/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+_ test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False] _
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x1114f4a50>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='086cc4ce-d28d-4ab0-84...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 45, 205001, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+>                   validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+
+src/infrastructure/runtime/schedule_approval.py:346: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x110637e90>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = 'af9d12b4-8140-55df-98f9-38d7ecb95896'
+approval = {'aggregate_steps': [{'step_id': 'cacb44ad-8f98-5e71-a051-807c2bfae611', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '6ad61293274edd0a53cf20982bf02f6cde2599ed916c7f7438e34549a10c5be5'}
+lock_cycle = True
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:142: ScheduleApprovalStale
+
+The above exception was the direct cause of the following exception:
+
+schedule_client = (<starlette.testclient.TestClient object at 0x110a5e990>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1105cf020>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x110641010>
+changed_inputs = False
+
+    @pytest.mark.parametrize("changed_inputs", [False, True])
+    def test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect(
+        schedule_client, app_conn_factory, changed_inputs
+    ):
+        client, admin, scope, _saga, claim, spec, preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+        receipt = spec.handler(claim, scope)
+        # The actual commit happened, but finish_step did not: reproduce that exact
+        # delivery seam rather than inventing a second approval or a new child key.
+        if changed_inputs:
+            changed = client.put(
+                f"/v1/schedules/cycles/{preparation['cycle_id']}/availability/me",
+                headers=_auth("staff-a"),
+                json={
+                    "expected_version": 1,
+                    "available_windows": [],
+                    "idempotency_key": "confirmation-visibility:later-input",
+                },
+            )
+            assert changed.status_code == 200, changed.text
+        before = _snapshot(admin)
+>       assert spec.handler(claim, scope) == receipt
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmation_visibility_pg.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x1114f4a50>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='086cc4ce-d28d-4ab0-84...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 45, 205001, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+                    validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+                except ScheduleApprovalStale as exc:
+>                   raise AggregatePermanentDispatchError(str(exc)) from exc
+E                   src.infrastructure.outbox.aggregate_dispatch.AggregatePermanentDispatchError: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:357: AggregatePermanentDispatchError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:19:44.824562+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 95, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:19:44.825416+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:44.837065+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "status": 200, "event": "http_access", "duration_ms": 11, "path": "/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:44.837627+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:44.851615+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 13, "path": "/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:19:44.852199+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:45.113303+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 159, "path": "/v1/schedules/drafts/2c866bed-23e1-47b8-ae6b-b8428063dc97/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:19:45.114259+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/2c866bed-23e1-47b8-ae6b-b8428063dc97/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/b14b6ae4-e7cb-48ab-84d6-b274eeed03b1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/2c866bed-23e1-47b8-ae6b-b8428063dc97/approval-request "HTTP/1.1 201 Created"
+_ test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True] _
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x110e5e850>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='c8a2dafa-66c3-4cd5-98...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 46, 429786, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+>                   validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+
+src/infrastructure/runtime/schedule_approval.py:346: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x110636ed0>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = 'b56a6bec-1c4e-5e72-b5fe-2ae04f5d100f'
+approval = {'aggregate_steps': [{'step_id': '9ea93b38-4ee3-557b-9c89-763f4a507559', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': 'c932bf35c68e6e9153f239f007f746208576ca3d4e6ae9fc3beeb04c1c592d35'}
+lock_cycle = True
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:142: ScheduleApprovalStale
+
+The above exception was the direct cause of the following exception:
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10aedb490>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x110d9b5c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1111e2610>
+changed_inputs = True
+
+    @pytest.mark.parametrize("changed_inputs", [False, True])
+    def test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect(
+        schedule_client, app_conn_factory, changed_inputs
+    ):
+        client, admin, scope, _saga, claim, spec, preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+        receipt = spec.handler(claim, scope)
+        # The actual commit happened, but finish_step did not: reproduce that exact
+        # delivery seam rather than inventing a second approval or a new child key.
+        if changed_inputs:
+            changed = client.put(
+                f"/v1/schedules/cycles/{preparation['cycle_id']}/availability/me",
+                headers=_auth("staff-a"),
+                json={
+                    "expected_version": 1,
+                    "available_windows": [],
+                    "idempotency_key": "confirmation-visibility:later-input",
+                },
+            )
+            assert changed.status_code == 200, changed.text
+        before = _snapshot(admin)
+>       assert spec.handler(claim, scope) == receipt
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmation_visibility_pg.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x110e5e850>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='c8a2dafa-66c3-4cd5-98...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 46, 429786, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+                    validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+                except ScheduleApprovalStale as exc:
+>                   raise AggregatePermanentDispatchError(str(exc)) from exc
+E                   src.infrastructure.outbox.aggregate_dispatch.AggregatePermanentDispatchError: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:357: AggregatePermanentDispatchError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:19:46.035478+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 99, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.036118+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.052923+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "status": 200, "event": "http_access", "duration_ms": 16, "path": "/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.053853+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.068678+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 14, "path": "/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.069270+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.329058+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 155, "path": "/v1/schedules/drafts/f4cb51ad-a093-47b2-a48a-8f470f020931/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.330198+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/f4cb51ad-a093-47b2-a48a-8f470f020931/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.477477+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "status": 200, "event": "http_access", "duration_ms": 11, "path": "/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:46.478088+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/f4cb51ad-a093-47b2-a48a-8f470f020931/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/ddb40543-99df-4fd2-969a-71c9cb5d65d7/availability/me "HTTP/1.1 200 OK"
+__ test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt __
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x10f62d220>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='547e2bdc-57fc-402d-93...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 48, 645300, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+>                   validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+
+src/infrastructure/runtime/schedule_approval.py:346: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x11133aed0>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = '0b7bea91-b0d3-5103-9e81-24eaea870bc2'
+approval = {'aggregate_steps': [{'step_id': 'd951c24e-89ea-5852-bbc3-7b1efa2da07a', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '920353a754d6da71c2747f2ef96cc096438c212fff5e7b62576b56fda949145c'}
+lock_cycle = True
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:142: ScheduleApprovalStale
+
+The above exception was the direct cause of the following exception:
+
+schedule_client = (<starlette.testclient.TestClient object at 0x112723240>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1105f8050>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111ff96f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f62e8b0>
+
+    def test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        _client, admin, scope, _saga, claim, spec, _preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+        handler_class = type(spec.handler.__self__)
+        original = handler_class._load_payload
+        barrier = Barrier(2)
+    
+        def load_together(cur, current_claim):
+            result = original(cur, current_claim)
+            barrier.wait(timeout=5)
+            return result
+    
+        monkeypatch.setattr(handler_class, "_load_payload", staticmethod(load_together))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(spec.handler, claim, scope)
+            second = pool.submit(spec.handler, claim, scope)
+>           results = [first.result(timeout=10), second.result(timeout=10)]
+                       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmation_visibility_pg.py:257: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:450: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:395: in __get_result
+    raise self._exception
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.runtime.schedule_approval._ScheduleAggregateHandlers object at 0x10f62d220>
+claim = ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='547e2bdc-57fc-402d-93...handler', lease_expires_at=datetime.datetime(2026, 10, 5, 19, 24, 48, 645300, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def commit(self, claim: Any, scope: Any) -> str:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                preparation, payload = self._load_payload(cur, claim)
+                if (
+                    payload.get("kind") != SCHEDULE_COMMIT_TOOL
+                    or claim.target_ref
+                    != f"schedule-draft:{preparation['draft_id']}:v{preparation['draft_version']}"
+                ):
+                    raise AggregatePermanentDispatchError("schedule commit target changed")
+                try:
+                    validate_schedule_approval_from_cursor(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        run_id=self._run_id(cur, claim),
+                        approval={
+                            "aggregate_steps": preparation["aggregate_steps"],
+                            "aggregate_payload_hash": preparation["aggregate_payload_hash"],
+                        },
+                        lock_cycle=True,
+                    )
+                except ScheduleApprovalStale as exc:
+>                   raise AggregatePermanentDispatchError(str(exc)) from exc
+E                   src.infrastructure.outbox.aggregate_dispatch.AggregatePermanentDispatchError: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:357: AggregatePermanentDispatchError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:19:48.307431+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 92, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.308051+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.318922+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "status": 200, "event": "http_access", "duration_ms": 10, "path": "/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.319465+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.331293+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 11, "path": "/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.331797+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.570627+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 201, "event": "http_access", "duration_ms": 138, "path": "/v1/schedules/drafts/cada99b9-1be1-48d1-8ae9-e797a9863d5d/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:19:48.571252+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/cada99b9-1be1-48d1-8ae9-e797a9863d5d/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/829603f9-065d-46dc-8ba7-04e116546162/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/cada99b9-1be1-48d1-8ae9-e797a9863d5d/approval-request "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.55s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.69s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+0.63s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+0.61s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.59s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+0.57s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.56s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+0.55s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+0.55s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.51s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+4 failed, 2 passed, 1 warning in 8.56s

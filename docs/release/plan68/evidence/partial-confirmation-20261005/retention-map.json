@@ -1,0 +1,258 @@
+{
+  "at": "2026-10-05T19:49:37.390572+00:00",
+  "head": "e3b33289f1d8d7a12550e9ac1cf6c93cfe430eb7",
+  "files": [
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-red.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red.txt",
+      "bytes": 72585,
+      "sha256": "95d7e7be28d37c9e0d7b41a0126f73626fbbf48e0d4bdb7b944b520208259f2b"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-red-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red-result.json",
+      "bytes": 1668,
+      "sha256": "d898248e84dfede50affe9864f5dcef662d929bc78b66420c756cfa675e6adc9"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-red2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red2.txt",
+      "bytes": 43894,
+      "sha256": "0ebff97e0dc4cba1e9352af4f9e7653b63efd80420b8ab9e4622a636230c23d6"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-red2-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-red2-result.json",
+      "bytes": 1669,
+      "sha256": "2e2a6edd05c01c6f881d21ee06c810ee3676d31e51e8c473f23dd82530922174"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-green.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-green.txt",
+      "bytes": 9250,
+      "sha256": "bcec119b62589a8d5ed169674955806f9829b47bb2304927d307732da300ee75"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-green-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-green-result.json",
+      "bytes": 3407,
+      "sha256": "4df67e71c943ed64f36c47f4c3748b7acc01c125d09100812c54699e9bc36ad8"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-owning-green2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-owning-green2.txt",
+      "bytes": 2284,
+      "sha256": "6699afc84fb219c37450263cc585646e5007baac3dff0205e5346cf4e84c2080"
+    },
+    {
+      "original": "/tmp/plan68-next-schedule-confirmation-owning-green2-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/schedule-confirmation-owning-green2-result.json",
+      "bytes": 1678,
+      "sha256": "38f611652fae7a9b0973a5a446b23e92332af15b5d43222acb9d829be7a138d4"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-red.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-red.txt",
+      "bytes": 21285,
+      "sha256": "3d48d96fe1686f812277bbbbfafabf28767dd00110675816fb979beab378f914"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-red-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-red-result.json",
+      "bytes": 1666,
+      "sha256": "b7536e2d09240c1e9dd59c70e032d6cf87e57ccd75fc03f20f1a3faed1d1e3ab"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-green.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-green.txt",
+      "bytes": 2434,
+      "sha256": "149a5d76fa7ed7f0b251bbe6fcc37136c829746627fe4145987ede259dca2ca5"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-green-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-green-result.json",
+      "bytes": 2637,
+      "sha256": "33adfff89d93cdd8698654deed015ddf15326ec79b83e899252d06e2626c7c2b"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-related.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related.txt",
+      "bytes": 12421,
+      "sha256": "b28677f700ce8c8a1d03824e79e8be467381293f916de02c68de55520e394bf3"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-related-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related-result.json",
+      "bytes": 3566,
+      "sha256": "1be3d8bbfa33eb86ddb8530829cff74ada76856cf2637085958e0742a4f81a0e"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-related-v2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related-v2.txt",
+      "bytes": 17218,
+      "sha256": "569b261c12dc10fe113a6a60d702ac0846f0392d50fa63f69a94bf661130180e"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-response-related-v2-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-response-related-v2-result.json",
+      "bytes": 3569,
+      "sha256": "4cb779b7e628324598be887c71771c73e5158472c45824fe28d0a89ed4383684"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-authority-owning-v3.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-authority-owning-v3.txt",
+      "bytes": 2442,
+      "sha256": "1d450e089778ae0936c8c12de558c23bdaa85aac4e8843fd39ceb11ff1593a08"
+    },
+    {
+      "original": "/tmp/plan68-next-partial-authority-owning-v3-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-authority-owning-v3-result.json",
+      "bytes": 2362,
+      "sha256": "bcde3a14090185742b29a0725e3a368976775198420a96870d6a8e60d1384b73"
+    },
+    {
+      "original": "/tmp/plan68-partial-web-red.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-red.txt",
+      "bytes": 13341,
+      "sha256": "8aa57d9b03ad50c4bf75c56927a33ba4db8331891012e0690d3fa2d54c06ae34"
+    },
+    {
+      "original": "/tmp/plan68-partial-web-red-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-red-result.json",
+      "bytes": 957,
+      "sha256": "d2ac63431a986d32c68972d75652e638c8e90a762b2bafa5d587e72c0b68d1d4"
+    },
+    {
+      "original": "/tmp/plan68-partial-web-green.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-green.txt",
+      "bytes": 263,
+      "sha256": "23e9f95b1818cd11a77682364ddb7d336d7f8561774fb3bf3eb4196aa6c47337"
+    },
+    {
+      "original": "/tmp/plan68-partial-web-green-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-web-green-result.json",
+      "bytes": 1391,
+      "sha256": "2815338a03822eca3d7bbf1cc686816a52a509e68f7c91afab10b1d41e92fccb"
+    },
+    {
+      "original": "/tmp/plan68-coordination-web-red.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-web-red.txt",
+      "bytes": 3096,
+      "sha256": "3996e47c50222fdc5b353186877427a67b0c9560ec2fc0b0b9e16cf564f694a2"
+    },
+    {
+      "original": "/tmp/plan68-coordination-web-red-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-web-red-result.json",
+      "bytes": 758,
+      "sha256": "94cdce43680789d6f1bb5435465fc08599f7b1756031bdf50cf762e4369acd14"
+    },
+    {
+      "original": "/tmp/plan68-coordination-partial-web-green.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-green.txt",
+      "bytes": 265,
+      "sha256": "7cbd4422d5fb6bc273a6358699e3757d979de8c2b8e23a3846bf38c6c984fa32"
+    },
+    {
+      "original": "/tmp/plan68-coordination-partial-web-green-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-green-result.json",
+      "bytes": 2204,
+      "sha256": "11bbdfa9b771cf3d4cb6b0f7822c6f92f0efa9a0432596e4ae5e1006813316de"
+    },
+    {
+      "original": "/tmp/plan68-coordination-partial-web-final2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-final2.txt",
+      "bytes": 265,
+      "sha256": "617a0b153f0eefec85baa40af09775a05c92300c99ed1f5f44e558189a031f49"
+    },
+    {
+      "original": "/tmp/plan68-coordination-partial-web-final2-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/coordination-partial-web-final2-result.json",
+      "bytes": 2365,
+      "sha256": "89f58a6515f2b33e172f56bc1a4cbf29b1b5aa9c30de95cbedf1488a98f77c7d"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-browser.txt",
+      "bytes": 16712,
+      "sha256": "dd8bd501a60ea0381a33da4861237261572f2418e8808d5bbc9d1b88e1467a2e"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser-result.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-browser-result.json",
+      "bytes": 1669,
+      "sha256": "9c54dc09d44985387df32cc1da3001b9b03bf5fe555bd585ff759ff402b29cd9"
+    },
+    {
+      "original": "/tmp/plan68-partial-static-final.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-static-final.txt",
+      "bytes": 325,
+      "sha256": "51d3bc85c517134fb60d250d27fbe8e1cb26e471f0f1283e824f077d04c78b89"
+    },
+    {
+      "original": "/tmp/plan68-partial-types.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-types.txt",
+      "bytes": 6639,
+      "sha256": "01db0701f35439fd2723b31283152700761365931fcf2f822932a90e7ea166ad"
+    },
+    {
+      "original": "/tmp/plan68-partial-types-v2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-types-v2.txt",
+      "bytes": 755,
+      "sha256": "0e224c06e0df9324cf9c71e1b8bfd0fb1050ad9a31b29037b32d66db5ace2574"
+    },
+    {
+      "original": "/tmp/plan68-partial-lint-v2.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-lint-v2.txt",
+      "bytes": 33995,
+      "sha256": "86e40fa2871a2ff29c29ea7bb81e8adbe6c5123680a536b3a463f858b9826bfb"
+    },
+    {
+      "original": "/tmp/plan68-partial-api-generate.log",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/partial-api-generate.txt",
+      "bytes": 224,
+      "sha256": "7b556652c32a0af91f94a8f3f0b98bcad5eb695f7f5b08dcd6a667aeca4f781d"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/artifacts/partial.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial.json",
+      "bytes": 6253,
+      "sha256": "af7598b1dcf1a6a2ac9d660ebeecbddb12cf3433438e45bdcfca74b9c54a4e40"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/artifacts/review.json",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-review.json",
+      "bytes": 7672,
+      "sha256": "c22b47e9854d244983077f9a85ccf934b2d8685b0f191c6edfb5a8675f203a70"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/artifacts/partial-staff.png",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial-staff.png",
+      "bytes": 46486,
+      "sha256": "d9d2111261e73b974bf0e5d3697b1572bf0fceeeeac0469e627032d3891e18d3"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/artifacts/partial-owner.png",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial-owner.png",
+      "bytes": 100773,
+      "sha256": "23aed2129879e4b85f20e6fa6c093e669988846596990508308fb1bcf303a6d0"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/playwright.config.ts",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-playwright.config.ts.txt",
+      "bytes": 549,
+      "sha256": "832d0e8d68932a12eb85f70e38cb8e01ebcf64cb6a9886d18a3ca520a2f9e25c"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/tests/review.spec.ts",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-tests-review.spec.ts.txt",
+      "bytes": 14300,
+      "sha256": "fa5de29c71a7f909eebbdf10ed52405276e108533b59147f0bbb20e9ba4c4d69"
+    },
+    {
+      "original": "/tmp/plan68-partial-browser/fixtures/review.py",
+      "retained": "docs/release/plan68/evidence/partial-confirmation-20261005/browser-fixtures-review.py.txt",
+      "bytes": 2268,
+      "sha256": "d67972b1954ccd06bf2882310b21ce04c17087c8e4914b957369eadd70d7cd0a"
+    }
+  ]
+}

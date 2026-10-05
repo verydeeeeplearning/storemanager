@@ -417,6 +417,29 @@ class VacancyReviewEnvelopeDTO(FeatureEnvelopeDTO):
     data: VacancyReviewStatusDTO  # type: ignore[assignment]
 
 
+class VacancyCoordinationResponseDTO(_ScheduleModel):
+    staff_id: str
+    display_name: str
+    response_state: Literal[
+        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+    ]
+    available_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    response_ref: str | None = None
+
+
+class VacancyCoordinationStatusDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    shift_start_at: datetime
+    shift_end_at: datetime
+    responses: tuple[VacancyCoordinationResponseDTO, ...] = ()
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyCoordinationEnvelopeDTO(FeatureEnvelopeDTO):
+    data: VacancyCoordinationStatusDTO  # type: ignore[assignment]
+
+
 class VacancySelfStatusDTO(_ScheduleModel):
     id: str
     vacancy_ref: str
@@ -426,13 +449,18 @@ class VacancySelfStatusDTO(_ScheduleModel):
     relations: tuple[Literal["affected_staff", "candidate"], ...]
     candidate_eligible: bool | None = None
     candidate_snapshot_ref: str | None = None
-    response_state: Literal["not_responded", "available", "unavailable", "question", "withdrawn"]
+    response_state: Literal[
+        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+    ]
     latest_response_ref: str | None = None
+    available_windows: tuple[AvailabilityWindowDTO, ...] = ()
     objection_state: Literal["none", "pending", "reviewed"] = "none"
     latest_objection_ref: str | None = None
     latest_review_outcome: Literal["confirmed_fair", "adjustment_required"] | None = None
     latest_review_ref: str | None = None
-    available_response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
+    available_response_options: tuple[
+        Literal["available", "partially_available", "unavailable", "question"], ...
+    ] = ()
     external_effect_count: Literal[0] = 0
 
 
@@ -633,9 +661,21 @@ class PutAvailabilityBody(_ScheduleModel):
 
 
 class VacancyResponseBody(_ScheduleModel):
-    response: Literal["available", "unavailable", "question"]
+    response: Literal["available", "partially_available", "unavailable", "question"]
+    available_windows: tuple[AvailabilityWindowDTO, ...] = Field(default=(), max_length=8)
     note: str | None = Field(default=None, max_length=500)
     idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def partial_times_are_explicit_and_ordered(self) -> VacancyResponseBody:
+        if (self.response == "partially_available") != bool(self.available_windows):
+            raise ValueError("only a partial response requires explicit available windows")
+        if any(
+            left.end_at > right.start_at
+            for left, right in zip(self.available_windows, self.available_windows[1:], strict=False)
+        ):
+            raise ValueError("partial response windows must be ordered and non-overlapping")
+        return self
 
 
 class VacancyWithdrawalBody(_ScheduleModel):
@@ -971,7 +1011,7 @@ def _vacancy_case_projection(
 
 
 def _self_vacancy_command_target(
-    lifecycle: CaseLifecycle | None, *, operation: Literal["withdrawal", "objection"]
+    lifecycle: CaseLifecycle | None, *, operation: Literal["withdrawal", "objection", "response"]
 ) -> CaseLifecycle | None:
     """New self commands use existing legal states; terminal work needs a correction route."""
     if lifecycle in {CaseLifecycle.RESOLVED, CaseLifecycle.CANCELLED}:
@@ -988,13 +1028,15 @@ def _self_vacancy_command_target(
 def _self_vacancy_response_state(
     artifacts: Sequence[Mapping[str, Any]],
 ) -> tuple[
-    Literal["not_responded", "available", "unavailable", "question", "withdrawn"],
+    Literal[
+        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+    ],
     str | None,
     Mapping[str, Any] | None,
 ]:
     """Fold ordered own history for both the self read model and new withdrawal admission."""
     response_state: Literal[
-        "not_responded", "available", "unavailable", "question", "withdrawn"
+        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
     ] = "not_responded"
     latest_response_ref: str | None = None
     latest_candidate_response: Mapping[str, Any] | None = None
@@ -1003,6 +1045,7 @@ def _self_vacancy_response_state(
         payload = artifact["payload"] if isinstance(artifact["payload"], Mapping) else {}
         if kind == "candidate_response" and payload.get("response") in {
             "available",
+            "partially_available",
             "unavailable",
             "question",
         }:
@@ -1133,7 +1176,11 @@ class PostgresScheduleService:
         )
         history = [dict(row) for row in cur.fetchall() if str(row["id"]) != withdrawal_id]
         state, _ref, current = _self_vacancy_response_state(history)
-        if state != "available" or current is None or str(current["id"]) != response_id:
+        if (
+            state not in {"available", "partially_available"}
+            or current is None
+            or str(current["id"]) != response_id
+        ):
             raise ScheduleVersionConflict(
                 "current available response changed while withdrawal waited"
             )
@@ -1149,12 +1196,16 @@ class PostgresScheduleService:
 
     @staticmethod
     def _self_vacancy_case_lifecycle(
-        cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+        cur: Any,
+        identity: ProductIdentity,
+        vacancy: Mapping[str, Any],
+        *,
+        lock_until_commit: bool = False,
     ) -> CaseLifecycle | None:
-        """Read only the server-derived Case snapshot; this is not a concurrency fence.
+        """Read a server-derived Case; new response admission can hold an existing lock.
 
-        Phase B must establish Case-before-source creation and revalidate authority/state
-        after acquiring that common lock. GET never creates or transitions a Case.
+        Partial coordination creates the canonical Case before source insertion.
+        GET never creates or transitions a Case.
         """
         projected = project_feature_case(
             _vacancy_case_projection(identity, vacancy),
@@ -1162,7 +1213,8 @@ class PostgresScheduleService:
             actor_ref=identity.actor_id,
         ).case
         cur.execute(
-            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND store_id=%s AND case_id=%s",
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND store_id=%s AND case_id=%s"
+            + (" FOR UPDATE" if lock_until_commit else ""),
             (identity.tenant_id, str(vacancy["store_id"]), projected.case_id),
         )
         row = cur.fetchone()
@@ -2473,15 +2525,52 @@ class PostgresScheduleService:
                 affected, related_candidate, _ = self._self_vacancy_relation(cur, identity, vacancy)
                 if affected or related_candidate is None:
                     raise PermissionDenied("only related vacancy candidates may submit a response")
+                command: dict[str, Any] = {"response": body.response, "note": body.note}
+                windows = [window.model_dump(mode="json") for window in body.available_windows]
+                if body.response == "partially_available":
+                    command["available_windows"] = windows
                 if replay is not None:
                     self._require_self_command_replay(
                         replay,
                         identity,
                         vacancy=vacancy,
                         artifact_kind="candidate_response",
-                        command={"response": body.response, "note": body.note},
+                        command=command,
                     )
                     return _artifact_from_row(replay)
+                if body.response == "partially_available":
+                    requested_start, requested_end = (
+                        vacancy["shift_start_at"],
+                        vacancy["shift_end_at"],
+                    )
+                    if (
+                        any(
+                            window.start_at < requested_start or window.end_at > requested_end
+                            for window in body.available_windows
+                        )
+                        or sum(
+                            (window.end_at - window.start_at).total_seconds()
+                            for window in body.available_windows
+                        )
+                        >= (requested_end - requested_start).total_seconds()
+                    ):
+                        raise InvalidValue(
+                            "partial windows must be a proper subset of the requested shift"
+                        )
+                    self._case_projector.project_in_transaction(
+                        cur,
+                        _vacancy_case_projection(identity, vacancy),
+                        scope,
+                        actor_type="product_user",
+                        actor_ref=identity.actor_id,
+                    )
+                lifecycle = self._self_vacancy_case_lifecycle(
+                    cur, identity, vacancy, lock_until_commit=True
+                )
+                if _self_vacancy_command_target(lifecycle, operation="response") is None:
+                    raise ScheduleVersionConflict(
+                        "terminal vacancy work requires a correction route"
+                    )
                 ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
                 candidate = next(
                     (item for item in ranked if item.staff_id == identity.actor_id), None
@@ -2489,8 +2578,7 @@ class PostgresScheduleService:
                 if body.response == "available" and (candidate is None or not candidate.eligible):
                     raise InvalidValue("candidate failed full constraint revalidation")
                 payload = {
-                    "response": body.response,
-                    "note": body.note,
+                    **command,
                     "candidate_input_watermark": watermark,
                     "constraint_revalidation": {
                         "status": ("passed" if body.response == "available" else "not_required"),
@@ -2522,7 +2610,24 @@ class PostgresScheduleService:
                     str(vacancy["store_id"]),
                     hold_authority_until_commit=True,
                 )
-                return _artifact_from_row(row)
+                result = _artifact_from_row(row)
+                if body.response == "partially_available":
+                    self._case_projector.transition_in_transaction(
+                        cur,
+                        _vacancy_case_projection(
+                            identity, vacancy, transition_ref=f"vacancy-artifact:{result.id}"
+                        ),
+                        scope,
+                        target=(
+                            CaseLifecycle.ASSESSING
+                            if lifecycle in {CaseLifecycle.DETECTED, CaseLifecycle.ASSESSING}
+                            else CaseLifecycle.NEEDS_TAKEOVER
+                        ),
+                        actor_type="product_user",
+                        actor_ref=identity.actor_id,
+                        occurred_at=result.created_at,
+                    )
+                return result
 
     def withdraw_vacancy_response(
         self,
@@ -2572,8 +2677,8 @@ class PostgresScheduleService:
                 )
                 if response_state == "withdrawn":
                     raise ScheduleVersionConflict("the current available response was withdrawn")
-                if response_state != "available" or response is None:
-                    raise InvalidValue("only an available response can be withdrawn")
+                if response_state not in {"available", "partially_available"} or response is None:
+                    raise InvalidValue("only an available or partial response can be withdrawn")
                 response_hash = canonical_payload_hash(response["payload"])
                 row = self._insert_artifact(
                     cur,
@@ -3795,6 +3900,79 @@ class PostgresScheduleService:
             if str(row["staff_id"]) == identity.actor_id or candidates.get(str(row["id"]), False)
         )
 
+    def vacancy_coordination(
+        self, identity: ProductIdentity, *, vacancy_id: str
+    ) -> VacancyCoordinationEnvelopeDTO:
+        self._require_write(identity)
+        scope, as_of = GucTenantScope(identity.tenant_id), self._now()
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(vacancy["store_id"]))
+                cur.execute(
+                    "SELECT "
+                    "artifact.id,artifact.subject_staff_id,artifact.artifact_kind,"
+                    "artifact.payload,artifact.created_at,staff.name "
+                    "FROM schedule_vacancy_artifacts artifact JOIN staff ON "
+                    "staff.tenant_id=artifact.tenant_id AND "
+                    "staff.staff_id=artifact.subject_staff_id "
+                    "WHERE artifact.tenant_id=%s AND artifact.store_id=%s AND "
+                    "artifact.vacancy_id=%s AND artifact.artifact_kind IN "
+                    "('candidate_response','withdrawal') ORDER BY "
+                    "artifact.created_at,artifact.id",
+                    (identity.tenant_id, str(vacancy["store_id"]), vacancy_id),
+                )
+                histories: dict[str, list[dict[str, Any]]] = {}
+                for row in cur.fetchall():
+                    histories.setdefault(str(row["subject_staff_id"]), []).append(dict(row))
+                responses = []
+                for staff_id, history in sorted(histories.items()):
+                    state, ref, response = _self_vacancy_response_state(history)
+                    responses.append(
+                        VacancyCoordinationResponseDTO(
+                            staff_id=staff_id,
+                            display_name=str(history[-1]["name"]),
+                            response_state=state,
+                            response_ref=ref,
+                            available_windows=(
+                                tuple(response["payload"].get("available_windows", []))
+                                if state == "partially_available" and response is not None
+                                else ()
+                            ),
+                        )
+                    )
+        return VacancyCoordinationEnvelopeDTO(
+            data=VacancyCoordinationStatusDTO(
+                id=vacancy_id,
+                store_id=str(vacancy["store_id"]),
+                shift_start_at=vacancy["shift_start_at"],
+                shift_end_at=vacancy["shift_end_at"],
+                responses=tuple(responses),
+            ),
+            primary_capability_id="peo01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source_evidence(
+                    source_ref=f"state:schedule_vacancies:{vacancy_id}",
+                    observed_at=vacancy["detected_at"],
+                    watermark=str(vacancy["payload_hash"]),
+                    as_of=as_of,
+                ),
+            ),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(),
+            projection_as_of=as_of,
+        )
+
     def vacancy_self_status(
         self, identity: ProductIdentity, *, vacancy_id: str
     ) -> VacancySelfEnvelopeDTO:
@@ -3835,16 +4013,22 @@ class PostgresScheduleService:
                 reviewed_objections[str(payload["objection_id"])] = artifact
 
         actions: list[str] = []
-        response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
-        if candidate is not None and not affected:
+        response_options: tuple[
+            Literal["available", "partially_available", "unavailable", "question"], ...
+        ] = ()
+        if (
+            candidate is not None
+            and not affected
+            and _self_vacancy_command_target(lifecycle, operation="response") is not None
+        ):
             response_options = (
-                ("available", "unavailable", "question")
+                ("available", "partially_available", "unavailable", "question")
                 if candidate.get("eligible") is True
-                else ("unavailable", "question")
+                else ("partially_available", "unavailable", "question")
             )
             actions.append("submit_response")
         if (
-            response_state == "available"
+            response_state in {"available", "partially_available"}
             and _self_vacancy_command_target(lifecycle, operation="withdrawal") is not None
         ):
             actions.append("withdraw_response")
@@ -3890,6 +4074,11 @@ class PostgresScheduleService:
                 else None
             ),
             response_state=response_state,
+            available_windows=(
+                tuple(_response["payload"].get("available_windows", []))
+                if response_state == "partially_available" and _response is not None
+                else ()
+            ),
             latest_response_ref=latest_response_ref,
             objection_state=objection_state,
             latest_objection_ref=latest_objection_ref,
@@ -4090,6 +4279,16 @@ def create_schedule_router(
         try:
             actor = identity(request)
             return configured().vacancy_detail(actor, vacancy_id=str(vacancy_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/vacancies/{vacancy_id}/coordination", response_model=VacancyCoordinationEnvelopeDTO
+    )
+    def vacancy_coordination(vacancy_id: UUID, request: Request) -> VacancyCoordinationEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().vacancy_coordination(actor, vacancy_id=str(vacancy_id))
         except Exception as exc:
             translate(exc)
 

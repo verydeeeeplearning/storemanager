@@ -1,0 +1,81 @@
+F....................................................................... [ 82%]
+...............                                                          [100%]
+=================================== FAILURES ===================================
+_ test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1122c7b60>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x111e7b100>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111f335e0>
+
+    def test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces(
+        schedule_client, app_conn_factory
+    ):
+        client, admin, scope, _saga, claim, spec, preparation, draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+        receipt = spec.handler(claim, scope)
+        assert receipt.startswith("state:schedule_confirmations:")
+        shifts = admin.execute(
+            "SELECT shift_id,status FROM shifts WHERE tenant_id=%s", (DB_TENANT_A,)
+        ).fetchall()
+        assert len(shifts) == 1
+        params = {"store_id": DB_STORE_A, "date_from": "2026-07-13", "date_to": "2026-07-19"}
+        owner = client.get("/v1/schedules", headers=_auth("manager"), params=params)
+        staff = client.get("/v1/schedules/me", headers=_auth("staff-a"), params=params)
+        assert owner.status_code == staff.status_code == 200
+>       assert [s["shift_id"] for s in owner.json()["data"]["confirmed_shifts"]] == ["assignment-a"]
+                ^^^^^^^^^^^^^
+E       KeyError: 'shift_id'
+
+test/integration/test_schedule_confirmation_visibility_pg.py:183: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:21:41.587990+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 117, "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.588723+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.601917+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 12, "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/availability/me", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.602452+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.614984+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 12, "status": 201, "method": "POST", "path": "/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/drafts", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.615525+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.848590+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 137, "status": 201, "method": "POST", "path": "/v1/schedules/drafts/b585fa34-43bf-4a06-92be-a373b5e012b8/approval-request", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.849241+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/b585fa34-43bf-4a06-92be-a373b5e012b8/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.973686+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 10, "status": 200, "method": "GET", "path": "/v1/schedules", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.974323+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.982788+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 7, "status": 200, "method": "GET", "path": "/v1/schedules/me", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T19:21:41.983315+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/8a4f9d1f-ceb7-4125-a476-de84d343695a/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/b585fa34-43bf-4a06-92be-a373b5e012b8/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.18s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.83s call     test/unit/api/test_schedule_api.py::test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint
+0.60s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+0.59s setup    test/integration/test_schedule_api_pg.py::test_u08_affected_staff_cannot_submit_a_candidate_response[unavailable]
+0.58s setup    test/integration/test_schedule_api_pg.py::test_u08_affected_staff_cannot_submit_a_candidate_response[available]
+0.55s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+0.51s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.51s setup    test/integration/test_schedule_self_pg.py::TestVacanciesAreRelatedOnly::test_my_own_absence_vacancy_is_listed
+0.50s setup    test/integration/test_schedule_api_pg.py::TestTwoStoresOfOneTenantStayApart::test_the_schedule_list_shows_only_the_store_that_was_asked_for
+0.49s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+1 failed, 86 passed, 1 warning in 50.07s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11c5b7ed0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

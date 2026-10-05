@@ -1,0 +1,15 @@
+# U08 일부 시간 응답과 승인된 근무 읽기
+
+기준 `e3b33289` + 이 문서의 [source manifest](evidence/partial-confirmation-20261005/source-manifest.json). 기존 직원 `/responses/me` 원장에 `partially_available`과 요청 안의 엄격한 부분 시간(1~8구간)을 저장한다. 빈 시간·전체 시간·범위 밖·겹침·naive시각·다른 응답에 시간 혼합은 거절한다. 기존 일반 응답 command/hash는 유지한다. 일부 응답도 원자적 common Case 생성/종결 admission/최종 직원 권한 잠금을 사용한다. 단순 응답으로 근무 확정·승인·실행·발송은 생성하지 않는다. 일부 응답의 철회와 정확한 receipt 재시도는 기존 원장을 재사용하며 full-shift selection으로 오해하지 않는다.
+
+직원은 한국 시간으로 입력한 뒤 명시적으로 저장한다. 선택만으로 POST하지 않으며, 불명확한 응답은 입력을 잠그고 동일 body/key로 재시도한다. 점주의 현재 write-role/store 접근을 다시 확인하는 최소 `/coordination` 읽기는 이름·현재 응답·가능 시간·source ref만 제공한다. private note/reason·후보 rank·hard evidence·fairness audit는 출력하지 않는다. 직원/감사자는 이 읽기의 권한을 얻지 않는다. 기존 검토 화면에서 따로 표시하며 근무 확정 전 상태를 명시한다.
+
+실제 승인 handler가 `confirmed`로 썼지만 owner/staff 실제 읽기는 `committed`만 조회하여 근무가 사라졌던 문제도 수정했다. 기존 commit→canonical receipt를 우선 확인하되 동일 승인/hash binding을 검증한다. exact lost-receipt retry/동시 재시도는 기존 결과를 반환하고, 새 effect는 여전히 최신 input/CAS를 검사한다. 첫 6실패는 시험의 queue settle 누락, 이후 actual RED4/2pass가 제품 근거다. related86pass/1failure는 owner DTO에 없는 shift_id를 읽은 시험 오류였으며 DB UUID id로 고쳐 담당6pass했다. 실제 queue settle/producer/human approval/handler/read를 수행했지만 resume 소비는 기존 명시적 fixture다. outer graph 자동 resume·실 로그인·단일 점주 approval 경로를 증명하지 않는다.
+
+증거는 [retention map](evidence/partial-confirmation-20261005/retention-map.json)에 원 경로/byte/SHA로 보존했다. PostgreSQL 부분 응답 RED5/8pass → 초기125pass. 확대 run132pass/2failure는 부분 응답이 합법적으로 생성하는 Case까지 불변으로 본 시험 조건이었다. 권한 잠금 assertion은 통과했고, Case1/events2/links4/assessing-v2와 운영 effects 불변을 명시적으로 확인하도록 고친 최신 담당 묶음은 [35pass/0skip](evidence/partial-confirmation-20261005/partial-authority-owning-v3.txt)(partial13+authority16+confirmation6)이다. 서로 다른 실행의 숫자는 합산하지 않는다.
+
+웹 RED8/57pass → 186pass, coordinator 첫 RED는 미구현 모듈 import 실패(0collected), 이후 관련239pass, 최종 공통 policy 회귀를 포함한12파일241pass. role context를 공통 필수 반환 필드로 넓혀 기존 typed mock이 실패한 최초 타입 검사도 보존했다. 역할 허용 목록을 기존 context의 선택적 입력으로 옮겨 verified identity를 한 번만 읽고 타입 검사 전체/린트 exit0, 린트 기존32warnings를 유지했다. Python static exit0/1941formatted/mypy742.
+
+실제 [브라우저2pass/retry0/13.6s](evidence/partial-confirmation-20261005/partial-browser.txt): 직원 일부 시간 명시 저장→점주 최소 조회→철회 반영과 기존 직원 검토 요청→점주 원자 검토 기록→직원 결과 확인. BFF/API/app-role PostgreSQL, 기존 별도 loopback55468 E2E 합성 DB/테스트 인증을 사용했다. [부분 응답 증거](evidence/partial-confirmation-20261005/browser-partial.json)는 effects delta0와 당사자 ACK/근무확정 미시험을 기록한다. [직원](evidence/partial-confirmation-20261005/browser-partial-staff.png)·[점주](evidence/partial-confirmation-20261005/browser-partial-owner.png) 실 pixels도 확인했다. 운영/provider login·실 모델 품질·실 기기·외부 발송 인수로 승격하지 않는다.
+
+후속 필수: 최신 응답/철회가 근무 초안의 source와 pending approval/unsent notification을 무효화하는 실제 binding, fresh 승인으로 조정한 확정 근무와 당사자 확인, common creation/source-writer/terminal fence의 확대 인수. 기존 `f9073c52` full은 실패이며 수정된 전체 bundle의 verify:full은 별도 실행 전이다. 공식49작업 complete2/in_progress20/pending26/verification1, 21요구/whole M3/LOCAL/PILOT/EXPAND 미승격. 기존 DB 재사용, 원본 clone·타 프로젝트·외부 holds 유지. push/PR/merge/deploy 없음.

@@ -1,0 +1,165 @@
+{
+  "vacancy": {
+    "case_id": "93bf98d2-1d91-5da2-b048-ff390f8bc2d1",
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "end_at": "2026-10-06T21:00:00+09:00",
+    "start_at": "2026-10-06T17:00:00+09:00",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "vacancy_id": "b02c6cd4-73e7-41fd-aa73-c87abd82a51c",
+    "week_start": "2026-10-05"
+  },
+  "before": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "b5035a7065d3708bb49f85254825d648b69dd279984c31c531300481ea83aa4d",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "818d4197-3591-4609-95a7-99b8a0e1c37e",
+        "payload_hash": "9e350961cf19429b52ca81df714397a7247d8e97d05843744293532946bc79f1",
+        "subject_staff_id": null
+      }
+    ],
+    "case": {
+      "case_id": "93bf98d2-1d91-5da2-b048-ff390f8bc2d1",
+      "lifecycle": "planned",
+      "version": 3
+    },
+    "case_count": 1,
+    "case_events": 3,
+    "case_events_facts_sha256": "0a767048ea40c16bba168b66c13fad10773d8366db59483a96b8e784f8847a52",
+    "case_facts_sha256": "32af7ebc4d79c31c6b0989f88f6c37c75d37d1eb4d667433c1368c05db8a663d",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 16
+    },
+    "events": 3,
+    "own_objections": [],
+    "reviews": [],
+    "vacancy": {
+      "id": "b02c6cd4-73e7-41fd-aa73-c87abd82a51c",
+      "payload_hash": "b621fb5a523c9d00d32b4743154fe2036e9a53c34e4682f5d941c10de84336cc"
+    }
+  },
+  "after": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "b5035a7065d3708bb49f85254825d648b69dd279984c31c531300481ea83aa4d",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "818d4197-3591-4609-95a7-99b8a0e1c37e",
+        "payload_hash": "9e350961cf19429b52ca81df714397a7247d8e97d05843744293532946bc79f1",
+        "subject_staff_id": null
+      },
+      {
+        "artifact_kind": "candidate_response",
+        "id": "05e1832b-a826-4bf3-86a2-4da94fe43401",
+        "payload_hash": "1159de88c976619a00d86a8ea4a08b86a55eff900d701d256a3d10de011208df",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      }
+    ],
+    "case": {
+      "case_id": "93bf98d2-1d91-5da2-b048-ff390f8bc2d1",
+      "lifecycle": "needs_takeover",
+      "version": 4
+    },
+    "case_count": 1,
+    "case_events": 4,
+    "case_events_facts_sha256": "7cf4090fbba3b38de198017baf90fcec6ab19008ace40c5b601a9eab17eea218",
+    "case_facts_sha256": "01c4787590efa63989ea7e52b890d1b6e777e4b5397465ac17cfd6c369429225",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 16
+    },
+    "events": 4,
+    "own_objections": [],
+    "reviews": [],
+    "vacancy": {
+      "id": "b02c6cd4-73e7-41fd-aa73-c87abd82a51c",
+      "payload_hash": "b621fb5a523c9d00d32b4743154fe2036e9a53c34e4682f5d941c10de84336cc"
+    }
+  },
+  "final": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "b5035a7065d3708bb49f85254825d648b69dd279984c31c531300481ea83aa4d",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "818d4197-3591-4609-95a7-99b8a0e1c37e",
+        "payload_hash": "9e350961cf19429b52ca81df714397a7247d8e97d05843744293532946bc79f1",
+        "subject_staff_id": null
+      },
+      {
+        "artifact_kind": "candidate_response",
+        "id": "05e1832b-a826-4bf3-86a2-4da94fe43401",
+        "payload_hash": "1159de88c976619a00d86a8ea4a08b86a55eff900d701d256a3d10de011208df",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      },
+      {
+        "artifact_kind": "withdrawal",
+        "id": "2994d783-de87-473e-ac35-c196ac68d4de",
+        "payload_hash": "1a126ddbde9b8148720ec0816f5413bd466a800d9447302889608c9a32263898",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      }
+    ],
+    "case": {
+      "case_id": "93bf98d2-1d91-5da2-b048-ff390f8bc2d1",
+      "lifecycle": "needs_takeover",
+      "version": 4
+    },
+    "case_count": 1,
+    "case_events": 4,
+    "case_events_facts_sha256": "7cf4090fbba3b38de198017baf90fcec6ab19008ace40c5b601a9eab17eea218",
+    "case_facts_sha256": "01c4787590efa63989ea7e52b890d1b6e777e4b5397465ac17cfd6c369429225",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 16
+    },
+    "events": 4,
+    "own_objections": [],
+    "reviews": [],
+    "vacancy": {
+      "id": "b02c6cd4-73e7-41fd-aa73-c87abd82a51c",
+      "payload_hash": "b621fb5a523c9d00d32b4743154fe2036e9a53c34e4682f5d941c10de84336cc"
+    }
+  },
+  "local_synthetic_identity": true,
+  "actual_bff_api_pg": true,
+  "input_timezone": "Asia/Seoul",
+  "effect_delta": 0,
+  "confirmed_schedule_tested": false,
+  "participant_acknowledgement_tested": false,
+  "partial_window": [
+    {
+      "start_at": "2026-10-06T09:00:00.000Z",
+      "end_at": "2026-10-06T12:00:00.000Z"
+    }
+  ],
+  "receipt_ref": "state:schedule_vacancy_artifacts:05e1832b-a826-4bf3-86a2-4da94fe43401"
+}

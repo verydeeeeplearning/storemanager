@@ -905,6 +905,7 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
     assert candidate_data["candidate_eligible"] is True
     assert candidate_data["available_response_options"] == [
         "available",
+        "partially_available",
         "unavailable",
         "question",
     ]

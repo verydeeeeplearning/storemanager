@@ -1,0 +1,1029 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1121f7230>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x111dfc9d0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111e05b10>
+
+    def test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces(
+        schedule_client, app_conn_factory
+    ):
+>       client, admin, scope, _saga, claim, spec, preparation, draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x112ce78c0>
+approval_request_id = '8bff563e-a5d0-4c22-b67d-389e989596de'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='07731eeb-202e-4c15-bd38-f4859eb8a1dd', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = '685fe1dfbea5cb2eabf630ef3298730ccd3d50726ea980da2cd50e0593386fbc'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:53.378075+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 104, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.378786+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.396212+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 16, "method": "PUT", "path": "/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.396756+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.428616+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 31, "method": "POST", "path": "/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.429213+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.664484+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 138, "method": "POST", "path": "/v1/schedules/drafts/13a6f3d1-c612-4d05-9fb8-7498f61c7a41/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:53.665139+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/13a6f3d1-c612-4d05-9fb8-7498f61c7a41/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/497037e2-51d0-41aa-9741-9ad18ff1c1a1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/13a6f3d1-c612-4d05-9fb8-7498f61c7a41/approval-request "HTTP/1.1 201 Created"
+_ test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11321e990>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112d9dd60>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111e05c70>
+changed_inputs = False
+
+    @pytest.mark.parametrize("changed_inputs", [False, True])
+    def test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect(
+        schedule_client, app_conn_factory, changed_inputs
+    ):
+>       client, admin, scope, _saga, claim, spec, preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x113c6f750>
+approval_request_id = '5d30a51e-fc66-436e-b34b-b897ce9ff1cb'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='acb5f9be-0e33-4fa4-b9ad-1923a8397ef5', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = '9c2e9f42c34c7740114fb063d4d264da2f9bbe3b9f230f8c0874743f43dc9e79'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:54.397652+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 96, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.398233+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.410898+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 12, "method": "PUT", "path": "/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.411447+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.425419+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 13, "method": "POST", "path": "/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.425921+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.664847+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 141, "method": "POST", "path": "/v1/schedules/drafts/cef4eac3-0daf-4be4-bc29-934259429fc7/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:54.665507+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/cef4eac3-0daf-4be4-bc29-934259429fc7/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/8a69fe1a-09f6-45ac-a0d1-db5c0c4857b9/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/cef4eac3-0daf-4be4-bc29-934259429fc7/approval-request "HTTP/1.1 201 Created"
+_ test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11325e780>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x113cbc8c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1139b0ca0>
+changed_inputs = True
+
+    @pytest.mark.parametrize("changed_inputs", [False, True])
+    def test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect(
+        schedule_client, app_conn_factory, changed_inputs
+    ):
+>       client, admin, scope, _saga, claim, spec, preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x1135cb750>
+approval_request_id = 'fedcad55-9db3-4b3d-9872-7b6a477a0e29'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='06ee2b71-0138-4946-8459-ff7ef6019a38', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = 'eab8fdb9c1a97254ac0a50c3c45908d8a36fea505b63054fd28f03e5b8597c9a'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:55.387761+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 117, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.388346+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.402541+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 13, "method": "PUT", "path": "/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.403048+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.415770+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 12, "method": "POST", "path": "/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.416315+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.658755+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 142, "method": "POST", "path": "/v1/schedules/drafts/5e8afd20-8bfa-45af-9ece-8052216341e2/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:55.659456+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/5e8afd20-8bfa-45af-9ece-8052216341e2/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/1c03219d-d9e7-454e-87e8-7e0fe8ec643a/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/5e8afd20-8bfa-45af-9ece-8052216341e2/approval-request "HTTP/1.1 201 Created"
+_ test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x112af9e10>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112d9e300>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11397b3d0>
+
+    def test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation(
+        schedule_client, app_conn_factory
+    ):
+>       client, admin, scope, _saga, claim, spec, preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x1125d08a0>
+approval_request_id = 'ae65493e-688c-41e6-93dc-856472c5090a'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='7d3859a2-5ea0-4fd9-a216-d4f917a8414a', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = '25803ab2d73577e91eb6c8578cbf8f195edea0a9f3ca2d2358816b28894252be'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:56.407297+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 98, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.408359+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.425998+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 16, "method": "PUT", "path": "/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.426996+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.445691+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 17, "method": "POST", "path": "/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.446728+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.726256+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 155, "method": "POST", "path": "/v1/schedules/drafts/327fa5a5-b033-4b3e-8641-af97c375b630/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:56.727126+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/327fa5a5-b033-4b3e-8641-af97c375b630/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/a4b93d31-77d5-4b6d-ba10-54b8d0dca462/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/327fa5a5-b033-4b3e-8641-af97c375b630/approval-request "HTTP/1.1 201 Created"
+__ test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt __
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114ed3460>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11225ec60>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1147b0bf0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111dffbb0>
+
+    def test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+>       _client, admin, scope, _saga, claim, spec, _preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x111dfe060>
+approval_request_id = '4fc33cd1-0342-41d0-bf09-78b02f5683a6'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='986d2c42-9626-41bf-93ed-21fd6ba892e7', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = '13796b3c3c4f4836218318dd8be105b2f81b758aab01e54d78d67b0db635e23f'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:57.461042+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 96, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.461633+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.475888+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 13, "method": "PUT", "path": "/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.476485+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.492637+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 15, "method": "POST", "path": "/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.493248+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.771702+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 172, "method": "POST", "path": "/v1/schedules/drafts/153547f2-a246-4b64-bb43-9556d5828ee4/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:57.772764+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/153547f2-a246-4b64-bb43-9556d5828ee4/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/591c03d9-c856-44b0-95aa-4898346d9aea/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/153547f2-a246-4b64-bb43-9556d5828ee4/approval-request "HTTP/1.1 201 Created"
+_ test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x115d7b350>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x115949130>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1147b01a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11325d220>
+
+    def test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+>       _client, admin, scope, _saga, claim, spec, _preparation, _draft = _approved_commit(
+            schedule_client, app_conn_factory
+        )
+
+test/integration/test_schedule_confirmation_visibility_pg.py:257: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmation_visibility_pg.py:123: in _approved_commit
+    PostgresApprovalProcessor(app_conn_factory).approve(
+src/infrastructure/kernel/approval_reader.py:477: in approve
+    if not self._decide(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x111d5f650>
+approval_request_id = '1c3a0606-ae76-4e50-88b9-5e547c932eef'
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+approval_status = 'approved', run_status = 'resuming', termination = None
+approver = Actor(id='be3aec9d-9842-492d-8240-c583f8b4e195', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=())
+expected_preview_hash = '82a7d675a2baa91f450a299e8e96543a9c34f8379a0e6133755265b09c93a6a7'
+approval_guard = None
+
+    def _decide(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        approval_status: str,
+        run_status: str,
+        termination: str | None,
+        approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
+    ) -> bool:
+        _validate_approver_scope(approver, scope)
+        roles = _satisfied_approval_roles(approver)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
+                ):
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+>                   raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+E                   src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval decision requires a waiting_approval run
+
+src/infrastructure/kernel/approval_reader.py:625: ApprovalStateConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:18:58.811027+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 108, "method": "POST", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:18:58.812352+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:58.839109+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 200, "duration_ms": 25, "method": "PUT", "path": "/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:18:58.840647+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:58.872695+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 30, "method": "POST", "path": "/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/drafts"}
+{"severity": "INFO", "time": "2026-10-05T19:18:58.873796+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:18:59.230041+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "status": 201, "duration_ms": 190, "method": "POST", "path": "/v1/schedules/drafts/c83444ac-f823-4f84-a775-4d2ba26851cd/approval-request"}
+{"severity": "INFO", "time": "2026-10-05T19:18:59.230924+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/c83444ac-f823-4f84-a775-4d2ba26851cd/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/fd61100a-48eb-4abf-a7ce-84ea6f087501/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/c83444ac-f823-4f84-a775-4d2ba26851cd/approval-request "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.33s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.84s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+0.62s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+0.58s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.55s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+0.53s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+0.53s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+0.50s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.49s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+0.45s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+FAILED test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+6 failed, 1 warning in 8.07s

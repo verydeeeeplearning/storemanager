@@ -184,3 +184,31 @@ describe('PLAN68 owner fairness review uses the existing capability API', () => 
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+
+describe('partial response and minimal owner coordination BFF', () => {
+  const window = { start_at: '2026-10-05T18:00:00+09:00', end_at: '2026-10-05T21:00:00+09:00' };
+  it('forwards only the exact partial times and existing response key', async () => {
+    const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    const body = { response: 'partially_available', available_windows: [window], idempotency_key: 'partial-1' };
+    expect((await write([vacancyId, 'responses', 'me'], body)).status).toBe(201);
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(body);
+  });
+  it.each(['available', 'unavailable', 'question'])('refuses partial times attached to %s', async (response) => {
+    const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    expect((await write([vacancyId, 'responses', 'me'], { response, available_windows: [window], idempotency_key: 'partial-1' })).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('reads scoped coordination for the verified owner without widening staff access', async () => {
+    identity.mockResolvedValue({ actorId, tenantId: vacancyId, role: 'owner', accessToken: 'owner-token' });
+    const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    expect((await read([vacancyId, 'coordination'])).status).toBe(200);
+    expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v1/vacancies/${vacancyId}/coordination`);
+    expect((await read([vacancyId, 'coordination'], '?staff_id=foreign')).status).toBe(400);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+  it('denies a staff coordination read before forwarding', async () => {
+    const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    expect((await read([vacancyId, 'coordination'])).status).toBe(403); expect(fetch).not.toHaveBeenCalled();
+  });
+});

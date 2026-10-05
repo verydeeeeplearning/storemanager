@@ -1,16 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+
+import { koreaTimestamp } from '@/lib/attendance-history';
 
 import { displayDateTime } from '@/lib/display-date';
 import { reviewOutcomeLabel } from '@/lib/vacancy-review';
-import { parseStaffVacancy, vacancyArtifactRecorded, type StaffVacancyRequest, type VacancyResponse } from '@/lib/staff-vacancy';
+import { parsePartialAvailability, parseStaffVacancy, vacancyArtifactRecorded, type StaffVacancyRequest, type VacancyResponse } from '@/lib/staff-vacancy';
 
 type Load = { kind: 'loading' } | { kind: 'denied' | 'failed' } | { kind: 'ok'; data: StaffVacancyRequest };
-type Command = { vacancyId: string; operation: 'responses' | 'withdrawals' | 'objections'; artifactKind: string; body: Record<string, string> };
-const labels: Record<VacancyResponse, string> = { available: '가능', unavailable: '불가', question: '시간 확인 필요' };
+type Command = { vacancyId: string; operation: 'responses' | 'withdrawals' | 'objections'; artifactKind: string; body: Record<string, unknown> };
+const labels: Record<VacancyResponse, string> = { available: '가능', partially_available: '일부 시간 가능', unavailable: '불가', question: '시간 확인 필요' };
 const responseLabels: Record<StaffVacancyRequest['responseState'], string> = {
   not_responded: '아직 응답하지 않았습니다', available: '가능으로 응답했습니다',
+  partially_available: '일부 시간 가능으로 응답했습니다',
   unavailable: '불가로 응답했습니다', question: '시간 확인을 요청했습니다', withdrawn: '지원 응답을 철회했습니다',
 };
 const objectionLabels: Record<StaffVacancyRequest['objectionState'], string> = {
@@ -33,6 +36,7 @@ async function loadVacancy(vacancyId: string, signal?: AbortSignal): Promise<Loa
 export function StaffAvailabilityReply({ vacancyId }: { vacancyId: string }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
+  const [partial, setPartial] = useState<{ vacancyId: string; start: string; end: string } | null>(null);
   const [message, setMessage] = useState('');
   const [uncertainCommand, setUncertainCommand] = useState<Pick<Command, 'vacancyId' | 'operation'> | null>(null);
   const uncertain = uncertainCommand?.vacancyId === vacancyId;
@@ -92,8 +96,30 @@ export function StaffAvailabilityReply({ vacancyId }: { vacancyId: string }) {
 
   function reply(response: VacancyResponse) {
     if (!request?.actions.includes('submit_response') || !request.options.includes(response) || pending.current) return;
+    if (response === 'partially_available') { setPartial({ vacancyId, start: '', end: '' }); return; }
+    setPartial(null);
     void send({ vacancyId, operation: 'responses', artifactKind: 'candidate_response', body: {
       response, idempotency_key: `vacancy-self:${vacancyId}:${crypto.randomUUID()}`,
+    } });
+  }
+
+  const partialInput = partial?.vacancyId === vacancyId ? partial : null;
+  function instant(input: string): string | null {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input)) return null;
+    const value = koreaTimestamp(input.slice(0, 10), input.slice(11));
+    return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+  }
+  const partialStart = partialInput ? instant(partialInput.start) : null;
+  const partialEnd = partialInput ? instant(partialInput.end) : null;
+  const partialWindow = partialStart && partialEnd && request
+    && parsePartialAvailability([{ start_at: partialStart, end_at: partialEnd }], request.startAt, request.endAt);
+  function submitPartial(event: FormEvent) {
+    event.preventDefault();
+    if (busy || pending.current || !partialWindow || !request?.actions.includes('submit_response')
+      || !request.options.includes('partially_available')) return;
+    void send({ vacancyId, operation: 'responses', artifactKind: 'candidate_response', body: {
+      response: 'partially_available', available_windows: [{ start_at: partialStart, end_at: partialEnd }],
+      idempotency_key: `vacancy-self:${vacancyId}:${crypto.randomUUID()}`,
     } });
   }
 
@@ -114,9 +140,18 @@ export function StaffAvailabilityReply({ vacancyId }: { vacancyId: string }) {
             : <>
               <p>{displayDateTime(request.startAt)} – {displayDateTime(request.endAt)}</p>
               <p>{responseLabels[request.responseState]}</p>
+              {request.availableWindows.map((window, index) => <p key={index}>가능 시간: {displayDateTime(window.startAt)} – {displayDateTime(window.endAt)}</p>)}
               <p>{objectionLabels[request.objectionState]}</p>
               {request.reviewOutcome ? <p>{reviewOutcomeLabel[request.reviewOutcome]}</p> : null}
               <p className="reg-hint">응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.</p>
+              {partialInput && request.actions.includes('submit_response') && request.options.includes('partially_available') ? <form onSubmit={submitPartial}>
+                <p className="reg-hint">한국 시간 기준입니다. 요청 시간 안에서 가능한 일부 시간을 입력해 주세요.</p>
+                <label>가능 시작<input type="datetime-local" value={partialInput.start} disabled={busy || uncertain}
+                  onChange={(event) => setPartial({ ...partialInput, start: event.target.value })} /></label>
+                <label>가능 종료<input type="datetime-local" value={partialInput.end} disabled={busy || uncertain}
+                  onChange={(event) => setPartial({ ...partialInput, end: event.target.value })} /></label>
+                <button className="button primary" type="submit" disabled={busy || uncertain || !partialWindow}>일부 가능 시간 기록</button>
+              </form> : null}
               <div className="tbl-act">
                 {request.actions.includes('submit_response') ? request.options.map((option) => (
                   <button key={option} className="button secondary" disabled={busy || uncertain} onClick={() => reply(option)}>{labels[option]}</button>

@@ -1,3 +1,4 @@
+import { VacancyCoordination } from '@/components/VacancyCoordination';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -30,7 +31,8 @@ export default async function VacancyReviewPage({ params }: { params: Promise<{ 
   return <AppShell active="ops" title="직원 근무 요청 검토" identity={shell}
     subtitle={store?.name} banner={<GraceBanner status={status} />}>
     <BackLink href="/ops/schedule" label="근무표" />
-    {store ? <VacancyFairnessReview key={`${identity.tenantId}:${identity.actorId}:${vacancyId}:${store.id}`}
-      vacancyId={vacancyId} storeId={store.id} /> : <NoStoreYet>매장을 선택하면 직원의 검토 요청을 확인할 수 있습니다.</NoStoreYet>}
+    {store ? <div key={`${identity.tenantId}:${identity.actorId}:${vacancyId}:${store.id}`}
+      ><VacancyCoordination vacancyId={vacancyId} storeId={store.id} />
+      <VacancyFairnessReview vacancyId={vacancyId} storeId={store.id} /></div> : <NoStoreYet>매장을 선택하면 직원의 검토 요청을 확인할 수 있습니다.</NoStoreYet>}
   </AppShell>;
 }

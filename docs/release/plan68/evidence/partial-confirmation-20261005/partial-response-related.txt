@@ -1,0 +1,195 @@
+...............................................F........................ [ 55%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+____ test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts _____
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1187dd8c0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1120947d0>)
+
+    def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedule_client):
+        client, admin = schedule_client
+        cycle_id = _create_cycle(client)
+        availability = client.put(
+            f"/v1/schedules/cycles/{cycle_id}/availability/me",
+            headers=_auth("staff-b"),
+            json={
+                "expected_version": 0,
+                "available_windows": [
+                    {
+                        "start_at": datetime(2026, 7, 13, 0, tzinfo=UTC).isoformat(),
+                        "end_at": datetime(2026, 7, 13, 8, tzinfo=UTC).isoformat(),
+                    }
+                ],
+                "idempotency_key": "vacancy-availability:staff-b:1",
+            },
+        )
+        assert availability.status_code == 200
+        absent_shift = str(uuid4())
+        neutral_shift = str(uuid4())
+        absent_attendance = str(uuid4())
+        neutral_attendance = str(uuid4())
+        correction_id = str(uuid4())
+        requested_event_id = str(uuid4())
+        approved_event_id = str(uuid4())
+        for shift_id, staff_id, day in (
+            (absent_shift, _STAFF_A, 13),
+            (neutral_shift, _STAFF_B, 14),
+        ):
+            admin.execute(
+                "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
+                "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,60,'committed')",
+                (
+                    shift_id,
+                    DB_TENANT_A,
+                    DB_STORE_A,
+                    staff_id,
+                    datetime(2026, 7, day, 0, tzinfo=UTC),
+                    datetime(2026, 7, day, 8, tzinfo=UTC),
+                ),
+            )
+        admin.execute(
+            "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+            "VALUES (%s,%s,%s,%s,%s,'record_missing'),"
+            "(%s,%s,%s,%s,%s,'record_missing')",
+            (
+                absent_attendance,
+                DB_TENANT_A,
+                DB_STORE_A,
+                date(2026, 7, 13),
+                _STAFF_A,
+                neutral_attendance,
+                DB_TENANT_A,
+                DB_STORE_A,
+                date(2026, 7, 14),
+                _STAFF_B,
+            ),
+        )
+        admin.execute(
+            "INSERT INTO attendance_corrections("
+            "id,tenant_id,store_id,staff_id,original_attendance_id,proposed_change,reason,"
+            "preview_hash,idempotency_key,requested_by,requested_role) "
+            "VALUES (%s,%s,%s,%s,%s,%s,'employee confirmed absence',%s,%s,%s,'staff')",
+            (
+                correction_id,
+                DB_TENANT_A,
+                DB_STORE_A,
+                _STAFF_A,
+                absent_attendance,
+                Jsonb({"status": "confirmed_absence"}),
+                "a" * 64,
+                "absence-correction:1",
+                _STAFF_A,
+            ),
+        )
+        admin.execute(
+            "INSERT INTO attendance_correction_events("
+            "id,tenant_id,store_id,correction_id,sequence,event_type,resulting_state,"
+            "actor_id,actor_role,reason) VALUES "
+            "(%s,%s,%s,%s,1,'requested','pending',%s,'staff','request')",
+            (
+                requested_event_id,
+                DB_TENANT_A,
+                DB_STORE_A,
+                correction_id,
+                _STAFF_A,
+            ),
+        )
+        admin.execute(
+            "INSERT INTO attendance_correction_events("
+            "id,tenant_id,store_id,correction_id,sequence,event_type,resulting_state,"
+            "actor_id,actor_role,reason,decision_ref,supersedes_event_id) VALUES "
+            "(%s,%s,%s,%s,2,'approved','approved',%s,'store_manager','review',%s,%s)",
+            (
+                approved_event_id,
+                DB_TENANT_A,
+                DB_STORE_A,
+                correction_id,
+                _MANAGER,
+                f"a2:{'b' * 64}",
+                requested_event_id,
+            ),
+        )
+    
+        response = client.post(
+            "/v1/vacancies/detect",
+            headers=_auth("manager"),
+            json={
+                "store_id": DB_STORE_A,
+                "date_from": _WEEK.isoformat(),
+                "date_to": "2026-07-19",
+                "timezone": "Asia/Seoul",
+            },
+        )
+    
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data["items"]) == 1
+        assert data["items"][0]["attendance_record_id"] == absent_attendance
+        assert data["items"][0]["absence_evidence_ref"].endswith(approved_event_id)
+        assert data["items"][0]["candidate_order"] == [_STAFF_B]
+        assert data["items"][0]["contact_state"] == "not_prepared"
+        assert data["neutral_record_missing_ignored"] == 1
+        assert response.json()["contributing_capability_refs"] == ["peo02"]
+        assert admin.execute("SELECT count(*) AS count FROM outbox").fetchone()["count"] == 0
+    
+        vacancy_id = data["items"][0]["id"]
+        affected_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-a"))
+        candidate_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b"))
+        assert affected_self.status_code == candidate_self.status_code == 200
+        assert "affected_staff" in affected_self.json()["data"]["relations"]
+        candidate_data = candidate_self.json()["data"]
+        assert candidate_data["relations"] == ["candidate"]
+        assert candidate_data["candidate_eligible"] is True
+>       assert candidate_data["available_response_options"] == [
+            "available",
+            "unavailable",
+            "question",
+        ]
+E       AssertionError: assert ['available',...', 'question'] == ['available',...', 'question']
+E         
+E         At index 1 diff: 'partially_available' != 'unavailable'
+E         Left contains one more item: 'question'
+E         Use -v to get more diff
+
+test/integration/test_schedule_api_pg.py:906: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:30:29.479939+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 100, "status": 201, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.480525+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.491345+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 10, "status": 200, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/a6d8d9e6-8088-4d22-8225-382e4a5ee37b/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.491850+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/a6d8d9e6-8088-4d22-8225-382e4a5ee37b/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.526707+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 29, "status": 200, "method": "POST", "event": "http_access", "path": "/v1/vacancies/detect"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.527312+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/detect \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.536514+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 8, "status": 200, "method": "GET", "event": "http_access", "path": "/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.537053+00:00", "message": "HTTP Request: GET http://testserver/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.547018+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 9, "status": 200, "method": "GET", "event": "http_access", "path": "/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me"}
+{"severity": "INFO", "time": "2026-10-05T19:30:29.547544+00:00", "message": "HTTP Request: GET http://testserver/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/a6d8d9e6-8088-4d22-8225-382e4a5ee37b/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/detect "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/vacancies/7ee5ac53-7e00-434a-b542-139242fd3750/me "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.51s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift
+0.61s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_manager_coordination_summary_shares_times_without_private_reason_or_rank
+0.60s setup    test/integration/test_schedule_api_pg.py::test_u08_affected_staff_cannot_submit_a_candidate_response[available]
+0.59s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance
+0.55s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-question]
+0.55s setup    test/integration/test_schedule_api_pg.py::test_u08_affected_staff_cannot_submit_a_candidate_response[unavailable]
+0.55s setup    test/integration/test_schedule_api_pg.py::test_u08_affected_staff_cannot_submit_a_candidate_response[question]
+0.54s setup    test/integration/test_schedule_api_pg.py::test_u08_unrelated_current_member_cannot_mutate_a_hidden_request[responses-command0]
+0.53s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-question]
+0.53s setup    test/integration/test_schedule_api_pg.py::test_u08_same_human_command_replays_after_current_source_inputs_change[question]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_api_pg.py::test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts
+1 failed, 129 passed, 1 warning in 88.98s (0:01:28)

@@ -1,0 +1,250 @@
+......................F...F............................................. [ 53%]
+..............................................................           [100%]
+=================================== FAILURES ===================================
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-partially_available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11347a470>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e2cb200>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x114481590>
+value = 'partially_available', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x11347e400>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(_post, service, vacancy, "responses", _reply_body(value, key))
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+        assert revoker_state.get("committed") is True and not _has_current_authority(admin)
+        after = _snapshot(admin, vacancy)
+        for table in before:
+            if table != "artifacts":
+>               assert after[table] == before[table], table
+E               AssertionError: manager_cases
+E               assert ('7e5f9caf668...689db80d094',) == ()
+E                 
+E                 Left contains one more item: '7e5f9caf66866ce054693689db80d094'
+E                 Use -v to get more diff
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:280: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:34:58.712289+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 97, "status": 201, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:34:58.712872+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:34:58.727595+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 14, "status": 200, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/3f667703-4d94-448d-8a96-6fa36fc547b6/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:34:58.728131+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/3f667703-4d94-448d-8a96-6fa36fc547b6/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:34:58.978027+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 129, "status": 201, "method": "POST", "event": "http_access", "path": "/v1/vacancies/6f638acf-038b-4603-9be6-d93043490c12/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:34:58.978392+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/6f638acf-038b-4603-9be6-d93043490c12/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/3f667703-4d94-448d-8a96-6fa36fc547b6/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/6f638acf-038b-4603-9be6-d93043490c12/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-partially_available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114c4c8d0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e2cbd40>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10ee1a8d0>
+value = 'partially_available', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x114c41900>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(_post, service, vacancy, "responses", _reply_body(value, key))
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+        assert revoker_state.get("committed") is True and not _has_current_authority(admin)
+        after = _snapshot(admin, vacancy)
+        for table in before:
+            if table != "artifacts":
+>               assert after[table] == before[table], table
+E               AssertionError: manager_cases
+E               assert ('1f917d819ef...05d45e5e412',) == ()
+E                 
+E                 Left contains one more item: '1f917d819ef1065db19b905d45e5e412'
+E                 Use -v to get more diff
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:280: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:35:02.140851+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 97, "status": 201, "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:35:02.141444+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:35:02.150956+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 8, "status": 200, "method": "PUT", "event": "http_access", "path": "/v1/schedules/cycles/503ad74a-1332-421e-8775-d48026e67cca/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:35:02.151483+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/503ad74a-1332-421e-8775-d48026e67cca/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:35:02.399496+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 144, "status": 201, "method": "POST", "event": "http_access", "path": "/v1/vacancies/3adf36b6-86a4-4dfe-9c53-cbec7e81fd13/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:35:02.399847+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/3adf36b6-86a4-4dfe-9c53-cbec7e81fd13/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/503ad74a-1332-421e-8775-d48026e67cca/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/3adf36b6-86a4-4dfe-9c53-cbec7e81fd13/responses/me "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.79s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_is_recorded_as_exact_own_times_without_committing_any_shift
+0.73s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_receipt_replays_exactly_but_changed_time_with_same_key_cannot_replace_it
+0.72s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_partial_response_can_be_withdrawn_and_is_never_selected_as_full_shift_acceptance
+0.68s setup    test/integration/test_schedule_vacancy_review_pg.py::test_employee_sees_only_the_outcome_of_their_current_review[adjustment_required]
+0.65s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_invalid_partial_or_mixed_full_command_never_records_a_receipt[body2]
+0.63s setup    test/integration/test_schedule_vacancy_admission_pg.py::test_terminal_new_withdrawal_conflict_precedes_nonterminal_response_preconditions[question-cancelled]
+0.63s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_manager_coordination_summary_shares_times_without_private_reason_or_rank
+0.63s setup    test/integration/test_schedule_vacancy_partial_response_pg.py::test_terminal_request_keeps_old_receipt_but_accepts_no_new_partial_reply
+0.61s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_of_superseded_own_objection_is_rejected_without_writes
+0.61s setup    test/integration/test_schedule_vacancy_admission_pg.py::test_exact_historical_receipt_in_terminal_case_does_not_repeat_or_reopen_anything[withdrawals-cancelled]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-partially_available]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-partially_available]
+2 failed, 132 passed, 1 warning in 95.11s (0:01:35)

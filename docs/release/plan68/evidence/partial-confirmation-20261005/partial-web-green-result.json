@@ -1,0 +1,32 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T19:40:39.656877+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "lib/staff-vacancy-partial.test.ts",
+    "components/StaffAvailabilityReply.partial.test.tsx",
+    "app/api/vacancies/[[...operation]]/route.test.ts",
+    "lib/staff-vacancy.test.ts",
+    "components/StaffAvailabilityReply.test.tsx",
+    "lib/manager-bff.test.ts"
+  ],
+  "source_before": {
+    "lib/staff-vacancy-partial.test.ts": "03a4131d2d124285cd0079b657541bc07231058429951d9c69d59a9283c29e1a",
+    "components/StaffAvailabilityReply.partial.test.tsx": "e11b402a741b1f96d132230ae29c6bd7d5123e2dfbce49391aaeeb180c822a42",
+    "app/api/vacancies/[[...operation]]/route.test.ts": "615b60a209494438ed5d318e234f00388326d6790a0a0e20a6fac95ae998ab79",
+    "lib/staff-vacancy.test.ts": "cd4cf97f88c8e22d7d09467e7cd816cf0d9428188e701be4a181842b4675eca8",
+    "components/StaffAvailabilityReply.test.tsx": "e357c556bbd1a4439d2425eea7e52595be47b9dfd6ee80d845718c56f22dd4d2",
+    "lib/manager-bff.test.ts": "0ecbb1e10758adc0514d5d6c634c43440b67b175204c7af8dae1767c6441b882"
+  },
+  "log": "/tmp/plan68-partial-web-green.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T19:40:41.079748+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "23e9f95b1818cd11a77682364ddb7d336d7f8561774fb3bf3eb4196aa6c47337"
+}
