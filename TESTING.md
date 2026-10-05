@@ -1374,3 +1374,8 @@ Literal `pnpm run verify:full`은 실제 exit 0이다. 14:37:45→15:27:01 UTC, 
 동일 outer backend에서 required 47 base / 68 expanded node의 setup/call/teardown 모두 실제 passed이며 skip·누락·실패 0이다. Strict binding은 metadata_valid와 required_binding_complete true이고 gate_decision은 not_made로 보존한다. 독립 reviewer가 별도로 K08-A/M2의 met_locally_with_recorded_gaps를 판정했다. Source 종료 후 delta는 허용 generated web/next-env.d.ts 한 개뿐이며 missing 0 / unexpected 0이다. 이 종료 후 문서 반영은 제품·시험 행동 변경이 아니다. Warning과 Python 3.14 pool finalizer nonfatal 메시지는 그대로 기록한다.
 
 범위·정확 SHA·지원 G5/mutation/browser 증거 및 남은 한계는 [M2 로컬 인수 기록](docs/release/plan68/m2-gate-record-20261005.md)을 따른다. 과거 83857 exit 1, 93943 exit 2, 79285 exit 1을 새 성공으로 덮지 않는다. 전체 PLAN68·M3·49과업·21요구·외부 인수는 자동 완료하지 않는다.
+
+
+### PLAN68 U08 최종 직원 권한 보호 — 2026-10-05 Mac mini
+
+신규 철회·이의 접수의 최종 membership/staff positive row만 같은 트랜잭션에서 FOR SHARE NOWAIT로 보호한다. native55P03만 기존409로 whole-command rollback하며 초기·정확 replay 경로는 plain이고0행403/다른오류 원전파를 유지한다. 실제 RED는 unit2failed92passed, 신규PG8failed다. GREEN unit94passed0.62초, 신규PG8passed9.15초, 관련PG5파일130passed103.11초를 각각 root sole synthetic55468에서 확인했다(각 skip0/exit0/warning1). 첫 GREEN의 PG 접근 setup errors8/130은 환경 실패 기록으로 보존하고 v2 인수에 합산하지 않는다. Ruff lint·format·source mypy도 통과했다. node3단계·source/test/log hash와 독립판정의 정본은 [U08 최종 직원 권한 보호 기록](docs/release/plan68/u08-final-employee-authority-20261005-macmini.md)이다. queued Phase2·source phantom·Store정책·최초생성·broadG1·전체U08/M3는 미완료다.

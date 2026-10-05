@@ -958,3 +958,99 @@ def test_post_case_source_change_is_http_409_and_rolls_back_only_this_command(ch
     )
     assert before[1].run_refs == rows.case.run_refs
     assert before[1].outbox_refs == rows.case.outbox_refs
+
+
+# Final authority error translation is a service/transaction boundary here.
+# The separate actual PG schedules own lock acquisition and commit ordering.
+def _driver_authority_error(kind):
+    from psycopg import errors
+
+    return getattr(errors, kind)("synthetic authority statement failure")
+
+
+def _observe_authority_error(rows, api, monkeypatch, error, *, phase):
+    rows.authority_phase = "initial"
+    calls = []
+    original_transition = api._case_projector.transition_in_transaction
+
+    class ErrorCursor(Cursor):
+        def execute(self, sql, params=()):
+            if "FROM tenant_memberships" in sql:
+                calls.append((rows.authority_phase, self))
+                if rows.authority_phase == phase:
+                    raise error
+            return super().execute(sql, params)
+
+    def cursor(**_kwargs):
+        rows.last_cursor = ErrorCursor(rows)
+        return nullcontext(rows.last_cursor)
+
+    def after_actual_projection(cur, *args, **kwargs):
+        result = original_transition(cur, *args, **kwargs)
+        assert rows.in_transaction and cur is rows.last_cursor
+        assert rows.case.lifecycle is CaseLifecycle.NEEDS_TAKEOVER
+        rows.authority_phase = "final"
+        return result
+
+    monkeypatch.setattr(rows, "cursor", cursor)
+    monkeypatch.setattr(api._case_projector, "transition_in_transaction", after_actual_projection)
+    return calls
+
+
+@pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+def test_only_final_authority_nowait_error_maps_conflict_and_rolls_back_same_transaction(
+    operation, monkeypatch
+):
+    rows = AuthorityRows()
+    api, _ = atomic_service(rows)
+    response(api, rows)
+    case_in_state(rows, CaseLifecycle.PLANNED)
+    before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+    error = _driver_authority_error("LockNotAvailable")
+    calls = _observe_authority_error(rows, api, monkeypatch, error, phase="final")
+    with pytest.raises(ScheduleVersionConflict) as caught:
+        self_command(api, rows, operation, "u08:final-native-lock-conflict")
+    assert caught.value.__cause__ is error and error.sqlstate == "55P03"
+    assert [phase for phase, _cur in calls] == ["initial", "final"]
+    assert calls[0][1] is calls[1][1] is rows.last_cursor
+    assert (rows.artifacts, rows.case, rows.case_events) == before
+    assert rows.transactions[-1] == "rollback"
+
+
+@pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+@pytest.mark.parametrize("kind", ["DeadlockDetected", "QueryCanceled", "InsufficientPrivilege"])
+def test_final_authority_other_driver_errors_propagate_and_roll_back(operation, kind, monkeypatch):
+    rows = AuthorityRows()
+    api, _ = atomic_service(rows)
+    response(api, rows)
+    case_in_state(rows, CaseLifecycle.PLANNED)
+    before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+    error = _driver_authority_error(kind)
+    calls = _observe_authority_error(rows, api, monkeypatch, error, phase="final")
+    with pytest.raises(type(error)) as caught:
+        self_command(api, rows, operation, "u08:final-other-driver-error")
+    assert caught.value is error
+    assert [phase for phase, _cur in calls] == ["initial", "final"]
+    assert (rows.artifacts, rows.case, rows.case_events) == before
+    assert rows.transactions[-1] == "rollback"
+
+
+@pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+@pytest.mark.parametrize("replay", [False, True])
+def test_initial_or_replay_plain_authority_error_keeps_native_error(operation, replay, monkeypatch):
+    rows = AuthorityRows()
+    api, _ = atomic_service(rows)
+    response(api, rows)
+    case_in_state(rows, CaseLifecycle.PLANNED)
+    key = "u08:initial-native-lock-error"
+    if replay:
+        self_command(api, rows, operation, key)
+    before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+    error = _driver_authority_error("LockNotAvailable")
+    calls = _observe_authority_error(rows, api, monkeypatch, error, phase="initial")
+    with pytest.raises(type(error)) as caught:
+        self_command(api, rows, operation, key)
+    assert caught.value is error and error.sqlstate == "55P03"
+    assert [phase for phase, _cur in calls] == ["initial"]
+    assert (rows.artifacts, rows.case, rows.case_events) == before
+    assert rows.transactions[-1] == "rollback"

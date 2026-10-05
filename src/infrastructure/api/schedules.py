@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
+from psycopg.errors import LockNotAvailable
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -1026,20 +1027,35 @@ class PostgresScheduleService:
         return tuple(str(row["case_id"]) for row in cur.fetchall())
 
     @staticmethod
-    def _self_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
+    def _self_access(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        *,
+        hold_authority_until_commit: bool = False,
+    ) -> None:
         if identity.role != "staff":
             raise PermissionDenied("employee self endpoint requires the staff role")
         if identity.store_id != store_id:
             raise PermissionDenied("staff requests must remain in the verified store scope")
-        cur.execute(
+        query = (
             "SELECT 1 FROM tenant_memberships membership JOIN staff "
             "ON staff.tenant_id=membership.tenant_id "
             "AND staff.staff_id=membership.user_id "
             "WHERE membership.tenant_id=%s AND membership.store_id=%s "
             "AND membership.user_id=%s AND membership.role='staff' "
-            "AND membership.status='active' AND staff.employment_status='employed'",
-            (identity.tenant_id, store_id, identity.actor_id),
+            "AND membership.status='active' AND staff.employment_status='employed'"
         )
+        if hold_authority_until_commit:
+            query += " FOR SHARE OF membership, staff NOWAIT"
+        try:
+            cur.execute(query, (identity.tenant_id, store_id, identity.actor_id))
+        except LockNotAvailable as error:
+            if not hold_authority_until_commit:
+                raise
+            raise ScheduleVersionConflict(
+                "employee authority changed during the request"
+            ) from error
         if cur.fetchone() is None:
             raise PermissionDenied("active employee membership is required")
 
@@ -2560,7 +2576,12 @@ class PostgresScheduleService:
                     actor_ref=identity.actor_id,
                     occurred_at=result.created_at,
                 )
-                self._self_access(cur, identity, str(vacancy["store_id"]))
+                self._self_access(
+                    cur,
+                    identity,
+                    str(vacancy["store_id"]),
+                    hold_authority_until_commit=True,
+                )
                 self._require_current_withdrawal_source(
                     cur,
                     identity,
@@ -2637,7 +2658,12 @@ class PostgresScheduleService:
                     occurred_at=result.created_at,
                     evidence_refs=body.evidence_refs,
                 )
-                self._self_access(cur, identity, str(vacancy["store_id"]))
+                self._self_access(
+                    cur,
+                    identity,
+                    str(vacancy["store_id"]),
+                    hold_authority_until_commit=True,
+                )
         return result
 
     def review_vacancy_fairness(
