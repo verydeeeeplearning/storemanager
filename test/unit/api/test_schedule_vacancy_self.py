@@ -109,6 +109,11 @@ class Cursor:
         rows = self.rows
         if "pg_advisory_xact_lock" in sql:
             self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
         elif "FROM schedule_vacancies" in sql:
             self.result = [rows.vacancy]
         elif "FROM tenant_memberships" in sql:

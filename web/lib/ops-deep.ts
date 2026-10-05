@@ -263,8 +263,10 @@ function scheduleBlockers(draft: Record<string, unknown>): ScheduleBlocker[] | n
     const who = names.get(staffId) ?? staffId;
     blockers.push({
       kind: 'hard_violation',
-      label: SCHEDULE_VIOLATION_LABEL[code] ?? code,
-      detail: ruleRef ? `${who} — ${detail} · ${ruleRef}` : `${who} — ${detail}`,
+      label: code === 'availability_outside_current_reply' ? '직원 응답 시간과 다른 배정'
+        : SCHEDULE_VIOLATION_LABEL[code] ?? code,
+      detail: ruleRef && code !== 'availability_outside_current_reply'
+        ? `${who} — ${detail} · ${ruleRef}` : `${who} — ${detail}`,
     });
   }
   for (const input of blockingInputs) {

@@ -1,0 +1,447 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| components/ScheduleAuthoring.test.tsx (13 tests | 2 failed) 2190ms
+     × 직원 응답이 달라진 draft_ready 주기의 새 초안을 현재 버전으로 작성한다 1011ms
+     × 직원 응답이 달라진 approval_required 주기의 새 초안을 현재 버전으로 작성한다 1009ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| components/ScheduleAuthoring.test.tsx > ScheduleAuthoring — 초안 만들기 > 직원 응답이 달라진 draft_ready 주기의 새 초안을 현재 버전으로 작성한다
+TestingLibraryElementError: Unable to find role="button" and name "배정 한 줄 추가"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"schedule-authoring-heading"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+        [33mid[39m=[32m"schedule-authoring-heading"[39m
+      [36m>[39m
+        [0m근무표 작성[0m
+      [36m</h2>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m1. 근무 주기 만들기[0m
+      [36m</h3>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+          [33mdata-unlocked[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m2026-07-13[0m
+              [0m 주[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m초안 검토 중[0m
+              [0m · 초안 [0m
+              [0m2[0m
+              [0m판[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-form"[39m
+      [36m>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [0m어느 주를 만들까요[0m
+        [36m</label>[39m
+        [36m<select[39m
+          [33mid[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-20"[39m
+          [36m>[39m
+            [0m2026-07-20[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-27"[39m
+          [36m>[39m
+            [0m2026-07-27[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-08-03"[39m
+          [36m>[39m
+            [0m2026-08-03[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+        [36m</select>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"actions"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무 주기 만들기[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m2. 초안 만들기[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m입력을 받는 중인 주기가 없습니다. 주기를 먼저 만들어 주세요.[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m법정 위반 여부는 초안을 만든 뒤 확인됩니다. 이 화면은 미리 판정하지 않습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"schedule-authoring-heading"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+        [33mid[39m=[32m"schedule-authoring-heading"[39m
+      [36m>[39m
+        [0m근무표 작성[0m
+      [36m</h2>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m1. 근무 주기 만들기[0m
+      [36m</h3>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+          [33mdata-unlocked[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m2026-07-13[0m
+              [0m 주[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m초안 검토 중[0m
+              [0m · 초안 [0m
+              [0m2[0m
+              [0m판[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-form"[39m
+      [36m>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [0m어느 주를 만들까요[0m
+        [36m</label>[39m
+        [36m<select[39m
+          [33mid[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-20"[39m
+          [36m>[39m
+            [0m2026-07-20[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-27"[39m
+          [36m>[39m
+            [0m2026-07-27[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-08-03"[39m
+          [36m>[39m
+            [0m2026-08-03[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+        [36m</select>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"actions"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무 주기 만들기[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m2. 초안 만들기[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m입력을 받는 중인 주기가 없습니다. 주기를 먼저 만들어 주세요.[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m법정 위반 여부는 초안을 만든 뒤 확인됩니다. 이 화면은 미리 판정하지 않습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/ScheduleAuthoring.test.tsx:169:36
+    167|       const sent = stubFetch();
+    168|       renderAt('2026-07-15T03:00:00Z', [cycle({ status, currentDraftVe…
+    169|       fireEvent.click(await screen.findByRole('button', { name: '배정 한 …
+       |                                    ^
+    170|       fireEvent.change(screen.getByRole('combobox', { name: /담당자/ }), {
+    171|         target: { value: 'staff-1' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |components| components/ScheduleAuthoring.test.tsx > ScheduleAuthoring — 초안 만들기 > 직원 응답이 달라진 approval_required 주기의 새 초안을 현재 버전으로 작성한다
+TestingLibraryElementError: Unable to find role="button" and name "배정 한 줄 추가"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"schedule-authoring-heading"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+        [33mid[39m=[32m"schedule-authoring-heading"[39m
+      [36m>[39m
+        [0m근무표 작성[0m
+      [36m</h2>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m1. 근무 주기 만들기[0m
+      [36m</h3>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+          [33mdata-unlocked[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m2026-07-13[0m
+              [0m 주[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m승인 대기[0m
+              [0m · 초안 [0m
+              [0m2[0m
+              [0m판[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-form"[39m
+      [36m>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [0m어느 주를 만들까요[0m
+        [36m</label>[39m
+        [36m<select[39m
+          [33mid[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-20"[39m
+          [36m>[39m
+            [0m2026-07-20[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-27"[39m
+          [36m>[39m
+            [0m2026-07-27[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-08-03"[39m
+          [36m>[39m
+            [0m2026-08-03[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+        [36m</select>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"actions"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무 주기 만들기[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m2. 초안 만들기[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m입력을 받는 중인 주기가 없습니다. 주기를 먼저 만들어 주세요.[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m법정 위반 여부는 초안을 만든 뒤 확인됩니다. 이 화면은 미리 판정하지 않습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"schedule-authoring-heading"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+        [33mid[39m=[32m"schedule-authoring-heading"[39m
+      [36m>[39m
+        [0m근무표 작성[0m
+      [36m</h2>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m1. 근무 주기 만들기[0m
+      [36m</h3>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+          [33mdata-unlocked[39m=[32m"false"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m2026-07-13[0m
+              [0m 주[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m승인 대기[0m
+              [0m · 초안 [0m
+              [0m2[0m
+              [0m판[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-form"[39m
+      [36m>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [0m어느 주를 만들까요[0m
+        [36m</label>[39m
+        [36m<select[39m
+          [33mid[39m=[32m"schedule-week"[39m
+        [36m>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-20"[39m
+          [36m>[39m
+            [0m2026-07-20[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-07-27"[39m
+          [36m>[39m
+            [0m2026-07-27[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+          [36m<option[39m
+            [33mvalue[39m=[32m"2026-08-03"[39m
+          [36m>[39m
+            [0m2026-08-03[0m
+            [0m 주 (월요일 시작)[0m
+          [36m</option>[39m
+        [36m</select>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"actions"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무 주기 만들기[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"sched-authoring-step"[39m
+      [36m>[39m
+        [0m2. 초안 만들기[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m입력을 받는 중인 주기가 없습니다. 주기를 먼저 만들어 주세요.[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m법정 위반 여부는 초안을 만든 뒤 확인됩니다. 이 화면은 미리 판정하지 않습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/ScheduleAuthoring.test.tsx:169:36
+    167|       const sent = stubFetch();
+    168|       renderAt('2026-07-15T03:00:00Z', [cycle({ status, currentDraftVe…
+    169|       fireEvent.click(await screen.findByRole('button', { name: '배정 한 …
+       |                                    ^
+    170|       fireEvent.change(screen.getByRole('combobox', { name: /담당자/ }), {
+    171|         target: { value: 'staff-1' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 passed (13)
+   Start at  05:09:43
+   Duration  2.91s (transform 47ms, setup 91ms, import 73ms, tests 2.19s, environment 471ms)
+

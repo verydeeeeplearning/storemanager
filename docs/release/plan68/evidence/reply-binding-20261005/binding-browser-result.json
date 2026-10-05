@@ -1,0 +1,29 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T20:12:47.632079+00:00",
+  "command": [
+    "pnpm",
+    "exec",
+    "playwright",
+    "test",
+    "--config=/tmp/plan68-binding-browser/playwright.config.ts"
+  ],
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "f0e55ef17ba7e27015323dfca790b879942c497f657278bb08562aa510705345",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "4e506a55da2dfbb73ac93c9842ce76a03514af1eba0981e19493c77b6e0a9e60",
+    "test/integration/test_schedule_vacancy_source_wait_pg.py": "0d61b09fc94eedc5336210d44fcac5f13e31c34fe6cdda0f0cf123ffcb2db2a4",
+    "test/unit/api/test_schedule_vacancy_self.py": "70ee3d132697bbb3cb50478261ba3220ec204087319f50dc397921934524fe5c",
+    "web/components/ScheduleAuthoring.test.tsx": "d5d2d020723333ad1fb0ef9df1deb30c477d118c6676fc6c7d61d21e241ed70e",
+    "web/components/ScheduleAuthoring.tsx": "2d2055073b0df938135ff09d15cbd6ab5a7d9496faa144953765f4c0c4e1556f",
+    "web/lib/ops-deep.test.ts": "412abe1250f30c7bad2551a1a6d0360002b18c3d485b627b1050db405bd090a2",
+    "web/lib/ops-deep.ts": "ad1007cfd8a8b121205349c5cfdb934a76d1399e752c8a8b696ee3f97e0b2d91"
+  },
+  "retry": 0,
+  "sole_pg_browser_runner": true,
+  "scope": "actual BFF/API/PG, existing synthetic identity, future-day same-week fixture; no DB reset",
+  "finished_at": "2026-10-05T20:13:04.270997+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "a9c776d5fb2cae162edf4bc559d19206b1ac5ece3ed64f4f8c141ac2756c57f5"
+}

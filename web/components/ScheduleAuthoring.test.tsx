@@ -160,6 +160,25 @@ describe('ScheduleAuthoring — 초안 만들기', () => {
     expect(body.ruleset_version).toBe('f03.labor-constraints.v1');
   });
 
+  it.each(['draft_ready', 'approval_required'] as const)(
+    '직원 응답이 달라진 %s 주기의 새 초안을 현재 버전으로 작성한다',
+    async (status) => {
+      vi.useFakeTimers();
+      const sent = stubFetch();
+      renderAt('2026-07-15T03:00:00Z', [cycle({ status, currentDraftVersion: 2 })]);
+      fireEvent.click(await screen.findByRole('button', { name: '배정 한 줄 추가' }));
+      fireEvent.change(screen.getByRole('combobox', { name: /담당자/ }), {
+        target: { value: 'staff-1' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '초안 만들기' }));
+      await waitFor(() => expect(sent.some((call) =>
+        call.url === '/api/schedules/cycles/c1/drafts')).toBe(true));
+      const call = sent.find((item) => item.url === '/api/schedules/cycles/c1/drafts');
+      expect(JSON.parse(String(call?.init?.body)).expected_version).toBe(2);
+      expect(window.location.reload).toHaveBeenCalledOnce();
+    },
+  );
+
   it('🔒 담당자를 안 고르면 낼 수 없다', async () => {
     vi.useFakeTimers();
     stubFetch();

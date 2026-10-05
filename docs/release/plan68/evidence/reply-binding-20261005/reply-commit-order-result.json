@@ -1,0 +1,40 @@
+{
+  "started_at": "2026-10-05T20:15:15.219675+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_vacancy_commit_order_pg.py",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py",
+    "test/integration/test_schedule_confirmation_visibility_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "f0e55ef17ba7e27015323dfca790b879942c497f657278bb08562aa510705345",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_commit_order_pg.py": "599a477f2204301b27f5272e5952995ea569c6eddce5ad3670b60aff0f667915",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py": "c565d745aba90a07b5bca1cad303a8ababac65c0beea9929847a20b96b3ae6bd",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py": "cb3135c24b24babf9c6836563224843e9e063ed52cad29ee95046dd110314f3d",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "4e506a55da2dfbb73ac93c9842ce76a03514af1eba0981e19493c77b6e0a9e60"
+  },
+  "log": "/tmp/plan68-next-reply-commit-order.log",
+  "finished_at": "2026-10-05T20:15:33.811220+00:00",
+  "exit_code": 0,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "f0e55ef17ba7e27015323dfca790b879942c497f657278bb08562aa510705345",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_commit_order_pg.py": "599a477f2204301b27f5272e5952995ea569c6eddce5ad3670b60aff0f667915",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py": "c565d745aba90a07b5bca1cad303a8ababac65c0beea9929847a20b96b3ae6bd",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py": "cb3135c24b24babf9c6836563224843e9e063ed52cad29ee95046dd110314f3d",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "4e506a55da2dfbb73ac93c9842ce76a03514af1eba0981e19493c77b6e0a9e60"
+  },
+  "source_unchanged": true,
+  "log_sha256": "e646e6310eea7c0f4ce0ba62b491d0a81c5543c4b74d1ac69ef8b9e8b286ad77"
+}

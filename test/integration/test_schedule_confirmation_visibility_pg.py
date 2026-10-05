@@ -45,7 +45,7 @@ from test.integration.test_schedule_api_pg import (
 pytestmark = pytest.mark.integration
 
 
-def _approved_commit(schedule_client, app_conn_factory):
+def _approved_commit(schedule_client, app_conn_factory, *, prepare_inputs=None):
     client, admin = schedule_client
     cycle = _create_cycle(client)
     available = client.put(
@@ -60,6 +60,9 @@ def _approved_commit(schedule_client, app_conn_factory):
         },
     )
     assert available.status_code == 200, available.text
+    if prepare_inputs is not None:
+        prepare_inputs()
+    original_shift_count = admin.execute("SELECT count(*) AS n FROM shifts").fetchone()["n"]
     drafted = client.post(
         f"/v1/schedules/cycles/{cycle}/drafts",
         headers=_auth("manager"),
@@ -128,7 +131,7 @@ def _approved_commit(schedule_client, app_conn_factory):
         (claimed[0].run_id,),
     ).fetchone()
     assert approval["status"] == "pending"
-    assert admin.execute("SELECT count(*) AS n FROM shifts").fetchone()["n"] == 0
+    assert admin.execute("SELECT count(*) AS n FROM shifts").fetchone()["n"] == original_shift_count
     PostgresApprovalProcessor(app_conn_factory).approve(
         approval["id"],
         scope,

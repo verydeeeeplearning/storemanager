@@ -1,0 +1,26 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T20:01:02.448244+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "lib/ops-deep.test.ts",
+    "lib/schedule-authoring.test.ts",
+    "lib/schedule-approval.test.ts"
+  ],
+  "source_before": {
+    "lib/ops-deep.test.ts": "412abe1250f30c7bad2551a1a6d0360002b18c3d485b627b1050db405bd090a2",
+    "lib/schedule-authoring.test.ts": "457e3c904546659b04bc57773463cf1a8a5afdce2ece8663dd4def891a890282",
+    "lib/schedule-approval.test.ts": "e13f93b445b3556baa07ef509ac3a74e19f799ee9f22b3947ea2405e4acdfe77"
+  },
+  "log": "/tmp/plan68-reply-binding-copy-green.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T20:01:03.127324+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "4a0a281a3453e07292652f7d4699dd0d18f7d992834d5aae3182546e1d1f42c2"
+}

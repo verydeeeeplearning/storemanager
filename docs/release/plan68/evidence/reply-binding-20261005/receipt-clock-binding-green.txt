@@ -1,0 +1,21 @@
+........................................................................ [ 39%]
+........................................................................ [ 79%]
+.....................................                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.29s setup    test/integration/test_schedule_vacancy_receipt_clock_pg.py::test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response
+0.68s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_current_source_prefix_serializes_a_new_reply_after_a_case_waiting_withdrawal[assessing]
+0.66s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_current_source_prefix_serializes_a_new_reply_after_a_case_waiting_withdrawal[planned]
+0.66s setup    test/integration/test_schedule_api_pg.py::test_u08_same_human_command_replays_after_current_source_inputs_change[question]
+0.64s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-partially_available]
+0.63s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[planned]
+0.59s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[assessing]
+0.57s setup    test/integration/test_schedule_api_pg.py::TestTwoStoresOfOneTenantStayApart::test_the_vacancy_board_never_mixes_the_two_stores
+0.56s call     test/integration/test_schedule_vacancy_draft_binding_pg.py::test_changed_reply_stops_the_old_unsent_schedule_notification
+0.55s setup    test/integration/test_schedule_api_pg.py::test_u08_saved_command_replay_still_requires_current_employee_membership
+181 passed, 1 warning in 63.02s (0:01:03)

@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-10-05T20:01:26.836473+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "29336405de97f403169e44a4d3c4c26cc14471ba7de97b34a5f12c7422706763",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py": "cb3135c24b24babf9c6836563224843e9e063ed52cad29ee95046dd110314f3d"
+  },
+  "log": "/tmp/plan68-next-receipt-clock-red.log",
+  "finished_at": "2026-10-05T20:01:29.942964+00:00",
+  "exit_code": 1,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "29336405de97f403169e44a4d3c4c26cc14471ba7de97b34a5f12c7422706763",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_receipt_clock_pg.py": "cb3135c24b24babf9c6836563224843e9e063ed52cad29ee95046dd110314f3d"
+  },
+  "source_unchanged": true,
+  "log_sha256": "3894b10fdee69a93b8d628ae049fac8f41021d78907cb7df142c27a2393a3ee2"
+}

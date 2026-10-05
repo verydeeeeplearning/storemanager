@@ -54,6 +54,29 @@ class ScheduleApprovalStale(RuntimeError):
     """The frozen preparation no longer matches current schedule inputs."""
 
 
+def current_schedule_vacancy_replies(
+    cur: Any, *, tenant_id: str, cycle_id: str, store_id: str
+) -> list[dict[str, Any]]:
+    """Read the existing immutable own-response history in this exact store/week."""
+    cur.execute(
+        "SELECT artifact.id,artifact.vacancy_id,artifact.subject_staff_id,"
+        "artifact.artifact_kind,artifact.payload,artifact.payload_hash,artifact.created_at,"
+        "vacancy.shift_start_at,vacancy.shift_end_at "
+        "FROM schedule_vacancy_artifacts artifact JOIN schedule_vacancies vacancy "
+        "ON vacancy.tenant_id=artifact.tenant_id AND vacancy.store_id=artifact.store_id "
+        "AND vacancy.id=artifact.vacancy_id JOIN schedule_cycles cycle "
+        "ON cycle.tenant_id=vacancy.tenant_id AND cycle.store_id=vacancy.store_id "
+        "WHERE artifact.tenant_id=%s AND artifact.store_id=%s AND cycle.id=%s "
+        "AND artifact.artifact_kind IN ('candidate_response','withdrawal') "
+        "AND (vacancy.shift_start_at AT TIME ZONE cycle.timezone)::date "
+        ">=cycle.week_start AND (vacancy.shift_start_at AT TIME ZONE cycle.timezone)::date "
+        "<cycle.week_start+7 ORDER BY artifact.vacancy_id,artifact.subject_staff_id,"
+        "artifact.created_at,artifact.id",
+        (tenant_id, store_id, cycle_id),
+    )
+    return [dict(row) for row in cur.fetchall()]
+
+
 def current_schedule_input_watermark(
     cur: Any, *, tenant_id: str, cycle_id: str, store_id: str
 ) -> str:
@@ -76,21 +99,39 @@ def current_schedule_input_watermark(
         (tenant_id, store_id),
     )
     staff_ids = [str(row["user_id"]) for row in cur.fetchall()]
-    return canonical_payload_hash(
-        {
-            "cycle_id": cycle_id,
-            "availability": [
-                {
-                    "staff_id": staff_id,
-                    "version": int(latest[staff_id]["version"]) if staff_id in latest else 0,
-                    "payload_hash": (
-                        str(latest[staff_id]["payload_hash"]) if staff_id in latest else None
-                    ),
-                }
-                for staff_id in staff_ids
-            ],
-        }
+    payload: dict[str, Any] = {
+        "cycle_id": cycle_id,
+        "availability": [
+            {
+                "staff_id": staff_id,
+                "version": int(latest[staff_id]["version"]) if staff_id in latest else 0,
+                "payload_hash": (
+                    str(latest[staff_id]["payload_hash"]) if staff_id in latest else None
+                ),
+            }
+            for staff_id in staff_ids
+        ],
+    }
+    # An empty reply history preserves previously frozen weekly-only hashes.
+    replies = current_schedule_vacancy_replies(
+        cur, tenant_id=tenant_id, cycle_id=cycle_id, store_id=store_id
     )
+    current = {}
+    for row in replies:
+        if str(row["subject_staff_id"]) in staff_ids:
+            current[(str(row["vacancy_id"]), str(row["subject_staff_id"]))] = row
+    if current:
+        payload["vacancy_replies"] = [
+            {
+                "vacancy_id": vacancy,
+                "staff_id": staff,
+                "id": str(row["id"]),
+                "artifact_kind": row["artifact_kind"],
+                "payload_hash": row["payload_hash"],
+            }
+            for (vacancy, staff), row in sorted(current.items())
+        ]
+    return canonical_payload_hash(payload)
 
 
 def _schedule_aggregate(steps: Any) -> bool:
@@ -481,6 +522,37 @@ class _ScheduleAggregateHandlers:
                     raise AggregatePermanentDispatchError(
                         "schedule notification requires a committed schedule"
                     )
+                # The cycle lock shares the prefix held by new own reply/withdrawal
+                # writers. A new queued notice must still match its exact frozen
+                # draft and sources; durable prior receipts remain acknowledgements.
+                cur.execute(
+                    "SELECT * FROM notification_deliveries WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (claim.tenant_id, claim.idempotency_key),
+                )
+                old_delivery = cur.fetchone()
+                if old_delivery is None:
+                    cur.execute(
+                        "SELECT current_draft_version,confirmed_version FROM schedule_cycles "
+                        "WHERE tenant_id=%s AND store_id=%s AND id=%s FOR SHARE",
+                        (claim.tenant_id, preparation["store_id"], preparation["cycle_id"]),
+                    )
+                    cycle = cur.fetchone()
+                    watermark = current_schedule_input_watermark(
+                        cur,
+                        tenant_id=claim.tenant_id,
+                        store_id=str(preparation["store_id"]),
+                        cycle_id=str(preparation["cycle_id"]),
+                    )
+                    if (
+                        cycle is None
+                        or cycle["current_draft_version"] != preparation["draft_version"]
+                        or cycle["confirmed_version"] != preparation["draft_version"]
+                        or watermark != preparation["input_watermark"]
+                    ):
+                        raise AggregatePermanentDispatchError(
+                            "schedule inputs changed before notification"
+                        )
                 delivery_id = str(
                     uuid5(
                         NAMESPACE_URL,

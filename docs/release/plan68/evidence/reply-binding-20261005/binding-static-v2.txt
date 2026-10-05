@@ -1,0 +1,18 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+E501 Line too long (109 > 100)
+    --> src/infrastructure/api/schedules.py:1668:80
+     |
+1666 | …                         "code": "availability_outside_current_reply",
+1667 | …                         "staff_id": item.staff_id,
+1668 | …                         "detail": "직원이 현재 응답한 가능 시간에 포함되지 않는 배정입니다.",
+     |                                                                                       ^^^^^^^^^
+1669 | …                         "rule_ref": ref,
+1670 | …                     }
+     |
+
+Found 1 error.
+ ELIFECYCLE  Command failed with exit code 1.

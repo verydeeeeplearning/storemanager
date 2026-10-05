@@ -1,0 +1,49 @@
+{
+  "started_at": "2026-10-05T19:55:53.400371+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py",
+    "test/integration/test_schedule_confirmation_visibility_pg.py",
+    "test/integration/test_schedule_api_pg.py",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py",
+    "test/integration/test_schedule_vacancy_source_wait_pg.py",
+    "test/unit/api/test_schedule_vacancy_response_authority.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "a3d4d1211d8dbfb4956d909d25934211931e6069649a5e5a65131261fb24a801",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py": "c565d745aba90a07b5bca1cad303a8ababac65c0beea9929847a20b96b3ae6bd",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "4e506a55da2dfbb73ac93c9842ce76a03514af1eba0981e19493c77b6e0a9e60",
+    "test/integration/test_schedule_api_pg.py": "a499cbc1d4b7eacd910917f696231e7a6f7eee0db2a8899ecea22a9252da5978",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "ff54d0636667090f7a70861d4e98a1c43f4f373dae7344afec794a107e62daca",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/integration/test_schedule_vacancy_source_wait_pg.py": "c5ab34057318e8219bc5e4724c6a90620eea2be93fe2826c32339e1157fd8fa5",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe"
+  },
+  "log": "/tmp/plan68-next-reply-draft-binding-green.log",
+  "finished_at": "2026-10-05T19:57:09.769046+00:00",
+  "exit_code": 1,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "a3d4d1211d8dbfb4956d909d25934211931e6069649a5e5a65131261fb24a801",
+    "src/infrastructure/runtime/schedule_approval.py": "0e814c236d43f43b870f05868db861294c1535421b333b01622702ba19b30bcb",
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_schedule_vacancy_draft_binding_pg.py": "c565d745aba90a07b5bca1cad303a8ababac65c0beea9929847a20b96b3ae6bd",
+    "test/integration/test_schedule_confirmation_visibility_pg.py": "4e506a55da2dfbb73ac93c9842ce76a03514af1eba0981e19493c77b6e0a9e60",
+    "test/integration/test_schedule_api_pg.py": "a499cbc1d4b7eacd910917f696231e7a6f7eee0db2a8899ecea22a9252da5978",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "ff54d0636667090f7a70861d4e98a1c43f4f373dae7344afec794a107e62daca",
+    "test/integration/test_schedule_vacancy_partial_response_pg.py": "82574c7781348d9e2d14db7f256e854d712737d525684a49bfc7202c10fb4da9",
+    "test/integration/test_schedule_vacancy_source_wait_pg.py": "c5ab34057318e8219bc5e4724c6a90620eea2be93fe2826c32339e1157fd8fa5",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe"
+  },
+  "source_unchanged": true,
+  "log_sha256": "ba3a9ac528107f12f61d192e1158b4333ced9e0db9f6ce57396b6db0a9675fea"
+}

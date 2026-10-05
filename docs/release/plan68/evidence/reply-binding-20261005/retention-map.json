@@ -1,0 +1,258 @@
+{
+  "at": "2026-10-05T20:17:38.541629+00:00",
+  "head": "2029bb94b01ffdcffbbf74ab604dae25526be02e",
+  "files": [
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-red.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-red.txt",
+      "bytes": 33935,
+      "sha256": "dda93163b8ea075c9cbe930ac511bcd7aad7ea2f1b0d63a432a642d52201b7a9"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-red-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-red-result.json",
+      "bytes": 1660,
+      "sha256": "35411e1d1d477fa6b46a04ce1edd1167ea6dabb21a807113ae91b2b96882a85e"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-green.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green.txt",
+      "bytes": 49761,
+      "sha256": "ba3a9ac528107f12f61d192e1158b4333ced9e0db9f6ce57396b6db0a9675fea"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-green-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green-result.json",
+      "bytes": 3633,
+      "sha256": "c3fd69f68dfd77e9bdd74d1e8ca71c19c4f70f959c51398f9b73047f46164b3d"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-green2.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green2.txt",
+      "bytes": 2443,
+      "sha256": "0c79d39eb732511c38592fb944b4aa40f4a115b967d76caa258029d3f67c1112"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-draft-binding-green2-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green2-result.json",
+      "bytes": 3923,
+      "sha256": "9d8c9567817d542200146f52b90e65372800fdfe7dd3e2d5863718e377bdfe56"
+    },
+    {
+      "original": "/tmp/plan68-next-receipt-clock-red.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-red.txt",
+      "bytes": 8523,
+      "sha256": "3894b10fdee69a93b8d628ae049fac8f41021d78907cb7df142c27a2393a3ee2"
+    },
+    {
+      "original": "/tmp/plan68-next-receipt-clock-red-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-red-result.json",
+      "bytes": 1654,
+      "sha256": "e57cef10cc5bf55b45da379b87a463881dd8fd99d3c3e6ac19d53a975ad9425a"
+    },
+    {
+      "original": "/tmp/plan68-next-receipt-clock-binding-green.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-binding-green.txt",
+      "bytes": 2430,
+      "sha256": "15fc8553dc294a30c0f571cf0421ddb7c1c4d5e5e3d168b8f73b8ab6488bb618"
+    },
+    {
+      "original": "/tmp/plan68-next-receipt-clock-binding-green-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-binding-green-result.json",
+      "bytes": 4258,
+      "sha256": "128f8b2e56ce90e1a3e2445cf02698be3698a647b3632b69bbce8d25cd2f1126"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-commit-order.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-commit-order.txt",
+      "bytes": 2296,
+      "sha256": "e646e6310eea7c0f4ce0ba62b491d0a81c5543c4b74d1ac69ef8b9e8b286ad77"
+    },
+    {
+      "original": "/tmp/plan68-next-reply-commit-order-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-commit-order-result.json",
+      "bytes": 2660,
+      "sha256": "d53c48f75382658d50c33240b0b742d9ca20c291b0e2d32903f6f8a913adb04b"
+    },
+    {
+      "original": "/tmp/plan68-reply-binding-copy-red.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-red.txt",
+      "bytes": 1377,
+      "sha256": "b04489a47e6a1f731fd135f7b81909285f189c9881beefbdbc05e7a66104ac51"
+    },
+    {
+      "original": "/tmp/plan68-reply-binding-copy-red-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-red-result.json",
+      "bytes": 574,
+      "sha256": "e9deb1f678e7e21db17d999c4e45446d461fde0ed9e38383bb1bc342e4098958"
+    },
+    {
+      "original": "/tmp/plan68-reply-binding-copy-green.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-green.txt",
+      "bytes": 256,
+      "sha256": "4a0a281a3453e07292652f7d4699dd0d18f7d992834d5aae3182546e1d1f42c2"
+    },
+    {
+      "original": "/tmp/plan68-reply-binding-copy-green-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-green-result.json",
+      "bytes": 862,
+      "sha256": "4a9c5d47b41df865169654d5204d0f87732960100ea7014104928c58560736ee"
+    },
+    {
+      "original": "/tmp/plan68-adjusted-draft-red.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-red.txt",
+      "bytes": 15921,
+      "sha256": "0051605d81fde4e7d53a273eb90aef4cb8fcf0dabb604a88d15146111fe85d20"
+    },
+    {
+      "original": "/tmp/plan68-adjusted-draft-red-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-red-result.json",
+      "bytes": 604,
+      "sha256": "37f0dfdb6247c2d74a4bb03b135b606d2b7305f370ff9d62761939bc0a5b5533"
+    },
+    {
+      "original": "/tmp/plan68-adjusted-draft-green.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-green.txt",
+      "bytes": 260,
+      "sha256": "70026d77e6a4ed000780c18f3dd61b9668e01a3de8bc466394dab521e398fc4f"
+    },
+    {
+      "original": "/tmp/plan68-adjusted-draft-green-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-green-result.json",
+      "bytes": 1016,
+      "sha256": "bab8bd2f68b5f2a07b7b95fbe624a8a44f47562d83cd176f2d55921eb03f5569"
+    },
+    {
+      "original": "/tmp/plan68-binding-static.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-static.txt",
+      "bytes": 838,
+      "sha256": "edea75c9cb298a658b5ec2f48b3e8b49079a36a292de84b2c0ab09619bea0ba3"
+    },
+    {
+      "original": "/tmp/plan68-binding-static-v2.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-static-v2.txt",
+      "bytes": 855,
+      "sha256": "ab97703c8f3abc327031e9fe651bcadae292e683a59513d6868e8396c21c69b1"
+    },
+    {
+      "original": "/tmp/plan68-binding-static-v3.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-static-v3.txt",
+      "bytes": 559,
+      "sha256": "ed35ef5dbcb8cf59650b7d1c9091dc199e3e921264496f9f60016dd9e39f2aca"
+    },
+    {
+      "original": "/tmp/plan68-binding-static-v4.log",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-static-v4.txt",
+      "bytes": 325,
+      "sha256": "90b0211d4f1e906b50c7bc5b8adabd487688a3c75fe7b39ddcc30b965d2b4a4a"
+    },
+    {
+      "original": "/tmp/plan68-binding-static-final.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-static-final.txt",
+      "bytes": 325,
+      "sha256": "7b0990f40e0f6df00e110c712d98762af2d33a46270f12776a6644cbe2551ec6"
+    },
+    {
+      "original": "/tmp/plan68-binding-typecheck.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-typecheck.txt",
+      "bytes": 755,
+      "sha256": "0e224c06e0df9324cf9c71e1b8bfd0fb1050ad9a31b29037b32d66db5ace2574"
+    },
+    {
+      "original": "/tmp/plan68-binding-lint.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-lint.txt",
+      "bytes": 33995,
+      "sha256": "f9cd64f9311538c69feaca81f52dfb1ccf3716d363165a817cb64ec272a96711"
+    },
+    {
+      "original": "/tmp/plan68-binding-web-format.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-web-format.txt",
+      "bytes": 80,
+      "sha256": "e68dea8ae7bb9cb4d64384d79022b8cdc2ecc0ae679c621a558a618a601177f0"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-browser.txt",
+      "bytes": 22359,
+      "sha256": "a9c776d5fb2cae162edf4bc559d19206b1ac5ece3ed64f4f8c141ac2756c57f5"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-browser-result.json",
+      "bytes": 1623,
+      "sha256": "e987a8a868a25906ec1c3b2ada32f4c7de8c0119fde8aea7195c8a24bbb25aa5"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2.txt",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-browser-v2.txt",
+      "bytes": 24137,
+      "sha256": "aa9d01ab4c4ec9295c54d9bcaeab5445bfe11986cd715c5928ec528edb690afd"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2-result.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/binding-browser-v2-result.json",
+      "bytes": 1626,
+      "sha256": "1e367c1163a0c402b659260fe29d37451883e2875aa95cb0add9d593be8252d1"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/adjusted-draft.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-adjusted-draft.json",
+      "bytes": 271,
+      "sha256": "af747c5bd5c85c7d16995f16d8f55efae107a557d5997002f8fbee5e495805d7"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/adjusted-draft.png",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-adjusted-draft.png",
+      "bytes": 81159,
+      "sha256": "2e5878d6996e19f263200f0977e759080d27dca300cd2da5fc4b5374d75d2e79"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/partial.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-partial.json",
+      "bytes": 6253,
+      "sha256": "d2e9de2aaf66b8584e8c3dd0a9f74fd4bbc45b591d0cf67ca3d3eeb1b29d368b"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/partial-staff.png",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-partial-staff.png",
+      "bytes": 46576,
+      "sha256": "bdfbecaa31f20a4658ac2b08090e4b4a55ceba57fe9894631862eff51a100a88"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/partial-owner.png",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-partial-owner.png",
+      "bytes": 99972,
+      "sha256": "950bd379aa8938f26714026d5708c79d64607191314a097adee7bc37b5f16f7e"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/artifacts/review.json",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-review.json",
+      "bytes": 7672,
+      "sha256": "f1b857b34b6932633021d6b7f8a7fce2cb14bed7f3a8cef6aa0c79b5ba70ffe8"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/playwright.config.ts",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-playwright.config.ts.txt",
+      "bytes": 552,
+      "sha256": "bad121f2495f8544c55dc942a4bde875f04511c15411c49c1768249178be5f64"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/tests/review.spec.ts",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-tests-review.spec.ts.txt",
+      "bytes": 17628,
+      "sha256": "905bacc5b6b4acd131b97fff83ed9319b6b6615899c5939d501315c47a063735"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/fixtures/review.py",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-review.py.txt",
+      "bytes": 2803,
+      "sha256": "0552defa19d5728b782825f70877fd93cfde3b378a723b50a2c5fe6ea02ee9a6"
+    },
+    {
+      "original": "/tmp/plan68-binding-browser-v2/fixtures/fresh_vacancy.py",
+      "retained": "docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-fresh_vacancy.py.txt",
+      "bytes": 11529,
+      "sha256": "d3707d7622782246d28f04eddb33e71a2358c746e1b926f6726cbf3394896a43"
+    }
+  ]
+}

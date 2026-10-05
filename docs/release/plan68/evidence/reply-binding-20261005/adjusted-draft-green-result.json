@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T20:10:11.579352+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ScheduleAuthoring.test.tsx",
+    "lib/schedule-authoring.test.ts",
+    "lib/ops-deep.test.ts",
+    "lib/schedule-approval.test.ts"
+  ],
+  "source_before": {
+    "components/ScheduleAuthoring.test.tsx": "d5d2d020723333ad1fb0ef9df1deb30c477d118c6676fc6c7d61d21e241ed70e",
+    "lib/schedule-authoring.test.ts": "457e3c904546659b04bc57773463cf1a8a5afdce2ece8663dd4def891a890282",
+    "lib/ops-deep.test.ts": "412abe1250f30c7bad2551a1a6d0360002b18c3d485b627b1050db405bd090a2",
+    "lib/schedule-approval.test.ts": "e13f93b445b3556baa07ef509ac3a74e19f799ee9f22b3947ea2405e4acdfe77"
+  },
+  "log": "/tmp/plan68-adjusted-draft-green.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T20:10:12.665201+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "70026d77e6a4ed000780c18f3dd61b9668e01a3de8bc466394dab521e398fc4f"
+}

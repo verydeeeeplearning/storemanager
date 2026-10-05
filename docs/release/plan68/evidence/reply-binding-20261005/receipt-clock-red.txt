@@ -1,0 +1,91 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10d4f96a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10ca3ad70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10d3bdf30>
+
+    def test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response(
+        schedule_client, app_conn_factory
+    ):
+        client, admin = schedule_client
+        vacancy, _original = _ready_vacancy(schedule_client)
+        effects = _effects_snapshot(admin, vacancy)
+        service, _connected, _worker, _namespace = _observed_service(app_conn_factory, "early-tx")
+        real_lock = service._lock_vacancy_cycle
+        entered, release, observed = Event(), Event(), {}
+        key = f"receipt-clock:old-start:{uuid4()}"
+    
+        def delayed_prefix(cur, actor, request):
+            observed["transaction_start"] = cur.execute("SELECT now() AS at").fetchone()["at"]
+            entered.set()
+            assert release.wait(8)
+            return real_lock(cur, actor, request)
+    
+        service._lock_vacancy_cycle = delayed_prefix
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            old = pool.submit(_post, service, vacancy, "withdrawals", _withdraw_body(key))
+            try:
+                assert entered.wait(5)
+                replacement_key = f"receipt-clock:new:{uuid4()}"
+                replacement = client.post(
+                    f"/v1/vacancies/{vacancy}/responses/me",
+                    headers=_auth("staff-b"),
+                    json={"response": "available", "idempotency_key": replacement_key},
+                )
+                response = _require_receipt(replacement, "candidate_response")
+                replacement_metadata = _own_artifact_metadata(admin, vacancy, replacement_key)
+                assert observed["transaction_start"] < replacement_metadata["created_at"]
+            finally:
+                release.set()
+            withdrawal = _require_receipt(old.result(timeout=10), "withdrawal")
+        assert withdrawal["payload"]["withdrawn_response_id"] == response["id"]
+        current = client.get(f"/v1/vacancies/{vacancy}/me", headers=_auth("staff-b"))
+        assert current.status_code == 200
+>       assert current.json()["data"]["response_state"] == "withdrawn"
+E       AssertionError: assert 'available' == 'withdrawn'
+E         
+E         - withdrawn
+E         + available
+
+test/integration/test_schedule_vacancy_receipt_clock_pg.py:61: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T20:01:29.265297+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "path": "/v1/schedules/cycles", "event": "http_access", "duration_ms": 96, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.266027+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.275777+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "path": "/v1/schedules/cycles/4050867b-d980-4b0d-ad80-e1b1225f80c7/availability/me", "event": "http_access", "duration_ms": 9, "method": "PUT"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.276373+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/4050867b-d980-4b0d-ad80-e1b1225f80c7/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.294017+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "path": "/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me", "event": "http_access", "duration_ms": 12, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.294543+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.505374+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "path": "/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me", "event": "http_access", "duration_ms": 14, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.505909+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.515194+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "path": "/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/withdrawals/me", "event": "http_access", "duration_ms": 117, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.515487+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.526197+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "path": "/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/me", "event": "http_access", "duration_ms": 9, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-05T20:01:29.526790+00:00", "message": "HTTP Request: GET http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/4050867b-d980-4b0d-ad80-e1b1225f80c7/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/responses/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/withdrawals/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/vacancies/8404ae2e-084f-4283-a9df-07fc08dff07f/me "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.16s setup    test/integration/test_schedule_vacancy_receipt_clock_pg.py::test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response
+0.36s call     test/integration/test_schedule_vacancy_receipt_clock_pg.py::test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_vacancy_receipt_clock_pg.py::test_a_delayed_older_transaction_records_its_current_withdrawal_after_the_new_response
+1 failed, 1 warning in 2.31s

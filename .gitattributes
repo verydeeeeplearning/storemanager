@@ -36,3 +36,32 @@ docs/release/plan68/evidence/partial-confirmation-20261005/browser-partial-owner
 docs/release/plan68/evidence/partial-confirmation-20261005/browser-playwright.config.ts.txt -text -eol -diff
 docs/release/plan68/evidence/partial-confirmation-20261005/browser-tests-review.spec.ts.txt -text -eol -diff
 docs/release/plan68/evidence/partial-confirmation-20261005/browser-fixtures-review.py.txt -text -eol -diff
+
+# Exact byte retention for the PLAN68 staff reply source/commit-order proof.
+docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-red.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/reply-draft-binding-green2.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-red.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/receipt-clock-binding-green.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/reply-commit-order.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-red.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/reply-binding-copy-green.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-red.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/adjusted-draft-green.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-static.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-static-v2.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-static-v3.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-static-v4.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-static-final.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-typecheck.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-lint.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-web-format.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-browser.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/binding-browser-v2.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-adjusted-draft.png -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-partial-staff.png -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-partial-owner.png -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-playwright.config.ts.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-tests-review.spec.ts.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-review.py.txt -text -eol -diff
+docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-fresh_vacancy.py.txt -text -eol -diff

@@ -1,0 +1,9 @@
+{
+  "initial_version": 2,
+  "adjusted_version": 3,
+  "initial_ready": true,
+  "adjusted_ready": true,
+  "source_ref": "state:schedule_vacancy_artifacts:9cad6259-df26-4c71-8405-4167dccd8b54",
+  "actual_bff_api_pg": true,
+  "confirmation_or_acknowledgement_tested": false
+}

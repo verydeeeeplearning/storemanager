@@ -55,7 +55,10 @@ from src.infrastructure.api.manager_contracts import (
 )
 from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.runtime.schedule_approval import current_schedule_input_watermark
+from src.infrastructure.runtime.schedule_approval import (
+    current_schedule_input_watermark,
+    current_schedule_vacancy_replies,
+)
 
 _log = logging.getLogger("storeos.api.schedules")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
@@ -1401,7 +1404,8 @@ class PostgresScheduleService:
             "INSERT INTO schedule_vacancy_artifacts("
             "id,tenant_id,store_id,vacancy_id,artifact_kind,subject_staff_id,"
             "actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,"
-            "idempotency_key) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            "idempotency_key,created_at) VALUES "
+            "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()) "
             "RETURNING *",
             (
                 str(uuid4()),
@@ -1618,7 +1622,72 @@ class PostgresScheduleService:
                 latest = self._latest_availability(cur, identity, cycle_id)
                 normalized: list[ScheduleAssignmentDTO] = []
                 availability_violations: list[dict[str, Any]] = []
+                histories: dict[tuple[str, str], list[dict[str, Any]]] = {}
+                for reply_row in current_schedule_vacancy_replies(
+                    cur, tenant_id=identity.tenant_id, cycle_id=cycle_id, store_id=store_id
+                ):
+                    histories.setdefault(
+                        (str(reply_row["vacancy_id"]), str(reply_row["subject_staff_id"])), []
+                    ).append(reply_row)
                 for item in body.assignments:
+                    related = [
+                        history
+                        for (_vacancy, staff), history in histories.items()
+                        if staff == item.staff_id
+                        and history[-1]["shift_start_at"] < item.end_at
+                        and item.start_at < history[-1]["shift_end_at"]
+                    ]
+                    if related:
+                        source_refs = []
+                        for history in related:
+                            state, _response_ref, response = _self_vacancy_response_state(history)
+                            current = history[-1]
+                            ref = f"state:schedule_vacancy_artifacts:{current['id']}"
+                            source_refs.append((current["created_at"], str(current["id"]), ref))
+                            raw_windows = (
+                                response["payload"].get("available_windows", [])
+                                if state == "partially_available" and response is not None
+                                else [
+                                    {
+                                        "start_at": current["shift_start_at"],
+                                        "end_at": current["shift_end_at"],
+                                    }
+                                ]
+                                if state == "available"
+                                else []
+                            )
+                            if not self._contains_shift(
+                                self._window_items(raw_windows),
+                                (),
+                                start_at=item.start_at,
+                                end_at=item.end_at,
+                            ):
+                                availability_violations.append(
+                                    {
+                                        "code": "availability_outside_current_reply",
+                                        "staff_id": item.staff_id,
+                                        "detail": (
+                                            "직원이 현재 응답한 가능 시간에 "
+                                            "포함되지 않는 배정입니다."
+                                        ),
+                                        "rule_ref": ref,
+                                    }
+                                )
+                        ref = max(source_refs)[2]
+                        if (
+                            item.availability_basis == "employee_submission"
+                            and item.availability_ref not in {None, ref}
+                        ):
+                            raise InvalidValue("employee request response reference is not current")
+                        normalized.append(
+                            item.model_copy(
+                                update={
+                                    "availability_basis": "employee_submission",
+                                    "availability_ref": ref,
+                                }
+                            )
+                        )
+                        continue
                     if item.availability_basis == "manager_attestation":
                         normalized.append(item)
                         continue
@@ -2503,6 +2572,25 @@ class PostgresScheduleService:
             projection_as_of=as_of,
         )
 
+    @staticmethod
+    def _lock_vacancy_cycle(
+        cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> None:
+        # All new response/withdrawal writers acquire the same cycle prefix
+        # before the common Case. This is also the draft/approved-effect fence.
+        cur.execute(
+            "SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+            "AND (%s AT TIME ZONE timezone)::date>=week_start "
+            "AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE",
+            (
+                identity.tenant_id,
+                str(vacancy["store_id"]),
+                vacancy["shift_start_at"],
+                vacancy["shift_start_at"],
+            ),
+        )
+        cur.fetchall()
+
     def submit_vacancy_response(
         self,
         identity: ProductIdentity,
@@ -2538,6 +2626,7 @@ class PostgresScheduleService:
                         command=command,
                     )
                     return _artifact_from_row(replay)
+                self._lock_vacancy_cycle(cur, identity, vacancy)
                 if body.response == "partially_available":
                     requested_start, requested_end = (
                         vacancy["shift_start_at"],
@@ -2658,6 +2747,7 @@ class PostgresScheduleService:
                         command={"reason": body.reason},
                     )
                     return _artifact_from_row(replay)
+                self._lock_vacancy_cycle(cur, identity, vacancy)
                 lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
                 target = _self_vacancy_command_target(lifecycle, operation="withdrawal")
                 if target is None:

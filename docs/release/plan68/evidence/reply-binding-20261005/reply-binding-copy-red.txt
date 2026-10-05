@@ -1,0 +1,30 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/ops-deep.test.ts (30 tests | 1 failed) 8ms
+   × 현재 직원 응답 밖의 배정은 알아볼 수 있는 수정 이유로 표시한다 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/ops-deep.test.ts > 현재 직원 응답 밖의 배정은 알아볼 수 있는 수정 이유로 표시한다
+AssertionError: expected 'availability_outside_current_reply' to be '직원 응답 시간과 다른 배정' // Object.is equality
+
+Expected: "직원 응답 시간과 다른 배정"
+Received: "availability_outside_current_reply"
+
+ ❯ lib/ops-deep.test.ts:432:46
+    430|   }] })]));
+    431|   expect(board?.drafts[0].confirmable).toBe(false);
+    432|   expect(board?.drafts[0].blockers[0].label).toBe('직원 응답 시간과 다른 배정');
+       |                                              ^
+    433|   expect(board?.drafts[0].blockers[0].detail).toContain('직원이 현재 응답한 가능…
+    434|   expect(board?.drafts[0].blockers[0].detail).not.toContain('state:sch…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 29 passed (30)
+   Start at  04:59:59
+   Duration  169ms (transform 32ms, setup 0ms, import 52ms, tests 8ms, environment 0ms)
+

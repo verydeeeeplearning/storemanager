@@ -1,0 +1,854 @@
+........................................................................ [ 83%]
+....FF..FFFFFF                                                           [100%]
+=================================== FAILURES ===================================
+_ test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[assessing] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x113582140>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112528320>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11a71d380>
+make_approval = <function make_approval.<locals>._make at 0x1135d8f60>
+lifecycle = <CaseLifecycle.ASSESSING: 'assessing'>
+
+    @pytest.mark.parametrize("lifecycle", _LEGAL_STATES, ids=lambda state: state.value)
+    def test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding(
+        schedule_client, app_conn_factory, make_approval, lifecycle
+    ):
+        client, admin = schedule_client
+        vacancy, response_a = _ready_vacancy(schedule_client)
+        current = _case_in_state(admin, app_conn_factory, make_approval, vacancy, lifecycle)
+        before = _source_case_snapshot(admin, vacancy)
+        effects_before = _effects_snapshot(admin, vacancy)
+        old_key, response_c_key = f"u08-r2:old:{uuid4()}", f"u08-r2:C:{uuid4()}"
+        old_service, connected, worker, namespace = _observed_service(app_conn_factory, "old")
+        c_service, _c_connected, c_worker, _c_namespace = _observed_service(
+            app_conn_factory, "replacement"
+        )
+        original = old_service._case_projector.transition_in_transaction
+        staged = {}
+    
+        def observe_staged_binding_then_actual_case_wait(cur, projection, scope, **kwargs):
+            assert scope.tenant_id == DB_TENANT_A
+            assert (
+                cur.execute("SELECT current_setting('app.tenant_id',true) AS tenant_id").fetchone()[
+                    "tenant_id"
+                ]
+                == DB_TENANT_A
+            )
+            staged["metadata"] = _own_artifact_metadata(cur, vacancy, old_key)
+            assert staged["metadata"]["withdrawn_response_id"] == response_a["id"]
+            return original(cur, projection, scope, **kwargs)
+    
+        old_service._case_projector.transition_in_transaction = (
+            observe_staged_binding_then_actual_case_wait
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # Inner connection/transaction exits on ALL startup/observation/C-POST
+            # failures, releasing the Case before the outer pool joins.
+            with app_conn_factory() as blocker, blocker.transaction():
+                _require_app_connection(blocker)
+                GucTenantScope(DB_TENANT_A).apply(blocker)
+                assert blocker.execute(
+                    "SELECT case_id::text FROM manager_cases "
+                    "WHERE tenant_id=%s AND store_id=%s AND case_id=%s FOR UPDATE",
+                    (DB_TENANT_A, DB_STORE_A, current.case_id),
+                ).fetchone() == (current.case_id,)
+                blocker_pid = blocker.info.backend_pid
+                old = pool.submit(_post, old_service, vacancy, "withdrawals", _withdraw_body(old_key))
+                _wait_for_case_block(admin, old, connected, worker, blocker_pid, namespace)
+                c = pool.submit(
+                    _post,
+                    c_service,
+                    vacancy,
+                    "responses",
+                    {"response": "available", "idempotency_key": response_c_key},
+                )
+>               c_result = c.result(timeout=5)
+                           ^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_vacancy_source_wait_pg.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None, timeout = 5
+
+    def result(self, timeout=None):
+        """Return the result of the call that the future represents.
+    
+        Args:
+            timeout: The number of seconds to wait for the result if the future
+                isn't done. If None, then there is no limit on the wait time.
+    
+        Returns:
+            The result of the call that the future represents.
+    
+        Raises:
+            CancelledError: If the future was cancelled.
+            TimeoutError: If the future didn't finish executing before the given
+                timeout.
+            Exception: If the call raised then that exception will be raised.
+        """
+        try:
+            with self._condition:
+                if self._state in [CANCELLED, CANCELLED_AND_NOTIFIED]:
+                    raise CancelledError()
+                elif self._state == FINISHED:
+                    return self.__get_result()
+    
+                self._condition.wait(timeout)
+    
+                if self._state in [CANCELLED, CANCELLED_AND_NOTIFIED]:
+                    raise CancelledError()
+                elif self._state == FINISHED:
+                    return self.__get_result()
+                else:
+>                   raise TimeoutError()
+E                   TimeoutError
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:452: TimeoutError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:56:54.471859+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 107, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:56:54.472473+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:56:54.486568+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 13, "method": "PUT", "event": "http_access", "status": 200, "path": "/v1/schedules/cycles/11015cee-e8cc-45c1-aa57-45cc8ea9a134/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:56:54.487124+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/11015cee-e8cc-45c1-aa57-45cc8ea9a134/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:56:54.504765+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 13, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:56:54.505347+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:56:59.814166+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 5161, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/withdrawals/me"}
+{"severity": "INFO", "time": "2026-10-05T19:56:59.814583+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:56:59.832333+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 4943, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:56:59.832826+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/11015cee-e8cc-45c1-aa57-45cc8ea9a134/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/withdrawals/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/3947b750-64d8-4815-928b-9e2107941014/responses/me "HTTP/1.1 201 Created"
+_ test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[planned] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11dfa4af0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x116d80410>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x114822820>
+make_approval = <function make_approval.<locals>._make at 0x11df86400>
+lifecycle = <CaseLifecycle.PLANNED: 'planned'>
+
+    @pytest.mark.parametrize("lifecycle", _LEGAL_STATES, ids=lambda state: state.value)
+    def test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding(
+        schedule_client, app_conn_factory, make_approval, lifecycle
+    ):
+        client, admin = schedule_client
+        vacancy, response_a = _ready_vacancy(schedule_client)
+        current = _case_in_state(admin, app_conn_factory, make_approval, vacancy, lifecycle)
+        before = _source_case_snapshot(admin, vacancy)
+        effects_before = _effects_snapshot(admin, vacancy)
+        old_key, response_c_key = f"u08-r2:old:{uuid4()}", f"u08-r2:C:{uuid4()}"
+        old_service, connected, worker, namespace = _observed_service(app_conn_factory, "old")
+        c_service, _c_connected, c_worker, _c_namespace = _observed_service(
+            app_conn_factory, "replacement"
+        )
+        original = old_service._case_projector.transition_in_transaction
+        staged = {}
+    
+        def observe_staged_binding_then_actual_case_wait(cur, projection, scope, **kwargs):
+            assert scope.tenant_id == DB_TENANT_A
+            assert (
+                cur.execute("SELECT current_setting('app.tenant_id',true) AS tenant_id").fetchone()[
+                    "tenant_id"
+                ]
+                == DB_TENANT_A
+            )
+            staged["metadata"] = _own_artifact_metadata(cur, vacancy, old_key)
+            assert staged["metadata"]["withdrawn_response_id"] == response_a["id"]
+            return original(cur, projection, scope, **kwargs)
+    
+        old_service._case_projector.transition_in_transaction = (
+            observe_staged_binding_then_actual_case_wait
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # Inner connection/transaction exits on ALL startup/observation/C-POST
+            # failures, releasing the Case before the outer pool joins.
+            with app_conn_factory() as blocker, blocker.transaction():
+                _require_app_connection(blocker)
+                GucTenantScope(DB_TENANT_A).apply(blocker)
+                assert blocker.execute(
+                    "SELECT case_id::text FROM manager_cases "
+                    "WHERE tenant_id=%s AND store_id=%s AND case_id=%s FOR UPDATE",
+                    (DB_TENANT_A, DB_STORE_A, current.case_id),
+                ).fetchone() == (current.case_id,)
+                blocker_pid = blocker.info.backend_pid
+                old = pool.submit(_post, old_service, vacancy, "withdrawals", _withdraw_body(old_key))
+                _wait_for_case_block(admin, old, connected, worker, blocker_pid, namespace)
+                c = pool.submit(
+                    _post,
+                    c_service,
+                    vacancy,
+                    "responses",
+                    {"response": "available", "idempotency_key": response_c_key},
+                )
+>               c_result = c.result(timeout=5)
+                           ^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_vacancy_source_wait_pg.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None, timeout = 5
+
+    def result(self, timeout=None):
+        """Return the result of the call that the future represents.
+    
+        Args:
+            timeout: The number of seconds to wait for the result if the future
+                isn't done. If None, then there is no limit on the wait time.
+    
+        Returns:
+            The result of the call that the future represents.
+    
+        Raises:
+            CancelledError: If the future was cancelled.
+            TimeoutError: If the future didn't finish executing before the given
+                timeout.
+            Exception: If the call raised then that exception will be raised.
+        """
+        try:
+            with self._condition:
+                if self._state in [CANCELLED, CANCELLED_AND_NOTIFIED]:
+                    raise CancelledError()
+                elif self._state == FINISHED:
+                    return self.__get_result()
+    
+                self._condition.wait(timeout)
+    
+                if self._state in [CANCELLED, CANCELLED_AND_NOTIFIED]:
+                    raise CancelledError()
+                elif self._state == FINISHED:
+                    return self.__get_result()
+                else:
+>                   raise TimeoutError()
+E                   TimeoutError
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:452: TimeoutError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:57:01.036141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 104, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/schedules/cycles"}
+{"severity": "INFO", "time": "2026-10-05T19:57:01.037195+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:57:01.054848+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 16, "method": "PUT", "event": "http_access", "status": 200, "path": "/v1/schedules/cycles/53ba2bce-8b76-40ce-a2c7-e67e82843017/availability/me"}
+{"severity": "INFO", "time": "2026-10-05T19:57:01.055569+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/53ba2bce-8b76-40ce-a2c7-e67e82843017/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:57:01.088777+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 23, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:57:01.089905+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:57:06.443710+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 5165, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/withdrawals/me"}
+{"severity": "INFO", "time": "2026-10-05T19:57:06.444879+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:57:06.460580+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 4951, "method": "POST", "event": "http_access", "status": 201, "path": "/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me"}
+{"severity": "INFO", "time": "2026-10-05T19:57:06.461939+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/53ba2bce-8b76-40ce-a2c7-e67e82843017/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/withdrawals/me "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/5b451739-e76c-4309-9d27-b8c466104d18/responses/me "HTTP/1.1 201 Created"
+____ test_new_reply_loses_authority_after_staging_and_rolls_back[available] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11e68e410>
+value = 'available'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+        with pytest.raises(PermissionDenied, match="active employee membership"):
+>           response(api, rows, value=value, key=f"new-response:authority:{value}")
+
+test/unit/api/test_schedule_vacancy_response_authority.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x11ec13e00>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+___ test_new_reply_loses_authority_after_staging_and_rolls_back[unavailable] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114faa410>
+value = 'unavailable'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+        with pytest.raises(PermissionDenied, match="active employee membership"):
+>           response(api, rows, value=value, key=f"new-response:authority:{value}")
+
+test/unit/api/test_schedule_vacancy_response_authority.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x112e50410>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+____ test_new_reply_loses_authority_after_staging_and_rolls_back[question] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11dada2b0>
+value = 'question'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+        with pytest.raises(PermissionDenied, match="active employee membership"):
+>           response(api, rows, value=value, key=f"new-response:authority:{value}")
+
+test/unit/api/test_schedule_vacancy_response_authority.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x11bcb2ad0>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[available] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11dad9db0>
+value = 'available'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+>       result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_response_authority.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x112541480>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[unavailable] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11eb375c0>
+value = 'unavailable'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+>       result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_response_authority.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x112540770>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[question] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1137f8b50>
+value = 'question'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+>       result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_response_authority.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/unit/api/test_schedule_vacancy_self.py:187: in response
+    return api.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2625: in submit_vacancy_response
+    self._lock_vacancy_cycle(cur, identity, vacancy)
+src/infrastructure/api/schedules.py:2577: in _lock_vacancy_cycle
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.unit.api.test_schedule_vacancy_self.Cursor object at 0x1141e68d0>
+sql = 'SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE'
+params = ('2196fee1-bc80-4232-9480-459fd59cbfe6', '2e003804-bf1d-46bf-a5cf-a58104c0c2aa', datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 10, 5, 1, 0, tzinfo=datetime.timezone.utc))
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT id FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND (%s AT TIME ZONE timezone)::date>=week_start AND (%s AT TIME ZONE timezone)::date<week_start+7 ORDER BY id FOR UPDATE
+
+test/unit/api/test_schedule_vacancy_self.py:163: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+5.53s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[planned]
+5.47s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[assessing]
+1.46s setup    test/integration/test_schedule_vacancy_draft_binding_pg.py::test_latest_partial_reply_is_the_exact_source_of_the_adjusted_assignment
+1.05s setup    test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[planned]
+0.74s setup    test/integration/test_schedule_vacancy_draft_binding_pg.py::test_withdrawal_makes_the_old_adjusted_draft_stale_and_blocks_a_fresh_assignment
+0.70s call     test/integration/test_schedule_vacancy_draft_binding_pg.py::test_changed_reply_stops_the_old_unsent_schedule_notification
+0.67s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[planned]
+0.66s setup    test/integration/test_schedule_vacancy_source_wait_pg.py::test_historical_exact_receipt_and_fresh_latest_response_are_independent_positive_controls[assessing]
+0.65s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_approved_handler_shifts_are_visible_on_both_real_schedule_read_surfaces
+0.64s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[False]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[assessing]
+FAILED test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[planned]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[available]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[unavailable]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[question]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[available]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[unavailable]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[question]
+8 failed, 78 passed, 1 warning in 74.64s (0:01:14)

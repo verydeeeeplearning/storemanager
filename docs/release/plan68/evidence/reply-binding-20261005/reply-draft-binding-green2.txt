@@ -1,0 +1,21 @@
+........................................................................ [ 40%]
+........................................................................ [ 80%]
+....................................                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.33s setup    test/integration/test_schedule_vacancy_draft_binding_pg.py::test_latest_partial_reply_is_the_exact_source_of_the_adjusted_assignment
+0.71s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_current_source_prefix_serializes_a_new_reply_after_a_case_waiting_withdrawal[planned]
+0.70s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt
+0.67s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_current_source_prefix_serializes_a_new_reply_after_a_case_waiting_withdrawal[assessing]
+0.65s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.63s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[assessing]
+0.63s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[planned]
+0.60s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_new_effect_with_stale_inputs_still_fails_without_shifts_or_confirmation
+0.60s call     test/integration/test_schedule_vacancy_draft_binding_pg.py::test_changed_reply_stops_the_old_unsent_schedule_notification
+0.59s setup    test/integration/test_schedule_confirmation_visibility_pg.py::test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle
+180 passed, 1 warning in 62.60s (0:01:02)

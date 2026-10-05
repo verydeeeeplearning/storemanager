@@ -1,0 +1,10 @@
+import { join } from 'node:path';
+import frozen from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/playwright.config';
+
+const root = '/tmp/plan68-binding-browser-v2';
+export default { ...frozen, testDir: join(root, 'tests'), testMatch: /review\.spec\.ts/,
+  workers: 1, retries: 0, fullyParallel: false,
+  reporter: [['list'], ['html', { outputFolder: join(root, 'artifacts/report'), open: 'never' }]],
+  outputDir: join(root, 'artifacts/results'),
+  projects: [{ ...frozen.projects[0], name: 'plan68-partial' }],
+};

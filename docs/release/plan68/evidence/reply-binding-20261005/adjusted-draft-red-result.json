@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T20:09:43.367728+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ScheduleAuthoring.test.tsx"
+  ],
+  "source_before": {
+    "components/ScheduleAuthoring.test.tsx": "d5d2d020723333ad1fb0ef9df1deb30c477d118c6676fc6c7d61d21e241ed70e"
+  },
+  "log": "/tmp/plan68-adjusted-draft-red.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T20:09:46.807878+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "0051605d81fde4e7d53a273eb90aef4cb8fcf0dabb604a88d15146111fe85d20"
+}

@@ -303,7 +303,7 @@ def test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wa
 
 
 @pytest.mark.parametrize("lifecycle", _LEGAL_STATES, ids=lambda state: state.value)
-def test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding(
+def test_current_source_prefix_serializes_a_new_reply_after_a_case_waiting_withdrawal(
     schedule_client, app_conn_factory, make_approval, lifecycle
 ):
     client, admin = schedule_client
@@ -313,7 +313,7 @@ def test_available_response_committed_during_case_wait_rejects_old_withdrawal_bi
     effects_before = _effects_snapshot(admin, vacancy)
     old_key, response_c_key = f"u08-r2:old:{uuid4()}", f"u08-r2:C:{uuid4()}"
     old_service, connected, worker, namespace = _observed_service(app_conn_factory, "old")
-    c_service, _c_connected, c_worker, _c_namespace = _observed_service(
+    c_service, c_connected, c_worker, c_namespace = _observed_service(
         app_conn_factory, "replacement"
     )
     original = old_service._case_projector.transition_in_transaction
@@ -321,12 +321,6 @@ def test_available_response_committed_during_case_wait_rejects_old_withdrawal_bi
 
     def observe_staged_binding_then_actual_case_wait(cur, projection, scope, **kwargs):
         assert scope.tenant_id == DB_TENANT_A
-        assert (
-            cur.execute("SELECT current_setting('app.tenant_id',true) AS tenant_id").fetchone()[
-                "tenant_id"
-            ]
-            == DB_TENANT_A
-        )
         staged["metadata"] = _own_artifact_metadata(cur, vacancy, old_key)
         assert staged["metadata"]["withdrawn_response_id"] == response_a["id"]
         return original(cur, projection, scope, **kwargs)
@@ -334,9 +328,15 @@ def test_available_response_committed_during_case_wait_rejects_old_withdrawal_bi
     old_service._case_projector.transition_in_transaction = (
         observe_staged_binding_then_actual_case_wait
     )
+    cycle_entered = Event()
+    actual_cycle_lock = c_service._lock_vacancy_cycle
+
+    def observe_cycle_prefix(cur, actor, request):
+        cycle_entered.set()
+        return actual_cycle_lock(cur, actor, request)
+
+    c_service._lock_vacancy_cycle = observe_cycle_prefix
     with ThreadPoolExecutor(max_workers=2) as pool:
-        # Inner connection/transaction exits on ALL startup/observation/C-POST
-        # failures, releasing the Case before the outer pool joins.
         with app_conn_factory() as blocker, blocker.transaction():
             _require_app_connection(blocker)
             GucTenantScope(DB_TENANT_A).apply(blocker)
@@ -348,51 +348,38 @@ def test_available_response_committed_during_case_wait_rejects_old_withdrawal_bi
             blocker_pid = blocker.info.backend_pid
             old = pool.submit(_post, old_service, vacancy, "withdrawals", _withdraw_body(old_key))
             _wait_for_case_block(admin, old, connected, worker, blocker_pid, namespace)
-            c = pool.submit(
+            replacement = pool.submit(
                 _post,
                 c_service,
                 vacancy,
                 "responses",
                 {"response": "available", "idempotency_key": response_c_key},
             )
-            c_result = c.result(timeout=5)
-            response_c = _require_receipt(c_result, "candidate_response")
-            assert response_c["payload"]["response"] == "available"
-            assert response_c["payload"]["constraint_revalidation"]["status"] == "passed"
+            assert cycle_entered.wait(5)
+            # The same pg_blocking_pids observer now verifies the source prefix:
+            # the new reply waits for the old writer, not for the Case holder.
+            _wait_for_case_block(
+                admin, replacement, c_connected, c_worker, worker["pid"], c_namespace
+            )
+            assert not replacement.done() and not old.done()
             assert c_worker["pid"] not in {worker["pid"], blocker_pid, admin.info.backend_pid}
-            c_metadata = _own_artifact_metadata(admin, vacancy, response_c_key)
-            assert c_metadata is not None and str(c_metadata["id"]) == response_c["id"]
-            assert c_metadata["payload_hash"] == response_c["payload_hash"]
-            assert c_metadata["response"] == "available"
-            a_created_at = admin.execute(
-                "SELECT created_at FROM schedule_vacancy_artifacts "
-                "WHERE tenant_id=%s AND store_id=%s AND id=%s",
-                (DB_TENANT_A, DB_STORE_A, response_a["id"]),
-            ).fetchone()["created_at"]
-            # DEFAULT now() is transaction START time, never commit order.
-            assert a_created_at < staged["metadata"]["created_at"] < c_metadata["created_at"]
-            _wait_for_case_block(admin, old, connected, worker, blocker_pid, namespace)
-            committed_c_expected = _source_case_snapshot(admin, vacancy)
-            assert len(committed_c_expected["artifacts"]) == len(before["artifacts"]) + 1
-            assert set(before["artifacts"]).issubset(committed_c_expected["artifacts"])
+            assert _source_case_snapshot(admin, vacancy) == before
+            assert _own_artifact_metadata(admin, vacancy, response_c_key) is None
             assert _own_artifact_metadata(admin, vacancy, old_key) is None
-            for table in (*_CASE_TABLES, "vacancy"):
-                assert committed_c_expected[table] == before[table], table
             assert _effects_snapshot(admin, vacancy) == effects_before
-        old_result = old.result(timeout=10)
-
-    assert old_result.status_code == 409, (
-        f"old A-binding withdrawal returned {old_result.status_code}"
-    )
-    assert old_result.json() == {"detail": "schedule_version_conflict"}
-    assert _own_artifact_metadata(admin, vacancy, old_key) is None
-    assert _source_case_snapshot(admin, vacancy) == committed_c_expected
+        withdrawal = _require_receipt(old.result(timeout=10), "withdrawal")
+        response_c = _require_receipt(replacement.result(timeout=10), "candidate_response")
+    assert withdrawal["payload"]["withdrawn_response_id"] == response_a["id"]
+    assert response_c["payload"]["constraint_revalidation"]["status"] == "passed"
+    after = _source_case_snapshot(admin, vacancy)
+    assert len(after["artifacts"]) == len(before["artifacts"]) + 2
     assert _effects_snapshot(admin, vacancy) == effects_before
     status = client.get(f"/v1/vacancies/{vacancy}/me", headers=_auth("staff-b"))
     assert status.status_code == 200
     assert status.json()["data"]["response_state"] == "available"
-    assert status.json()["data"]["latest_response_ref"] == (
-        f"state:schedule_vacancy_artifacts:{response_c['id']}"
+    assert (
+        status.json()["data"]["latest_response_ref"]
+        == f"state:schedule_vacancy_artifacts:{response_c['id']}"
     )
     fresh = client.post(
         f"/v1/vacancies/{vacancy}/withdrawals/me",
@@ -401,6 +388,12 @@ def test_available_response_committed_during_case_wait_rejects_old_withdrawal_bi
     )
     fresh_receipt = _require_receipt(fresh, "withdrawal")
     assert fresh_receipt["payload"]["withdrawn_response_id"] == response_c["id"]
+    assert (
+        client.get(f"/v1/vacancies/{vacancy}/me", headers=_auth("staff-b")).json()["data"][
+            "response_state"
+        ]
+        == "withdrawn"
+    )
     assert _effects_snapshot(admin, vacancy) == effects_before
 
 

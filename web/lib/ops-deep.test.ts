@@ -421,3 +421,15 @@ describe('근무 주기 (PLAN_54 C6 Phase 4)', () => {
     ]))).toBeNull();
   });
 });
+
+
+it('현재 직원 응답 밖의 배정은 알아볼 수 있는 수정 이유로 표시한다', () => {
+  const board = parseScheduleBoard(scheduleEnvelope([draft({ hard_violations: [{
+    code: 'availability_outside_current_reply', detail: '직원이 현재 응답한 가능 시간에 포함되지 않는 배정입니다.',
+    staff_id: 'staff-1', rule_ref: 'state:schedule_vacancy_artifacts:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  }] })]));
+  expect(board?.drafts[0].confirmable).toBe(false);
+  expect(board?.drafts[0].blockers[0].label).toBe('직원 응답 시간과 다른 배정');
+  expect(board?.drafts[0].blockers[0].detail).toContain('직원이 현재 응답한 가능 시간');
+  expect(board?.drafts[0].blockers[0].detail).not.toContain('state:schedule_vacancy_artifacts:');
+});

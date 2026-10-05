@@ -1,0 +1,262 @@
+"""KST-week fixture through the actual schedule service/projector; no SQL Case override."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, time, timedelta
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from common import (
+    DEV_ACTOR_ID,
+    DEV_INVITEE_ACTOR_ID,
+    DEV_STAFF_B_ACTOR_ID,
+    DEV_STAFF_B_STORE_ID,
+    DEV_STORE_ID,
+    DEV_TENANT_ID,
+    checked_staff,
+    cli,
+    connection,
+    require_owner,
+)
+from psycopg.rows import dict_row
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_case import transition_manager_case
+from src.domain.value_objects.manager import CaseLifecycle
+from src.infrastructure.api.schedules import (
+    CreateScheduleCycleBody,
+    DetectVacanciesBody,
+    PostgresScheduleService,
+    PutAvailabilityBody,
+)
+from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+KST = ZoneInfo("Asia/Seoul")
+
+
+def facts_hash(rows) -> str:
+    """Only a digest leaves the process, never provider references or row payloads."""
+    encoded = json.dumps(rows, sort_keys=True, default=str, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def prepare(app_dsn, admin_dsn):
+    tag, absent, shift_id, attendance_id = (str(uuid4()) for _ in range(4))
+    with connection(admin_dsn) as conn, conn.transaction(), conn.cursor() as cur:
+        require_owner(cur)
+        checked_staff(cur, DEV_INVITEE_ACTOR_ID, DEV_STORE_ID)
+        checked_staff(cur, DEV_STAFF_B_ACTOR_ID, DEV_STAFF_B_STORE_ID)
+        checked_staff(cur, absent, DEV_STORE_ID)
+        db_now = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+    day = db_now.astimezone(KST).date() + timedelta(days=2)
+    week = day - timedelta(days=day.weekday())
+    start = datetime.combine(day, time(17), KST)
+    end = start + timedelta(hours=4)
+
+    def app_factory():
+        return connection(app_dsn, app=True)
+
+    service = PostgresScheduleService(app_factory)
+    manager = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None)
+    staff = ProductIdentity(DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID, "staff", DEV_STORE_ID)
+    cycle = service.create_cycle(
+        manager,
+        CreateScheduleCycleBody(
+            store_id=UUID(DEV_STORE_ID),
+            week_start=week,
+            timezone="Asia/Seoul",
+            idempotency_key=f"m3-browser:cycle:{tag}",
+        ),
+    )
+    # The real ranker selects the earliest cycle UUID of the week, not the new cycle.
+    # Use that same existing canonical cycle, without editing its dates/source.
+    with connection(admin_dsn) as conn:
+        cycle_row = conn.execute(
+            "SELECT id::text FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+            "AND week_start=%s ORDER BY week_start DESC,id LIMIT 1",
+            (DEV_TENANT_ID, DEV_STORE_ID, week),
+        ).fetchone()
+        if cycle_row is None:
+            raise RuntimeError("current-week canonical cycle missing")
+        cycle_id = cycle_row[0]
+        version = conn.execute(
+            "SELECT COALESCE(max(version),0) FROM schedule_availability_versions "
+            "WHERE tenant_id=%s AND cycle_id=%s AND staff_id=%s",
+            (DEV_TENANT_ID, cycle_id, DEV_INVITEE_ACTOR_ID),
+        ).fetchone()[0]
+    service.put_availability(
+        staff,
+        cycle_id=cycle_id,
+        body=PutAvailabilityBody(
+            expected_version=int(version),
+            available_windows=({"start_at": start, "end_at": end},),
+            idempotency_key=f"m3-browser:availability:{tag}",
+        ),
+    )
+    with connection(admin_dsn) as conn, conn.transaction():
+        conn.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
+            "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,60,'committed')",
+            (shift_id, DEV_TENANT_ID, DEV_STORE_ID, absent, start, end),
+        )
+        conn.execute(
+            "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+            "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
+            (attendance_id, DEV_TENANT_ID, DEV_STORE_ID, day, absent),
+        )
+    # Detect/snapshot/projector are actual owners, not fabricated authority JSON.
+    service.detect_vacancies(
+        manager,
+        DetectVacanciesBody(
+            store_id=UUID(DEV_STORE_ID),
+            date_from=day,
+            date_to=day,
+            timezone="Asia/Seoul",
+        ),
+    )
+    with connection(admin_dsn) as conn:
+        vacancy = conn.execute(
+            "SELECT id::text FROM schedule_vacancies WHERE tenant_id=%s AND store_id=%s "
+            "AND affected_shift_id=%s AND attendance_record_id=%s",
+            (DEV_TENANT_ID, DEV_STORE_ID, shift_id, attendance_id),
+        ).fetchone()
+        if vacancy is None:
+            raise RuntimeError("actual detection did not produce fixture vacancy")
+        vacancy_id = vacancy[0]
+        case_row = conn.execute(
+            "SELECT case_id::text FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
+            "AND source_ref=%s ORDER BY opened_at,case_id",
+            (DEV_TENANT_ID, DEV_STORE_ID, f"schedule-vacancy:{vacancy_id}"),
+        ).fetchall()
+        if len(case_row) != 1:
+            raise RuntimeError("actual projector must produce one fixture Case")
+        case_id = case_row[0][0]
+    repository = PostgresManagerCaseRepository(app_factory)
+    scope = GucTenantScope(DEV_TENANT_ID)
+    current = repository.load(case_id, scope, store_id=DEV_STORE_ID)
+    for target in (CaseLifecycle.ASSESSING, CaseLifecycle.PLANNED):
+        with connection(admin_dsn) as conn:
+            at = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+        change = transition_manager_case(
+            case=current,
+            expected_tenant_id=DEV_TENANT_ID,
+            expected_store_id=DEV_STORE_ID,
+            target=target,
+            event_id=str(uuid4()),
+            idempotency_key=f"m3-browser:step:{uuid4()}",
+            actor_type="product_user",
+            actor_ref=DEV_ACTOR_ID,
+            occurred_at=max(at, current.updated_at),
+        )
+        current = repository.compare_and_set(change, current.version, scope, store_id=DEV_STORE_ID)
+    status = service.vacancy_self_status(staff, vacancy_id=vacancy_id)
+    if "available" not in status.data.available_response_options:
+        raise RuntimeError("actual current ranker did not admit this employee")
+    return {
+        "vacancy_id": vacancy_id,
+        "case_id": case_id,
+        "store_id": DEV_STORE_ID,
+        "cycle_id": str(cycle.id),
+        "week_start": week.isoformat(),
+        "start_at": start.isoformat(),
+        "end_at": end.isoformat(),
+    }
+
+
+def probe(admin_dsn, vacancy_id):
+    vacancy_id = str(UUID(vacancy_id))
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        vacancy = conn.execute(
+            "SELECT id::text,payload_hash FROM schedule_vacancies "
+            "WHERE tenant_id=%s AND store_id=%s AND id=%s",
+            (DEV_TENANT_ID, DEV_STORE_ID, vacancy_id),
+        ).fetchone()
+        if vacancy is None:
+            raise RuntimeError("oracle fixture vacancy missing")
+        case = conn.execute(
+            "SELECT case_id::text,lifecycle,version FROM manager_cases "
+            "WHERE tenant_id=%s AND store_id=%s AND source_ref=%s",
+            (DEV_TENANT_ID, DEV_STORE_ID, f"schedule-vacancy:{vacancy_id}"),
+        ).fetchone()
+        artifacts = conn.execute(
+            "SELECT id::text,artifact_kind,payload_hash,subject_staff_id::text FROM "
+            "schedule_vacancy_artifacts WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s "
+            "ORDER BY created_at,id",
+            (DEV_TENANT_ID, DEV_STORE_ID, vacancy_id),
+        ).fetchall()
+        events = conn.execute(
+            "SELECT count(*) AS n FROM manager_case_events WHERE tenant_id=%s AND case_id=%s",
+            (DEV_TENANT_ID, case["case_id"]),
+        ).fetchone()["n"]
+        # Tenant/store-bound operational facts; no raw preview/payload output.
+        effects = {}
+        for table in ("approval_requests", "shifts", "graph_runs"):
+            effects[table] = conn.execute(
+                f"SELECT count(*) AS n FROM {table} WHERE tenant_id=%s AND store_id=%s",
+                (DEV_TENANT_ID, DEV_STORE_ID),
+            ).fetchone()["n"]
+        runs = conn.execute(
+            "SELECT run_id::text,run_version,status,termination_reason FROM graph_runs "
+            "WHERE tenant_id=%s AND store_id=%s ORDER BY run_id",
+            (DEV_TENANT_ID, DEV_STORE_ID),
+        ).fetchall()
+        effects["graph_runs_facts_sha256"] = facts_hash(runs)
+        # outbox has no store_id. Both operational links are tenant-bound; include
+        # a row related to this store through either its approval or its run.
+        scoped_outbox = (
+            "WITH scoped_outbox AS (SELECT envelope.* FROM outbox envelope "
+            "LEFT JOIN approval_requests approval ON approval.tenant_id=envelope.tenant_id "
+            "AND approval.id=envelope.approval_request_id "
+            "LEFT JOIN graph_runs run ON run.tenant_id=envelope.tenant_id "
+            "AND run.run_id=COALESCE(envelope.run_id,approval.run_id) "
+            "WHERE envelope.tenant_id=%s AND (approval.store_id=%s OR run.store_id=%s)) "
+        )
+        store_params = (DEV_TENANT_ID, DEV_STORE_ID, DEV_STORE_ID)
+        envelopes = conn.execute(
+            scoped_outbox + "SELECT id::text,status,attempts,run_id::text,"
+            "approval_request_id::text,result_ref,result_recorded_at "
+            "FROM scoped_outbox ORDER BY id",
+            store_params,
+        ).fetchall()
+        calls = conn.execute(
+            scoped_outbox + "SELECT driver.id::text,driver.status,driver.raw_response_ref,"
+            "driver.normalized_ref FROM driver_calls driver JOIN scoped_outbox envelope "
+            "ON envelope.tenant_id=driver.tenant_id AND envelope.id=driver.outbox_id "
+            "ORDER BY driver.id",
+            store_params,
+        ).fetchall()
+        steps = conn.execute(
+            scoped_outbox + "SELECT step.step_id::text,step.status,step.receipt_ref "
+            "FROM approved_action_steps step JOIN scoped_outbox envelope "
+            "ON envelope.tenant_id=step.tenant_id AND envelope.id=step.aggregate_outbox_id "
+            "ORDER BY step.step_id",
+            store_params,
+        ).fetchall()
+        effects["outbox"] = len(envelopes)
+        effects["outbox_results"] = sum(row["result_ref"] is not None for row in envelopes)
+        effects["driver_calls"] = len(calls)
+        effects["approved_action_steps"] = len(steps)
+        effects["approved_step_receipts"] = sum(row["receipt_ref"] is not None for row in steps)
+        effects["outbox_facts_sha256"] = facts_hash(envelopes)
+        effects["receipt_facts_sha256"] = facts_hash({"calls": calls, "steps": steps})
+    return {
+        "vacancy": dict(vacancy),
+        "case": dict(case),
+        "artifacts": [dict(row) for row in artifacts],
+        "events": events,
+        "effects": effects,
+    }
+
+
+def main(command, app_dsn, admin_dsn, args):
+    if command == "prepare" and not args:
+        return prepare(app_dsn, admin_dsn)
+    if command == "probe" and len(args) == 1:
+        return probe(admin_dsn, args[0])
+    raise RuntimeError("unknown standalone staff fixture operation")
+
+
+if __name__ == "__main__":
+    cli(main)

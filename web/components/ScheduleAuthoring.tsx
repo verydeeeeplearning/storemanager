@@ -51,7 +51,9 @@ export function ScheduleAuthoring({
   const [result, setResult] = useState<Outcome>(null);
 
   const open = weeksWithoutCycle(weeks, cycles);
-  const planning = cycles.filter((cycle) => cycle.status === 'planning');
+  const planning = cycles.filter((cycle) =>
+    ['planning', 'draft_ready', 'approval_required'].includes(cycle.status),
+  );
   const selected = planning.find((cycle) => cycle.id === cycleId) ?? planning[0] ?? null;
 
   useEffect(() => {

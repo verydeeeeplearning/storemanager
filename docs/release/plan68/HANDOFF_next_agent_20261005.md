@@ -1,3 +1,7 @@
+# 최신 재개 진행 — 직원 응답 source/접수 순서/점주 초안 재작성
+
+[최신 증거](u08-reply-source-binding-20261005-macmini.md): 실제 PG181pass와 별도 commit-order16pass, 웹 재작성74pass, 실제 browser2pass/retry0/15.8s. 직원의 현재 요청 응답이 근무 draft/승인 신규 집행에 결속되며 receipt clock 순서 역전도 수정했다. 이미 queued 알림 취소·단일 점주 approval·outer graph resume·확정 주기 변경·당사자 ACK는 남았다. counts/milestone/gate 미승격. 이번 source freeze로 full 검증 후 계속한다. 아래는 보존된 역사다.
+
 # 최신 재개 진행 — 일부 시간 응답/승인된 근무 읽기
 
 [현재 구현·실행 근거](u08-partial-and-confirmed-read-20261005-macmini.md): partial proper-subset 응답/철회·최소 점주 조회·화면의 explicit 저장과 동일 명령 재시도, actual authority16+partial13+confirmation6 담당35pass, 웹 최종 관련241pass, 실제 browser2pass/retry0/effectsdelta0. 승인 handler의 committed 읽기 계약과 lost-receipt seam도 보강했다. shared full재실행 전이며 최신 source binding/old pending approval·unsent notification invalidation와 fresh 조정→확정→당사자 확인을 계속한다. counts/milestone/gate 승격 없음. 아래는 보존된 역사다.
