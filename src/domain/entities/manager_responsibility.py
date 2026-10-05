@@ -8,11 +8,12 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
-
-
-class ManagerContractConflict(IllegalTransition):
-    """The persisted version, stop barrier or immutable source no longer matches."""
+from src.domain.errors import (
+    CrossTenantAccess,
+    IllegalTransition,
+    InvalidValue,
+    ManagerContractConflict,
+)
 
 
 def _text(value: str, label: str) -> None:

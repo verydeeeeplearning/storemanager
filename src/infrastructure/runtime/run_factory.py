@@ -32,6 +32,7 @@ from src.domain.services.capability_catalog import (
 from src.domain.services.workflow_pattern import workflow_pattern_for
 from src.infrastructure.kernel.run_state_store import _validate_snapshot_bundle
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 from src.infrastructure.runtime.automation_worker import (
     resolve_platform_service_principal_from_cursor,
@@ -450,7 +451,14 @@ class PostgresAgentRunFactory:
             caller_actor_id=caller_actor_id,
             authority_context=authority_context,
         )
-        policy = self._policy_provider.snapshot_from_cursor(cur, identity, capability=capability)
+        if capability == "mgr01":
+            policy = self._policy_provider.snapshot_from_cursor(
+                cur, identity, capability=capability, observe_now=db_now
+            )
+        else:
+            policy = self._policy_provider.snapshot_from_cursor(
+                cur, identity, capability=capability
+            )
         if capability == "mgr01" and authority_context.get("manager_stage") == "plan":
             from src.infrastructure.runtime.manager_instructions import (
                 require_manager_preview_policy,

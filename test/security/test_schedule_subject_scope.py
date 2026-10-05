@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 
 import pytest
@@ -48,10 +49,22 @@ def test_staff_self_read_rejects_a_verified_different_store_before_querying() ->
 
 def test_vacancy_self_read_is_separate_and_subject_filtered() -> None:
     api = Path("src/infrastructure/api/schedules.py").read_text(encoding="utf-8")
-    self_read = api.split("def vacancy_self_status(", 1)[1].split("def _now(", 1)[0]
+    service = next(
+        node
+        for node in ast.parse(api).body
+        if isinstance(node, ast.ClassDef) and node.name == "PostgresScheduleService"
+    )
+    methods = {node.name: node for node in service.body if isinstance(node, ast.FunctionDef)}
+    self_read = ast.get_source_segment(api, methods["vacancy_self_status"])
+    relation = ast.get_source_segment(api, methods["_self_vacancy_relation"])
+    assert self_read is not None and relation is not None
 
     assert '"/v1/vacancies/{vacancy_id}/me"' in api
     assert "subject_staff_id=%s" in self_read
-    assert 'item.get("staff_id") == identity.actor_id' in self_read
-    assert 'str(vacancy["staff_id"]) == identity.actor_id' in self_read
-    assert "staff may read only related schedule vacancies" in self_read
+    assert "self._self_vacancy_relation(cur, identity, vacancy)" in self_read
+    assert "(identity.tenant_id, vacancy_id, identity.actor_id)" in self_read
+    assert 'self._self_access(cur, identity, str(vacancy["store_id"]))' in relation
+    assert 'item.get("staff_id") == identity.actor_id' in relation
+    assert 'str(vacancy["staff_id"]) == identity.actor_id' in relation
+    assert "if not affected and candidate is None:" in relation
+    assert "staff may read or change only related schedule vacancies" in relation

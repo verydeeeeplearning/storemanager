@@ -19,6 +19,10 @@ class IllegalTransition(DomainError):
     """write-path 불법 상태 전이 (SPEC §5.5)."""
 
 
+class ManagerContractConflict(IllegalTransition):
+    """The persisted version, stop barrier or immutable source no longer matches."""
+
+
 class PermissionDenied(DomainError):
     """RBAC/role 위반 — 권한 없는 승인·커밋 시도 (SPEC §5.4)."""
 
@@ -107,6 +111,7 @@ __all__ = [
     "DomainError",
     "InvalidValue",
     "IllegalTransition",
+    "ManagerContractConflict",
     "PermissionDenied",
     "CrossTenantAccess",
     "SubagentPolicyError",

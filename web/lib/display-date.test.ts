@@ -91,6 +91,30 @@ describe('🔒 서울 경계 ([[timezone-boundary-defects]])', () => {
   });
 });
 
+describe('승인 범위의 정확한 ISO 시각', () => {
+  const exact = { now: NOW, year: 'always', precision: 'exact' } as const;
+
+  it('같은 분 안의 서로 다른 초를 구분하며 연도를 항상 표시한다', () => {
+    expect(displayDateTime('2026-08-26T08:56:05+00:00', exact)).toBe('2026년 8월 26일 17:56:05');
+    expect(displayDateTime('2026-08-26T08:56:45+00:00', exact)).toBe('2026년 8월 26일 17:56:45');
+  });
+
+  it.each(['000001', '123456', '999999', '120000', '000000'])('원래 소수초 .%s를 millisecond로 자르거나 반올림하지 않는다', (fraction) => {
+    const source = `2026-08-26T08:56:05.${fraction}+00:00`;
+    expect(displayDateTime(source, exact)).toBe(`2026년 8월 26일 17:56:05.${fraction}`);
+  });
+
+  it('서울 자정·연말에서도 소수초와 원래 정밀도를 보존한다', () => {
+    expect(displayDateTime('2025-12-31T14:59:59.999999Z', exact)).toBe('2025년 12월 31일 23:59:59.999999');
+    expect(displayDateTime('2025-12-31T15:00:00.000001Z', exact)).toBe('2026년 1월 1일 00:00:00.000001');
+    expect(displayDateTime('2026-08-26T17:56:05.1234+09:00', exact)).toBe('2026년 8월 26일 17:56:05.1234');
+  });
+
+  it.each(['', '알 수 없음', '2026-08-26', '2026-08-26T08:56+00:00', '2026-08-26T08:56:05', null, undefined, NOW, NOW.valueOf()])('정확한 aware ISO 원문이 없는 입력 %s는 시각을 지어내지 않는다', (value) => {
+    expect(displayDateTime(value, exact)).toBeNull();
+  });
+});
+
 /* ────────────────────────────────────────────────────────────────────────────
    두 번째 표가 생기지 않는가
    ──────────────────────────────────────────────────────────────────────── */

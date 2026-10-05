@@ -97,8 +97,17 @@ from src.domain.interfaces.ports.manager_conversations import (
     ManagerConversationStorePort,
     ManagerMessageProcessingPort,
 )
+from src.domain.interfaces.ports.manager_instruction_conflicts import (
+    REASSIGN_ACTION,
+    CaseReassignCommand,
+    CaseReassignRequest,
+    ManagerInstructionConflictPort,
+    ReassignHead,
+    ReassignHeadState,
+)
 from src.domain.interfaces.ports.manager_intelligence import ManagerIntelligencePort
 from src.domain.interfaces.ports.manager_intent_acceptance import ManagerIntentAcceptancePort
+from src.domain.interfaces.ports.manager_intent_families import ManagerIntentFamilyRepositoryPort
 from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryPort
 from src.domain.interfaces.ports.manager_interpretations import ManagerInterpretationRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import ManagerMessageInputSourcePort
@@ -114,6 +123,9 @@ from src.domain.interfaces.ports.manager_responsibilities import (
     ManagerResponsibilityRepositoryPort,
 )
 from src.domain.interfaces.ports.manager_wakeups import (
+    MAX_ATTENTION_RECOVERY_ATTEMPTS,
+    MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS,
+    AttentionRecoveryPolicy,
     DueWakeup,
     ManagerRecheckHandoverPort,
     ManagerRecheckRunPort,
@@ -239,6 +251,9 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "AttentionRecoveryPolicy",
+    "MAX_ATTENTION_RECOVERY_ATTEMPTS",
+    "MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS",
     "DueWakeup",
     "ManagerRecheckHandoverPort",
     "ManagerRecheckRunPort",
@@ -249,6 +264,13 @@ __all__ = [
     "ManagerConversationStorePort",
     "ManagerIntentRepositoryPort",
     "ManagerIntentAcceptancePort",
+    "ManagerIntentFamilyRepositoryPort",
+    "ManagerInstructionConflictPort",
+    "CaseReassignCommand",
+    "CaseReassignRequest",
+    "ReassignHead",
+    "ReassignHeadState",
+    "REASSIGN_ACTION",
     "ManagerIntelligencePort",
     "ManagerMessageInputSourcePort",
     "ManagerInterpretationRepositoryPort",

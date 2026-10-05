@@ -351,12 +351,16 @@ def fail_message_processing(
     error_code: str,
     max_attempts: int,
     retry_at: datetime | None = None,
+    retry_requested_at: datetime | None = None,
 ) -> MessageProcessingReceipt:
+    """Lease freshness and the original future retry request use separate clocks."""
     _require_claim(receipt, owner, generation, now)
     _integer(max_attempts, "max_attempts", 1)
+    requested_at = now if retry_requested_at is None else retry_requested_at
+    _aware(requested_at, "retry_requested_at")
     if retry_at is not None:
         _aware(retry_at, "retry_at")
-        if retry_at <= now:
+        if retry_at <= requested_at:
             raise InvalidValue("retry_at must follow the failed attempt")
     retry = retry_at is not None and receipt.attempts < max_attempts
     return replace(

@@ -186,19 +186,40 @@ class PostgresAggregateDispatchAuthorizer:
             "SELECT approval.tenant_id,approval.store_id,approval.requester_actor_id,"
             "approval.required_role,approval.action_risk_tier,approval.decided_by,"
             "run.snapshot_schema_version,run.runtime_identity,run.policy_snapshot,"
-            "run.capability,policy.allowed_tools,policy.effect_kill_switch "
-            "FROM approval_requests approval JOIN graph_runs run "
+            "run.capability,policy.allowed_tools,policy.effect_kill_switch,"
+            "(approval.manager_contact_preview IS NOT NULL "
+            "OR approval.manager_contact_semantic_hash IS NOT NULL "
+            "OR COALESCE(approval.preview_ref,'') LIKE 'manager-contact:%%') "
+            "AS manager_contact_marked "
+            "FROM approval_requests approval JOIN approved_action_steps step "
+            "ON step.tenant_id=approval.tenant_id AND step.approval_request_id=approval.id "
+            "JOIN outbox ON outbox.tenant_id=step.tenant_id "
+            "AND outbox.id=step.aggregate_outbox_id AND outbox.approval_request_id=approval.id "
+            "JOIN graph_runs run "
             "ON run.tenant_id=approval.tenant_id AND run.run_id=approval.run_id "
             "JOIN tenant_policies policy ON policy.tenant_id=approval.tenant_id "
             "WHERE approval.tenant_id=%s AND approval.id=%s "
+            "AND step.step_id=%s AND step.aggregate_outbox_id=%s "
+            "AND outbox.job_type='aggregate_saga' "
             "AND approval.status='approved' AND run.status='completed' "
             "AND run.stop_requested_at IS NULL "
             "FOR SHARE OF approval,run,policy",
-            (scope.tenant_id, claim.approval_request_id),
+            (
+                scope.tenant_id,
+                claim.approval_request_id,
+                claim.step_id,
+                claim.aggregate_outbox_id,
+            ),
         )
         row = cur.fetchone()
         if row is None:
             raise AggregateDispatchAuthorizationDenied("aggregate_execution_authority_unavailable")
+        # Generic dispatch cannot supply contact authority; only explicit legacy
+        # absence may continue through every existing current-authority check.
+        if row.get("manager_contact_marked") is not False:
+            raise AggregateDispatchAuthorizationDenied(
+                "aggregate_manager_contact_dispatch_not_enabled"
+            )
         self._validate_frozen_and_current_tool(row, claim, spec)
         self._validate_safety_overlay(cur, row, claim, spec)
         self._validate_current_approver(cur, row)

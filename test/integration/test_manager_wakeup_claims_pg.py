@@ -116,10 +116,11 @@ def test_spent_attempts_close_the_claim_for_a_person(due, app_conn_factory):
     [closed] = _claim(app_conn_factory, due["tenant"], owner="tick-b:2", max_attempts=1)
     assert closed.stored.claim.status is WakeupClaimStatus.ATTENTION
     assert closed.stored.claim.error_code == "attempt_limit"
-    # Until the handover moves the case out of monitoring (which cancels the commitment), the
-    # occurrence comes back unchanged so a failed handover is retried rather than lost.
-    [pending] = _claim(app_conn_factory, due["tenant"], owner="tick-c:3")
-    assert pending.stored == closed.stored
+    # Q03: admission was durably spent before handover. A failed handover remains unresolved,
+    # but another worker cannot immediately occupy the next pass with the same old attention.
+    assert closed.stored.claim.attention_attempts == 1
+    assert closed.stored.claim.attention_retry_at is not None
+    assert _claim(app_conn_factory, due["tenant"], owner="tick-c:3") == []
 
 
 def test_a_stale_version_cannot_overwrite_a_newer_claim(due, app_conn_factory):

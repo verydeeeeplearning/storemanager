@@ -21,6 +21,7 @@ from src.domain.entities.manager_case import CompletionContract, transition_mana
 from src.domain.entities.manager_intent_acceptance import ManagerAcceptedIntentSnapshot
 from src.domain.entities.manager_responsibility import ManagerWorkScope
 from src.domain.entities.wakeup_claim import (
+    AttentionRecoveryPolicy,
     WakeupClaim,
     WakeupClaimStatus,
     hold_claim_for_attention,
@@ -178,9 +179,18 @@ class PostgresManagerWakeupClaims(_TenantTransactions):
     PLAN68 K08-A: 같은 단계를 재판단 목적에도 쓴다. 목적마다 인스턴스를 따로 만든다.
     """
 
-    def __init__(self, conn_factory: ConnFactory, *, purpose: str = CASE_MONITORING_RECHECK):
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        purpose: str = CASE_MONITORING_RECHECK,
+        attention_policy: AttentionRecoveryPolicy | None = None,
+    ):
         super().__init__(conn_factory)
         self._purpose = purpose
+        self._attention_policy = (
+            AttentionRecoveryPolicy() if attention_policy is None else attention_policy
+        )
 
     def claim_due(
         self,
@@ -200,6 +210,7 @@ class PostgresManagerWakeupClaims(_TenantTransactions):
                 limit=limit,
                 max_attempts=max_attempts,
                 purpose=self._purpose,
+                attention_policy=self._attention_policy,
             )
         return [
             DueWakeup(item.commitment, item.stored.claim, item.stored.version) for item in claimed

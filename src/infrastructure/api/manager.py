@@ -13,8 +13,11 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from psycopg import Connection
+from psycopg.errors import SerializationFailure
 from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field
 
+from src.application.use_cases.manager_instruction_conflicts import RecordManagerReassignment
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import (
     CompletionContract,
@@ -27,12 +30,14 @@ from src.domain.entities.manager_case import (
     revise_manager_case_plan,
     transition_manager_case,
 )
+from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.entities.wakeup_commitment import (
     CASE_REASSESSMENT,
     WakeupCommitment,
     next_check_state,
 )
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
+from src.domain.interfaces.ports.manager_instruction_conflicts import CaseReassignCommand
 from src.domain.interfaces.ports.runtime_control import HITL_APPROVAL_TIMEOUT_KEY
 from src.domain.services.approval_action_policy import (
     approval_expires_at,
@@ -119,6 +124,9 @@ from src.infrastructure.persistence.manager_case_repository import (
     PostgresManagerCaseRepository,
 )
 from src.infrastructure.persistence.manager_case_stop_projection import read_case_stop_progress
+from src.infrastructure.persistence.manager_instruction_conflict_repository import (
+    PostgresManagerInstructionConflictRepository,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
 from src.infrastructure.runtime.manager_case_control import (
@@ -129,6 +137,18 @@ _log = logging.getLogger("storeos.api.manager")
 
 ConnFactory = Callable[[], Connection]
 FeatureId = Literal["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10"]
+
+
+class CaseReassignRequestDTO(BaseModel):
+    """Caller states a desired subject; server owns role, policy, hashes and provenance."""
+
+    model_config = ConfigDict(extra="forbid")
+    expected_case_version: int = Field(ge=1, strict=True)
+    expected_head_version: int = Field(ge=0, strict=True)
+    assignee_ref: UUID
+    idempotency_key: str = Field(min_length=8, max_length=200)
+
+
 SourceFreshness = Literal["fresh", "stale", "updating", "unavailable"]
 _MANAGER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _POLICY_ROLES = frozenset({"owner", "hq_admin"})
@@ -806,6 +826,7 @@ class PostgresManagerService:
         *,
         now: Callable[[], datetime] | None = None,
         next_check_consumer: Callable[[], NextCheckConsumerState] | None = None,
+        instruction_conflicts: PostgresManagerInstructionConflictRepository | None = None,
     ) -> None:
         self._connect = conn_factory
         self._cases = PostgresManagerCaseRepository(conn_factory)
@@ -819,6 +840,56 @@ class PostgresManagerService:
         self._next_check_consumer = next_check_consumer or (
             lambda: NextCheckConsumerState.DISCONNECTED
         )
+        self._instruction_conflicts = instruction_conflicts
+
+    def record_reassignment(
+        self, identity: ProductIdentity, case_id: str, mutation: CaseReassignRequestDTO
+    ) -> dict[str, Any]:
+        if self._instruction_conflicts is None:
+            raise HTTPException(
+                status_code=503, detail="manager_instruction_conflicts_not_configured"
+            )
+        command = CaseReassignCommand(
+            case_id,
+            mutation.expected_case_version,
+            mutation.expected_head_version,
+            str(mutation.assignee_ref),
+            mutation.idempotency_key,
+        )
+        result = RecordManagerReassignment(self._instruction_conflicts).execute(identity, command)
+        return self._reassignment_projection(result)
+
+    def reassignment_head(self, identity: ProductIdentity, case_id: str) -> dict[str, Any] | None:
+        if self._instruction_conflicts is None:
+            raise HTTPException(
+                status_code=503, detail="manager_instruction_conflicts_not_configured"
+            )
+        result = self._instruction_conflicts.head(identity, case_id)
+        return self._reassignment_projection(result) if result is not None else None
+
+    @staticmethod
+    def _reassignment_projection(head: Any) -> dict[str, Any]:
+        return {
+            "case_id": head.target.subject_id,
+            "target_case_version": head.target.version,
+            "head_version": head.revision,
+            "state": head.state.value,
+            "affected_action": "reassign_case",
+            "request_refs": [r.reference for r in head.requests],
+            "requests": [
+                {
+                    "request_ref": r.reference,
+                    "actor_ref": r.actor.principal_id,
+                    "assignee_ref": r.owner_ref,
+                    "owner_kind": r.owner_kind.value,
+                    "goal_ref": r.goal_ref,
+                    "canonical_refs": list(r.canonical_refs),
+                    "original_approval_refs": list(r.approval_refs),
+                }
+                for r in head.requests
+            ],
+            "resolution_available": False,
+        }
 
     def _case_scope(
         self,
@@ -1259,6 +1330,7 @@ class PostgresManagerService:
         command: str,
         mutation: CaseMutationDTO,
         build: Callable[[ManagerCase, str, datetime, str], Any],
+        before: Callable[[Any, ManagerCase, Any], object] | None = None,
         then: Callable[[Any, ManagerCase, str, datetime], object] | None = None,
     ) -> ManagerCaseSummaryDTO:
         scope, case = self._load_case(identity, case_id)
@@ -1299,6 +1371,7 @@ class PostgresManagerService:
             mutation.expected_case_version,
             scope,
             store_id=case.store_id,
+            before=(None if before is None else lambda cur, current: before(cur, current, change)),
             then=(
                 None
                 if then is None
@@ -1336,6 +1409,8 @@ class PostgresManagerService:
         case_id: str,
         mutation: CaseAssignMutationDTO,
     ) -> ManagerCaseSummaryDTO:
+        prepared: dict[str, Any] = {}
+
         def build(case: ManagerCase, event_id: str, now: datetime, request_ref: str):
             scope = GucTenantScope(identity.tenant_id)
             with self._connect() as conn, conn.transaction():
@@ -1358,7 +1433,7 @@ class PostgresManagerService:
                     assignee = cur.fetchone()
             if assignee is None:
                 raise PermissionDenied("assignee lacks active manager membership in case scope")
-            return assign_manager_case(
+            change = assign_manager_case(
                 case=case,
                 expected_tenant_id=identity.tenant_id,
                 expected_store_id=case.store_id,
@@ -1370,6 +1445,34 @@ class PostgresManagerService:
                 occurred_at=now,
                 evidence_refs=(request_ref,),
             )
+            prepared["change"] = change
+            prepared["request_ref"] = request_ref
+            return change
+
+        def before(cur: Any, current: ManagerCase, change: Any) -> None:
+            assert self._instruction_conflicts is not None
+            prepared["head_prepared"] = self._instruction_conflicts.prepare_assignment(
+                cur,
+                current,
+                identity=identity,
+                owner_kind=change.case.owner_kind,
+                owner_ref=change.case.owner_ref,
+                event_id=change.event.event_id,
+                command_ref=prepared["request_ref"],
+                command_hash=change.event.payload_hash,
+            )
+
+        def then(cur: Any, updated: ManagerCase, event_id: str, now: datetime) -> None:
+            assert self._instruction_conflicts is not None
+            if not prepared.get("head_prepared", False):
+                return
+            self._instruction_conflicts.finish_assignment(
+                cur,
+                updated,
+                event_id=event_id,
+                command_ref=prepared["request_ref"],
+                command_hash=prepared["change"].event.payload_hash,
+            )
 
         return self._case_command(
             identity,
@@ -1377,6 +1480,8 @@ class PostgresManagerService:
             command="assign",
             mutation=mutation,
             build=build,
+            before=before if self._instruction_conflicts is not None else None,
+            then=then if self._instruction_conflicts is not None else None,
         )
 
     def reopen_case(
@@ -1965,7 +2070,7 @@ def create_manager_router(
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, KeyError):
             raise HTTPException(status_code=404, detail="manager_case_not_found") from exc
-        if isinstance(exc, ManagerCaseConflict):
+        if isinstance(exc, ManagerCaseConflict | ManagerContractConflict | SerializationFailure):
             raise HTTPException(status_code=409, detail="manager_case_conflict") from exc
         if isinstance(exc, DelegationPolicyConflict):
             raise HTTPException(status_code=409, detail="delegation_policy_conflict") from exc
@@ -2143,6 +2248,22 @@ def create_manager_router(
     ) -> ManagerCaseSummaryDTO:
         try:
             return configured().assign_case(identity(request), str(case_id), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.post("/v1/manager/cases/{case_id}/reassign-requests")
+    def record_reassignment(
+        case_id: UUID, body: CaseReassignRequestDTO, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return configured().record_reassignment(identity(request), str(case_id), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/manager/cases/{case_id}/reassign-requests")
+    def reassignment_head(case_id: UUID, request: Request) -> dict[str, Any] | None:
+        try:
+            return configured().reassignment_head(identity(request), str(case_id))
         except Exception as exc:
             translate(exc)
 

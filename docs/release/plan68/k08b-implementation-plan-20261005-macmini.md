@@ -43,3 +43,40 @@
 - 최종 소유 단위는 27건이다. 기존 delegation compiler·authority matrix·clean architecture를 함께 실행해 `58 passed in 0.26s`를 확인했다. 기록은 `/tmp/storemanager-k08b-scoped-green.txt`다.
 - 소유 파일 ruff check 및 format check가 통과했다(`/tmp/storemanager-k08b-ruff.txt`). scoped mypy는 `1 source file`에서 통과했다(`/tmp/storemanager-k08b-mypy.txt`). 전체 static·웹·PG·E2E 게이트를 대신하지 않는다.
 - 부모의 manager E2E와 전체 검사 전에 소스와 시험을 동결했다. 전체 게이트는 부모가 수행하며, 이 단계는 중간 체크포인트다.
+
+
+## Historical M3 추가 기록 — 원문 3–23행
+
+아래는 별도 checkout의 당시 기록을 원문으로 보존한 것이다. 현재 production/source/PG/gate 판정은 뒤의 current annotation을 따른다.
+
+<!-- PLAN68 historical-M3 k08b-implementation-plan-20261005-macmini.md:3-23 -->
+상태는 중간 구현이다. 새 `storemanager-m3` checkout에 서버 REASSIGN producer·immutable request/head 포트·Postgres adapter·0155와 실제 Case assign/CAS 경계 연결을 작성했다. 소스는 부모의 검토·실제 PG 인수를 위해 동결했다. K08-B 완료나 M3 게이트 통과를 뜻하지 않는다. 원래 `storemanager` checkout은 수정하지 않았다.
+
+## 2026-10-05 production 첫 slice
+
+- 공개 입력은 Case UUID, expected Case version, 별도 expected conflict head version, assignee UUID, idempotency key뿐이다. 역할·writer·현재 policy/compiled hash·desired-value hash·원승인 범위를 호출자에게 받지 않는다.
+- 실제 현재 human membership/role/store, canonical Case lifecycle의 `assign` 허용, 현재 delegation compiler와 금지 overlay, 실제 assignee catalog에서 서버가 요청을 생산한다. human epoch와 Case stop epoch는 기존 정본의 0을 사용한다. active/current membership 및 lifecycle/version 재검증이 권한을 결정한다.
+- 첫 요청은 Case를 변경하지 않는다. 동일 old target의 다음 요청은 head CAS로 이어 붙인다. 원하는 assignee 역할/UUID만 해시하며 서로 다른 요청자의 원래 goal/canonical/approval refs를 각각 보존한다. 원래 approval refs는 provenance이며 새로운 승인 grant가 아니다.
+- 실제 잠금 순서는 모든 진입점에서 Case → 현재 caller membership/store → 정렬된 기존 policy scope/revocation streams → head → 양측 membership/assignee → 실제 caller GUC 복원이다. 모델과 직원 개인 사유는 이 경로에 들어오지 않는다.
+- Case repository의 `before(cursor,current_locked_case)`가 live CAS 전에 HOLD/current target을 검사한다. compatible 요청과 같은 desired value만 기존 assign을 허용하며, 같은 Case/event transaction에서 exact event/payload hash/request hash에 결속해 APPLIED receipt를 남긴다. unrelated version advance는 stale 실패이고 자동 rebase하지 않는다.
+- SQL guard는 모든 owner 필드 변경·`case.assigned` event·pending Case DELETE를 방어한다. 기존 NOLOGIN/nonbypass `manager_decision_writer`의 tenant 관측 policy를 통해 app/admin의 비어 있는 manager/tenant GUC도 HOLD를 숨기지 못한다. prepare만 또는 Case/event만 커밋하는 partial transaction은 deferred constraint가 거절한다.
+- exact historical Case command replay는 기존 현재 caller/store 검사를 유지하고 새 live HOLD 재평가만 건너뛴다. 새 request replay는 현재 membership/policy/target/TTL이 같을 때만 원래 immutable 요청을 반환한다.
+- 원장 private metadata TTL은 숨겨지며 pending head는 expiry 때문에 자동 허용되지 않는다. APPLIED의 만료 metadata는 새 버전의 정당한 요청을 막거나 old target을 되살리지 않는다.
+
+## 실제 검증과 미검증
+
+- 소유 port/usecase 미존재를 확인한 실제 RED 후 신규 17건 GREEN, HTTP/Case callback 경계까지 신규 28건 GREEN이다.
+- 기존 manager API/Case/domain 영향 범위를 포함한 109건, clean architecture 7건이 통과했다. 소유 Python 8파일 ruff/format 및 source 5파일 mypy가 통과했다.
+- Postgres 회귀 31건은 collection만 했다. DB clock·RLS·proof·trigger·deferred atomicity·head CAS·queued revocation의 실제 PG 실행은 0회이며 아직 생산 인수 증거가 없다.
+- 부모가 공유 export, runtime-contract sentinel, TESTING, POST control flag 및 composition을 소유한다. 서비스의 `instruction_conflicts=None`이면 신규 GET/POST는 503이다. 기존 assign은 pending head가 없을 때 기존 경로를 유지하며, pending head가 있으면 DB guard가 변경을 거절한다. 완전 연결 인수는 부모의 조립과 실제 PG 회귀 뒤에 판단한다.
+- SCHEDULE_RECHECK와 Responsibility writer, 직원 자신의 응답 ACL, 명시 coordinator nomination/resolution API, K09 effect dispatch까지의 HOLD 소비, K15 purge/expired HOLD 조정은 구현하지 않았다. 지정 production source 없이 권한을 새로 만들지 않는다. HOLD는 unresolved로 보존한다.
+- 상세 파일/hash·명령·제한은 `task-4/k08b-production-slice-progress.md`와 `task-4/k08b-production-slice-files.json`에 기록했다. 외부 effects/모델/운영 설정/PR/push/commit은 수행하지 않았다.
+<!-- end historical-M3 -->
+
+## 2026-10-05 current 통합 checkpoint — 역사 본문 보존
+
+As of `2026-10-05T14:44:14.366397+00:00`. Primary HEAD `07a0e5b7291823859ac130e94921eb1dfe6a3c85` + 승인된 통합 delta; historical M3 HEAD `9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d`. 이 추가 기록은 root/소유자의 실행 artifact를 읽어 연결하며 기존 본문·날짜·checkbox·실패/완료 이력을 다시 쓰지 않는다. 작성자 제품 실행0이다.
+
+위 pure-domain 본문과 아래 이관한 M3 첫 production block은 각각 당시 기록이다. 이관 원문의 “원래 storemanager 미수정/PG0”는 당시 별도 M3 작성 시점의 설명이며 현재 primary 통합 상태를 뜻하지 않는다. production slice는 primary에 통합됐고 실제 B31을 포함한 [K08 최초 actual53](../../../../evidence/plan68-m3-pg/k08-actual-pg-result.json) actual53, event/CaseUPDATE RC/RR4를 포함한 [attention·K08 common isolation](../../../../evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json) actual57 인수가 생겼다. SCHEDULE_RECHECK·Responsibility writer·명시 coordinator/HOLD resolution·넓은 shared prefix/모든 cross-writer lock 안전은 완료로 올리지 않는다.
+
+[통합 full83857 최종 결과](../../../../evidence/plan68-integrated-current-full-web-failure/result.json)은 실제 exit1이다. 당시 source3005/digest `df6be10ac97219fb24988469d665704d71fe2de48fed11c1d32ccec493849b34`에서 backend10801passed/40skipped는 exit0, web2998passed/1failed/6skipped는 exit1이었다. [required47/expanded68 실제 node 결속](../../../../evidence/q03-current-backend-required-nodes-actual.json)의 base47/expanded68은 모두 실제 setup/call/teardown passed이며 전체 gate 승격과는 구분한다. 후속 source/test delta나 owning 수리 통과를 이 full의 통과로 바꾸지 않는다. 중간 literal full93943은 문서 링크4개 dangling citation 실패를 관측한 뒤 root가 중단했다. 실제 exit2/1failed1185passed31skipped/189.48초, 당시 frozen3007 변경0이며 통과가 아니다. [중단 및 링크4개 수리 기록](../../../../evidence/plan68-final-full-document-citation-repair.json)과 root가 통보한 owning sensor4passed/0.02초/exit0를 구분한다. Root는 네 TESTING evidence 링크만 고쳤으며 이를 제품 동작 수리나 전체 gate 통과로 바꾸지 않는다. [링크 수리 후 full79285 최종 결과](../../../../evidence/plan68-integrated-full-after-citation-repair-result.json)는 actual exit1이며 backend6failed/10842passed/40skipped/2365.19초로 종료했다. Frozen3007/digest `ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5` 변경0이다. [79285 node 결속 기록](../../../../evidence/q03-required-nodes-full79285-backend-failure-actual.json)의 required47/expanded68 개별 사례는 통과했으나 전체 backend 실패 때문에 metadata_valid/required_binding_complete는 false이고 gate 승격은 없다. Runner가 `DATABASE_URL`, `STOREOS_APP_DSN`, `STOREOS_SERVICE_DSN` 세 production DSN alias를 주입해 미구성 거절 시험에서 서비스를 실제 autowire한 환경 문제는 alias3만 제거했다. [환경 수리 owning6](../../../../evidence/plan68-unconfigured-owning-after-env-correction-result.json)는 root session85158 actual6passed/3.81초/exit0/변경0이다. 제품·시험은 바꾸지 않았고 검증용 합성 test profile과 실제 guard는 유지했다. [수정 runner](../../../../run_plan68_integrated_full_after_env_correction.py) SHA `51015f0e948218d25bff9c42d97c04dd46a539d67e1a50b82d2e8f2ae41cc8b1`로 같은 [동결3007](../../../../evidence/plan68-integrated-full-after-citation-repair-freeze.json)에서 새 literal full root session80891을 실행했다. [새 full 실행 기록](../../../../evidence/plan68-integrated-full-after-env-correction-result.json)의 started2026-10-05T14:37:45.367710+00:00, status running/exit null이며 최종 결과는 pending이다. Owning6을 전체 gate 통과나 미래 예상 통과로 바꾸지 않는다. G68-M2·task 완료·counts·holds는 유지한다.

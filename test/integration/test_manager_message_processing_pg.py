@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from time import sleep
+from threading import Event
+from time import monotonic, sleep
 from uuid import uuid4
 
 import pytest
@@ -463,3 +464,335 @@ def test_composition_maintenance_role_does_not_leak_into_a_reused_connection(env
             "manager_message_maintenance"
         )
     assert conn.execute("SELECT current_user AS role").fetchone()["role"] == original
+
+
+def database_now(env):
+    return env["admin"].execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+
+
+def acquire_step(env, *, generation=0, **changes):
+    values = dict(
+        owner="worker-one",
+        expected_generation=generation,
+        now=datetime.now(UTC),
+        lease_seconds=30,
+        max_attempts=3,
+    )
+    values.update(changes)
+    return env["processing"].claim_or_renew(env["message"].message_id, env["access"], **values)
+
+
+@pytest.mark.parametrize("skew", [-900, 900])
+def test_atomic_acquire_pending_uses_actual_database_lease_clock(env, skew):
+    before = database_now(env)
+    acquired = acquire_step(env, now=before + timedelta(seconds=skew))
+    after = database_now(env)
+    assert acquired is not None
+    assert (acquired.claim_generation, acquired.attempts) == (1, 1)
+    assert before + timedelta(seconds=30) <= acquired.lease_until <= after + timedelta(seconds=30)
+
+
+@pytest.mark.parametrize("skew", [-900, 900])
+def test_atomic_acquire_live_same_owner_renews_without_an_attempt(env, skew):
+    first = claim(env, lease_seconds=10)
+    before = database_now(env)
+    renewed = acquire_step(
+        env, generation=first.claim_generation, now=before + timedelta(seconds=skew)
+    )
+    after = database_now(env)
+    assert renewed is not None
+    assert (renewed.claim_generation, renewed.attempts, renewed.available_at) == (
+        first.claim_generation,
+        first.attempts,
+        first.available_at,
+    )
+    assert before + timedelta(seconds=30) <= renewed.lease_until <= after + timedelta(seconds=30)
+
+
+def test_atomic_acquire_expired_same_owner_reclaims_and_fences_old_generation(env):
+    first = claim(env, lease_seconds=1)
+    sleep(1.1)
+    recovered = acquire_step(
+        env, generation=first.claim_generation, now=database_now(env) - timedelta(minutes=15)
+    )
+    assert recovered is not None
+    assert (recovered.claim_generation, recovered.attempts) == (2, 2)
+    for operation in ("renew", "fail"):
+        values = dict(
+            owner="worker-one", expected_generation=first.claim_generation, now=database_now(env)
+        )
+        if operation == "renew":
+            values["lease_seconds"] = 30
+        else:
+            values.update(error_code="model_timeout", max_attempts=3)
+        with pytest.raises(IllegalTransition):
+            getattr(env["processing"], operation)(
+                env["message"].message_id, env["access"], **values
+            )
+    assert (
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=database_now(env)
+        )
+        == recovered
+    )
+
+
+def test_two_same_owner_atomic_acquires_from_one_observed_generation_claim_once(env):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: acquire_step(env, generation=0), range(2)))
+    assert sum(receipt is not None for receipt in results) == 1
+    winner = next(receipt for receipt in results if receipt is not None)
+    assert (winner.claim_generation, winner.attempts) == (1, 1)
+    assert claim(env) is None, "the legacy direct claim must not become an implicit renew"
+
+
+def test_atomic_acquire_neither_adopts_changed_generation_nor_steals_live_owner(env):
+    first = claim(env, owner="worker-two")
+    assert acquire_step(env, generation=0) is None
+    assert (
+        acquire_step(
+            env, generation=first.claim_generation, now=database_now(env) + timedelta(days=2)
+        )
+        is None
+    )
+    assert (
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=database_now(env)
+        )
+        == first
+    )
+
+
+def test_atomic_acquire_fast_host_cannot_claim_absolute_future_retry(env):
+    first = claim(env)
+    requested_at = database_now(env)
+    retry_at = requested_at + timedelta(minutes=1)
+    retried = env["processing"].fail(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=requested_at,
+        error_code="model_timeout",
+        max_attempts=3,
+        retry_at=retry_at,
+    )
+    assert retried.available_at == retry_at
+    assert (
+        acquire_step(
+            env, generation=retried.claim_generation, now=requested_at + timedelta(minutes=15)
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize("skew", [-900, 900])
+def test_direct_renew_uses_db_time_even_when_host_disagrees(env, skew):
+    first = claim(env, lease_seconds=10)
+    before = database_now(env)
+    renewed = env["processing"].renew(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=before + timedelta(seconds=skew),
+        lease_seconds=30,
+    )
+    after = database_now(env)
+    assert before + timedelta(seconds=30) <= renewed.lease_until <= after + timedelta(seconds=30)
+    assert (renewed.claim_generation, renewed.attempts) == (first.claim_generation, first.attempts)
+
+
+@pytest.mark.parametrize("operation", ["renew", "fail"])
+def test_direct_write_expired_actual_lease_denies_slow_host(env, operation):
+    first = claim(env, lease_seconds=1)
+    sleep(1.1)
+    values = dict(
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=database_now(env) - timedelta(minutes=15),
+    )
+    if operation == "renew":
+        values["lease_seconds"] = 30
+    else:
+        values.update(error_code="model_timeout", max_attempts=3)
+    with pytest.raises(IllegalTransition):
+        getattr(env["processing"], operation)(env["message"].message_id, env["access"], **values)
+    assert (
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=database_now(env)
+        )
+        == first
+    )
+
+
+def test_fail_future_absolute_retry_uses_original_request_not_db_lease_clock(env):
+    first = claim(env)
+    requested_at = database_now(env) + timedelta(minutes=15)
+    retry_at = requested_at + timedelta(microseconds=1)
+    retried = env["processing"].fail(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=requested_at,
+        error_code="model_timeout",
+        max_attempts=3,
+        retry_at=retry_at,
+    )
+    assert retried.status is MessageProcessingStatus.PENDING and retried.available_at == retry_at
+
+
+def test_worker_db_receipt_read_retains_archived_terminal_and_current_authority(env):
+    first = claim(env)
+    failed = env["processing"].fail(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=database_now(env),
+        error_code="model_failed",
+        max_attempts=3,
+    )
+    # No archive API is implemented. The fixture still obeys the actual monotonic
+    # version/timestamp guard instead of bypassing it to manufacture terminal history.
+    archived = (
+        env["admin"]
+        .execute(
+            "UPDATE agent_conversations SET status='archived',version=version+1,"
+            "updated_at=clock_timestamp() WHERE conversation_id=%s RETURNING version,status",
+            (env["conversation"].conversation_id,),
+        )
+        .fetchone()
+    )
+    assert (archived["version"], archived["status"]) == (3, "archived")
+    assert (
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=database_now(env) + timedelta(days=2)
+        )
+        == failed
+    )
+    env["admin"].execute(
+        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s",
+        (env["access"].actor_id,),
+    )
+    with pytest.raises(PermissionDenied):
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=database_now(env)
+        )
+
+
+def test_atomic_acquire_denies_revoked_current_membership(env):
+    env["admin"].execute(
+        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s",
+        (env["access"].actor_id,),
+    )
+    with pytest.raises(PermissionDenied):
+        acquire_step(env)
+    row = (
+        env["admin"]
+        .execute(
+            "SELECT claim_generation,attempts,status FROM agent_message_processing "
+            "WHERE message_id=%s",
+            (env["message"].message_id,),
+        )
+        .fetchone()
+    )
+    assert (row["claim_generation"], row["attempts"], row["status"]) == (0, 0, "pending")
+
+
+@pytest.fixture
+def short_retention_env(seed_tenants, pg_admin, app_conn_factory, admin_conn_factory):
+    value = build_conversation_env(seed_tenants, pg_admin, app_conn_factory)
+    value["conversation"] = replace(
+        value["conversation"], expires_at=value["now"] + timedelta(seconds=3)
+    )
+    create(value)
+    value["message"] = append_text(value, now=value["now"])
+    value["processing"] = PostgresManagerMessageProcessingRepository(
+        app_conn_factory, maintenance_conn_factory=admin_conn_factory
+    )
+    return value
+
+
+def test_worker_receipt_slow_host_cannot_read_naturally_expired_retention(short_retention_env):
+    env = short_retention_env
+    sleep(3.1)
+    with pytest.raises(PermissionDenied):
+        env["processing"].processing_receipt(
+            env["message"].message_id, env["access"], now=env["now"]
+        )
+
+
+def test_atomic_acquire_rechecks_actual_retention_after_conversation_lock_wait(short_retention_env):
+    env = short_retention_env
+    connected = Event()
+    worker_pid = []
+
+    @contextmanager
+    def app():
+        with env["app"]() as conn:
+            # app_conn_factory has the default tuple row factory until _session
+            # creates its dict cursor. Check this actual connection, not the blocker.
+            pid, role, superuser, bypass = conn.execute(
+                "SELECT pg_backend_pid(),current_user,rolsuper,rolbypassrls "
+                "FROM pg_roles WHERE rolname=current_user"
+            ).fetchone()
+            assert role == "app" and not superuser and not bypass
+            worker_pid.append(pid)
+            conn.commit()
+            connected.set()
+            yield conn
+
+    env["processing"] = PostgresManagerMessageProcessingRepository(
+        app, maintenance_conn_factory=lambda: None
+    )
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with env["admin"].transaction():
+            blocker_pid = env["admin"].execute("SELECT pg_backend_pid() AS pid").fetchone()["pid"]
+            env["admin"].execute(
+                "SELECT conversation_id FROM agent_conversations "
+                "WHERE conversation_id=%s FOR UPDATE",
+                (env["conversation"].conversation_id,),
+            )
+            future = pool.submit(acquire_step, env, generation=0, now=env["now"])
+            start_deadline = monotonic() + 5
+            while not connected.wait(0.01):
+                if future.done():
+                    future.result()  # Surface a startup exception rather than a barrier timeout.
+                    pytest.fail("worker finished before reaching the actual lock path")
+                assert monotonic() < start_deadline, "worker connection did not reach the lock path"
+            deadline = monotonic() + 5
+            blocked = False
+            while monotonic() < deadline:
+                blocked = (
+                    env["admin"]
+                    .execute(
+                        "SELECT %s=ANY(pg_blocking_pids(%s)) AS blocked",
+                        (blocker_pid, worker_pid[0]),
+                    )
+                    .fetchone()["blocked"]
+                )
+                if blocked:
+                    break
+                if future.done():
+                    future.result()
+                    pytest.fail("worker finished before the actual database lock wait")
+                sleep(0.01)
+            assert blocked, "the expiry test must observe the actual database lock wait"
+            expiry_deadline = monotonic() + 5
+            while database_now(env) < env["conversation"].expires_at:
+                assert monotonic() < expiry_deadline, "actual database retention did not expire"
+                sleep(0.01)
+        with pytest.raises(PermissionDenied):
+            future.result(timeout=5)
+    row = (
+        env["admin"]
+        .execute(
+            "SELECT claim_generation,attempts,status FROM agent_message_processing "
+            "WHERE message_id=%s",
+            (env["message"].message_id,),
+        )
+        .fetchone()
+    )
+    assert (row["claim_generation"], row["attempts"], row["status"]) == (0, 0, "pending")

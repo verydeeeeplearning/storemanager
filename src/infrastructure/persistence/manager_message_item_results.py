@@ -2,7 +2,6 @@
 
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
 from typing import Any, cast
 
 from src.domain.entities.manager_conversation import ConversationAccess
@@ -28,6 +27,7 @@ from src.infrastructure.persistence.manager_work_evidence import (
     source_identity,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 _CASE_KINDS = frozenset({ManagerIntentKind.CHANGE, ManagerIntentKind.STOP})
 
@@ -78,28 +78,37 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
             # Menu/staff/case questions and confident responsibility, change and stop items have
             # no owner yet. Closing them explicitly frees the rest of the message (M1 gate).
             disposition, reason, missing = "unsupported", "owner_not_wired", ()
-        now = datetime.now(UTC)
-        result = ManagerMessageItemResult(
-            source.scope.tenant_id,
-            source.conversation_id,
-            source.message_id,
-            source.owner_actor_id,
-            source.claim_generation,
-            item_index,
-            item.kind,
-            item.workload,
-            disposition,
-            reason,
-            missing,
-            (*source.basis, evidence.basis) if evidence else source.basis,
-            source.digest,
-            context.identity.run_id,
-            cast(int, context.run_version),
-            evidence.evidence_id if evidence else None,
-            now,
-            source.expires_at,
-        )
-        with self._work._interpretations._processing._session(access) as cur:
+        repo = self._work._interpretations
+        with repo._processing._session(access) as cur:
+            version = repo._fence(cur, source, context, access, db_now(cur), allow_completed=True)
+            current = repo._get(cur, source, replace(context, run_version=version))
+            if (
+                current is None
+                or item_index >= len(current.items)
+                or current.items[item_index] != item
+            ):
+                raise PermissionDenied("item result classification changed before preparation")
+            now = db_now(cur)
+            result = ManagerMessageItemResult(
+                source.scope.tenant_id,
+                source.conversation_id,
+                source.message_id,
+                source.owner_actor_id,
+                source.claim_generation,
+                item_index,
+                item.kind,
+                item.workload,
+                disposition,
+                reason,
+                missing,
+                (*source.basis, evidence.basis) if evidence else source.basis,
+                source.digest,
+                context.identity.run_id,
+                cast(int, context.run_version),
+                evidence.evidence_id if evidence else None,
+                now,
+                source.expires_at,
+            )
             self.validate_in_transaction(cur, result, source, context, access)
         return result
 
@@ -112,10 +121,13 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
         access: ConversationAccess,
     ) -> None:
         repo = self._work._interpretations
-        version = repo._fence(cur, source, context, access, datetime.now(UTC), allow_completed=True)
+        version = repo._fence(cur, source, context, access, db_now(cur), allow_completed=True)
         current = repo._get(cur, source, replace(context, run_version=version))
         if current is None or result.item_index >= len(current.items):
             raise PermissionDenied("item result classification is unavailable")
+        checked_at = db_now(cur)
+        if result.created_at > checked_at or checked_at >= source.expires_at:
+            raise PermissionDenied("item result private retention is stale")
         item = current.items[result.item_index]
         if (
             (

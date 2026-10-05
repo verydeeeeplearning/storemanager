@@ -96,8 +96,11 @@ def _contributors() -> dict[str, int]:
 # 2026-10-04: `_contributors()` 재실측 171파일/682함수. 새 private intake 보안
 # 회귀가 10% 표류 한계를 넘겨 하한을 올렸다. 매개변수 확장 case 수와 다르다.
 # 측정 전체 목록: docs/release/plan68/evidence/manager-security-scope-refreeze.json
-_BASELINE_FILE_COUNT: Final = 171
-_BASELINE_TEST_COUNT: Final = 682
+# 2026-10-05 통합 M3: exact scanner 3함수 AST로 재실측 201파일/769함수.
+# pytest import/collect/실행 없이 측정했으며 10% 허용폭과 감소 감지는 그대로다.
+# 전체 목록: task-4/evidence/integrated-metadata-sensor-repair/security-scope-measurement.json
+_BASELINE_FILE_COUNT: Final = 201
+_BASELINE_TEST_COUNT: Final = 769
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의

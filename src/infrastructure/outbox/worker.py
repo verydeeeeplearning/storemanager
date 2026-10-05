@@ -125,6 +125,7 @@ class OutboxService:
 
         approved 상태가 된(또는 이미 approved인) 경우에만 enqueue한다. rejected/expired/
         cancelled/missing은 ApprovalNotApproved로 거부 — 미승인 side-effect를 차단한다.
+        manager contact 표식은 신뢰 가능한 source/잠금 배선 전까지 이 직접 경로에서 거부한다.
         """
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -134,6 +135,22 @@ class OutboxService:
             if role != Role.PLATFORM.value and str(approver.tenant_id) != scope.tenant_id:
                 raise ApprovalNotApproved("approver tenant does not match approval scope")
             with conn.cursor(row_factory=dict_row) as cur:
+                # Inspect a stable row before any approval CAS or effect insertion.
+                # This locks only approval, without adding a late/reversed Case lock.
+                cur.execute(
+                    "SELECT manager_contact_preview, manager_contact_semantic_hash, preview_ref "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotApproved("approval request not found")
+                if (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalNotApproved("manager contact approval is not enabled")
                 cur.execute(
                     "UPDATE approval_requests SET status='approved', decided_at=now(), "
                     "decided_by=%s WHERE id=%s AND status='pending' "

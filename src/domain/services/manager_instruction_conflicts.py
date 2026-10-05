@@ -26,7 +26,7 @@ from src.domain.entities.manager_responsibility import (
     _uuid,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import ManagerRepositoryActor
+from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
 from src.domain.services.delegation_policy import CompiledDelegationPolicy
 from src.domain.services.manager_authority import (
     AuthorityPath,

@@ -54,9 +54,15 @@ from src.domain.value_objects.manager import CaseLifecycle
 from src.infrastructure.persistence.manager_decision_repository import (
     PostgresManagerDecisionRepository,
 )
+from src.infrastructure.persistence.manager_intent_family_repository import (
+    check_family_publication,
+    fence_intent_families,
+    link_family_publication,
+)
 from src.infrastructure.persistence.manager_message_processing import (
     PostgresManagerMessageProcessingRepository,
 )
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 def decode_intent_payload(raw: dict[str, Any]) -> ManagerIntentPayload:
@@ -389,6 +395,8 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
             ).encode()
         ).hexdigest()
         with self._processing._session(access) as cur:
+            # Match confirm's order before taking conversation/processing locks.
+            fence_intent_families(cur, access, self._decisions)
             conversation, receipt = self._processing._locked_processing(cur, source, access, now)
             cur.execute(
                 "SELECT * FROM agent_intent_publications "
@@ -409,9 +417,29 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
                 original = self._drafts(cur, access.tenant_id, source)
                 if len(original) != len(drafts):
                     raise ManagerContractConflict("published review expired; fresh review required")
+                # This is immutable publication replay, never another adoption.
+                # The ordinary before_publish hook requires a live producer and
+                # remains skipped; family linkage must still be exact.
+                check_family_publication(
+                    cur,
+                    access,
+                    original,
+                    source_message_id=source,
+                    item_count=len(original) + len(item_results),
+                    replay=True,
+                )
                 return original
+            family_reservation = check_family_publication(
+                cur,
+                access,
+                drafts,
+                source_message_id=source,
+                item_count=len(drafts) + len(item_results),
+                replay=False,
+            )
             if before_publish is not None:
                 before_publish(cur)
+            now = db_now(cur)
             if isinstance(result, str):
                 content = self._processing._prepare(cur, conversation, result, now)
                 result = ConversationMessage(
@@ -583,4 +611,18 @@ class PostgresManagerIntentRepository(ManagerIntentRepositoryPort):
                         decision.decision_id,
                     ),
                 )
+            # Deferred SQL defense prevents an old publisher from committing a
+            # reserved draft without this link. Both persist or both roll back.
+            link_family_publication(cur, access, drafts, family_reservation, self._decisions)
+            self._processing._publication_horizon(
+                cur,
+                conversation,
+                receipt,
+                access,
+                result,
+                owner=processor_owner,
+                expected_generation=expected_generation,
+                expires_at=tuple(draft.expires_at for draft in drafts)
+                + tuple(item.expires_at for item in item_results),
+            )
             return drafts

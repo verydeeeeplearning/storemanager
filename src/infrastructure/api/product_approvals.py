@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from collections.abc import Callable
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -20,7 +21,9 @@ from src.application.use_cases.product_actions import (
     stage_product_action,
 )
 from src.domain.entities.core import Actor
+from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.manager_contact_preview import ManagerContactApprovalPreview
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.identifiers import TenantId
 from src.infrastructure.api.authz import (
@@ -32,6 +35,7 @@ from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     ApprovalStateConflict,
     PostgresApprovalProcessor,
+    manager_contact_preview_from_approval,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.schedule_approval import (
@@ -71,9 +75,51 @@ def _validate_preview_hash(value: str) -> None:
         raise InvalidValue("expected_preview_hash must be a lowercase SHA-256 digest")
 
 
+def _unavailable_contact_review(row: dict[str, Any]) -> dict[str, Any]:
+    """Approval-list-authorized metadata only; never disclose failed source details."""
+    metadata = {
+        key: row[key]
+        for key in (
+            "id",
+            "kind",
+            "source",
+            "store_name",
+            "target_kind",
+            "required_role",
+            "created_at",
+            "preview_hash",
+        )
+        if key in row
+    }
+    preview_ref = row.get("preview_ref")
+    public_ref = (
+        preview_ref
+        if isinstance(preview_ref, str)
+        and re.fullmatch(r"manager-contact:v1:sha256:[0-9a-f]{64}", preview_ref)
+        else None
+    )
+    return {
+        **metadata,
+        "review_state": "unavailable",
+        "action_preview": "연락 요청의 현재 근거를 확인하지 못했습니다.",
+        "manager_contact_preview": None,
+        "manager_contact_semantic_hash": None,
+        "preview_ref": public_ref,
+    }
+
+
 class PostgresProductApprovalService:
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        manager_contact_review_guard: Callable[
+            [Any, ProductIdentity, ManagerContactApprovalPreview], None
+        ]
+        | None = None,
+    ) -> None:
         self._connect = conn_factory
+        self._manager_contact_review_guard = manager_contact_review_guard
 
     def stage(self, identity: ProductIdentity, action: ProductAction) -> StagedProductAction:
         """Persist a non-effectful product proposal; never create a run or outbox job."""
@@ -251,6 +297,8 @@ class PostgresProductApprovalService:
                     #    화면은 NULL 을 받으면 "내용 미기재" 라고 말한다.
                     "approval.created_at, approval.action_preview, "
                     "approval.preview_hash, approval.preview_ref, "
+                    "approval.execute_before, approval.manager_contact_preview, "
+                    "approval.manager_contact_semantic_hash, "
                     "approval.requester_actor_id::text AS requester_actor_id "
                     "FROM approval_requests approval "
                     "JOIN graph_runs run ON run.tenant_id=approval.tenant_id "
@@ -275,7 +323,34 @@ class PostgresProductApprovalService:
                         list(allowed_stores),
                     ),
                 )
-                return proposals + list(cur.fetchall())
+                runs = []
+                for row in cur.fetchall():
+                    try:
+                        contact_preview = manager_contact_preview_from_approval(
+                            row, tenant_id=identity.tenant_id
+                        )
+                        if contact_preview is not None:
+                            if self._manager_contact_review_guard is None:
+                                raise PermissionDenied(
+                                    "current contact review guard is unavailable"
+                                )
+                            self._manager_contact_review_guard(cur, identity, contact_preview)
+                            row["manager_contact_preview"] = contact_preview.to_payload()
+                            row["execute_before"] = contact_preview.review_expires_at.isoformat()
+                            row["review_state"] = "ready"
+                        else:
+                            for key in (
+                                "manager_contact_preview",
+                                "manager_contact_semantic_hash",
+                                "execute_before",
+                            ):
+                                row.pop(key, None)
+                    except (InvalidValue, PermissionDenied, ManagerContractConflict):
+                        # SQL above already checks the current reviewer/list scope. Preserve
+                        # only its operational metadata; source ACL does not grant raw scope.
+                        row = _unavailable_contact_review(row)
+                    runs.append(row)
+                return proposals + runs
 
     def decide(
         self,
@@ -331,6 +406,21 @@ class PostgresProductApprovalService:
             )
             if approval["required_role"] not in self._runtime_roles(identity):
                 raise PermissionDenied("reviewer role does not satisfy runtime approval")
+            if decision == "approve":
+                contact_preview = manager_contact_preview_from_approval(
+                    approval, tenant_id=identity.tenant_id
+                )
+                if contact_preview is not None:
+                    if self._manager_contact_review_guard is None:
+                        raise PermissionDenied(
+                            "manager contact approval requires a configured current source guard"
+                        )
+                    try:
+                        self._manager_contact_review_guard(cur, identity, contact_preview)
+                    except ManagerContractConflict as exc:
+                        raise ApprovalStateConflict(
+                            "manager contact approval inputs changed; create a new review"
+                        ) from exc
             try:
                 validate_schedule_approval_from_cursor(
                     cur,

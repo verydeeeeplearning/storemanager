@@ -47,6 +47,7 @@ from src.infrastructure.persistence.manager_event_repository import (
     lock_manager_correlation,
 )
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 from src.infrastructure.runtime.automation_worker import (
     resolve_platform_service_principal_from_cursor,
@@ -463,9 +464,14 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             (f"{scope.tenant_id}:delegation-revocation",),
         )
         try:
-            current = self._policies.snapshot_from_cursor(
-                cur, identity, capability=capability, feature_id=feature
-            )
+            if capability == "mgr01":
+                current = self._policies.snapshot_from_cursor(
+                    cur, identity, capability=capability, feature_id=feature, observe_now=db_now
+                )
+            else:
+                current = self._policies.snapshot_from_cursor(
+                    cur, identity, capability=capability, feature_id=feature
+                )
         except InvalidValue as exc:
             raise PermissionDenied("current decision policy is unavailable") from exc
         return current, self._runtime.resolve(identity, current, capability=capability)

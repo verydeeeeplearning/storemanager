@@ -20,7 +20,11 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from src.domain.entities.core import Actor
-from src.domain.errors import InvalidValue
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.manager_contact_preview import (
+    ManagerContactApprovalPreview,
+    parse_manager_contact_approval_payload,
+)
 from src.domain.value_objects.approval_saga import (
     aggregate_payload_hash,
     aggregate_steps_payload,
@@ -151,6 +155,35 @@ def _validate_approver_scope(approver: Actor, scope: Any) -> None:
         raise PermissionError("approver tenant does not match approval scope")
 
 
+def manager_contact_preview_from_approval(
+    value: dict[str, Any],
+    *,
+    tenant_id: str,
+) -> ManagerContactApprovalPreview | None:
+    """Verify public stored/intent scope; current authority remains the injected same-Tx guard."""
+    payload = value.get("manager_contact_preview")
+    semantic_hash = value.get("manager_contact_semantic_hash")
+    if payload is None and semantic_hash is None:
+        if str(value.get("preview_ref", "")).startswith("manager-contact:"):
+            raise InvalidValue("manager contact approval requires its typed public preview")
+        return None
+    if payload is None or semantic_hash is None:
+        raise InvalidValue("manager contact approval requires both payload and semantic hash")
+    contact_review = parse_manager_contact_approval_payload(payload, semantic_hash)
+    expiry = value.get("execute_before")
+    if not isinstance(expiry, (str, datetime)):
+        raise InvalidValue("manager contact approval requires exact expiry")
+    if (
+        contact_review.manager_binding.tenant_id != tenant_id
+        or contact_review.manager_binding.store_id != str(value.get("store_id"))
+        or value.get("preview_ref") != f"manager-contact:v1:sha256:{contact_review.semantic_hash}"
+        or value.get("action_preview") != contact_review.action_preview
+        or canonical_execute_before(expiry) != contact_review.review_expires_at.isoformat()
+    ):
+        raise InvalidValue("manager contact public scope differs from its approval envelope")
+    return contact_review
+
+
 class PostgresApprovalStager:
     """write run park 시 approval_requests 행을 **멱등 생성**한다 (PLAN_38 F-D-3 stage 노드).
 
@@ -158,11 +191,25 @@ class PostgresApprovalStager:
     로 UNIQUE 충돌 시 기존 행 id를 반환(재구동·재시드에도 1행). graph_resumes FK 대상이 된다.
     """
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        manager_contact_source_guard: Callable[
+            [Any, str, Any, ManagerContactApprovalPreview, dict[str, Any]], None
+        ]
+        | None = None,
+    ) -> None:
         self._connect = conn_factory
+        self._manager_contact_source_guard = manager_contact_source_guard
 
     def __call__(self, run_id: str, scope: Any, tool_intent: dict[str, Any] | None) -> str:
         intent = tool_intent or {}
+        contact_preview = manager_contact_preview_from_approval(intent, tenant_id=scope.tenant_id)
+        if contact_preview is not None and self._manager_contact_source_guard is None:
+            raise PermissionDenied(
+                "manager contact staging requires a configured current source guard"
+            )
         tier = intent.get("tier", "R2")
         if tier not in _APPROVAL_TIERS:
             tier = "R2"
@@ -240,6 +287,14 @@ class PostgresApprovalStager:
                 "execute_before": execute_before,
                 "store_id": intent.get("store_id", "") or None,
                 "required_approval_role": required_role,
+                **(
+                    {
+                        "manager_contact_preview": contact_preview.to_payload(),
+                        "manager_contact_semantic_hash": contact_preview.semantic_hash,
+                    }
+                    if contact_preview is not None
+                    else {}
+                ),
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -278,54 +333,87 @@ class PostgresApprovalStager:
                 )
                 if graph_store_id != store_id:
                     raise ApprovalStateConflict("approval store does not match its durable run")
-                cur.execute(
-                    "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, tool_call_id, "
-                    "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
-                    "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
-                    "outbox_job_type, outbox_idempotency_key, execute_before, aggregate_steps, "
-                    "aggregate_payload_hash, idempotency_key, action_preview, status) VALUES "
-                    "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
-                    "%(tool_call_id)s, %(requester)s, "
-                    "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
-                    "%(preview_ref)s, "
-                    "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
-                    "%(outbox_idempotency_key)s, %(execute_before)s, %(aggregate_steps)s, "
-                    "%(aggregate_payload_hash)s, %(idem)s, %(action_preview)s, "
-                    "'pending') "
-                    "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *",
-                    {
-                        "t": scope.tenant_id,
-                        "action_preview": action_preview,
-                        "store_id": store_id,
-                        "r": run_id,
-                        "tier": tier,
-                        "requester": requester,
-                        "tool_call_id": tool_call_id,
-                        "required_role": required_role,
-                        "tk": target_kind,
-                        "tid": run_id,  # target_id(text) — run_id 파라미터(uuid)와 타입 분리
-                        "ah": action_hash,
-                        "ph": preview_hash,
-                        "preview_ref": preview_ref,
-                        "payload_ref": payload_ref,
-                        "payload_hash": payload_hash,
-                        "outbox_job_type": outbox_job_type,
-                        "outbox_idempotency_key": outbox_idempotency_key,
-                        "execute_before": execute_before,
-                        "aggregate_steps": (
-                            Jsonb(aggregate_steps) if aggregate_steps is not None else None
-                        ),
-                        "aggregate_payload_hash": aggregate_hash,
-                        "idem": idem,
-                    },
-                )
-                row = cur.fetchone()
-                if row is None:
+                row = None
+                if contact_preview is not None:
                     cur.execute(
-                        "SELECT * FROM approval_requests WHERE tenant_id=%s AND idempotency_key=%s",
+                        "SELECT * FROM approval_requests WHERE tenant_id=%s "
+                        "AND idempotency_key=%s FOR UPDATE",
                         (scope.tenant_id, idem),
                     )
+                    existing = cur.fetchone()
+                    if existing is not None and existing["status"] in {
+                        "approved",
+                        "rejected",
+                        "expired",
+                        "cancelled",
+                    }:
+                        # An exact immutable receipt grants no fresh preview or execution.
+                        row = existing
+                if row is None:
+                    if contact_preview is not None:
+                        assert self._manager_contact_source_guard is not None
+                        self._manager_contact_source_guard(
+                            cur, run_id, scope, contact_preview, intent
+                        )
+                    cur.execute(
+                        "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, "
+                        "tool_call_id, "
+                        "requester_actor_id, required_role, action_risk_tier, "
+                        "target_kind, target_id, "
+                        "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
+                        "outbox_job_type, outbox_idempotency_key, execute_before, aggregate_steps, "
+                        "aggregate_payload_hash, idempotency_key, action_preview, "
+                        "manager_contact_preview, manager_contact_semantic_hash, status) VALUES "
+                        "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
+                        "%(tool_call_id)s, %(requester)s, "
+                        "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
+                        "%(preview_ref)s, "
+                        "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
+                        "%(outbox_idempotency_key)s, %(execute_before)s, %(aggregate_steps)s, "
+                        "%(aggregate_payload_hash)s, %(idem)s, %(action_preview)s, "
+                        "%(manager_contact_preview)s, %(manager_contact_semantic_hash)s, "
+                        "'pending') "
+                        "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *",
+                        {
+                            "t": scope.tenant_id,
+                            "action_preview": action_preview,
+                            "manager_contact_preview": Jsonb(contact_preview.to_payload())
+                            if contact_preview is not None
+                            else None,
+                            "manager_contact_semantic_hash": contact_preview.semantic_hash
+                            if contact_preview is not None
+                            else None,
+                            "store_id": store_id,
+                            "r": run_id,
+                            "tier": tier,
+                            "requester": requester,
+                            "tool_call_id": tool_call_id,
+                            "required_role": required_role,
+                            "tk": target_kind,
+                            "tid": run_id,  # target_id(text) — run_id 파라미터(uuid)와 타입 분리
+                            "ah": action_hash,
+                            "ph": preview_hash,
+                            "preview_ref": preview_ref,
+                            "payload_ref": payload_ref,
+                            "payload_hash": payload_hash,
+                            "outbox_job_type": outbox_job_type,
+                            "outbox_idempotency_key": outbox_idempotency_key,
+                            "execute_before": execute_before,
+                            "aggregate_steps": (
+                                Jsonb(aggregate_steps) if aggregate_steps is not None else None
+                            ),
+                            "aggregate_payload_hash": aggregate_hash,
+                            "idem": idem,
+                        },
+                    )
                     row = cur.fetchone()
+                    if row is None:
+                        cur.execute(
+                            "SELECT * FROM approval_requests WHERE tenant_id=%s "
+                            "AND idempotency_key=%s",
+                            (scope.tenant_id, idem),
+                        )
+                        row = cur.fetchone()
                 assert row is not None
                 if (
                     str(row["run_id"]) != run_id
@@ -351,6 +439,11 @@ class PostgresApprovalStager:
                     != execute_before
                     or row["aggregate_steps"] != aggregate_steps
                     or row["aggregate_payload_hash"] != aggregate_hash
+                    or (contact_preview is not None and row["action_preview"] != action_preview)
+                    or row.get("manager_contact_preview")
+                    != (contact_preview.to_payload() if contact_preview is not None else None)
+                    or row.get("manager_contact_semantic_hash")
+                    != (contact_preview.semantic_hash if contact_preview is not None else None)
                 ):
                     raise ApprovalStateConflict(
                         "approval idempotency replay changed its immutable envelope"
@@ -433,7 +526,8 @@ class PostgresApprovalProcessor:
                     "SELECT status, requester_actor_id, required_role, run_id, "
                     "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
                     "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
-                    "aggregate_steps, aggregate_payload_hash, "
+                    "aggregate_steps, aggregate_payload_hash, action_preview, "
+                    "manager_contact_preview, manager_contact_semantic_hash, "
                     "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
                     "AS execution_expired "
                     "FROM approval_requests WHERE id=%s FOR UPDATE",
@@ -442,6 +536,15 @@ class PostgresApprovalProcessor:
                 approval = cur.fetchone()
                 if approval is None:
                     raise ApprovalNotFound("approval request not found")
+                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")
                 if approval_guard is not None:
                     approval_guard(cur, approval)
                 if str(approval["requester_actor_id"]) == approver.id:

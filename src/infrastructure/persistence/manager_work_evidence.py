@@ -34,6 +34,7 @@ from src.infrastructure.persistence.manager_interpretation_repository import (
     PostgresManagerInterpretationRepository,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
 
 _FEATURES = {"staffing": "F03", "margin": "F05", "grants": "F06"}
@@ -84,6 +85,29 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
         sources: PostgresManagerWorkSources,
     ) -> None:
         self._interpretations, self._sources = interpretations, sources
+
+    def _validate_current_source(
+        self,
+        cur: Any,
+        source: ManagerIntelligenceInput,
+        context: RunContext,
+        access: ConversationAccess,
+    ) -> datetime:
+        """Recheck the same bound private source after the last producer run wait."""
+        initial_now = db_now(cur)
+        self._interpretations._inputs.validate_interpretation_in_transaction(
+            cur,
+            source,
+            access,
+            processor_owner=cast(
+                str, context.identity.authority_context["manager_processor_owner"]
+            ),
+            now=initial_now,
+        )
+        checked_at = db_now(cur)
+        if source.expires_at <= checked_at:
+            raise PermissionDenied("work evidence private source has expired")
+        return checked_at
 
     @staticmethod
     def _binding(
@@ -202,6 +226,7 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
             )
             row = cur.fetchone()
             prior = _decode(row["payload"]) if row else None
+            checked_at = self._validate_current_source(cur, source, context, access)
             if prior is not None:
                 self._binding(prior, source, item_index)
             if prior is not None and prior.source_sha256 == digest:
@@ -220,7 +245,7 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
                 item.business_date,
                 digest,
                 encoded,
-                now,
+                checked_at,
                 source.expires_at,
             )
             cur.execute(
@@ -240,7 +265,7 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
                     snapshot.version,
                     digest,
                     Jsonb(_payload(snapshot)),
-                    now,
+                    checked_at,
                     snapshot.expires_at,
                 ),
             )
@@ -272,10 +297,11 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
         now = datetime.now(UTC)
         with self._interpretations._processing._session(access) as cur:
             self._interpretations._fence(cur, source, context, access, now, allow_completed=True)
+            checked_at = self._validate_current_source(cur, source, context, access)
             cur.execute(
                 "SELECT payload FROM agent_manager_work_evidence WHERE tenant_id=%s AND "
                 "evidence_id=%s AND expires_at>%s",
-                (scope.tenant_id, evidence.evidence_id, now),
+                (scope.tenant_id, evidence.evidence_id, checked_at),
             )
             row = cur.fetchone()
             if row is None or _decode(row["payload"]) != evidence:

@@ -1,3 +1,5 @@
+import { parseManagerContactReview, type ManagerContactReview } from './manager-contact-review';
+
 /**
  * 승인 검토함의 판정 규칙 (PLAN_49 M4 잔여 — 새 셸 승인 표면).
  *
@@ -53,6 +55,8 @@ export type ApprovalItem = {
   readonly createdAt: string | null;
   /** 근거 원문 참조. 런타임 승인만 싣는다. */
   readonly previewRef: string | null;
+  readonly managerContact?: ManagerContactReview | null;
+  readonly contactUnavailable?: boolean;
 };
 
 export type ApprovalQueue = {
@@ -88,12 +92,21 @@ function item(value: unknown): ApprovalItem | null {
     ? raw.preview_hash
     : null;
 
+  const contactRow = Object.hasOwn(raw, 'manager_contact_preview') || Object.hasOwn(raw, 'manager_contact_semantic_hash')
+    || Object.hasOwn(raw, 'review_state')
+    || (typeof raw.preview_ref === 'string' && raw.preview_ref.startsWith('manager-contact:'));
+  const candidate = contactRow ? parseManagerContactReview(raw.manager_contact_preview) : null;
+  const contact = candidate && kind === 'run' && raw.source === 'runtime_approval' && raw.review_state === 'ready'
+    && typeof raw.manager_contact_semantic_hash === 'string' && PREVIEW_HASH.test(raw.manager_contact_semantic_hash)
+    && raw.preview_ref === `manager-contact:v1:sha256:${raw.manager_contact_semantic_hash}`
+    && raw.store_id === candidate.storeId && raw.execute_before === candidate.reviewExpiresAt ? candidate : null;
+
   return {
     id,
     kind,
     storeName: text(raw.store_name, '매장 미지정'),
     targetKind: text(raw.target_kind, '대상 미기재'),
-    actionPreview: text(raw.action_preview, '내용 미기재'),
+    actionPreview: contactRow ? '직원 연락 요청 검토' : text(raw.action_preview, '내용 미기재'),
     riskTier: text(raw.action_risk_tier, '등급 미기재'),
     previewHash: hash,
     // 🔒 빈 문자열은 `''` 로 둔다 — 라벨 함수가 "미기재" 를 말하는 임자다.
@@ -101,7 +114,9 @@ function item(value: unknown): ApprovalItem | null {
     source: text(raw.source, ''),
     requiredRole: text(raw.required_role, ''),
     createdAt: typeof raw.created_at === 'string' && raw.created_at ? raw.created_at : null,
-    previewRef: typeof raw.preview_ref === 'string' && raw.preview_ref ? raw.preview_ref : null,
+    previewRef: typeof raw.preview_ref === 'string' && raw.preview_ref
+      && (!contactRow || /^manager-contact:v1:sha256:[0-9a-f]{64}$/.test(raw.preview_ref)) ? raw.preview_ref : null,
+    ...(contactRow ? { managerContact: contact, contactUnavailable: contact === null } : {}),
   };
 }
 
@@ -127,13 +142,17 @@ export function parseApprovalQueue(value: unknown): ApprovalQueue | null {
 
 export type Decidability = { ok: true } | { ok: false; reason: string };
 
-export function decidability(entry: ApprovalItem): Decidability {
+export function decidability(entry: ApprovalItem, decision: 'approve' | 'reject' = 'approve'): Decidability {
   if (entry.previewHash === null) {
     // 🔒 사용자 입력 탓으로 읽히는 문구를 쓰지 않는다 — 사용자가 입력한 것이 없다.
     return {
       ok: false,
       reason: '서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.',
     };
+  }
+  if (decision === 'approve' && (entry.contactUnavailable
+    || (entry.managerContact && Date.now() >= Date.parse(entry.managerContact.reviewExpiresAt)))) {
+    return { ok: false, reason: '연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다.' };
   }
   return { ok: true };
 }

@@ -181,10 +181,16 @@ from src.infrastructure.composition.parts import (
     build_manager_decision_repository as build_manager_decision_repository,
 )
 from src.infrastructure.composition.parts import (
+    build_manager_instruction_conflict_repository as build_manager_instruction_conflict_repository,
+)
+from src.infrastructure.composition.parts import (
     build_manager_intelligence as build_manager_intelligence,
 )
 from src.infrastructure.composition.parts import (
     build_manager_intent_acceptance_repository as build_manager_intent_acceptance_repository,
+)
+from src.infrastructure.composition.parts import (
+    build_manager_intent_family_repository as build_manager_intent_family_repository,
 )
 from src.infrastructure.composition.parts import (
     build_manager_intent_repository as build_manager_intent_repository,

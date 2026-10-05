@@ -23,6 +23,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
+from src.application.use_cases.manager_intents import ManagerIntents
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
 from src.domain.errors import (
     BudgetExhausted,
@@ -262,6 +264,7 @@ def create_app(
     assistant_service: AssistantService | None = None,
     manager_conversations_service: ManagerConversationService | None = None,
     manager_intents_service: ManagerIntentService | None = None,
+    manager_intent_families_service: ManagerIntentFamilies | None = None,
     manager_message_processing_ready: Callable[[], bool] | None = None,
     manager_worker_delayed_probe: Callable[[], bool] | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
@@ -358,6 +361,10 @@ def create_app(
         manager_conversations_service = build_manager_conversations_service()
     if manager_intents_service is None:
         manager_intents_service = build_default_manager_intents_service()
+    if manager_intent_families_service is None and isinstance(
+        manager_intents_service, ManagerIntents
+    ):
+        manager_intent_families_service = manager_intents_service.families
     if manager_message_processing_ready is None:
         # Message intake opens only while this deployment's tick can process it.
         manager_message_processing_ready = manager_message_worker_configured
@@ -780,6 +787,7 @@ def create_app(
         create_manager_intents_router(
             identity_resolver=product_identity_resolver,
             service=manager_intents_service,
+            families=manager_intent_families_service,
         )
     )
     app.include_router(

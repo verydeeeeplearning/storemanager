@@ -7,6 +7,7 @@ consult this adapter again.
 
 from __future__ import annotations
 
+import datetime as datetime_types
 import hashlib
 import json
 from collections.abc import Callable, Mapping
@@ -129,13 +130,24 @@ class PostgresPolicyProvider:
                 return self.platform_snapshot_from_cursor(cur, identity, purpose=purpose)
 
     def snapshot_from_cursor(
-        self, cur: Any, identity: RuntimeIdentity, *, capability: str, feature_id: str | None = None
+        self,
+        cur: Any,
+        identity: RuntimeIdentity,
+        *,
+        capability: str,
+        feature_id: str | None = None,
+        observe_now: Callable[[Any], datetime] | None = None,
     ) -> PolicySnapshot:
         """Read and freeze policy inside the caller's atomic run-create transaction."""
         if not capability.strip():
             raise InvalidValue("capability is required for tool-policy projection")
         return self._snapshot(
-            cur, identity, capability=capability, purpose=None, feature_id=feature_id
+            cur,
+            identity,
+            capability=capability,
+            purpose=None,
+            feature_id=feature_id,
+            observe_now=observe_now,
         )
 
     def platform_snapshot_from_cursor(
@@ -182,6 +194,7 @@ class PostgresPolicyProvider:
         capability: str | None,
         purpose: str | None,
         feature_id: str | None = None,
+        observe_now: Callable[[Any], datetime] | None = None,
     ) -> PolicySnapshot:
         if not identity.model_name:
             raise InvalidValue("a frozen model is required before policy snapshot creation")
@@ -287,12 +300,19 @@ class PostgresPolicyProvider:
             )
         else:
             definition = require_capability(capability)
+            checked_at = observe_now(cur) if observe_now is not None else datetime.now(UTC)
+            if (
+                not isinstance(checked_at, datetime_types.datetime)
+                or checked_at.tzinfo is None
+                or checked_at.utcoffset() is None
+            ):
+                raise InvalidValue("policy observation must be an aware datetime")
             delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
                 cur,
                 tenant_id=identity.tenant_id,
                 store_id=identity.store_id,
                 feature_id=self._delegation_feature(identity, definition.feature_ids, feature_id),
-                now=datetime.now(UTC),
+                now=checked_at,
             )
 
         frozen_source = {

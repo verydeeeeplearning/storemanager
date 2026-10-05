@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -16,6 +16,7 @@ from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import PermissionDenied
 from src.domain.interfaces.ports import ManagerPlanResultsPort, RunContext
 from src.infrastructure.persistence.manager_plan_source import PostgresManagerPlanSource
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 def _payload(candidate: ManagerNextActionCandidate) -> dict[str, Any]:
@@ -46,10 +47,15 @@ class PostgresManagerPlanResults(ManagerPlanResultsPort):
         *,
         allow_completed: bool = False,
     ) -> None:
-        now = datetime.now(UTC)
+        now = db_now(cur)
         _, receipt = self._source._preparer._work._interpretations._processing._locked_processing(
             cur, prepared.input.message_id, access, now
         )
+        self._source._fence(cur, context, access, allow_completed=allow_completed)
+        # The first SQL predicate can be evaluated before its row-lock wait. The
+        # same existing predicate is fresh once this transaction holds the lock.
+        self._source._fence(cur, context, access, allow_completed=allow_completed)
+        now = db_now(cur)
         _require_claim(
             receipt,
             str(context.identity.authority_context["manager_processor_owner"]),
@@ -58,7 +64,6 @@ class PostgresManagerPlanResults(ManagerPlanResultsPort):
         )
         if prepared.input.expires_at <= now:
             raise PermissionDenied("private plan source retention expired")
-        self._source._fence(cur, context, access, allow_completed=allow_completed)
 
     def for_publication(
         self, context: RunContext, access: ConversationAccess

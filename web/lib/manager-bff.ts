@@ -114,7 +114,7 @@ export function managerError(
       trace_ref: traceRef,
       ...(detail === undefined ? {} : { detail }),
     },
-    { status },
+    { status, headers: { 'cache-control': 'no-store' } },
   );
 }
 
@@ -496,6 +496,7 @@ export type FeatureMutationKind =
   // 🔵 PLAN_57 Phase 5 — 자동배정. 담당자를 **받지 않는** 것이 이 계약의 요점이다.
   | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
+  | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection'
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
   | 'schedule-availability'
@@ -795,6 +796,17 @@ export function featureMutation(
       case 'vacancy-detect': return shape(value, {
         store_id: uuid, date_from: isoDate, date_to: isoDate, timezone: text(1, 100),
       });
+      // The existing backend /me handlers derive the staff actor from the session.
+      // An unavailable response can omit the private note entirely.
+      case 'vacancy-response': return shape(value, {
+        response: literal('available', 'unavailable', 'question'), idempotency_key: idempotency,
+      }, { note: (note) => note === null || (typeof note === 'string' && note.length <= 500) });
+      case 'vacancy-withdrawal': return shape(value, {
+        reason: text(1, 500), idempotency_key: idempotency,
+      });
+      case 'vacancy-objection': return shape(value, {
+        reason: text(1, 1000), idempotency_key: idempotency,
+      }, { evidence_refs: list((ref) => typeof ref === 'string', 0, 20) });
       case 'attendance-correction': return shape(value, {
         storeId: uuid, staffId: text(1, 200), originalAttendanceId: uuid,
         proposedChange, reason, evidenceRefs: list(text(1, 300), 0, 20), idempotencyKey: text(8, 200),

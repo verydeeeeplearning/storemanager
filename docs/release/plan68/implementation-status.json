@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-05T08:37:05.286432+00:00",
+  "updated_at": "2026-10-05T15:45:24.808744+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -1472,9 +1472,17 @@
         "docs/release/plan68/m1-gate-record-20261004.md"
       ],
       "limitations": "Scope per D68-16 (intake and revisit). Real-device mobile text smoke unverified. Not a release, pilot or customer claim."
+    },
+    {
+      "id": "G68-M2",
+      "status": "met_locally_with_recorded_gaps",
+      "evidence": [
+        "docs/release/plan68/m2-gate-record-20261005.md"
+      ],
+      "limitations": "K08-A/M2 and U05 read/registered next-check only. Scoped G5/mutation/browser evidence and recorded gaps apply. Not whole Q03/U05/M3/all49/21 requirements or LOCAL/PILOT/EXPAND/external rollout."
     }
   ],
-  "next_action": "Preserve full M2 exit0 evidence without completing unfinished tasks; validate isolated M3 migrations/catalog and owning PG, then close actual acceptance gaps. External holds remain.",
+  "next_action": "Close only criteria-proven M2 task rows; continue mandatory local authority fencing, U07 staff request login return and U08 owner review/result lifecycle. Preserve all external holds; do not infer all49 completion from full gate pass.",
   "running_checks": [
     {
       "at": "2026-10-05T03:55:33.919679+00:00",
@@ -2539,6 +2547,18 @@
       "artifact": "../../../../evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json",
       "checks": "M3 common Case/event READ COMMITTED first-head race owning57 exit0; attention owning29 and related36 exit0, hard-exit137 actual; liveness12 earlier exit0.",
       "limitations": "M3 full/browser, F2 lease/settlement clocks, independent final gate judgment pending; U08 phaseA RED17 currently under repair; no task completion or operational contact authority."
+    },
+    {
+      "at": "2026-10-05T14:44:14.366397+00:00",
+      "artifact": "../../../../evidence/plan68-integrated-full-after-env-correction-result.json",
+      "checks": "Primary HEAD 07a0e5b7291823859ac130e94921eb1dfe6a3c85 + approved integrated delta; full83857 source3005/digest df6be10ac97219fb24988469d665704d71fe2de48fed11c1d32ccec493849b34: actual exit1, backend10801passed/40skipped exit0; web2998passed/1failed/6skipped exit1; required base47/expanded68 all actual setup/call/teardown passed. Separate root evidence: K08 owning53 then common-isolation57; attention owning29/related36, liveness12; F2 Phase1 owning39/related48, Phase2 new11/related151, Phase3 owning18/shared173/default21; U08 R1 actual124/R2 actual130; manager11 retry0; critical v3five + v4S4one in distinct runs; G5-A actual1; K09 primary actual41passed/18.77s exit0 (new18), source77f0a2ae; staff review UI owning19/type/lint exit0 and actual browser1passed/8.5s/retry0; contact clock v1 21pass1fail preserved -> v2 owning22passed/6.01s/exit0 session49230; callback3/matcher38 preserved, product/fixture expiry0. Intermediate full93943 halted by root after four dangling document citations: actual exit2/1failed1185passed31skipped/189.48s, source3007 changed0. Only four TESTING evidence links repaired; owning citation sensor4passed/0.02s/exit0 (root report; freeze confirms4pass/exit0). Full79285 actual exit1/backend6failed10842passed40skipped/2365.19s, frozen3007/digest ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5 unchanged. All required47/expanded68 individual cases passed but backend-global metadata_valid/required_binding_complete false; no gate promotion. Runner injection of DATABASE_URL/STOREOS_APP_DSN/STOREOS_SERVICE_DSN autowired six negative-configuration tests; only these3 aliases removed, actual owning6passed/3.81s/exit0 session85158 with product/test0 and source change0. Corrected runner SHA 51015f0e948218d25bff9c42d97c04dd46a539d67e1a50b82d2e8f2ae41cc8b1; new literal full root session80891 started2026-10-05T14:37:45.367710+00:00 on same frozen3007/ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5, running/null exit; final pending. Each artifact source/run is recorded in external plan68-current-doc-reconciliation-draft-v3/manifest.json; no overlapping totals added.",
+      "limitations": "full83857 remains failed; intermediate full93943 ended exit2; full79285 ended exit1; new full80891 is running/null exit with final pending; owning environment correction6 is not a whole gate pass. Web mock/archive mobile/OpenAPI/Next build/additional security were not run after the historical83857 web failure. No G68-M2/task/requirement/gate/count/hold promotion; original updated_at/status/next_action and prior completion/running history preserved. All evidence is scoped local/fixed-model or named synthetic DB/UI; K09 remains temporary default-deny, actual contact producer/dispatch enable pending. U08 login return/fairness/work finalization and shared Case/Store/member prefix, creation/terminal/source-writer fencing, last-check-to-commit TOCTOU, actual mgr01 correction producer/coordinator/purge and broad policy-writer coherence remain separate. Existing L2/device/hosted/pilot/GCP/secrets/Kakao/LAB/payment/external-send holds unchanged."
+    },
+    {
+      "at": "2026-10-05T15:45:24.808744+00:00",
+      "artifact": "../../../../evidence/plan68-integrated-full-after-env-correction-result.json",
+      "checks": "Literal full80891 actual exit0; frozen3007 digest ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5. Backend10848passed40skipped, web3012passed6skipped, mock7/mobile61/OpenAPIcurrent/Nextbuild/types/static/lintpassed, security1249passed9639deselected0skipped. Required47/expanded68 actual all3phasepassed/non-skip, metadata_valid/required_binding_complete true; nestedcollect-only2 excluded. Expectedgenerated next-env delta1, missing0/unexpected0. Independent boundedM2 met_locally_with_recorded_gaps, coreblocker0, SHA48d7350d567f175d48697ba1b679d43d968c6aee35fbe70ab60c04463617bdb3. Exact supporting scopes and residual gaps follow docs/release/plan68/m2-gate-record-20261005.md",
+      "limitations": "Whole local integrated bundle only; suite totals not added. History83857/93943/79285 preserved. Lint32 and pytest10warnings/nonfatal Python3.14 pool-finalizer messages retained. No tasks49/requirements21/LOCAL/PILOT/EXPAND or wholeM3/Q03/U05 completion; external holds unchanged. U07/U08 mandatory local implementation remains ongoing."
     }
   ]
 }

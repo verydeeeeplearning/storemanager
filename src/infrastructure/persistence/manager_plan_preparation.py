@@ -21,6 +21,7 @@ from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
 )
 from src.infrastructure.persistence.manager_work_evidence import PostgresManagerWorkEvidence
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 class PostgresManagerPlanPreparer:
@@ -48,12 +49,13 @@ class PostgresManagerPlanPreparer:
             # Generic questions and controls are not silently converted into accepted tasks.
             if item.kind is not ManagerIntentKind.TASK or evidence.scope.store_id is None:
                 return None
+            self._work._validate_current_source(cur, source, context, access)
             policy = PostgresDelegationPolicyRepository.compile_from_cursor(
                 cur,
                 tenant_id=access.tenant_id,
                 store_id=evidence.scope.store_id,
                 feature_id=evidence.feature_id,
-                now=now,
+                now=db_now(cur),
             )
             cur.execute(
                 "SELECT content_id FROM agent_conversation_messages "

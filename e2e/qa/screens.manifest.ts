@@ -197,6 +197,12 @@ export const QA_SCREENS: readonly QaScreen[] = [
     note: '실제 직원 세션으로 자기 매장의 배포 본문을 읽는다',
   },
   { route: '/work/support', title: '문의하기', session: 'staff' },
+  {
+    route: '/work/vacancies/[vacancyId]', title: '내 대체근무 응답', session: 'staff',
+    seedKey: 'staffVacancyId',
+    blockedBy: '현재 QA 시드는 이 직원에게 관련된 실제 공석 ID를 발급하지 않는다. staffVacancyId 없이는 resolver가 거절하며 임의 UUID나 가짜 응답으로 대체하지 않는다',
+    note: 'PLAN68 U08 실제 요청·응답 인수는 별도 named synthetic DB standalone 흐름의 증거를 따른다',
+  },
 ];
 
 /** 동적 세그먼트를 시드 값으로 바꾼다. 바꿀 값이 없으면 **던진다** — 가짜 ID 를 넣지 않는다. */

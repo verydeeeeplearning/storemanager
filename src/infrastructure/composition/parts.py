@@ -45,6 +45,7 @@ if TYPE_CHECKING:
         ManagerEventRepositoryPort,
         ManagerIntelligencePort,
         ManagerIntentAcceptancePort,
+        ManagerIntentFamilyRepositoryPort,
         ManagerIntentRepositoryPort,
         ManagerInterpretationRepositoryPort,
         ManagerMessageInputSourcePort,
@@ -75,6 +76,9 @@ if TYPE_CHECKING:
     from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
     from src.infrastructure.persistence.manager_decision_repository import (
         PostgresManagerDecisionRepository,
+    )
+    from src.infrastructure.persistence.manager_instruction_conflict_repository import (
+        PostgresManagerInstructionConflictRepository,
     )
     from src.infrastructure.persistence.manager_intent_repository import (
         PostgresManagerIntentRepository,
@@ -647,7 +651,9 @@ def build_manager_service() -> PostgresManagerService | None:
     from src.infrastructure.api.manager import PostgresManagerService
 
     return PostgresManagerService(
-        lambda: psycopg.connect(dsn), next_check_consumer=manager_next_check_consumer
+        lambda: psycopg.connect(dsn),
+        next_check_consumer=manager_next_check_consumer,
+        instruction_conflicts=build_manager_instruction_conflict_repository(),
     )
 
 
@@ -693,6 +699,7 @@ def _manager_metadata_settings() -> tuple[str, str, int] | None:
         "MANAGER_CONVERSATIONS_ENABLED",
         "MANAGER_MESSAGE_PROCESSING_ENABLED",
         "MANAGER_DECISIONS_ENABLED",
+        "MANAGER_INSTRUCTION_CONFLICTS_ENABLED",
     )
     if not any(os.environ.get(flag, "").lower() in {"1", "true", "on"} for flag in flags):
         return None
@@ -768,10 +775,7 @@ def build_manager_decision_repository(
         return None
     dsn, policy, duration = settings
     try:
-        raw = json.loads(os.environ.get("MANAGER_DECISION_VALIDATION_KEYS_JSON", ""))
-        if not isinstance(raw, dict) or not raw:
-            raise ValueError("explicit tenant keys required")
-        keys = {tenant: bytes.fromhex(value) for tenant, value in raw.items()}
+        keys = _manager_validation_keys()
         if not env_text("MANAGER_SOURCE_FRESHNESS_SECONDS", ""):
             raise ValueError("explicit source freshness required")
         freshness = env_int("MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000)
@@ -804,6 +808,53 @@ def build_manager_decision_repository(
         retention_seconds=duration,
         source_freshness_seconds=freshness,
         validation_keys=keys,
+    )
+
+
+def _manager_validation_keys() -> dict[str, bytes]:
+    """One configured tenant proof vocabulary; never print keys or derive a fallback."""
+    try:
+        raw = json.loads(os.environ.get("MANAGER_DECISION_VALIDATION_KEYS_JSON", ""))
+        if not isinstance(raw, dict) or not raw:
+            raise ValueError("explicit tenant keys required")
+        keys = {}
+        for tenant, value in raw.items():
+            if not isinstance(tenant, str) or str(uuid.UUID(tenant)) != tenant:
+                raise ValueError("canonical tenant keys required")
+            key = bytes.fromhex(value)
+            if len(key) < 32:
+                raise ValueError("bounded tenant proof key required")
+            keys[tenant] = key
+        return keys
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("manager metadata requires explicit valid tenant proof keys") from exc
+
+
+def build_manager_instruction_conflict_repository() -> (
+    PostgresManagerInstructionConflictRepository | None
+):
+    """Opt-in closed human REASSIGN metadata, without admission or conflict resolution."""
+    if os.environ.get("MANAGER_INSTRUCTION_CONFLICTS_ENABLED", "").lower() not in {
+        "1",
+        "true",
+        "on",
+    }:
+        return None
+    settings = _manager_metadata_settings()
+    if settings is None:
+        return None
+    dsn, policy, duration = settings
+    if not 0 < duration <= 31_536_000 or len(policy) > 512:
+        raise RuntimeError("manager instruction metadata requires bounded explicit retention")
+    from src.infrastructure.persistence.manager_instruction_conflict_repository import (
+        PostgresManagerInstructionConflictRepository,
+    )
+
+    return PostgresManagerInstructionConflictRepository(
+        config._conn_factory(dsn),
+        validation_keys=_manager_validation_keys(),
+        retention_seconds=duration,
+        retention_policy_ref=policy,
     )
 
 
@@ -1088,10 +1139,41 @@ def build_manager_intent_acceptance_repository(
     )
 
 
+def build_manager_intent_family_repository(
+    *,
+    intents: PostgresManagerIntentRepository | None,
+    acceptance: ManagerIntentAcceptancePort | None,
+) -> ManagerIntentFamilyRepositoryPort | None:
+    """Opt-in companion of the supplied immutable publication and current review owners."""
+    if not _flag_enabled("MANAGER_INTENT_FAMILIES_ENABLED"):
+        return None
+    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
+        PostgresManagerIntentAcceptanceRepository,
+    )
+    from src.infrastructure.persistence.manager_intent_family_repository import (
+        PostgresManagerIntentFamilyRepository,
+    )
+    from src.infrastructure.persistence.manager_intent_repository import (
+        PostgresManagerIntentRepository,
+    )
+
+    if (
+        not _flag_enabled("MANAGER_INTENTS_ENABLED")
+        or not isinstance(intents, PostgresManagerIntentRepository)
+        or not isinstance(acceptance, PostgresManagerIntentAcceptanceRepository)
+        or acceptance._intents is not intents
+    ):
+        raise RuntimeError(
+            "family review requires the same actual publication and acceptance owners"
+        )
+    return PostgresManagerIntentFamilyRepository(intents, acceptance=acceptance)
+
+
 def build_manager_intents_service(
     *,
     drafts: ManagerIntentRepositoryPort,
     acceptance: ManagerIntentAcceptancePort,
+    families_repository: ManagerIntentFamilyRepositoryPort | None = None,
 ) -> ManagerIntents | None:
     """Runtime supplies its real publishers/acceptance owners; default API stays closed."""
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
@@ -1099,12 +1181,13 @@ def build_manager_intents_service(
     dsn = config.state_db_dsn()
     if not dsn:
         return None
+    from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
     from src.application.use_cases.manager_intents import ManagerIntents
     from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
 
-    return ManagerIntents(
-        drafts, acceptance, PostgresManagerConversationAccess(config._conn_factory(dsn))
-    )
+    access = PostgresManagerConversationAccess(config._conn_factory(dsn))
+    families = ManagerIntentFamilies(families_repository, access) if families_repository else None
+    return ManagerIntents(drafts, acceptance, access, families=families)
 
 
 def build_manager_message_processing_repository() -> ManagerMessageProcessingPort | None:
@@ -1145,20 +1228,25 @@ def manager_worker_delayed() -> bool:
 
     ⚠️ Configuration is not liveness. Only the last successful tick heartbeat counts, so a
     deployment whose tick never runs reports a delay instead of a healthy worker.
+    Compare DB success with the same read's DB clock, independent of the API host clock.
     """
     if not manager_message_worker_configured():
         return False
     from src.domain.services.manager_worker_liveness import is_worker_delayed
     from src.infrastructure.persistence.manager_worker_heartbeat import (
-        manager_worker_last_success,
+        manager_worker_liveness_snapshot,
     )
 
     stale = config._bounded_int_env("MANAGER_WORKER_STALE_SECONDS", 300, minimum=60, maximum=86_400)
     dsn = config.state_db_dsn()
     if not dsn:
         return True
-    last = manager_worker_last_success(config._conn_factory(dsn))
-    return is_worker_delayed(last, now=datetime.now(UTC), stale_after=timedelta(seconds=stale))
+    snapshot = manager_worker_liveness_snapshot(config._conn_factory(dsn))
+    return is_worker_delayed(
+        snapshot.last_success_at,
+        now=snapshot.observed_at,
+        stale_after=timedelta(seconds=stale),
+    )
 
 
 def manager_next_check_consumer() -> NextCheckConsumerState:

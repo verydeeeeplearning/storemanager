@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from ..errors import PermissionDenied
-from ..interfaces.ports import ActionRiskTier
+from ..interfaces.ports.runtime_control import ActionRiskTier
 from ..value_objects.enums import AutonomyLevel, Role, coerce_autonomy_level
 from ..value_objects.identifiers import TenantId
 from ..value_objects.write_path import WriteState, transition

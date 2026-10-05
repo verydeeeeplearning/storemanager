@@ -69,32 +69,18 @@ class ProcessManagerMessage:
             return MessageWorkerStep("completed", result_message_id=receipt.result_message_id)
         if receipt.status is MessageProcessingStatus.FAILED:
             return MessageWorkerStep("failed")
-        if (
-            receipt.status is MessageProcessingStatus.PROCESSING
-            and receipt.lease_owner == owner
-            and receipt.lease_until is not None
-            and now < receipt.lease_until
-        ):
-            receipt = self._processing.renew(
-                message_id,
-                access,
-                owner=owner,
-                expected_generation=receipt.claim_generation,
-                now=now,
-                lease_seconds=self._lease_seconds,
-            )
-        else:
-            claimed = self._processing.claim(
-                message_id,
-                access,
-                owner=owner,
-                now=now,
-                lease_seconds=self._lease_seconds,
-                max_attempts=self._max_attempts,
-            )
-            if claimed is None:
-                return MessageWorkerStep("waiting")
-            receipt = claimed
+        acquired = self._processing.claim_or_renew(
+            message_id,
+            access,
+            owner=owner,
+            expected_generation=receipt.claim_generation,
+            now=now,
+            lease_seconds=self._lease_seconds,
+            max_attempts=self._max_attempts,
+        )
+        if acquired is None:
+            return MessageWorkerStep("waiting")
+        receipt = acquired
         run_id = self._handoff.ensure(
             message_id,
             access,

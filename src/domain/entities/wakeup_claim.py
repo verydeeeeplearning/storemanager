@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
 from src.domain.entities.wakeup_commitment import (
@@ -20,6 +20,13 @@ from src.domain.entities.wakeup_commitment import (
     _uuid,
 )
 from src.domain.errors import IllegalTransition, InvalidValue
+from src.domain.interfaces.ports.manager_wakeups import (
+    MAX_ATTENTION_RECOVERY_ATTEMPTS,
+    AttentionRecoveryPolicy,
+)
+from src.domain.interfaces.ports.manager_wakeups import (
+    MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS as MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS,
+)
 
 MAX_CLAIM_LEASE_SECONDS = 300
 DEFAULT_MAX_CLAIM_ATTEMPTS = 3
@@ -47,6 +54,8 @@ class WakeupClaim:
     lease_until: datetime | None
     run_id: str | None
     error_code: str | None
+    attention_attempts: int = 0
+    attention_retry_at: datetime | None = None
 
     def __post_init__(self) -> None:
         _uuid(self.tenant_id, "tenant_id")
@@ -72,6 +81,47 @@ class WakeupClaim:
             _uuid(self.run_id, "run_id")
         if self.error_code is not None:
             _code(self.error_code, "error_code")
+        if (
+            type(self.attention_attempts) is not int
+            or not 0 <= self.attention_attempts <= MAX_ATTENTION_RECOVERY_ATTEMPTS
+        ):
+            raise InvalidValue("attention_attempts must be an integer between 0 and 20")
+        if (self.attention_attempts == 0) != (self.attention_retry_at is None):
+            raise InvalidValue("attention_attempts and attention_retry_at must be set together")
+        if self.status is not WakeupClaimStatus.ATTENTION and self.attention_attempts != 0:
+            raise InvalidValue("only attention has a handover admission budget")
+        if self.attention_retry_at is not None:
+            if not isinstance(self.attention_retry_at, datetime):
+                raise InvalidValue("attention_retry_at must be a datetime")
+            _aware(self.attention_retry_at, "attention_retry_at")
+            object.__setattr__(self, "attention_retry_at", self.attention_retry_at.astimezone(UTC))
+
+
+def reserve_attention_recovery(
+    claim: WakeupClaim, *, now: datetime, policy: AttentionRecoveryPolicy
+) -> WakeupClaim:
+    """Spend admission before handover, preserving the closed claim and its run facts.
+
+    The caller must persist this metadata in its claim transaction before attempting handover.
+    A failed or lost handover spends an admission too; restarting cannot replenish the budget.
+    """
+
+    if not isinstance(policy, AttentionRecoveryPolicy):
+        raise InvalidValue("attention recovery requires a bounded policy")
+    if not isinstance(now, datetime):
+        raise InvalidValue("now must be a datetime")
+    _aware(now, "now")
+    if claim.status is not WakeupClaimStatus.ATTENTION:
+        raise IllegalTransition("only attention can reserve a handover admission")
+    if claim.attention_attempts >= policy.max_attempts:
+        raise IllegalTransition("attention handover admission budget is exhausted")
+    if claim.attention_retry_at is not None and now < claim.attention_retry_at:
+        raise IllegalTransition("attention handover retry is not due")
+    return replace(
+        claim,
+        attention_attempts=claim.attention_attempts + 1,
+        attention_retry_at=now.astimezone(UTC) + timedelta(seconds=policy.retry_seconds),
+    )
 
 
 def claim_wakeup(

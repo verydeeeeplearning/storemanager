@@ -1274,3 +1274,103 @@ full 진단은 이미 관측한 실패와 review 수리 항목 때문에 소유 
 ### 2026-10-05 Mac mini M2 동결 전체 게이트
 
 실제 `pnpm run verify:full` session38879 exit0이다. Backend9991passed40skip, web2870passed6skip, security1184passed(backend 부분집합), format1896/mypy734, 모바일61/mock7, 타입/OpenAPI/Next build 통과다. 최신 manager browser11/retries0도 별도로 통과했다. 제품·시험 코드 변경0, 빌드 생성 next-env1이며 전체 로그 SHA 및 경고/PG 플래그/미완료 범위는 `docs/release/plan68/q03-full-gate-20261005-macmini.md`에 있다. 이 결과로 U05/Q03/M3/전체 PLAN68를 완료 처리하지 않는다.
+
+
+## PLAN68 M3 Mac mini 신규 계약 접점 (2026-10-05)
+
+`ManagerInstructionConflictPort`의 닫힌 human REASSIGN 메타데이터와 `ManagerIntentFamilyRepositoryPort`의 private 교정 후보·명시 head CAS를 공통 ports import와 runtime sentinel에 함께 등록한다. REASSIGN POST는 MANAGER_CASE_CONTROLS, GET은 MANAGER_CASES_READ를 요구한다. 신규 writer/0155~0157 SQL과 현재 ACL·동시성·HOLD·receipt 경계는 작성 중이며 실제 PG 인수 전 완료나 권한 부여를 선언하지 않는다. `src/domain/entities/write.py`의 기본 risk DTO와 conflict service actor DTO는 실제 정의 모듈에서 읽어 새 프로세스의 패키지 순환 import를 피한다. 기존 contract names 및 clean architecture 영향 단위는 통과했다.
+
+U08 웹 본인 응답은 기존 capability `/me` API와 body 멱등키를 소비한다. 신규 웹 BFF·형식 parser·응답 화면·직원 요청 진입·근무표 링크가 scoped GREEN이며, 원요청 로그인 자동복귀·actual PG/browser·승인된 문의·확정근무표·receipt 완료는 별도 인수다. 현재 서버 관계와 유실 응답 exact replay를 보강하고 있지만 unit 결과만으로 실제 DB의 RLS/CAS를 통과했다고 주장하지 않는다.
+
+2026-10-05 M3 shared contracts: closed instruction-conflict storage and private intent-family companion DI share actual publisher/acceptance/current-access owners. New routes remain default unavailable; no profile flag is enabled. K08-C composition RED14→related128 passed; shared literal verify:static with UV_NO_SYNC=1 (actual uv.lock check retained) resolved126, Ruff/format1916/mypy742 exit0 before subsequent K09/U08 repairs. OpenAPI regeneration/check and webTypeScript exit0. U06 reviewed UI bundle113 passed; owning lint0errors2 existing warnings. These are local slices; PG migrations0155-0157 and browser/dispatch acceptance remain unexecuted.
+
+
+### 2026-10-05 Mac mini M3 첫 실제 PG
+
+M3 전용 합성DB storeos_plan68_m3_20261005만 초기화하고 STOREOS_REQUIRE_PG=1을 적용했다. migration0155~0157/FK·재초기화·원장읽기권한·격리수리후 K08B31+K08C19+catalog3=53passed30.00s/exit0이다. 이후 full scheduleAPI/self·contact직접차단17·기존승인/outbox원자성 총97passed52.13s/exit0이다. 두 묶음과 catalog반복은 합산하지 않는다. source/로그SHA는 작업루트 evidence/plan68-m3-pg 결과에 있다. 이후 독립검토가 찾은 first-head/event경합과 U08상태/권한/잠금·Q03fairness/liveness 수리, actualproducer/dispatch/UI/전체M3는 미완료다.
+
+
+### PLAN68 Mac mini — 2026-10-05T08:18:18.313497+00:00 Q03/K08 좁은 인수
+
+기존 M2 full0와 별도 M3 결과를 구분한다. K08 first uncommitted head/direct event의 실제 Lock wait RED1을 확인하고 event Case 선잠금 수리 뒤 신규1+기존B31/C19=51passed28.97s/exit0이다. 첫 catalog 경로 오타 시도는 exit4/no tests ran이며 GREEN으로 세지 않는다. repeatable-read snapshot 반례는 source 검토 단계로 남아 실제 PG 인수를 이어간다.
+
+Q03 liveness는 실제 app reader가 마지막 성공과 DB 관측 시각을 같은 SQL로 읽으며 heartbeat PG12passed1warning11.74s/exit0이다. Python3.14 pool deallocator 종료 메시지2는 별도 기록하며 실제 exit0을 바꾸지 않는다. lease/settlement 시계 및 Q03 전체 완료를 뜻하지 않는다.
+
+Q03 attention metadata 공개 계약은 ports 재수출4·DueWakeup/claim_due pre-handover durable admission 문서·runtime sentinel7을 같은 묶음으로 갱신했다. 재수출 누락 RED7failed→runtime45+cleanarch7=52passed0.32s/exit0이다. 소유 unit2와 0158 metadata migration의 실제 PG 인수는 별도로 진행한다. 모든 결과는 evidence/plan68-m3-pg/q03-liveness-k08-race-progress.json에 정확한 로그 SHA와 함께 남겼다. 작업 완료 수 변경0이다.
+
+
+2026-10-05T08:37:05.286432+00:00 후속 K08 raw Case UPDATE RR 반례를 실제1fail3pass로 재현하고 0155의 READ COMMITTED 요구를 Case/event 공통 head-read 경계로 옮겼다. 현재 owning57pass30.82s/exit0(K08B31/C19/race4/catalog3), app DML grant변경0이다. 앞선 event-only52 결과보다 최신이며 첫 Case head가 미커밋인 네 경합을 포함한다. Q03 attention actual owning29/related36도 exit0이지만 message lease/settlement 시계·full/browser·외부 운영·task completion은 이 범위가 아니다. 신규 attention PG file의 parent-only child DSN 수리는 fixture의 정확 connection config와 actual app role을 유지하고 os._exit137을 직접 확인한다. evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json을 근거로 한다.
+
+
+### 2026-10-05 Mac mini U08 Phase A 실제 상태별 접수 인수
+
+전용 합성 `storeos_plan68_m3_20261005`, `STOREOS_REQUIRE_PG=1`에서 신규 `test_schedule_vacancy_admission_pg.py` 실제 44 passed, 1 warning, 31.05초, exit0이다. 현재 app non-bypass 역할, 10 lifecycle와 Case 없음의 GET/POST 일치, terminal 새 요청409/정확 receipt201, 현재 직원 권한 상실403/변경 command422, 기존 payload/hash와 Case/event/link 불변을 확인했다. 소스의 단위 묶음92 통과와 구분한다. 이 결과는 순차 snapshot admission 범위이며 Phase B 현재 권한 경합·첫 생성·acceptance/family 잠금 순환·브라우저·실제 승인/발송/U08 전체 완료는 미검증이다. 로그/hash는 task-4/evidence/plan68-m3-pg/u08-admission-and-message-phase1-first-result.json이다.
+
+Q03 message Phase1 첫 actual PG는 2 failed/37 passed/34.08초/exit1이다. 신규 archive 시험의 version 증가 누락과 신규 barrier 연결 준비 오류를 수리 중이다. 제품 소스는 동결했고 이 실패를 DB 통과 증거로 사용하지 않는다.
+
+
+### 2026-10-05 Mac mini Q03 message Phase 1 좁은 DB 시계 인수
+
+신규 두 시험의 준비 부분만 수리한 뒤 실제 message processing39 passed/31.11초/exit0, source/input/handoff 영향3파일48 passed/24.84초/exit0이다. 전용 합성 M3 DB와 STOREOS_REQUIRE_PG=1을 사용했다. owning unit98와 canonical port/architecture53, Ruff/format/mypy0, 좁은 독립 source blocker0을 별도로 확인했다. post-lock DB 시각에 observed generation claim_or_renew, legacy live same-owner direct claim 거절, renew/fail 현재 lease, 원래 absolute retry, worker DB retention/archived history 및 실제 conversation lock wait 만료를 검증했다. 최초2failed37passed 기록은 보존하며 SQL guard/기대 완화 없이 archive version 전환과 default tuple PID/error propagation만 수리했다. 이 검증 snapshot의 source3와 final PG hash는 task-4/evidence/plan68-m3-pg/q03-message-phase1-passed-result.json이다. Phase2 private publication/final complete와 Phase3 evidence/planning/current policy 시계는 미완료이며 M3 full/browser·task/M2 gate를 올리지 않는다.
+
+
+### 2026-10-05 Mac mini U08 A2 실제 원천 상태와 R1 권한 대기 반례
+
+A2는 같은 옛 멱등키의 원래 receipt를 보존하면서, 이미 withdrawn인 원천에 새 key 철회를 409로 거절한다. 실제 admission46+기존 schedule API32=78 passed/1 warning/53.21초/exit0이다. 별도 R1 시험은 실제 app Case 잠금 대기 중 독립 admin commit으로 권한을 철회·이동·고용 종료한 뒤 6 failed/2 passed/1 warning/9.42초/exit1이다. 여섯 거절 경로가 실제201을 반환하며 권한 유지 두 대조는 통과했다. 신규 R1 파일만 포맷했고 제품 소스 수리는 아직 없다. A2 통과를 현재 권한 경합 해결로 사용하지 않는다. source/hash/로그는 task-4/evidence/plan68-m3-pg/u08-a2-green-and-r1-red-result.json이다. 넓은 Case-first 잠금 변경안은 기존 F02 Store→Case 및 Store/intent 참가자와의 cycle 검토 때문에 승인 전이며 전체 U08/M3/task 완료는 선언하지 않는다.
+
+
+### 2026-10-05 Mac mini Q03 message Phase2 신규 실제 DB 인수
+
+동결된 소유 source4와 신규 unit153/scoped static0 뒤, 실제 신규 publication clock PG11 passed/21.13초/exit0이다. 원 typed result/content 시간과 hash, before_publish 뒤 DB 최초 준비, 원 PROCESSING claim으로 final complete/family link 뒤 lease·retention 검사, 실제 graph run 잠금 대기 중 lease/source 만료 거절과 새 private 기록 전체 rollback을 확인했다. 첫 actual2failed9passed/16.03초는 신규 wait_until에 Connection.fetchone을 호출한 준비 오류였으며 새 helper1만 수리했다. 제품4·unit·기존PG·SQL·기대·TTL은 그대로다. 관련 기존7파일 회귀와 Phase3는 별도 진행 중이며 전체 메시지 clock/M3/full/browser/task 완료를 뜻하지 않는다. 정확 snapshot/로그는 task-4/evidence/plan68-m3-pg/q03-message-phase2-new-pg-passed-result.json이다.
+
+
+Phase2 기존 영향7파일 후속은 실제151 passed/132.05초/exit0이다. 신규11과 관련151의 범위는 별도이며 다른 묶음과 겹친 시험을 전체 숫자에 더하지 않는다. 독립 source blocker0을 확인했고 두 실행 중 Phase3 source5는 이전 baseline으로 동결했다. source4·unit·수리한 신규PG SHA는 두 결과 뒤 동일하다. Phase3 시계·전체gate/browser/외부 인수는 남았다. task-4/evidence/plan68-m3-pg/q03-message-phase2-new-pg-passed-result.json의 정확 snapshot을 따른다.
+
+
+### 2026-10-05 Mac mini U08 R1 현재 권한 대기 좁은 수리 인수
+
+철회·이의 제기의 production projector 반환 뒤 같은 cur/Tx에서 기존 _self_access를 한 번씩 재호출하는 +2/-0 수리다. READ COMMITTED 최종 statement snapshot 전에 확정된 membership 철회·매장 이동·고용 종료를403으로 거절하고 staged artifact/Case/event/link 및 실행효과를 rollback한다. 신규16+기존 admission/API/self4파일 실제124 passed/1 warning/86.06초/exit0, scoped unit96 passed/1 warning/2.01초/exit0, Ruff/format/mypy0이다. 실제 source2 외 다른73정의/helper/replay bytes/AST 불변을 독립 확인했다. 제품 수리 전 expanded12failed4passed와 unit2failed78passed RED를 보존했다. 마지막check 이후 revocation TOCTOU, source-writer·최초생성·terminal·넓은 잠금순서/B0 인수는 남아 있으며 전체U08/full/browser/task 완료는 아니다. snapshot·로그SHA는 task-4/evidence/plan68-m3-pg/u08-a2-r1-narrow-passed-result.json이다.
+
+
+### 2026-10-05 Mac mini Q03 Phase3 정책·evidence DB 시각 좁은 인수
+
+신규 `test/integration/test_manager_policy_clock_pg.py`의 실제 app non-bypass PG 18 passed / 1 warning / 30.09초 / exit 0이다. mgr01 current review와 신규 live factory의 정책 시각, tenant SHARE 뒤 DB observation, effective/expiry 경계, 기존 frozen run replay, 신규 evidence DB stamp와 immutable replay, 원 evidence 시각을 유지한 계획 준비, 실제 마지막 run SHARE 대기 뒤 TTL/lease 거절과 rollback을 확인했다. 소유 canonical unit 93 passed 및 Ruff/format/mypy exit 0과 구분한다.
+
+첫 actual 2 failed / 16 passed / 30.22초 / exit 1은 신규 시험의 예외 기대가 기존 계약과 달랐던 두 경우다. 자연 TTL 뒤 private interpretation SELECT RLS가 행을 숨겨 기존 ManagerContractConflict로 거절하는 new/prior 기대만 정확한 타입·메시지로 수리했다. 제품 source5와 unit2는 그대로다. new/prior 및 preview의 자연 TTL 경로는 최종 helper에 도달하기 전 거절하므로 helper 자체의 실제 PG coverage로 세지 않는다. input의 실제 lease 재검증과 별도 post-validator unit RED2→GREEN2를 구분한다. 작성 중 잘못 놓인 미실행 expectation hunk는 독립 검토가 발견해 제거했고 최종 두 hunk 외 원파일 bytes를 보존했다.
+
+공유 adapter 회귀와 새 full/browser는 남았다. 기존 factory/preparer의 delegation writer fence, 넓은 잠금순서·최종 check 이후 TOCTOU 및 외부 인수는 이 clock 수리로 해소되지 않는다. source7·최종 PG hash와 첫 실패/통과 로그는 task-4/evidence/plan68-m3-pg/q03-message-phase3-new-pg-passed-result.json에 있다. Q03/M2/task 완료 상태는 올리지 않는다.
+
+
+Phase3 공유 adapter 후속 12파일은 실제 173 passed / 1 warning / 153.74초 / exit 0이다. private policy·work evidence·계획 준비/복원/발행/수락·family·settlement·legacy decisions·live factory·automation·delegation policy를 현재 clock snapshot으로 확인했다. 과거 Phase2 151 및 신규 18과 겹친 범위를 고유 통과 수로 합산하지 않는다. basic producer/handoff/tick, current full/browser와 gate 판단은 별도 남았다. task-4/evidence/plan68-m3-pg/q03-message-phase3-new-pg-passed-result.json에 정확 12파일과 로그 SHA를 추가했다.
+
+
+Phase3 basic producer/handoff/default tick 실제 3파일은 21 passed / 1 warning / 25.58초 / exit 0이다. controlled gateway를 통한 실제 해석·업무 준비·plan publication·API confirmation, source revocation 및 worker hard exit/recovery를 확인했다. 실모델 품질 인수가 아니다. Python3.14 pool deallocator의 종료 메시지 2개는 로그에 보존하고 실제 shell exit 0과 구분한다. 소유 source5/unit2/PG bytes는 두 후속 실행 뒤에도 동일하며 새 current full/browser와 gate 판단은 남았다. task-4/evidence/plan68-m3-pg/q03-message-phase3-new-pg-passed-result.json에 정확 3파일과 로그 SHA를 추가했다.
+
+
+### 2026-10-05 Mac mini U08 R2 source 대기 좁은 수리 인수
+
+기존 projector와 R1 final self access 뒤 same-cur history를 다시 읽고 자기 staged withdrawal ID 하나만 제외해 current available 상태·처음 읽은 응답 ID·server canonical hash와 stored hash를 대조한다. 신규 helper 1개와 withdrawal 두 hunk +44/-0이며 다른 95개 함수·기존 SQL/locks/replay/response producer/global fold/objection/R1을 보존했다. 실제 신규 source race 6개 포함 5파일 130 passed / 1 warning / 91.88초 / exit 0이다. owning unit 82 및 관련 16은 각각 exit 0, Ruff/format/mypy도 exit 0이다. 기존 124와 합산하지 않는다. 최초 실제 4 failed / 2 passed 및 unit 2 failed / 80 passed RED를 보존하며, root 명령 경로 오류 exit 4 / no tests ran은 통과·제품 실패로 세지 않는다.
+
+READ COMMITTED 최종 조회 전에 확정된 다른 철회와 새 available 응답을 409로 거절하고 staged source/Case/event/link를 rollback한다. 기존 same-key receipt와 fresh 응답의 새 command는 그대로다. 마지막 SELECT 이후 commit 전 source/authority TOCTOU, 최초 생성·terminal·넓은 잠금순서/B0·browser·전체 U08/M3/task 인수는 남았다. 정확 source/unit/PG SHA 및 로그는 task-4/evidence/plan68-m3-pg/u08-r2-current-source-passed-result.json에 있다.
+
+
+### 2026-10-05 Mac mini 통합 소스와 K09·U08 후속 검증
+
+현재 기준은 primary `codex/plan68-u05`, HEAD `07a0e5b7291823859ac130e94921eb1dfe6a3c85`와 통합 변경이다. 이전 M2 동결의 통과 기록을 현재 통합 결과로 바꾸지 않는다. 통합 `pnpm run verify:full` session 83857은 실제 exit 1이다. Backend 10,801 passed / 40 skipped는 exit 0이며 필수 47 base node의 68 expanded parameter가 실제 setup·call·teardown 모두 pass, skip 0이다. Web는 2,998 passed / 1 failed / 6 skipped이며 이후 mock·모바일·OpenAPI·build·추가 security 단계는 실행되지 않았다. 당시 3,005파일의 실행 전후 제품·시험 변경과 누락은 0이다. 정확 결과는 작업 루트의 [통합 실패 결과](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-integrated-current-full-running-result.json)과 `q03-current-backend-required-nodes-actual.json`에 있다.
+
+유일한 웹 실패는 만료가 10:00 UTC인 contact fixture에 실제 13:11 UTC를 적용해 승인 버튼이 올바르게 닫힌 경우다. 테스트 한 건에 유효한 07:30 UTC 시각을 고정한 첫 수리는 21 passed / 1 failed / exit 1이었다. 설치된 Testing Library의 비동기 wrapper가 fake timer의 0ms drain을 기다리는 동작을 확인하고, 해당 callback의 조회·polling 3줄만 act 완료 뒤 동기 조회·직접 단언으로 바꿨다. 기존 38 matcher와 다른 10 callback, fixture·제품 만료 판정, 5초 grace advance와 20초 test timeout은 보존했다. V2의 실제 owning 2파일은 22 passed / 6.01초 / exit 0이다. 원 실패와 첫 수리 기록은 보존하며 이를 새 전체 통과로 대신하지 않는다.
+
+K09 임시 default deny는 concrete aggregate authorizer 한 메서드에서 같은 tenant의 정확 step·outbox·approval binding과 저장된 contact marker를 읽어 실제 handler/start CAS 전에 거절한다. 새 producer나 연락 실행 허용을 추가하지 않았다. 의미 있는 unit RED 23 failed / 6 passed 뒤 격리 GREEN은 새 29와 기존 2파일의 107 passed / exit 0이다. Primary의 실제 PG 3파일은 41 passed / 18.77초 / exit 0, failure·error·skip 0이며 새 18개를 포함한다. `STOREOS_REQUIRE_PG=1`과 전용 합성 M3 DB의 실제 app non-superuser·non-bypass 역할을 사용했다. SQL marker projection·정확 ID JOIN·동일 transaction rollback·영구 worker 거절·기존 legacy positive·terminal receipt·cancel/expiry 우선순위를 확인했다. source hash와 정확 결과는 작업 루트의 [K09 실제 PG 결과](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-k09-current-pg-result.json)에 있다. 실제 contact producer·source phase freshness·공통 잠금·실행 활성화는 남았다.
+
+U08 직원 화면은 서버가 `submit_objection`을 광고할 때 본인 근무 요청의 명시적 검토 요청을 기록한다. 개인 사유나 직원 선택 입력을 추가하지 않고 기존 objection API·고정 사유·멱등키·immutable receipt를 사용한다. 검토 요청의 none/pending/reviewed 상태와 요청 기록이 근무표 변경이나 검토 처리 완료를 뜻하지 않음을 표시한다. Owning unit은 19 passed, primary type와 scoped lint는 exit 0이다. 별도 실제 browser 1개는 8.5초 / exit 0 / worker 1 / retries 0이며 UI POST 1회의 실제 201, pending 재조회·재방문, own artifact 1개 및 Case planned→needs_takeover의 version/event +1을 확인했다. 별도 같은 세션 API client의 정확 원 command/key replay는 원 receipt를 반환하고 oracle 전체가 같다. 이 replay를 UI 유실 복구로 합치지 않는다. 해당 명령의 기존 scoped effects와 영향 shift facts delta는 0이며 모든 DB/runtime facts의 불변을 뜻하지 않는다. 실행 증거는 작업 루트의 [U08 실제 브라우저 결과](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-u08-browser-actual-result.json)과 [U08 원장 비교](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u08-objection-ui-browser-draft/artifacts/u08-objection.json)이다.
+
+이 후속은 전체 PLAN68·U05·U08·K09·Q03 또는 M2 gate 완료가 아니다. 현재 전체 gate 재검증과 독립 판단은 별도로 남는다. 로그인 복귀·점주 검토·공통 권한 잠금·실제 모델·실기기·hosted·외부 채널·운영 rollout의 보류를 유지한다. 실제 env와 다른 프로젝트는 변경하지 않았다.
+
+
+### 2026-10-05 Mac mini 통합 full80891 실제 통과와 bounded M2 인수
+
+Literal `pnpm run verify:full`은 실제 exit 0이다. 14:37:45→15:27:01 UTC, 49분 16초이며 frozen 3,007파일 digest ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5에 결속한다. Backend 10,848 passed / 40 skipped / 10 warnings, web 3,012 passed / 6 skipped, security 1,249 passed / 9,639 deselected / 10 warnings / skip 0이다. Lock·Ruff·format·mypy, web/mobile/e2e types, lint 0 errors / 32 warnings, mock 7개, mobile 61개, OpenAPI current, Next build가 완료됐다. Suite 수는 합산하지 않는다.
+
+동일 outer backend에서 required 47 base / 68 expanded node의 setup/call/teardown 모두 실제 passed이며 skip·누락·실패 0이다. Strict binding은 metadata_valid와 required_binding_complete true이고 gate_decision은 not_made로 보존한다. 독립 reviewer가 별도로 K08-A/M2의 met_locally_with_recorded_gaps를 판정했다. Source 종료 후 delta는 허용 generated web/next-env.d.ts 한 개뿐이며 missing 0 / unexpected 0이다. 이 종료 후 문서 반영은 제품·시험 행동 변경이 아니다. Warning과 Python 3.14 pool finalizer nonfatal 메시지는 그대로 기록한다.
+
+범위·정확 SHA·지원 G5/mutation/browser 증거 및 남은 한계는 [M2 로컬 인수 기록](docs/release/plan68/m2-gate-record-20261005.md)을 따른다. 과거 83857 exit 1, 93943 exit 2, 79285 exit 1을 새 성공으로 덮지 않는다. 전체 PLAN68·M3·49과업·21요구·외부 인수는 자동 완료하지 않는다.

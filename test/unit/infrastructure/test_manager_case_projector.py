@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from src.domain.entities.manager_case import ManagerCaseKind
@@ -194,3 +195,83 @@ def test_resolved_projected_case_can_reopen_into_human_takeover() -> None:
         CaseLifecycle.NEEDS_TAKEOVER,
     ]
     assert takeover.lifecycle is CaseLifecycle.NEEDS_TAKEOVER
+
+
+class _TransactionRepository(_Repository):
+    def __init__(self):
+        super().__init__()
+        self.cur = object()
+        self.calls = []
+        self.projected_case = self.case
+
+    def create_in_transaction(self, cur, _change, scope, *, store_id):
+        assert cur is self.cur and store_id == STORE and scope.tenant_id == TENANT
+        self.calls.append("create")
+        return self.projected_case
+
+    def lock_in_transaction(self, cur, case_id, scope, *, store_id):
+        assert cur is self.cur and store_id == STORE and scope.tenant_id == TENANT
+        assert case_id == self.case.case_id
+        self.calls.append("lock")
+        return self.case
+
+    def compare_and_set_in_transaction(self, cur, change, expected_version, scope, *, store_id):
+        assert cur is self.cur
+        assert self.calls[1] == "lock"
+        self.calls.append("cas")
+        return super().compare_and_set(change, expected_version, scope, store_id=store_id)
+
+    def create(self, *_args, **_kwargs):
+        raise AssertionError("transaction projector must not open a new create transaction")
+
+    def compare_and_set(self, *_args, **_kwargs):
+        raise AssertionError("transaction projector must not open a new CAS transaction")
+
+
+def test_same_transaction_projector_locks_before_every_legal_step_and_replay_has_no_new_cas():
+    projector = object.__new__(PostgresFeatureCaseProjector)
+    repository = _TransactionRepository()
+    projector._repository = repository
+    arguments = dict(
+        target=CaseLifecycle.NEEDS_TAKEOVER,
+        actor_type="product_user",
+        actor_ref="staff:1",
+        occurred_at=NOW,
+        evidence_refs=("evidence:objection",),
+    )
+    case = projector.transition_in_transaction(
+        repository.cur, _projection(2), GucTenantScope(TENANT), **arguments
+    )
+    assert repository.calls == ["create", "lock", "cas", "cas"]
+    assert repository.states == [CaseLifecycle.ASSESSING, CaseLifecycle.NEEDS_TAKEOVER]
+    replay = projector.transition_in_transaction(
+        repository.cur, _projection(2), GucTenantScope(TENANT), **arguments
+    )
+    assert replay == case
+    assert repository.calls == ["create", "lock", "cas", "cas", "create", "lock"]
+
+
+def test_same_transaction_projector_uses_locked_current_case_instead_of_unlocked_create_replay():
+    projector = object.__new__(PostgresFeatureCaseProjector)
+    repository = _TransactionRepository()
+    repository.case = replace(
+        repository.case,
+        lifecycle=CaseLifecycle.NEEDS_TAKEOVER,
+        version=3,
+        owner_ref="owner:current",
+        updated_at=NOW + timedelta(minutes=2),
+    )
+    projector._repository = repository
+    updated = projector.transition_in_transaction(
+        repository.cur,
+        _projection(2),
+        GucTenantScope(TENANT),
+        target=CaseLifecycle.ASSESSING,
+        actor_type="product_user",
+        actor_ref="staff:1",
+        occurred_at=NOW,
+    )
+    assert repository.calls == ["create", "lock", "cas"]
+    assert updated.version == 4
+    assert updated.owner_ref == "owner:current"
+    assert updated.updated_at == NOW + timedelta(minutes=2)

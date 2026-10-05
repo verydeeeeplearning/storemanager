@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 
 import { AvailabilityForm } from '@/components/AvailabilityForm';
 import { pickDefaultStore } from '@/lib/staff-store';
+import { vacancyRequestId } from '@/lib/staff-vacancy';
 import {
   dayLabel,
   emptyScheduleNotice,
@@ -163,14 +165,14 @@ export function StaffSchedule() {
                     })}
                   </span>
                 </div>
+                {vacancyRequestId(vacancy.vacancyId) ? (
+                  <Link className="button secondary" href={`/work/vacancies/${vacancyRequestId(vacancy.vacancyId)}`}>내 응답 확인</Link>
+                ) : <span className="shell-warn">요청 주소를 확인하지 못했습니다.</span>}
               </li>
             ))}
           </ul>
-          {/* 🔒 지원·철회 버튼을 아직 달지 않는다. 그 엔드포인트는 있지만
-              (`/v1/vacancies/{id}/responses/me`) 응답 가능 여부·질문 갈래가 별도 계약이라,
-              여기서 반쪽으로 열면 누를 때마다 실패하는 버튼이 된다. */}
           <p className="reg-hint">
-            지원·철회는 준비 중입니다. 지금은 점주나 매장 관리자에게 알려 주세요.
+            요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.
           </p>
         </section>
       ) : null}

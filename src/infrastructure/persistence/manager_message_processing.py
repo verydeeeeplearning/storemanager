@@ -17,10 +17,12 @@ from src.domain.entities.manager_conversation import (
     ManagerConversation,
     MessageProcessingReceipt,
     MessageProcessingStatus,
+    _require_claim,
     claim_message_processing,
     complete_message_processing,
     fail_message_processing,
     renew_message_processing,
+    require_conversation_access,
 )
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerMessageProcessingPort
@@ -54,16 +56,19 @@ class PostgresManagerMessageProcessingRepository(
     def _locked_processing(
         self, cur: Any, message_id: str, access: ConversationAccess, now: datetime
     ) -> tuple[ManagerConversation, MessageProcessingReceipt]:
+        _now(now)
         cur.execute(
-            "SELECT conversation_id,role FROM agent_conversation_messages "
-            "WHERE tenant_id=%s AND message_id=%s",
+            "SELECT message.conversation_id,message.role,content.expires_at AS source_expires_at "
+            "FROM agent_conversation_messages message JOIN agent_conversation_contents content "
+            "ON content.tenant_id=message.tenant_id AND content.content_id=message.content_id "
+            "WHERE message.tenant_id=%s AND message.message_id=%s",
             (access.tenant_id, message_id),
         )
         message = cur.fetchone()
         if message is None:
             raise PermissionDenied("message is not accessible")
         item = self._load(
-            cur, str(message["conversation_id"]), access, now=now, lock=True, write=True
+            cur, str(message["conversation_id"]), access, now=db_now(cur), lock=True, write=True
         )
         if message["role"] != "user":
             raise InvalidValue("only accepted user messages can be processed")
@@ -75,7 +80,39 @@ class PostgresManagerMessageProcessingRepository(
         row = cur.fetchone()
         if row is None:
             raise InvalidValue("accepted user message is missing processing receipt")
+        checked_at = db_now(cur)
+        require_conversation_access(item, access, now=checked_at, for_write=True)
+        if message["source_expires_at"] <= checked_at:
+            raise PermissionDenied("accepted private message source retention expired")
         return item, _processing(row)
+
+    def processing_receipt(
+        self, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> MessageProcessingReceipt | None:
+        """Worker reads use DB retention; archived terminal history stays readable."""
+        _now(now)
+        with self._session(access) as cur:
+            cur.execute(
+                "SELECT conversation_id,role FROM agent_conversation_messages "
+                "WHERE tenant_id=%s AND message_id=%s",
+                (access.tenant_id, message_id),
+            )
+            message = cur.fetchone()
+            if message is None:
+                raise PermissionDenied("message is not accessible")
+            item = self._load(cur, str(message["conversation_id"]), access, now=db_now(cur))
+            if message["role"] == "assistant":
+                require_conversation_access(item, access, now=db_now(cur))
+                return None
+            cur.execute(
+                "SELECT * FROM agent_message_processing WHERE tenant_id=%s AND message_id=%s",
+                (access.tenant_id, message_id),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise InvalidValue("accepted user message is missing processing receipt")
+            require_conversation_access(item, access, now=db_now(cur))
+            return _processing(row)
 
     @staticmethod
     def _persist_processing(
@@ -146,6 +183,55 @@ class PostgresManagerMessageProcessingRepository(
             claimed = self._persist_processing(cur, claimed)
             return claimed if claimed.status is MessageProcessingStatus.PROCESSING else None
 
+    def claim_or_renew(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        owner: str,
+        expected_generation: int,
+        now: datetime,
+        lease_seconds: int,
+        max_attempts: int,
+    ) -> MessageProcessingReceipt | None:
+        """Choose claim or renewal atomically against the observed generation."""
+        _now(now)
+        if type(expected_generation) is not int or expected_generation < 0:
+            raise InvalidValue("expected_generation must be a nonnegative integer")
+        with self._session(access) as cur:
+            _, receipt = self._locked_processing(cur, message_id, access, now)
+            checked_at = db_now(cur)
+            if receipt.claim_generation != expected_generation or receipt.status in {
+                MessageProcessingStatus.COMPLETED,
+                MessageProcessingStatus.FAILED,
+            }:
+                return None
+            if receipt.lease_until is not None and checked_at < receipt.lease_until:
+                if receipt.lease_owner != owner:
+                    return None
+                acquired = renew_message_processing(
+                    receipt,
+                    owner=owner,
+                    generation=expected_generation,
+                    now=checked_at,
+                    lease_seconds=lease_seconds,
+                )
+            else:
+                if (
+                    receipt.status is MessageProcessingStatus.PENDING
+                    and checked_at < receipt.available_at
+                ):
+                    return None
+                acquired = claim_message_processing(
+                    receipt,
+                    owner=owner,
+                    now=checked_at,
+                    lease_seconds=lease_seconds,
+                    max_attempts=max_attempts,
+                )
+            acquired = self._persist_processing(cur, acquired)
+            return acquired if acquired.status is MessageProcessingStatus.PROCESSING else None
+
     def complete(
         self,
         message_id: str,
@@ -181,11 +267,12 @@ class PostgresManagerMessageProcessingRepository(
         _now(now)
         with self._session(access) as cur:
             _, receipt = self._locked_processing(cur, message_id, access, now)
+            checked_at = db_now(cur)
             renewed = renew_message_processing(
                 receipt,
                 owner=owner,
                 generation=expected_generation,
-                now=now,
+                now=checked_at,
                 lease_seconds=lease_seconds,
             )
             return self._persist_processing(cur, renewed)
@@ -204,11 +291,20 @@ class PostgresManagerMessageProcessingRepository(
         """Caller retains its conversation/claim locks and commit ownership."""
         _now(now)
         item, receipt = self._locked_processing(cur, message_id, access, now)
+        checked_at, content = self._publication_horizon(
+            cur,
+            item,
+            receipt,
+            access,
+            result,
+            owner=owner,
+            expected_generation=expected_generation,
+        )
         completed = complete_message_processing(
             receipt,
             owner=owner,
             generation=expected_generation,
-            now=now,
+            now=checked_at,
             result_message_id=result.message_id,
         )
         if (
@@ -216,19 +312,11 @@ class PostgresManagerMessageProcessingRepository(
             or result.conversation_id != item.conversation_id
             or result.role != "assistant"
             or result.sequence != item.last_sequence + 1
-            or result.created_at > now
+            or result.created_at > checked_at
             or result.created_at < item.created_at
-            or now < item.updated_at
+            or checked_at < item.updated_at
         ):
             raise InvalidValue("result must extend its current private conversation")
-        content = self._content(cur, result.content.body_ref, access, now)
-        if (
-            str(content["conversation_id"]) != item.conversation_id
-            or content["content_sha256"] != result.content.content_sha256
-            or content["retention_policy_ref"] != result.content.retention_policy_ref
-            or content["created_at"] != result.content.prepared_at
-        ):
-            raise InvalidValue("result content differs from its private stored preparation")
         cur.execute(
             "INSERT INTO agent_conversation_messages(tenant_id,conversation_id,message_id,"
             "client_message_id,sequence,role,content_id,content_sha256,created_at) "
@@ -247,11 +335,66 @@ class PostgresManagerMessageProcessingRepository(
         cur.execute(
             "UPDATE agent_conversations SET version=version+1,last_sequence=%s,updated_at=%s "
             "WHERE tenant_id=%s AND conversation_id=%s AND version=%s",
-            (result.sequence, now, item.tenant_id, item.conversation_id, item.version),
+            (result.sequence, checked_at, item.tenant_id, item.conversation_id, item.version),
         )
         if cur.rowcount != 1:
             raise PermissionDenied("conversation access changed")
-        return self._persist_processing(cur, completed)
+        completed = self._persist_processing(cur, completed)
+        self._publication_horizon(
+            cur,
+            item,
+            receipt,
+            access,
+            result,
+            owner=owner,
+            expected_generation=expected_generation,
+        )
+        return completed
+
+    def _publication_horizon(
+        self,
+        cur: Any,
+        item: ManagerConversation,
+        original_claim: MessageProcessingReceipt,
+        access: ConversationAccess,
+        result: ConversationMessage,
+        *,
+        owner: str,
+        expected_generation: int,
+        expires_at: tuple[datetime, ...] = (),
+    ) -> tuple[datetime, dict[str, Any]]:
+        """Check the locked original live claim, even after this Tx completes it.
+
+        This is a new-publication admission horizon, never a terminal replay guard.
+        Content stays SELECT-only; the caller retains its receipt/conversation locks.
+        """
+        cur.execute(
+            "SELECT content.expires_at FROM agent_conversation_messages message "
+            "JOIN agent_conversation_contents content ON content.tenant_id=message.tenant_id "
+            "AND content.content_id=message.content_id "
+            "WHERE message.tenant_id=%s AND message.message_id=%s",
+            (access.tenant_id, original_claim.message_id),
+        )
+        source = cur.fetchone()
+        if source is None:
+            raise PermissionDenied("private publication source is unavailable")
+        content = self._content(cur, result.content.body_ref, access, db_now(cur))
+        checked_at = db_now(cur)
+        _require_claim(original_claim, owner, expected_generation, checked_at)
+        require_conversation_access(item, access, now=checked_at, for_write=True)
+        if any(
+            checked_at >= expiry
+            for expiry in (source["expires_at"], content["expires_at"], *expires_at)
+        ):
+            raise PermissionDenied("private publication retention expired")
+        if (
+            str(content["conversation_id"]) != item.conversation_id
+            or content["content_sha256"] != result.content.content_sha256
+            or content["retention_policy_ref"] != result.content.retention_policy_ref
+            or content["created_at"] != result.content.prepared_at
+        ):
+            raise InvalidValue("result content differs from its private stored preparation")
+        return checked_at, content
 
     def fail(
         self,
@@ -266,18 +409,24 @@ class PostgresManagerMessageProcessingRepository(
         retry_at: datetime | None = None,
     ) -> MessageProcessingReceipt:
         _now(now)
+        if retry_at is not None:
+            _now(retry_at)
+            if retry_at <= now:
+                raise InvalidValue("retry_at must follow the failed attempt")
         if error_code in {"access_revoked", "retention_expired", "attempt_limit"}:
             raise InvalidValue("reserved failure reasons require their verified lifecycle path")
         with self._session(access) as cur:
             _, receipt = self._locked_processing(cur, message_id, access, now)
+            checked_at = db_now(cur)
             failed = fail_message_processing(
                 receipt,
                 owner=owner,
                 generation=expected_generation,
-                now=now,
+                now=checked_at,
                 error_code=error_code,
                 max_attempts=max_attempts,
                 retry_at=retry_at,
+                retry_requested_at=now,
             )
             return self._persist_processing(cur, failed)
 

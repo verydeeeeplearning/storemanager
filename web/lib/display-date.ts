@@ -58,6 +58,14 @@ const CLOCK = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   hour12: false,
 });
+const EXACT_CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: SEOUL,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+const ISO_WITH_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const DOW_SHORT = new Intl.DateTimeFormat('ko-KR', { timeZone: SEOUL, weekday: 'short' });
 const DOW_LONG = new Intl.DateTimeFormat('ko-KR', { timeZone: SEOUL, weekday: 'long' });
 const TICK = new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL, month: '2-digit', day: '2-digit' });
@@ -67,6 +75,11 @@ export type DateOptions = {
   readonly now?: Date;
   /** `always` 면 올해여도 해를 적는다 — 여러 해가 한 목록에 섞이는 자리. */
   readonly year?: 'auto' | 'always';
+};
+
+export type DateTimeOptions = DateOptions & {
+  /** `exact` 는 aware ISO 원문의 초와 소수초를 그대로 표시한다. */
+  readonly precision?: 'minute' | 'exact';
 };
 
 /**
@@ -93,13 +106,22 @@ export function displayDate(
   return sameYear && options.year !== 'always' ? DAY_ONLY.format(date) : DAY_WITH_YEAR.format(date);
 }
 
-/** `8월 26일 08:56`. */
+/**
+ * 기본은 `8월 26일 08:56`. `exact` 는 초와 ISO 원문의 소수초까지 표시한다.
+ * Date는 millisecond까지만 보존하므로 소수초를 Date에서 재생성하지 않는다.
+ * 정확한 원문이 없는 Date/number/날짜만 입력은 `exact`에서 null이다.
+ */
 export function displayDateTime(
   value: string | Date | number | null | undefined,
-  options: DateOptions = {},
+  options: DateTimeOptions = {},
 ): string | null {
   const date = parse(value);
   if (!date) return null;
+  if (options.precision === 'exact') {
+    const source = typeof value === 'string' ? ISO_WITH_SECONDS.exec(value) : null;
+    if (!source) return null;
+    return `${displayDate(date, options)} ${EXACT_CLOCK.format(date)}${source[1] ?? ''}`;
+  }
   return `${displayDate(date, options)} ${CLOCK.format(date)}`;
 }
 

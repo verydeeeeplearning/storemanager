@@ -24,7 +24,7 @@ from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.korea_time import KST
 from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
-from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.services.manager_case_projection import FeatureCaseProjection, project_feature_case
 from src.domain.services.vacancy_candidates import (
     RankedVacancyCandidate,
     VacancyCandidateInput,
@@ -946,6 +946,51 @@ def _vacancy_case_projection(
     )
 
 
+def _self_vacancy_command_target(
+    lifecycle: CaseLifecycle | None, *, operation: Literal["withdrawal", "objection"]
+) -> CaseLifecycle | None:
+    """New self commands use existing legal states; terminal work needs a correction route."""
+    if lifecycle in {CaseLifecycle.RESOLVED, CaseLifecycle.CANCELLED}:
+        return None
+    if operation == "withdrawal" and lifecycle in {
+        None,
+        CaseLifecycle.DETECTED,
+        CaseLifecycle.ASSESSING,
+    }:
+        return CaseLifecycle.ASSESSING
+    return CaseLifecycle.NEEDS_TAKEOVER
+
+
+def _self_vacancy_response_state(
+    artifacts: Sequence[Mapping[str, Any]],
+) -> tuple[
+    Literal["not_responded", "available", "unavailable", "question", "withdrawn"],
+    str | None,
+    Mapping[str, Any] | None,
+]:
+    """Fold ordered own history for both the self read model and new withdrawal admission."""
+    response_state: Literal[
+        "not_responded", "available", "unavailable", "question", "withdrawn"
+    ] = "not_responded"
+    latest_response_ref: str | None = None
+    latest_candidate_response: Mapping[str, Any] | None = None
+    for artifact in artifacts:
+        kind = str(artifact["artifact_kind"])
+        payload = artifact["payload"] if isinstance(artifact["payload"], Mapping) else {}
+        if kind == "candidate_response" and payload.get("response") in {
+            "available",
+            "unavailable",
+            "question",
+        }:
+            response_state = payload["response"]
+            latest_response_ref = f"state:schedule_vacancy_artifacts:{artifact['id']}"
+            latest_candidate_response = artifact
+        elif kind == "withdrawal" and latest_response_ref is not None:
+            response_state = "withdrawn"
+            latest_response_ref = f"state:schedule_vacancy_artifacts:{artifact['id']}"
+    return response_state, latest_response_ref, latest_candidate_response
+
+
 class PostgresScheduleService:
     """Membership-scoped F03 read/proposal slice over canonical scheduling rows."""
 
@@ -997,6 +1042,99 @@ class PostgresScheduleService:
         )
         if cur.fetchone() is None:
             raise PermissionDenied("active employee membership is required")
+
+    def _self_vacancy_relation(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> tuple[bool, Mapping[str, Any] | None, Mapping[str, Any] | None]:
+        """The same current membership and request relation gates every self endpoint."""
+        self._self_access(cur, identity, str(vacancy["store_id"]))
+        cur.execute(
+            "SELECT id,payload,payload_hash,created_at "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+            "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
+            "ORDER BY created_at DESC,id DESC LIMIT 1",
+            (identity.tenant_id, str(vacancy["id"])),
+        )
+        snapshot = cur.fetchone()
+        candidate: Mapping[str, Any] | None = None
+        if snapshot is not None and isinstance(snapshot["payload"], Mapping):
+            candidates = snapshot["payload"].get("candidates")
+            if isinstance(candidates, list):
+                candidate = next(
+                    (
+                        item
+                        for item in candidates
+                        if isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
+                    ),
+                    None,
+                )
+        affected = str(vacancy["staff_id"]) == identity.actor_id
+        if not affected and candidate is None:
+            raise PermissionDenied("staff may read or change only related schedule vacancies")
+        return affected, candidate, snapshot
+
+    @staticmethod
+    def _require_current_withdrawal_source(
+        cur: Any,
+        identity: ProductIdentity,
+        vacancy: Mapping[str, Any],
+        *,
+        response_id: str,
+        response_hash: str,
+        withdrawal_id: str,
+    ) -> None:
+        """Recheck this command's exact response after waiting; no writer fence."""
+        cur.execute(
+            "SELECT id,artifact_kind,payload,payload_hash,created_at "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND store_id=%s "
+            "AND vacancy_id=%s AND subject_staff_id=%s "
+            "AND artifact_kind IN ('candidate_response','withdrawal') "
+            "ORDER BY created_at,id",
+            (identity.tenant_id, str(vacancy["store_id"]), str(vacancy["id"]), identity.actor_id),
+        )
+        history = [dict(row) for row in cur.fetchall() if str(row["id"]) != withdrawal_id]
+        state, _ref, current = _self_vacancy_response_state(history)
+        if state != "available" or current is None or str(current["id"]) != response_id:
+            raise ScheduleVersionConflict(
+                "current available response changed while withdrawal waited"
+            )
+        payload = current["payload"]
+        if (
+            not isinstance(payload, Mapping)
+            or canonical_payload_hash(payload) != response_hash
+            or current["payload_hash"] != response_hash
+        ):
+            raise ScheduleVersionConflict(
+                "current available response hash changed while withdrawal waited"
+            )
+
+    @staticmethod
+    def _self_vacancy_case_lifecycle(
+        cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> CaseLifecycle | None:
+        """Read only the server-derived Case snapshot; this is not a concurrency fence.
+
+        Phase B must establish Case-before-source creation and revalidate authority/state
+        after acquiring that common lock. GET never creates or transitions a Case.
+        """
+        projected = project_feature_case(
+            _vacancy_case_projection(identity, vacancy),
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+        ).case
+        cur.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND store_id=%s AND case_id=%s",
+            (identity.tenant_id, str(vacancy["store_id"]), projected.case_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        try:
+            return CaseLifecycle(row["lifecycle"])
+        except ValueError as exc:
+            raise ScheduleVersionConflict(
+                "vacancy Case state cannot accept a self command"
+            ) from exc
 
     @staticmethod
     def _latest_availability(
@@ -1103,6 +1241,47 @@ class PostgresScheduleService:
         return contained and not blocked
 
     @staticmethod
+    def _artifact_for_key(
+        cur: Any, identity: ProductIdentity, idempotency_key: str
+    ) -> dict[str, Any] | None:
+        # Existing transaction advisory-lock + tenant/key UNIQUE contracts serialize replay.
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+            (f"schedule-vacancy-artifact:{identity.tenant_id}:{idempotency_key}",),
+        )
+        cur.execute(
+            "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND idempotency_key=%s",
+            (identity.tenant_id, idempotency_key),
+        )
+        row = cur.fetchone()
+        return dict(row) if row is not None else None
+
+    @staticmethod
+    def _require_self_command_replay(
+        row: Mapping[str, Any],
+        identity: ProductIdentity,
+        *,
+        vacancy: Mapping[str, Any],
+        artifact_kind: str,
+        command: Mapping[str, Any],
+    ) -> None:
+        """Bind the immutable receipt to human intent, separate from derived source evidence."""
+        payload = row["payload"]
+        if (
+            str(row["tenant_id"]) != identity.tenant_id
+            or str(row["store_id"]) != str(vacancy["store_id"])
+            or str(row["vacancy_id"]) != str(vacancy["id"])
+            or row["artifact_kind"] != artifact_kind
+            or row["subject_staff_id"] != identity.actor_id
+            or row["actor_id"] != identity.actor_id
+            or row["actor_role"] != identity.role
+            or not isinstance(payload, Mapping)
+            or canonical_payload_hash({key: payload.get(key) for key in command})
+            != canonical_payload_hash(command)
+        ):
+            raise InvalidValue("vacancy artifact idempotency key changed its binding")
+
+    @staticmethod
     def _insert_artifact(
         cur: Any,
         identity: ProductIdentity,
@@ -1117,11 +1296,7 @@ class PostgresScheduleService:
         idempotency_key: str,
     ) -> dict[str, Any]:
         payload_hash = canonical_payload_hash(payload)
-        cur.execute(
-            "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND idempotency_key=%s",
-            (identity.tenant_id, idempotency_key),
-        )
-        replay = cur.fetchone()
+        replay = PostgresScheduleService._artifact_for_key(cur, identity, idempotency_key)
         if replay is not None:
             if (
                 str(replay["vacancy_id"]) != vacancy_id
@@ -2255,7 +2430,19 @@ class PostgresScheduleService:
                 vacancy = cur.fetchone()
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
-                self._self_access(cur, identity, str(vacancy["store_id"]))
+                replay = self._artifact_for_key(cur, identity, body.idempotency_key)
+                affected, related_candidate, _ = self._self_vacancy_relation(cur, identity, vacancy)
+                if affected or related_candidate is None:
+                    raise PermissionDenied("only related vacancy candidates may submit a response")
+                if replay is not None:
+                    self._require_self_command_replay(
+                        replay,
+                        identity,
+                        vacancy=vacancy,
+                        artifact_kind="candidate_response",
+                        command={"response": body.response, "note": body.note},
+                    )
+                    return _artifact_from_row(replay)
                 ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
                 candidate = next(
                     (item for item in ranked if item.staff_id == identity.actor_id), None
@@ -2308,16 +2495,39 @@ class PostgresScheduleService:
                 vacancy = cur.fetchone()
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
-                self._self_access(cur, identity, str(vacancy["store_id"]))
+                replay = self._artifact_for_key(cur, identity, body.idempotency_key)
+                self._self_vacancy_relation(cur, identity, vacancy)
+                if replay is not None:
+                    self._require_self_command_replay(
+                        replay,
+                        identity,
+                        vacancy=vacancy,
+                        artifact_kind="withdrawal",
+                        command={"reason": body.reason},
+                    )
+                    return _artifact_from_row(replay)
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
+                target = _self_vacancy_command_target(lifecycle, operation="withdrawal")
+                if target is None:
+                    raise ScheduleVersionConflict(
+                        "terminal vacancy work requires a correction route"
+                    )
                 cur.execute(
-                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
-                    "AND vacancy_id=%s AND artifact_kind='candidate_response' "
-                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",
+                    "SELECT id,artifact_kind,payload,created_at "
+                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND subject_staff_id=%s "
+                    "AND artifact_kind IN ('candidate_response','withdrawal') "
+                    "ORDER BY created_at,id",
                     (identity.tenant_id, vacancy_id, identity.actor_id),
                 )
-                response = cur.fetchone()
-                if response is None or response["payload"].get("response") != "available":
+                response_state, _response_ref, response = _self_vacancy_response_state(
+                    [dict(row) for row in cur.fetchall()]
+                )
+                if response_state == "withdrawn":
+                    raise ScheduleVersionConflict("the current available response was withdrawn")
+                if response_state != "available" or response is None:
                     raise InvalidValue("only an available response can be withdrawn")
+                response_hash = canonical_payload_hash(response["payload"])
                 row = self._insert_artifact(
                     cur,
                     identity,
@@ -2328,7 +2538,8 @@ class PostgresScheduleService:
                     payload={
                         "reason": body.reason,
                         "withdrawn_response_id": str(response["id"]),
-                        "vacancy_reopened": True,
+                        "vacancy_reopened": target is CaseLifecycle.ASSESSING,
+                        "review_required": target is CaseLifecycle.NEEDS_TAKEOVER,
                         "fairness_penalty_applied": False,
                     },
                     risk_tier="R1",
@@ -2336,19 +2547,28 @@ class PostgresScheduleService:
                     idempotency_key=body.idempotency_key,
                 )
                 result = _artifact_from_row(row)
-                vacancy_record = dict(vacancy)
-        self._case_projector.transition(
-            _vacancy_case_projection(
-                identity,
-                vacancy_record,
-                transition_ref=f"vacancy-artifact:{result.id}",
-            ),
-            scope,
-            target=CaseLifecycle.ASSESSING,
-            actor_type="product_user",
-            actor_ref=identity.actor_id,
-            occurred_at=result.created_at,
-        )
+                self._case_projector.transition_in_transaction(
+                    cur,
+                    _vacancy_case_projection(
+                        identity,
+                        vacancy,
+                        transition_ref=f"vacancy-artifact:{result.id}",
+                    ),
+                    scope,
+                    target=target,
+                    actor_type="product_user",
+                    actor_ref=identity.actor_id,
+                    occurred_at=result.created_at,
+                )
+                self._self_access(cur, identity, str(vacancy["store_id"]))
+                self._require_current_withdrawal_source(
+                    cur,
+                    identity,
+                    vacancy,
+                    response_id=str(response["id"]),
+                    response_hash=response_hash,
+                    withdrawal_id=result.id,
+                )
         return result
 
     def create_vacancy_objection(
@@ -2369,7 +2589,23 @@ class PostgresScheduleService:
                 vacancy = cur.fetchone()
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
-                self._self_access(cur, identity, str(vacancy["store_id"]))
+                replay = self._artifact_for_key(cur, identity, body.idempotency_key)
+                self._self_vacancy_relation(cur, identity, vacancy)
+                if replay is not None:
+                    self._require_self_command_replay(
+                        replay,
+                        identity,
+                        vacancy=vacancy,
+                        artifact_kind="employee_objection",
+                        command={"reason": body.reason, "evidence_refs": list(body.evidence_refs)},
+                    )
+                    return _artifact_from_row(replay)
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
+                target = _self_vacancy_command_target(lifecycle, operation="objection")
+                if target is None:
+                    raise ScheduleVersionConflict(
+                        "terminal vacancy work requires a correction route"
+                    )
                 row = self._insert_artifact(
                     cur,
                     identity,
@@ -2387,20 +2623,21 @@ class PostgresScheduleService:
                     idempotency_key=body.idempotency_key,
                 )
                 result = _artifact_from_row(row)
-                vacancy_record = dict(vacancy)
-        self._case_projector.transition(
-            _vacancy_case_projection(
-                identity,
-                vacancy_record,
-                transition_ref=f"vacancy-artifact:{result.id}",
-            ),
-            scope,
-            target=CaseLifecycle.NEEDS_TAKEOVER,
-            actor_type="product_user",
-            actor_ref=identity.actor_id,
-            occurred_at=result.created_at,
-            evidence_refs=body.evidence_refs,
-        )
+                self._case_projector.transition_in_transaction(
+                    cur,
+                    _vacancy_case_projection(
+                        identity,
+                        vacancy,
+                        transition_ref=f"vacancy-artifact:{result.id}",
+                    ),
+                    scope,
+                    target=target,
+                    actor_type="product_user",
+                    actor_ref=identity.actor_id,
+                    occurred_at=result.created_at,
+                    evidence_refs=body.evidence_refs,
+                )
+                self._self_access(cur, identity, str(vacancy["store_id"]))
         return result
 
     def review_vacancy_fairness(
@@ -3373,31 +3610,7 @@ class PostgresScheduleService:
                 vacancy = cur.fetchone()
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
-                self._self_access(cur, identity, str(vacancy["store_id"]))
-                cur.execute(
-                    "SELECT id,payload,payload_hash,created_at "
-                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
-                    "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
-                    "ORDER BY created_at DESC,id DESC LIMIT 1",
-                    (identity.tenant_id, vacancy_id),
-                )
-                snapshot = cur.fetchone()
-                candidate: Mapping[str, Any] | None = None
-                if snapshot is not None and isinstance(snapshot["payload"], Mapping):
-                    candidates = snapshot["payload"].get("candidates")
-                    if isinstance(candidates, list):
-                        candidate = next(
-                            (
-                                item
-                                for item in candidates
-                                if isinstance(item, Mapping)
-                                and item.get("staff_id") == identity.actor_id
-                            ),
-                            None,
-                        )
-                affected = str(vacancy["staff_id"]) == identity.actor_id
-                if not affected and candidate is None:
-                    raise PermissionDenied("staff may read only related schedule vacancies")
+                affected, candidate, snapshot = self._self_vacancy_relation(cur, identity, vacancy)
                 cur.execute(
                     "SELECT id,artifact_kind,payload,created_at "
                     "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
@@ -3407,28 +3620,15 @@ class PostgresScheduleService:
                     (identity.tenant_id, vacancy_id, identity.actor_id),
                 )
                 own_artifacts = [dict(row) for row in cur.fetchall()]
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
 
-        response_state: Literal[
-            "not_responded", "available", "unavailable", "question", "withdrawn"
-        ] = "not_responded"
-        latest_response_ref: str | None = None
+        response_state, latest_response_ref, _response = _self_vacancy_response_state(own_artifacts)
         latest_objection: dict[str, Any] | None = None
         reviewed_objections: set[str] = set()
         for artifact in own_artifacts:
-            artifact_ref = f"state:schedule_vacancy_artifacts:{artifact['id']}"
             kind = str(artifact["artifact_kind"])
             payload = artifact["payload"] if isinstance(artifact["payload"], Mapping) else {}
-            if kind == "candidate_response" and payload.get("response") in {
-                "available",
-                "unavailable",
-                "question",
-            }:
-                response_state = payload["response"]
-                latest_response_ref = artifact_ref
-            elif kind == "withdrawal" and latest_response_ref is not None:
-                response_state = "withdrawn"
-                latest_response_ref = artifact_ref
-            elif kind == "employee_objection":
+            if kind == "employee_objection":
                 latest_objection = artifact
             elif kind == "fairness_review" and payload.get("objection_id") is not None:
                 reviewed_objections.add(str(payload["objection_id"]))
@@ -3442,9 +3642,13 @@ class PostgresScheduleService:
                 else ("unavailable", "question")
             )
             actions.append("submit_response")
-        if response_state == "available":
+        if (
+            response_state == "available"
+            and _self_vacancy_command_target(lifecycle, operation="withdrawal") is not None
+        ):
             actions.append("withdraw_response")
-        actions.append("submit_objection")
+        if _self_vacancy_command_target(lifecycle, operation="objection") is not None:
+            actions.append("submit_objection")
         latest_objection_ref = (
             f"state:schedule_vacancy_artifacts:{latest_objection['id']}"
             if latest_objection is not None

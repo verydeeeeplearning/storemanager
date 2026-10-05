@@ -47,6 +47,15 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    # PLAN68 K08-B/C (0155/0156): dependent ledgers precede private families/Cases.
+    "manager_reassign_audit",
+    "manager_reassign_requests",
+    "manager_reassign_heads",
+    "agent_accepted_intent_family_provenance",
+    "agent_intent_family_adoptions",
+    "agent_intent_family_candidates",
+    "agent_intent_correction_reservations",
+    "agent_intent_families",
     "agent_manager_reassessment_results",
     "agent_source_event_receipts",
     "agent_manager_worker_heartbeats",

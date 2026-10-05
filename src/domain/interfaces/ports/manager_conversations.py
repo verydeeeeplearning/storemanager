@@ -136,7 +136,32 @@ class ManagerMessageProcessingPort(Protocol):
         expected_generation: int,
         now: datetime,
         lease_seconds: int,
-    ) -> MessageProcessingReceipt: ...
+    ) -> MessageProcessingReceipt:
+        """Renew the matching live lease on the adapter's authoritative clock."""
+        ...
+
+    def claim_or_renew(
+        self,
+        message_id: str,
+        access: ConversationAccess,
+        *,
+        owner: str,
+        expected_generation: int,
+        now: datetime,
+        lease_seconds: int,
+        max_attempts: int,
+    ) -> MessageProcessingReceipt | None:
+        """Acquire one worker step against its observed, nonnegative generation.
+
+        After locking, persistent adapters use DB time and current authority:
+        renew a matching live same-owner lease, or claim/reclaim due work.
+        A changed generation, another live owner, future retry or terminal receipt
+        returns None without allocating a run. Domain/fake adapters use ``now``.
+        Renew preserves generation/attempts; reclaim advances both. This is not
+        an exclusive pass token: durable run/publication fences still own effects.
+        The existing direct claim method continues to reject any live lease.
+        """
+        ...
 
     def claim(
         self,
@@ -152,7 +177,7 @@ class ManagerMessageProcessingPort(Protocol):
 
         Domain/fake adapters use ``now`` for deterministic transitions. Persistent
         claims use DB time after locking for due/reclaim and lease calculation;
-        this does not change the clock contract of renew/complete/fail.
+        the supplied clock remains available to domain/fake adapters.
         """
         ...
 
@@ -178,7 +203,14 @@ class ManagerMessageProcessingPort(Protocol):
         error_code: str,
         max_attempts: int,
         retry_at: datetime | None = None,
-    ) -> MessageProcessingReceipt: ...
+    ) -> MessageProcessingReceipt:
+        """Fail only a currently live matching lease using authoritative time.
+
+        Absolute retry requests retain their original server ``now`` future check.
+        Persistent adapters independently check current lease freshness on DB
+        time and preserve a future retry or minimally clamp an already-due retry.
+        """
+        ...
 
     def due_messages(self, *, tenant_id: str, limit: int) -> tuple[DueManagerMessage, ...]:
         """Trusted worker discovery of pending or claimed receipts, oldest first.

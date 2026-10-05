@@ -59,6 +59,13 @@ def test_runtime_contract_names_exist():
         "ManagerDecisionRepositoryPort",
         "ManagerIntentRepositoryPort",
         "ManagerIntentAcceptancePort",
+        "ManagerIntentFamilyRepositoryPort",
+        "ManagerInstructionConflictPort",
+        "CaseReassignCommand",
+        "CaseReassignRequest",
+        "ReassignHead",
+        "ReassignHeadState",
+        "REASSIGN_ACTION",
         "ManagerIntelligencePort",
         "ManagerMessageInputSourcePort",
         "ManagerEventRepositoryPort",
@@ -1486,6 +1493,96 @@ def test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter():
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_plan68_manager_conflict_exception_preserves_existing_import_identity():
+    from src.domain.entities.manager_responsibility import ManagerContractConflict
+    from src.domain.errors import IllegalTransition
+    from src.domain.errors import ManagerContractConflict as CanonicalManagerContractConflict
+
+    assert ManagerContractConflict is CanonicalManagerContractConflict
+    assert issubclass(ManagerContractConflict, IllegalTransition)
+
+
+def test_plan68_attention_admission_contract_preserves_closed_claim_facts():
+    from dataclasses import asdict, fields
+    from datetime import UTC, datetime, timedelta
+    from uuid import uuid4
+
+    from src.domain.entities.wakeup_claim import (
+        AttentionRecoveryPolicy,
+        WakeupClaim,
+        WakeupClaimStatus,
+        reserve_attention_recovery,
+    )
+
+    assert ports.AttentionRecoveryPolicy is AttentionRecoveryPolicy
+    policy = ports.AttentionRecoveryPolicy()
+    assert (policy.max_attempts, policy.retry_seconds) == (3, 60)
+    assert ports.MAX_ATTENTION_RECOVERY_ATTEMPTS == 20
+    assert ports.MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS == 3600
+    assert {field.name for field in fields(policy)} == {"max_attempts", "retry_seconds"}
+    claim = WakeupClaim(
+        str(uuid4()),
+        str(uuid4()),
+        WakeupClaimStatus.ATTENTION,
+        2,
+        3,
+        None,
+        None,
+        str(uuid4()),
+        "run_failed",
+    )
+    assert (claim.attention_attempts, claim.attention_retry_at) == (0, None)
+    now = datetime(2026, 10, 5, tzinfo=UTC)
+    reserved = reserve_attention_recovery(claim, now=now, policy=policy)
+    assert reserved.attention_attempts == 1
+    assert reserved.attention_retry_at == now + timedelta(seconds=60)
+    metadata = {"attention_attempts", "attention_retry_at"}
+    assert {k: v for k, v in asdict(reserved).items() if k not in metadata} == {
+        k: v for k, v in asdict(claim).items() if k not in metadata
+    }
+    assert (claim.attention_attempts, claim.attention_retry_at) == (0, None)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("max_attempts", 0),
+        ("max_attempts", 21),
+        ("max_attempts", True),
+        ("retry_seconds", 0),
+        ("retry_seconds", 3601),
+        ("retry_seconds", False),
+    ],
+)
+def test_plan68_attention_admission_contract_rejects_unbounded_policy(field, value):
+    from src.domain.errors import InvalidValue
+
+    with pytest.raises(InvalidValue):
+        ports.AttentionRecoveryPolicy(**{field: value})
+
+
+def test_plan68_message_acquire_requires_the_observed_generation():
+    parameters = inspect.signature(ports.ManagerMessageProcessingPort.claim_or_renew).parameters
+    assert set(parameters) == {
+        "self",
+        "message_id",
+        "access",
+        "owner",
+        "expected_generation",
+        "now",
+        "lease_seconds",
+        "max_attempts",
+    }
+    for name in parameters:
+        assert parameters[name].default is inspect.Parameter.empty
+    assert parameters["expected_generation"].kind is inspect.Parameter.KEYWORD_ONLY
+    # Existing direct claim stays separate from observed-generation acquisition.
+    assert (
+        "expected_generation"
+        not in inspect.signature(ports.ManagerMessageProcessingPort.claim).parameters
+    )
 
 
 def test_plan68_message_input_port_requires_current_claim_and_explicit_validation():

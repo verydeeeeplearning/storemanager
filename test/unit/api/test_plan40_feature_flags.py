@@ -34,6 +34,8 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
         ("GET", "/v1/manager/cases"): "MANAGER_CASES_READ",
         ("POST", "/v1/manager/cases/case-1/stop"): "MANAGER_CASE_CONTROLS",
         ("POST", "/v1/manager/cases/case-1/manual-result"): "MANAGER_CASE_CONTROLS",
+        ("POST", "/v1/manager/cases/case-1/reassign-requests"): "MANAGER_CASE_CONTROLS",
+        ("GET", "/v1/manager/cases/case-1/reassign-requests"): "MANAGER_CASES_READ",
         ("POST", "/v1/manager/policies"): "DELEGATION_POLICY_EDIT",
         ("GET", "/v1/manager/policies/F03/versions"): "DELEGATION_POLICY_EDIT",
         ("POST", "/v1/manager/policies/F03/activate"): "DELEGATION_POLICY_EDIT",

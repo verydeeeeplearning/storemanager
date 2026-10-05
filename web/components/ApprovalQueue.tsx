@@ -24,6 +24,8 @@ import { SurfaceState } from '@/components/SurfaceState';
 import type { OpsLoad } from '@/lib/ops-deep';
 import { loadSurface } from '@/lib/surface-load';
 import { AlertDialogSection } from '@/components/AlertDialogSection';
+import { DecisionReviewCard } from '@/components/DecisionReviewCard';
+import type { ManagerContactReview } from '@/lib/manager-contact-review';
 
 /**
  * 승인 검토함 — 새 셸 (PLAN_49 M4 잔여).
@@ -78,7 +80,13 @@ type Grace = {
   readonly decision: 'approve' | 'reject';
   /** 이 시각이 지나면 실제로 보낸다. */
   readonly firesAt: number;
+  /** 연락 검토는 이 읽기에서 확인한 범위에만 적용한다. */
+  readonly readGeneration: number;
 };
+
+function isContact(entry: ApprovalItem): boolean {
+  return Boolean(entry.managerContact || entry.contactUnavailable);
+}
 
 const RUNTIME_TARGET: Record<string, string> = {
   agent_execute: '매장 운영',
@@ -103,8 +111,13 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   /** 🔒 **행별 실패.** 화면 하나짜리 문자열로 두면 어느 항목이 실패했는지 사라진다. */
   const [rowError, setRowError] = useState<Map<string, string>>(new Map());
+  const [previousContacts, setPreviousContacts] = useState<ReadonlyMap<string, ManagerContactReview>>(new Map());
   /** 유예 중인 낱건 결정 (리뷰 A-06). */
   const [grace, setGrace] = useState<ReadonlyMap<string, Grace>>(new Map());
+  const graceRef = useRef(grace);
+  graceRef.current = grace;
+  const readGenerationRef = useRef(0);
+  const mountedRef = useRef(false);
   /** 🔒 카운트다운을 다시 그리기 위한 박자. 값 자체에는 뜻이 없다. */
   const [graceTick, setGraceTick] = useState(0);
   /**
@@ -129,26 +142,51 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
   const bulkTargets = useMemo(
     () =>
       (load.kind === 'ok' ? load.data.items : []).filter(
-        (entry) => selected.includes(entry.id) && decidability(entry).ok,
+        (entry) => selected.includes(entry.id) && decidability(entry).ok && !entry.managerContact && !entry.contactUnavailable,
       ),
     [load, selected],
   );
 
   const reload = useCallback(async (signal?: AbortSignal) => {
+    const generation = ++readGenerationRef.current;
+    const retained = new Map([...graceRef.current].filter(([, item]) => !isContact(item.entry)));
+    const cancelled = retained.size !== graceRef.current.size;
+    graceRef.current = retained;
+    setGrace(retained);
+    if (cancelled) setMessage('연락 범위를 다시 확인하므로 예약한 결정은 취소했습니다. 내용을 확인한 뒤 새로 결정해 주세요.');
     setLoad({ kind: 'loading' });
     // 🔒 파싱 실패를 빈 목록으로 접지 않는다 — "검토할 게 없음"과 정반대의 뜻이다.
     //    그 판단은 `decideOpsLoad` 안에 있다(200 인데 못 읽으면 `transient`).
     const next = await loadSurface('/api/approvals', parseApprovalQueue, signal);
-    if (!next) return;
+    if (!next || generation !== readGenerationRef.current || !mountedRef.current) return;
+    if (next.kind !== 'ok' || next.data.items.some((entry) => entry.contactUnavailable)) {
+      setPreviousContacts(new Map());
+    }
     setLoad(next);
     if (next.kind === 'ok') setNow(new Date().toISOString());
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     const controller = new AbortController();
     void reload(controller.signal);
-    return () => controller.abort();
+    return () => {
+      mountedRef.current = false;
+      controller.abort();
+    };
   }, [reload]);
+
+  useEffect(() => {
+    if (load.kind !== 'ok') return;
+    const nextExpiry = Math.min(...load.data.items.flatMap((entry) => {
+      const expiry = entry.managerContact ? Date.parse(entry.managerContact.reviewExpiresAt) : NaN;
+      return expiry > Date.now() ? [expiry] : [];
+    }));
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = setTimeout(() => setNow(new Date().toISOString()),
+      Math.min(2_147_483_647, Math.max(1, nextExpiry - Date.now())));
+    return () => clearTimeout(timer);
+  }, [load, now]);
 
   /**
    * 한 건을 보낸다. 성공 여부와 서버 문구를 돌려준다 — **목록·메시지는 건드리지 않는다.**
@@ -167,7 +205,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
       }),
     });
     const data = (await response.json().catch(() => ({}))) as { detail?: string };
-    return { ok: response.ok, detail: data.detail };
+    return { ok: response.ok, status: response.status, detail: data.detail };
   }
 
   /** 처리된 건을 목록과 선택에서 함께 뺀다. 한쪽만 빼면 유령 선택이 남는다. */
@@ -190,7 +228,14 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
    * 🔒 그래서 실패를 **그 행에** 남긴다. 상단 안내는 성공·일괄 처리용으로 그대로 두되,
    *    낱건 실패는 누른 자리에서 말한다.
    */
-  function send(entry: ApprovalItem, decision: 'approve' | 'reject') {
+  function send(entry: ApprovalItem, decision: 'approve' | 'reject', generation?: number) {
+    if (isContact(entry) && generation !== undefined && generation !== readGenerationRef.current) return;
+    const sentGeneration = readGenerationRef.current;
+    const verdict = decidability(entry, decision);
+    if (!verdict.ok) {
+      setRowError((current) => new Map(current).set(entry.id, verdict.reason));
+      return;
+    }
     startTransition(async () => {
       setMessage('');
       setRowError((current) => {
@@ -201,14 +246,33 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
       try {
         const result = await post(entry, decision);
         if (result.ok) {
+          if (entry.managerContact) {
+            const caseId = entry.managerContact.caseId;
+            setPreviousContacts((current) => {
+              const next = new Map(current);
+              next.delete(caseId);
+              return next;
+            });
+          } else if (entry.contactUnavailable) {
+            setPreviousContacts(new Map());
+          }
           drop([entry.id]);
           setMessage(result.detail ?? '결정이 기록되었습니다.');
           return;
         }
+        if (isContact(entry) && sentGeneration !== readGenerationRef.current) return;
         setRowError((current) =>
           new Map(current).set(entry.id, result.detail ?? '결정을 처리하지 못했습니다.'),
         );
+        if ((entry.managerContact || entry.contactUnavailable) && [409, 410].includes(result.status)) {
+          if (entry.managerContact) {
+            setPreviousContacts((current) => new Map(current).set(entry.managerContact!.caseId, entry.managerContact!));
+          }
+          setMessage('현재 검토 상태를 다시 확인했습니다. 바뀐 내용을 읽고 새로 결정해 주세요.');
+          await reload();
+        }
       } catch {
+        if (isContact(entry) && sentGeneration !== readGenerationRef.current) return;
         setRowError((current) =>
           new Map(current).set(entry.id, '보내지 못했습니다. 연결을 확인한 뒤 다시 눌러 주세요.'),
         );
@@ -230,8 +294,11 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
    *    쌓이면 하나는 반드시 422 다.
    */
   function decide(entry: ApprovalItem, decision: 'approve' | 'reject') {
-    const verdict = decidability(entry);
-    if (!verdict.ok) return;
+    const verdict = decidability(entry, decision);
+    if (!verdict.ok) {
+      setRowError((current) => new Map(current).set(entry.id, verdict.reason));
+      return;
+    }
     if (entry.kind !== 'run') {
       // 🔒 실행이 없는 제안은 되돌릴 수 있다 — 마찰을 물리지 않는다.
       send(entry, decision);
@@ -244,7 +311,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
       return next;
     });
     setGrace((current) =>
-      new Map(current).set(entry.id, { entry, decision, firesAt: Date.now() + GRACE_MS }),
+      new Map(current).set(entry.id, { entry, decision, firesAt: Date.now() + GRACE_MS, readGeneration: readGenerationRef.current }),
     );
   }
 
@@ -277,7 +344,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
         for (const item of due) next.delete(item.entry.id);
         return next;
       });
-      for (const item of due) send(item.entry, item.decision);
+      for (const item of due) send(item.entry, item.decision, item.readGeneration);
     }, 250);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -291,11 +358,11 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
    * ⚠️ 마운트 직후 한 번 정리되는 개발 모드(StrictMode)에서는 큐가 비어 있어 아무 일도
    *    일어나지 않는다.
    */
-  const graceRef = useRef(grace);
-  graceRef.current = grace;
   useEffect(
     () => () => {
       for (const item of graceRef.current.values()) {
+        if (isContact(item.entry) && (item.readGeneration !== readGenerationRef.current
+          || !decidability(item.entry, item.decision).ok)) continue;
         void fetch('/api/approvals', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -393,6 +460,9 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
           검토 대기
           <span className="state-badge state-badge--wait">{queue.items.length}</span>
         </h2>
+        <button className="button secondary" type="button" onClick={() => void reload()}>
+          최신 요청 확인
+        </button>
 
         {queue.items.length === 0 ? (
           <p className="reg-hint">
@@ -496,7 +566,13 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
             ]}
             rows={queue.items.map((entry) => {
               const labels = decisionLabels(entry.kind);
+              if (entry.managerContact || entry.contactUnavailable) {
+                labels.approve = '이 연락 범위 승인';
+                labels.reject = '이 연락 요청 반려';
+                labels.note = '결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다.';
+              }
               const verdict = decidability(entry);
+              const rejection = decidability(entry, 'reject');
               const checked = selected.includes(entry.id);
               const preview = splitPreview(entry.actionPreview);
               // ⚠️ 시각은 **행마다** 재지 않는다 — 같은 표 안에서 기준이 달라진다.
@@ -509,7 +585,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                 cells: {
                   // 🔒 결정할 수 없는 항목에는 체크박스를 **만들지 않는다.** 눌러도 422 인
                   //    것을 일괄에 넣으면 "N건 승인" 이 조용히 N-1건이 된다.
-                  pick: verdict.ok ? (
+                  pick: verdict.ok && !entry.managerContact && !entry.contactUnavailable ? (
                     <input
                       type="checkbox"
                       checked={checked}
@@ -526,6 +602,11 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                   what: (
                     <>
                       <b>{preview.title}</b>
+                      {entry.managerContact || entry.contactUnavailable ? <DecisionReviewCard
+                        preview={entry.managerContact ?? null}
+                        previous={entry.managerContact ? previousContacts.get(entry.managerContact.caseId) : undefined}
+                        now={now}
+                      /> : null}
                       {/*
                         🔴 **결정 화면에 결정 근거가 없었다** (피드백 P6). 제안이 실을 수
                            있는 자유 문장은 `action_preview` 하나뿐이라, 시드가
@@ -634,7 +715,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                           </button>
                           <button
                             className="button secondary"
-                            disabled={pending || !verdict.ok}
+                            disabled={pending || !rejection.ok}
                             data-busy={pending ? 'true' : undefined}
                             aria-label={`${entry.actionPreview} — ${labels.reject}`}
                             onClick={() => decide(entry, 'reject')}

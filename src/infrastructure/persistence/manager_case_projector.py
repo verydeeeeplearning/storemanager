@@ -83,6 +83,69 @@ class PostgresFeatureCaseProjector:
             actor_type=actor_type,
             actor_ref=actor_ref,
         )
+        return self._transition_case(
+            case,
+            projection,
+            scope,
+            target=target,
+            actor_type=actor_type,
+            actor_ref=actor_ref,
+            occurred_at=occurred_at,
+            evidence_refs=evidence_refs,
+            completion_attestation_ref=completion_attestation_ref,
+            reopen_signal=reopen_signal,
+        )
+
+    def transition_in_transaction(
+        self,
+        cur: Any,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        target: CaseLifecycle,
+        actor_type: str,
+        actor_ref: str,
+        occurred_at: datetime,
+        evidence_refs: tuple[str, ...] = (),
+        completion_attestation_ref: str | None = None,
+        reopen_signal: str | None = None,
+    ) -> ManagerCase:
+        """Keep the source, locked Case, all intermediate states and events in one Tx."""
+        projected = self.project_in_transaction(
+            cur, projection, scope, actor_type=actor_type, actor_ref=actor_ref
+        )
+        case = self._repository.lock_in_transaction(
+            cur, projected.case_id, scope, store_id=projection.store_id
+        )
+        return self._transition_case(
+            case,
+            projection,
+            scope,
+            target=target,
+            actor_type=actor_type,
+            actor_ref=actor_ref,
+            occurred_at=occurred_at,
+            evidence_refs=evidence_refs,
+            completion_attestation_ref=completion_attestation_ref,
+            reopen_signal=reopen_signal,
+            cur=cur,
+        )
+
+    def _transition_case(
+        self,
+        case: ManagerCase,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        target: CaseLifecycle,
+        actor_type: str,
+        actor_ref: str,
+        occurred_at: datetime,
+        evidence_refs: tuple[str, ...],
+        completion_attestation_ref: str | None,
+        reopen_signal: str | None,
+        cur: Any = None,
+    ) -> ManagerCase:
         for step in _transition_path(case.lifecycle, target):
             completion_contract = None
             completion_evidence = None
@@ -121,12 +184,21 @@ class PostgresFeatureCaseProjector:
                 completion_evidence=completion_evidence,
                 reopen_signal=step_reopen_signal,
             )
-            case = self._repository.compare_and_set(
-                change,
-                case.version,
-                scope,
-                store_id=projection.store_id,
-            )
+            if cur is None:
+                case = self._repository.compare_and_set(
+                    change,
+                    case.version,
+                    scope,
+                    store_id=projection.store_id,
+                )
+            else:
+                case = self._repository.compare_and_set_in_transaction(
+                    cur,
+                    change,
+                    case.version,
+                    scope,
+                    store_id=projection.store_id,
+                )
         return case
 
 

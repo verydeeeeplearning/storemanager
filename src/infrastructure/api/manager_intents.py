@@ -6,12 +6,13 @@ import logging
 from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, NoReturn, Protocol
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from psycopg import Error as DatabaseError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_intent import (
     ManagerIntentDraft,
@@ -26,6 +27,13 @@ from src.domain.entities.manager_intent_acceptance import (
     ManagerIntentDismissRequest,
     ManagerIntentReview,
     ManagerIntentReviewItem,
+)
+from src.domain.entities.manager_intent_family import (
+    IntentFamilyState,
+    ManagerIntentCorrectionRequest,
+    ManagerIntentFamily,
+    ManagerIntentFamilyAdoption,
+    family_preview_hash,
 )
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import (
@@ -171,6 +179,98 @@ class IntentCommandDTO(BaseModel):
     outcomes: list[IntentOutcomeDTO]
 
 
+class IntentCorrectionBody(BaseModel):
+    """A complete replacement goal/date; authority and source IDs belong to the server."""
+
+    model_config = ConfigDict(extra="forbid")
+    original_intent_id: UUID
+    expected_logical_version: int = Field(gt=0, strict=True)
+    expected_head_intent_id: UUID
+    expected_head_preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
+    expected_conversation_version: int = Field(gt=0, strict=True)
+    business_date: date
+    objective: str = Field(
+        min_length=1,
+        max_length=2000,
+        description=(
+            "날짜·대상이 명확한 완전한 업무 목표. 부분 정정이나 대명사 복원은 지원하지 않습니다."
+        ),
+    )
+
+
+class IntentFamilyAdoptionBody(BaseModel):
+    """Stored candidate review refs; selection grants no operational approval."""
+
+    model_config = ConfigDict(extra="forbid")
+    original_intent_id: UUID
+    expected_logical_version: int = Field(gt=0, strict=True)
+    expected_head_intent_id: UUID
+    expected_head_preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
+    family_preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
+    candidate_intent_id: UUID
+    candidate_preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+class IntentFamilyDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    family_id: str
+    original_intent_id: str
+    logical_version: int
+    head_intent_id: str
+    head_preview_hash: str
+    family_preview_hash: str
+    state: IntentFamilyState
+    expires_at: datetime
+
+
+class IntentFamilyReviewDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    purpose: Literal["draft_review"] = "draft_review"
+    original_intent_id: str
+    # Absence records no lineage yet; it does not imply eligibility to correct.
+    family: IntentFamilyDTO | None
+
+
+class IntentCorrectionReceiptDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    command_effect: Literal["correction_queued"] = "correction_queued"
+    execution_approved: Literal[False] = False
+    operationally_accepted: Literal[False] = False
+    reservation_id: str
+    source_message_id: str
+    conversation_version: int
+    expires_at: datetime
+    family: IntentFamilyDTO
+
+
+class IntentFamilyAdoptionReceiptDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    command_effect: Literal["draft_selected"] = "draft_selected"
+    execution_approved: Literal[False] = False
+    operationally_accepted: Literal[False] = False
+    adoption_id: str
+    family_id: str
+    # Historical receipt fields, not a claim about the head on a later replay.
+    selected_logical_version: int
+    candidate_intent_id: str
+    candidate_draft_version: Literal[1] = 1
+    candidate_preview_hash: str
+    adopted_at: datetime
+
+
+def _family(family: ManagerIntentFamily) -> IntentFamilyDTO:
+    return IntentFamilyDTO(
+        family_id=family.family_id,
+        original_intent_id=family.original.intent_id,
+        logical_version=family.logical_version,
+        head_intent_id=family.head_intent_id,
+        head_preview_hash=family.head_preview_hash,
+        family_preview_hash=family_preview_hash(family),
+        state=family.state,
+        expires_at=family.expires_at,
+    )
+
+
 def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
     payload = draft.payload
     completion = {
@@ -234,6 +334,7 @@ def create_manager_intents_router(
     *,
     identity_resolver: IdentityResolver | None,
     service: ManagerIntentService | None,
+    families: ManagerIntentFamilies | None = None,
 ) -> APIRouter:
     def no_store(response: Response) -> None:
         response.headers["Cache-Control"] = "no-store"
@@ -254,6 +355,34 @@ def create_manager_intents_router(
         if service is None:
             raise HTTPException(status_code=503, detail="manager_intents_not_configured")
         return service
+
+    def configured_families() -> ManagerIntentFamilies:
+        if families is None:
+            raise HTTPException(status_code=503, detail="manager_intent_families_not_configured")
+        return families
+
+    def original(
+        identity: ProductIdentity, intent_id: UUID
+    ) -> tuple[ManagerIntentDraft, ManagerIntentFamily | None]:
+        family_service = configured_families()
+        value = configured().get(identity, str(intent_id))
+        if (
+            value.intent_id != str(intent_id)
+            or value.owner_actor_id != identity.actor_id
+            or value.payload.scope.tenant_id != identity.tenant_id
+        ):
+            raise HTTPException(status_code=403, detail="manager_intent_origin_forbidden")
+        current_family = family_service.get(identity, value.intent_id)
+        if current_family is not None:
+            if current_family.original.intent_id != value.intent_id:
+                raise InvalidValue("family commands require the immutable original URL")
+            if current_family.original != value:
+                raise ManagerContractConflict("stored family original was rebound")
+        return value, current_family
+
+    def origin_body(intent_id: UUID, original_intent_id: UUID) -> None:
+        if intent_id != original_intent_id:
+            raise InvalidValue("body original must match the immutable original URL")
 
     def translate(exc: Exception) -> NoReturn:
         if isinstance(exc, DatabaseError):
@@ -305,6 +434,113 @@ def create_manager_intents_router(
         identity = identify(request)
         try:
             return _draft(configured().get(identity, str(intent_id)))
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/{intent_id}/family",
+        response_model=IntentFamilyReviewDTO,
+        description="원본 초안 계열의 검토 상태입니다. 업무 접수나 실행 승인을 만들지 않습니다.",
+    )
+    def get_intent_family(intent_id: UUID, request: Request) -> IntentFamilyReviewDTO:
+        identity = identify(request)
+        try:
+            value, current_family = original(identity, intent_id)
+            return IntentFamilyReviewDTO(
+                original_intent_id=value.intent_id,
+                family=_family(current_family) if current_family else None,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/{intent_id}/corrections",
+        response_model=IntentCorrectionReceiptDTO,
+        status_code=202,
+        description=(
+            "미접수 TASK 하나의 교정 입력만 접수합니다. 매장·대상·권한 범위는 원본과 같아야 하며 "
+            "후보 생성·초안 선택·업무 접수·실행 승인은 별도 단계입니다."
+        ),
+    )
+    def prepare_intent_correction(
+        intent_id: UUID,
+        body: IntentCorrectionBody,
+        request: Request,
+        idempotency_key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=1, max_length=200)
+        ],
+    ) -> IntentCorrectionReceiptDTO:
+        identity = identify(request)
+        try:
+            origin_body(intent_id, body.original_intent_id)
+            value, _ = original(identity, intent_id)
+            store_id = value.payload.scope.store_id
+            if store_id is None:
+                raise InvalidValue("correction requires the original store scope")
+            command = ManagerIntentCorrectionRequest(
+                original_intent_id=value.intent_id,
+                expected_logical_version=body.expected_logical_version,
+                expected_head_intent_id=str(body.expected_head_intent_id),
+                expected_head_preview_hash=body.expected_head_preview_hash,
+                expected_conversation_version=body.expected_conversation_version,
+                client_message_id=str(uuid5(intent_id, "manager-correction:" + idempotency_key)),
+                store_id=store_id,
+                business_date=body.business_date,
+                target_refs=value.payload.target_refs,
+                objective=body.objective,
+            )
+            saved = configured_families().prepare_correction(
+                identity, command, idempotency_key=idempotency_key
+            )
+            return IntentCorrectionReceiptDTO(
+                reservation_id=saved.reservation_id,
+                source_message_id=saved.source.message_id,
+                conversation_version=saved.conversation_version,
+                expires_at=saved.source.expires_at,
+                family=_family(saved.family),
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/{intent_id}/family/adoptions",
+        response_model=IntentFamilyAdoptionReceiptDTO,
+        description=(
+            "사람이 검토한 후보 초안을 선택합니다. 실제 업무 접수·실행 승인은 별도 단계입니다."
+        ),
+    )
+    def adopt_intent_family(
+        intent_id: UUID,
+        body: IntentFamilyAdoptionBody,
+        request: Request,
+        idempotency_key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=1, max_length=200)
+        ],
+    ) -> IntentFamilyAdoptionReceiptDTO:
+        identity = identify(request)
+        try:
+            origin_body(intent_id, body.original_intent_id)
+            _, current_family = original(identity, intent_id)
+            if current_family is None:
+                raise PermissionDenied("private intent family is unavailable")
+            command = ManagerIntentFamilyAdoption(
+                family_id=current_family.family_id,
+                expected_logical_version=body.expected_logical_version,
+                expected_head_intent_id=str(body.expected_head_intent_id),
+                expected_head_preview_hash=body.expected_head_preview_hash,
+                family_preview_hash=body.family_preview_hash,
+                candidate_intent_id=str(body.candidate_intent_id),
+                candidate_preview_hash=body.candidate_preview_hash,
+            )
+            saved = configured_families().adopt(identity, command, idempotency_key=idempotency_key)
+            return IntentFamilyAdoptionReceiptDTO(
+                adoption_id=saved.adoption_id,
+                family_id=saved.family_id,
+                selected_logical_version=saved.logical_version,
+                candidate_intent_id=saved.candidate_intent_id,
+                candidate_preview_hash=saved.candidate_preview_hash,
+                adopted_at=saved.adopted_at,
+            )
         except Exception as exc:
             translate(exc)
 

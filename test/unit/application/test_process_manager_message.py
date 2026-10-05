@@ -31,7 +31,20 @@ def test_worker_restarts_with_same_generation_and_terminal_receipt_skips_allocat
         return receipt
 
     storage = SimpleNamespace(processing_receipt=lambda *a, **k: receipt)
-    processing = SimpleNamespace(claim=claim, renew=lambda *a, **k: seen.append("renew") or receipt)
+
+    def acquire(*args, **kwargs):
+        if receipt.claim_generation != kwargs["expected_generation"]:
+            return None
+        if receipt.status is MessageProcessingStatus.PROCESSING:
+            seen.append("renew")
+            return receipt
+        return claim(*args, **kwargs)
+
+    processing = SimpleNamespace(
+        claim=claim,
+        renew=lambda *a, **k: seen.append("renew") or receipt,
+        claim_or_renew=acquire,
+    )
     handoff = SimpleNamespace(
         ensure=lambda *a, **k: seen.append(("run", k["generation"])) or "run-id",
         advance=lambda *a, **k: ManagerMessageContinuation("waiting"),
@@ -85,7 +98,7 @@ def test_worker_accepts_only_matching_durable_terminal_settlement(change):
         settled.status = MessageProcessingStatus.PROCESSING
     worker = ProcessManagerMessage(
         SimpleNamespace(processing_receipt=lambda *a, **k: source),
-        SimpleNamespace(renew=lambda *a, **k: source),
+        SimpleNamespace(renew=lambda *a, **k: source, claim_or_renew=lambda *a, **k: source),
         SimpleNamespace(
             ensure=lambda *a, **k: "interpretation",
             advance=lambda *a, **k: ManagerMessageContinuation(
@@ -104,3 +117,39 @@ def test_worker_accepts_only_matching_durable_terminal_settlement(change):
         assert (
             result.status == "completed" and result.result_message_id == settled.result_message_id
         )
+
+
+@pytest.mark.parametrize(
+    "lease_seconds,db_elapsed,host_skew,expected_generation",
+    [(10, 2, 900, 1), (1, 2, -900, 2)],
+)
+def test_default_worker_defers_live_or_reclaim_choice_to_actual_processing_clock(
+    lease_seconds, db_elapsed, host_skew, expected_generation
+):
+    from src.application.use_cases.process_manager_message import ProcessManagerMessage
+
+    from test.unit.domain.test_manager_conversation_contracts import MESSAGE, NOW, access
+    from test.unit.infrastructure.test_manager_message_processing_clock import (
+        MemoryProcessing,
+        live,
+    )
+
+    repo = MemoryProcessing(live(lease_seconds=lease_seconds))
+    repo.clock += timedelta(seconds=db_elapsed)
+    generations = []
+    handoff = SimpleNamespace(
+        ensure=lambda *a, **k: generations.append(k["generation"]) or "existing-canonical-run",
+        advance=lambda *a, **k: ManagerMessageContinuation("waiting"),
+    )
+    worker = ProcessManagerMessage(repo, repo, handoff, lease_seconds=30, max_attempts=3)
+    step = worker.execute(
+        MESSAGE,
+        access(),
+        owner="worker",
+        salt_version="v1",
+        now=NOW + timedelta(seconds=host_skew),
+    )
+    assert step.status == "interpretation_requested"
+    assert generations == [expected_generation]
+    assert repo.receipt.claim_generation == expected_generation
+    assert repo.receipt.lease_until == repo.clock + timedelta(seconds=30)

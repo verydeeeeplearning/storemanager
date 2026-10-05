@@ -60,6 +60,10 @@ from src.infrastructure.persistence.manager_case_repository import PostgresManag
 from src.infrastructure.persistence.manager_decision_repository import _decode as decode_decision
 from src.infrastructure.persistence.manager_decision_repository import decision_digest
 from src.infrastructure.persistence.manager_event_repository import lock_manager_correlation
+from src.infrastructure.persistence.manager_intent_family_repository import (
+    fence_intent_families,
+    guard_family_head,
+)
 from src.infrastructure.persistence.manager_intent_repository import (
     PostgresManagerIntentRepository,
     decode_intent_payload,
@@ -367,17 +371,7 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
 
     def _fence(self, cur: Any, access: ConversationAccess) -> ManagerRepositoryActor:
         actor = self._actor(cur, access)
-        anchor = next(iter(sorted(access.authorized_store_ids)), None)
-        self._decisions._access.bind_in_transaction(
-            cur, ManagerWorkScope(access.tenant_id, anchor), actor
-        )
-        cur.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
-            # One short tenant-local write fence also covers overlapping batches,
-            # different command keys and dismissals; no model/remote work runs under it.
-            (f"{access.tenant_id}:intent-confirm",),
-        )
-        return actor
+        return fence_intent_families(cur, access, self._decisions, actor)
 
     def dismiss(
         self,
@@ -444,6 +438,7 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
             if existing:
                 # A second press with a new key converges on the first dismissal.
                 return _dismissal(existing)
+            guard_family_head(cur, access, draft.intent_id, request.preview_hash)
             dismissal_name = f"intent-dismissal:{access.actor_id}:{idempotency_key}"
             dismissal_id = uuid5(UUID(tenant), dismissal_name)
             cur.execute(
@@ -493,6 +488,9 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         )
         if review.draft_version != draft.version:
             raise ManagerContractConflict("draft version changed")
+        # Inside the existing item SAVEPOINT and before correlation/run/policy
+        # locks. Operational receipt/accepted-prior replay never reaches here.
+        guard_family_head(cur, access, draft.intent_id, review.preview_hash)
         if draft.payload.kind is not ManagerIntentKind.TASK:
             raise InvalidValue("intent kind requires its canonical lifecycle owner")
         scope = draft.payload.scope

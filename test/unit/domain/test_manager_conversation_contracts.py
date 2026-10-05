@@ -220,6 +220,69 @@ def test_error_contract_never_uses_provider_exception_text():
         )
 
 
+def test_retry_request_future_is_distinct_from_current_lease_observation():
+    claim = claim_message_processing(pending(), owner="a", now=NOW, lease_seconds=30)
+    due = NOW + timedelta(microseconds=1)
+    retry = fail_message_processing(
+        claim,
+        owner="a",
+        generation=1,
+        now=NOW + timedelta(seconds=2),
+        retry_requested_at=NOW,
+        error_code="model_timeout",
+        retry_at=due,
+        max_attempts=3,
+    )
+    assert retry.status is MessageProcessingStatus.PENDING
+    assert retry.available_at == due
+    assert (retry.claim_generation, retry.attempts) == (1, 1)
+
+
+def test_earlier_retry_request_cannot_authorize_an_expired_current_lease():
+    claim = claim_message_processing(pending(), owner="a", now=NOW, lease_seconds=1)
+    with pytest.raises(IllegalTransition):
+        fail_message_processing(
+            claim,
+            owner="a",
+            generation=1,
+            now=NOW + timedelta(seconds=2),
+            retry_requested_at=NOW,
+            error_code="model_timeout",
+            retry_at=NOW + timedelta(seconds=3),
+            max_attempts=3,
+        )
+
+
+def test_retry_must_follow_original_request_even_when_db_observation_is_earlier():
+    claim = claim_message_processing(pending(), owner="a", now=NOW, lease_seconds=30)
+    with pytest.raises(InvalidValue):
+        fail_message_processing(
+            claim,
+            owner="a",
+            generation=1,
+            now=NOW + timedelta(seconds=1),
+            retry_requested_at=NOW + timedelta(minutes=15),
+            error_code="model_timeout",
+            retry_at=NOW + timedelta(minutes=14),
+            max_attempts=3,
+        )
+
+
+def test_retry_request_time_requires_a_timezone():
+    claim = claim_message_processing(pending(), owner="a", now=NOW, lease_seconds=30)
+    with pytest.raises(InvalidValue):
+        fail_message_processing(
+            claim,
+            owner="a",
+            generation=1,
+            now=NOW,
+            retry_requested_at=NOW.replace(tzinfo=None),
+            error_code="model_timeout",
+            retry_at=NOW + timedelta(seconds=1),
+            max_attempts=3,
+        )
+
+
 def test_acceptance_receipt_cannot_reference_another_message_or_conversation():
     receipt = MessageAcceptedReceipt(
         message_id=MESSAGE,

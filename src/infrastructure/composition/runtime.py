@@ -1543,6 +1543,13 @@ def build_default_manager_intents_service(
     )
     if acceptance is None:
         return None
+    families = parts.build_manager_intent_family_repository(
+        intents=cast("PostgresManagerIntentRepository", intents), acceptance=acceptance
+    )
+    if families is not None:
+        return parts.build_manager_intents_service(
+            drafts=intents, acceptance=acceptance, families_repository=families
+        )
     return parts.build_manager_intents_service(drafts=intents, acceptance=acceptance)
 
 

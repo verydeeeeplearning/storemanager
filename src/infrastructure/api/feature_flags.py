@@ -49,7 +49,7 @@ _FALSE = frozenset({"", "0", "false", "off"})
 _DOSSIER_CREATE_RE = re.compile(r"^/v1/grants/[^/]+/dossiers/?$")
 _CASE_CONTROL_RE = re.compile(
     r"^/v1/manager/cases/[^/]+/"
-    r"(?:acknowledge|assign|manual-result|reopen|stop|takeover)/?$"
+    r"(?:acknowledge|assign|manual-result|reassign-requests|reopen|stop|takeover)/?$"
 )
 _CAMPAIGN_RESULT_RE = re.compile(
     r"^/v1/growth/campaigns/[^/]+/(?:manual-result-attestations|observations)/?$"

@@ -1,7 +1,7 @@
 """PLAN68 D68-17 manager tick heartbeat (0149).
 
-기록은 maintenance 역할의 함수가 숫자를 직접 측정해 남긴다. 접수 화면은 마지막 성공 시각만
-읽는다. 두 경로 모두 tenant, 매장, actor, 메시지 식별자를 다루지 않는다.
+기록은 maintenance 역할의 함수가 숫자를 직접 측정해 남긴다. 접수 화면은 마지막 성공 시각과
+같은 조회의 DB 시각을 읽는다. 두 경로 모두 tenant, 매장, actor, 메시지 식별자를 다루지 않는다.
 """
 
 from __future__ import annotations
@@ -25,6 +25,12 @@ class ManagerWorkerHeartbeat:
     oldest_due_wait_seconds: int | None
 
 
+@dataclass(frozen=True, slots=True)
+class ManagerWorkerLivenessSnapshot:
+    last_success_at: datetime | None
+    observed_at: datetime
+
+
 def record_manager_worker_heartbeat(
     maintenance: Callable[[], AbstractContextManager[Any]], *, success: bool
 ) -> ManagerWorkerHeartbeat:
@@ -44,3 +50,10 @@ def manager_worker_last_success(connect: ConnFactory) -> datetime | None:
         row = conn.execute("SELECT app.manager_worker_last_success()").fetchone()
         value: datetime | None = row[0]
         return value
+
+
+def manager_worker_liveness_snapshot(connect: ConnFactory) -> ManagerWorkerLivenessSnapshot:
+    """Read the existing success function and the DB clock in one statement."""
+    with connect() as conn, conn.transaction():
+        row = conn.execute("SELECT app.manager_worker_last_success(), clock_timestamp()").fetchone()
+        return ManagerWorkerLivenessSnapshot(last_success_at=row[0], observed_at=row[1])

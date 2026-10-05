@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.value_objects.approval import canonical_payload_hash
 from src.infrastructure.api.main import create_app
-from src.infrastructure.api.schedules import PostgresScheduleService
+from src.infrastructure.api.schedules import (
+    PostgresScheduleService,
+    VacancyObjectionBody,
+    VacancyResponseBody,
+    VacancyWithdrawalBody,
+)
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 
@@ -144,6 +152,457 @@ def _draft_payload(expected_version: int, *, key: str, start_hour: int = 0):
         "ruleset_version": "labor-rules:test-v1",
         "idempotency_key": key,
     }
+
+
+def _own_reply_vacancy(schedule_client):
+    """Existing immutable authority rows for U08; this fixture does not test detection."""
+    client, admin = schedule_client
+    cycle_id = _create_cycle(client)
+    start, end = datetime(2026, 7, 15, 0, tzinfo=UTC), datetime(2026, 7, 15, 8, tzinfo=UTC)
+    availability = client.put(
+        f"/v1/schedules/cycles/{cycle_id}/availability/me",
+        headers=_auth("staff-b"),
+        json={
+            "expected_version": 0,
+            "available_windows": [{"start_at": start.isoformat(), "end_at": end.isoformat()}],
+            "idempotency_key": "u08:availability:1",
+        },
+    )
+    assert availability.status_code == 200, availability.text
+    shift, attendance, vacancy = str(uuid4()), str(uuid4()), str(uuid4())
+    admin.execute(
+        "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) "
+        "VALUES (%s,%s,%s,%s,%s,%s,60,'committed')",
+        (shift, DB_TENANT_A, DB_STORE_A, _STAFF_A, start, end),
+    )
+    admin.execute(
+        "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+        "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
+        (attendance, DB_TENANT_A, DB_STORE_A, date(2026, 7, 15), _STAFF_A),
+    )
+    admin.execute(
+        "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,"
+        "attendance_record_id,absence_evidence_ref,staff_id,shift_start_at,shift_end_at,"
+        "payload_hash,idempotency_key,detected_by,detected_at) "
+        "VALUES (%s,%s,%s,%s,%s,'evidence:u08-absence',%s,%s,%s,%s,%s,%s,%s)",
+        (
+            vacancy,
+            DB_TENANT_A,
+            DB_STORE_A,
+            shift,
+            attendance,
+            _STAFF_A,
+            start,
+            end,
+            "a" * 64,
+            f"u08:vacancy:{vacancy}",
+            _MANAGER,
+            _NOW,
+        ),
+    )
+    payload = {"candidates": [{"staff_id": _STAFF_B, "eligible": True}]}
+    admin.execute(
+        "INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,"
+        "artifact_kind,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,"
+        "idempotency_key) VALUES (%s,%s,%s,%s,'candidate_snapshot',%s,'store_manager',"
+        "%s,%s,'R1','NONE',%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            DB_STORE_A,
+            vacancy,
+            _MANAGER,
+            Jsonb(payload),
+            canonical_payload_hash(payload),
+            f"u08:snapshot:{vacancy}",
+        ),
+    )
+    return vacancy, cycle_id
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("response", ["available", "unavailable", "question"])
+def test_u08_affected_staff_cannot_submit_a_candidate_response(schedule_client, response):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    own = client.get(f"/v1/vacancies/{vacancy}/me", headers=_auth("staff-a"))
+    assert own.status_code == 200
+    assert "submit_response" not in own.json()["available_actions"]
+    result = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth("staff-a"),
+        json={"response": response, "idempotency_key": f"u08:affected:{response}"},
+    )
+    assert result.status_code == 403, result.text
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE vacancy_id=%s AND artifact_kind='candidate_response'",
+            (vacancy,),
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "operation,command",
+    [
+        ("responses", {"response": "unavailable"}),
+        ("responses", {"response": "question"}),
+        ("withdrawals", {"reason": "withdraw"}),
+        ("objections", {"reason": "review"}),
+    ],
+)
+def test_u08_unrelated_current_member_cannot_mutate_a_hidden_request(
+    schedule_client, operation, command
+):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    admin.execute(
+        "INSERT INTO staff(id,tenant_id,staff_id,name,employment_status,self_consent_ref,is_minor) "
+        "VALUES (%s,%s,%s,'late member','employed','consent:u08',false)",
+        (str(uuid4()), DB_TENANT_A, _STAFF_AFTER_SNAPSHOT),
+    )
+    admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES (%s,%s,%s,%s,'staff','active')",
+        (str(uuid4()), DB_TENANT_A, _STAFF_AFTER_SNAPSHOT, DB_STORE_A),
+    )
+    assert (
+        client.get(f"/v1/vacancies/{vacancy}/me", headers=_auth("staff-after-snapshot")).status_code
+        == 403
+    )
+    result = client.post(
+        f"/v1/vacancies/{vacancy}/{operation}/me",
+        headers=_auth("staff-after-snapshot"),
+        json={**command, "idempotency_key": f"u08:unrelated:{operation}"},
+    )
+    assert result.status_code == 403, result.text
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE vacancy_id=%s AND subject_staff_id=%s",
+            (vacancy, _STAFF_AFTER_SNAPSHOT),
+        ).fetchone()["n"]
+        == 0
+    )
+    assert admin.execute("SELECT count(*) AS n FROM manager_cases").fetchone()["n"] == 0
+
+
+@pytest.mark.parametrize("response", ["available", "unavailable", "question"])
+def test_u08_same_human_command_replays_after_current_source_inputs_change(
+    schedule_client, response
+):
+    client, admin = schedule_client
+    vacancy, cycle = _own_reply_vacancy(schedule_client)
+    command = {"response": response, "idempotency_key": "u08:stable-command"}
+    first = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me", headers=_auth("staff-b"), json=command
+    )
+    assert first.status_code == 201, first.text
+    changed = client.put(
+        f"/v1/schedules/cycles/{cycle}/availability/me",
+        headers=_auth("staff-b"),
+        json={
+            "expected_version": 1,
+            "available_windows": [],
+            "idempotency_key": "u08:availability:2",
+        },
+    )
+    assert changed.status_code == 200, changed.text
+    replay = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me", headers=_auth("staff-b"), json=command
+    )
+    assert replay.status_code == 201, replay.text
+    assert replay.json() == first.json()
+    changed_command = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth("staff-b"),
+        json={**command, "note": "changed intent"},
+    )
+    assert changed_command.status_code == 422
+    fresh_available = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth("staff-b"),
+        json={"response": "available", "idempotency_key": "u08:new-command"},
+    )
+    assert fresh_available.status_code == 422
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE vacancy_id=%s AND artifact_kind='candidate_response'",
+            (vacancy,),
+        ).fetchone()["n"]
+        == 1
+    )
+
+
+@pytest.mark.security
+def test_u08_saved_command_replay_still_requires_current_employee_membership(schedule_client):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    command = {"response": "unavailable", "idempotency_key": "u08:revoked-replay"}
+    assert (
+        client.post(
+            f"/v1/vacancies/{vacancy}/responses/me", headers=_auth("staff-b"), json=command
+        ).status_code
+        == 201
+    )
+    admin.execute(
+        "UPDATE tenant_memberships SET status='revoked' "
+        "WHERE tenant_id=%s AND store_id=%s AND user_id=%s",
+        (DB_TENANT_A, DB_STORE_A, _STAFF_B),
+    )
+    assert (
+        client.post(
+            f"/v1/vacancies/{vacancy}/responses/me", headers=_auth("staff-b"), json=command
+        ).status_code
+        == 403
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "token,status", [("staff-b-cross-store", 403), ("staff-b-cross-tenant", 422)]
+)
+def test_u08_direct_response_preserves_current_tenant_and_store_scope(
+    schedule_client, token, status
+):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    result = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth(token),
+        json={"response": "unavailable", "idempotency_key": "u08:foreign-scope"},
+    )
+    assert result.status_code == status, result.text
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE artifact_kind='candidate_response'"
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    "operation,command",
+    [
+        ("withdrawals", {"reason": "withdraw"}),
+        ("objections", {"reason": "review", "evidence_refs": ["schedule:own"]}),
+    ],
+)
+def test_u08_exact_self_command_replay_does_not_repeat_case_changes(
+    schedule_client, operation, command
+):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    assert (
+        client.post(
+            f"/v1/vacancies/{vacancy}/responses/me",
+            headers=_auth("staff-b"),
+            json={"response": "available", "idempotency_key": "u08:before-command"},
+        ).status_code
+        == 201
+    )
+    body = {**command, "idempotency_key": f"u08:command:{operation}"}
+    first = client.post(
+        f"/v1/vacancies/{vacancy}/{operation}/me", headers=_auth("staff-b"), json=body
+    )
+    assert first.status_code == 201, first.text
+    before_cases = admin.execute(
+        "SELECT case_id,version,lifecycle FROM manager_cases ORDER BY case_id"
+    ).fetchall()
+    before_events = admin.execute(
+        "SELECT event_id FROM manager_case_events ORDER BY event_id"
+    ).fetchall()
+    replay = client.post(
+        f"/v1/vacancies/{vacancy}/{operation}/me", headers=_auth("staff-b"), json=body
+    )
+    assert replay.status_code == 201, replay.text
+    assert replay.json() == first.json()
+    assert (
+        admin.execute(
+            "SELECT case_id,version,lifecycle FROM manager_cases ORDER BY case_id"
+        ).fetchall()
+        == before_cases
+    )
+    assert (
+        admin.execute("SELECT event_id FROM manager_case_events ORDER BY event_id").fetchall()
+        == before_events
+    )
+    assert admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
+
+
+def test_u08_same_key_parallel_commands_have_one_immutable_receipt(
+    schedule_client, app_conn_factory
+):
+    _, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    identity = ProductIdentity(DB_TENANT_A, _STAFF_B, "staff", DB_STORE_A)
+    service = PostgresScheduleService(app_conn_factory, clock=lambda: _NOW)
+    barrier = Barrier(2)
+
+    def submit():
+        barrier.wait(timeout=5)
+        return service.submit_vacancy_response(
+            identity,
+            vacancy_id=vacancy,
+            body=VacancyResponseBody(response="unavailable", idempotency_key="u08:parallel"),
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(submit) for _ in range(2)]
+        artifacts = [future.result(timeout=10) for future in futures]
+    assert artifacts[0] == artifacts[1]
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE tenant_id=%s AND idempotency_key='u08:parallel'",
+            (DB_TENANT_A,),
+        ).fetchone()["n"]
+        == 1
+    )
+    assert admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
+
+
+@pytest.mark.parametrize(
+    "operation,lifecycle", [("withdrawal", "assessing"), ("objection", "needs_takeover")]
+)
+def test_u08_case_write_failure_rolls_back_source_and_case_before_same_key_retry(
+    schedule_client, app_conn_factory, monkeypatch, operation, lifecycle
+):
+    """Fault after actual Case/event SQL must roll back the caller's artifact too."""
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    available = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth("staff-b"),
+        json={"response": "available", "idempotency_key": "u08:atomic:available"},
+    )
+    assert available.status_code == 201, available.text
+    identity = ProductIdentity(DB_TENANT_A, _STAFF_B, "staff", DB_STORE_A)
+    service = PostgresScheduleService(app_conn_factory, clock=lambda: _NOW)
+    if operation == "withdrawal":
+        command, body = (
+            service.withdraw_vacancy_response,
+            VacancyWithdrawalBody(reason="withdraw", idempotency_key="u08:atomic:retry"),
+        )
+    else:
+        command, body = (
+            service.create_vacancy_objection,
+            VacancyObjectionBody(
+                reason="review", evidence_refs=("schedule:own",), idempotency_key="u08:atomic:retry"
+            ),
+        )
+
+    def snapshot():
+        return (
+            admin.execute(
+                "SELECT id,payload_hash FROM schedule_vacancy_artifacts "
+                "WHERE vacancy_id=%s ORDER BY id",
+                (vacancy,),
+            ).fetchall(),
+            admin.execute(
+                "SELECT case_id,version,lifecycle FROM manager_cases ORDER BY case_id"
+            ).fetchall(),
+            admin.execute("SELECT event_id FROM manager_case_events ORDER BY event_id").fetchall(),
+        )
+
+    before = snapshot()
+    actual_transition = service._case_projector.transition_in_transaction
+
+    def fail_after_case_write(*args, **kwargs):
+        case = actual_transition(*args, **kwargs)
+        assert case.lifecycle.value == lifecycle
+        raise RuntimeError("fault after actual Case SQL")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service._case_projector, "transition_in_transaction", fail_after_case_write)
+        with pytest.raises(RuntimeError, match="fault after actual Case SQL"):
+            command(identity, vacancy_id=vacancy, body=body)
+    assert snapshot() == before
+
+    receipt = command(identity, vacancy_id=vacancy, body=body)
+    committed = snapshot()
+    assert len(committed[0]) == len(before[0]) + 1
+    assert len(committed[1]) == len(before[1]) + 1
+    assert len(committed[2]) == len(before[2]) + (2 if operation == "withdrawal" else 3)
+    case = admin.execute(
+        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"schedule-vacancy:{vacancy}"),
+    ).fetchone()
+    assert case["lifecycle"] == lifecycle
+    assert command(identity, vacancy_id=vacancy, body=body) == receipt
+    assert snapshot() == committed
+    assert admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
+
+
+@pytest.mark.parametrize(
+    "operation,lifecycle", [("withdrawal", "assessing"), ("objection", "needs_takeover")]
+)
+def test_u08_parallel_self_commands_keep_one_receipt_and_one_case_transition_path(
+    schedule_client, app_conn_factory, operation, lifecycle
+):
+    client, admin = schedule_client
+    vacancy, _ = _own_reply_vacancy(schedule_client)
+    available = client.post(
+        f"/v1/vacancies/{vacancy}/responses/me",
+        headers=_auth("staff-b"),
+        json={"response": "available", "idempotency_key": "u08:atomic-parallel:available"},
+    )
+    assert available.status_code == 201, available.text
+    identity = ProductIdentity(DB_TENANT_A, _STAFF_B, "staff", DB_STORE_A)
+    service = PostgresScheduleService(app_conn_factory, clock=lambda: _NOW)
+    barrier = Barrier(2)
+    if operation == "withdrawal":
+        command, body = (
+            service.withdraw_vacancy_response,
+            VacancyWithdrawalBody(reason="withdraw", idempotency_key="u08:atomic-parallel"),
+        )
+    else:
+        command, body = (
+            service.create_vacancy_objection,
+            VacancyObjectionBody(
+                reason="review",
+                evidence_refs=("schedule:own",),
+                idempotency_key="u08:atomic-parallel",
+            ),
+        )
+
+    def submit():
+        barrier.wait(timeout=5)
+        return command(identity, vacancy_id=vacancy, body=body)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(submit) for _ in range(2)]
+        receipts = [future.result(timeout=10) for future in futures]
+    assert receipts[0] == receipts[1]
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM schedule_vacancy_artifacts "
+            "WHERE tenant_id=%s AND idempotency_key='u08:atomic-parallel'",
+            (DB_TENANT_A,),
+        ).fetchone()["n"]
+        == 1
+    )
+    cases = admin.execute(
+        "SELECT case_id,version,lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"schedule-vacancy:{vacancy}"),
+    ).fetchall()
+    assert len(cases) == 1
+    assert cases[0]["lifecycle"] == lifecycle
+    expected_events = 2 if operation == "withdrawal" else 3
+    assert cases[0]["version"] == expected_events
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM manager_case_events WHERE tenant_id=%s AND case_id=%s",
+            (DB_TENANT_A, cases[0]["case_id"]),
+        ).fetchone()["n"]
+        == expected_events
+    )
+    assert admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
 
 
 def test_schedule_cycle_and_draft_are_immutable_proposals_with_exact_diff(schedule_client):
@@ -548,6 +1007,13 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
         json={"candidate_id": _STAFF_B, "idempotency_key": "vacancy-selection:1"},
     )
     assert selected.status_code == 201
+    assert (
+        admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"schedule-vacancy:{vacancy_id}"),
+        ).fetchone()["lifecycle"]
+        == "assessing"
+    )
     withdrawn = client.post(
         f"/v1/vacancies/{vacancy_id}/withdrawals/me",
         headers=_auth("staff-b"),

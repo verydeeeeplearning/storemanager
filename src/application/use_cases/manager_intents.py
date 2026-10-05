@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from src.application.use_cases.manager_conversations import _command_key
 from src.application.use_cases.product_actions import ProductIdentity
@@ -22,6 +23,9 @@ from src.domain.interfaces.ports import (
     ManagerIntentRepositoryPort,
 )
 
+if TYPE_CHECKING:
+    from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
+
 
 class ManagerIntents:
     def __init__(
@@ -31,9 +35,11 @@ class ManagerIntents:
         access: ManagerConversationAccessPort,
         *,
         now: Callable[[], datetime] | None = None,
+        families: ManagerIntentFamilies | None = None,
     ) -> None:
         self._drafts, self._acceptance, self._access = drafts, acceptance, access
         self._now = now or (lambda: datetime.now(UTC))
+        self.families = families
 
     def get(self, identity: ProductIdentity, intent_id: str) -> ManagerIntentDraft:
         access = self._access.resolve(identity)

@@ -180,15 +180,43 @@ def test_writer_cannot_snapshot_a_dismissed_intent_even_bypassing_the_repository
     value = acceptance
     record = dismiss(value)
     tenant = value["access"].tenant_id
+    assert count(value, "agent_intent_dismissals", record.intent_id) == 1
 
     def raw_snapshot(intent_id):
         conn = admin_conn_factory()
         try:
-            conn.execute("SET ROLE manager_decision_writer")
-            conn.execute(
-                "INSERT INTO agent_accepted_intent_snapshots(tenant_id,intent_id) VALUES (%s,%s)",
-                (tenant, intent_id),
-            )
+            # Preserve the hidden private row: tenant scope, without an owner JWT.
+            GucTenantScope(tenant).apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"{tenant}:intent-confirm",),
+                )
+                cur.execute("SET ROLE manager_decision_writer")
+                cur.execute(
+                    "SELECT current_user,rolsuper,rolbypassrls,app.current_tenant_id()::text,"
+                    "app.current_actor_id(),NULLIF(current_setting('request.jwt.claims',true),'') "
+                    "FROM pg_roles WHERE rolname=current_user"
+                )
+                assert cur.fetchone() == (
+                    "manager_decision_writer",
+                    False,
+                    False,
+                    tenant,
+                    None,
+                    None,
+                )
+                cur.execute(
+                    "SELECT count(*) FROM agent_intent_dismissals "
+                    "WHERE tenant_id=%s AND intent_id=%s",
+                    (tenant, record.intent_id),
+                )
+                assert cur.fetchone()[0] == 0
+                cur.execute(
+                    "INSERT INTO agent_accepted_intent_snapshots(tenant_id,intent_id) "
+                    "VALUES (%s,%s)",
+                    (tenant, intent_id),
+                )
         finally:
             conn.rollback()
             conn.close()
@@ -199,6 +227,7 @@ def test_writer_cannot_snapshot_a_dismissed_intent_even_bypassing_the_repository
     with pytest.raises(Exception) as other:
         raw_snapshot(str(uuid4()))
     assert "dismissed intent" not in str(other.value)
+    assert "intent writer requires its existing tenant fence" not in str(other.value)
 
 
 @pytest.mark.parametrize(
@@ -221,22 +250,29 @@ def test_raw_dismissal_must_bind_the_owners_exact_current_review(acceptance, cha
     def insert(values):
         with value["app"]() as conn, conn.transaction():
             GucTenantScope(access.tenant_id, access.actor_id, access.role).apply(conn)
-            conn.execute(
-                "INSERT INTO agent_intent_dismissals(tenant_id,intent_id,draft_version,"
-                "preview_hash,owner_actor_id,dismissal_id,idempotency_key,request_hash) "
-                "VALUES (%s,%s,%s,%s,%s,%s,'raw-key',%s)",
-                (
-                    access.tenant_id,
-                    d.intent_id,
-                    values["draft_version"],
-                    values["preview_hash"],
-                    values["owner"],
-                    str(uuid4()),
-                    "e" * 64,
-                ),
-            )
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"{access.tenant_id}:intent-confirm",),
+                )
+                cur.execute(
+                    "INSERT INTO agent_intent_dismissals(tenant_id,intent_id,draft_version,"
+                    "preview_hash,owner_actor_id,dismissal_id,idempotency_key,request_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,'raw-key',%s)",
+                    (
+                        access.tenant_id,
+                        d.intent_id,
+                        values["draft_version"],
+                        values["preview_hash"],
+                        values["owner"],
+                        str(uuid4()),
+                        "e" * 64,
+                    ),
+                )
 
-    with pytest.raises(InsufficientPrivilege):
+    with pytest.raises(
+        InsufficientPrivilege, match="intent dismissal requires the exact current private review"
+    ):
         insert(row)
     assert count(value, "agent_intent_dismissals", d.intent_id) == 0
     # Positive control: the exact current review by its owner is accepted.
