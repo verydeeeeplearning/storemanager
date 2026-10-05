@@ -47,6 +47,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.domain.errors import InvalidValue
+from src.domain.services.approval_proposal_identity import approval_proposal_identity
 from src.infrastructure.runtime.tick import DriveOutcome
 
 _log = logging.getLogger(__name__)
@@ -137,16 +138,14 @@ class PreparedDecisionDriver:
                     getattr(gate, "required_approval_role", None) or self.required_approval_role
                 ),
                 "store_id": identity.store_id or "",
-                "requester_actor_id": identity.actor_id,
-                "auth_type": self._auth_type(identity),
-                "caller_actor_id": identity.actor_id,
+                **approval_proposal_identity(
+                    actor_id=identity.actor_id,
+                    actor_role=identity.actor_role,
+                    auth_type=identity.auth_type,
+                    caller_actor_id=identity.caller_actor_id,
+                ),
                 "tool_call_id": call.tool_call_id,
                 "idempotency_key": call.idempotency_key,
             }
         )
         return intent
-
-    @staticmethod
-    def _auth_type(identity: Any) -> str:
-        role = str(getattr(identity, "actor_role", "") or "")
-        return "platform_service_account" if role == "platform_service_account" else "on_behalf_of"

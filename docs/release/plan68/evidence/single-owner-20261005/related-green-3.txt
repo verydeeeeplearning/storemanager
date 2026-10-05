@@ -1,0 +1,33 @@
+........................................................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 91%]
+...........................                                              [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+32.96s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+5.27s call     test/integration/test_approval_staging_recovery_pg.py::test_approved_result_with_old_interrupt_marker_runs_successor_before_ack
+1.91s call     test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit]
+1.32s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[after_commit-42]
+1.23s setup    test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+1.03s call     test/harness/test_prepared_decision_consumer.py::test_the_search_finds_a_live_sibling
+0.83s call     test/harness/test_prepared_decision_consumer.py::test_the_deterministic_decision_is_assembled_at_exactly_one_place
+0.80s setup    test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[after_commit-42]
+0.76s setup    test/integration/test_manager_contact_aggregate_dispatch_fence_pg.py::test_legacy_null_marker_real_authorizer_allows_start_without_calling_handler
+0.63s call     test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+315 passed, 2 warnings in 109.08s (0:01:49)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11e58fa00>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

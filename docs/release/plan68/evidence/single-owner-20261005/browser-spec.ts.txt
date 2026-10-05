@@ -1,0 +1,104 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+import { MANAGER_ADMIN_DSN, MANAGER_APP_DSN, DEV_ACTOR_ID, seedManagerDemo } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+
+const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser';
+const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+function oracle(command: 'preflight' | 'prepare' | 'draft' | 'stage' | 'resume' | 'probe', args: string[] = []): any {
+  const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python', join(root, 'fixtures/single_owner.py'),
+    command, MANAGER_APP_DSN, MANAGER_ADMIN_DSN, ...args], { cwd: repo, encoding: 'utf8', shell: false, timeout: 60_000,
+    env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+  expect(result.status, `${command}: ${result.stderr || result.error?.name || 'synthetic fixture failed'}`).toBe(0);
+  return JSON.parse(result.stdout);
+}
+test.beforeAll(() => {
+  expect(oracle('preflight').read_only).toBe(true);
+  seedManagerDemo(); mkdirSync(join(root, 'artifacts'), { recursive: true });
+});
+
+test('단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인', async ({ browser }) => {
+  const fixture = oracle('prepare');
+  const owner = await identity(browser, 'owner'), staff = await identity(browser, 'staffA', true);
+  let draftBody: any = null;
+  try {
+    await owner.page.goto('/ops/schedule');
+    const authoring = owner.page.getByRole('region', { name: '근무표 작성', exact: true });
+    if (await authoring.getByLabel('어느 주기의 초안인가요', { exact: true }).count()) {
+      await authoring.getByLabel('어느 주기의 초안인가요', { exact: true }).selectOption(fixture.cycle_id);
+    }
+    await authoring.getByRole('button', { name: '배정 한 줄 추가', exact: true }).click();
+    const row = authoring.locator('.sched-assign-row').last();
+    await row.locator('select').selectOption(fixture.staff_id);
+    await row.locator('input[type=date]').fill(fixture.date);
+    await row.locator('input[type=time]').nth(0).fill('09:00');
+    await row.locator('input[type=time]').nth(1).fill('13:00');
+    await row.locator('input[type=number]').fill('30');
+    const posted = owner.page.waitForResponse((r) => new URL(r.url()).pathname === `/api/schedules/cycles/${fixture.cycle_id}/drafts` && r.request().method() === 'POST');
+    await authoring.getByRole('button', { name: '초안 만들기', exact: true }).click();
+    const created = await posted; expect(created.status()).toBe(201);
+    draftBody = created.request().postDataJSON();
+    const draft = oracle('draft', [draftBody.idempotency_key]);
+    expect(draft.approval_ready).toBe(true);
+    expect(draft.version).toBe(fixture.expected_version + 1);
+    const card = owner.page.locator(`article[aria-labelledby="draft-${draft.id}"]`);
+    await expect(card.getByText('확정 가능', { exact: true })).toBeVisible();
+    const preparedResponse = owner.page.waitForResponse((r) => new URL(r.url()).pathname === `/api/schedules/drafts/${draft.id}/approval-request` && r.request().method() === 'POST');
+    await card.getByRole('button', { name: '확정 승인 요청 보내기', exact: true }).click();
+    const prepared = await preparedResponse; expect(prepared.status()).toBe(201);
+    const preparation = await prepared.json();
+    writeFileSync(join(root, 'artifacts/preparation.json'), JSON.stringify({ fixture, draft, preparation, draftBody }, null, 2));
+    expect(preparation.runtime_linkage_status).toBe('queued');
+    expect(preparation.run_id).toBeTruthy();
+    const before = oracle('probe', [preparation.run_id]);
+    expect(before.approval).toBeNull(); expect(before.shifts).toEqual([]); expect(before.outbox).toBe(0);
+    const staged = oracle('stage', [preparation.run_id]);
+    expect(staged.other_runs_unchanged).toBe(true);
+    expect(staged.default_composition_used).toBe(true);
+    expect(staged.run.status).toBe('waiting_approval');
+    expect(staged.approval.requester_actor_id).not.toBe(DEV_ACTOR_ID);
+    expect(staged.approval.caller_actor_id).toBe(DEV_ACTOR_ID);
+    expect(staged.approval.auth_type).toBe('on_behalf_of');
+    expect(staged.shifts).toEqual([]); expect(staged.outbox).toBe(0);
+    const queueRead = owner.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/approvals' && r.request().method() === 'GET');
+    await owner.page.goto('/notifications/approvals');
+    const read = await queueRead; expect(read.status()).toBe(200);
+    const queue = await read.json();
+    const approvalId = `approval:${staged.approval.id}`;
+    const item = queue.items.find((entry: any) => entry.id === approvalId);
+    expect(item).toBeTruthy();
+    const approvalRow = owner.page.locator('tr').filter({ hasText: staged.approval.preview_hash.slice(0, 8) });
+    await expect(approvalRow).toHaveCount(1);
+    const approvedResponse = owner.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/approvals' && r.request().method() === 'POST' && r.request().postDataJSON()?.approvalId === approvalId);
+    await approvalRow.getByRole('button', { name: /실행 승인 \(재개 대기\)$/ }).click({ timeout: 15_000 });
+    const approved = await approvedResponse; expect(approved.status()).toBe(200);
+    const afterDecision = oracle('probe', [preparation.run_id]);
+    expect(afterDecision.approval.decided_by).toBe(DEV_ACTOR_ID);
+    expect(afterDecision.run.status).toBe('resuming');
+    expect(afterDecision.shifts).toEqual([]); expect(afterDecision.outbox).toBe(1);
+    const after = oracle('resume', [preparation.run_id]);
+    expect(after.run.status).toBe('completed'); expect(after.run.termination_reason).toBe('completed');
+    expect(after.consumed_resumes).toBe(1); expect(after.shifts).toHaveLength(1);
+    expect(after.shifts[0].status).toBe('committed');
+    expect(after.queued_app_notifications).toBe(1);
+    expect(after.other_runs_unchanged).toBe(true);
+    const staffRead = staff.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/schedules/me' && r.request().method() === 'GET');
+    await staff.page.goto('/work/schedule');
+    const published = await staffRead; expect(published.status()).toBe(200);
+    const own = await published.json();
+    const assignment = own.data.shifts.find((shift: any) => shift.shift_id === draftBody.assignments[0].assignment_id);
+    expect(assignment).toBeTruthy();
+    expect(new Date(assignment.start_at).toISOString()).toBe(new Date(fixture.start_at).toISOString());
+    expect(new Date(assignment.end_at).toISOString()).toBe(new Date(fixture.end_at).toISOString());
+    await expect(staff.page.getByText(/09:00.*13:00/).first()).toBeVisible();
+    await owner.page.screenshot({ path: join(root, 'artifacts/owner-approved.png'), fullPage: true });
+    await staff.page.screenshot({ path: join(root, 'artifacts/staff-published.png'), fullPage: true });
+    writeFileSync(join(root, 'artifacts/single-owner.json'), JSON.stringify({ fixture, draft, before, staged,
+      afterDecision, after, publicStaffShift: assignment, real_bff_api_postgres: true,
+      browser_fixture_auth: true, model_called: false, live_auth_tested: false, physical_device_tested: false,
+      notification_queued_only: true, participant_acknowledged: false, no_external_delivery: true }, null, 2));
+  } finally { await owner.context.close(); await staff.context.close(); }
+});

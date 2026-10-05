@@ -1,0 +1,240 @@
+"""Guarded sole-owner browser oracle; drive only its real F03 preparation."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+from datetime import datetime, time, timedelta
+from pathlib import Path
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/fixtures')
+from common import (DEV_ACTOR_ID, DEV_INVITEE_ACTOR_ID, DEV_STORE_ID, DEV_TENANT_ID,
+                    cli, connection, preflight, require_owner)
+from psycopg.rows import dict_row, tuple_row
+from src.application.use_cases.product_actions import ProductIdentity
+from src.infrastructure.api.schedules import (CreateScheduleCycleBody, PostgresScheduleService,
+                                             PutAvailabilityBody)
+from src.infrastructure.composition.runtime import _build_default_agent_driver
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
+from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaWorker, PostgresAggregateDispatchAuthorizer
+from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
+
+REPO = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+KST = ZoneInfo('Asia/Seoul')
+
+
+def digest(rows):
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def prepare(app_dsn, admin_dsn):
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        require_owner(conn.cursor(row_factory=tuple_row))
+        owners = conn.execute(
+            "SELECT user_id FROM tenant_memberships WHERE tenant_id=%s AND status='active' "
+            "AND role IN ('owner','hq_admin','store_manager')", (DEV_TENANT_ID,)
+        ).fetchall()
+        if len(owners) != 1 or owners[0]['user_id'] != DEV_ACTOR_ID:
+            raise RuntimeError('existing synthetic store must have one actual owner; no role edits')
+        staff = conn.execute(
+            "SELECT staff_id FROM staff WHERE tenant_id=%s AND staff_id=%s "
+            "AND employment_status='employed' AND self_consent_ref IS NOT NULL",
+            (DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID),
+        ).fetchone()
+        if staff is None:
+            raise RuntimeError('existing employed consenting synthetic staff missing')
+        now = conn.execute('SELECT clock_timestamp() AS at').fetchone()['at']
+    day = now.astimezone(KST).date() + timedelta(days=3)
+    week = day - timedelta(days=day.weekday())
+    start = datetime.combine(day, time(9), KST)
+    end = start + timedelta(hours=4)
+    service = PostgresScheduleService(lambda: connection(app_dsn, app=True))
+    owner = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, 'owner', DEV_STORE_ID)
+    staff_identity = ProductIdentity(DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID, 'staff', DEV_STORE_ID)
+    tag = str(uuid4())
+    cycle = service.create_cycle(owner, CreateScheduleCycleBody(
+        store_id=UUID(DEV_STORE_ID), week_start=week, timezone='Asia/Seoul',
+        idempotency_key=f'single-owner-browser:cycle:{tag}'))
+    if cycle.confirmed_version is not None:
+        raise RuntimeError('preserve a previously confirmed cycle; use revision flow next')
+    with connection(admin_dsn) as conn:
+        version = conn.execute(
+            'SELECT COALESCE(max(version),0) FROM schedule_availability_versions '
+            'WHERE tenant_id=%s AND cycle_id=%s AND staff_id=%s',
+            (DEV_TENANT_ID, str(cycle.id), DEV_INVITEE_ACTOR_ID),
+        ).fetchone()[0]
+    service.put_availability(staff_identity, cycle_id=str(cycle.id), body=PutAvailabilityBody(
+        expected_version=int(version), available_windows=({'start_at': start, 'end_at': end},),
+        idempotency_key=f'single-owner-browser:availability:{tag}'))
+    return {'cycle_id': str(cycle.id), 'week_start': week.isoformat(), 'date': day.isoformat(),
+            'start_at': start.isoformat(), 'end_at': end.isoformat(), 'staff_id': DEV_INVITEE_ACTOR_ID,
+            'expected_version': cycle.current_draft_version, 'tag': tag}
+
+
+def draft(admin_dsn, key):
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        row = conn.execute(
+            'SELECT id::text,version,approval_ready,assignments FROM schedule_draft_versions '
+            'WHERE tenant_id=%s AND store_id=%s AND idempotency_key=%s',
+            (DEV_TENANT_ID, DEV_STORE_ID, key),
+        ).fetchone()
+    if row is None:
+        raise RuntimeError('exact browser draft receipt missing')
+    return dict(row)
+
+
+def probe(admin_dsn, run_id):
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        run = conn.execute(
+            'SELECT run_id::text,status,termination_reason FROM graph_runs '
+            'WHERE tenant_id=%s AND store_id=%s AND run_id=%s',
+            (DEV_TENANT_ID, DEV_STORE_ID, run_id),
+        ).fetchone()
+        if run is None:
+            raise RuntimeError('target F03 run missing')
+        approval = conn.execute(
+            'SELECT id::text,status,requester_actor_id::text,caller_actor_id::text,auth_type,'
+            'preview_hash,decided_by::text FROM approval_requests WHERE tenant_id=%s AND run_id=%s',
+            (DEV_TENANT_ID, run_id),
+        ).fetchone()
+        preparation = conn.execute(
+            'SELECT preparation.id::text,preparation.draft_id::text,preparation.draft_version,'
+            'preparation.cycle_id::text FROM schedule_approval_preparations preparation '
+            'JOIN schedule_approval_runtime_links link ON link.tenant_id=preparation.tenant_id '
+            'AND link.preparation_id=preparation.id WHERE link.tenant_id=%s AND link.run_id=%s',
+            (DEV_TENANT_ID, run_id),
+        ).fetchone()
+        if preparation is None:
+            raise RuntimeError('durable preparation link missing')
+        shifts = conn.execute(
+            'SELECT shift_id,staff_id,start_at,end_at,status FROM shifts '
+            'WHERE tenant_id=%s AND store_id=%s AND shift_id IN ('
+            "SELECT assignment->>'assignment_id' FROM schedule_draft_versions draft, "
+            'LATERAL jsonb_array_elements(draft.assignments) assignment '
+            'WHERE draft.tenant_id=%s AND draft.id=%s) ORDER BY shift_id',
+            (DEV_TENANT_ID, DEV_STORE_ID, DEV_TENANT_ID, preparation['draft_id']),
+        ).fetchall()
+        outbox_count = conn.execute(
+            'SELECT count(*) AS n FROM outbox envelope JOIN approval_requests approval '
+            'ON approval.tenant_id=envelope.tenant_id AND approval.id=envelope.approval_request_id '
+            'WHERE approval.tenant_id=%s AND approval.run_id=%s',
+            (DEV_TENANT_ID, run_id),
+        ).fetchone()['n']
+        resume_count = conn.execute(
+            'SELECT count(*) AS n FROM graph_resumes WHERE tenant_id=%s AND run_id=%s '
+            'AND consumed_at IS NOT NULL', (DEV_TENANT_ID, run_id),
+        ).fetchone()['n']
+        queued = conn.execute(
+            'SELECT count(*) AS n FROM notification_deliveries delivery JOIN approved_action_steps step '
+            'ON step.tenant_id=delivery.tenant_id AND step.idempotency_key=delivery.idempotency_key '
+            'JOIN outbox envelope ON envelope.tenant_id=step.tenant_id '
+            'AND envelope.id=step.aggregate_outbox_id JOIN approval_requests approval '
+            'ON approval.tenant_id=envelope.tenant_id AND approval.id=envelope.approval_request_id '
+            'WHERE approval.tenant_id=%s AND approval.run_id=%s '
+            "AND delivery.channel='app' AND delivery.status='queued'", (DEV_TENANT_ID, run_id),
+        ).fetchone()['n']
+    return {'run': dict(run), 'approval': dict(approval) if approval else None,
+            'preparation': dict(preparation), 'shifts': [{**dict(row), 'start_at': row['start_at'].isoformat(), 'end_at': row['end_at'].isoformat()} for row in shifts],
+            'outbox': outbox_count, 'consumed_resumes': resume_count, 'queued_app_notifications': queued}
+
+
+class NoModelGateway:
+    def __getattr__(self, name):
+        raise AssertionError(f'F03 must not call a model: {name}')
+
+
+def drive(app_dsn, admin_dsn, run_id, *, dispatch=False):
+    run_id = str(UUID(run_id))
+    scope = GucTenantScope(DEV_TENANT_ID)
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        target = conn.execute(
+            'SELECT * FROM graph_runs WHERE tenant_id=%s AND store_id=%s AND run_id=%s',
+            (DEV_TENANT_ID, DEV_STORE_ID, run_id),
+        ).fetchone()
+        if target is None or target['capability'] != 'peo01' or \
+           target['runtime_identity']['authority_context']['preparation_kind'] != 'f03_schedule_approval':
+            raise RuntimeError('only exact browser-created F03 run may be driven')
+        others = conn.execute(
+            'SELECT * FROM graph_runs WHERE tenant_id=%s AND run_id<>%s ORDER BY run_id',
+            (DEV_TENANT_ID, run_id),
+        ).fetchall()
+        if any(row['stop_requested_at'] is not None and row['status'] not in {'completed','failed','cancelled'}
+               or row['lease_owner'] is not None and row['lease_expires_at'] < conn.execute(
+                   'SELECT clock_timestamp() AS at').fetchone()['at']
+               for row in others):
+            raise RuntimeError('other queue housekeeping could write; preserve prior runs')
+        before = digest(others)
+    os.environ['DATABASE_URL'] = app_dsn
+    os.environ['STOREOS_APP_DSN'] = app_dsn
+    os.environ['STOREOS_SERVICE_DSN'] = admin_dsn
+    from scripts.dev.run_manager_demo import enable_manager_demo
+    enable_manager_demo()
+    factory = lambda: connection(app_dsn, app=True)
+    queue = PostgresRunQueue(factory)
+    claims = queue.claim_due('single-owner-browser', scope, limit=1,
+                             exclude_run_ids=tuple(str(row['run_id']) for row in others))
+    if len(claims) != 1 or claims[0].run_id != run_id:
+        raise RuntimeError('exact targeted lease unavailable')
+    claim = claims[0]
+    driver = _build_default_agent_driver(factory, tracer=None, gateway=NoModelGateway())
+    if driver is None:
+        raise RuntimeError('actual default driver missing')
+    outcome = driver(claim, scope)
+    expected = 'completed' if dispatch else 'waiting_approval'
+    if outcome.termination_reason != expected or outcome.done != dispatch:
+        raise RuntimeError('real F03 drive did not reach expected boundary')
+    if not queue.settle(run_id, scope, worker_id=claim.lease_owner, run_version=claim.run_version,
+                        done=outcome.done, termination_reason=outcome.termination_reason,
+                        event_name=outcome.event_name, payload_ref=outcome.payload_ref):
+        raise RuntimeError('real queue settlement rejected')
+    if dispatch:
+        with connection(admin_dsn) as conn:
+            unrelated = conn.execute(
+                "SELECT count(*) FROM outbox envelope JOIN approval_requests approval "
+                "ON approval.tenant_id=envelope.tenant_id AND approval.id=envelope.approval_request_id "
+                "JOIN graph_runs run ON run.tenant_id=approval.tenant_id AND run.run_id=approval.run_id "
+                "WHERE approval.tenant_id=%s AND approval.run_id<>%s "
+                "AND envelope.job_type='aggregate_saga' AND envelope.status IN ('pending','failed','leased') "
+                "AND approval.status='approved' AND run.status='completed'",
+                (DEV_TENANT_ID, run_id),
+            ).fetchone()[0]
+        if unrelated:
+            raise RuntimeError('preserve another ready aggregate; refuse broad worker')
+        worker = AggregateSagaWorker(PostgresAggregateSagaService(factory),
+            build_schedule_aggregate_registry(factory), PostgresAggregateDispatchAuthorizer(factory),
+            max_steps_per_tick=2)
+        if worker.dispatch(scope, worker_id='single-owner-browser-aggregate') != 2:
+            raise RuntimeError('exact schedule commit and local app notice did not finish')
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        after = conn.execute('SELECT * FROM graph_runs WHERE tenant_id=%s AND run_id<>%s ORDER BY run_id',
+                             (DEV_TENANT_ID, run_id)).fetchall()
+    if digest(after) != before:
+        raise RuntimeError('unrelated synthetic run changed')
+    result = probe(admin_dsn, run_id)
+    result['other_runs_unchanged'] = True
+    result['default_composition_used'] = True
+    return result
+
+
+def main(command, app_dsn, admin_dsn, args):
+    if command == 'preflight':
+        return preflight(command, app_dsn, admin_dsn, args)
+    if command == 'prepare' and not args:
+        return prepare(app_dsn, admin_dsn)
+    if command == 'draft' and len(args) == 1:
+        return draft(admin_dsn, args[0])
+    if command == 'probe' and len(args) == 1:
+        return probe(admin_dsn, str(UUID(args[0])))
+    if command in {'stage','resume'} and len(args) == 1:
+        return drive(app_dsn, admin_dsn, args[0], dispatch=command == 'resume')
+    raise RuntimeError('unknown guarded browser operation')
+
+
+if __name__ == '__main__':
+    cli(main)

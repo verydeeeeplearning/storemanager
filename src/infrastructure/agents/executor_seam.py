@@ -29,6 +29,7 @@ from typing import Any
 
 from src.domain.errors import DomainError, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import RunContext
+from src.domain.services.approval_proposal_identity import approval_proposal_identity
 
 StageApproval = Callable[[str, Any, dict[str, Any]], str]
 """`PostgresApprovalIntentStager.__call__` — (run_id, scope, tool_intent) -> approval_request_id."""
@@ -150,18 +151,17 @@ class ApprovalBoundExecutor:
             "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
             "required_approval_role": self.required_approval_role,
             "store_id": identity.store_id or "",
-            "requester_actor_id": identity.actor_id,
-            "auth_type": self._auth_type(),
-            "caller_actor_id": identity.actor_id,
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+                actor_role=identity.actor_role,
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
             "tool_call_id": self._tool_call_id(payload_hash),
             "idempotency_key": f"agent-execute:{payload_hash}",
         }
         approval_id = self.stage_approval(run_id, self.scope, intent)
         return f"{APPROVAL_RECEIPT_PREFIX}{approval_id}"
-
-    def _auth_type(self) -> str:
-        role = str(getattr(self.ctx.identity, "actor_role", "") or "")
-        return "platform_service_account" if role == "platform_service_account" else "on_behalf_of"
 
     def _tool_call_id(self, payload_hash: str) -> str:
         """run + payload에서 결정론적으로 유도 — 같은 의도는 같은 tool_call_id."""

@@ -1,0 +1,23 @@
+{
+  "literal_command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "exit_code": 1,
+  "frozen_digest": "9ef37e95e6052ac22b077fc6cae3c61980da38984a16f152a1ebdf816d241ebf",
+  "source_unchanged": true,
+  "static_formatted": 1951,
+  "mypy_sources": 743,
+  "backend": {
+    "failed": 16,
+    "passed": 10989,
+    "skipped": 40,
+    "seconds": 2786.71
+  },
+  "web_build_security": "not run because backend failed",
+  "whole_passed": false,
+  "remaining": "Rerun literal full on updated frozen source; whole pass not yet confirmed.",
+  "repair_green1": "28pass/3fail: security fixture omitted required budget caps; corrected with existing StaticPolicyProvider.",
+  "repair_green2": "31pass/0skip/19.11s; nine full repaired suites including every original16 failure; source unchanged; production0 changes and assertions0 removed."
+}

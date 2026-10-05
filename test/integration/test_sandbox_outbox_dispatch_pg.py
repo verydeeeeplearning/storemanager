@@ -98,8 +98,9 @@ def test_approved_sandbox_dispatch_loads_frozen_authority_once(
         store_id=seed_tenants["store_a"],
         run_id=run_id,
         actor_id=actor_id,
-        actor_role="tenant",
+        actor_role="platform_service_account",
         auth_type="platform_service_account",
+        caller_actor_id=None,
     )
     policy = make_policy(
         tenant_id=tenant_id,

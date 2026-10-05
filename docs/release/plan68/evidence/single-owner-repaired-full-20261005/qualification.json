@@ -1,0 +1,59 @@
+{
+  "at": "2026-10-05T23:21:41.187395+00:00",
+  "status": "completed",
+  "exit_code": 0,
+  "freeze_digest": "443bc32a44f2ba192fed420795cc2792588e2edeb16c5868fd7c266b71598e41",
+  "frozen_files": 4210,
+  "head_plus_delta": "6ca001a08a2be2040e085a99a18981dce3f7cb3b",
+  "source_changed_after_full": [
+    "web/next-env.d.ts"
+  ],
+  "unexpected_changes": [],
+  "scope": "Literal current caller-binding implementation + actual nine-suite fixture repair; not later revision/ACK candidates",
+  "history_preserved": "Prior full failed16 and owning repair31 retained separately",
+  "whole_plan68_complete": false,
+  "official_task_counts": {
+    "complete": 2,
+    "verification": 1,
+    "in_progress": 20,
+    "pending": 26
+  },
+  "local_pilot_expand_promoted": false,
+  "model_quality": "unverified",
+  "live_auth_physical_device_external_delivery": "not executed",
+  "source_and_log_retention": true,
+  "warnings": "Preserve the exact original log; subset security counts must not be added to backend totals",
+  "backend": {
+    "passed": 11005,
+    "skipped": 40,
+    "warnings": 10,
+    "seconds": 2408.06
+  },
+  "web": {
+    "passed": 3251,
+    "skipped": 6,
+    "lint_errors": 0,
+    "lint_warnings": 32
+  },
+  "security": {
+    "passed": 1278,
+    "deselected": 9767,
+    "skipped": 0,
+    "warnings": 10,
+    "seconds": 490.82
+  },
+  "static": {
+    "format_files": 1951,
+    "mypy_files": 743
+  },
+  "mobile_passed": 61,
+  "mock_guard_passed": 7,
+  "next_build_exit": 0,
+  "openapi_current": true,
+  "generated_next_env_restored": {
+    "before": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+    "generated": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651",
+    "restored": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+    "source_before_equals_git_HEAD": true
+  }
+}

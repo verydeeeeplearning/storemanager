@@ -1,0 +1,344 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: single-owner.spec.ts >> 단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인
+- Location: ../../../2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:23:5
+
+# Error details
+
+```
+Test timeout of 180000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - link "본문으로 건너뛰기" [ref=e3] [cursor=pointer]:
+      - /url: "#pos-content"
+    - navigation "주요 메뉴" [ref=e4]:
+      - link "마이파이소 MY PIE, MY BUSINESS" [ref=e5] [cursor=pointer]:
+        - /url: /today
+        - img [ref=e6]
+        - generic [ref=e8]:
+          - text: 마이파이소
+          - generic [ref=e9]: MY PIE, MY BUSINESS
+      - list [ref=e10]:
+        - listitem [ref=e11]:
+          - link "오늘" [ref=e12] [cursor=pointer]:
+            - /url: /today
+            - img [ref=e14]
+            - generic [ref=e16]: 오늘
+        - listitem [ref=e17]:
+          - link "알림함" [ref=e18] [cursor=pointer]:
+            - /url: /notifications
+            - img [ref=e20]
+            - generic [ref=e22]: 알림함
+        - listitem [ref=e23]:
+          - link "운영" [ref=e24] [cursor=pointer]:
+            - /url: /ops
+            - img [ref=e26]
+            - generic [ref=e28]: 운영
+        - listitem [ref=e29]:
+          - link "매장" [ref=e30] [cursor=pointer]:
+            - /url: /store
+            - img [ref=e32]
+            - generic [ref=e34]: 매장
+        - listitem [ref=e35]:
+          - link "등록 진행" [ref=e36] [cursor=pointer]:
+            - /url: /onboarding
+            - img [ref=e38]
+            - generic [ref=e40]: 등록 진행
+        - listitem [ref=e41]:
+          - link "설정" [ref=e42] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e44]
+            - generic [ref=e46]: 설정
+      - generic [ref=e47]:
+        - generic [ref=e48]: "0"
+        - generic [ref=e50]: 본사 관리자
+    - generic [ref=e51]:
+      - banner [ref=e52]:
+        - generic [ref=e53]:
+          - heading "승인 검토함" [level=1] [ref=e54]
+          - paragraph [ref=e55]: 제안 채택·반려 · 실행 승인
+        - button "성수점 사용 중" [ref=e58] [cursor=pointer]:
+          - generic [ref=e59]: 성수점
+          - generic [ref=e60]: 사용 중
+      - alert "긴급 — 지금 확인이 필요합니다 (20건)" [ref=e61]:
+        - generic [ref=e62]: 🚨
+        - generic [ref=e63]:
+          - generic [ref=e64]: 긴급 — 지금 확인이 필요합니다 (20건)
+          - list [ref=e65]:
+            - listitem [ref=e66]:
+              - link "근무 결원 조정 필요" [ref=e67] [cursor=pointer]:
+                - /url: /cases/39fbe5f3-2921-5753-bee1-bfa9a8701ede
+              - generic [ref=e68]: 성수점 · 근무표
+            - listitem [ref=e69]:
+              - link "근무 결원 조정 필요" [ref=e70] [cursor=pointer]:
+                - /url: /cases/3ce36048-fda7-58be-a1b8-ecb75baf1f6f
+              - generic [ref=e71]: 성수점 · 근무표
+            - listitem [ref=e72]:
+              - link "근무 결원 조정 필요" [ref=e73] [cursor=pointer]:
+                - /url: /cases/7c6aae2a-1ae8-5a9f-8ddd-1aa7e17c1b6a
+              - generic [ref=e74]: 성수점 · 근무표
+            - listitem [ref=e75]:
+              - link "근무 결원 조정 필요" [ref=e76] [cursor=pointer]:
+                - /url: /cases/8e24870c-fa8f-5f3f-a712-9ba1a6f67614
+              - generic [ref=e77]: 성수점 · 근무표
+            - listitem [ref=e78]:
+              - link "근무 결원 조정 필요" [ref=e79] [cursor=pointer]:
+                - /url: /cases/e8c46338-7f9d-5121-a41c-652eb95f54a7
+              - generic [ref=e80]: 성수점 · 근무표
+            - listitem [ref=e81]:
+              - link "근무 결원 조정 필요" [ref=e82] [cursor=pointer]:
+                - /url: /cases/ebb7ae45-28ba-5366-93d6-ec0f83ebde8a
+              - generic [ref=e83]: 성수점 · 근무표
+            - listitem [ref=e84]:
+              - link "근무 결원 조정 필요" [ref=e85] [cursor=pointer]:
+                - /url: /cases/f3ddcde7-972a-5e26-a0da-f2e3eb9b290f
+              - generic [ref=e86]: 성수점 · 근무표
+            - listitem [ref=e87]:
+              - link "근무 결원 조정 필요" [ref=e88] [cursor=pointer]:
+                - /url: /cases/08980f20-b817-52d4-8a0c-7b2707a23e59
+              - generic [ref=e89]: 성수점 · 근무표
+            - listitem [ref=e90]:
+              - link "근무 결원 조정 필요" [ref=e91] [cursor=pointer]:
+                - /url: /cases/67a58d73-a561-5cbb-b837-d8abac4258a6
+              - generic [ref=e92]: 성수점 · 근무표
+            - listitem [ref=e93]:
+              - link "근무 결원 조정 필요" [ref=e94] [cursor=pointer]:
+                - /url: /cases/9bc7b8c7-90eb-5b35-83ab-4612be784fc2
+              - generic [ref=e95]: 성수점 · 근무표
+            - listitem [ref=e96]:
+              - link "근무 결원 조정 필요" [ref=e97] [cursor=pointer]:
+                - /url: /cases/3342ca4a-09ab-59e2-9781-1dfd175b5427
+              - generic [ref=e98]: 성수점 · 근무표
+            - listitem [ref=e99]:
+              - link "근무 결원 조정 필요" [ref=e100] [cursor=pointer]:
+                - /url: /cases/5b7e4a06-ca2a-5836-8e3e-234e2a180502
+              - generic [ref=e101]: 성수점 · 근무표
+            - listitem [ref=e102]:
+              - link "근무 결원 조정 필요" [ref=e103] [cursor=pointer]:
+                - /url: /cases/87970261-31de-5d01-9d10-ee7f59b550e3
+              - generic [ref=e104]: 성수점 · 근무표
+            - listitem [ref=e105]:
+              - link "근무 결원 조정 필요" [ref=e106] [cursor=pointer]:
+                - /url: /cases/8da1f096-1831-5954-9987-5de7de25e468
+              - generic [ref=e107]: 성수점 · 근무표
+            - listitem [ref=e108]:
+              - link "근무 결원 조정 필요" [ref=e109] [cursor=pointer]:
+                - /url: /cases/93bf98d2-1d91-5da2-b048-ff390f8bc2d1
+              - generic [ref=e110]: 성수점 · 근무표
+            - listitem [ref=e111]:
+              - link "근무 결원 조정 필요" [ref=e112] [cursor=pointer]:
+                - /url: /cases/f77e3d31-eba4-59ba-84bb-1891656d7930
+              - generic [ref=e113]: 성수점 · 근무표
+            - listitem [ref=e114]:
+              - link "근무 결원 조정 필요" [ref=e115] [cursor=pointer]:
+                - /url: /cases/63129e4e-07ff-527c-a946-b560b510609b
+              - generic [ref=e116]: 성수점 · 근무표
+            - listitem [ref=e117]:
+              - link "근무 결원 조정 필요" [ref=e118] [cursor=pointer]:
+                - /url: /cases/651af7cd-6c3e-5be1-8532-861f34a47f4d
+              - generic [ref=e119]: 성수점 · 근무표
+            - listitem [ref=e120]:
+              - link "근무 결원 조정 필요" [ref=e121] [cursor=pointer]:
+                - /url: /cases/9ab27d53-6f0f-59bd-a388-f34a05275b63
+              - generic [ref=e122]: 성수점 · 근무표
+            - listitem [ref=e123]:
+              - link "근무 결원 조정 필요" [ref=e124] [cursor=pointer]:
+                - /url: /cases/d25e7f96-b446-5fa8-8c37-f552b33b6ee3
+              - generic [ref=e125]: 성수점 · 근무표
+          - paragraph [ref=e126]: 이 서비스는 119 신고나 관계기관 신고를 대신하지 않습니다. 위급한 상황이면 먼저 신고해 주세요.
+      - main [ref=e127]:
+        - paragraph [ref=e128]:
+          - link "← 알림함" [ref=e129] [cursor=pointer]:
+            - /url: /notifications
+        - generic [ref=e130]:
+          - region "검토 대기 5" [ref=e131]:
+            - heading "검토 대기 5" [level=2] [ref=e132]:
+              - text: 검토 대기
+              - generic [ref=e133]: "5"
+            - button "최신 요청 확인" [ref=e134] [cursor=pointer]
+            - paragraph [ref=e135]: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.
+          - table "검토 대기 항목" [ref=e138]:
+            - caption [ref=e139]: 검토 대기 항목
+            - rowgroup [ref=e140]:
+              - row "선택 항목 매장 대상 종류 등급 결정" [ref=e141]:
+                - columnheader "선택" [ref=e142]
+                - columnheader "항목" [ref=e143]
+                - columnheader "매장" [ref=e144]
+                - columnheader "대상" [ref=e145]
+                - columnheader "종류" [ref=e146]
+                - columnheader "등급" [ref=e147]
+                - columnheader "결정" [ref=e148]
+            - rowgroup [ref=e149]:
+              - row "— 직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:07 근거 지문 b7ded6d7 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다. 성수점 자동 실행 실행 승인 등급 미기재 직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e150]:
+                - cell "—" [ref=e151]
+                - cell "직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:07 근거 지문 b7ded6d7 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다." [ref=e152]:
+                  - generic [ref=e153]: 직원 연락 요청 검토
+                  - status [ref=e154]: 현재 연락 범위를 확인하지 못했습니다. 새 근거를 확인해야 승인할 수 있습니다. 이 요청을 반려할 수 있습니다.
+                  - generic [ref=e155]:
+                    - generic [ref=e156]:
+                      - term [ref=e157]: 올린 주체
+                      - definition [ref=e158]: 에이전트가 실행 중 올림
+                    - generic [ref=e159]:
+                      - term [ref=e160]: 결정 권한
+                      - definition [ref=e161]: tenant
+                    - generic [ref=e162]:
+                      - term [ref=e163]: 접수
+                      - definition [ref=e164]: 9시간째 대기 · 10월 5일 21:07
+                    - generic [ref=e165]:
+                      - term [ref=e166]: 근거 지문
+                      - definition [ref=e167]: b7ded6d7
+                    - generic [ref=e168]:
+                      - term [ref=e169]: 안 하면
+                      - definition [ref=e170]: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다
+                  - generic [ref=e171]: 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다.
+                  - generic [ref=e172]: 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다.
+                - cell "성수점" [ref=e173]
+                - cell "자동 실행" [ref=e174]
+                - cell "실행 승인" [ref=e175]
+                - cell "등급 미기재" [ref=e176]
+                - cell "직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e177]:
+                  - generic [ref=e178]:
+                    - button "직원 연락 요청 검토 — 이 연락 범위 승인" [disabled] [ref=e179]: 이 연락 범위 승인
+                    - button "직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e180] [cursor=pointer]: 이 연락 요청 반려
+              - row "— 직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:08 근거 지문 3ee8a1ca 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다. 성수점 자동 실행 실행 승인 등급 미기재 직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e181]:
+                - cell "—" [ref=e182]
+                - cell "직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:08 근거 지문 3ee8a1ca 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다." [ref=e183]:
+                  - generic [ref=e184]: 직원 연락 요청 검토
+                  - status [ref=e185]: 현재 연락 범위를 확인하지 못했습니다. 새 근거를 확인해야 승인할 수 있습니다. 이 요청을 반려할 수 있습니다.
+                  - generic [ref=e186]:
+                    - generic [ref=e187]:
+                      - term [ref=e188]: 올린 주체
+                      - definition [ref=e189]: 에이전트가 실행 중 올림
+                    - generic [ref=e190]:
+                      - term [ref=e191]: 결정 권한
+                      - definition [ref=e192]: tenant
+                    - generic [ref=e193]:
+                      - term [ref=e194]: 접수
+                      - definition [ref=e195]: 9시간째 대기 · 10월 5일 21:08
+                    - generic [ref=e196]:
+                      - term [ref=e197]: 근거 지문
+                      - definition [ref=e198]: 3ee8a1ca
+                    - generic [ref=e199]:
+                      - term [ref=e200]: 안 하면
+                      - definition [ref=e201]: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다
+                  - generic [ref=e202]: 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다.
+                  - generic [ref=e203]: 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다.
+                - cell "성수점" [ref=e204]
+                - cell "자동 실행" [ref=e205]
+                - cell "실행 승인" [ref=e206]
+                - cell "등급 미기재" [ref=e207]
+                - cell "직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e208]:
+                  - generic [ref=e209]:
+                    - button "직원 연락 요청 검토 — 이 연락 범위 승인" [disabled] [ref=e210]: 이 연락 범위 승인
+                    - button "직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e211] [cursor=pointer]: 이 연락 요청 반려
+              - row "— 직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:08 근거 지문 1850c725 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다. 성수점 자동 실행 실행 승인 등급 미기재 직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e212]:
+                - cell "—" [ref=e213]
+                - cell "직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:08 근거 지문 1850c725 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다." [ref=e214]:
+                  - generic [ref=e215]: 직원 연락 요청 검토
+                  - status [ref=e216]: 현재 연락 범위를 확인하지 못했습니다. 새 근거를 확인해야 승인할 수 있습니다. 이 요청을 반려할 수 있습니다.
+                  - generic [ref=e217]:
+                    - generic [ref=e218]:
+                      - term [ref=e219]: 올린 주체
+                      - definition [ref=e220]: 에이전트가 실행 중 올림
+                    - generic [ref=e221]:
+                      - term [ref=e222]: 결정 권한
+                      - definition [ref=e223]: tenant
+                    - generic [ref=e224]:
+                      - term [ref=e225]: 접수
+                      - definition [ref=e226]: 9시간째 대기 · 10월 5일 21:08
+                    - generic [ref=e227]:
+                      - term [ref=e228]: 근거 지문
+                      - definition [ref=e229]: 1850c725
+                    - generic [ref=e230]:
+                      - term [ref=e231]: 안 하면
+                      - definition [ref=e232]: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다
+                  - generic [ref=e233]: 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다.
+                  - generic [ref=e234]: 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다.
+                - cell "성수점" [ref=e235]
+                - cell "자동 실행" [ref=e236]
+                - cell "실행 승인" [ref=e237]
+                - cell "등급 미기재" [ref=e238]
+                - cell "직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e239]:
+                  - generic [ref=e240]:
+                    - button "직원 연락 요청 검토 — 이 연락 범위 승인" [disabled] [ref=e241]: 이 연락 범위 승인
+                    - button "직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e242] [cursor=pointer]: 이 연락 요청 반려
+              - row "— 직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:13 근거 지문 72655266 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다. 성수점 자동 실행 실행 승인 등급 미기재 직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e243]:
+                - cell "—" [ref=e244]
+                - cell "직원 연락 요청 검토 올린 주체 에이전트가 실행 중 올림 결정 권한 tenant 접수 9시간째 대기 · 10월 5일 21:13 근거 지문 72655266 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다. 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다." [ref=e245]:
+                  - generic [ref=e246]: 직원 연락 요청 검토
+                  - status [ref=e247]: 현재 연락 범위를 확인하지 못했습니다. 새 근거를 확인해야 승인할 수 있습니다. 이 요청을 반려할 수 있습니다.
+                  - generic [ref=e248]:
+                    - generic [ref=e249]:
+                      - term [ref=e250]: 올린 주체
+                      - definition [ref=e251]: 에이전트가 실행 중 올림
+                    - generic [ref=e252]:
+                      - term [ref=e253]: 결정 권한
+                      - definition [ref=e254]: tenant
+                    - generic [ref=e255]:
+                      - term [ref=e256]: 접수
+                      - definition [ref=e257]: 9시간째 대기 · 10월 5일 21:13
+                    - generic [ref=e258]:
+                      - term [ref=e259]: 근거 지문
+                      - definition [ref=e260]: "72655266"
+                    - generic [ref=e261]:
+                      - term [ref=e262]: 안 하면
+                      - definition [ref=e263]: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다
+                  - generic [ref=e264]: 결정 기록과 발송·응답·근무 확정 결과는 따로 확인합니다.
+                  - generic [ref=e265]: 연락 요청의 현재 근거나 검토 기한을 확인하지 못했습니다. 새 내용을 확인해야 승인할 수 있습니다.
+                - cell "성수점" [ref=e266]
+                - cell "자동 실행" [ref=e267]
+                - cell "실행 승인" [ref=e268]
+                - cell "등급 미기재" [ref=e269]
+                - cell "직원 연락 요청 검토 — 이 연락 범위 승인 직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e270]:
+                  - generic [ref=e271]:
+                    - button "직원 연락 요청 검토 — 이 연락 범위 승인" [disabled] [ref=e272]: 이 연락 범위 승인
+                    - button "직원 연락 요청 검토 — 이 연락 요청 반려" [ref=e273] [cursor=pointer]: 이 연락 요청 반려
+              - row "근무표 확정 — 초안 v4 · 직원 알림 1명 선택 근무표 확정 초안 v4 · 직원 알림 1명 올린 주체 에이전트가 실행 중 올림 결정 권한 매장 관리자 접수 0분째 대기 · 10월 6일 06:27 근거 지문 87c7bd71 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 성수점 자동 실행 실행 승인 외부에 나가는 작업 근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 승인 (재개 대기) 근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 반려" [ref=e274]:
+                - cell "근무표 확정 — 초안 v4 · 직원 알림 1명 선택" [ref=e275]:
+                  - checkbox "근무표 확정 — 초안 v4 · 직원 알림 1명 선택" [ref=e276] [cursor=pointer]
+                - cell "근무표 확정 초안 v4 · 직원 알림 1명 올린 주체 에이전트가 실행 중 올림 결정 권한 매장 관리자 접수 0분째 대기 · 10월 6일 06:27 근거 지문 87c7bd71 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다." [ref=e277]:
+                  - generic [ref=e278]: 근무표 확정
+                  - generic [ref=e279]: 초안 v4 · 직원 알림 1명
+                  - generic [ref=e280]:
+                    - generic [ref=e281]:
+                      - term [ref=e282]: 올린 주체
+                      - definition [ref=e283]: 에이전트가 실행 중 올림
+                    - generic [ref=e284]:
+                      - term [ref=e285]: 결정 권한
+                      - definition [ref=e286]: 매장 관리자
+                    - generic [ref=e287]:
+                      - term [ref=e288]: 접수
+                      - definition [ref=e289]: 0분째 대기 · 10월 6일 06:27
+                    - generic [ref=e290]:
+                      - term [ref=e291]: 근거 지문
+                      - definition [ref=e292]: 87c7bd71
+                    - generic [ref=e293]:
+                      - term [ref=e294]: 안 하면
+                      - definition [ref=e295]: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다
+                  - generic [ref=e296]: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.
+                - cell "성수점" [ref=e297]
+                - cell "자동 실행" [ref=e298]
+                - cell "실행 승인" [ref=e299]
+                - cell "외부에 나가는 작업" [ref=e300]
+                - cell "근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 승인 (재개 대기) 근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 반려" [ref=e301]:
+                  - generic [ref=e302]:
+                    - button "근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 승인 (재개 대기)" [ref=e303] [cursor=pointer]: 실행 승인 (재개 대기)
+                    - button "근무표 확정 — 초안 v4 · 직원 알림 1명 — 실행 반려" [ref=e304] [cursor=pointer]: 실행 반려
+    - button "무엇이든 물어보기 — 지금 볼 일이 뭐예요?" [ref=e305] [cursor=pointer]:
+      - img [ref=e307]
+      - generic [ref=e309]: 지금 볼 일이 뭐예요?
+  - button "Open Next.js Dev Tools" [ref=e315] [cursor=pointer]:
+    - img [ref=e316]
+  - alert [ref=e319]
+```

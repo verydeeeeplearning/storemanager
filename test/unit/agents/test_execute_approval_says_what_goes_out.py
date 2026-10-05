@@ -38,6 +38,8 @@ class _Identity:
     run_id = "11111111-1111-4111-8111-111111111111"
     actor_id = "22222222-2222-4222-8222-222222222222"
     actor_role = "owner"
+    auth_type = "on_behalf_of"
+    caller_actor_id = actor_id
     store_id = None
 
 

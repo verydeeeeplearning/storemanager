@@ -1,0 +1,23 @@
+...............................................                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+5.37s call     test/integration/test_approval_staging_recovery_pg.py::test_approved_result_with_old_interrupt_marker_runs_successor_before_ack
+2.14s call     test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit]
+1.24s setup    test/integration/test_executor_seam_pg.py::test_execute_stages_a_real_pending_approval_bound_to_its_payload
+0.68s call     test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+0.63s call     test/integration/test_schedule_single_owner_approval_pg.py::test_restart_after_nonce_commit_before_settlement_consumes_one_binding_and_dispatches_once
+0.59s call     test/integration/test_schedule_single_owner_approval_pg.py::test_approved_preparation_resumes_without_reparking_even_with_distinct_human_approver
+0.59s setup    test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[on_behalf_of-None-b6d8da0e-6bea-533c-a9d9-65b19d2fd797]
+0.57s call     test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[before_commit]
+0.56s call     test/integration/test_approval_proposer_binding_pg.py::test_revoked_real_human_authority_still_blocks_aggregate_effects[approver]
+0.55s call     test/integration/test_approval_proposer_binding_pg.py::test_revoked_real_human_authority_still_blocks_aggregate_effects[caller]
+47 passed, 2 warnings in 43.71s

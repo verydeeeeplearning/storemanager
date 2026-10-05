@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 from psycopg.rows import dict_row
+from src.application.run_context import RunContextResolver
 from src.infrastructure.agents.executor_seam import (
     APPROVAL_RECEIPT_PREFIX,
     ApprovalBoundExecutor,
@@ -25,32 +26,41 @@ from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     PostgresApprovalStager,
 )
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 
-from test.builders import make_run_context
+from test.builders import make_identity
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
 
 def _seed_run(conn_factory, scope, run_id: str, store_id: str) -> None:
-    with conn_factory() as conn, conn.transaction():
-        scope.apply(conn)
-        conn.execute(
-            "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, status) "
-            "VALUES (%s, %s, %s, 0, 'created') ON CONFLICT (run_id) DO NOTHING",
-            (run_id, scope.tenant_id, store_id),
-        )
+    actor_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"test:seam-caller:{run_id}"))
+    identity = make_identity(
+        tenant_id=scope.tenant_id,
+        run_id=run_id,
+        store_id=store_id,
+        actor_id=actor_id,
+        actor_role="owner",
+        auth_type="on_behalf_of",
+        caller_actor_id=actor_id,
+        model_name="deepseek-chat",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    PostgresRunStateStore(conn_factory).create(
+        identity, StaticPolicyProvider().snapshot_for(identity), scope, capability="mon03"
+    )
 
 
 def _executor(conn_factory, scope, *, tenant_id: str, store_id: str, run_id: str) -> Any:
-    ctx = make_run_context(
-        tenant_id=tenant_id,
-        run_id=run_id,
-        store_id=store_id,
-        actor_id=str(uuid.uuid4()),
-        actor_role="owner",
+    ctx = RunContextResolver(run_store=PostgresRunStateStore(conn_factory)).resolve(
+        run_id, GucTenantScope(tenant_id)
     )
+    assert ctx.identity.store_id == store_id
     return ApprovalBoundExecutor(
         ctx=ctx, scope=scope, stage_approval=PostgresApprovalStager(conn_factory)
     )

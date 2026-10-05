@@ -1,0 +1,725 @@
+{
+  "retained_at": "2026-10-05T21:36:57.241189+00:00",
+  "items": [
+    {
+      "original": "/tmp/plan68-next-single-owner-red.log",
+      "retained": "red.txt",
+      "original_bytes": 223369,
+      "original_sha256": "bc66aa3a65cc0a3e85dbef9ef0ef142102fedc9aee6b6e0c90e6395350a50d63",
+      "retained_sha256": "bc66aa3a65cc0a3e85dbef9ef0ef142102fedc9aee6b6e0c90e6395350a50d63",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-red-result.json",
+      "retained": "red-result.json.gz",
+      "original_bytes": 4649,
+      "original_sha256": "4a3c656f1580e5f8b3d0145bfd813f3327123235fe9d63e069987f457600af73",
+      "retained_sha256": "f739a637cc4f6af99f42283c79d9163c9e8a6058d4808b7e1007b97e83a31ced",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-green-1.log",
+      "retained": "green-1.txt",
+      "original_bytes": 9274,
+      "original_sha256": "73fc46fb4539f776cc204f3a4d751ff1f564659dcd43a283e2a71d2a4cd47a4f",
+      "retained_sha256": "73fc46fb4539f776cc204f3a4d751ff1f564659dcd43a283e2a71d2a4cd47a4f",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-green-1-result.json",
+      "retained": "green-1-result.json.gz",
+      "original_bytes": 5221,
+      "original_sha256": "6a13ea63e36301c57b6faffc9d39390de54af70487021c5babbe760d717ecc02",
+      "retained_sha256": "c60012e0bc75c9c59bd7f629390b5284df2ddf38af4761ed527444fb88b07541",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green.log",
+      "retained": "related-green.txt",
+      "original_bytes": 370806,
+      "original_sha256": "7662eedc16497e386c5fa0c01d5788e0f0bd7026624768e666bde22b4234f3ca",
+      "retained_sha256": "7662eedc16497e386c5fa0c01d5788e0f0bd7026624768e666bde22b4234f3ca",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green-result.json",
+      "retained": "related-green-result.json.gz",
+      "original_bytes": 12017,
+      "original_sha256": "48fd83f50d0f3a3ff93447cce330e097f6d12e32bc559b1164db3cfd0b3738df",
+      "retained_sha256": "81324a84ccb80cffdcdad4d569cc903c93ba4e36363db8e6a6500ee2467546a7",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green-2.log",
+      "retained": "related-green-2.txt",
+      "original_bytes": 64231,
+      "original_sha256": "b8d524f690a1068d12ab77236d569b61523d171366b2d18f155f750c36d846b5",
+      "retained_sha256": "b8d524f690a1068d12ab77236d569b61523d171366b2d18f155f750c36d846b5",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green-2-result.json",
+      "retained": "related-green-2-result.json.gz",
+      "original_bytes": 12019,
+      "original_sha256": "b877c7c8818f61ce2f99d13d5fb556a81ab26a7d9748c36bd4dbbf97dcc212dc",
+      "retained_sha256": "a8f6ef3c58b6d22b2ea90e1d42d92064c08aa5733cfd3b6bced81a32a40db284",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-existing-frozen-green.log",
+      "retained": "existing-frozen-green.txt",
+      "original_bytes": 2621,
+      "original_sha256": "ddd8509e06b7804f9a6356a79a1953caf170dcd2cc89c554ca882daed7cc5c52",
+      "retained_sha256": "ddd8509e06b7804f9a6356a79a1953caf170dcd2cc89c554ca882daed7cc5c52",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-existing-frozen-green-result.json",
+      "retained": "existing-frozen-green-result.json.gz",
+      "original_bytes": 4925,
+      "original_sha256": "e4f5a1320bb1e91cbe5f5c0e5d1d313e9a6145953bdbb5b28eb28eaa3bc0f2fb",
+      "retained_sha256": "df3dcd6a507aa98a4c5a605ea13e4216b26485fee53ea6d678c19ffc3e7ef56d",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green-3.log",
+      "retained": "related-green-3.txt",
+      "original_bytes": 3544,
+      "original_sha256": "183c6fe0b8e086897dc01ef724012ba507b99b0f330a37f326ad1bf00de7c037",
+      "retained_sha256": "183c6fe0b8e086897dc01ef724012ba507b99b0f330a37f326ad1bf00de7c037",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-next-single-owner-related-green-3-result.json",
+      "retained": "related-green-3-result.json.gz",
+      "original_bytes": 12019,
+      "original_sha256": "5cebd7e78094e21ef57b7ba0bd1853d85158af8bd964d800d5e7fbe77debd966",
+      "retained_sha256": "9b884afa5f584ee95e8835567bea60e1cac9055341bd42087b1f99e30393e0dc",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/tmp/plan68-single-owner-static-1.txt",
+      "retained": "static-1.txt",
+      "original_bytes": 16349,
+      "original_sha256": "6a6e7dc86518f0afe3950a4761ea2f354a6849727b35b7d370e554ec09faa8cd",
+      "retained_sha256": "6a6e7dc86518f0afe3950a4761ea2f354a6849727b35b7d370e554ec09faa8cd",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/tmp/plan68-single-owner-static-2.txt",
+      "retained": "static-2.txt",
+      "original_bytes": 325,
+      "original_sha256": "a011a384ea2ea8c49ebe55118247a8d3477e20ee6a0594ee767b4f3788375511",
+      "retained_sha256": "a011a384ea2ea8c49ebe55118247a8d3477e20ee6a0594ee767b4f3788375511",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-1.txt",
+      "retained": "browser-1.txt",
+      "original_bytes": 12093,
+      "original_sha256": "7857730177fe809bc01606446aa16cba197d658936bdf97cddd4705c247d9be0",
+      "retained_sha256": "7857730177fe809bc01606446aa16cba197d658936bdf97cddd4705c247d9be0",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-1-result.json",
+      "retained": "browser-1-result.json.gz",
+      "original_bytes": 385734,
+      "original_sha256": "7b12460578668feec1ff7698564a1cdc1debd610821e715d4c10e4a7de5ba7d5",
+      "retained_sha256": "f3d3917ba766ca8e3ed92bd10d164972caffaff2b085cd4a1563c6dc94146a5a",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-qualification.json",
+      "retained": "browser-1-qualification.json",
+      "original_bytes": 524,
+      "original_sha256": "77196c1849ac131ee563c2ca6127ae06a8a63b2928b4d6d0f7c336587a4ccf5c",
+      "retained_sha256": "77196c1849ac131ee563c2ca6127ae06a8a63b2928b4d6d0f7c336587a4ccf5c",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-2.txt",
+      "retained": "browser-2.txt",
+      "original_bytes": 11841,
+      "original_sha256": "1ca6d1d195caa414084029912f92099fa6b1b3cd9c13aa0ba79e9f1d778063d8",
+      "retained_sha256": "1ca6d1d195caa414084029912f92099fa6b1b3cd9c13aa0ba79e9f1d778063d8",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-2-result.json",
+      "retained": "browser-2-result.json.gz",
+      "original_bytes": 385734,
+      "original_sha256": "2a31f3e0b2ad221ec16c5e0e6bb8ffcdf7258a3f0979dfdfd167517d78450f3b",
+      "retained_sha256": "9e7ee2d164eeaf9603fb7636c22efa8a619e7362e29413fbb343e35023202a2c",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-qualification.json",
+      "retained": "browser-2-qualification.json",
+      "original_bytes": 601,
+      "original_sha256": "5e068c3419097c9da91ba2dafa0e3f247829d084280bb81d382c5301b65363f6",
+      "retained_sha256": "5e068c3419097c9da91ba2dafa0e3f247829d084280bb81d382c5301b65363f6",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-3.txt",
+      "retained": "browser-3.txt",
+      "original_bytes": 8724,
+      "original_sha256": "899a46e6d4ee70a010a7b6b38eac183038af1c8ae0070335912ef506bac0e677",
+      "retained_sha256": "899a46e6d4ee70a010a7b6b38eac183038af1c8ae0070335912ef506bac0e677",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/browser-3-result.json",
+      "retained": "browser-3-result.json.gz",
+      "original_bytes": 385734,
+      "original_sha256": "710c6f67dc65879045433133699c2868b3d98ae4811c02b8b8263e786dc4e85f",
+      "retained_sha256": "6a44c737b83f3cd0bcb886cba661486f195a2a57b398b00e0cc5b4406a971e63",
+      "lossless_gzip": true
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/owner-approved.png",
+      "retained": "browser/owner-approved.png",
+      "original_bytes": 142504,
+      "original_sha256": "b17fab634033f9eddb291960c69492e6a1339b0148aa758fa0ad12d18021755d",
+      "retained_sha256": "b17fab634033f9eddb291960c69492e6a1339b0148aa758fa0ad12d18021755d",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/preparation.json",
+      "retained": "browser/preparation.json",
+      "original_bytes": 6498,
+      "original_sha256": "33cd49a8f8772c6a24335232458b1e8db8c9b05a10de3bbbdbfd2c729966fb2f",
+      "retained_sha256": "33cd49a8f8772c6a24335232458b1e8db8c9b05a10de3bbbdbfd2c729966fb2f",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/report/index.html",
+      "retained": "browser/report/index.html",
+      "original_bytes": 533126,
+      "original_sha256": "a8a9fa7151c2bf07f47508b90eea4cbafdd690e31aeb3505d523ad94a610bc71",
+      "retained_sha256": "a8a9fa7151c2bf07f47508b90eea4cbafdd690e31aeb3505d523ad94a610bc71",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/.last-run.json",
+      "retained": "browser/results/.last-run.json",
+      "original_bytes": 45,
+      "original_sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "retained_sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/single-owner.json",
+      "retained": "browser/single-owner.json",
+      "original_bytes": 5097,
+      "original_sha256": "323696aed3d27ea707638177493f3f9fa88db8d380ba747704f2583af9979105",
+      "retained_sha256": "323696aed3d27ea707638177493f3f9fa88db8d380ba747704f2583af9979105",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/artifacts/staff-published.png",
+      "retained": "browser/staff-published.png",
+      "original_bytes": 145674,
+      "original_sha256": "c448845679ec9e380f06a07d6d42a8c8c6eb61afe79f0341c5a199258dc80047",
+      "retained_sha256": "c448845679ec9e380f06a07d6d42a8c8c6eb61afe79f0341c5a199258dc80047",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/preparation.json",
+      "retained": "browser-1-artifacts/preparation.json",
+      "original_bytes": 6498,
+      "original_sha256": "3b649d062cba3a959ecadd2754dd23f56f8e02264974093c5d645ea17cc21564",
+      "retained_sha256": "3b649d062cba3a959ecadd2754dd23f56f8e02264974093c5d645ea17cc21564",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/data/146f3bf969ec290b76f403e7d492d50819b0edf4.png",
+      "retained": "browser-1-artifacts/report/data/146f3bf969ec290b76f403e7d492d50819b0edf4.png",
+      "original_bytes": 121061,
+      "original_sha256": "1f148b8a37446fedf3b27f0960ce7717ce1dadf62f3e1f771a3f12d9a28c402b",
+      "retained_sha256": "1f148b8a37446fedf3b27f0960ce7717ce1dadf62f3e1f771a3f12d9a28c402b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+      "retained": "browser-1-artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+      "original_bytes": 2740,
+      "original_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "retained_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/data/20f5d6ed40a8a47099d494f586afd21cc48875e6.md",
+      "retained": "browser-1-artifacts/report/data/20f5d6ed40a8a47099d494f586afd21cc48875e6.md",
+      "original_bytes": 26220,
+      "original_sha256": "ebbe76b21618c149683d78d2a4fa6e60eaa8cb938e1153e896ec799e8c257cf5",
+      "retained_sha256": "ebbe76b21618c149683d78d2a4fa6e60eaa8cb938e1153e896ec799e8c257cf5",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/data/ae58fe19cb49cd1e6a434d2fd1239af38a9de04e.zip",
+      "retained": "browser-1-artifacts/report/data/ae58fe19cb49cd1e6a434d2fd1239af38a9de04e.zip",
+      "original_bytes": 4034161,
+      "original_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "retained_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/index.html",
+      "retained": "browser-1-artifacts/report/index.html",
+      "original_bytes": 534510,
+      "original_sha256": "418a957229cb77a6e56dabb01fdea13884bbd213361709cddb4fbf7e1da2e09e",
+      "retained_sha256": "418a957229cb77a6e56dabb01fdea13884bbd213361709cddb4fbf7e1da2e09e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "retained": "browser-1-artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "original_bytes": 313054,
+      "original_sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5",
+      "retained_sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "retained": "browser-1-artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "original_bytes": 658064,
+      "original_sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c",
+      "retained_sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "retained": "browser-1-artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "original_bytes": 819,
+      "original_sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7",
+      "retained_sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "retained": "browser-1-artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "original_bytes": 6421,
+      "original_sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e",
+      "retained_sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "retained": "browser-1-artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "original_bytes": 80340,
+      "original_sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "retained_sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "retained": "browser-1-artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "original_bytes": 112258,
+      "original_sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0",
+      "retained_sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/index.CzXZzn5A.css",
+      "retained": "browser-1-artifacts/report/trace/index.CzXZzn5A.css",
+      "original_bytes": 2111,
+      "original_sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9",
+      "retained_sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/index.DEBl1tfz.js",
+      "retained": "browser-1-artifacts/report/trace/index.DEBl1tfz.js",
+      "original_bytes": 6547,
+      "original_sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712",
+      "retained_sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/index.html",
+      "retained": "browser-1-artifacts/report/trace/index.html",
+      "original_bytes": 2363,
+      "original_sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa",
+      "retained_sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/manifest.webmanifest",
+      "retained": "browser-1-artifacts/report/trace/manifest.webmanifest",
+      "original_bytes": 429,
+      "original_sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "retained_sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/playwright-logo.svg",
+      "retained": "browser-1-artifacts/report/trace/playwright-logo.svg",
+      "original_bytes": 5033,
+      "original_sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "retained_sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/snapshot.html",
+      "retained": "browser-1-artifacts/report/trace/snapshot.html",
+      "original_bytes": 389,
+      "original_sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd",
+      "retained_sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "retained": "browser-1-artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "original_bytes": 660,
+      "original_sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657",
+      "retained_sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/sw.bundle.js",
+      "retained": "browser-1-artifacts/report/trace/sw.bundle.js",
+      "original_bytes": 95855,
+      "original_sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624",
+      "retained_sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "retained": "browser-1-artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "original_bytes": 60311,
+      "original_sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57",
+      "retained_sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "retained": "browser-1-artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "original_bytes": 38514,
+      "original_sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b",
+      "retained_sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/uiMode.html",
+      "retained": "browser-1-artifacts/report/trace/uiMode.html",
+      "original_bytes": 727,
+      "original_sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492",
+      "retained_sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "retained": "browser-1-artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "original_bytes": 4150,
+      "original_sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817",
+      "retained_sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/results/.last-run.json",
+      "retained": "browser-1-artifacts/results/.last-run.json",
+      "original_bytes": 96,
+      "original_sha256": "70e5d1f4d761c1c2105a282040bd36df930a168986c7335e4d03b4b65c6af56c",
+      "retained_sha256": "70e5d1f4d761c1c2105a282040bd36df930a168986c7335e4d03b4b65c6af56c",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/error-context.md",
+      "retained": "browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/error-context.md",
+      "original_bytes": 26220,
+      "original_sha256": "ebbe76b21618c149683d78d2a4fa6e60eaa8cb938e1153e896ec799e8c257cf5",
+      "retained_sha256": "ebbe76b21618c149683d78d2a4fa6e60eaa8cb938e1153e896ec799e8c257cf5",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-1.png",
+      "retained": "browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-1.png",
+      "original_bytes": 121061,
+      "original_sha256": "1f148b8a37446fedf3b27f0960ce7717ce1dadf62f3e1f771a3f12d9a28c402b",
+      "retained_sha256": "1f148b8a37446fedf3b27f0960ce7717ce1dadf62f3e1f771a3f12d9a28c402b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-2.png",
+      "retained": "browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-2.png",
+      "original_bytes": 2740,
+      "original_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "retained_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip",
+      "retained": "browser-1-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip",
+      "original_bytes": 4034161,
+      "original_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "retained_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/preparation.json",
+      "retained": "browser-2-artifacts/preparation.json",
+      "original_bytes": 6498,
+      "original_sha256": "e9e3eab06700c3ceffab81321a60a7a8b3bdf2ea3e431f4c330142948f3e8be0",
+      "retained_sha256": "e9e3eab06700c3ceffab81321a60a7a8b3bdf2ea3e431f4c330142948f3e8be0",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/data/014423b475817ed67aa8f63bd755004f7e469290.md",
+      "retained": "browser-2-artifacts/report/data/014423b475817ed67aa8f63bd755004f7e469290.md",
+      "original_bytes": 9565,
+      "original_sha256": "caed251f817c492990aeff0a12083b1e1530031274bf39bc7f6a204319b2bd0f",
+      "retained_sha256": "caed251f817c492990aeff0a12083b1e1530031274bf39bc7f6a204319b2bd0f",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+      "retained": "browser-2-artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+      "original_bytes": 2740,
+      "original_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "retained_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/data/290718492e358a5d2ddee5b818cb55ecc1015cf3.png",
+      "retained": "browser-2-artifacts/report/data/290718492e358a5d2ddee5b818cb55ecc1015cf3.png",
+      "original_bytes": 142627,
+      "original_sha256": "d46e39508751ed9d4f31ef650e6c5a03fee981f0ddc6ac41d8643043052cac37",
+      "retained_sha256": "d46e39508751ed9d4f31ef650e6c5a03fee981f0ddc6ac41d8643043052cac37",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/data/eb36215ab3a8570e1ee8c10a9895dad82d21d3fa.zip",
+      "retained": "browser-2-artifacts/report/data/eb36215ab3a8570e1ee8c10a9895dad82d21d3fa.zip",
+      "original_bytes": 4125816,
+      "original_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "retained_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/index.html",
+      "retained": "browser-2-artifacts/report/index.html",
+      "original_bytes": 534682,
+      "original_sha256": "419356219ef98dfe434d82a3228ad5e5db90df6355a0d5c2a6e6ba5fdf8b7e1d",
+      "retained_sha256": "419356219ef98dfe434d82a3228ad5e5db90df6355a0d5c2a6e6ba5fdf8b7e1d",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "retained": "browser-2-artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "original_bytes": 313054,
+      "original_sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5",
+      "retained_sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "retained": "browser-2-artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "original_bytes": 658064,
+      "original_sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c",
+      "retained_sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "retained": "browser-2-artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "original_bytes": 819,
+      "original_sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7",
+      "retained_sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "retained": "browser-2-artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "original_bytes": 6421,
+      "original_sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e",
+      "retained_sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "retained": "browser-2-artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "original_bytes": 80340,
+      "original_sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "retained_sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "retained": "browser-2-artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "original_bytes": 112258,
+      "original_sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0",
+      "retained_sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/index.CzXZzn5A.css",
+      "retained": "browser-2-artifacts/report/trace/index.CzXZzn5A.css",
+      "original_bytes": 2111,
+      "original_sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9",
+      "retained_sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/index.DEBl1tfz.js",
+      "retained": "browser-2-artifacts/report/trace/index.DEBl1tfz.js",
+      "original_bytes": 6547,
+      "original_sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712",
+      "retained_sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/index.html",
+      "retained": "browser-2-artifacts/report/trace/index.html",
+      "original_bytes": 2363,
+      "original_sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa",
+      "retained_sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/manifest.webmanifest",
+      "retained": "browser-2-artifacts/report/trace/manifest.webmanifest",
+      "original_bytes": 429,
+      "original_sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "retained_sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/playwright-logo.svg",
+      "retained": "browser-2-artifacts/report/trace/playwright-logo.svg",
+      "original_bytes": 5033,
+      "original_sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "retained_sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/snapshot.html",
+      "retained": "browser-2-artifacts/report/trace/snapshot.html",
+      "original_bytes": 389,
+      "original_sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd",
+      "retained_sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "retained": "browser-2-artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "original_bytes": 660,
+      "original_sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657",
+      "retained_sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/sw.bundle.js",
+      "retained": "browser-2-artifacts/report/trace/sw.bundle.js",
+      "original_bytes": 95855,
+      "original_sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624",
+      "retained_sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "retained": "browser-2-artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "original_bytes": 60311,
+      "original_sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57",
+      "retained_sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "retained": "browser-2-artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "original_bytes": 38514,
+      "original_sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b",
+      "retained_sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/uiMode.html",
+      "retained": "browser-2-artifacts/report/trace/uiMode.html",
+      "original_bytes": 727,
+      "original_sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492",
+      "retained_sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "retained": "browser-2-artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "original_bytes": 4150,
+      "original_sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817",
+      "retained_sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/results/.last-run.json",
+      "retained": "browser-2-artifacts/results/.last-run.json",
+      "original_bytes": 96,
+      "original_sha256": "70e5d1f4d761c1c2105a282040bd36df930a168986c7335e4d03b4b65c6af56c",
+      "retained_sha256": "70e5d1f4d761c1c2105a282040bd36df930a168986c7335e4d03b4b65c6af56c",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/error-context.md",
+      "retained": "browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/error-context.md",
+      "original_bytes": 9565,
+      "original_sha256": "caed251f817c492990aeff0a12083b1e1530031274bf39bc7f6a204319b2bd0f",
+      "retained_sha256": "caed251f817c492990aeff0a12083b1e1530031274bf39bc7f6a204319b2bd0f",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-1.png",
+      "retained": "browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-1.png",
+      "original_bytes": 142627,
+      "original_sha256": "d46e39508751ed9d4f31ef650e6c5a03fee981f0ddc6ac41d8643043052cac37",
+      "retained_sha256": "d46e39508751ed9d4f31ef650e6c5a03fee981f0ddc6ac41d8643043052cac37",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-2.png",
+      "retained": "browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-2.png",
+      "original_bytes": 2740,
+      "original_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "retained_sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip",
+      "retained": "browser-2-artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip",
+      "original_bytes": 4125816,
+      "original_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "retained_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/run.py",
+      "retained": "browser-runner.py.txt",
+      "original_bytes": 2895,
+      "original_sha256": "d77a0ad805c6691cd2b03251f5352cca9494c79052324e644c23e1847496fd27",
+      "retained_sha256": "d77a0ad805c6691cd2b03251f5352cca9494c79052324e644c23e1847496fd27",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/fixtures/single_owner.py",
+      "retained": "browser-oracle.py.txt",
+      "original_bytes": 13182,
+      "original_sha256": "fa4d02e27ca04388cac48d1eaf71051d36c510a9dd559319fc7a90abef87319b",
+      "retained_sha256": "fa4d02e27ca04388cac48d1eaf71051d36c510a9dd559319fc7a90abef87319b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts",
+      "retained": "browser-spec.ts.txt",
+      "original_bytes": 8017,
+      "original_sha256": "a03a628b1c66b7aee9ec12cab7d04c4394dfa13ccd5d7dadcc53fe281e21041b",
+      "retained_sha256": "a03a628b1c66b7aee9ec12cab7d04c4394dfa13ccd5d7dadcc53fe281e21041b",
+      "lossless_gzip": false
+    },
+    {
+      "original": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/playwright.config.ts",
+      "retained": "browser-config.ts.txt",
+      "original_bytes": 618,
+      "original_sha256": "fe5e87f4d351fbf0b1b5b1e44e44288112d65e60dec1a75d60efca654459d0d8",
+      "retained_sha256": "fe5e87f4d351fbf0b1b5b1e44e44288112d65e60dec1a75d60efca654459d0d8",
+      "lossless_gzip": false
+    }
+  ]
+}

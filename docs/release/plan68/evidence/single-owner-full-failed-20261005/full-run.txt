@@ -1,0 +1,1564 @@
+
+> naega-store-manager-e2e@0.1.0 verify:full /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify && pnpm --dir web build && uv run pytest -m security
+
+
+> naega-store-manager-e2e@0.1.0 verify /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web
+
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 3ms
+All checks passed!
+1951 files already formatted
+Success: no issues found in 743 source files
+
+> naega-store-manager-e2e@0.1.0 verify:sensors /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run pytest test
+
+sssssssss...........sssss..........sss...sss..................sssss..... [  0%]
+.....ss................................................................. [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+............................ss.......................................... [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+.............................ss......................................... [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+......................................ss...........................F.... [ 11%]
+.................................................s...................... [ 12%]
+...............s........................................................ [ 13%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 14%]
+........................................................FF.F............ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 16%]
+...................................................................s.... [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+...F.................................................................... [ 26%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 28%]
+...............................FFF...................................... [ 29%]
+..............................................s......................... [ 29%]
+..........................................................F..F.......... [ 30%]
+........................................................................ [ 31%]
+..............................................F......................... [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+......................................s................................. [ 33%]
+............................................................s........... [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 35%]
+................................................................FF...... [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+..................................................................F..... [ 45%]
+........................................................................ [ 46%]
+...........................FF........................................... [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 80%]
+.........................................................s.............. [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................................ [ 99%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+___ test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders ___
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11765b7a0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1284dceb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1207f1010>
+
+    def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
+        seed_tenants, pg_admin, app_conn_factory, monkeypatch
+    ):
+        from src.infrastructure.composition import (
+            build_product_workflow_gateway,
+            build_run_executor,
+        )
+    
+        tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
+        digest = current_executable_digest()
+        _seed(pg_admin, tenant_id=tenant_id, store_id=store_id, digest=digest)
+        _forbid(app_conn_factory, tenant_id=tenant_id)
+    
+        manifest = render_manifest_from_env(
+            {
+                "RUNTIME_ARTIFACTS_JSON": json.dumps(
+                    [
+                        {
+                            "artifact_ref": "chain-v1",
+                            "capability": _CAPABILITY,
+                            "model_name": "deepseek-chat",
+                            **{k: v for k, v in _bundle(digest).items() if k != "executable_digest"},
+                        }
+                    ]
+                ),
+                "SERVICE_VERSION": _DEPLOY,
+            },
+            executable_digest=digest,
+        )
+        monkeypatch.setenv("DATABASE_URL", _APP_DSN)
+        monkeypatch.setenv("RUNTIME_ARTIFACT_MANIFEST_JSON", manifest)
+        monkeypatch.setenv("SERVICE_VERSION", _DEPLOY)
+        monkeypatch.setenv("RUNTIME_CANARY_SALT_VERSION", _DEPLOY)
+        monkeypatch.setenv("RUNTIME_REQUIRED_CAPABILITIES", _CAPABILITY)
+    
+        scope = GucTenantScope(tenant_id)
+    
+        # ── ① run 생산자 (Phase 5) ────────────────────────────────────────────────
+        created = build_product_workflow_gateway().create_product_workflow(
+            ProductIdentity(tenant_id, _REQUESTER, "owner", store_id),
+            capability=_CAPABILITY,
+            store_id=store_id,
+            session_id="c3:chain",
+            idempotency_key="c3:chain",
+            authority_context={"authority_kind": "scheduled"},
+        )
+        run_id = str(created["run_id"])
+        assert created["created"] is True
+    
+        # ── ② 스냅샷이 금지 목록을 **얼렸다** (Phase 2) ──────────────────────────
+        # 🔒 run 이 실제로 얼린 (identity, policy) **쌍**을 그대로 꺼낸다. 여기서 둘 중
+        #    하나라도 손으로 만들면 검사가 "얼린 것" 이 아니라 "내가 만든 것" 을 잰다.
+        state = PostgresRunStateStore(app_conn_factory).load(run_id, scope)
+        snapshot = state.policy
+        assert snapshot is not None
+        assert _FORBIDDEN in snapshot.forbidden_actions, (
+            "점주가 금지한 도구가 run 스냅샷에 실리지 않았다 — 화면은 저장했다고 말하고 "
+            "실행은 계속된다(그 상태가 Phase 2 이전이다)."
+        )
+    
+        # ── ③ 집행 게이트가 실제로 막는다 (Phase 2) ─────────────────────────────
+        # 🔒 실 quota enforcer 를 붙인다. 없으면 스냅샷의 자율성 한도 때문에 **모든 호출이**
+        #    `durable quota enforcer unavailable` 로 막히고, 그 DENY 를 위임 집행의 증거로
+        #    세면 정책이 아니라 조립 부족을 재는 셈이 된다(실측으로 그 상태를 한 번 봤다).
+        gateway = StaticToolPolicyGateway(quota=PostgresToolQuotaEnforcer(app_conn_factory))
+        denied = gateway.authorize(_call(_FORBIDDEN, state.identity), snapshot)
+        assert denied.kind == "DENY", f"금지 도구가 통과했다: {denied}"
+        assert "forbidden" in denied.reason, (
+            f"막히긴 했는데 이유가 금지 목록이 아니다: {denied.reason!r} — 다른 이유로 막힌 "
+            f"것을 위임 집행의 증거로 세면 안 된다."
+        )
+    
+        # 🔒 양성 대조 — 금지하지 않은 도구까지 막혔다면 위 DENY 는 아무것도 증명하지 않는다.
+        allowed = gateway.authorize(_call(_ALLOWED, state.identity), snapshot)
+        assert allowed.kind != "DENY", f"금지하지 않은 도구가 막혔다: {allowed.reason}"
+    
+        # ── ④ /tick 이 이 사슬에 **들어오는** 자리 (Phase 3·4·6 + PLAN_58 Phase 7) ──
+        # 🔴 예전엔 여기서 executor 를 손으로 불렀고, 파일 끝에 *"production 은 여기 못 온다"*
+        #    를 부재로 등재해 뒀다. 이제 온다 — 그러니 그 진입로로 태운다.
+        #    HITL 은 도구가 **실행되기 전에** 멈추므로 승인 행을 만드는 것은 도구가 아니라
+        #    driver 의 다리다. 그 다리가 없던 동안 run 은 `waiting_approval` 인데
+        #    `approval_requests` 는 0행이었고, **양쪽 다 자기 관점에서 참**이었다.
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, store_id), scope)
+>       outcome = AgentGraphDriver(
+            graph=interrupts.InterruptingGraph(action=_ACTION, detail=_DETAIL),
+            context_for=lambda _c, _s: None,
+            initial_input=lambda _c, _s: {"messages": []},
+            # 🔒 composition 이 넘기는 것과 **같은 모양**이다. 조립이 실제로 이것을 넘기는지는
+            #    `test_tick_driver_composition` 이 따로 본다(그 자리가 오래 무검증이었다).
+            stage_for=lambda _c, _s, action, detail: executor.stage(action=action, detail=detail),
+        )(ClaimedRun(run_id=run_id, run_version=0, status="created"), scope)
+
+test/integration/test_c3_delegation_chain_pg.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/tick_driver.py:161: in __call__
+    self._stage_pending(claimed, scope, final)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = AgentGraphDriver(graph=<test.support.interrupts.InterruptingGraph object at 0x12211cad0>, context_for=<function test_t...elegation_chain_runs_end_to_end_through_the_assembled_builders.<locals>.<lambda> at 0x1284dc040>, approval_resume=None)
+claimed = ClaimedRun(run_id='e9b97fde-9f6d-5e99-857e-789095422057', run_version=0, status='created', lease_owner='')
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+snapshot = Snapshot(interrupts=(), tasks=(Task(interrupts=(Interrupt(value={'action_requests': [{'name': 'agent_execute', 'args':...ute', 'allowed_decisions': ['approve', 'edit', 'reject']}]}),)),), next=('tools',), created_at='2026-08-26', values={})
+
+    def _stage_pending(self, claimed: ClaimedRun, scope: Any, snapshot: Any) -> None:
+        """승인 저장 성공 후에만 주차한다 (PLAN_66 RUN-02).
+    
+        저장 실패는 분류를 보존한 정제된 예외로 전달한다. run_tick의 durable backoff 뒤
+        claim이 같은 interrupt를 재시도한다. 여기서 waiting_approval로 반환하면 큐가
+        claim에서 제외하여, 승인 행 없는 run이 영원히 다시 호출되지 않는다.
+        """
+        pending = pending_executions(snapshot)
+        if not pending:
+            if self.stage_for is None:
+                # 범용 bare interrupt는 외부 resume 공급자가 소유한다.
+                return
+            raise ApprovalStagingFailure("agent approval staging failed (missing_request)")
+        if len(pending) != 1:
+            # 현재 durable stager/decision reader 계약은 run당 승인 한 건이다.
+            # 일부만 저장하거나 최신 한 건의 결정을 여러 요청에 적용하지 않는다.
+            raise ApprovalStagingFailure("agent approval staging failed (multiple_requests)")
+        if self.stage_for is None:
+            raise ApprovalStagingFailure("agent approval staging failed (missing_bridge)")
+        action, detail = pending[0]
+        try:
+            self.stage_for(claimed, scope, action, detail)
+        except Exception as exc:
+            # DB 예외는 본문/컬럼 값을 담을 수 있다. 원본 메시지와 traceback을 내보내지 않는다.
+>           raise ApprovalStagingFailure(
+                "agent approval staging failed (persistence_error)",
+                failure=classify_run_failure(exc),
+            ) from None
+E           src.infrastructure.agents.tick_driver.ApprovalStagingFailure: agent approval staging failed (persistence_error)
+
+src/infrastructure/agents/tick_driver.py:255: ApprovalStagingFailure
+_____ test_expired_pending_approval_and_waiting_run_terminalize_atomically _____
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x123e5c1a0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x118f21e50>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_expired_pending_approval_and_waiting_run_terminalize_atomically(
+        seed_tenants, app_conn_factory, pg_admin, scope_a
+    ):
+>       run_id, approval_id = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_hitl_approval_expiry_pg.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_hitl_approval_expiry_pg.py:45: in _park
+    approval_id = PostgresApprovalStager(app_conn_factory)(
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': '5083a8c2-f0d3-4872-addd-d8d07cba7de3', 'actor_id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+>           raise ApprovalStateConflict("approval frozen caller authority is invalid")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval frozen caller authority is invalid
+
+src/infrastructure/kernel/approval_reader.py:535: ApprovalStateConflict
+______________ test_expiry_is_tenant_rls_scoped_and_batch_bounded ______________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x123e5f110>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11d11bc50>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_expiry_is_tenant_rls_scoped_and_batch_bounded(
+        seed_tenants, app_conn_factory, pg_admin, scope_a
+    ):
+        scope_b = GucTenantScope(DB_TENANT_B)
+>       first, _ = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_hitl_approval_expiry_pg.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_hitl_approval_expiry_pg.py:45: in _park
+    approval_id = PostgresApprovalStager(app_conn_factory)(
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': '1a7b64eb-bff1-4d36-a52c-6b549a999f7f', 'actor_id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+>           raise ApprovalStateConflict("approval frozen caller authority is invalid")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval frozen caller authority is invalid
+
+src/infrastructure/kernel/approval_reader.py:535: ApprovalStateConflict
+_________ test_approval_decision_and_expiry_race_has_one_atomic_winner _________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x123e5ea30>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11d118410>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_approval_decision_and_expiry_race_has_one_atomic_winner(
+        seed_tenants, app_conn_factory, pg_admin, scope_a
+    ):
+>       run_id, approval_id = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_hitl_approval_expiry_pg.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_hitl_approval_expiry_pg.py:45: in _park
+    approval_id = PostgresApprovalStager(app_conn_factory)(
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': 'be057242-c467-4a1c-acb0-5716a5e76aba', 'actor_id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+>           raise ApprovalStateConflict("approval frozen caller authority is invalid")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval frozen caller authority is invalid
+
+src/infrastructure/kernel/approval_reader.py:535: ApprovalStateConflict
+_ test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real_pg _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11fed9bc0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11835a4e0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real_pg(
+        seed_tenants, app_conn_factory, pg_admin, scope_a
+    ) -> None:
+        """실 PG 로 create→interrupt→승인 행→검토함 노출→승인→resuming→완주를 한 흐름으로 잇는다.
+    
+        각 상태 전이는 화면 문구가 아니라 `graph_runs`/`approval_requests`/`outbox` 컬럼으로
+        확인한다(이 스위트 전체의 규칙). 승인은 `PostgresApprovalProcessor`(production 서비스
+        클래스)로, 검토함 노출은 `PostgresProductApprovalService.list_pending`(production BFF
+        서비스 클래스)으로 확인한다 — 둘 다 실제로 점주 화면이 부르는 바로 그 클래스다.
+        """
+        run_id = str(uuid4())
+        reviewer_actor_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        policy = StaticPolicyProvider(hitl_approval_timeout_ms=60_000).snapshot_for(identity)
+    
+        # ── ① run 생성 — 실 PG (`graph_runs` INSERT, status='created').
+        PostgresRunStateStore(app_conn_factory).create(
+            identity, policy, scope_a, status=RunStatus.CREATED, capability="mon03"
+        )
+        created = pg_admin.execute(
+            "SELECT status, execution_mode FROM graph_runs WHERE run_id=%s", (run_id,)
+        ).fetchone()
+        assert (created["status"], created["execution_mode"]) == ("created", "live")
+    
+        resolver = RunContextResolver(run_store=PostgresRunStateStore(app_conn_factory))
+        ctx = resolver.resolve(run_id, scope_a, run_version=0)
+    
+        executor = ApprovalBoundExecutor(
+            ctx=ctx,
+            scope=scope_a,
+            stage_approval=PostgresApprovalStager(app_conn_factory),
+            approval_status=PostgresApprovalStatusReader(app_conn_factory),
+            outbox_ref=PostgresApprovalOutboxRef(app_conn_factory),
+        )
+        # 🔴 **의도적 override.** 실 production 은 model_seam.GatewayBoundModelFactory 로 실
+        #    ModelGateway 를 태우지만, 이 테스트는 "interrupt→승인→resume 배선"을 재는 것이지
+        #    모델의 도구 선택 판단력을 재는 것이 아니다 — 그래서 스크립트 모델로 결정론화한다
+        #    (`test_tick_driver.py:test_the_donor_hitl_graph_actually_resumes_and_rejects`와
+        #    같은 패턴).
+        graph = build_concierge_agent(
+            build_container(),
+            model=ScriptedChatModel(
+                responses=[
+                    tool_call_message(
+                        EXECUTE_TOOL,
+                        {
+                            "store_id": "ignored",
+                            "action": "공고 게시",
+                            "detail": "지원금 공고를 올린다",
+                        },
+                    ),
+                    final_message("done"),
+                ]
+            ),
+            executor=executor,
+            checkpointer=InMemorySaver(),
+        )
+        decisions = PostgresApprovalDecisionReader(app_conn_factory)
+        driver = AgentGraphDriver(
+            graph=graph,
+            context_for=lambda _c, _s: StoreOsContext(store_id=StoreId("store-1")),
+            initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": "집행해줘"}]},
+            resume_for=lambda c, s: decisions.decision_for_run(c.run_id, s),
+            # ✅ **production 다리** (PLAN_58 Phase 7, 2026-08-26). 예전에는 이 자리가 없어서
+            #    아래 ③ 이 테스트 파일 안에 다리를 놓아야 했다(모듈 docstring 참조).
+            #    이제 `composition` 이 같은 것을 꽂는다 — 그러니 테스트도 그것을 쓴다.
+            stage_for=lambda _c, _s, action, detail: executor.stage(action=action, detail=detail),
+            approval_resume=PostgresApprovalResumeAcknowledger(app_conn_factory),
+        )
+    
+        def tick_runner():
+            # 🔴 `build_tick_runtime`(운영 조립)이 아니라 `run_tick`을 직접 좁혀 부른다 —
+            #    canary·golden-eval·incident·aggregate-saga 등은 이 테스트가 재는 대상이
+            #    아니고, 그것들을 갖추는 것 자체가 별도의 다중일 작업이다. `/tick` 라우트가
+            #    요구하는 `GraphDriver` 계약(`ClaimedRun, scope -> DriveOutcome`)은 그대로
+            #    실 PG 위에서 만족시킨다.
+            return run_tick(
+                queue=PostgresRunQueue(app_conn_factory),
+                run_store=PostgresRunStateStore(app_conn_factory),
+                outbox=OutboxService(app_conn_factory),
+                driver=driver,
+                dispatcher=lambda _payload_ref: "ok",
+                scope=scope_a,
+                worker_id="test-worker",
+            )
+    
+        # ── ② 1차 tick — 실 PG 에서 claim 하고, 모델이 execute 를 요청해 interrupt 로 멈춘다.
+        report1 = tick_runner()
+        assert run_id in report1.driven
+>       assert run_id not in report1.completed
+E       AssertionError: assert 'f3c1958b-10df-460a-a01c-f061f932ede3' not in ('f3c1958b-10df-460a-a01c-f061f932ede3',)
+E        +  where ('f3c1958b-10df-460a-a01c-f061f932ede3',) = TickReport(advanced=(), completed=('f3c1958b-10df-460a-a01c-f061f932ede3',), dispatched=0, quota_denied=(), claimed=('...ine_exhausted=False, retry_scheduled=(), failed=('f3c1958b-10df-460a-a01c-f061f932ede3',), failure_recording_errors=()).completed
+
+test/integration/test_mon03_agent_lifecycle_pg.py:186: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T22:10:13.063206+00:00", "message": "tick run failed run=f3c1958b-10df-460a-a01c-f061f932ede3 failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-ops-relay"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=f3c1958b-10df-460a-a01c-f061f932ede3 failure_class=tool_error error=ApprovalStagingFailure
+___ test_old_orphan_requeues_then_stages_from_the_existing_durable_interrupt ___
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x12cfbbd70>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x12d110320>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_old_orphan_requeues_then_stages_from_the_existing_durable_interrupt(
+        seed_tenants: Any, app_conn_factory: Any, pg_admin: Any, scope_a: Any
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = _orphan(app_conn_factory, pg_admin)
+        executor = _executor(app_conn_factory, run_id)
+        config: RunnableConfig = {"configurable": {"thread_id": f"{DB_TENANT_A}:{run_id}"}}
+        context = StoreOsContext(store_id=StoreId("store-1"))
+        saver = build_graph_checkpointer(
+            _APP_DSN, tenant_id=DB_TENANT_A, require_durable=True, run_setup=False
+        )
+        try:
+            graph = build_concierge_agent(
+                build_container(),
+                model=ScriptedChatModel(
+                    responses=[tool_call_message(EXECUTE_TOOL, {"action": "Review", "detail": "Text"})]
+                ),
+                executor=executor,
+                checkpointer=saver,
+            )
+            # Reproduce the old driver: checkpoint the HITL interrupt but persist no approval row.
+            graph.invoke(
+                {"messages": [{"role": "user", "content": "Review this"}]},
+                config,
+                context=context,
+                durability="sync",
+            )
+            before = graph.get_state(config)
+            assert before.next and before.interrupts
+        finally:
+            saver.conn.close()
+    
+        sweeper = PostgresApprovalExpirySweeper(app_conn_factory)
+        report = sweeper.sweep(DB_TENANT_A)
+        assert report.orphan_requeued_runs == 1
+        assert _row(pg_admin, run_id)["status"] == "resuming"
+        assert _row(pg_admin, run_id)["run_version"] == 1
+        assert (
+            pg_admin.execute("SELECT id FROM approval_requests WHERE run_id=%s", (run_id,)).fetchall()
+            == []
+        )
+        assert (
+            pg_admin.execute("SELECT id FROM graph_resumes WHERE run_id=%s", (run_id,)).fetchall() == []
+        )
+        assert pg_admin.execute("SELECT id FROM outbox WHERE run_id=%s", (run_id,)).fetchall() == []
+    
+        def no_seed(_claimed: Any, _scope: Any) -> dict[str, Any]:
+            raise AssertionError("orphan recovery must not regenerate the graph input")
+    
+        def no_dispatch(_ref: str) -> str:
+            raise AssertionError("an orphan recovery is not an approval")
+    
+        def stage(_claimed: Any, _scope: Any, action: str, detail: str) -> None:
+            executor.stage(action=action, detail=detail)
+    
+        restarted = build_graph_checkpointer(
+            _APP_DSN, tenant_id=DB_TENANT_A, require_durable=True, run_setup=False
+        )
+        try:
+            recovered_graph = build_concierge_agent(
+                build_container(),
+                model=ScriptedChatModel(responses=[final_message("must not be called")]),
+                executor=executor,
+                checkpointer=restarted,
+            )
+            driver = AgentGraphDriver(
+                graph=recovered_graph,
+                context_for=lambda _c, _s: context,
+                initial_input=no_seed,
+                stage_for=stage,
+                approval_resume=PostgresApprovalResumeAcknowledger(app_conn_factory),
+            )
+            result = run_tick(
+                queue=PostgresRunQueue(app_conn_factory),
+                run_store=PostgresRunStateStore(app_conn_factory),
+                outbox=OutboxService(app_conn_factory),
+                driver=driver,
+                dispatcher=no_dispatch,
+                scope=scope_a,
+                worker_id="orphan-recovery",
+                limit=1,
+            )
+            after = recovered_graph.get_state(config)
+>           assert result.driven == (run_id,) and result.completed == ()
+E           AssertionError: assert (('35f35a9c-6e...e105fb4e26c',) == ('35f35a9c-6e...e105fb4e26c',)
+E             
+E             Use -v to get more diff and ('35f35a9c-6e...e105fb4e26c',) == ()
+E             
+E             Left contains one more item: '35f35a9c-6e1e-45ef-b89c-2e105fb4e26c'
+E             Use -v to get more diff)
+
+test/integration/test_orphan_approval_recovery_pg.py:182: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T22:13:12.796406+00:00", "message": "tick run failed run=35f35a9c-6e1e-45ef-b89c-2e105fb4e26c failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-ops-relay"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=35f35a9c-6e1e-45ef-b89c-2e105fb4e26c failure_class=tool_error error=ApprovalStagingFailure
+_ test_recovery_is_bounded_and_preserves_other_tenants_leases_stops_and_approvals _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x126a9b480>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x122ab2e40>
+
+    def test_recovery_is_bounded_and_preserves_other_tenants_leases_stops_and_approvals(
+        seed_tenants: Any, app_conn_factory: Any, pg_admin: Any
+    ) -> None:
+        first = _orphan(app_conn_factory, pg_admin, age_seconds=180)
+        second = _orphan(app_conn_factory, pg_admin)
+        pg_admin.execute(
+            "UPDATE graph_runs SET lease_owner='expired-worker',"
+            "lease_expires_at=now()-interval '1 second' WHERE run_id=%s",
+            (second,),
+        )
+        excluded = [
+            _orphan(app_conn_factory, pg_admin, tenant_id=DB_TENANT_B),
+            _orphan(app_conn_factory, pg_admin, age_seconds=0),
+            _orphan(app_conn_factory, pg_admin, status=RunStatus.CANCELLED),
+            _orphan(app_conn_factory, pg_admin, status=RunStatus.CANCELLING),
+        ]
+        live = _orphan(app_conn_factory, pg_admin)
+        pg_admin.execute(
+            "UPDATE graph_runs SET lease_owner='live-worker',"
+            "lease_expires_at=now()+interval '1 hour' WHERE run_id=%s",
+            (live,),
+        )
+        stopped = _orphan(app_conn_factory, pg_admin)
+        pg_admin.execute(
+            "UPDATE graph_runs SET stop_requested_at=now(),stop_requested_by='owner',"
+            "stop_reason='requested-stop',stop_requested_run_version=0 WHERE run_id=%s",
+            (stopped,),
+        )
+        pending = _orphan(app_conn_factory, pg_admin)
+>       _executor(app_conn_factory, pending).stage(action="Existing", detail="Approval")
+
+test/integration/test_orphan_approval_recovery_pg.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': '7f96b58b-672e-4276-a48c-a3f938b0da8e', 'actor_id': 'af267f30-9d2c-478c-b3c0-402b9a606f71', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = 'af267f30-9d2c-478c-b3c0-402b9a606f71'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+            raise ApprovalStateConflict("approval frozen caller authority is invalid")
+        if auth_type == "on_behalf_of":
+            if (
+                caller_actor_id != actor
+                or identity.get("caller_actor_id") != actor
+                or requester not in {actor, AGENT_PROPOSER_ACTOR_ID}
+                or identity.get("actor_role")
+                not in {"owner", "hq_admin", "store_manager", "staff", "auditor"}
+            ):
+>               raise ApprovalStateConflict("approval caller does not match its durable run")
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval caller does not match its durable run
+
+src/infrastructure/kernel/approval_reader.py:544: ApprovalStateConflict
+___________ test_inflight_approval_insert_locks_out_orphan_recovery ____________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x126a9b7f0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x123e22b70>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_inflight_approval_insert_locks_out_orphan_recovery(
+        seed_tenants: Any, app_conn_factory: Any, pg_admin: Any, scope_a: Any
+    ) -> None:
+        run_id = _orphan(app_conn_factory, pg_admin)
+        ctx = RunContextResolver(run_store=PostgresRunStateStore(app_conn_factory)).resolve(
+            run_id, scope_a
+        )
+        sweeper = PostgresApprovalExpirySweeper(app_conn_factory)
+        with app_conn_factory() as conn, conn.transaction():
+            scope_a.apply(conn)
+            # The stager commits its savepoint but the outer transaction retains the
+            # uncommitted approval INSERT and graph-run foreign-key lock.
+            executor = ApprovalBoundExecutor(
+                ctx=ctx,
+                scope=scope_a,
+                stage_approval=PostgresApprovalStager(lambda: cast(Any, nullcontext(conn))),
+            )
+>           executor.stage(action="Existing", detail="Approval")
+
+test/integration/test_orphan_approval_recovery_pg.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': 'fe5f9542-f8b1-46a6-be97-302361b72e74', 'actor_id': 'b82eca02-3fac-4f47-aeea-e32c47780e18', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = 'b82eca02-3fac-4f47-aeea-e32c47780e18'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+            raise ApprovalStateConflict("approval frozen caller authority is invalid")
+        if auth_type == "on_behalf_of":
+            if (
+                caller_actor_id != actor
+                or identity.get("caller_actor_id") != actor
+                or requester not in {actor, AGENT_PROPOSER_ACTOR_ID}
+                or identity.get("actor_role")
+                not in {"owner", "hq_admin", "store_manager", "staff", "auditor"}
+            ):
+>               raise ApprovalStateConflict("approval caller does not match its durable run")
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval caller does not match its durable run
+
+src/infrastructure/kernel/approval_reader.py:544: ApprovalStateConflict
+____________ test_stage_idempotent_and_nonce_consumes_exactly_once _____________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x12fa2ca90>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x121f1e3f0>
+
+    def test_stage_idempotent_and_nonce_consumes_exactly_once(seed_tenants, app_conn_factory, pg_admin):
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        stager = PostgresApprovalStager(app_conn_factory)
+        store = PostgresRunStateStore(app_conn_factory)
+        consumer = PostgresResumeNonceConsumer(store)
+        run_id = str(uuid.uuid4())
+        intent = {
+            "tool_name": "propose_x",
+            "category": "propose",
+            "tier": "R2",
+            "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "auth_type": "platform_service_account",
+            "caller_actor_id": "",
+            "tool_call_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"tool:{run_id}")),
+            "preview_ref": f"preview:{run_id}",
+            "store_id": seed_tenants["store_a"],
+        }
+        _create(store, run_id, scope, store_id=seed_tenants["store_a"])
+        assert store.load(run_id, scope).identity.store_id == seed_tenants["store_a"]
+    
+>       aid1 = stager(run_id, scope, intent)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_resume_exactly_once.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': {'run_id': 'a88da0d7-aa3e-413a-8b5e-847...': 'actor-1', 'event_id': 'e1', 'store_id': 'aaaaaaaa-1111-1111-1111-111111111111', ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+>           raise ApprovalStateConflict("approval frozen caller authority is invalid")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval frozen caller authority is invalid
+
+src/infrastructure/kernel/approval_reader.py:535: ApprovalStateConflict
+_____________ test_unstaged_tier_is_clamped_to_valid_approval_tier _____________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x12379aa30>
+
+    def test_unstaged_tier_is_clamped_to_valid_approval_tier(seed_tenants, app_conn_factory):
+        # interrupt-kind인데 tier가 R1(승인테이블 CHECK 위반)이면 R2로 클램프돼 INSERT 성공.
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        stager = PostgresApprovalStager(app_conn_factory)
+        store = PostgresRunStateStore(app_conn_factory)
+        run_id = str(uuid.uuid4())
+        _create(store, run_id, scope)
+>       aid = stager(
+            run_id,
+            scope,
+            {
+                "tool_name": "propose_x",
+                "tier": "R1",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "tool_call_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"tool:{run_id}")),
+                "preview_ref": f"preview:{run_id}",
+            },
+        )
+
+test/integration/test_resume_exactly_once.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': None, 'runtime_identity': {'run_id': 'f8ef4a59-17fc-4950-94d6-660f12edc129', 'actor_id': 'actor-1', 'event_id': 'e1', 'store_id': None, ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+>           raise ApprovalStateConflict("approval frozen caller authority is invalid")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval frozen caller authority is invalid
+
+src/infrastructure/kernel/approval_reader.py:535: ApprovalStateConflict
+__________ test_approved_sandbox_dispatch_loads_frozen_authority_once __________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11eb16770>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x120359c70>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+
+    def test_approved_sandbox_dispatch_loads_frozen_authority_once(
+        seed_tenants, app_conn_factory, pg_admin, scope_a
+    ):
+        tenant_id = seed_tenants["tenant_a"]
+        run_id = str(uuid.uuid4())
+        actor_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        identity = make_identity(
+            tenant_id=tenant_id,
+            store_id=seed_tenants["store_a"],
+            run_id=run_id,
+            actor_id=actor_id,
+            actor_role="tenant",
+            auth_type="platform_service_account",
+        )
+        policy = make_policy(
+            tenant_id=tenant_id,
+            allowed_tools={"sandbox_execute": "R3"},
+            budget_caps={
+                "max_turns": 8,
+                "step_budget": 40,
+                "max_input_tokens": 1000,
+                "max_output_tokens": 1000,
+                "max_cost_krw": 1000,
+                "max_no_progress_turns": 2,
+                "max_repeated_tool_calls": 2,
+                "sandbox_cpu_millis": 1000,
+                "sandbox_memory_mb": 512,
+                "sandbox_max_processes": 8,
+                "sandbox_timeout_ms": 10_000,
+                "sandbox_max_output_bytes": 65_536,
+                "sandbox_max_artifact_bytes": 1_048_576,
+            },
+        )
+        run_store = PostgresRunStateStore(app_conn_factory)
+        run_store.create(
+            identity,
+            policy,
+            scope_a,
+            RunStatus.WAITING_APPROVAL,
+            capability="mon03",
+        )
+        context = RunContextResolver(run_store=run_store).resolve(run_id, scope_a)
+        call = make_tool_call(
+            "sandbox_execute",
+            category="commit",
+            tier=ActionRiskTier.R3,
+            identity=identity,
+            tool_call_id=str(uuid.uuid4()),
+            arguments={
+                "profile": "python-readonly",
+                "argv": ["python", "-I", "job.py"],
+                "input_refs": [],
+            },
+            idempotency_key=f"sandbox:{run_id}",
+        )
+        gateway = StaticToolPolicyGateway(receipt_key=b"s" * 32)
+        decision = gateway.authorize(call, policy)
+        authorizations = PostgresToolAuthorizationStore(app_conn_factory)
+        authorization_ref = authorizations.put(call, decision, context, scope_a)
+>       approval_id = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope_a,
+            {
+                "tool_name": "sandbox_execute",
+                "category": "commit",
+                "tier": "R3",
+                "idempotency_key": call.idempotency_key,
+                "outbox_idempotency_key": f"act:{run_id}",
+                "job_type": "sandbox_execute",
+                "payload_ref": authorization_ref,
+                "preview_ref": decision.preview_ref,
+                "requester_actor_id": actor_id,
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": call.tool_call_id,
+                "required_approval_role": decision.required_approval_role,
+            },
+        )
+
+test/integration/test_sandbox_outbox_dispatch_pg.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': {'run_id': '973e1947-be84-4ed7-b986-3eb...aaaaaaaaaaa', 'event_id': 'e1', 'store_id': 'aaaaaaaa-1111-1111-1111-111111111111', ...}, 'snapshot_schema_version': 4}
+requester = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+auth_type = 'platform_service_account', caller_actor_id = None
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+            raise ApprovalStateConflict("approval frozen caller authority is invalid")
+        if auth_type == "on_behalf_of":
+            if (
+                caller_actor_id != actor
+                or identity.get("caller_actor_id") != actor
+                or requester not in {actor, AGENT_PROPOSER_ACTOR_ID}
+                or identity.get("actor_role")
+                not in {"owner", "hq_admin", "store_manager", "staff", "auditor"}
+            ):
+                raise ApprovalStateConflict("approval caller does not match its durable run")
+        elif (
+            requester != actor
+            or caller_actor_id is not None
+            or identity.get("caller_actor_id") is not None
+            or identity.get("actor_role") != "platform_service_account"
+        ):
+>           raise ApprovalStateConflict("approval service principal does not match its durable run")
+E           src.infrastructure.kernel.approval_reader.ApprovalStateConflict: approval service principal does not match its durable run
+
+src/infrastructure/kernel/approval_reader.py:551: ApprovalStateConflict
+_________________ test_approval_created_in_a_is_invisible_to_b _________________
+
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x12b671380>
+
+    def test_approval_created_in_a_is_invisible_to_b(seed_tenants, app_conn_factory):
+        """🔒 A에서 만든 승인은 B 스코프에서 보이지 않는다 — 읽기 격리."""
+        del seed_tenants
+        scope_a = GucTenantScope(DB_TENANT_A)
+        scope_b = GucTenantScope(DB_TENANT_B)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope_a, run_id, DB_STORE_A)
+    
+        receipt = _executor(
+            app_conn_factory, scope_a, tenant_id=DB_TENANT_A, store_id=DB_STORE_A, run_id=run_id
+>       ).execute(None, "공고 게시", "내용")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/security/test_agent_seam_tenant_isolation_pg.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = '0547146f-aa2a-4dc1-b46a-91d764746dd8'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:522: ApprovalStateConflict
+_________ test_seam_ignores_a_donor_supplied_store_from_another_tenant _________
+
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x12b670040>
+
+    def test_seam_ignores_a_donor_supplied_store_from_another_tenant(seed_tenants, app_conn_factory):
+        """🔒 도너가 **다른 테넌트의 store_id**를 넘겨도 승인은 자기 store에 결속된다."""
+        del seed_tenants
+        scope_a = GucTenantScope(DB_TENANT_A)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope_a, run_id, DB_STORE_A)
+    
+        receipt = _executor(
+            app_conn_factory, scope_a, tenant_id=DB_TENANT_A, store_id=DB_STORE_A, run_id=run_id
+>       ).execute(DB_STORE_B, "공고 게시", "내용")  # ← B 매장을 밀어넣는다
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/security/test_agent_seam_tenant_isolation_pg.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:353: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = '4f6c75fd-7c94-4bd8-bd3f-ffc3c17433f5'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:522: ApprovalStateConflict
+____ test_the_driver_refuses_to_run_without_an_explicit_execution_decision _____
+
+    def test_the_driver_refuses_to_run_without_an_explicit_execution_decision() -> None:
+        """🚨 침묵이 기본값이 되면 승인 대기열이 왜 비는지 아무도 모른다.
+    
+        `store`·`notifier`·`grounding`·`research` 가 같은 이유로 명시 주입이다 — 이 레포가
+        네 번 겪은 조용한 낙하의 다섯 번째 자리다.
+        """
+    
+        class _Claimed:
+            run_id = "run-1"
+            run_version = 0
+            lease_owner = ""
+    
+        class _Ctx:
+            capability = "mon03"
+    
+        with pytest.raises(InvalidValue, match="execution decision"):
+>           composition.build_agent_tick_driver(
+                resolve_context=lambda *_a, **_k: _Ctx(),
+                approvals=object(),
+                gateway=object(),
+                instruction_for=lambda _c: "무엇을 하라",
+                prepared_decision_for=lambda _c, _s: None,
+                checkpointer_for=lambda _t: None,
+                store_for=lambda _s: object(),
+                notifier_for=lambda _c, _s: object(),
+                grounding_for=lambda _c: object(),
+                research_for=lambda _c, _s: (),
+                tracer=object(),
+                stale_sources_for=lambda: (),
+                # executes·executor_for 를 일부러 뺀다.
+                kernel_tools_for=lambda _c, _s: ((), None),
+            )(_Claimed(), object())
+
+test/unit/agents/test_agent_app_selection.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+claimed = <test.unit.agents.test_agent_app_selection.test_the_driver_refuses_to_run_without_an_explicit_execution_decision.<locals>._Claimed object at 0x129ecc1a0>
+scope = <object object at 0x12b55c3d0>
+
+    def driver(claimed: Any, scope: Any) -> Any:
+        from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
+        from src.infrastructure.agents.tick_driver import AgentGraphDriver
+        from src.infrastructure.observability.tracing_gateway import TracingModelGateway
+    
+        # `RunContextResolver`를 쓴다 — 손으로 RunContext를 만들면 이것들이 전부 빠진다:
+        # durable stop 요청 확인, stale claim(run_version) 확인, 아티팩트 가용성, 그리고
+        # **정책 autonomy_limits에서 오는 token_budget**. 실제로 손으로 만들었다가
+        # token_budget이 None이 돼 모델 팩토리가 fail-closed 했다(실측 2026-08-14).
+        ctx = resolve_context(
+            claimed.run_id,
+            scope,
+            lease_owner=claimed.lease_owner or None,
+            run_version=claimed.run_version,
+        )
+        if ctx.capability == "mgr01":
+            manager_stage = ctx.identity.authority_context.get("manager_stage")
+            if manager_stage == "recheck":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_recheck_context,
+                )
+    
+                if manager_recheck_for is None:
+                    raise InvalidValue("manager recheck run requires its actual recheck consumer")
+                require_private_recheck_context(ctx)
+                return manager_recheck_for(ctx, claimed, scope)
+            if manager_stage == "reassess":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_reassess_context,
+                )
+    
+                if manager_reassess_for is None:
+                    raise InvalidValue(
+                        "manager reassessment run requires its actual reassessment consumer"
+                    )
+                require_private_reassess_context(ctx)
+                return manager_reassess_for(ctx, claimed, scope)
+            if manager_stage == "plan":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_plan_context,
+                )
+    
+                if manager_plan_for is None:
+                    raise InvalidValue("manager run requires its actual typed plan consumer")
+                require_private_plan_context(ctx)
+                return manager_plan_for(ctx, claimed, scope)
+            if manager_intake_for is None:
+                raise InvalidValue("manager run requires its actual typed intake consumer")
+            from src.infrastructure.runtime.manager_instructions import (
+                require_private_interpretation_context,
+            )
+    
+            require_private_interpretation_context(ctx)
+            return manager_intake_for(ctx, claimed, scope)
+        # 🔑 **지시 조회보다 먼저다.** preparation 에 얼려 둔 결정은 모델이 다시 판단할
+        #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
+        #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
+        #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
+>       authority = ctx.identity.authority_context
+                    ^^^^^^^^^^^^
+E       AttributeError: '_Ctx' object has no attribute 'identity'
+
+src/infrastructure/composition/runtime.py:1693: AttributeError
+______________ test_the_staged_intent_carries_a_readable_sentence ______________
+
+    def test_the_staged_intent_carries_a_readable_sentence() -> None:
+        """🔴 점주가 읽을 것이 `agent_execute` 와 해시뿐이면 승인은 형식일 뿐이다."""
+    
+        captured: list[dict[str, Any]] = []
+>       _executor(captured).execute(None, "발주 확정", "수성점 우유 12L 발주를 확정합니다.")
+
+test/unit/agents/test_execute_approval_says_what_goes_out.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.unit.agents.test_execute_approval_says_what_goes_out._Ctx object at 0x12869bb60>, scop...01a0>, outbox_ref=<function _executor.<locals>.<lambda> at 0x135aa2770>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+                actor_role=identity.actor_role,
+>               auth_type=identity.auth_type,
+                          ^^^^^^^^^^^^^^^^^^
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'auth_type'
+
+src/infrastructure/agents/executor_seam.py:157: AttributeError
+________ test_the_sentence_is_bound_to_the_payload_not_merely_attached _________
+
+    def test_the_sentence_is_bound_to_the_payload_not_merely_attached() -> None:
+        """🔒 요약이 payload 와 함께 움직여야 한다.
+    
+        따로 놀면 *보여 준 것*과 *승인된 것*이 갈라질 수 있고, 그러면 승인 화면은 장식이다.
+        """
+    
+        first: list[dict[str, Any]] = []
+        second: list[dict[str, Any]] = []
+>       _executor(first).execute(None, "발주 확정", "우유 12L")
+
+test/unit/agents/test_execute_approval_says_what_goes_out.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.unit.agents.test_execute_approval_says_what_goes_out._Ctx object at 0x11f96dd10>, scop...0250>, outbox_ref=<function _executor.<locals>.<lambda> at 0x135aa03b0>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '우유 12L'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+                actor_role=identity.actor_role,
+>               auth_type=identity.auth_type,
+                          ^^^^^^^^^^^^^^^^^^
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'auth_type'
+
+src/infrastructure/agents/executor_seam.py:157: AttributeError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+  /opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:109: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+72.52s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:plan]
+71.82s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:interpret]
+32.84s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+20.69s teardown test/integration/test_consent_upgrade_consumers_pg.py::test_pre119_event_is_visible_and_revocable_without_inventing_its_digest[None]
+20.58s call     test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[before_claim]
+20.22s call     test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_claim]
+19.82s call     test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_run_commit]
+17.36s teardown test/integration/test_supabase_to_cloudsql_migration.py::test_the_real_schema_transfers_with_every_row_accounted_for
+16.71s call     test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_creating_the_run_links_that_same_run
+14.78s call     test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_link_commit]
+=========================== short test summary info ============================
+FAILED test/integration/test_c3_delegation_chain_pg.py::test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders
+FAILED test/integration/test_hitl_approval_expiry_pg.py::test_expired_pending_approval_and_waiting_run_terminalize_atomically
+FAILED test/integration/test_hitl_approval_expiry_pg.py::test_expiry_is_tenant_rls_scoped_and_batch_bounded
+FAILED test/integration/test_hitl_approval_expiry_pg.py::test_approval_decision_and_expiry_race_has_one_atomic_winner
+FAILED test/integration/test_mon03_agent_lifecycle_pg.py::test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real_pg
+FAILED test/integration/test_orphan_approval_recovery_pg.py::test_old_orphan_requeues_then_stages_from_the_existing_durable_interrupt
+FAILED test/integration/test_orphan_approval_recovery_pg.py::test_recovery_is_bounded_and_preserves_other_tenants_leases_stops_and_approvals
+FAILED test/integration/test_orphan_approval_recovery_pg.py::test_inflight_approval_insert_locks_out_orphan_recovery
+FAILED test/integration/test_resume_exactly_once.py::test_stage_idempotent_and_nonce_consumes_exactly_once
+FAILED test/integration/test_resume_exactly_once.py::test_unstaged_tier_is_clamped_to_valid_approval_tier
+FAILED test/integration/test_sandbox_outbox_dispatch_pg.py::test_approved_sandbox_dispatch_loads_frozen_authority_once
+FAILED test/security/test_agent_seam_tenant_isolation_pg.py::test_approval_created_in_a_is_invisible_to_b
+FAILED test/security/test_agent_seam_tenant_isolation_pg.py::test_seam_ignores_a_donor_supplied_store_from_another_tenant
+FAILED test/unit/agents/test_agent_app_selection.py::test_the_driver_refuses_to_run_without_an_explicit_execution_decision
+FAILED test/unit/agents/test_execute_approval_says_what_goes_out.py::test_the_staged_intent_carries_a_readable_sentence
+FAILED test/unit/agents/test_execute_approval_says_what_goes_out.py::test_the_sentence_is_bound_to_the_payload_not_merely_attached
+16 failed, 10989 passed, 40 skipped, 10 warnings in 2786.71s (0:46:26)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1176dea30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1176dea30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1176dea30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1176dea30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1176dea30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.

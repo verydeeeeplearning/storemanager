@@ -1,0 +1,1143 @@
+........................................................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+.FFFFFFFFFFFFFFFF....................................................... [ 91%]
+..........................                                               [100%]
+=================================== FAILURES ===================================
+_ test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[before_commit] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11cba1d20>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x115fbb6b0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+failure_point = 'before_commit'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x11cbeead0>
+
+    @pytest.mark.parametrize("failure_point", ["before_commit", "after_commit", "crash_after_commit"])
+    def test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once(
+        seed_tenants: Any,
+        app_conn_factory: Any,
+        pg_admin: Any,
+        scope_a: Any,
+        failure_point: str,
+        caplog: Any,
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        run_store = PostgresRunStateStore(app_conn_factory)
+        run_store.create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        dispatched: list[str] = []
+    
+        def drive(*, fail: bool = False, initial: bool = False) -> Any:
+            return _drive_one(
+                run_id,
+                app_conn_factory,
+                scope_a,
+                dispatched,
+                failure_point=failure_point if fail else None,
+                initial=initial,
+            )
+    
+        if failure_point == "crash_after_commit":
+            child = subprocess.run(
+                [
+                    sys.executable,
+                    "-X",
+                    "utf8",
+                    "-c",
+                    "import sys; from test.integration.test_approval_staging_recovery_pg "
+                    "import _crash_worker; _crash_worker(sys.argv[1])",
+                    run_id,
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                env=os.environ.copy(),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=45,
+                check=False,
+            )
+            assert child.returncode == 31, child.stderr
+            assert _PRIVATE_FAILURE not in child.stderr
+        else:
+            failure = drive(fail=True, initial=True)
+            assert failure.retry_scheduled == (run_id,)
+            assert failure.completed == () and failure.failed == ()
+        assert _PRIVATE_FAILURE not in caplog.text
+        row = pg_admin.execute(
+            "SELECT status, lease_owner FROM graph_runs WHERE run_id=%s", (run_id,)
+        ).fetchone()
+        assert row["status"] == "created"
+        if failure_point == "crash_after_commit":
+            assert row["lease_owner"] == "approval-recovery"
+            assert PostgresRunQueue(app_conn_factory).claim_due("too-early", scope_a) == ()
+            pg_admin.execute(
+                "UPDATE graph_runs SET lease_expires_at=now()-interval '1 second' WHERE run_id=%s",
+                (run_id,),
+            )
+            assert PostgresRunQueue(app_conn_factory).claim_due("expiry-recovery", scope_a) == ()
+            _make_retry_due(pg_admin, run_id, expected_failure_class="timeout")
+        else:
+            assert row["lease_owner"] is None
+            assert drive().driven == ()  # Retry admission remains blocked until backoff ends.
+            _make_retry_due(pg_admin, run_id)
+        initial_rows = pg_admin.execute(
+            "SELECT id FROM approval_requests WHERE run_id=%s", (run_id,)
+        ).fetchall()
+        assert len(initial_rows) == (0 if failure_point == "before_commit" else 1)
+        assert dispatched == []
+    
+        recovered = drive()
+>       assert recovered.completed == ()
+E       AssertionError: assert ('cdcfe41b-e9...8469fbd9d0e',) == ()
+E         
+E         Left contains one more item: 'cdcfe41b-e9f0-4404-b030-a8469fbd9d0e'
+E         Use -v to get more diff
+
+test/integration/test_approval_staging_recovery_pg.py:251: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T21:15:23.045988+00:00", "message": "tick run failed run=cdcfe41b-e9f0-4404-b030-a8469fbd9d0e failure_class=storage_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-05T21:15:23.172957+00:00", "message": "tick run failed run=cdcfe41b-e9f0-4404-b030-a8469fbd9d0e failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=cdcfe41b-e9f0-4404-b030-a8469fbd9d0e failure_class=storage_error error=ApprovalStagingFailure
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=cdcfe41b-e9f0-4404-b030-a8469fbd9d0e failure_class=tool_error error=ApprovalStagingFailure
+_ test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[after_commit] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11d6705c0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11d6074d0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+failure_point = 'after_commit'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x11bceba80>
+
+    @pytest.mark.parametrize("failure_point", ["before_commit", "after_commit", "crash_after_commit"])
+    def test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once(
+        seed_tenants: Any,
+        app_conn_factory: Any,
+        pg_admin: Any,
+        scope_a: Any,
+        failure_point: str,
+        caplog: Any,
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        run_store = PostgresRunStateStore(app_conn_factory)
+        run_store.create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        dispatched: list[str] = []
+    
+        def drive(*, fail: bool = False, initial: bool = False) -> Any:
+            return _drive_one(
+                run_id,
+                app_conn_factory,
+                scope_a,
+                dispatched,
+                failure_point=failure_point if fail else None,
+                initial=initial,
+            )
+    
+        if failure_point == "crash_after_commit":
+            child = subprocess.run(
+                [
+                    sys.executable,
+                    "-X",
+                    "utf8",
+                    "-c",
+                    "import sys; from test.integration.test_approval_staging_recovery_pg "
+                    "import _crash_worker; _crash_worker(sys.argv[1])",
+                    run_id,
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                env=os.environ.copy(),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=45,
+                check=False,
+            )
+            assert child.returncode == 31, child.stderr
+            assert _PRIVATE_FAILURE not in child.stderr
+        else:
+            failure = drive(fail=True, initial=True)
+>           assert failure.retry_scheduled == (run_id,)
+E           AssertionError: assert () == ('a59219c7-b2...d723beca302',)
+E             
+E             Right contains one more item: 'a59219c7-b236-4c7e-b41c-9d723beca302'
+E             Use -v to get more diff
+
+test/integration/test_approval_staging_recovery_pg.py:224: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T21:15:23.768821+00:00", "message": "tick run failed run=a59219c7-b236-4c7e-b41c-9d723beca302 failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=a59219c7-b236-4c7e-b41c-9d723beca302 failure_class=tool_error error=ApprovalStagingFailure
+_ test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11d189fe0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11d6db020>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+failure_point = 'crash_after_commit'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x11d6c49d0>
+
+    @pytest.mark.parametrize("failure_point", ["before_commit", "after_commit", "crash_after_commit"])
+    def test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once(
+        seed_tenants: Any,
+        app_conn_factory: Any,
+        pg_admin: Any,
+        scope_a: Any,
+        failure_point: str,
+        caplog: Any,
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        run_store = PostgresRunStateStore(app_conn_factory)
+        run_store.create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        dispatched: list[str] = []
+    
+        def drive(*, fail: bool = False, initial: bool = False) -> Any:
+            return _drive_one(
+                run_id,
+                app_conn_factory,
+                scope_a,
+                dispatched,
+                failure_point=failure_point if fail else None,
+                initial=initial,
+            )
+    
+        if failure_point == "crash_after_commit":
+            child = subprocess.run(
+                [
+                    sys.executable,
+                    "-X",
+                    "utf8",
+                    "-c",
+                    "import sys; from test.integration.test_approval_staging_recovery_pg "
+                    "import _crash_worker; _crash_worker(sys.argv[1])",
+                    run_id,
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                env=os.environ.copy(),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=45,
+                check=False,
+            )
+>           assert child.returncode == 31, child.stderr
+E           AssertionError: tick run failed run=70be82c5-7725-414a-a96a-d0520265e19d failure_class=tool_error error=ApprovalStagingFailure
+E             
+E           assert 0 == 31
+E            +  where 0 = CompletedProcess(args=['/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/bin/python', '-X', 'u...err='tick run failed run=70be82c5-7725-414a-a96a-d0520265e19d failure_class=tool_error error=ApprovalStagingFailure\n').returncode
+
+test/integration/test_approval_staging_recovery_pg.py:220: AssertionError
+_ test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph[before_commit] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11d18ae50>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11d1287d0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+ack_failure_point = 'before_commit'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x11d139130>
+
+    @pytest.mark.parametrize("ack_failure_point", ["before_commit", "after_commit"])
+    def test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph(
+        seed_tenants: Any,
+        app_conn_factory: Any,
+        pg_admin: Any,
+        scope_a: Any,
+        ack_failure_point: str,
+        caplog: Any,
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        PostgresRunStateStore(app_conn_factory).create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        dispatched: list[str] = []
+        model_calls: list[int] = []
+        _drive_one(run_id, app_conn_factory, scope_a, dispatched, initial=True)
+        approval_id = str(
+>           pg_admin.execute("SELECT id FROM approval_requests WHERE run_id=%s", (run_id,)).fetchone()[
+                "id"
+            ]
+        )
+E       TypeError: 'NoneType' object is not subscriptable
+
+test/integration/test_approval_staging_recovery_pg.py:331: TypeError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T21:15:28.098115+00:00", "message": "tick run failed run=8bf1fcf7-b7b3-402e-9b63-e5841d3b3f33 failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=8bf1fcf7-b7b3-402e-9b63-e5841d3b3f33 failure_class=tool_error error=ApprovalStagingFailure
+_ test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph[after_commit] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11c654ca0>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11c67c5f0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+ack_failure_point = 'after_commit'
+caplog = <_pytest.logging.LogCaptureFixture object at 0x11c6e8050>
+
+    @pytest.mark.parametrize("ack_failure_point", ["before_commit", "after_commit"])
+    def test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph(
+        seed_tenants: Any,
+        app_conn_factory: Any,
+        pg_admin: Any,
+        scope_a: Any,
+        ack_failure_point: str,
+        caplog: Any,
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        PostgresRunStateStore(app_conn_factory).create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        dispatched: list[str] = []
+        model_calls: list[int] = []
+        _drive_one(run_id, app_conn_factory, scope_a, dispatched, initial=True)
+        approval_id = str(
+>           pg_admin.execute("SELECT id FROM approval_requests WHERE run_id=%s", (run_id,)).fetchone()[
+                "id"
+            ]
+        )
+E       TypeError: 'NoneType' object is not subscriptable
+
+test/integration/test_approval_staging_recovery_pg.py:331: TypeError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-05T21:15:29.252174+00:00", "message": "tick run failed run=b63e9a3a-32d4-49b0-8226-aba1316c0892 failure_class=tool_error error=ApprovalStagingFailure", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=b63e9a3a-32d4-49b0-8226-aba1316c0892 failure_class=tool_error error=ApprovalStagingFailure
+___ test_approved_result_with_old_interrupt_marker_runs_successor_before_ack ___
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b866c40>
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11b8cc230>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+tmp_path = PosixPath('/private/var/folders/td/hsmdq3r54cx6qmb21p5wr_sr0000gn/T/pytest-of-second_brain/pytest-760/test_approved_result_with_old_0')
+
+    def test_approved_result_with_old_interrupt_marker_runs_successor_before_ack(
+        seed_tenants: Any, app_conn_factory: Any, pg_admin: Any, scope_a: Any, tmp_path: Path
+    ) -> None:
+        setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
+        setup.conn.close()
+        run_id = str(uuid4())
+        identity = make_identity(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            actor_id=str(uuid4()),
+            model_name="deepseek-chat",
+            policy_version="static-v1",
+            tool_registry_version="static-v1",
+            model_policy_version="static-v1",
+        )
+        PostgresRunStateStore(app_conn_factory).create(
+            identity, StaticPolicyProvider().snapshot_for(identity), scope_a, capability="mon03"
+        )
+        call_log = tmp_path / "approved-writes.txt"
+    
+        def worker(phase: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-X",
+                    "utf8",
+                    "-c",
+                    "import sys; from test.integration.test_approval_staging_recovery_pg "
+                    "import _approved_write_worker; _approved_write_worker(*sys.argv[1:])",
+                    run_id,
+                    phase,
+                    str(call_log),
+                ],
+                cwd=Path(__file__).resolve().parents[2],
+                env=os.environ.copy(),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=45,
+                check=False,
+            )
+    
+        first = worker("initial")
+        assert first.returncode == 0, first.stderr
+        approval_id = str(
+>           pg_admin.execute("SELECT id FROM approval_requests WHERE run_id=%s", (run_id,)).fetchone()[
+                "id"
+            ]
+        )
+E       TypeError: 'NoneType' object is not subscriptable
+
+test/integration/test_approval_staging_recovery_pg.py:534: TypeError
+_____________ test_the_assembled_producer_creates_an_approval_row ______________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b8f0670>
+
+    def test_the_assembled_producer_creates_an_approval_row(seed_tenants, app_conn_factory):
+        """🔴 0행이던 자리에 행이 생긴다 — 이것이 이 Phase 의 전부다."""
+    
+        tenant_id = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        actor_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, None)
+    
+        # 🔒 출발이 0 이어야 아래 단언이 "이번 호출이 만들었다" 를 뜻한다.
+        assert _count(app_conn_factory, scope) == 0
+    
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, actor_id, None), scope)
+>       receipt = executor.execute("무시되는-매장", _ACTION, _DETAIL)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approval_queue_producer_pg.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.integration.test_approval_queue_producer_pg._Ctx object at 0x11c4edbe0>, scope=GucTena...kernel.approval_reader.PostgresApprovalOutboxRef object at 0x11b8839b0>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+>               actor_role=identity.actor_role,
+                           ^^^^^^^^^^^^^^^^^^^
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'actor_role'
+
+src/infrastructure/agents/executor_seam.py:156: AttributeError
+_______________________ test_staging_twice_stays_one_row _______________________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b8f1bc0>
+
+    def test_staging_twice_stays_one_row(seed_tenants, app_conn_factory):
+        """🔒 재개된 run 이 같은 도구를 다시 부른다 — 그때 승인이 둘로 늘면 안 된다."""
+    
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, None)
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    
+>       first = executor.execute(None, _ACTION, _DETAIL)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approval_queue_producer_pg.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.integration.test_approval_queue_producer_pg._Ctx object at 0x11c668cd0>, scope=GucTena...kernel.approval_reader.PostgresApprovalOutboxRef object at 0x11ce4c7c0>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+>               actor_role=identity.actor_role,
+                           ^^^^^^^^^^^^^^^^^^^
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'actor_role'
+
+src/infrastructure/agents/executor_seam.py:156: AttributeError
+__________________ test_a_rejected_approval_stops_the_action ___________________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b8f26c0>
+
+    def test_a_rejected_approval_stops_the_action(seed_tenants, app_conn_factory):
+        """🔴 거부는 **거부여야 한다.** 여기서 조용히 영수증을 돌려주면 모델은 나가지 않은
+        행동을 나갔다고 믿는다."""
+    
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, None)
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+>       executor.execute(None, _ACTION, _DETAIL)
+
+test/integration/test_approval_queue_producer_pg.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.integration.test_approval_queue_producer_pg._Ctx object at 0x11c6691d0>, scope=GucTena...kernel.approval_reader.PostgresApprovalOutboxRef object at 0x11b8e1250>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+>               actor_role=identity.actor_role,
+                           ^^^^^^^^^^^^^^^^^^^
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'actor_role'
+
+src/infrastructure/agents/executor_seam.py:156: AttributeError
+_______ test_an_approved_action_without_a_linked_outbox_job_fails_loudly _______
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b8f2f00>
+
+    def test_an_approved_action_without_a_linked_outbox_job_fails_loudly(
+        seed_tenants, app_conn_factory
+    ):
+        """🔒 승인은 났는데 결속된 outbox job 이 없다 — **있을 수 없는 상태**다.
+    
+        `_decide` 가 승인 CAS 와 outbox insert 를 한 트랜잭션에서 하므로 approved 면 job 이
+        반드시 있다. 없는데 성공 영수증을 지어내면 모델은 나가지 않은 발송을 나갔다고 믿는다.
+        """
+    
+        from src.infrastructure.agents.executor_seam import ApprovalSettlementBroken
+    
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, None)
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+>       executor.execute(None, _ACTION, _DETAIL)
+
+test/integration/test_approval_queue_producer_pg.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.integration.test_approval_queue_producer_pg._Ctx object at 0x11d6c7490>, scope=GucTena...kernel.approval_reader.PostgresApprovalOutboxRef object at 0x11b8e2150>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+>               actor_role=identity.actor_role,
+                           ^^^^^^^^^^^^^^^^^^^
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'actor_role'
+
+src/infrastructure/agents/executor_seam.py:156: AttributeError
+____________ test_the_row_lands_in_the_run_tenant_not_the_argument _____________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11b8f3a00>
+
+    @pytest.mark.security
+    def test_the_row_lands_in_the_run_tenant_not_the_argument(seed_tenants, app_conn_factory):
+        """🔒 도너가 넘긴 매장 인자는 **버린다** — 권위는 frozen identity 에서만 온다.
+    
+        인자를 믿으면 모델이 고른 문자열이 곧 승인 범위가 된다.
+        """
+    
+        scope = GucTenantScope(seed_tenants["tenant_a"])
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, None)
+        executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    
+>       executor.execute(str(uuid.uuid4()), _ACTION, _DETAIL)
+
+test/integration/test_approval_queue_producer_pg.py:168: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ApprovalBoundExecutor(ctx=<test.integration.test_approval_queue_producer_pg._Ctx object at 0x11d6c7a80>, scope=GucTena...kernel.approval_reader.PostgresApprovalOutboxRef object at 0x11ce1a6c0>, required_approval_role='store_mgr', tier='R3')
+action = '발주 확정', detail = '수성점 우유 12L 발주를 확정합니다.'
+
+    def stage(self, *, action: str, detail: str) -> str:
+        """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""
+        action = _bounded(action, "action", _MAX_ACTION_LEN)
+        detail = _bounded(detail, "detail", _MAX_DETAIL_LEN)
+    
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
+        payload_hash = hashlib.sha256(f"{run_id}\0{action}\0{detail}".encode()).hexdigest()
+        # payload_ref/idempotency_key를 **내용 해시**에 결속한다. action·detail이 한 글자만
+        # 달라져도 다른 승인이 되므로, 승인 후 payload를 바꿔치기할 수 없다.
+        payload_ref = f"agent-execute:sha256:{payload_hash}"
+    
+        intent: dict[str, Any] = {
+            "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
+            "category": "commit",
+            "tier": self.tier,
+            "preview_ref": f"preview:agent-execute:{payload_hash}",
+            "payload_ref": payload_ref,
+            "job_type": "agent_execute",
+            "outbox_idempotency_key": f"agent-execute:{run_id}:{payload_hash}",
+            "required_approval_role": self.required_approval_role,
+            "store_id": identity.store_id or "",
+            **approval_proposal_identity(
+                actor_id=identity.actor_id,
+>               actor_role=identity.actor_role,
+                           ^^^^^^^^^^^^^^^^^^^
+                auth_type=identity.auth_type,
+                caller_actor_id=identity.caller_actor_id,
+            ),
+            "tool_call_id": self._tool_call_id(payload_hash),
+            "idempotency_key": f"agent-execute:{payload_hash}",
+        }
+E       AttributeError: '_Identity' object has no attribute 'actor_role'
+
+src/infrastructure/agents/executor_seam.py:156: AttributeError
+_______ test_execute_stages_a_real_pending_approval_bound_to_its_payload _______
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11ce503b0>
+
+    def test_execute_stages_a_real_pending_approval_bound_to_its_payload(
+        seed_tenants, app_conn_factory
+    ):
+        tenant_id = seed_tenants["tenant_a"]
+        store_id = seed_tenants["store_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, store_id)
+    
+        receipt = _executor(
+            app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
+>       ).execute("donor-supplied-store", "공고 게시", "지원금 공고를 올린다")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_executor_seam_pg.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:352: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = '251c3b02-3f37-4c0e-bf9c-6f37b11494b9'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:521: ApprovalStateConflict
+_______ test_same_payload_is_idempotent_and_creates_exactly_one_approval _______
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11ce51900>
+
+    def test_same_payload_is_idempotent_and_creates_exactly_one_approval(
+        seed_tenants, app_conn_factory
+    ):
+        tenant_id = seed_tenants["tenant_a"]
+        store_id = seed_tenants["store_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, store_id)
+        executor = _executor(
+            app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
+        )
+    
+>       first = executor.execute(None, "공고 게시", "내용")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_executor_seam_pg.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:352: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = 'b878396a-4aae-4c54-a099-1467bf5b69fa'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:521: ApprovalStateConflict
+_____________ test_changing_the_payload_after_staging_is_rejected ______________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11ce52140>
+
+    def test_changing_the_payload_after_staging_is_rejected(seed_tenants, app_conn_factory):
+        """🔒 승인 대기 중 payload를 바꿔치기할 수 없다.
+    
+        승인 행은 run당 1건이다. 도너 에이전트가 같은 run에서 다른 내용으로 다시 집행을
+        시도하면, 골격이 불변 봉투 불일치를 잡아 `ApprovalStateConflict`로 거부한다 —
+        점주가 본 미리보기와 다른 것이 승인될 수 없다.
+        """
+        tenant_id = seed_tenants["tenant_a"]
+        store_id = seed_tenants["store_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, store_id)
+        executor = _executor(
+            app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
+        )
+    
+>       executor.execute(None, "공고 게시", "원래 내용")
+
+test/integration/test_executor_seam_pg.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:352: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = '830b4468-429c-41ae-9117-7bd79226315d'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:521: ApprovalStateConflict
+______ test_an_approved_execute_reports_the_outbox_job_the_owner_approved ______
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11ce52980>
+
+    @pytest.mark.security
+    def test_an_approved_execute_reports_the_outbox_job_the_owner_approved(
+        seed_tenants, app_conn_factory
+    ):
+        """🚨 점주 승인 → 재개된 tool이 **이미 나간** job을 가리킨다 (enqueue를 또 하지 않는다).
+    
+        승인 시점에 `PostgresApprovalProcessor._decide`가 승인 CAS·outbox insert·graph_runs
+        전이를 한 트랜잭션에서 끝낸다. 재개된 seam은 그 job을 조회할 뿐이다 — outbox 행은
+        **정확히 1개**여야 한다.
+        """
+        from src.domain.entities.core import Actor
+        from src.infrastructure.agents.executor_seam import OUTBOX_RECEIPT_PREFIX
+        from src.infrastructure.kernel.approval_reader import (
+            PostgresApprovalOutboxRef,
+            PostgresApprovalProcessor,
+        )
+    
+        tenant_id = seed_tenants["tenant_a"]
+        store_id = seed_tenants["store_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, store_id)
+    
+        ctx = make_run_context(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            store_id=store_id,
+            actor_id=str(uuid.uuid4()),
+            actor_role="owner",
+        )
+        executor = ApprovalBoundExecutor(
+            ctx=ctx,
+            scope=scope,
+            stage_approval=PostgresApprovalStager(app_conn_factory),
+            approval_status=PostgresApprovalStatusReader(app_conn_factory),
+            outbox_ref=PostgresApprovalOutboxRef(app_conn_factory),
+        )
+    
+>       pending = executor.execute(None, "공고 게시", "지원금 공고를 올린다")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_executor_seam_pg.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:352: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = '81a8a826-03be-4a3d-b066-7f28db259ae2'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:521: ApprovalStateConflict
+_________________ test_a_rejected_execute_is_refused_on_resume _________________
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11ce531c0>
+
+    @pytest.mark.security
+    def test_a_rejected_execute_is_refused_on_resume(seed_tenants, app_conn_factory):
+        """🔒 점주가 거부하면 재개된 tool은 거부당한다 — 나가는 것이 없다."""
+        from src.domain.entities.core import Actor
+        from src.domain.errors import PermissionDenied
+        from src.infrastructure.kernel.approval_reader import (
+            PostgresApprovalOutboxRef,
+            PostgresApprovalProcessor,
+        )
+    
+        tenant_id = seed_tenants["tenant_a"]
+        store_id = seed_tenants["store_a"]
+        scope = GucTenantScope(tenant_id)
+        run_id = str(uuid.uuid4())
+        _seed_run(app_conn_factory, scope, run_id, store_id)
+    
+        ctx = make_run_context(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            store_id=store_id,
+            actor_id=str(uuid.uuid4()),
+            actor_role="owner",
+        )
+        executor = ApprovalBoundExecutor(
+            ctx=ctx,
+            scope=scope,
+            stage_approval=PostgresApprovalStager(app_conn_factory),
+            approval_status=PostgresApprovalStatusReader(app_conn_factory),
+            outbox_ref=PostgresApprovalOutboxRef(app_conn_factory),
+        )
+    
+>       pending = executor.execute(None, "공고 게시", "내용")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_executor_seam_pg.py:264: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/executor_seam.py:106: in execute
+    receipt = self.stage(action=action, detail=detail)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/executor_seam.py:163: in stage
+    approval_id = self.stage_approval(run_id, self.scope, intent)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/kernel/approval_reader.py:352: in __call__
+    self._validate_caller_binding(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph_run = {'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'runtime_identity': None, 'snapshot_schema_version': None}
+requester = 'b6d8da0e-6bea-533c-a9d9-65b19d2fd797', auth_type = 'on_behalf_of'
+caller_actor_id = 'efac1851-901b-4eb0-8461-6664d4b76b36'
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+>               raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+E               src.infrastructure.kernel.approval_reader.ApprovalStateConflict: agent proposal requires active frozen caller authority
+
+src/infrastructure/kernel/approval_reader.py:521: ApprovalStateConflict
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+33.31s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+4.13s setup    test/integration/test_schedule_single_owner_approval_pg.py::test_approved_preparation_resumes_without_reparking_even_with_distinct_human_approver
+2.81s call     test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit]
+2.32s call     test/integration/test_approval_staging_recovery_pg.py::test_approved_result_with_old_interrupt_marker_runs_successor_before_ack
+1.38s setup    test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+1.12s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[after_commit-42]
+0.96s setup    test/integration/test_approval_staging_recovery_pg.py::test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph[after_commit]
+0.92s setup    test/integration/test_manager_contact_direct_approval_fence_pg.py::test_already_approved_typed_helper_refuses_new_or_changed_effect[False]
+0.88s call     test/harness/test_prepared_decision_consumer.py::test_the_search_finds_a_live_sibling
+0.86s setup    test/integration/test_approval_proposer_binding_pg.py::test_internal_reserved_proposer_cannot_be_an_approver[{b6d8da0e-6bea-533c-a9d9-65b19d2fd797}]
+=========================== short test summary info ============================
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[before_commit]
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[after_commit]
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit]
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph[before_commit]
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph[after_commit]
+FAILED test/integration/test_approval_staging_recovery_pg.py::test_approved_result_with_old_interrupt_marker_runs_successor_before_ack
+FAILED test/integration/test_approval_queue_producer_pg.py::test_the_assembled_producer_creates_an_approval_row
+FAILED test/integration/test_approval_queue_producer_pg.py::test_staging_twice_stays_one_row
+FAILED test/integration/test_approval_queue_producer_pg.py::test_a_rejected_approval_stops_the_action
+FAILED test/integration/test_approval_queue_producer_pg.py::test_an_approved_action_without_a_linked_outbox_job_fails_loudly
+FAILED test/integration/test_approval_queue_producer_pg.py::test_the_row_lands_in_the_run_tenant_not_the_argument
+FAILED test/integration/test_executor_seam_pg.py::test_execute_stages_a_real_pending_approval_bound_to_its_payload
+FAILED test/integration/test_executor_seam_pg.py::test_same_payload_is_idempotent_and_creates_exactly_one_approval
+FAILED test/integration/test_executor_seam_pg.py::test_changing_the_payload_after_staging_is_rejected
+FAILED test/integration/test_executor_seam_pg.py::test_an_approved_execute_reports_the_outbox_job_the_owner_approved
+FAILED test/integration/test_executor_seam_pg.py::test_a_rejected_execute_is_refused_on_resume
+16 failed, 298 passed, 2 warnings in 125.07s (0:02:05)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11bc06e50>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

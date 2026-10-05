@@ -1,0 +1,8 @@
+{
+  "classification": "test-observer-incorrect-outbox-link",
+  "product_red": false,
+  "actual_before_failure": "sole owner decision POST 200; requester agent, caller owner, approver same owner; graph run resuming",
+  "reason": "outbox.run_id is optional; approval_request_id is authoritative FK. Observation and broad-worker refusal now use approval.run_id. Existing unrelated runs remain excluded.",
+  "unverified": "resume, atomic shifts, staff publication",
+  "trace_preserved": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-2-artifacts"
+}

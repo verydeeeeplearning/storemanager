@@ -16,6 +16,8 @@ import pytest
 from src.domain.errors import InvalidValue
 from src.infrastructure import composition
 
+from test.builders import make_run_context
+
 
 def _record(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     seen: dict[str, Any] = {}
@@ -74,12 +76,9 @@ def test_the_driver_refuses_to_run_without_an_explicit_execution_decision() -> N
         run_version = 0
         lease_owner = ""
 
-    class _Ctx:
-        capability = "mon03"
-
     with pytest.raises(InvalidValue, match="execution decision"):
         composition.build_agent_tick_driver(
-            resolve_context=lambda *_a, **_k: _Ctx(),
+            resolve_context=lambda *_a, **_k: make_run_context(capability="mon03"),
             approvals=object(),
             gateway=object(),
             instruction_for=lambda _c: "무엇을 하라",

@@ -1,0 +1,397 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 7ms
+F401 [*] `sys` imported but unused
+ --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:7:8
+  |
+5 | import json
+6 | import os
+7 | import sys
+  |        ^^^
+8 | from datetime import datetime, timezone
+9 | from pathlib import Path
+  |
+help: Remove unused import: `sys`
+
+E501 Line too long (146 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:11:101
+   |
+ 9 | …
+10 | …
+11 | …-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports')
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 | …%M%S%fZ')
+13 | …
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:12:25
+   |
+11 | _ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/no…
+12 | _STARTED = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+   |                         ^^^^^^^^^^^^
+13 | _COLLECTED = []
+14 | _REPORTS = []
+   |
+help: Convert to `datetime.UTC` alias
+
+E501 Line too long (108 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:19:101
+   |
+17 | def pytest_collection_finish(session):
+18 |     for item in session.items:
+19 |         _COLLECTED.append({'nodeid': item.nodeid, 'markers': sorted({m.name for m in item.iter_markers()})})
+   |                                                                                                     ^^^^^^^^
+   |
+
+E501 Line too long (117 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:28:101
+   |
+26 | def pytest_sessionfinish(session, exitstatus):
+27 |     _ROOT.mkdir(parents=True, exist_ok=True)
+28 |     phase = 'security' if any(str(arg) == 'security' for arg in session.config.invocation_params.args) else 'backend'
+   |                                                                                                     ^^^^^^^^^^^^^^^^^
+29 |     target = _ROOT / f'{phase}-{_STARTED}-{os.getpid()}.json'
+30 |     result = {'started_utc': _STARTED, 'finished_utc': datetime.now(timezone.utc).isoformat(),
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:30:69
+   |
+28 |     phase = 'security' if any(str(arg) == 'security' for arg in session.config.invocation_params.args) else 'backend'
+29 |     target = _ROOT / f'{phase}-{_STARTED}-{os.getpid()}.json'
+30 |     result = {'started_utc': _STARTED, 'finished_utc': datetime.now(timezone.utc).isoformat(),
+   |                                                                     ^^^^^^^^^^^^
+31 |               'phase': phase, 'exit_code': int(exitstatus), 'selected': session.testscollected,
+32 |               'collection': _COLLECTED, 'reports': _REPORTS,
+   |
+help: Convert to `datetime.UTC` alias
+
+E501 Line too long (101 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py:33:101
+   |
+31 |               'phase': phase, 'exit_code': int(exitstatus), 'selected': session.testscollected,
+32 |               'collection': _COLLECTED, 'reports': _REPORTS,
+33 |               'purpose': 'Outcome metadata only; no fixture, selection, result or longrepr mutation',
+   |                                                                                                     ^
+34 |               'plugin_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+35 |     target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> docs/release/plan68/evidence/binding-full-20261005/runner.py:3:1
+   |
+ 1 |   """Run the literal local gate against the frozen, isolated synthetic profile."""
+ 2 |
+ 3 | / from datetime import datetime, timezone
+ 4 | | from pathlib import Path
+ 5 | | import hashlib
+ 6 | | import json
+ 7 | | import os
+ 8 | | import subprocess
+   | |_________________^
+ 9 |
+10 |   ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4')
+   |
+help: Organize imports
+
+E501 Line too long (147 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/runner.py:30:101
+   |
+29 | …
+30 | …GSYSCONFDIR', 'PYTEST_ADDOPTS', 'DATABASE_URL', 'STOREOS_APP_DSN', 'STOREOS_SERVICE_DSN'):
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+31 | …
+32 | …68_m3_20261005'
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> docs/release/plan68/evidence/binding-full-20261005/runner.py:47:32
+   |
+45 | )
+46 | record = {
+47 |     'started_at': datetime.now(timezone.utc).isoformat(),
+   |                                ^^^^^^^^^^^^
+48 |     'status': 'running', 'command': ['pnpm', 'run', 'verify:full'],
+49 |     'cwd': str(REPO), 'exit_code': None,
+   |
+help: Convert to `datetime.UTC` alias
+
+E501 Line too long (379 > 100)
+  --> docs/release/plan68/evidence/binding-full-20261005/runner.py:60:101
+   |
+58 | …
+59 | …
+60 | …'STOREOS_SERVICE_DSN'], 'synthetic_test_profiles_preserved': True, 'product_test_changes': 0, 'prior_full': str(ROOT / 'evidence/plan68-integrated-full-after-citation-repair-result.json'), 'owning6': str(ROOT / 'evidence/plan68-unconfigured-owning-after-env-correction-result.json')},
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+61 | …
+62 | …
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> docs/release/plan68/evidence/binding-full-20261005/runner.py:74:30
+   |
+72 |         changed.append(relative)
+73 | record.update(
+74 |     finished_at=datetime.now(timezone.utc).isoformat(),
+   |                              ^^^^^^^^^^^^
+75 |     status='completed', exit_code=process.returncode,
+76 |     log_sha256=sha(LOG), source_changed_after_full=changed,
+   |
+help: Convert to `datetime.UTC` alias
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> src/infrastructure/composition/runtime.py:202:5
+    |
+200 |       if not dsn:
+201 |           return None
+202 | /     import psycopg
+203 | |     from src.infrastructure.api.assistant import AssistantService
+    | |_________________________________________________________________^
+204 |
+205 |       return AssistantService(
+    |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> src/infrastructure/composition/runtime.py:306:5
+    |
+304 |       if not dsn:
+305 |           return None
+306 | /     import psycopg
+307 | |     from src.infrastructure.api.operations import PostgresOperationsService
+    | |___________________________________________________________________________^
+308 |
+309 |       # 🔴 **여기가 비어 있었다** (PLAN_57 Phase 6 실측). 서비스는 `storage=` 를 받도록
+    |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> src/infrastructure/composition/runtime.py:892:9
+    |
+890 |           return False
+891 |       try:
+892 | /         from psycopg.rows import dict_row
+893 | |         from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    | |______________________________________________________________________________^
+894 |
+895 |           artifacts = artifact_resolver or parts.build_runtime_artifact_resolver(required=True)
+    |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/kernel/approval_reader.py:8:1
+   |
+ 6 |   """
+ 7 |
+ 8 | / from __future__ import annotations
+ 9 | |
+10 | | import hashlib
+11 | | import hmac
+12 | | import json
+13 | | from collections.abc import Callable
+14 | | from datetime import UTC, datetime
+15 | | from typing import Any
+16 | | from uuid import NAMESPACE_URL, UUID, uuid5
+17 | |
+18 | | from psycopg import Connection
+19 | | from psycopg.rows import dict_row
+20 | | from psycopg.types.json import Jsonb
+21 | | from src.domain.entities.core import Actor
+22 | | from src.domain.errors import InvalidValue, PermissionDenied
+23 | | from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
+24 | | from src.domain.services.approval_proposal_identity import (
+25 | |     AGENT_PROPOSER_ACTOR_ID,
+26 | |     is_agent_proposer_actor,
+27 | | )
+28 | | from src.domain.services.manager_contact_preview import (
+29 | |     ManagerContactApprovalPreview,
+30 | |     parse_manager_contact_approval_payload,
+31 | | )
+32 | | from src.domain.value_objects.approval_saga import (
+33 | |     aggregate_payload_hash,
+34 | |     aggregate_steps_payload,
+35 | |     canonical_execute_before,
+36 | |     canonicalize_aggregate_steps,
+37 | | )
+38 | | from src.domain.value_objects.enums import Role
+39 | | from src.domain.value_objects.run_state import RunStatus
+   | |________________________________________________________^
+40 |
+41 |   ConnFactory = Callable[[], Connection]
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/kernel/approval_resume.py:3:1
+   |
+ 1 |   """RUN-02: acknowledge a durable approval result under its canonical binding and live lease."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import hashlib
+ 6 | | import json
+ 7 | | from collections.abc import Callable
+ 8 | | from dataclasses import dataclass
+ 9 | | from typing import Any
+10 | |
+11 | | from psycopg import Connection
+12 | | from psycopg.rows import dict_row
+13 | | from src.domain.errors import InvalidValue
+14 | | from src.domain.value_objects.approval_saga import (
+15 | |     aggregate_payload_hash,
+16 | |     canonicalize_aggregate_steps,
+17 | | )
+18 | | from src.domain.value_objects.run_state import TERMINAL_STATES
+19 | | from src.infrastructure.kernel.run_queue import ClaimedRun
+20 | | from src.infrastructure.kernel.run_state_store import (
+21 | |     PostgresResumeNonceConsumer,
+22 | |     PostgresRunStateStore,
+23 | | )
+   | |_^
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/outbox/aggregate_dispatch.py:3:1
+   |
+ 1 |   """Server-owned dispatch boundary for approval-bound aggregate saga steps."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | from collections.abc import Callable, Iterable
+ 6 | | from dataclasses import dataclass
+ 7 | | from typing import Any, Protocol
+ 8 | |
+ 9 | | from psycopg import Connection
+10 | | from psycopg.rows import dict_row
+11 | | from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
+12 | | from src.domain.services.approval_proposal_identity import (
+13 | |     AGENT_PROPOSER_ACTOR_ID,
+14 | |     is_agent_proposer_actor,
+15 | | )
+16 | | from src.infrastructure.governance.consent import lock_consent_subject
+17 | | from src.infrastructure.outbox.aggregate_saga import (
+18 | |     AggregateSagaConflict,
+19 | |     ClaimedApprovedActionStep,
+20 | |     PostgresAggregateSagaService,
+21 | | )
+   | |_^
+22 |
+23 |   ConnFactory = Callable[[], Connection]
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_approval_proposer_binding_pg.py:3:1
+   |
+ 1 |   """Reserved agent authorship never becomes human authority; immutable caller/audit evidence."""
+ 2 |
+ 3 | / import json
+ 4 | | from uuid import uuid4
+ 5 | |
+ 6 | | import pytest
+ 7 | | from psycopg.errors import CheckViolation
+ 8 | | from src.domain.entities.core import Actor
+ 9 | | from src.infrastructure.kernel.approval_reader import (
+10 | |     ApprovalStateConflict,
+11 | |     PostgresApprovalProcessor,
+12 | |     PostgresApprovalStager,
+13 | | )
+14 | | from src.infrastructure.outbox.aggregate_dispatch import (
+15 | |     AggregateSagaWorker,
+16 | |     PostgresAggregateDispatchAuthorizer,
+17 | | )
+18 | | from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
+19 | | from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
+20 | | from test.conftest import DB_STORE_A, DB_TENANT_A
+21 | | from test.integration.test_product_workflow_gateway_pg import _OWNER
+22 | | from test.integration.test_schedule_api_pg import schedule_client as schedule_client
+23 | |
+24 | | # This file will be copied into the canonical integration directory only after full completes.
+25 | | from test.integration.test_schedule_single_owner_approval_pg import _approve, _settle, _staged
+   | |______________________________________________________________________________________________^
+26 |
+27 |   pytestmark = pytest.mark.integration
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_schedule_single_owner_approval_pg.py:6:1
+   |
+ 4 |   """
+ 5 |
+ 6 | / from datetime import UTC, datetime, timedelta
+ 7 | | from types import SimpleNamespace
+ 8 | | from uuid import uuid4
+ 9 | |
+10 | | import pytest
+11 | | from fastapi.testclient import TestClient
+12 | | from src.application.run_context import RunContextResolver
+13 | | from src.application.use_cases.product_actions import ProductIdentity
+14 | | from src.infrastructure.api.main import create_app
+15 | | from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+16 | | from src.infrastructure.api.schedules import PostgresScheduleService
+17 | | from src.infrastructure.composition import build_agent_tick_driver, build_prepared_decision_driver
+18 | | from src.infrastructure.kernel.approval_resume import PostgresApprovalResumeAcknowledger
+19 | | from src.infrastructure.kernel.run_queue import PostgresRunQueue
+20 | | from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+21 | | from src.infrastructure.outbox.aggregate_dispatch import (
+22 | |     AggregateSagaWorker,
+23 | |     PostgresAggregateDispatchAuthorizer,
+24 | | )
+25 | | from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
+26 | | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+27 | | from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
+28 | | from test.conftest import DB_STORE_A, DB_TENANT_A
+29 | | from test.integration.test_product_workflow_gateway_pg import _OWNER, _gateway, _seed_runtime
+30 | | from test.integration.test_schedule_api_pg import _NOW, _auth, _create_cycle, _draft_payload
+31 | | from test.integration.test_schedule_api_pg import schedule_client as schedule_client
+   | |____________________________________________________________________________________^
+32 |
+33 |   pytestmark = pytest.mark.integration
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/unit/agents/test_approval_proposer_identity.py:6:1
+   |
+ 4 |   """
+ 5 |
+ 6 | / from uuid import uuid4
+ 7 | |
+ 8 | | import pytest
+ 9 | | from src.domain.errors import InvalidValue
+10 | | from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
+11 | | from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
+12 | | from test.builders import make_run_context
+13 | | from test.unit.agents.test_prepared_decision_seam import _binding, _decision
+   | |____________________________________________________________________________^
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/unit/agents/test_prepared_approval_resume.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from types import SimpleNamespace
+ 8 | | from unittest.mock import Mock
+ 9 | |
+10 | | import pytest
+11 | | from src.domain.errors import InvalidValue
+12 | | from src.infrastructure.composition import build_agent_tick_driver
+13 | | from src.infrastructure.kernel.run_queue import ClaimedRun
+14 | | from src.infrastructure.runtime.tick import DriveOutcome
+15 | | from test.builders import make_run_context
+   | |__________________________________________^
+16 |
+17 |   _RUN = "22222222-2222-4222-8222-222222222222"
+   |
+help: Organize imports
+
+Found 22 errors.
+[*] 16 fixable with the `--fix` option.
+ ELIFECYCLE  Command failed with exit code 1.

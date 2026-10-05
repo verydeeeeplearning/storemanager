@@ -1,0 +1,8 @@
+{
+  "classification": "test-observer-selector-timeout",
+  "product_red": false,
+  "actual_before_timeout": "draft creation 201, preparation 201, durable waiting_approval, sole owner inbox GET 200",
+  "unverified": "owner decision, runtime resume, atomic shift persistence, staff publication",
+  "trace_preserved": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/history/browser-1-artifacts",
+  "spec_before_sha256": "20e9aff098d72b0ab670ba6d538b7a500aeea9bea1ffb812ef66ab9cd181fa46"
+}

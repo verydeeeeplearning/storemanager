@@ -1,0 +1,155 @@
+{
+  "fixture": {
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "date": "2026-10-09",
+    "end_at": "2026-10-09T13:00:00+09:00",
+    "expected_version": 5,
+    "staff_id": "00000000-0000-4000-8000-0000000000b1",
+    "start_at": "2026-10-09T09:00:00+09:00",
+    "tag": "ea346070-6ea9-4068-bdff-f7b651fccc72",
+    "week_start": "2026-10-05"
+  },
+  "draft": {
+    "approval_ready": true,
+    "assignments": [
+      {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      }
+    ],
+    "id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+    "version": 6
+  },
+  "before": {
+    "approval": null,
+    "consumed_resumes": 0,
+    "outbox": 0,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+      "draft_version": 6,
+      "id": "ea1d48f2-f247-4307-b091-4d11f733770b"
+    },
+    "queued_app_notifications": 0,
+    "run": {
+      "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+      "status": "created",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "staged": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": null,
+      "id": "06259640-9e57-45ce-af9a-8b65968fa341",
+      "preview_hash": "efe96401223540ee6ddb5433256343fe5d4f7800ee966b303f0215fe943ec3c1",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "pending"
+    },
+    "consumed_resumes": 0,
+    "default_composition_used": true,
+    "other_runs_unchanged": true,
+    "outbox": 0,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+      "draft_version": 6,
+      "id": "ea1d48f2-f247-4307-b091-4d11f733770b"
+    },
+    "queued_app_notifications": 0,
+    "run": {
+      "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+      "status": "waiting_approval",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "afterDecision": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": "00000000-0000-4000-8000-0000000000a1",
+      "id": "06259640-9e57-45ce-af9a-8b65968fa341",
+      "preview_hash": "efe96401223540ee6ddb5433256343fe5d4f7800ee966b303f0215fe943ec3c1",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "approved"
+    },
+    "consumed_resumes": 0,
+    "outbox": 1,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+      "draft_version": 6,
+      "id": "ea1d48f2-f247-4307-b091-4d11f733770b"
+    },
+    "queued_app_notifications": 0,
+    "run": {
+      "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+      "status": "resuming",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "after": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": "00000000-0000-4000-8000-0000000000a1",
+      "id": "06259640-9e57-45ce-af9a-8b65968fa341",
+      "preview_hash": "efe96401223540ee6ddb5433256343fe5d4f7800ee966b303f0215fe943ec3c1",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "approved"
+    },
+    "consumed_resumes": 1,
+    "default_composition_used": true,
+    "other_runs_unchanged": true,
+    "outbox": 1,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+      "draft_version": 6,
+      "id": "ea1d48f2-f247-4307-b091-4d11f733770b"
+    },
+    "queued_app_notifications": 1,
+    "run": {
+      "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+      "status": "completed",
+      "termination_reason": "completed"
+    },
+    "shifts": [
+      {
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed"
+      }
+    ]
+  },
+  "publicStaffShift": {
+    "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+    "start_at": "2026-10-09T00:00:00Z",
+    "end_at": "2026-10-09T04:00:00Z",
+    "break_minutes": 30,
+    "role": null
+  },
+  "real_bff_api_postgres": true,
+  "browser_fixture_auth": true,
+  "model_called": false,
+  "live_auth_tested": false,
+  "physical_device_tested": false,
+  "notification_queued_only": true,
+  "participant_acknowledged": false,
+  "no_external_delivery": true
+}

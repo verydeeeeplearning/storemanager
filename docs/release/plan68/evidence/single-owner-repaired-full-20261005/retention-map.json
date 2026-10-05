@@ -1,0 +1,60 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/result.json",
+    "source_sha256": "9bed89dfefccb829699b729fdc5941d765a14e035f1f38cbced1ae403a6a2c9a",
+    "byte_identical": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/freeze.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/freeze.json",
+    "source_sha256": "f3ed904cb99b33092312f5db74f09d4fabeaebcd25797e118416b8a802111c82",
+    "byte_identical": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/full-run.txt",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/full-run.txt",
+    "source_sha256": "8814d540982ccf993af7b716a9f2b08ba83d6d95014c4545892041fe558b1438",
+    "byte_identical": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/run.py",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/run.py.txt",
+    "source_sha256": "9488e3cae8795a3d327e1730637cbde77ae679b598d3f5b4b630c475580cfdc6",
+    "byte_identical": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/plugin/plan68_resume_reports.py",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/plugin-plan68_resume_reports.py.txt",
+    "source_sha256": "994e0ea7182d615f69a99100e53599227adc13c6c14626820b063792d2e2aed5",
+    "byte_identical": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/node-reports/backend-20261005T223100521821Z-94280.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/node-reports-gzip/backend-20261005T223100521821Z-94280.json.gz",
+    "source_sha256": "fc97166363c4b57352d9a23101b859e9e9872627fd3fbe20633e3a2c6f63836a",
+    "artifact_sha256": "c9d2b43f1e9ac4494ee9f25699e29e834ddb01d39042981700838e023b70fa8a",
+    "lossless": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/node-reports/backend-20261005T223338236036Z-95226.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/node-reports-gzip/backend-20261005T223338236036Z-95226.json.gz",
+    "source_sha256": "eea95f8fef15ee2c980507393ddb7316615754734aecf373521bdd63b668d1ca",
+    "artifact_sha256": "6a23a2a9c68ba9aca86af6aafaa6a5edfcda6bc9bc85d6145fbb8d9442b370e8",
+    "lossless": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/node-reports/backend-20261005T223338805212Z-95242.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/node-reports-gzip/backend-20261005T223338805212Z-95242.json.gz",
+    "source_sha256": "aad855ac026c99cd3d47eccb7a2ea94bb67247bbeb287e1b2b52195776020409",
+    "artifact_sha256": "d5afad64edfa784df3337ded8ef7841e96aeb9f83a10ca3b6ae76da490572c03",
+    "lossless": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/node-reports/security-20261005T231157926695Z-5088.json",
+    "artifact": "docs/release/plan68/evidence/single-owner-repaired-full-20261005/node-reports-gzip/security-20261005T231157926695Z-5088.json.gz",
+    "source_sha256": "a1ef7579d7f5a070861b4ea1676beb1c343136b700dfa67a540d03cf99486703",
+    "artifact_sha256": "ccbdddcfcd9e34cbba3a5ca8008c744bc9e6f4875dd636bce1cf4865812c58e6",
+    "lossless": true
+  }
+]

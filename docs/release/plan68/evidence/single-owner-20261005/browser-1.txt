@@ -1,0 +1,98 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:45.120729+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/healthz", "status": 200, "duration_ms": 1}
+[WebServer] (node:27902) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:27914) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27921) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 297ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 162ms (next.js: 36ms, proxy.ts: 2ms, application-code: 124ms)
+(node:27944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 185ms (next.js: 173ms, proxy.ts: 3ms, application-code: 9ms)
+[WebServer]  POST /api/test/session 200 in 6ms (next.js: 1300µs, proxy.ts: 3ms, application-code: 2ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:49.693489+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/onboarding/status", "status": 200, "duration_ms": 90}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:49.757813+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/schedules", "status": 200, "duration_ms": 59}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:49.994683+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/manager/briefings/today", "status": 200, "duration_ms": 50}
+[WebServer]  GET /ops/schedule 200 in 1560ms (next.js: 362ms, proxy.ts: 3ms, application-code: 1194ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:51.156794+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/control/assignable-members", "status": 200, "duration_ms": 22}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 177ms (next.js: 143ms, proxy.ts: 1760µs, application-code: 32ms)
+[WebServer] (node:28015) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:51.812371+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "POST", "event": "http_access", "path": "/v1/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts", "status": 201, "duration_ms": 30}
+[WebServer]  POST /api/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts 201 in 536ms (next.js: 494ms, proxy.ts: 1971µs, application-code: 40ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:51.846097+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/onboarding/status", "status": 200, "duration_ms": 5}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:51.865271+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/schedules", "status": 200, "duration_ms": 15}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:51.910014+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/manager/briefings/today", "status": 200, "duration_ms": 38}
+[WebServer]  GET /ops/schedule 200 in 158ms (next.js: 1762µs, proxy.ts: 2ms, application-code: 154ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:52.023028+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/control/assignable-members", "status": 200, "duration_ms": 15}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 26ms (next.js: 903µs, proxy.ts: 2ms, application-code: 22ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:52.394522+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "POST", "event": "http_access", "path": "/v1/schedules/drafts/b41655fe-d389-4b32-ab48-fad72569c922/approval-request", "status": 201, "duration_ms": 73}
+[WebServer]  POST /api/schedules/drafts/b41655fe-d389-4b32-ab48-fad72569c922/approval-request 201 in 88ms (next.js: 7ms, proxy.ts: 2ms, application-code: 80ms)
+[WebServer] (node:28049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:53.876757+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/onboarding/status", "status": 200, "duration_ms": 9}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:53.960679+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/manager/briefings/today", "status": 200, "duration_ms": 47}
+[WebServer]  GET /notifications/approvals 200 in 331ms (next.js: 173ms, proxy.ts: 1186µs, application-code: 157ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:27:54.133075+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "event": "http_access", "path": "/v1/approvals", "status": 200, "duration_ms": 22}
+[WebServer]  GET /api/approvals 200 in 81ms (next.js: 50ms, proxy.ts: 1576µs, application-code: 29ms)
+  ✘  1 [single-owner-actual] › ../../../2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:23:5 › 단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인 (3.0m)
+
+
+  1) [single-owner-actual] › ../../../2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:23:5 › 단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인 
+
+    Test timeout of 180000ms exceeded.
+
+    Error: page.waitForResponse: Test ended.
+
+      73 |     const approvalRow = owner.page.locator('tr').filter({ hasText: staged.approval.preview_hash.slice(0, 8) });
+      74 |     await expect(approvalRow).toHaveCount(1);
+    > 75 |     const approvedResponse = owner.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/approvals' && r.request().method() === 'POST' && r.request().postDataJSON()?.approvalId === approvalId);
+         |                                         ^
+      76 |     await approvalRow.getByRole('button', { name: /실행 승인$/ }).click();
+      77 |     const approved = await approvedResponse; expect(approved.status()).toBe(200);
+      78 |     const afterDecision = oracle('probe', [preparation.run_id]);
+        at /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:75:41
+
+    Error: browserContext.close: Target page, context or browser has been closed
+
+      101 |       browser_fixture_auth: true, model_called: false, live_auth_tested: false, physical_device_tested: false,
+      102 |       notification_queued_only: true, participant_acknowledged: false, no_external_delivery: true }, null, 2));
+    > 103 |   } finally { await owner.context.close(); await staff.context.close(); }
+          |               ^
+      104 | });
+      105 |
+        at /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:103:15
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../../2026-10-06/task/plan68-single-owner-draft/browser/artifacts/results/single-owner-단일-점주-초안-작성-→-실제-승인-→-정상-재개와-저장-→-직원-본인-근무-확인-single-owner-actual/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [single-owner-actual] › ../../../2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:23:5 › 단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인 

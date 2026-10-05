@@ -1,0 +1,60 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:53.945652+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/healthz", "event": "http_access", "status": 200, "duration_ms": 1}
+[WebServer] (node:34332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:34344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:34350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 183ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 155ms (next.js: 35ms, proxy.ts: 1864µs, application-code: 118ms)
+(node:34352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 34ms (next.js: 24ms, proxy.ts: 3ms, application-code: 8ms)
+[WebServer]  POST /api/test/session 200 in 4ms (next.js: 1107µs, proxy.ts: 1547µs, application-code: 1767µs)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:56.754318+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/onboarding/status", "event": "http_access", "status": 200, "duration_ms": 86}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:56.811616+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/schedules", "event": "http_access", "status": 200, "duration_ms": 53}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:57.034442+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/manager/briefings/today", "event": "http_access", "status": 200, "duration_ms": 49}
+[WebServer]  GET /ops/schedule 200 in 1199ms (next.js: 25ms, proxy.ts: 1562µs, application-code: 1173ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.013222+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/control/assignable-members", "event": "http_access", "status": 200, "duration_ms": 17}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 61ms (next.js: 34ms, proxy.ts: 1802µs, application-code: 26ms)
+[WebServer] (node:34422) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.609350+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "POST", "path": "/v1/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts", "event": "http_access", "status": 201, "duration_ms": 32}
+[WebServer]  POST /api/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts 201 in 471ms (next.js: 429ms, proxy.ts: 1825µs, application-code: 40ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.639165+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/onboarding/status", "event": "http_access", "status": 200, "duration_ms": 6}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.660711+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/schedules", "event": "http_access", "status": 200, "duration_ms": 17}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.703359+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/manager/briefings/today", "event": "http_access", "status": 200, "duration_ms": 35}
+[WebServer]  GET /ops/schedule 200 in 151ms (next.js: 1537µs, proxy.ts: 1624µs, application-code: 148ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:58.812954+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/control/assignable-members", "event": "http_access", "status": 200, "duration_ms": 15}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 24ms (next.js: 961µs, proxy.ts: 3ms, application-code: 21ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:34:59.160269+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "POST", "path": "/v1/schedules/drafts/afa65cb4-8b78-445a-a491-e4293309b2c5/approval-request", "event": "http_access", "status": 201, "duration_ms": 56}
+[WebServer]  POST /api/schedules/drafts/afa65cb4-8b78-445a-a491-e4293309b2c5/approval-request 201 in 73ms (next.js: 7ms, proxy.ts: 2ms, application-code: 63ms)
+[WebServer] (node:34458) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:00.447758+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/onboarding/status", "event": "http_access", "status": 200, "duration_ms": 8}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:00.534946+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/manager/briefings/today", "event": "http_access", "status": 200, "duration_ms": 50}
+[WebServer]  GET /notifications/approvals 200 in 175ms (next.js: 13ms, proxy.ts: 1093µs, application-code: 162ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:00.654479+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/approvals", "event": "http_access", "status": 200, "duration_ms": 10}
+[WebServer]  GET /api/approvals 200 in 32ms (next.js: 13ms, proxy.ts: 1842µs, application-code: 17ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:05.761554+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "POST", "path": "/v1/approvals/approval:06259640-9e57-45ce-af9a-8b65968fa341/decision", "event": "http_access", "status": 200, "duration_ms": 42}
+[WebServer]  POST /api/approvals 200 in 56ms (next.js: 2ms, proxy.ts: 3ms, application-code: 51ms)
+[WebServer]  GET /work/schedule 200 in 228ms (next.js: 188ms, proxy.ts: 1072µs, application-code: 39ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:07.525165+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/stores", "event": "http_access", "status": 200, "duration_ms": 17}
+[WebServer]  GET /api/stores 200 in 86ms (next.js: 59ms, proxy.ts: 1351µs, application-code: 25ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T21:35:07.602601+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "method": "GET", "path": "/v1/schedules/me", "event": "http_access", "status": 200, "duration_ms": 25}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-05&dateTo=2026-10-11 200 in 76ms (next.js: 42ms, proxy.ts: 1017µs, application-code: 33ms)
+  ✓  1 [single-owner-actual] › ../../../2026-10-06/task/plan68-single-owner-draft/browser/tests/single-owner.spec.ts:23:5 › 단일 점주 초안 작성 → 실제 승인 → 정상 재개와 저장 → 직원 본인 근무 확인 (11.8s)
+
+  1 passed (15.8s)

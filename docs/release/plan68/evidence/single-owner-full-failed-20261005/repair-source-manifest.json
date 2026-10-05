@@ -1,0 +1,62 @@
+{
+  "at": "2026-10-05T22:27:47.925739+00:00",
+  "files": [
+    {
+      "path": "test/integration/test_c3_delegation_chain_pg.py",
+      "before_sha256": "bd83ddfbb133a757064958a3847c02d47ab85bb4c0ae8e0b6da99beba0ac54e8",
+      "after_sha256": "eac7adc5787a4450d6563e28e9e2c4dab8fa02a8446b0d2bfa8faffa866a5871",
+      "final_sha256": "eac7adc5787a4450d6563e28e9e2c4dab8fa02a8446b0d2bfa8faffa866a5871"
+    },
+    {
+      "path": "test/integration/test_hitl_approval_expiry_pg.py",
+      "before_sha256": "4393784ae929557b1d62d41524291708e63dce2605f3aa01ba9242831dfbce0d",
+      "after_sha256": "4af91cddef7561dedbf01b77635221ccf6f514f85ad8776b54ba6e835fe0d274",
+      "final_sha256": "4af91cddef7561dedbf01b77635221ccf6f514f85ad8776b54ba6e835fe0d274"
+    },
+    {
+      "path": "test/integration/test_resume_exactly_once.py",
+      "before_sha256": "27aab0ceed987f8e867c0c3e880d11024c674df12cd758f34ddce390c11dc68a",
+      "after_sha256": "b90e79e3f59e913b0253ca9526d122f24dcf22693369c338b738c670f632b3dd",
+      "final_sha256": "b90e79e3f59e913b0253ca9526d122f24dcf22693369c338b738c670f632b3dd"
+    },
+    {
+      "path": "test/integration/test_sandbox_outbox_dispatch_pg.py",
+      "before_sha256": "780e29f9bb2e750346a531c282b500dc5f85c64ca21c01803e26c4aa44b8c08f",
+      "after_sha256": "2dc14ad15b2e72dda08b3f8bb764142ee8823ba8ee7b4741a4dadb11fa68a3cd",
+      "final_sha256": "2dc14ad15b2e72dda08b3f8bb764142ee8823ba8ee7b4741a4dadb11fa68a3cd"
+    },
+    {
+      "path": "test/integration/test_mon03_agent_lifecycle_pg.py",
+      "before_sha256": "a71fcd7d2d598636f2a6ae50531b1480c6106b201dbe3ad28101610017d32cfc",
+      "after_sha256": "51b51ab38f8fd78800dd9fda865aac1bdaeb317bc7b07082184073b834f9ed96",
+      "final_sha256": "51b51ab38f8fd78800dd9fda865aac1bdaeb317bc7b07082184073b834f9ed96"
+    },
+    {
+      "path": "test/integration/test_orphan_approval_recovery_pg.py",
+      "before_sha256": "b8b7208020f889436ce80ee2b42411ff7c7e7fe1dbe4bbed89fc85933c2cad65",
+      "after_sha256": "19eb4e027fb147c9f7cc911dd0238a07dce580784b8149ac8aae7a5a177e0366",
+      "final_sha256": "19eb4e027fb147c9f7cc911dd0238a07dce580784b8149ac8aae7a5a177e0366"
+    },
+    {
+      "path": "test/security/test_agent_seam_tenant_isolation_pg.py",
+      "before_sha256": "e66cc78deb6ab6977749da19f4bdf20a3ea5665088ebdbb066ad39c4ec792cca",
+      "after_sha256": "7ac3f15fe278d6b706e9d2bd99b326eab3756e8e16941e02fecfc8927b80c926",
+      "final_sha256": "23ebb5abb9d941b0f3e5a727e043c88d1b741646ee56dabbdcf620f3e12dd877"
+    },
+    {
+      "path": "test/unit/agents/test_execute_approval_says_what_goes_out.py",
+      "before_sha256": "3fe539bb1c0971feab3e12afabacbbb2c9bc1394c2dfaf32c1bea8fe0e22c220",
+      "after_sha256": "fbf3dda86718e071fc9dc1897dbbb788223a1ec1906f96512d0027aa9cd5bb96",
+      "final_sha256": "fbf3dda86718e071fc9dc1897dbbb788223a1ec1906f96512d0027aa9cd5bb96"
+    },
+    {
+      "path": "test/unit/agents/test_agent_app_selection.py",
+      "before_sha256": "95f52d9a22d78457a0e7b81e7a37ccc405a2a00cfb9105b2bc47aa9be2e6cdff",
+      "after_sha256": "8a6bec2a7f3fc267f9b813a0dd7ec7dddd494dbcec8019331b2be202a4aaf6f5",
+      "final_sha256": "8a6bec2a7f3fc267f9b813a0dd7ec7dddd494dbcec8019331b2be202a4aaf6f5"
+    }
+  ],
+  "source_code_changes": 0,
+  "assertions_removed": 0,
+  "full_failure_proof": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/single-owner-full-failed-20261005"
+}

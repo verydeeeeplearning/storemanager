@@ -1,0 +1,25 @@
+...............................                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.76s setup    test/integration/test_c3_delegation_chain_pg.py::test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders
+0.80s setup    test/integration/test_orphan_approval_recovery_pg.py::test_unavailable_legacy_snapshot_terminalizes_instead_of_regenerating_authority
+0.76s setup    test/integration/test_orphan_approval_recovery_pg.py::test_recovery_is_bounded_and_preserves_other_tenants_leases_stops_and_approvals
+0.74s setup    test/integration/test_resume_exactly_once.py::test_stager_rejects_store_different_from_durable_run
+0.69s setup    test/integration/test_hitl_approval_expiry_pg.py::test_expired_pending_approval_and_waiting_run_terminalize_atomically
+0.67s setup    test/integration/test_sandbox_outbox_dispatch_pg.py::test_approved_sandbox_dispatch_loads_frozen_authority_once
+0.66s setup    test/integration/test_resume_exactly_once.py::test_stager_fails_closed_without_durable_requester[identity1]
+0.66s setup    test/integration/test_hitl_approval_expiry_pg.py::test_approval_decision_and_expiry_race_has_one_atomic_winner
+0.65s setup    test/integration/test_orphan_approval_recovery_pg.py::test_locked_orphan_is_skipped_then_recovered_only_once
+0.64s setup    test/integration/test_mon03_agent_lifecycle_pg.py::test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real_pg
+31 passed, 1 warning in 19.11s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1110ea1f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

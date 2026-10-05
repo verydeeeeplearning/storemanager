@@ -15,9 +15,13 @@ import uuid
 
 import pytest
 from src.domain.errors import PermissionDenied
+from src.domain.services.approval_proposal_identity import AGENT_PROPOSER_ACTOR_ID
 from src.infrastructure.agents.executor_seam import APPROVAL_RECEIPT_PREFIX
 from src.infrastructure.composition import build_run_executor
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+from test.builders import make_run_context
 
 pytestmark = [pytest.mark.integration]
 
@@ -25,32 +29,21 @@ _ACTION = "발주 확정"
 _DETAIL = "수성점 우유 12L 발주를 확정합니다."
 
 
-class _Ctx:
-    """`ApprovalBoundExecutor` 가 쓰는 것만 들고 있는 최소 컨텍스트.
-
-    ⚠️ executor 는 `ctx.identity` 에서 권위를 읽고 도너가 넘긴 `store_id` 는 버린다.
-    """
-
-    def __init__(self, run_id: str, actor_id: str, store_id: str | None) -> None:
-        self.run_id = run_id
-        self.identity = _Identity(run_id, actor_id, store_id)
-
-
-class _Identity:
-    def __init__(self, run_id: str, actor_id: str, store_id: str | None) -> None:
-        self.run_id = run_id
-        self.actor_id = actor_id
-        self.store_id = store_id
-
-
-def _seed_run(conn_factory, scope, run_id: str, store_id: str | None) -> None:
-    with conn_factory() as conn, conn.transaction():
-        scope.apply(conn)
-        conn.execute(
-            "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, status) "
-            "VALUES (%s, %s, %s, 0, 'created') ON CONFLICT (run_id) DO NOTHING",
-            (run_id, scope.tenant_id, store_id),
-        )
+def _executor(conn_factory, scope, run_id: str, actor_id: str, store_id: str | None):
+    # The producer must consume the same complete caller snapshot persisted by
+    # the real run store. A blank historical run is not new proposal authority.
+    ctx = make_run_context(
+        tenant_id=scope.tenant_id,
+        run_id=run_id,
+        actor_id=actor_id,
+        actor_role="owner",
+        caller_actor_id=actor_id,
+        store_id=store_id,
+    )
+    PostgresRunStateStore(conn_factory).create(
+        ctx.identity, ctx.policy, scope, capability=ctx.capability
+    )
+    return build_run_executor(conn_factory)(ctx, scope)
 
 
 def _count(conn_factory, scope) -> int:
@@ -67,12 +60,11 @@ def test_the_assembled_producer_creates_an_approval_row(seed_tenants, app_conn_f
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
     actor_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, None)
 
     # 🔒 출발이 0 이어야 아래 단언이 "이번 호출이 만들었다" 를 뜻한다.
     assert _count(app_conn_factory, scope) == 0
 
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, actor_id, None), scope)
+    executor = _executor(app_conn_factory, scope, run_id, actor_id, None)
     receipt = executor.execute("무시되는-매장", _ACTION, _DETAIL)
 
     assert receipt.startswith(APPROVAL_RECEIPT_PREFIX), receipt
@@ -82,7 +74,8 @@ def test_the_assembled_producer_creates_an_approval_row(seed_tenants, app_conn_f
         scope.apply(conn)
         row = conn.execute(
             "SELECT run_id::text, status, action_risk_tier, required_role, "
-            "requester_actor_id::text, idempotency_key FROM approval_requests"
+            "requester_actor_id::text, idempotency_key, caller_actor_id::text, auth_type "
+            "FROM approval_requests"
         ).fetchone()
     assert row is not None
     assert row[0] == run_id
@@ -90,7 +83,9 @@ def test_the_assembled_producer_creates_an_approval_row(seed_tenants, app_conn_f
     assert row[1] == "pending"
     assert row[2] == "R3"
     assert row[3] == "store_mgr"
-    assert row[4] == actor_id
+    assert row[4] == AGENT_PROPOSER_ACTOR_ID
+    assert row[6] == actor_id
+    assert row[7] == "on_behalf_of"
     # 멱등 열쇠는 run 단위다 — 같은 run 이 다시 stage 해도 한 행이다.
     assert row[5] == f"approve:{run_id}"
 
@@ -100,8 +95,7 @@ def test_staging_twice_stays_one_row(seed_tenants, app_conn_factory):
 
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, None)
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    executor = _executor(app_conn_factory, scope, run_id, str(uuid.uuid4()), None)
 
     first = executor.execute(None, _ACTION, _DETAIL)
     second = executor.execute(None, _ACTION, _DETAIL)
@@ -116,8 +110,7 @@ def test_a_rejected_approval_stops_the_action(seed_tenants, app_conn_factory):
 
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, None)
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    executor = _executor(app_conn_factory, scope, run_id, str(uuid.uuid4()), None)
     executor.execute(None, _ACTION, _DETAIL)
 
     with app_conn_factory() as conn, conn.transaction():
@@ -141,8 +134,7 @@ def test_an_approved_action_without_a_linked_outbox_job_fails_loudly(
 
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, None)
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    executor = _executor(app_conn_factory, scope, run_id, str(uuid.uuid4()), None)
     executor.execute(None, _ACTION, _DETAIL)
 
     with app_conn_factory() as conn, conn.transaction():
@@ -162,8 +154,7 @@ def test_the_row_lands_in_the_run_tenant_not_the_argument(seed_tenants, app_conn
 
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, None)
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, str(uuid.uuid4()), None), scope)
+    executor = _executor(app_conn_factory, scope, run_id, str(uuid.uuid4()), None)
 
     executor.execute(str(uuid.uuid4()), _ACTION, _DETAIL)
 

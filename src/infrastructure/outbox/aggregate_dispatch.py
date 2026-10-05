@@ -10,6 +10,10 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
+from src.domain.services.approval_proposal_identity import (
+    AGENT_PROPOSER_ACTOR_ID,
+    is_agent_proposer_actor,
+)
 from src.infrastructure.governance.consent import lock_consent_subject
 from src.infrastructure.outbox.aggregate_saga import (
     AggregateSagaConflict,
@@ -184,6 +188,7 @@ class PostgresAggregateDispatchAuthorizer:
             raise AggregateDispatchAuthorizationDenied("aggregate_registry_binding_mismatch")
         cur.execute(
             "SELECT approval.tenant_id,approval.store_id,approval.requester_actor_id,"
+            "approval.auth_type,approval.caller_actor_id,"
             "approval.required_role,approval.action_risk_tier,approval.decided_by,"
             "run.snapshot_schema_version,run.runtime_identity,run.policy_snapshot,"
             "run.capability,policy.allowed_tools,policy.effect_kill_switch,"
@@ -248,8 +253,28 @@ class PostgresAggregateDispatchAuthorizer:
         ranks = {"R2": 2, "R3": 3, "R4": 4}
         if ranks.get(str(row["action_risk_tier"]), -1) < ranks[claim.risk_tier]:
             raise AggregateDispatchAuthorizationDenied("aggregate_approval_risk_mismatch")
-        if str(row["requester_actor_id"]) != str(runtime_identity.get("actor_id")):
+        actor = str(runtime_identity.get("actor_id") or "")
+        requester = str(row["requester_actor_id"])
+        auth_type = row.get("auth_type")
+        caller = str(row["caller_actor_id"]) if row.get("caller_actor_id") is not None else None
+        if not actor or is_agent_proposer_actor(actor):
             raise AggregateDispatchAuthorizationDenied("aggregate_requester_binding_mismatch")
+        if auth_type is None and caller is None:
+            # Historical immutable envelopes retain their original human/service
+            # requester. They do not acquire new agent authorship on replay.
+            if requester != actor or requester == AGENT_PROPOSER_ACTOR_ID:
+                raise AggregateDispatchAuthorizationDenied("aggregate_requester_binding_mismatch")
+        elif auth_type != runtime_identity.get("auth_type"):
+            raise AggregateDispatchAuthorizationDenied("aggregate_caller_auth_type_mismatch")
+        elif auth_type == "on_behalf_of":
+            if (
+                caller != actor
+                or runtime_identity.get("caller_actor_id") != actor
+                or requester not in {actor, AGENT_PROPOSER_ACTOR_ID}
+            ):
+                raise AggregateDispatchAuthorizationDenied("aggregate_caller_binding_mismatch")
+        elif auth_type != "platform_service_account" or caller is not None or requester != actor:
+            raise AggregateDispatchAuthorizationDenied("aggregate_service_binding_mismatch")
 
     @staticmethod
     def _validate_safety_overlay(
@@ -295,7 +320,11 @@ class PostgresAggregateDispatchAuthorizer:
     @classmethod
     def _validate_current_approver(cls, cur: Any, row: dict[str, Any]) -> None:
         decided_by = row["decided_by"]
-        if decided_by is None or str(decided_by) == str(row["requester_actor_id"]):
+        if (
+            decided_by is None
+            or is_agent_proposer_actor(str(decided_by))
+            or str(decided_by) == str(row["requester_actor_id"])
+        ):
             raise AggregateDispatchAuthorizationDenied("aggregate_human_approver_invalid")
         store_id = str(row["store_id"]) if row["store_id"] is not None else None
         required_role = str(row["required_role"])

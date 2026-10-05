@@ -1,0 +1,53 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/full-run.txt",
+    "retained": "full-run.txt",
+    "bytes": 94614,
+    "sha256": "13da0adba800e7c007aa5e268e5c7405343446abb328d9654d7b6a3eccd97628"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/result.json",
+    "retained": "result.json",
+    "bytes": 1925,
+    "sha256": "5b5e8896491937cf5cfd5314ffb91ba2e312df87d1de2d2b0103e6223667046d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/freeze.json",
+    "retained": "freeze.json",
+    "bytes": 623346,
+    "sha256": "afa11f2041ac0b67c5ca2639dfbedbbb70b3dafcc3e9ed775db5d5ae73842e3c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/run.py",
+    "retained": "run.py.txt",
+    "bytes": 4842,
+    "sha256": "fb1eee36f6a448795cc589c3b2a8c2fcbb175de8948374f7c37630b269e44a06"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/plugin/plan68_resume_reports.py",
+    "retained": "plugin-plan68_resume_reports.py.txt",
+    "bytes": 1545,
+    "sha256": "01f1dc0f381051854e6077f7305acd501a38e04741fde1e2fece861f231e1049"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/node-reports/backend-20261005T213742207393Z-36668.json",
+    "retained": "backend-20261005T213742207393Z-36668.json.gz",
+    "original_sha256": "663c0565a2b03aea0cedf13b400f72ca128133a2fd53ba54675b4ba60be8fef0",
+    "retained_sha256": "8cf914fac0a1ff132d91e647ce75636335e79b9b5e936c80a98c7d51d08cc7da",
+    "lossless_gzip": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/node-reports/backend-20261005T213926400405Z-38776.json",
+    "retained": "backend-20261005T213926400405Z-38776.json.gz",
+    "original_sha256": "61187dd7678ff178f47aaa3e8e3177850da0fcb3ef4fd56d1755c1a0fc47f453",
+    "retained_sha256": "9cf55a9ff23a0407c4605913f77a888e77a3ff44b11256f84e626a988199aa9e",
+    "lossless_gzip": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/node-reports/backend-20261005T213927002289Z-38778.json",
+    "retained": "backend-20261005T213927002289Z-38778.json.gz",
+    "original_sha256": "d76bc73d53ac297643793afd8547d41685f233a8a80e0aa2dfdf2a2edbfc9d7b",
+    "retained_sha256": "0482951cfca3e756d23736fa189a5906eaf9f1b7de3a949d098f7429d462f54e",
+    "lossless_gzip": true
+  }
+]

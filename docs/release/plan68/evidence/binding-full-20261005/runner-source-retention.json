@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/runner.py.txt",
+      "original_name": "runner.py",
+      "sha256": "ec4e66f6e28f572cb1a25f1c8c905f030e3f0e286439ef5b903c600d178682c6",
+      "byte_exact": true
+    },
+    {
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/observer-plugin.py.txt",
+      "original_name": "observer-plugin.py",
+      "sha256": "5c1fbf2832b2931c4220a680a6a4743e7c3b4826e57093db50f0c7b3434fe9e9",
+      "byte_exact": true
+    }
+  ],
+  "reason": "Retain original execution sources as inert byte-exact evidence, outside product Python lint/import surface."
+}

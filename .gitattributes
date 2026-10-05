@@ -65,3 +65,11 @@ docs/release/plan68/evidence/reply-binding-20261005/browser-playwright.config.ts
 docs/release/plan68/evidence/reply-binding-20261005/browser-tests-review.spec.ts.txt -text -eol -diff
 docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-review.py.txt -text -eol -diff
 docs/release/plan68/evidence/reply-binding-20261005/browser-fixtures-fresh_vacancy.py.txt -text -eol -diff
+docs/release/plan68/evidence/binding-full-20261005/*.txt -text
+docs/release/plan68/evidence/single-owner-20261005/**/*.txt -text
+docs/release/plan68/evidence/single-owner-full-failed-20261005/*.txt -text
+docs/release/plan68/evidence/single-owner-repaired-full-20261005/*.txt -text
+docs/release/plan68/evidence/binding-full-20261005/** -text
+docs/release/plan68/evidence/single-owner-20261005/** -text
+docs/release/plan68/evidence/single-owner-full-failed-20261005/** -text
+docs/release/plan68/evidence/single-owner-repaired-full-20261005/** -text

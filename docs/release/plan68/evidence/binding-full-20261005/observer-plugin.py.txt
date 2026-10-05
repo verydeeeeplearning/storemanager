@@ -1,0 +1,35 @@
+"""Root-only pytest outcome metadata, with no fixtures or result-body output."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+_ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports')
+_STARTED = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+_COLLECTED = []
+_REPORTS = []
+
+
+def pytest_collection_finish(session):
+    for item in session.items:
+        _COLLECTED.append({'nodeid': item.nodeid, 'markers': sorted({m.name for m in item.iter_markers()})})
+
+
+def pytest_runtest_logreport(report):
+    _REPORTS.append({'nodeid': report.nodeid, 'when': report.when, 'outcome': report.outcome})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    _ROOT.mkdir(parents=True, exist_ok=True)
+    phase = 'security' if any(str(arg) == 'security' for arg in session.config.invocation_params.args) else 'backend'
+    target = _ROOT / f'{phase}-{_STARTED}-{os.getpid()}.json'
+    result = {'started_utc': _STARTED, 'finished_utc': datetime.now(timezone.utc).isoformat(),
+              'phase': phase, 'exit_code': int(exitstatus), 'selected': session.testscollected,
+              'collection': _COLLECTED, 'reports': _REPORTS,
+              'purpose': 'Outcome metadata only; no fixture, selection, result or longrepr mutation',
+              'plugin_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')

@@ -1,0 +1,51 @@
+{
+  "started_at": "2026-10-05T20:19:13.081678+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "cwd": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "exit_code": 0,
+  "freeze": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/freeze.json",
+  "freeze_digest": "b8015d7ce16e276b1d5f68e749a50443680cca8e13a97e4d24878a7c73463f2b",
+  "frozen_files": 4201,
+  "log": "/tmp/plan68-binding-full.log",
+  "metadata_plugin_sha256": "5c1fbf2832b2931c4220a680a6a4743e7c3b4826e57093db50f0c7b3434fe9e9",
+  "metadata_reports_before": [],
+  "root_sole_pg_owner": true,
+  "storeos_require_pg": true,
+  "core_profile": "storeos_plan68_m3_20261005",
+  "core_port": 55468,
+  "kp_profile": "kp",
+  "kp_port": 55469,
+  "selection_or_outcome_mutations": false,
+  "whole_passed": true,
+  "bounded_m2_gate": "not_promoted",
+  "external_holds_preserved": true,
+  "environment_correction": {
+    "production_aliases_removed": [
+      "DATABASE_URL",
+      "STOREOS_APP_DSN",
+      "STOREOS_SERVICE_DSN"
+    ],
+    "synthetic_test_profiles_preserved": true,
+    "product_test_changes": 0,
+    "prior_full": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-integrated-full-after-citation-repair-result.json",
+    "owning6": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-unconfigured-owning-after-env-correction-result.json"
+  },
+  "finished_at": "2026-10-05T21:04:26.371893+00:00",
+  "log_sha256": "66fae8e1a83aa10222f7d137e863f8293c9ef4493633dadb3e8522b38a358384",
+  "source_changed_after_full": [
+    "web/next-env.d.ts"
+  ],
+  "source_missing_after_full": [],
+  "unexpected_changes": [],
+  "metadata_reports_added": [
+    "backend-20261005T201914973425Z-75353.json",
+    "backend-20261005T202052949553Z-76796.json",
+    "backend-20261005T202053419026Z-76798.json",
+    "security-20261005T205824986695Z-5739.json"
+  ]
+}

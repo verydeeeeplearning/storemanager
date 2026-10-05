@@ -173,10 +173,13 @@ def test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once(
     setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
     setup.conn.close()
     run_id = str(uuid4())
+    caller = str(uuid4())
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=run_id,
-        actor_id=str(uuid4()),
+        actor_id=caller,
+        actor_role="owner",
+        caller_actor_id=caller,
         model_name="deepseek-chat",
         policy_version="static-v1",
         tool_registry_version="static-v1",
@@ -312,10 +315,13 @@ def test_terminal_checkpoint_recovers_ack_failure_without_replaying_graph(
     setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
     setup.conn.close()
     run_id = str(uuid4())
+    caller = str(uuid4())
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=run_id,
-        actor_id=str(uuid4()),
+        actor_id=caller,
+        actor_role="owner",
+        caller_actor_id=caller,
         model_name="deepseek-chat",
         policy_version="static-v1",
         tool_registry_version="static-v1",
@@ -492,10 +498,13 @@ def test_approved_result_with_old_interrupt_marker_runs_successor_before_ack(
     setup = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
     setup.conn.close()
     run_id = str(uuid4())
+    caller = str(uuid4())
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=run_id,
-        actor_id=str(uuid4()),
+        actor_id=caller,
+        actor_role="owner",
+        caller_actor_id=caller,
         model_name="deepseek-chat",
         policy_version="static-v1",
         tool_registry_version="static-v1",

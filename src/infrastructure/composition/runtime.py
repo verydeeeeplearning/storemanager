@@ -1690,6 +1690,33 @@ def build_agent_tick_driver(
         #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
         #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
         #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
+        authority = ctx.identity.authority_context
+        if authority.get("authority_kind") == "product_preparation":
+            if (
+                ctx.capability != "peo01"
+                or authority.get("preparation_kind") != "f03_schedule_approval"
+            ):
+                raise InvalidValue("prepared approval authority is inconsistent")
+            if approval_resume is None:
+                raise InvalidValue("prepared approval requires an acknowledgement bridge")
+            binding = approval_resume.prepare(claimed, scope)
+            if binding is not None:
+                from src.infrastructure.runtime.tick import DriveOutcome
+
+                if binding.decision != "yes":
+                    raise InvalidValue("prepared resume requires an approved canonical decision")
+                # F03 is a deterministic frozen preparation, so there is no model
+                # node to resume. The durable human decision/outbox are its result;
+                # the existing adapter fences the receipt and consumes its nonce.
+                approval_resume.acknowledge(claimed, scope, binding)
+                return DriveOutcome(
+                    done=True,
+                    event_name="agent.prepared_approved",
+                    payload_ref=f"approval:{binding.approval_request_id}",
+                    termination_reason="completed",
+                )
+            if claimed.status == "resuming":
+                raise InvalidValue("prepared resume canonical decision is unavailable")
         staged = prepared_decision_for(ctx, scope)
         if staged is not None:
             return staged

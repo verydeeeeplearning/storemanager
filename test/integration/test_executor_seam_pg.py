@@ -24,6 +24,7 @@ from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalStager,
     PostgresApprovalStatusReader,
 )
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 from test.builders import make_run_context
@@ -31,25 +32,24 @@ from test.builders import make_run_context
 pytestmark = [pytest.mark.integration]
 
 
-def _seed_run(conn_factory, scope, run_id: str, store_id: str) -> None:
-    with conn_factory() as conn, conn.transaction():
-        scope.apply(conn)
-        conn.execute(
-            "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, status) "
-            "VALUES (%s, %s, %s, 0, 'created') ON CONFLICT (run_id) DO NOTHING",
-            (run_id, scope.tenant_id, store_id),
-        )
-
-
-def _executor(conn_factory, scope, *, tenant_id: str, store_id: str, run_id: str):
-    # make_run_context 는 남은 kwargs 를 make_identity 로 그대로 넘긴다.
+def _context(conn_factory, scope, *, tenant_id: str, store_id: str, run_id: str):
+    caller = str(uuid.uuid4())
     ctx = make_run_context(
         tenant_id=tenant_id,
         run_id=run_id,
         store_id=store_id,
-        actor_id=str(uuid.uuid4()),
+        actor_id=caller,
         actor_role="owner",
+        caller_actor_id=caller,
     )
+    PostgresRunStateStore(conn_factory).create(
+        ctx.identity, ctx.policy, scope, capability=ctx.capability
+    )
+    return ctx
+
+
+def _executor(conn_factory, scope, *, tenant_id: str, store_id: str, run_id: str):
+    ctx = _context(conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id)
     return ApprovalBoundExecutor(
         ctx=ctx, scope=scope, stage_approval=PostgresApprovalStager(conn_factory)
     )
@@ -62,7 +62,6 @@ def test_execute_stages_a_real_pending_approval_bound_to_its_payload(
     store_id = seed_tenants["store_a"]
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, store_id)
 
     receipt = _executor(
         app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
@@ -102,7 +101,6 @@ def test_same_payload_is_idempotent_and_creates_exactly_one_approval(
     store_id = seed_tenants["store_a"]
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, store_id)
     executor = _executor(
         app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
     )
@@ -130,7 +128,6 @@ def test_changing_the_payload_after_staging_is_rejected(seed_tenants, app_conn_f
     store_id = seed_tenants["store_a"]
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, store_id)
     executor = _executor(
         app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id
     )
@@ -185,15 +182,8 @@ def test_an_approved_execute_reports_the_outbox_job_the_owner_approved(
     store_id = seed_tenants["store_a"]
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, store_id)
 
-    ctx = make_run_context(
-        tenant_id=tenant_id,
-        run_id=run_id,
-        store_id=store_id,
-        actor_id=str(uuid.uuid4()),
-        actor_role="owner",
-    )
+    ctx = _context(app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id)
     executor = ApprovalBoundExecutor(
         ctx=ctx,
         scope=scope,
@@ -244,15 +234,8 @@ def test_a_rejected_execute_is_refused_on_resume(seed_tenants, app_conn_factory)
     store_id = seed_tenants["store_a"]
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid.uuid4())
-    _seed_run(app_conn_factory, scope, run_id, store_id)
 
-    ctx = make_run_context(
-        tenant_id=tenant_id,
-        run_id=run_id,
-        store_id=store_id,
-        actor_id=str(uuid.uuid4()),
-        actor_role="owner",
-    )
+    ctx = _context(app_conn_factory, scope, tenant_id=tenant_id, store_id=store_id, run_id=run_id)
     executor = ApprovalBoundExecutor(
         ctx=ctx,
         scope=scope,
@@ -281,3 +264,42 @@ def test_a_rejected_execute_is_refused_on_resume(seed_tenants, app_conn_factory)
             )
             count = cur.fetchone()["n"]
     assert count == 0
+
+
+@pytest.mark.security
+def test_blank_historical_run_cannot_supply_new_agent_proposer_authority(
+    seed_tenants, app_conn_factory
+):
+    tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    scope, run_id, caller = GucTenantScope(tenant_id), str(uuid.uuid4()), str(uuid.uuid4())
+    # Explicit historical fixture: no frozen identity. Do not upgrade that row.
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        conn.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'created')",
+            (run_id, tenant_id, store_id),
+        )
+    ctx = make_run_context(
+        tenant_id=tenant_id,
+        run_id=run_id,
+        store_id=store_id,
+        actor_id=caller,
+        actor_role="owner",
+        caller_actor_id=caller,
+    )
+    executor = ApprovalBoundExecutor(
+        ctx=ctx, scope=scope, stage_approval=PostgresApprovalStager(app_conn_factory)
+    )
+    with pytest.raises(ApprovalStateConflict, match="active frozen caller authority"):
+        executor.execute(None, "공고 게시", "내용")
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        assert conn.execute("SELECT count(*) FROM approval_requests").fetchone()[0] == 0
+        assert conn.execute("SELECT count(*) FROM outbox").fetchone()[0] == 0
+        assert (
+            conn.execute(
+                "SELECT runtime_identity FROM graph_runs WHERE run_id=%s", (run_id,)
+            ).fetchone()[0]
+            is None
+        )

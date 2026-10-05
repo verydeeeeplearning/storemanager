@@ -39,6 +39,7 @@ from typing import Any
 
 import pytest
 from psycopg.types.json import Jsonb
+from src.application.run_context import RunContextResolver
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.services.delegation_policy import (
     DelegationScope,
@@ -180,20 +181,6 @@ def _call(tool_name: str, identity: Any):
     )
 
 
-class _Ctx:
-    def __init__(self, run_id: str, store_id: str) -> None:
-        self.run_id = run_id
-        self.identity = _Identity(run_id, store_id)
-
-
-class _Identity:
-    def __init__(self, run_id: str, store_id: str) -> None:
-        self.run_id = run_id
-        self.actor_id = _REQUESTER
-        self.actor_role = "owner"
-        self.store_id = store_id
-
-
 def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
     seed_tenants, pg_admin, app_conn_factory, monkeypatch
 ):
@@ -276,7 +263,11 @@ def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
     #    HITL 은 도구가 **실행되기 전에** 멈추므로 승인 행을 만드는 것은 도구가 아니라
     #    driver 의 다리다. 그 다리가 없던 동안 run 은 `waiting_approval` 인데
     #    `approval_requests` 는 0행이었고, **양쪽 다 자기 관점에서 참**이었다.
-    executor = build_run_executor(app_conn_factory)(_Ctx(run_id, store_id), scope)
+    # Use the same persisted identity/policy pair that the assembled producer froze.
+    ctx = RunContextResolver(run_store=PostgresRunStateStore(app_conn_factory)).resolve(
+        run_id, scope
+    )
+    executor = build_run_executor(app_conn_factory)(ctx, scope)
     outcome = AgentGraphDriver(
         graph=interrupts.InterruptingGraph(action=_ACTION, detail=_DETAIL),
         context_for=lambda _c, _s: None,

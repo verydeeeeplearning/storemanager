@@ -1,0 +1,104 @@
+{
+  "qualified_at": "2026-10-05T21:06:04.331180+00:00",
+  "head": "6ca001a08a2be2040e085a99a18981dce3f7cb3b",
+  "branch": "codex/plan68-u05",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "exit_code": 0,
+  "freeze_digest": "b8015d7ce16e276b1d5f68e749a50443680cca8e13a97e4d24878a7c73463f2b",
+  "frozen_files": 4201,
+  "full_log_sha256": "66fae8e1a83aa10222f7d137e863f8293c9ef4493633dadb3e8522b38a358384",
+  "retained_full_log": "docs/release/plan68/evidence/binding-full-20261005/full-run.txt",
+  "backend": {
+    "passed": 10946,
+    "skipped": 40
+  },
+  "web": {
+    "passed": 3251,
+    "skipped": 6,
+    "test_files_passed": 251,
+    "test_files_skipped": 3
+  },
+  "security": {
+    "passed": 1277,
+    "skipped": 0,
+    "deselected": 9709
+  },
+  "static": {
+    "ruff_formatted_files": 1944,
+    "mypy_source_files": 742,
+    "exit_code": 0
+  },
+  "typecheck_lint_build": {
+    "exit_code": 0,
+    "existing_lint_warnings": 32
+  },
+  "outcome_metadata": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T201914973425Z-75353.json",
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/node-reports-retained/backend-20261005T201914973425Z-75353.json.gz",
+      "sha256": "597035f17df25de0f7b4c258a7ba8ce70c52d657d27302c047221e287a4fd288",
+      "phase": "backend",
+      "selected": 10986,
+      "exit_code": 0,
+      "call_passed": 10946,
+      "skipped": 40,
+      "failed": []
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202052949553Z-76796.json",
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/node-reports-retained/backend-20261005T202052949553Z-76796.json.gz",
+      "sha256": "bf2042451bf11a84e3c7ce279b933160006f9ba8d7338f207877609c6e00b34c",
+      "phase": "backend",
+      "selected": 34,
+      "exit_code": 0,
+      "call_passed": 0,
+      "skipped": 0,
+      "failed": []
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202053419026Z-76798.json",
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/node-reports-retained/backend-20261005T202053419026Z-76798.json.gz",
+      "sha256": "7ff69bd1f4899ee00fa50eba3f307c22bd6e1e6f37fc29ee78afb5f7489bbecd",
+      "phase": "backend",
+      "selected": 111,
+      "exit_code": 0,
+      "call_passed": 0,
+      "skipped": 0,
+      "failed": []
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/binding-full-20261005/node-reports/security-20261005T205824986695Z-5739.json",
+      "retained": "docs/release/plan68/evidence/binding-full-20261005/node-reports-retained/security-20261005T205824986695Z-5739.json.gz",
+      "sha256": "ef38c86690dd3fd91dd7e3536de98d94e22dfec75224c6fcd4b4a8b13ddf8e42",
+      "phase": "security",
+      "selected": 1277,
+      "exit_code": 0,
+      "call_passed": 1277,
+      "skipped": 0,
+      "failed": []
+    }
+  ],
+  "nested_reports_not_added_to_main_counts": true,
+  "unexpected_source_changes": [],
+  "generated_allowlist_only": [
+    "web/next-env.d.ts"
+  ],
+  "generated_stub_restored_to_verified_head": true,
+  "generated_stub_before_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+  "generated_stub_after_sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651",
+  "shutdown_notes": [
+    "psycopg_pool PythonFinalizationError after completed pytest at interpreter teardown, retained in original log; no failing pytest report/exit"
+  ],
+  "storeos_require_pg": true,
+  "core_port": 55468,
+  "kp_port": 55469,
+  "synthetic_only": true,
+  "test_selection_or_results_mutated": false,
+  "applies_to_next_approval_candidate": false,
+  "whole_plan68_completed": false,
+  "M3_or_pilot_gate_promoted": false
+}

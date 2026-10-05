@@ -1,4 +1,4 @@
-"""RUN-02: acknowledge a completed graph under its canonical approval and live lease."""
+"""RUN-02: acknowledge a durable approval result under its canonical binding and live lease."""
 
 from __future__ import annotations
 
@@ -38,8 +38,11 @@ class PostgresApprovalResumeAcknowledger:
     """prepare reads; acknowledge validates the same binding and consumes inside one fence.
 
     This adapter never grants approval or enqueues a job. The human decision already
-    created its outbox. The driver calls acknowledge only after a successful durable
-    terminal checkpoint, before returning a completed outcome to the run queue.
+    created its outbox. AgentGraphDriver calls acknowledge only after a successful
+    durable terminal graph checkpoint. A deterministic F03 preparation has no model
+    node to resume: its immutable approved preparation/outbox are the durable result.
+    That branch uses this same binding/lease/nonce fence before queue settlement.
+    Neither branch executes an effect here; the aggregate worker authorizes it later.
     """
 
     def __init__(self, conn_factory: Callable[[], Connection]) -> None:

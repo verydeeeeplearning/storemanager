@@ -1,0 +1,22 @@
+{
+  "canonical_red": "54 failed/4 passed, including actual PG failures; then inspected and implemented",
+  "first_green": "1 failed/57 passed; empty collection observer adjusted to accept tuple",
+  "migration_repeat": "CREATE OR REPLACE preserves test schema-reset semantics, no production reset",
+  "existing_fixture_changes": "Three PG suite fixtures now persist explicit current caller snapshots rather than legacy blank authority; added negative old blank-run cannot mint agent approval. Policy, decision, resume and effect assertions preserved.",
+  "related_green": "315 passed/0 skipped/109.08s, source unchanged; before final canonical import-only formatting",
+  "static": "verify:static exit0:1951 formatted files/743 mypy source files",
+  "browser": "1 passed/retry0/15.8s, source unchanged, actual BFF/API/PG/default driver and synthetic fixture auth",
+  "browser_failed_observers": "First wrong button regex; second optional outbox.run_id observation; both preserved, neither product RED",
+  "model_quality": false,
+  "provider_login": false,
+  "physical_device": false,
+  "external_delivery": false,
+  "notification": "queued locally only",
+  "participant_ack": false,
+  "worker_automatic_tick_loop": false,
+  "new_credentials_roles_memberships_grants": 0,
+  "previous_literal_full": "6ca001a only, backend10946/40skip web3251/6skip security1277/0skip; does not cover this contract delta",
+  "current_literal_full": "exit1: backend10989passed/16failed/40skip; exact trace retained. Nine suite repair31pass/0skip/19.11s includes all16 original failures; updated literal full pending.",
+  "whole_m3_plan68_gate_promotion": false,
+  "official49": "complete2/in_progress20/pending26/verification1 unchanged"
+}

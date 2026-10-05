@@ -13,7 +13,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -21,6 +21,11 @@ from psycopg.types.json import Jsonb
 
 from src.domain.entities.core import Actor
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
+from src.domain.services.approval_proposal_identity import (
+    AGENT_PROPOSER_ACTOR_ID,
+    is_agent_proposer_actor,
+)
 from src.domain.services.manager_contact_preview import (
     ManagerContactApprovalPreview,
     parse_manager_contact_approval_payload,
@@ -311,6 +316,14 @@ class PostgresApprovalStager:
             raise ValueError("approval requester auth_type is required")
         if auth_type == "on_behalf_of" and not caller_actor_id:
             raise ValueError("on_behalf_of approval requires caller_actor_id")
+        if auth_type == "platform_service_account" and caller_actor_id:
+            raise ValueError("service approval cannot carry a human caller")
+        try:
+            caller_actor_id = str(UUID(caller_actor_id)) if caller_actor_id else None
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("approval caller must be a UUID") from exc
+        if caller_actor_id == AGENT_PROPOSER_ACTOR_ID:
+            raise ValueError("reserved agent proposer cannot be an approval caller")
         try:
             requester = str(UUID(requester))
             tool_call_id = str(UUID(intent.get("tool_call_id", "")))
@@ -324,7 +337,11 @@ class PostgresApprovalStager:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute("SELECT store_id FROM graph_runs WHERE run_id=%s", (run_id,))
+                cur.execute(
+                    "SELECT store_id,runtime_identity,snapshot_schema_version "
+                    "FROM graph_runs WHERE run_id=%s",
+                    (run_id,),
+                )
                 graph_run = cur.fetchone()
                 if graph_run is None:
                     raise ApprovalNotFound("approval run not found")
@@ -333,7 +350,14 @@ class PostgresApprovalStager:
                 )
                 if graph_store_id != store_id:
                     raise ApprovalStateConflict("approval store does not match its durable run")
+                self._validate_caller_binding(
+                    graph_run,
+                    requester=requester,
+                    auth_type=auth_type,
+                    caller_actor_id=caller_actor_id,
+                )
                 row = None
+                inserted = False
                 if contact_preview is not None:
                     cur.execute(
                         "SELECT * FROM approval_requests WHERE tenant_id=%s "
@@ -358,14 +382,15 @@ class PostgresApprovalStager:
                     cur.execute(
                         "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, "
                         "tool_call_id, "
-                        "requester_actor_id, required_role, action_risk_tier, "
+                        "requester_actor_id, auth_type, caller_actor_id, "
+                        "required_role, action_risk_tier, "
                         "target_kind, target_id, "
                         "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
                         "outbox_job_type, outbox_idempotency_key, execute_before, aggregate_steps, "
                         "aggregate_payload_hash, idempotency_key, action_preview, "
                         "manager_contact_preview, manager_contact_semantic_hash, status) VALUES "
                         "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
-                        "%(tool_call_id)s, %(requester)s, "
+                        "%(tool_call_id)s, %(requester)s, %(auth_type)s, %(caller_actor_id)s, "
                         "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
                         "%(preview_ref)s, "
                         "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
@@ -387,6 +412,8 @@ class PostgresApprovalStager:
                             "r": run_id,
                             "tier": tier,
                             "requester": requester,
+                            "auth_type": auth_type,
+                            "caller_actor_id": caller_actor_id,
                             "tool_call_id": tool_call_id,
                             "required_role": required_role,
                             "tk": target_kind,
@@ -407,6 +434,7 @@ class PostgresApprovalStager:
                         },
                     )
                     row = cur.fetchone()
+                    inserted = row is not None
                     if row is None:
                         cur.execute(
                             "SELECT * FROM approval_requests WHERE tenant_id=%s "
@@ -415,11 +443,37 @@ class PostgresApprovalStager:
                         )
                         row = cur.fetchone()
                 assert row is not None
+                legacy_receipt = (
+                    row.get("auth_type") is None
+                    and row.get("caller_actor_id") is None
+                    and (
+                        (
+                            auth_type == "on_behalf_of"
+                            and str(row["requester_actor_id"]) == caller_actor_id
+                            and requester in {caller_actor_id, AGENT_PROPOSER_ACTOR_ID}
+                        )
+                        or (
+                            auth_type == "platform_service_account"
+                            and caller_actor_id is None
+                            and str(row["requester_actor_id"]) == requester
+                        )
+                    )
+                )
                 if (
                     str(row["run_id"]) != run_id
                     or (str(row["store_id"]) if row["store_id"] is not None else None) != store_id
                     or str(row["tool_call_id"]) != tool_call_id
-                    or str(row["requester_actor_id"]) != requester
+                    or (not legacy_receipt and str(row["requester_actor_id"]) != requester)
+                    or (not legacy_receipt and row.get("auth_type") != auth_type)
+                    or (
+                        not legacy_receipt
+                        and (
+                            str(row["caller_actor_id"])
+                            if row.get("caller_actor_id") is not None
+                            else None
+                        )
+                        != caller_actor_id
+                    )
                     or row["required_role"] != required_role
                     or row["action_risk_tier"] != tier
                     or row["target_kind"] != target_kind
@@ -448,7 +502,80 @@ class PostgresApprovalStager:
                     raise ApprovalStateConflict(
                         "approval idempotency replay changed its immutable envelope"
                     )
+                if inserted:
+                    self._record_staging_audit(cur, row, scope)
                 return str(row["id"])
+
+    @staticmethod
+    def _validate_caller_binding(
+        graph_run: dict[str, Any],
+        *,
+        requester: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+    ) -> None:
+        identity = graph_run.get("runtime_identity")
+        if not isinstance(identity, dict):
+            # Legacy snapshots retain their historical requester and remain denied
+            # by the active dispatch boundary. They cannot acquire agent authorship.
+            if requester == AGENT_PROPOSER_ACTOR_ID:
+                raise ApprovalStateConflict(
+                    "agent proposal requires active frozen caller authority"
+                )
+            if auth_type == "on_behalf_of" and requester != caller_actor_id:
+                raise ApprovalStateConflict("legacy approval caller differs from its requester")
+            return
+        actor = str(identity.get("actor_id") or "")
+        if (
+            actor == AGENT_PROPOSER_ACTOR_ID
+            or not actor
+            or identity.get("auth_type") != auth_type
+            or graph_run.get("snapshot_schema_version") != ACTIVE_SNAPSHOT_SCHEMA_VERSION
+        ):
+            raise ApprovalStateConflict("approval frozen caller authority is invalid")
+        if auth_type == "on_behalf_of":
+            if (
+                caller_actor_id != actor
+                or identity.get("caller_actor_id") != actor
+                or requester not in {actor, AGENT_PROPOSER_ACTOR_ID}
+                or identity.get("actor_role")
+                not in {"owner", "hq_admin", "store_manager", "staff", "auditor"}
+            ):
+                raise ApprovalStateConflict("approval caller does not match its durable run")
+        elif (
+            requester != actor
+            or caller_actor_id is not None
+            or identity.get("caller_actor_id") is not None
+            or identity.get("actor_role") != "platform_service_account"
+        ):
+            raise ApprovalStateConflict("approval service principal does not match its durable run")
+
+    @staticmethod
+    def _record_staging_audit(cur: Any, approval: dict[str, Any], scope: Any) -> None:
+        evidence = {
+            "event": "approval.staged",
+            "approval_request_id": str(approval["id"]),
+            "run_id": str(approval["run_id"]),
+            "requester_actor_id": str(approval["requester_actor_id"]),
+            "caller_actor_id": str(approval["caller_actor_id"])
+            if approval["caller_actor_id"] is not None
+            else None,
+            "auth_type": approval["auth_type"],
+            "preview_hash": approval["preview_hash"],
+            "payload_hash": approval["payload_hash"],
+        }
+        audit_id = str(uuid5(NAMESPACE_URL, f"store-os:approval-staged:{approval['id']}"))
+        cur.execute(
+            "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,diff_ref) "
+            "VALUES (%s,%s,%s,'approval.staged',%s,%s)",
+            (
+                audit_id,
+                scope.tenant_id,
+                approval["caller_actor_id"] or approval["requester_actor_id"],
+                str(approval["id"]),
+                json.dumps(evidence, sort_keys=True, separators=(",", ":")),
+            ),
+        )
 
 
 class PostgresApprovalProcessor:
@@ -518,6 +645,8 @@ class PostgresApprovalProcessor:
         approval_guard: ApprovalGuard | None,
     ) -> bool:
         _validate_approver_scope(approver, scope)
+        if is_agent_proposer_actor(approver.id):
+            raise PermissionError("reserved agent proposer cannot approve")
         roles = _satisfied_approval_roles(approver)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)

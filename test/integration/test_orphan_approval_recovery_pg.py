@@ -52,10 +52,14 @@ def _orphan(
     status: RunStatus = RunStatus.WAITING_APPROVAL,
 ) -> str:
     run_id = str(uuid4())
+    actor_id = str(uuid4())
     identity = make_identity(
         tenant_id=tenant_id,
         run_id=run_id,
-        actor_id=str(uuid4()),
+        actor_id=actor_id,
+        actor_role="owner",
+        auth_type="on_behalf_of",
+        caller_actor_id=actor_id,
         model_name="deepseek-chat",
         policy_version="static-v1",
         tool_registry_version="static-v1",

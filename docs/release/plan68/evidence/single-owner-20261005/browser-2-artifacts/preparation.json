@@ -1,0 +1,156 @@
+{
+  "fixture": {
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "date": "2026-10-09",
+    "end_at": "2026-10-09T13:00:00+09:00",
+    "expected_version": 4,
+    "staff_id": "00000000-0000-4000-8000-0000000000b1",
+    "start_at": "2026-10-09T09:00:00+09:00",
+    "tag": "436170c3-274f-42d5-8a55-593c0e8cc209",
+    "week_start": "2026-10-05"
+  },
+  "draft": {
+    "approval_ready": true,
+    "assignments": [
+      {
+        "assignment_id": "assign-1-d4a33fa3-1c34-4bc0-bfaa-d9390f3d7da4",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:3e7c0dfb-7555-4e9a-a92f-d3b48aa0704d:v22",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      }
+    ],
+    "id": "908e4764-6f0c-44bf-b429-3b0f3ab8dbe5",
+    "version": 5
+  },
+  "preparation": {
+    "id": "1e484058-e0e8-43b4-b38e-4c552fa60852",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "draft_id": "908e4764-6f0c-44bf-b429-3b0f3ab8dbe5",
+    "draft_version": 5,
+    "draft_payload_hash": "40ab1849110c8680e3e4113c6e26b49d6cd30c52037f1911daed2246b03c88c5",
+    "input_watermark": "c9cc1781e189cea18dba0d967d6f8a644f27a3481e0f67ddcece92b032e05c9b",
+    "recipient_ids": [
+      "00000000-0000-4000-8000-0000000000b1"
+    ],
+    "channel": "app",
+    "expected_cost_krw": 0,
+    "execute_before": "2026-10-12T21:33:33.967000Z",
+    "step_payloads": [
+      {
+        "kind": "schedule_shift_version_commit",
+        "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "draft_id": "908e4764-6f0c-44bf-b429-3b0f3ab8dbe5",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "assignments": [
+          {
+            "role": null,
+            "end_at": "2026-10-09T13:00:00+09:00",
+            "is_minor": null,
+            "staff_id": "00000000-0000-4000-8000-0000000000b1",
+            "start_at": "2026-10-09T09:00:00+09:00",
+            "staff_name": null,
+            "staff_role": null,
+            "assignment_id": "assign-1-d4a33fa3-1c34-4bc0-bfaa-d9390f3d7da4",
+            "break_minutes": 30,
+            "availability_ref": "state:schedule_availability_versions:3e7c0dfb-7555-4e9a-a92f-d3b48aa0704d:v22",
+            "availability_basis": "employee_submission"
+          }
+        ],
+        "draft_version": 5,
+        "input_watermark": "c9cc1781e189cea18dba0d967d6f8a644f27a3481e0f67ddcece92b032e05c9b",
+        "draft_payload_hash": "40ab1849110c8680e3e4113c6e26b49d6cd30c52037f1911daed2246b03c88c5",
+        "expected_current_draft_version": 5
+      },
+      {
+        "kind": "schedule_staff_notification",
+        "channel": "app",
+        "message": "근무표가 확정되었습니다. 앱에서 확인해 주세요.",
+        "draft_id": "908e4764-6f0c-44bf-b429-3b0f3ab8dbe5",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "recipient_id": "00000000-0000-4000-8000-0000000000b1",
+        "draft_version": 5,
+        "execute_before": "2026-10-12T21:33:33.967000+00:00",
+        "expected_cost_krw": 0,
+        "draft_payload_hash": "40ab1849110c8680e3e4113c6e26b49d6cd30c52037f1911daed2246b03c88c5"
+      }
+    ],
+    "aggregate_steps": [
+      {
+        "step_id": "845982c5-fca8-5081-aefc-8c7a7ead3790",
+        "risk_tier": "R3",
+        "step_kind": "commit",
+        "tool_name": "schedule_shift_version_commit",
+        "step_index": 0,
+        "target_ref": "schedule-draft:908e4764-6f0c-44bf-b429-3b0f3ab8dbe5:v5",
+        "payload_ref": "state:schedule_approval_preparations:1e484058-e0e8-43b4-b38e-4c552fa60852:step:0",
+        "max_attempts": 1,
+        "payload_hash": "34ea93390cdbf122aac59f99248bf23d06a7253626c0d92ab2f2e7636fa74428",
+        "execute_before": "2026-10-12T21:33:33.967000+00:00",
+        "idempotency_key": "f03:commit:908e4764-6f0c-44bf-b429-3b0f3ab8dbe5:v5",
+        "timeout_seconds": 300,
+        "compensation_ref": null,
+        "tool_schema_hash": "schema:schedule-shift-version-commit:v1",
+        "precondition_step_ids": []
+      },
+      {
+        "step_id": "9de20b2e-baf5-5f6b-a6f0-12f29b7f279c",
+        "risk_tier": "R3",
+        "step_kind": "notify",
+        "tool_name": "schedule_staff_notify",
+        "step_index": 1,
+        "target_ref": "staff:00000000-0000-4000-8000-0000000000b1",
+        "payload_ref": "state:schedule_approval_preparations:1e484058-e0e8-43b4-b38e-4c552fa60852:step:1",
+        "max_attempts": 1,
+        "payload_hash": "7213b9ac6ffcfe1bdded143476fd7842801f82ea99630b65e33fcc0b8ea01cfe",
+        "execute_before": "2026-10-12T21:33:33.967000+00:00",
+        "idempotency_key": "f03:notify:908e4764-6f0c-44bf-b429-3b0f3ab8dbe5:v5:00000000-0000-4000-8000-0000000000b1:app",
+        "timeout_seconds": 300,
+        "compensation_ref": null,
+        "tool_schema_hash": "schema:schedule-staff-notification:v1",
+        "precondition_step_ids": [
+          "845982c5-fca8-5081-aefc-8c7a7ead3790"
+        ]
+      }
+    ],
+    "aggregate_payload_hash": "cc39acb1b0a26092ac79893e025d829707b7663713492920571411551876a03f",
+    "risk_tier": "R3",
+    "approval_contract": "A1",
+    "runtime_linkage_status": "queued",
+    "runtime_linkage_reason": "frozen LangGraph run is queued; approval and outbox do not exist yet",
+    "usable": true,
+    "approval_executable": false,
+    "run_id": "576e0925-5614-502f-8663-eed6d570e161",
+    "approval_request_id": null,
+    "outbox_id": null,
+    "effect_capability": "PROPOSAL_ONLY",
+    "created_at": "2026-10-05T21:33:34.005171Z",
+    "external_effect_count": 0
+  },
+  "draftBody": {
+    "expected_version": 4,
+    "assignments": [
+      {
+        "assignment_id": "assign-1-d4a33fa3-1c34-4bc0-bfaa-d9390f3d7da4",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T09:00:00+09:00",
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "break_minutes": 30,
+        "availability_basis": "missing"
+      }
+    ],
+    "uncovered_slots": [],
+    "soft_tradeoffs": [],
+    "ruleset_version": "f03.labor-constraints.v1",
+    "idempotency_key": "draft:79ecede5-0a09-4f79-b3b0-dcc0bc4b2668:cce8fa04-f384-4cae-9610-f742a706454c"
+  }
+}

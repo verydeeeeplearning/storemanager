@@ -1,0 +1,84 @@
+F.........................................................               [100%]
+=================================== FAILURES ===================================
+_ test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1123730e0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x111ce0510>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111cbdb10>
+
+    def test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule(
+        schedule_client, app_conn_factory
+    ):
+        state = _staged(schedule_client, app_conn_factory)
+        assert str(state.approval["requester_actor_id"]) != _OWNER
+        assert str(state.approval["caller_actor_id"]) == _OWNER
+        assert state.approval["auth_type"] == "on_behalf_of"
+        assert (
+            state.admin.execute(
+                "SELECT count(*) AS n FROM tenant_memberships WHERE tenant_id=%s "
+                "AND status='active' AND role IN ('owner','hq_admin','store_manager')",
+                (DB_TENANT_A,),
+            ).fetchone()["n"]
+            == 1
+        )
+        items = state.runtime.get("/v1/approvals", headers=_auth("approver"))
+        assert items.status_code == 200, items.text
+        assert [item["id"] for item in items.json()["items"]] == [f"approval:{state.approval['id']}"]
+        _approve(state)
+        (resumed,) = state.queue.claim_due("single-owner-resume", state.scope, limit=1)
+        assert resumed.status == "resuming"
+        completed = state.driver(resumed, state.scope)
+        assert completed.done and completed.termination_reason == "completed"
+        _settle(state.queue, resumed, state.scope, completed)
+        assert state.admin.execute("SELECT count(*) AS n FROM graph_resumes").fetchone()["n"] == 1
+>       assert state.queue.claim_due("single-owner-terminal", state.scope, limit=1) == []
+E       assert () == []
+E         
+E         Use -v to get more diff
+
+test/integration/test_schedule_single_owner_approval_pg.py:232: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T21:12:16.346410+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "duration_ms": 99, "event": "http_access", "status": 201, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.347232+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.362333+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/availability/me", "duration_ms": 14, "event": "http_access", "status": 200, "method": "PUT"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.363004+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.381030+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/drafts", "duration_ms": 17, "event": "http_access", "status": 201, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.381626+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.639274+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/drafts/d2d1af1b-62b6-4c49-971e-603ecf4e5aca/approval-request", "duration_ms": 150, "event": "http_access", "status": 201, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.640042+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/d2d1af1b-62b6-4c49-971e-603ecf4e5aca/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.753109+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/approvals", "duration_ms": 9, "event": "http_access", "status": 200, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.753904+00:00", "message": "HTTP Request: GET http://testserver/v1/approvals \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.771793+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/approvals/approval:efbfd180-c19d-4e12-9249-680ff0e95271/decision", "duration_ms": 17, "event": "http_access", "status": 200, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-05T21:12:16.772430+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:efbfd180-c19d-4e12-9249-680ff0e95271/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/0f7686d6-7697-4dd6-9035-75eaf52f0d9f/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/d2d1af1b-62b6-4c49-971e-603ecf4e5aca/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/approvals "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:efbfd180-c19d-4e12-9249-680ff0e95271/decision "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.37s setup    test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+0.66s setup    test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[unknown-None-33333333-3333-3333-3333-333333333333]
+0.65s call     test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[on_behalf_of-b6d8da0e-6bea-533c-a9d9-65b19d2fd797-33333333-3333-3333-3333-333333333333]
+0.64s setup    test/integration/test_approval_proposer_binding_pg.py::test_internal_reserved_proposer_cannot_be_an_approver[B6D8DA0E-6BEA-533C-A9D9-65B19D2FD797]
+0.62s setup    test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[platform_service_account-33333333-3333-3333-3333-333333333333-33333333-3333-3333-3333-333333333333]
+0.61s call     test/integration/test_schedule_single_owner_approval_pg.py::test_restart_after_nonce_commit_before_settlement_consumes_one_binding_and_dispatches_once
+0.61s call     test/integration/test_schedule_single_owner_approval_pg.py::test_approved_preparation_resumes_without_reparking_even_with_distinct_human_approver
+0.58s setup    test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[on_behalf_of-b6d8da0e-6bea-533c-a9d9-65b19d2fd797-33333333-3333-3333-3333-333333333333]
+0.58s call     test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+0.56s setup    test/integration/test_approval_proposer_binding_pg.py::test_schema_rejects_partial_or_forged_proposer_caller_pairs[on_behalf_of-33333333-3333-3333-3333-333333333333-55555555-5555-4555-8555-555555555555]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_single_owner_approval_pg.py::test_single_owner_sees_agent_proposal_and_real_resume_commits_own_staff_schedule
+1 failed, 57 passed, 1 warning in 28.38s

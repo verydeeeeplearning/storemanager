@@ -24,7 +24,15 @@ pytestmark = [pytest.mark.integration]
 
 def _create(store, run_id, scope, *, store_id=None):
     return store.create(
-        make_identity(tenant_id=scope.tenant_id, store_id=store_id, run_id=run_id),
+        make_identity(
+            tenant_id=scope.tenant_id,
+            store_id=store_id,
+            run_id=run_id,
+            actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            actor_role="platform_service_account",
+            auth_type="platform_service_account",
+            caller_actor_id=None,
+        ),
         make_policy(tenant_id=scope.tenant_id),
         scope,
     )

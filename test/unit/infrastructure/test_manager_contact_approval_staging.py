@@ -44,8 +44,14 @@ class Database:
 
     def execute(self, sql, params=None):
         self.events.append((sql, params))
-        if sql.startswith("SELECT store_id FROM graph_runs"):
-            self.result = {"store_id": uid(2)}
+        if sql.startswith(
+            "SELECT store_id,runtime_identity,snapshot_schema_version FROM graph_runs"
+        ):
+            self.result = {
+                "store_id": uid(2),
+                "runtime_identity": None,
+                "snapshot_schema_version": 1,
+            }
         elif sql.startswith("SELECT status, requester_actor_id"):
             assert (
                 "manager_contact_preview" in sql
@@ -73,6 +79,8 @@ class Database:
                     "store_id": values["store_id"],
                     "tool_call_id": values["tool_call_id"],
                     "requester_actor_id": values["requester"],
+                    "auth_type": values["auth_type"],
+                    "caller_actor_id": values["caller_actor_id"],
                     "required_role": values["required_role"],
                     "action_risk_tier": values["tier"],
                     "target_kind": values["tk"],
