@@ -1,0 +1,314 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/staff-vacancy.test.ts (69 tests | 9 failed) 11ms
+     × projects only the recorded confirmed_fair outcome 3ms
+     × projects only the recorded adjustment_required outcome 0ms
+     × does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed"} 0ms
+     × does not fabricate a successful current review from inconsistent source {"latest_review_outcome":["confirmed_fair"]} 0ms
+     × does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair","latest_review_ref":"foreign"} 0ms
+     × does not fabricate a successful current review from inconsistent source {"objection_state":"pending","latest_review_outcome":"adjustment_required"} 0ms
+     × does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair","latest_objection_ref":"foreign"} 0ms
+     × does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair"} 0ms
+     × keeps older reviewed records without an outcome generic rather than inventing a result 1ms
+ ❯ |lib| app/api/vacancies/[[...operation]]/route.test.ts (45 tests | 13 failed) 19ms
+     × reads only the shared current-request projection and rejects caller scope overrides 3ms
+     × forwards the exact typed human decision and verified session without creating a new review endpoint 0ms
+     × rejects malformed or caller-authority input {"outcome":"confirmed"} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"outcome":["adjustment_required"]} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"objection_id":"not-an-id"} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"reason":""} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"reason":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"actor_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"staff_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"} before upstream transport 0ms
+     × rejects malformed or caller-authority input {"idempotency_key":""} before upstream transport 0ms
+     × preserves upstream 403 without converting it into a successful review 0ms
+     × preserves upstream 409 without converting it into a successful review 0ms
+     × does not accept query overrides on an exact owner review 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > projects only the recorded confirmed_fair outcome
+AssertionError: expected { …(8) } to match object { objectionState: 'reviewed', …(2) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "objectionState": "reviewed",
+-   "reviewOutcome": "confirmed_fair",
+-   "reviewRef": "state:schedule_vacancy_artifacts:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  }
+
+ ❯ lib/staff-vacancy.test.ts:110:19
+    108|     const value = parseStaffVacancy(envelope({ objection_state: 'revie…
+    109|       latest_review_ref: reviewRef, private_reason: 'synthetic-private…
+    110|     expect(value).toMatchObject({ objectionState: 'reviewed', reviewOu…
+       |                   ^
+    111|     expect(JSON.stringify(value)).not.toContain('synthetic-private');
+    112|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/22]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > projects only the recorded adjustment_required outcome
+AssertionError: expected { …(8) } to match object { objectionState: 'reviewed', …(2) }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "objectionState": "reviewed",
+-   "reviewOutcome": "adjustment_required",
+-   "reviewRef": "state:schedule_vacancy_artifacts:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  }
+
+ ❯ lib/staff-vacancy.test.ts:110:19
+    108|     const value = parseStaffVacancy(envelope({ objection_state: 'revie…
+    109|       latest_review_ref: reviewRef, private_reason: 'synthetic-private…
+    110|     expect(value).toMatchObject({ objectionState: 'reviewed', reviewOu…
+       |                   ^
+    111|     expect(JSON.stringify(value)).not.toContain('synthetic-private');
+    112|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/22]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"latest_review_outcome":["confirmed_fair"]}
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair","latest_review_ref":"foreign"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair","latest_objection_ref":"foreign"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"latest_review_outcome":"confirmed_fair"}
+AssertionError: expected { …(8) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "actions": [
+    "submit_response",
+    "submit_objection",
+  ],
+  "asOf": "2026-10-05T12:00:00+09:00",
+  "endAt": "2026-10-05T21:00:00+09:00",
+  "objectionState": "reviewed",
+  "options": [
+    "available",
+    "unavailable",
+    "question",
+  ],
+  "responseState": "not_responded",
+  "startAt": "2026-10-05T17:00:00+09:00",
+  "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+}
+
+ ❯ lib/staff-vacancy.test.ts:120:152
+    118|     { latest_review_outcome: 'confirmed_fair', latest_objection_ref: u…
+    119|   ])('does not fabricate a successful current review from inconsistent…
+    120|     expect(parseStaffVacancy(envelope({ objection_state: 'reviewed', l…
+       |                                                                                                                                                        ^
+    121|   });
+    122|   it('keeps older reviewed records without an outcome generic rather t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/22]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > does not fabricate a successful current review from inconsistent source {"objection_state":"pending","latest_review_outcome":"adjustment_required"}
+AssertionError: expected { …(8) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "actions": [
+    "submit_response",
+    "submit_objection",
+  ],
+  "asOf": "2026-10-05T12:00:00+09:00",
+  "endAt": "2026-10-05T21:00:00+09:00",
+  "objectionState": "pending",
+  "options": [
+    "available",
+    "unavailable",
+    "question",
+  ],
+  "responseState": "not_responded",
+  "startAt": "2026-10-05T17:00:00+09:00",
+  "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+}
+
+ ❯ lib/staff-vacancy.test.ts:120:152
+    118|     { latest_review_outcome: 'confirmed_fair', latest_objection_ref: u…
+    119|   ])('does not fabricate a successful current review from inconsistent…
+    120|     expect(parseStaffVacancy(envelope({ objection_state: 'reviewed', l…
+       |                                                                                                                                                        ^
+    121|   });
+    122|   it('keeps older reviewed records without an outcome generic rather t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/22]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > PLAN68 employee review outcome is narrow and tied to a current own request > keeps older reviewed records without an outcome generic rather than inventing a result
+AssertionError: expected { …(8) } to match object { Object (reviewOutcome, reviewRef) }
+(8 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reviewOutcome": null,
+-   "reviewRef": null,
++   "actions": [
++     "submit_response",
++     "submit_objection",
++   ],
++   "asOf": "2026-10-05T12:00:00+09:00",
++   "endAt": "2026-10-05T21:00:00+09:00",
++   "objectionState": "reviewed",
++   "options": [
++     "available",
++     "unavailable",
++     "question",
++   ],
++   "responseState": "not_responded",
++   "startAt": "2026-10-05T17:00:00+09:00",
++   "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  }
+
+ ❯ lib/staff-vacancy.test.ts:123:78
+    121|   });
+    122|   it('keeps older reviewed records without an outcome generic rather t…
+    123|     expect(parseStaffVacancy(envelope({ objection_state: 'reviewed' })…
+       |                                                                              ^
+    124|   });
+    125| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > reads only the shared current-request projection and rejects caller scope overrides
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:144:29
+    142|     const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    143|     const response = await read([vacancyId, 'fairness-reviews']);
+    144|     expect(response.status).toBe(200);
+       |                             ^
+    145|     expect(response.headers.get('cache-control')).toBe('no-store');
+    146|     expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > forwards the exact typed human decision and verified session without creating a new review endpoint
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:156:29
+    154|     const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    155|     const response = await write([vacancyId, 'fairness-reviews'], body…
+    156|     expect(response.status).toBe(201);
+       |                             ^
+    157|     expect(response.headers.get('cache-control')).toBe('no-store');
+    158|     expect(fetch).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"outcome":"confirmed"} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"outcome":["adjustment_required"]} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"objection_id":"not-an-id"} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"reason":""} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"reason":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"actor_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"staff_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"} before upstream transport
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > rejects malformed or caller-authority input {"idempotency_key":""} before upstream transport
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:169:90
+    167|   ])('rejects malformed or caller-authority input %j before upstream t…
+    168|     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    169|     expect((await write([vacancyId, 'fairness-reviews'], { ...body, ..…
+       |                                                                                          ^
+    170|     expect(fetch).not.toHaveBeenCalled();
+    171|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > preserves upstream 403 without converting it into a successful review
+AssertionError: expected 404 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:175:73
+    173|   it.each([403, 409])('preserves upstream %s without converting it int…
+    174|     const fetch = upstream(status); vi.stubGlobal('fetch', fetch);
+    175|     expect((await write([vacancyId, 'fairness-reviews'], body)).status…
+       |                                                                         ^
+    176|   });
+    177|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > preserves upstream 409 without converting it into a successful review
+AssertionError: expected 404 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:175:73
+    173|   it.each([403, 409])('preserves upstream %s without converting it int…
+    174|     const fetch = upstream(status); vi.stubGlobal('fetch', fetch);
+    175|     expect((await write([vacancyId, 'fairness-reviews'], body)).status…
+       |                                                                         ^
+    176|   });
+    177|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/22]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > PLAN68 owner fairness review uses the existing capability API > does not accept query overrides on an exact owner review
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:183:84
+    181|       method: 'POST', headers: { 'content-type': 'application/json' },…
+    182|     });
+    183|     expect((await POST(request, context([vacancyId, 'fairness-reviews'…
+       |                                                                                    ^
+    184|     expect(fetch).not.toHaveBeenCalled();
+    185|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/22]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  22 failed | 92 passed (114)
+   Start at  02:55:36
+   Duration  235ms (transform 99ms, setup 0ms, import 156ms, tests 30ms, environment 0ms)
+

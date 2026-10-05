@@ -1,0 +1,97 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:04.446316+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 2, "path": "/healthz", "method": "GET", "status": 200}
+[WebServer] (node:12087) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:12099) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 192ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 156ms (next.js: 36ms, proxy.ts: 1840µs, application-code: 118ms)
+(node:12117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 101ms (next.js: 92ms, proxy.ts: 3ms, application-code: 6ms)
+[WebServer]  POST /api/test/session 200 in 5ms (next.js: 1339µs, proxy.ts: 1562µs, application-code: 2ms)
+[WebServer] (node:12227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /work/vacancies/24875be8-9544-4c37-87f3-60d129585744 200 in 483ms (next.js: 418ms, proxy.ts: 1873µs, application-code: 64ms)
+[WebServer] (node:12228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:08.918503+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 99, "path": "/v1/vacancies/24875be8-9544-4c37-87f3-60d129585744/me", "method": "GET", "status": 200}
+[WebServer]  GET /api/vacancies/24875be8-9544-4c37-87f3-60d129585744/me 200 in 652ms (next.js: 543ms, proxy.ts: 1506µs, application-code: 107ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:09.000848+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 29, "path": "/v1/vacancies/24875be8-9544-4c37-87f3-60d129585744/objections/me", "method": "POST", "status": 201}
+[WebServer]  POST /api/vacancies/24875be8-9544-4c37-87f3-60d129585744/objections/me 201 in 40ms (next.js: 3ms, proxy.ts: 1358µs, application-code: 36ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:09.023899+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 10, "path": "/v1/vacancies/24875be8-9544-4c37-87f3-60d129585744/me", "method": "GET", "status": 200}
+[WebServer]  GET /api/vacancies/24875be8-9544-4c37-87f3-60d129585744/me 200 in 21ms (next.js: 2ms, proxy.ts: 1627µs, application-code: 17ms)
+[WebServer] (node:12240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:09.860030+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 24, "path": "/v1/onboarding/status", "method": "GET", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:09.909134+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 44, "path": "/v1/manager/cases/f77e3d31-eba4-59ba-84bb-1891656d7930/events", "method": "GET", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:09.931604+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 67, "path": "/v1/manager/cases/f77e3d31-eba4-59ba-84bb-1891656d7930", "method": "GET", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:10.127091+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 49, "path": "/v1/manager/briefings/today", "method": "GET", "status": 200}
+[WebServer]  GET /cases/f77e3d31-eba4-59ba-84bb-1891656d7930 200 in 981ms (next.js: 399ms, proxy.ts: 1536µs, application-code: 581ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:10.648433+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 13, "path": "/v1/onboarding/status", "method": "GET", "status": 200}
+[WebServer]  POST /api/stores/select 200 in 79ms (next.js: 57ms, proxy.ts: 1578µs, application-code: 21ms)
+[WebServer] (node:12273) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:11.046519+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 7, "path": "/v1/onboarding/status", "method": "GET", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:11.108210+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 55, "path": "/v1/manager/briefings/today", "method": "GET", "status": 200}
+[WebServer]  GET /ops/schedule/vacancies/24875be8-9544-4c37-87f3-60d129585744 200 in 463ms (next.js: 362ms, proxy.ts: 1298µs, application-code: 99ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T18:14:11.169188+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "duration_ms": 13, "path": "/v1/vacancies/24875be8-9544-4c37-87f3-60d129585744/fairness-reviews", "method": "GET", "status": 200}
+[WebServer]  GET /api/vacancies/24875be8-9544-4c37-87f3-60d129585744/fairness-reviews 200 in 27ms (next.js: 3ms, proxy.ts: 5ms, application-code: 20ms)
+[WebServer] (node:12284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [plan68-review] › ../../../../../../../private/tmp/plan68-review-browser/tests/review.spec.ts:30:5 › 직원 검토 요청 → 점주의 명시적 검토와 원자 저장 → 직원 결과 확인 (4.7s)
+
+
+  1) [plan68-review] › ../../../../../../../private/tmp/plan68-review-browser/tests/review.spec.ts:30:5 › 직원 검토 요청 → 점주의 명시적 검토와 원자 저장 → 직원 결과 확인 
+
+    Error: 긴급 목록이 점주 본문을 밀어내지 않아야 한다
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 300
+    Received:   104
+
+      66 |     }));
+      67 |     expect(layout.urgentCount).toBeGreaterThan(10);
+    > 68 |     expect(layout.contentHeight, '긴급 목록이 점주 본문을 밀어내지 않아야 한다').toBeGreaterThan(layout.viewportHeight / 3);
+         |                                                               ^
+      69 |     const button = owner.page.getByRole('button', { name: '검토 결과 기록', exact: true });
+      70 |     await expect(button).toBeDisabled();
+      71 |     await owner.page.getByRole('radio', { name: '조정 필요', exact: true }).check();
+        at /private/tmp/plan68-review-browser/tests/review.spec.ts:68:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../../../tmp/plan68-review-browser/artifacts/results/review-직원-검토-요청-→-점주의-명시적-검토와-원자-저장-→-직원-결과-확인-plan68-review/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../../../../../tmp/plan68-review-browser/artifacts/results/review-직원-검토-요청-→-점주의-명시적-검토와-원자-저장-→-직원-결과-확인-plan68-review/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../../../../../tmp/plan68-review-browser/artifacts/results/review-직원-검토-요청-→-점주의-명시적-검토와-원자-저장-→-직원-결과-확인-plan68-review/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../../tmp/plan68-review-browser/artifacts/results/review-직원-검토-요청-→-점주의-명시적-검토와-원자-저장-→-직원-결과-확인-plan68-review/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../../../../../../tmp/plan68-review-browser/artifacts/results/review-직원-검토-요청-→-점주의-명시적-검토와-원자-저장-→-직원-결과-확인-plan68-review/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [plan68-review] › ../../../../../../../private/tmp/plan68-review-browser/tests/review.spec.ts:30:5 › 직원 검토 요청 → 점주의 명시적 검토와 원자 저장 → 직원 결과 확인 

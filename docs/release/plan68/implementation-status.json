@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-05T16:54:22.394197+00:00",
+  "updated_at": "2026-10-05T18:18:42.394803+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -1217,9 +1217,16 @@
           "scope": "First actual app-role M3 PG; scope per file manifest",
           "checks": "97passed1warning52.13s/exit0 includes17directcontactcases and full current schedule/self/legacy processor/outboxatomicity files",
           "limitations": "Typed contact seeded by controlled fixture, not actual producer/source grant or activation.; U08 unsupported lifecycle/commit-current authorization/three-session store-Case lock scenarios not covered by this run.; Not M3 full gate or full task acceptance."
+        },
+        {
+          "at": "2026-10-05T18:18:42.394803+00:00",
+          "artifact": "u08-owner-review-resumed-20261005-macmini.md",
+          "scope": "Existing staff objection → minimal manager review → atomic review/Case receipt → own staff result, local slice only",
+          "checks": "actual PG RED15/2→GREEN17; related165/0skip; UI193; fixture real BFF/API/PG browser1/retry0; layoutRED1→GREEN1; shell113; type/lint/mypy exit0",
+          "limitations": "Current full not run yet. Final shift/real contact/HQ conflicts/RLS privacy/whole U08/M3 and all49 remain; model quality/device not tested"
         }
       ],
-      "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
+      "remaining_acceptance": "Atomic owner review and own latest outcome local vertical slice verified; current full pending. Confirmed schedule/participant acknowledgement, real approved contact producer, HQ-owner conflict and raw artifact privacy criteria remain."
     },
     {
       "id": "P68-U09",
@@ -1491,7 +1498,7 @@
       "limitations": "K08-A/M2 and U05 read/registered next-check only. Scoped G5/mutation/browser evidence and recorded gaps apply. Not whole Q03/U05/M3/all49/21 requirements or LOCAL/PILOT/EXPAND/external rollout."
     }
   ],
-  "next_action": "Paused for user-requested session handoff. On explicit continuation in the next session, read latest HANDOFF and actual U07 RED, preserve dirty7/generated file, then implement reviewed canonical staff-request login return, U08 atomic owner review/result lifecycle and remaining criteria. Existing local authorization remains valid; external holds unchanged.",
+  "next_action": "Resumed on Mac mini in preserved primary. Login-return and atomic owner-review/own-result local slices verified; freeze current bundle and run literal verify:full, then continue remaining M3 final staffing/contact/control/completion and later PLAN68 phases. Existing local authorization and external holds preserved.",
   "running_checks": [
     {
       "at": "2026-10-05T03:55:33.919679+00:00",
@@ -2614,6 +2621,13 @@
       "handoff": "HANDOFF_next_agent_20261005.md",
       "start_prompt": "START_next_session_20261005.md",
       "limitations": "403task/computerconnection observed; exactrootcause/UIreconnection unverified. No newfeature/sourceGREEN/session or auth/external changes after stop."
+    },
+    {
+      "at": "2026-10-05T18:18:42.394803+00:00",
+      "artifact": "u08-owner-review-resumed-20261005-macmini.md",
+      "status": "local_slice_verified_full_pending",
+      "scope": "U07 login return + U08 owner atomic review/staff outcome, no task/gate promotion",
+      "checks": "Review PG17/related165/web193/browser1/layout113; source freeze/full next"
     }
   ]
 }

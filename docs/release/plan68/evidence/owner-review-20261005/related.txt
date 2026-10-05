@@ -1,0 +1,21 @@
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.38s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_failure_after_actual_case_transition_rolls_back_the_whole_receipt
+0.81s call     test/unit/api/test_schedule_api.py::test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint
+0.72s setup    test/integration/test_schedule_api_pg.py::test_u08_case_write_failure_rolls_back_source_and_case_before_same_key_retry[withdrawal-assessing]
+0.72s setup    test/integration/test_schedule_vacancy_admission_pg.py::test_current_phase_actions_and_actual_new_receipt_use_the_same_legal_target[withdrawals-failed]
+0.68s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[planned]
+0.64s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_available_response_committed_during_case_wait_rejects_old_withdrawal_binding[assessing]
+0.63s setup    test/integration/test_schedule_vacancy_authority_nowait_pg.py::test_final_authority_success_holds_actual_row_until_command_commit[objections-employment]
+0.62s call     test/integration/test_schedule_vacancy_source_wait_pg.py::test_different_withdrawal_keys_reject_the_second_writer_after_actual_case_wait[planned]
+0.61s setup    test/integration/test_schedule_self_pg.py::TestOnlyMyShiftsComeBack::test_an_over_long_range_is_refused
+0.61s setup    test/integration/test_schedule_vacancy_authority_nowait_pg.py::test_incompatible_authority_row_first_requires_exact_nowait_conflict_and_atomic_rollback[objections-employment]
+165 passed, 1 warning in 125.30s (0:02:05)

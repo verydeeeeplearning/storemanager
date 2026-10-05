@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { displayDateTime } from '@/lib/display-date';
+import { reviewOutcomeLabel } from '@/lib/vacancy-review';
 import { parseStaffVacancy, vacancyArtifactRecorded, type StaffVacancyRequest, type VacancyResponse } from '@/lib/staff-vacancy';
 
 type Load = { kind: 'loading' } | { kind: 'denied' | 'failed' } | { kind: 'ok'; data: StaffVacancyRequest };
@@ -114,6 +115,7 @@ export function StaffAvailabilityReply({ vacancyId }: { vacancyId: string }) {
               <p>{displayDateTime(request.startAt)} – {displayDateTime(request.endAt)}</p>
               <p>{responseLabels[request.responseState]}</p>
               <p>{objectionLabels[request.objectionState]}</p>
+              {request.reviewOutcome ? <p>{reviewOutcomeLabel[request.reviewOutcome]}</p> : null}
               <p className="reg-hint">응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.</p>
               <div className="tbl-act">
                 {request.actions.includes('submit_response') ? request.options.map((option) => (

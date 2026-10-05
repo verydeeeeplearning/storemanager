@@ -1440,7 +1440,8 @@ input[type="checkbox"], input[type="radio"] {
 .urgent-interrupt { display: flex; gap: var(--s-3); padding: var(--s-3) 20px; color: var(--st-error-fg); background: var(--st-error-bg); border-bottom: 1px solid var(--line); }
 .urgent-mark { flex: 0 0 auto; font-size: var(--t-h3); line-height: 1.3; }
 .urgent-body { display: grid; gap: 6px; min-width: 0; font-size: var(--t-sm); }
-.urgent-body ul { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+/* 긴급 항목이 쌓여도 본문을 밀어내지 않는다. 모든 항목은 목록 안에서 스크롤해 진입한다. */
+.urgent-body ul { display: grid; gap: var(--s-1); max-height: min(24vh, 240px); overflow-y: auto; overscroll-behavior-y: contain; margin: 0; padding: 0; list-style: none; }
 .urgent-body li { display: grid; gap: 1px; }
 .urgent-body li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-title); text-decoration: underline; }
 .urgent-disclaimer { margin: 0; font-size: var(--t-caption); font-weight: var(--w-strong); }

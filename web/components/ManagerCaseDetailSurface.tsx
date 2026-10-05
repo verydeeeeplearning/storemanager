@@ -21,6 +21,7 @@ import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 import { nextCheckDisplay, workStatus } from '@/lib/manager-work-state';
 import { ROLE_LABEL } from '@/lib/role-label';
+import { vacancyReviewHref } from '@/lib/vacancy-review';
 
 type Props = {
   bundle: ManagerCaseBundle;
@@ -229,6 +230,9 @@ function NextCheck({ detail }: { detail: ManagerCaseBundle['detail'] }) {
 export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Props) {
   const router = useRouter();
   const { detail, events } = bundle;
+  const vacancyTargets = new Set(detail.case.feature_id === 'F03'
+    ? detail.canonical_facts.map((item) => vacancyReviewHref(item.ref)).filter((href): href is string => href !== null) : []);
+  const vacancyReviewTarget = vacancyTargets.size === 1 ? [...vacancyTargets][0] : null;
   const status = workStatus(detail);
   const isHumanConfirmation = (item: Record<string, unknown>) =>
     typeof item.ref === 'string' && item.ref.startsWith('attestation:');
@@ -278,8 +282,7 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
    * 🔒 전환에 실패하면 **이동하지 않는다.** 이동해 버리면 다른 매장 데이터를 이 케이스의
    *    것으로 읽게 된다. 실패는 조용히 넘기지 않고 문구로 말한다.
    */
-  async function openFeatureScreen() {
-    const href = caseScreenHref(detail.case.feature_id);
+  async function openFeatureScreen(href: string | null = caseScreenHref(detail.case.feature_id)) {
     if (!href || pending) return;
     setPending(true);
     setMessage('');
@@ -425,9 +428,14 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
                F01 은 일부러 비어 있다 — 브리핑에서 온 케이스를 브리핑으로 돌려보내면
                제자리다.
           */}
+          {vacancyReviewTarget ? <p className="case-feature-link">
+            <button type="button" onClick={() => void openFeatureScreen(vacancyReviewTarget)} disabled={pending}>
+              직원 근무 요청 검토
+            </button>
+          </p> : null}
           {caseScreenHref(detail.case.feature_id) && (
             <p className="case-feature-link">
-              <button type="button" onClick={openFeatureScreen} disabled={pending}>
+              <button type="button" onClick={() => void openFeatureScreen()} disabled={pending}>
                 {featureLabel(detail.case.feature_id)} 화면에서 자세히 보기 →
               </button>
             </p>

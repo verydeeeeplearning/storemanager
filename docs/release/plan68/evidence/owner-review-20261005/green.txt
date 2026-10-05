@@ -1,0 +1,19 @@
+.................                                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.31s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_failure_after_actual_case_transition_rolls_back_the_whole_receipt
+0.58s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_of_superseded_own_objection_is_rejected_without_writes
+0.57s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[forged]
+0.57s setup    test/integration/test_schedule_vacancy_review_pg.py::test_exact_review_receipt_replay_after_case_cancel_does_not_reopen_or_write
+0.57s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_and_transition_are_invisible_until_the_same_commit
+0.57s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[staff-b]
+0.57s setup    test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[forged-403]
+0.56s setup    test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-tenant-422]
+0.56s setup    test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-store-403]
+0.56s setup    test/integration/test_schedule_vacancy_review_pg.py::test_review_cannot_replace_an_already_committed_outcome_with_a_new_key
+17 passed, 1 warning in 13.63s

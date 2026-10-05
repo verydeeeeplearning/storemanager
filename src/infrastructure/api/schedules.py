@@ -396,6 +396,27 @@ class VacancyDetailEnvelopeDTO(FeatureEnvelopeDTO):
     data: VacancyDetailDTO  # type: ignore[assignment]
 
 
+class VacancyReviewRequestDTO(_ScheduleModel):
+    id: str
+    created_at: datetime
+    outcome: Literal["confirmed_fair", "adjustment_required"] | None = None
+    review_ref: str | None = None
+
+
+class VacancyReviewStatusDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    shift_start_at: datetime
+    shift_end_at: datetime
+    requests: tuple[VacancyReviewRequestDTO, ...] = ()
+    available_review_outcomes: tuple[Literal["confirmed_fair", "adjustment_required"], ...] = ()
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyReviewEnvelopeDTO(FeatureEnvelopeDTO):
+    data: VacancyReviewStatusDTO  # type: ignore[assignment]
+
+
 class VacancySelfStatusDTO(_ScheduleModel):
     id: str
     vacancy_ref: str
@@ -409,6 +430,8 @@ class VacancySelfStatusDTO(_ScheduleModel):
     latest_response_ref: str | None = None
     objection_state: Literal["none", "pending", "reviewed"] = "none"
     latest_objection_ref: str | None = None
+    latest_review_outcome: Literal["confirmed_fair", "adjustment_required"] | None = None
+    latest_review_ref: str | None = None
     available_response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
     external_effect_count: Literal[0] = 0
 
@@ -2685,7 +2708,10 @@ class PostgresScheduleService:
                 vacancy = cur.fetchone()
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
+                # The existing membership/Store share locks retain current manager
+                # authority until this receipt and its Case event commit together.
                 self._access(cur, identity, str(vacancy["store_id"]))
+                replay = self._artifact_for_key(cur, identity, body.idempotency_key)
                 cur.execute(
                     "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
                     "AND vacancy_id=%s AND id=%s AND artifact_kind='employee_objection'",
@@ -2694,42 +2720,89 @@ class PostgresScheduleService:
                 objection = cur.fetchone()
                 if objection is None:
                     raise InvalidValue("employee objection not found")
-                row = self._insert_artifact(
-                    cur,
-                    identity,
-                    store_id=str(vacancy["store_id"]),
-                    vacancy_id=vacancy_id,
-                    artifact_kind="fairness_review",
-                    subject_staff_id=str(objection["subject_staff_id"]),
-                    payload={
-                        "objection_id": str(body.objection_id),
-                        "outcome": body.outcome,
-                        "reason": body.reason,
-                        "reviewer_id": identity.actor_id,
-                    },
-                    risk_tier="R2",
-                    approval_contract="NONE",
-                    idempotency_key=body.idempotency_key,
+                payload = {
+                    "objection_id": str(body.objection_id),
+                    "outcome": body.outcome,
+                    "reason": body.reason,
+                    "reviewer_id": identity.actor_id,
+                }
+
+                def insert_review() -> dict[str, Any]:
+                    return self._insert_artifact(
+                        cur,
+                        identity,
+                        store_id=str(vacancy["store_id"]),
+                        vacancy_id=vacancy_id,
+                        artifact_kind="fairness_review",
+                        subject_staff_id=str(objection["subject_staff_id"]),
+                        payload=payload,
+                        risk_tier="R2",
+                        approval_contract="NONE",
+                        idempotency_key=body.idempotency_key,
+                    )
+
+                if replay is not None:
+                    # Revalidate exact receipt binding, but never reapply its old
+                    # transition to work changed or stopped since that receipt.
+                    return _artifact_from_row(insert_review())
+
+                projected = project_feature_case(
+                    _vacancy_case_projection(identity, vacancy),
+                    actor_type="product_user",
+                    actor_ref=identity.actor_id,
+                ).case
+                cur.execute(
+                    "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s "
+                    "AND store_id=%s AND case_id=%s FOR UPDATE",
+                    (identity.tenant_id, str(vacancy["store_id"]), projected.case_id),
                 )
-                result = _artifact_from_row(row)
-                vacancy_record = dict(vacancy)
-        target = (
-            CaseLifecycle.ASSESSING
-            if body.outcome == "confirmed_fair"
-            else CaseLifecycle.NEEDS_TAKEOVER
-        )
-        self._case_projector.transition(
-            _vacancy_case_projection(
-                identity,
-                vacancy_record,
-                transition_ref=f"vacancy-artifact:{result.id}",
-            ),
-            scope,
-            target=target,
-            actor_type="product_user",
-            actor_ref=identity.actor_id,
-            occurred_at=result.created_at,
-        )
+                current = cur.fetchone()
+                if current is None or current["lifecycle"] in {"resolved", "cancelled"}:
+                    raise ScheduleVersionConflict("review requires current active vacancy work")
+                if body.outcome == "confirmed_fair" and current["lifecycle"] not in {
+                    "detected",
+                    "assessing",
+                    "needs_takeover",
+                }:
+                    raise ScheduleVersionConflict("current vacancy work requires a new review")
+
+                # Participating employee commands use this same Case lock. Reread
+                # after any wait so an old UI cannot review a newer employee request.
+                cur.execute(
+                    "SELECT id FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND subject_staff_id=%s "
+                    "AND artifact_kind='employee_objection' "
+                    "ORDER BY created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, vacancy_id, str(objection["subject_staff_id"])),
+                )
+                latest = cur.fetchone()
+                if latest is None or str(latest["id"]) != str(body.objection_id):
+                    raise ScheduleVersionConflict("employee review request changed")
+                cur.execute(
+                    "SELECT 1 FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='fairness_review' "
+                    "AND payload->>'objection_id'=%s LIMIT 1",
+                    (identity.tenant_id, vacancy_id, str(body.objection_id)),
+                )
+                if cur.fetchone() is not None:
+                    raise ScheduleVersionConflict("employee request already has a review receipt")
+
+                result = _artifact_from_row(insert_review())
+                self._case_projector.transition_in_transaction(
+                    cur,
+                    _vacancy_case_projection(
+                        identity, vacancy, transition_ref=f"vacancy-artifact:{result.id}"
+                    ),
+                    scope,
+                    target=(
+                        CaseLifecycle.ASSESSING
+                        if body.outcome == "confirmed_fair"
+                        else CaseLifecycle.NEEDS_TAKEOVER
+                    ),
+                    actor_type="product_user",
+                    actor_ref=identity.actor_id,
+                    occurred_at=result.created_at,
+                )
         return result
 
     def propose_vacancy_selection(
@@ -3362,6 +3435,100 @@ class PostgresScheduleService:
             projection_as_of=as_of,
         )
 
+    def vacancy_review_status(
+        self, identity: ProductIdentity, *, vacancy_id: str
+    ) -> VacancyReviewEnvelopeDTO:
+        """Existing manager access, with current request IDs and outcomes only.
+
+        The persisted artifact remains unchanged. Personal reasons, employee IDs,
+        reviewer details and candidate rankings never enter this shared response.
+        """
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(vacancy["store_id"]))
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
+                cur.execute(
+                    "SELECT id,subject_staff_id,artifact_kind,payload,created_at "
+                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND vacancy_id=%s "
+                    "AND artifact_kind IN ('employee_objection','fairness_review') "
+                    "ORDER BY created_at,id",
+                    (identity.tenant_id, vacancy_id),
+                )
+                artifacts = [dict(row) for row in cur.fetchall()]
+        latest_by_staff: dict[str, dict[str, Any]] = {}
+        reviews_by_objection: dict[str, dict[str, Any]] = {}
+        for artifact in artifacts:
+            if artifact["artifact_kind"] == "employee_objection":
+                latest_by_staff[str(artifact["subject_staff_id"])] = artifact
+            elif isinstance(artifact["payload"], Mapping):
+                reviews_by_objection[str(artifact["payload"].get("objection_id"))] = artifact
+        requests: list[VacancyReviewRequestDTO] = []
+        for objection in latest_by_staff.values():
+            review = reviews_by_objection.get(str(objection["id"]))
+            result: Literal["confirmed_fair", "adjustment_required"] | None = None
+            review_ref: str | None = None
+            if review is not None and review["subject_staff_id"] == objection["subject_staff_id"]:
+                candidate = review["payload"].get("outcome")
+                if candidate in {"confirmed_fair", "adjustment_required"}:
+                    result = candidate
+                    review_ref = f"state:schedule_vacancy_artifacts:{review['id']}"
+            requests.append(
+                VacancyReviewRequestDTO(
+                    id=str(objection["id"]),
+                    created_at=objection["created_at"],
+                    outcome=result,
+                    review_ref=review_ref,
+                )
+            )
+        outcomes: list[Literal["confirmed_fair", "adjustment_required"]] = []
+        if (
+            identity.role in _WRITE_ROLES
+            and lifecycle is not None
+            and lifecycle not in {CaseLifecycle.RESOLVED, CaseLifecycle.CANCELLED}
+        ):
+            if lifecycle in {
+                CaseLifecycle.DETECTED,
+                CaseLifecycle.ASSESSING,
+                CaseLifecycle.NEEDS_TAKEOVER,
+            }:
+                outcomes.append("confirmed_fair")
+            outcomes.append("adjustment_required")
+        return VacancyReviewEnvelopeDTO(
+            data=VacancyReviewStatusDTO(
+                id=vacancy_id,
+                store_id=str(vacancy["store_id"]),
+                shift_start_at=vacancy["shift_start_at"],
+                shift_end_at=vacancy["shift_end_at"],
+                requests=tuple(requests),
+                available_review_outcomes=tuple(outcomes),
+            ),
+            primary_capability_id="peo01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source_evidence(
+                    source_ref=f"state:schedule_vacancies:{vacancy_id}",
+                    observed_at=vacancy["detected_at"],
+                    watermark=str(vacancy["payload_hash"]),
+                    as_of=as_of,
+                ),
+            ),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(("review_fairness",) if outcomes else ()),
+            projection_as_of=as_of,
+        )
+
     def self_schedule(
         self,
         identity: ProductIdentity,
@@ -3650,14 +3817,14 @@ class PostgresScheduleService:
 
         response_state, latest_response_ref, _response = _self_vacancy_response_state(own_artifacts)
         latest_objection: dict[str, Any] | None = None
-        reviewed_objections: set[str] = set()
+        reviewed_objections: dict[str, dict[str, Any]] = {}
         for artifact in own_artifacts:
             kind = str(artifact["artifact_kind"])
             payload = artifact["payload"] if isinstance(artifact["payload"], Mapping) else {}
             if kind == "employee_objection":
                 latest_objection = artifact
             elif kind == "fairness_review" and payload.get("objection_id") is not None:
-                reviewed_objections.add(str(payload["objection_id"]))
+                reviewed_objections[str(payload["objection_id"])] = artifact
 
         actions: list[str] = []
         response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
@@ -3685,6 +3852,15 @@ class PostgresScheduleService:
             objection_state = (
                 "reviewed" if str(latest_objection["id"]) in reviewed_objections else "pending"
             )
+        latest_review_outcome: Literal["confirmed_fair", "adjustment_required"] | None = None
+        latest_review_ref: str | None = None
+        if latest_objection is not None:
+            review = reviewed_objections.get(str(latest_objection["id"]))
+            if review is not None:
+                outcome = review["payload"].get("outcome")
+                if outcome in {"confirmed_fair", "adjustment_required"}:
+                    latest_review_outcome = outcome
+                    latest_review_ref = f"state:schedule_vacancy_artifacts:{review['id']}"
         relations: list[Literal["affected_staff", "candidate"]] = []
         if affected:
             relations.append("affected_staff")
@@ -3709,6 +3885,8 @@ class PostgresScheduleService:
             latest_response_ref=latest_response_ref,
             objection_state=objection_state,
             latest_objection_ref=latest_objection_ref,
+            latest_review_outcome=latest_review_outcome,
+            latest_review_ref=latest_review_ref,
             available_response_options=response_options,
         )
         return VacancySelfEnvelopeDTO(
@@ -3963,6 +4141,16 @@ def create_schedule_router(
             return configured().create_vacancy_objection(
                 actor, vacancy_id=str(vacancy_id), body=body
             )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/vacancies/{vacancy_id}/fairness-reviews", response_model=VacancyReviewEnvelopeDTO
+    )
+    def vacancy_review_status(vacancy_id: UUID, request: Request) -> VacancyReviewEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().vacancy_review_status(actor, vacancy_id=str(vacancy_id))
         except Exception as exc:
             translate(exc)
 

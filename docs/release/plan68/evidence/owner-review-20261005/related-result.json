@@ -1,0 +1,18 @@
+{
+  "started_at": "2026-10-05T18:05:12.340395+00:00",
+  "args": [
+    "test/integration/test_schedule_vacancy_review_pg.py",
+    "test/integration/test_schedule_vacancy_authority_nowait_pg.py",
+    "test/integration/test_schedule_vacancy_authority_wait_pg.py",
+    "test/integration/test_schedule_vacancy_source_wait_pg.py",
+    "test/integration/test_schedule_vacancy_admission_pg.py",
+    "test/integration/test_schedule_self_pg.py",
+    "test/integration/test_schedule_api_pg.py",
+    "test/unit/api/test_schedule_api.py",
+    "test/harness/test_clean_arch_boundaries.py"
+  ],
+  "sole_pg_runner": true,
+  "finished_at": "2026-10-05T18:07:19.456945+00:00",
+  "exit_code": 0,
+  "log": "/tmp/plan68-review-related.log"
+}

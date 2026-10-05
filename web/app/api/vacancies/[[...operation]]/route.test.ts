@@ -133,3 +133,54 @@ describe('vacancy self response BFF (PLAN68 U08)', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('PLAN68 owner fairness review uses the existing capability API', () => {
+  const body = { objection_id: actorId, outcome: 'adjustment_required', reason: '배정 시간을 다시 검토합니다.', idempotency_key: 'owner-review-1' };
+  beforeEach(() => { identity.mockResolvedValue({ actorId, tenantId: vacancyId, role: 'owner', accessToken: 'owner-token' }); });
+
+  it('reads only the shared current-request projection and rejects caller scope overrides', async () => {
+    const fetch = upstream(200); vi.stubGlobal('fetch', fetch);
+    const response = await read([vacancyId, 'fairness-reviews']);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v1/vacancies/${vacancyId}/fairness-reviews`);
+    expect(fetch.mock.calls[0][1].headers.authorization).toBe('Bearer owner-token');
+    fetch.mockClear();
+    expect((await read([vacancyId, 'fairness-reviews'], '?staff_id=foreign')).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('forwards the exact typed human decision and verified session without creating a new review endpoint', async () => {
+    const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    const response = await write([vacancyId, 'fairness-reviews'], body);
+    expect(response.status).toBe(201);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v1/vacancies/${vacancyId}/fairness-reviews`);
+    expect(fetch.mock.calls[0][1].headers.authorization).toBe('Bearer owner-token');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(body);
+  });
+
+  it.each([
+    { outcome: 'confirmed' }, { outcome: ['adjustment_required'] }, { objection_id: 'not-an-id' },
+    { reason: '' }, { reason: 'a'.repeat(1001) }, { actor_id: actorId }, { staff_id: actorId }, { idempotency_key: '' },
+  ])('rejects malformed or caller-authority input %j before upstream transport', async (delta) => {
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    expect((await write([vacancyId, 'fairness-reviews'], { ...body, ...delta })).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 409])('preserves upstream %s without converting it into a successful review', async (status) => {
+    const fetch = upstream(status); vi.stubGlobal('fetch', fetch);
+    expect((await write([vacancyId, 'fairness-reviews'], body)).status).toBe(status);
+  });
+
+  it('does not accept query overrides on an exact owner review', async () => {
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    const request = new Request(`http://next.local/api/vacancies/${vacancyId}/fairness-reviews?staff_id=foreign`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await POST(request, context([vacancyId, 'fairness-reviews']))).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

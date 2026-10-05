@@ -1,0 +1,3 @@
+# Keep captured pixels and raw tool output byte-identical.
+*.png binary -eol
+*.txt -text -eol whitespace=-blank-at-eol,-blank-at-eof

@@ -1,0 +1,1564 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/vacancy-review.test.ts (29 tests | 5 failed) 13ms
+     × binds the current selected store and request, and only projects the shared fields 9ms
+     × accepts only an actual confirmed_fair result with a canonical receipt ref 1ms
+     × accepts only an actual adjustment_required result with a canonical receipt ref 0ms
+     × does not invent a review action from available outcomes alone 0ms
+     × uses only the existing source ref UUID as the capability review target 0ms
+ ❯ |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx (7 tests | 7 failed) 60ms
+     × uses only the selected store for current verified owner 13ms
+     × uses only the selected store for current verified hq_admin 2ms
+     × uses only the selected store for current verified store_manager 2ms
+     × does not mount the shared review or read stores for unsupported staff 1ms
+     × does not mount the shared review or read stores for unsupported auditor 2ms
+     × shows no review before login 38ms
+     × rejects malformed IDs before mounting the shared read 1ms
+ ❯ |components| components/ManagerCaseVacancyReview.test.tsx (5 tests | 2 failed) 124ms
+     × selects the server Case store before opening its canonical vacancy review 91ms
+     × does not navigate when current store selection authority is denied 24ms
+ ❯ |components| components/StaffAvailabilityReply.test.tsx (21 tests | 2 failed) 2228ms
+     × renders the saved confirmed_fair outcome with no reviewer/private text 1009ms
+     × renders the saved adjustment_required outcome with no reviewer/private text 1008ms
+ ❯ |components| components/VacancyFairnessReview.test.tsx (7 tests | 7 failed) 7071ms
+     × uses the minimal shared read and records an explicit result before refreshing the actual receipt 1019ms
+     × retains the exact command after a lost response and never claims a result before its receipt 1010ms
+     × refreshes changed authority/state after 403 and does not submit an automatic replacement 1010ms
+     × refreshes changed authority/state after 409 and does not submit an automatic replacement 1007ms
+     × keeps denied upstream payloads and controls hidden 1010ms
+     × does not show a previous store or a new command when the returned store does not match current selection 1008ms
+     × does not invent review permission from a pending request without server actions 1007ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 23 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/vacancy-review.test.ts > minimal shared vacancy review > binds the current selected store and request, and only projects the shared fields
+AssertionError: expected null to match object { …(5) }
+
+- Expected:
+{
+  "canReview": true,
+  "items": [
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "outcome": null,
+    },
+  ],
+  "outcomes": [
+    "confirmed_fair",
+    "adjustment_required",
+  ],
+  "storeId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+}
+
++ Received:
+null
+
+ ❯ lib/vacancy-review.test.ts:18:19
+     16|   it('binds the current selected store and request, and only projects …
+     17|     const value = parseVacancyReview(projection({ reason: 'private-hid…
+     18|     expect(value).toMatchObject({ vacancyId: id, storeId: store, canRe…
+       |                   ^
+     19|       items: [{ id: request, outcome: null }], outcomes: ['confirmed_f…
+     20|     expect(JSON.stringify(value)).not.toContain('private-hidden');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/23]⎯
+
+ FAIL  |lib| lib/vacancy-review.test.ts > minimal shared vacancy review > accepts only an actual confirmed_fair result with a canonical receipt ref
+AssertionError: expected undefined to deeply equal [ { …(3) } ]
+
+- Expected:
+[
+  {
+    "createdAt": "2026-10-05T12:00:00+09:00",
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "outcome": "confirmed_fair",
+  },
+]
+
++ Received:
+undefined
+
+ ❯ lib/vacancy-review.test.ts:33:95
+     31|   it.each(['confirmed_fair', 'adjustment_required'])('accepts only an …
+     32|     expect(parseVacancyReview(projection({ requests: [{ id: request, c…
+     33|       outcome, review_ref: `state:schedule_vacancy_artifacts:${id}` }]…
+       |                                                                                               ^
+     34|   });
+     35|   it.each([{ outcome: 'confirmed_fair', review_ref: null }, { outcome:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/23]⎯
+
+ FAIL  |lib| lib/vacancy-review.test.ts > minimal shared vacancy review > accepts only an actual adjustment_required result with a canonical receipt ref
+AssertionError: expected undefined to deeply equal [ { …(3) } ]
+
+- Expected:
+[
+  {
+    "createdAt": "2026-10-05T12:00:00+09:00",
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "outcome": "adjustment_required",
+  },
+]
+
++ Received:
+undefined
+
+ ❯ lib/vacancy-review.test.ts:33:95
+     31|   it.each(['confirmed_fair', 'adjustment_required'])('accepts only an …
+     32|     expect(parseVacancyReview(projection({ requests: [{ id: request, c…
+     33|       outcome, review_ref: `state:schedule_vacancy_artifacts:${id}` }]…
+       |                                                                                               ^
+     34|   });
+     35|   it.each([{ outcome: 'confirmed_fair', review_ref: null }, { outcome:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/23]⎯
+
+ FAIL  |lib| lib/vacancy-review.test.ts > minimal shared vacancy review > does not invent a review action from available outcomes alone
+AssertionError: expected undefined to be false // Object.is equality
+
+- Expected:
+false
+
++ Received:
+undefined
+
+ ❯ lib/vacancy-review.test.ts:40:97
+     38|   });
+     39|   it('does not invent a review action from available outcomes alone', …
+     40|     expect(parseVacancyReview(projection({}, { available_actions: [] }…
+       |                                                                                                 ^
+     41|   });
+     42|   it('rejects duplicate current request IDs', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/23]⎯
+
+ FAIL  |lib| lib/vacancy-review.test.ts > canonical vacancy Case navigation > uses only the existing source ref UUID as the capability review target
+AssertionError: expected null to be '/ops/schedule/vacancies/aaaaaaaa-aaaa…' // Object.is equality
+
+- Expected:
+"/ops/schedule/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+
++ Received:
+null
+
+ ❯ lib/vacancy-review.test.ts:50:71
+     48| describe('canonical vacancy Case navigation', () => {
+     49|   it('uses only the existing source ref UUID as the capability review …
+     50|     expect(vacancyReviewHref(`schedule-vacancy:${id.toUpperCase()}`)).…
+       |                                                                       ^
+     51|   });
+     52|   it.each([null, {}, `schedule-vacancy:${id}?staff_id=foreign`, ` sche…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/23]⎯
+
+ FAIL  |components| components/ManagerCaseVacancyReview.test.tsx > existing Case to scoped vacancy review navigation > selects the server Case store before opening its canonical vacancy review
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "직원 근무 요청 검토"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"case-hero"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"eyebrow"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"case-feature-link"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"case-missing"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "근무 요청 검토":
+  [36m<h2[39m
+    [33mclass[39m=[32m"case-hero-title"[39m
+  [36m/>[39m
+
+  Name "목표와 현재 판단":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-goal-title"[39m
+  [36m/>[39m
+
+  Name "확정 사실":
+  [36m<h2 />[39m
+
+  Name "변경 이력":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-timeline-title"[39m
+  [36m/>[39m
+
+  Name "다음 작업":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-command-title"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "근무표 화면에서 자세히 보기 →":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "근무 공백 확인":
+  [36m<dd[39m
+    [33mtitle[39m=[32m"근무 공백 확인"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  --------------------------------------------------
+  region:
+
+  Name "목표와 현재 판단":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"case-goal-title"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  Name "확정 사실":
+  [36m<section[39m
+    [33maria-label[39m=[32m"확정 사실"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  Name "변경 이력":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"case-timeline-title"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"case-refs"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"case-timeline"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li />[39m
+
+  --------------------------------------------------
+  code:
+
+  Name "schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa":
+  [36m<code[39m
+    [33mtitle[39m=[32m"schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  complementary:
+
+  Name "다음 작업":
+  [36m<aside[39m
+    [33maria-labelledby[39m=[32m"case-command-title"[39m
+    [33mclass[39m=[32m"case-command-panel"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<p[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33mclass[39m=[32m"case-command-message"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<header[39m
+      [33mclass[39m=[32m"case-hero"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"eyebrow"[39m
+        [36m>[39m
+          [0m합성 매장 · [0m
+          [0m근무표[0m
+        [36m</p>[39m
+        [36m<h2[39m
+          [33mclass[39m=[32m"case-hero-title"[39m
+        [36m>[39m
+          [0m근무 요청 검토[0m
+        [36m</h2>[39m
+        [36m<p>[39m
+          [0m직원 검토 필요[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"case-feature-link"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무표[0m
+            [0m 화면에서 자세히 보기 →[0m
+          [36m</button>[39m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<dl[39m
+        [33mclass[39m=[32m"case-status-grid"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m상태[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m사람이 처리해야 함[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m실행[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m아직 실행 안 함[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m완료 근거[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m아직 안 끝남[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+      [36m</dl>[39m
+    [36m</header>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"case-layout"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"case-main"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33maria-labelledby[39m=[32m"case-goal-title"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"case-goal-title"[39m
+          [36m>[39m
+            [0m목표와 현재 판단[0m
+          [36m</h2>[39m
+          [36m<dl[39m
+            [33mclass[39m=[32m"case-summary-list"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m목표[0m
+              [36m</dt>[39m
+              [36m<dd[39m
+                [33mtitle[39m=[32m"근무 공백 확인"[39m
+              [36m>[39m
+                [0m확인이 필요합니다 (근무 공백 확인)[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m상태 이유[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m점주 검토 대기[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m상태 근거[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m시스템 기록[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m마지막 변경[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m10월 5일 08:00[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m기한[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m기한 미정[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+          [36m</dl>[39m
+        [36m</section>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"확정 사실"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2>[39m
+            [0m확정 사실[0m
+          [36m</h2>[39m
+          [36m<ul[39m
+            [33mclass[39m=[32m"case-refs"[39m
+          [36m>[39m
+            [36m<li>[39m
+              [36m<code[39m
+                [33mtitle[39m=[32m"schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+              [36m>[39m
+                [0mschedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa[0m
+              [36m</code>[39m
+            [36m</li>[39m
+          [36m</ul>[39m
+        [36m</section>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"case-missing"[39m
+        [36m>[39m
+          [0m아직 기록되지 않았습니다 — [0m
+          [0m계획 · 근거[0m
+        [36m</p>[39m
+        [36m<section[39m
+          [33maria-labelledby[39m=[32m"case-timeline-title"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"case-timeline-title"[39m
+          [36m>[39m
+            [0m변경 이력[0m
+          [36m</h2>[39m
+          [36m<ol[39m
+            [33mclass[39m=[32m"case-timeline"[39m
+          [36m/>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+      [36m<aside[39m
+        [33maria-labelledby[39m=[32m"case-command-title"[39m
+        [33mclass[39m=[32m"case-command-panel"[39m
+      [36m>[39m
+        [36m<h2[39m
+          [33mid[39m=[32m"case-command-title"[39m
+        [36m>[39m
+          [0m다음 작업[0m
+        [36m</h2>[39m
+        [36m<p>[39m
+          [0m현재 허용된 명령이 없습니다.[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"case-command-message"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m/>[39m
+      [36m</aside>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/ManagerCaseVacancyReview.test.tsx:30:28
+     28|     const fetch = vi.fn().mockResolvedValue(new Response('{}', { statu…
+     29|     render(<ManagerCaseDetailSurface bundle={bundle()} storeName="합성 매…
+     30|     fireEvent.click(screen.getByRole('button', { name: '직원 근무 요청 검토' }…
+       |                            ^
+     31|     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/ops…
+     32|     expect(fetch).toHaveBeenCalledOnce(); expect(fetch.mock.calls[0][0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/23]⎯
+
+ FAIL  |components| components/ManagerCaseVacancyReview.test.tsx > existing Case to scoped vacancy review navigation > does not navigate when current store selection authority is denied
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "직원 근무 요청 검토"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"case-hero"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"eyebrow"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"case-feature-link"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"case-missing"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "근무 요청 검토":
+  [36m<h2[39m
+    [33mclass[39m=[32m"case-hero-title"[39m
+  [36m/>[39m
+
+  Name "목표와 현재 판단":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-goal-title"[39m
+  [36m/>[39m
+
+  Name "확정 사실":
+  [36m<h2 />[39m
+
+  Name "변경 이력":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-timeline-title"[39m
+  [36m/>[39m
+
+  Name "다음 작업":
+  [36m<h2[39m
+    [33mid[39m=[32m"case-command-title"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "근무표 화면에서 자세히 보기 →":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  term:
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  Name "":
+  [36m<dt />[39m
+
+  --------------------------------------------------
+  definition:
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "근무 공백 확인":
+  [36m<dd[39m
+    [33mtitle[39m=[32m"근무 공백 확인"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  Name "":
+  [36m<dd />[39m
+
+  --------------------------------------------------
+  region:
+
+  Name "목표와 현재 판단":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"case-goal-title"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  Name "확정 사실":
+  [36m<section[39m
+    [33maria-label[39m=[32m"확정 사실"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  Name "변경 이력":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"case-timeline-title"[39m
+    [33mclass[39m=[32m"case-card"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"case-refs"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"case-timeline"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li />[39m
+
+  --------------------------------------------------
+  code:
+
+  Name "schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa":
+  [36m<code[39m
+    [33mtitle[39m=[32m"schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  complementary:
+
+  Name "다음 작업":
+  [36m<aside[39m
+    [33maria-labelledby[39m=[32m"case-command-title"[39m
+    [33mclass[39m=[32m"case-command-panel"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<p[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33mclass[39m=[32m"case-command-message"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<header[39m
+      [33mclass[39m=[32m"case-hero"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"eyebrow"[39m
+        [36m>[39m
+          [0m합성 매장 · [0m
+          [0m근무표[0m
+        [36m</p>[39m
+        [36m<h2[39m
+          [33mclass[39m=[32m"case-hero-title"[39m
+        [36m>[39m
+          [0m근무 요청 검토[0m
+        [36m</h2>[39m
+        [36m<p>[39m
+          [0m직원 검토 필요[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"case-feature-link"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m근무표[0m
+            [0m 화면에서 자세히 보기 →[0m
+          [36m</button>[39m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<dl[39m
+        [33mclass[39m=[32m"case-status-grid"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m상태[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m사람이 처리해야 함[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m실행[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m아직 실행 안 함[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m완료 근거[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m아직 안 끝남[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+      [36m</dl>[39m
+    [36m</header>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"case-layout"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"case-main"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33maria-labelledby[39m=[32m"case-goal-title"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"case-goal-title"[39m
+          [36m>[39m
+            [0m목표와 현재 판단[0m
+          [36m</h2>[39m
+          [36m<dl[39m
+            [33mclass[39m=[32m"case-summary-list"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m목표[0m
+              [36m</dt>[39m
+              [36m<dd[39m
+                [33mtitle[39m=[32m"근무 공백 확인"[39m
+              [36m>[39m
+                [0m확인이 필요합니다 (근무 공백 확인)[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m상태 이유[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m점주 검토 대기[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m상태 근거[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m시스템 기록[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m마지막 변경[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m10월 5일 08:00[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<dt>[39m
+                [0m기한[0m
+              [36m</dt>[39m
+              [36m<dd>[39m
+                [0m기한 미정[0m
+              [36m</dd>[39m
+            [36m</div>[39m
+          [36m</dl>[39m
+        [36m</section>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"확정 사실"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2>[39m
+            [0m확정 사실[0m
+          [36m</h2>[39m
+          [36m<ul[39m
+            [33mclass[39m=[32m"case-refs"[39m
+          [36m>[39m
+            [36m<li>[39m
+              [36m<code[39m
+                [33mtitle[39m=[32m"schedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+              [36m>[39m
+                [0mschedule-vacancy:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa[0m
+              [36m</code>[39m
+            [36m</li>[39m
+          [36m</ul>[39m
+        [36m</section>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"case-missing"[39m
+        [36m>[39m
+          [0m아직 기록되지 않았습니다 — [0m
+          [0m계획 · 근거[0m
+        [36m</p>[39m
+        [36m<section[39m
+          [33maria-labelledby[39m=[32m"case-timeline-title"[39m
+          [33mclass[39m=[32m"case-card"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"case-timeline-title"[39m
+          [36m>[39m
+            [0m변경 이력[0m
+          [36m</h2>[39m
+          [36m<ol[39m
+            [33mclass[39m=[32m"case-timeline"[39m
+          [36m/>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+      [36m<aside[39m
+        [33maria-labelledby[39m=[32m"case-command-title"[39m
+        [33mclass[39m=[32m"case-command-panel"[39m
+      [36m>[39m
+        [36m<h2[39m
+          [33mid[39m=[32m"case-command-title"[39m
+        [36m>[39m
+          [0m다음 작업[0m
+        [36m</h2>[39m
+        [36m<p>[39m
+          [0m현재 허용된 명령이 없습니다.[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"case-command-message"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m/>[39m
+      [36m</aside>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/ManagerCaseVacancyReview.test.tsx:38:28
+     36|     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}'…
+     37|     render(<ManagerCaseDetailSurface bundle={bundle()} storeName="합성 매…
+     38|     fireEvent.click(screen.getByRole('button', { name: '직원 근무 요청 검토' }…
+       |                            ^
+     39|     await screen.findByText('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세…
+     40|     expect(router.push).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/23]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.test.tsx > PLAN68 own recorded review result > renders the saved confirmed_fair outcome with no reviewer/private text
+TestingLibraryElementError: Unable to find an element with the text: 검토 결과: 기존 요청 유지. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 결과가 기록되어 있습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 결과가 기록되어 있습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffAvailabilityReply.test.tsx:292:18
+    290|     vi.stubGlobal('fetch', fetch);
+    291|     render(<StaffAvailabilityReply vacancyId={id} />);
+    292|     await screen.findByText(outcome === 'confirmed_fair' ? '검토 결과: 기존 …
+       |                  ^
+    293|     expect(document.body.textContent).not.toContain('private-hidden');
+    294|     expect(fetch).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/23]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.test.tsx > PLAN68 own recorded review result > renders the saved adjustment_required outcome with no reviewer/private text
+TestingLibraryElementError: Unable to find an element with the text: 검토 결과: 조정 필요. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 결과가 기록되어 있습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 결과가 기록되어 있습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffAvailabilityReply.test.tsx:292:18
+    290|     vi.stubGlobal('fetch', fetch);
+    291|     render(<StaffAvailabilityReply vacancyId={id} />);
+    292|     await screen.findByText(outcome === 'confirmed_fair' ? '검토 결과: 기존 …
+       |                  ^
+    293|     expect(document.body.textContent).not.toContain('private-hidden');
+    294|     expect(fetch).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > uses the minimal shared read and records an explicit result before refreshing the actual receipt
+TestingLibraryElementError: Unable to find role="button" and name "검토 결과 기록"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:35:33
+     33|     }));
+     34|     render(<VacancyFairnessReview vacancyId={id} storeId={store} />);
+     35|     const submit = await screen.findByRole('button', { name: '검토 결과 기록…
+       |                                 ^
+     36|     expect((submit as HTMLButtonElement).disabled).toBe(true);
+     37|     fireEvent.click(screen.getByRole('radio', { name: '조정 필요' }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > retains the exact command after a lost response and never claims a result before its receipt
+TestingLibraryElementError: Unable to find role="radio" and name "기존 요청 유지"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:60:34
+     58|     }));
+     59|     render(<VacancyFairnessReview vacancyId={id} storeId={store} />);
+     60|     fireEvent.click(await screen.findByRole('radio', { name: '기존 요청 유지…
+       |                                  ^
+     61|     fireEvent.change(screen.getByLabelText('검토 내용'), { target: { value…
+     62|     fireEvent.click(screen.getByRole('button', { name: '검토 결과 기록' }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > refreshes changed authority/state after 403 and does not submit an automatic replacement
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > refreshes changed authority/state after 409 and does not submit an automatic replacement
+TestingLibraryElementError: Unable to find role="radio" and name "조정 필요"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:78:34
+     76|     }));
+     77|     render(<VacancyFairnessReview vacancyId={id} storeId={store} />);
+     78|     fireEvent.click(await screen.findByRole('radio', { name: '조정 필요' }…
+       |                                  ^
+     79|     fireEvent.change(screen.getByLabelText('검토 내용'), { target: { value…
+     80|     fireEvent.click(screen.getByRole('button', { name: '검토 결과 기록' }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > keeps denied upstream payloads and controls hidden
+TestingLibraryElementError: Unable to find an element with the text: 이 계정과 매장으로 요청을 볼 수 없습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:89:18
+     87|     vi.stubGlobal('fetch', vi.fn(async () => json({ reason: 'private r…
+     88|     render(<VacancyFairnessReview vacancyId={id} storeId={store} />);
+     89|     await screen.findByText('이 계정과 매장으로 요청을 볼 수 없습니다.');
+       |                  ^
+     90|     expect(screen.queryByText('private reason')).toBeNull();
+     91|     expect(screen.queryByLabelText('검토 내용')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > does not show a previous store or a new command when the returned store does not match current selection
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:97:18
+     95|     vi.stubGlobal('fetch', vi.fn(async () => json(projection())));
+     96|     render(<VacancyFairnessReview vacancyId={id} storeId={receipt} />);
+     97|     await screen.findByRole('alert');
+       |                  ^
+     98|     expect(screen.queryByLabelText('검토 내용')).toBeNull();
+     99|     expect(screen.queryByRole('radio')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/23]⎯
+
+ FAIL  |components| components/VacancyFairnessReview.test.tsx > VacancyFairnessReview > does not invent review permission from a pending request without server actions
+TestingLibraryElementError: Unable to find an element with the text: 검토를 기록할 권한이 없습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"직원 근무 요청 검토"[39m
+    [36m>[39m
+      [36m<h2>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h2>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/VacancyFairnessReview.test.tsx:105:18
+    103|     vi.stubGlobal('fetch', vi.fn(async () => json(projection(null, [])…
+    104|     render(<VacancyFairnessReview vacancyId={id} storeId={store} />);
+    105|     await screen.findByText('검토를 기록할 권한이 없습니다.');
+       |                  ^
+    106|     expect(screen.queryByRole('radio')).toBeNull();
+    107|     await waitFor(() => expect(screen.queryByLabelText('검토 내용')).toBeN…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/23]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > uses only the selected store for current verified owner
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > uses only the selected store for current verified hq_admin
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > uses only the selected store for current verified store_manager
+TestingLibraryElementError: Unable to find an element with the text: review:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<h1>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h1>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:29:19
+     27|     identity.mockResolvedValue({ actorId: id, tenantId: id, role, acce…
+     28|     render(await page(id.toUpperCase()));
+     29|     expect(screen.getByText(`review:${id}:${store}`)).toBeTruthy();
+       |                   ^
+     30|     expect(context).toHaveBeenCalledOnce();
+     31|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/23]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > does not mount the shared review or read stores for unsupported staff
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > does not mount the shared review or read stores for unsupported auditor
+TestingLibraryElementError: Unable to find an element with the text: 이 계정으로 점주 검토를 볼 수 없습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<h1>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h1>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:35:19
+     33|     identity.mockResolvedValue({ actorId: id, tenantId: id, role });
+     34|     render(await page());
+     35|     expect(screen.getByText('이 계정으로 점주 검토를 볼 수 없습니다.')).toBeTruthy();
+       |                   ^
+     36|     expect(context).not.toHaveBeenCalled();
+     37|     expect(screen.queryByText(/review:/)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/23]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > shows no review before login
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "로그인"
+
+Here are the accessible roles:
+
+  main:
+
+  Name "":
+  [36m<main />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "직원 근무 요청 검토":
+  [36m<h1 />[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<h1>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h1>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:42:19
+     40|     identity.mockResolvedValue(null);
+     41|     render(await page());
+     42|     expect(screen.getByRole('link', { name: '로그인' }).getAttribute('hre…
+       |                   ^
+     43|     expect(context).not.toHaveBeenCalled();
+     44|     expect(screen.queryByText(/review:/)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/23]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > rejects malformed IDs before mounting the shared read
+TestingLibraryElementError: Unable to find an element with the text: 요청 주소를 확인해 주세요.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<h1>[39m
+        [0m직원 근무 요청 검토[0m
+      [36m</h1>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:49:19
+     47|     identity.mockResolvedValue({ actorId: id, tenantId: id, role: 'own…
+     48|     render(await page('invalid'));
+     49|     expect(screen.getByText('요청 주소를 확인해 주세요.')).toBeTruthy();
+       |                   ^
+     50|     expect(context).not.toHaveBeenCalled();
+     51|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/23]⎯
+
+
+ Test Files  5 failed (5)
+      Tests  23 failed | 46 passed (69)
+   Start at  03:01:38
+   Duration  7.93s (transform 208ms, setup 444ms, import 246ms, tests 9.50s, environment 2.38s)
+

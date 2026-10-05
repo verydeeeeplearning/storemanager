@@ -1,0 +1,10 @@
+{
+  "started_at": "2026-10-05T17:59:32.230443+00:00",
+  "args": [
+    "test/integration/test_schedule_vacancy_review_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "finished_at": "2026-10-05T17:59:46.749569+00:00",
+  "exit_code": 0,
+  "log": "/tmp/plan68-review-green.log"
+}

@@ -280,3 +280,18 @@ describe('StaffAvailabilityReply — explicit own-request review', () => {
     expect(writes).not.toHaveBeenCalled();
   });
 });
+
+describe('PLAN68 own recorded review result', () => {
+  it.each(['confirmed_fair', 'adjustment_required'] as const)('renders the saved %s outcome with no reviewer/private text', async (outcome) => {
+    const fetch = vi.fn(async (_url: unknown) => json(projection({ objection_state: 'reviewed',
+      latest_objection_ref: `state:schedule_vacancy_artifacts:${id}`,
+      latest_review_ref: `state:schedule_vacancy_artifacts:${id}`, latest_review_outcome: outcome,
+      reason: 'private-hidden', reviewer_id: 'private-hidden' })));
+    vi.stubGlobal('fetch', fetch);
+    render(<StaffAvailabilityReply vacancyId={id} />);
+    await screen.findByText(outcome === 'confirmed_fair' ? '검토 결과: 기존 요청 유지' : '검토 결과: 조정 필요');
+    expect(document.body.textContent).not.toContain('private-hidden');
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch.mock.calls[0][0]).toBe(`/api/vacancies/${id}/me`);
+  });
+});

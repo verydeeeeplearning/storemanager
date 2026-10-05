@@ -1,0 +1,125 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { identity, openRequest, type Receipt, type Vacancy, type VacancySnapshot } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+import { MANAGER_ADMIN_DSN, MANAGER_APP_DSN, seedManagerDemo } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+
+const root = '/tmp/plan68-review-browser';
+const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+const reason = '합성 검토: 배정 시간을 다시 조정합니다.';
+type Snapshot = VacancySnapshot & { case_count: number; affected_shift_facts_sha256: string;
+  case_events: number; own_objections: { id: string }[];
+  reviews: { id: string; objection_id: string; outcome: string; payload_hash: string;
+    hash_matches: boolean; reviewer_binding_matches: boolean; subject_binding_matches: boolean; reason_sha256: string }[] };
+function oracle<T>(command: 'preflight' | 'prepare' | 'probe', args: string[] = []): T {
+  const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python', join(root, 'fixtures/review.py'),
+    command, MANAGER_APP_DSN, MANAGER_ADMIN_DSN, ...args], { cwd: repo, encoding: 'utf8', shell: false, timeout: 120_000,
+    env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+  expect(result.status, result.stderr || result.error?.name || 'synthetic fixture failed').toBe(0);
+  return JSON.parse(result.stdout) as T;
+}
+test.beforeAll(() => {
+  expect(oracle<{ read_only: boolean }>('preflight').read_only).toBe(true);
+  seedManagerDemo(); mkdirSync(join(root, 'artifacts'), { recursive: true });
+});
+
+test('직원 검토 요청 → 점주의 명시적 검토와 원자 저장 → 직원 결과 확인', async ({ browser }) => {
+  const vacancy = oracle<Vacancy>('prepare');
+  const before = oracle<Snapshot>('probe', [vacancy.vacancy_id]);
+  const staff = await identity(browser, 'staffA', true);
+  const owner = await identity(browser, 'owner');
+  let primaryFailed = false;
+  try {
+    await openRequest(staff.page, vacancy);
+    const objectionResponse = staff.page.waitForResponse((r) => new URL(r.url()).pathname === `/api/vacancies/${vacancy.vacancy_id}/objections/me` && r.request().method() === 'POST');
+    await staff.page.getByRole('button', { name: '근무 요청 검토 요청', exact: true }).click();
+    const objection = await objectionResponse;
+    expect(objection.status()).toBe(201);
+    const requestReceipt = await objection.json() as Receipt;
+    await expect(staff.page.getByText('검토 요청이 기록되어 있습니다', { exact: true })).toBeVisible();
+    const requested = oracle<Snapshot>('probe', [vacancy.vacancy_id]);
+    expect(requested.case.lifecycle).toBe('needs_takeover');
+    expect(requested.own_objections.map((item) => item.id)).toEqual([requestReceipt.id]);
+    expect(requested.effects).toEqual(before.effects);
+
+    await owner.page.goto(`/cases/${vacancy.case_id}`);
+    const link = owner.page.getByRole('button', { name: '직원 근무 요청 검토', exact: true });
+    await expect(link).toBeVisible();
+    const sharedRead = owner.page.waitForResponse((r) => new URL(r.url()).pathname === `/api/vacancies/${vacancy.vacancy_id}/fairness-reviews` && r.request().method() === 'GET');
+    await link.click();
+    const shared = await sharedRead; expect(shared.status()).toBe(200);
+    expect(new URL(owner.page.url()).pathname).toBe(`/ops/schedule/vacancies/${vacancy.vacancy_id}`);
+    const summary = await shared.json();
+    expect(summary.data.requests).toHaveLength(1);
+    expect(summary.data.requests[0].id).toBe(requestReceipt.id);
+    expect(Object.keys(summary.data.requests[0]).sort()).toEqual(['created_at', 'id', 'outcome', 'review_ref']);
+    expect(JSON.stringify(summary)).not.toContain('근무 요청 검토를 요청합니다.');
+    expect(JSON.stringify(summary)).not.toContain('subject_staff_id');
+    const layout = await owner.page.locator('#pos-content').evaluate((main) => ({
+      contentHeight: main.clientHeight, viewportHeight: window.innerHeight,
+      urgentHeight: document.querySelector('.urgent-interrupt')?.getBoundingClientRect().height ?? 0,
+      urgentCount: document.querySelectorAll('.urgent-body li').length,
+    }));
+    expect(layout.urgentCount).toBeGreaterThan(10);
+    expect(layout.contentHeight, '긴급 목록이 점주 본문을 밀어내지 않아야 한다').toBeGreaterThan(layout.viewportHeight / 3);
+    const button = owner.page.getByRole('button', { name: '검토 결과 기록', exact: true });
+    await expect(button).toBeDisabled();
+    await owner.page.getByRole('radio', { name: '조정 필요', exact: true }).check();
+    await owner.page.getByLabel('검토 내용', { exact: true }).fill(reason);
+    const reviewedResponse = owner.page.waitForResponse((r) => new URL(r.url()).pathname === `/api/vacancies/${vacancy.vacancy_id}/fairness-reviews` && r.request().method() === 'POST');
+    await button.click();
+    const reviewed = await reviewedResponse; expect(reviewed.status()).toBe(201);
+    const reviewReceipt = await reviewed.json() as Receipt;
+    expect(reviewReceipt.payload.objection_id).toBe(requestReceipt.id);
+    expect(reviewReceipt.payload.outcome).toBe('adjustment_required');
+    expect(reviewReceipt.effect_capability).toBe('PROPOSAL_ONLY'); expect(reviewReceipt.external_effect_count).toBe(0);
+    await expect(owner.page.getByText('검토 결과: 조정 필요', { exact: true })).toBeVisible();
+    await expect(button).toHaveCount(0);
+
+    const result = await openRequest(staff.page, vacancy);
+    expect(result.data.objection_state).toBe('reviewed');
+    expect(result.data.latest_review_outcome).toBe('adjustment_required');
+    expect(result.data.latest_review_ref).toBe(`state:schedule_vacancy_artifacts:${reviewReceipt.id}`);
+    expect(JSON.stringify(result)).not.toContain(reason);
+    expect(JSON.stringify(result)).not.toContain('reviewer_id');
+    await expect(staff.page.getByText('검토 결과: 조정 필요', { exact: true })).toBeVisible();
+    const after = oracle<Snapshot>('probe', [vacancy.vacancy_id]);
+    expect(after.case_count).toBe(1); expect(after.case.lifecycle).toBe('needs_takeover');
+    expect(after.reviews).toHaveLength(1);
+    expect(after.reviews[0]).toMatchObject({ id: reviewReceipt.id, objection_id: requestReceipt.id,
+      outcome: 'adjustment_required', payload_hash: reviewReceipt.payload_hash,
+      hash_matches: true, reviewer_binding_matches: true, subject_binding_matches: true,
+      reason_sha256: createHash('sha256').update(reason).digest('hex') });
+    expect(after.effects).toEqual(before.effects);
+    expect(after.affected_shift_facts_sha256).toBe(before.affected_shift_facts_sha256);
+    const layouts = [layout];
+    for (const viewport of [{ width: 1024, height: 768 }, { width: 1366, height: 768 }]) {
+      await owner.page.setViewportSize(viewport);
+      const value = await owner.page.locator('#pos-content').evaluate((main) => ({
+        contentHeight: main.clientHeight, viewportHeight: window.innerHeight,
+        urgentHeight: document.querySelector('.urgent-interrupt')?.getBoundingClientRect().height ?? 0,
+        urgentCount: document.querySelectorAll('.urgent-body li').length,
+      }));
+      expect(value.contentHeight).toBeGreaterThan(value.viewportHeight / 3);
+      layouts.push(value);
+    }
+    await owner.page.setViewportSize({ width: 1440, height: 900 });
+    await expect(owner.page.getByText('검토 결과: 조정 필요', { exact: true })).toBeInViewport();
+    const lastUrgent = owner.page.locator('.urgent-body li a').last();
+    await lastUrgent.scrollIntoViewIfNeeded();
+    await expect(lastUrgent).toBeInViewport();
+    await owner.page.screenshot({ path: join(root, 'artifacts/owner-result.png'), fullPage: true });
+    await staff.page.screenshot({ path: join(root, 'artifacts/staff-result.png'), fullPage: true });
+    writeFileSync(join(root, 'artifacts/review.json'), JSON.stringify({ before, requested, after,
+      browser_fixture_auth: true, real_bff_api_postgres: true, owner_layouts: layouts, model_quality_tested: false,
+      physical_device_tested: false, external_effect_delta: 0 }, null, 2));
+  } catch (error) { primaryFailed = true; throw error; }
+  finally {
+    try { await staff.context.close(); await owner.context.close(); }
+    catch (error) { if (!primaryFailed) throw error; }
+  }
+});

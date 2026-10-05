@@ -1,0 +1,205 @@
+{
+  "before": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "c59fc4f3481a026a198cc8f55c8422718004297a71501f4ac124394bf476a397",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "1b8a924a-b1af-4339-9443-5fe433145613",
+        "payload_hash": "9ce56f4fae1563c1ae7a3891d1ca1ffedab684e58bedd937d7cd6cc0bbb81683",
+        "subject_staff_id": null
+      }
+    ],
+    "case": {
+      "case_id": "5b7e4a06-ca2a-5836-8e3e-234e2a180502",
+      "lifecycle": "planned",
+      "version": 3
+    },
+    "case_count": 1,
+    "case_events": 3,
+    "case_events_facts_sha256": "6388731b95261ae49d44205efa0b7f52a6df2f358ef5ac61b78876455e99c16d",
+    "case_facts_sha256": "3cc2b4ee3aacc114e6777bd3d27ac5ca493cb24c96769c69c129a0836cad0517",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 14
+    },
+    "events": 3,
+    "own_objections": [],
+    "reviews": [],
+    "vacancy": {
+      "id": "3dd77b97-beb3-487b-b0bc-4355cf457b5c",
+      "payload_hash": "64f47382b9b18d50f7f4e82181bb6b12a55d755ed6e473b4fc29ea66ebc02b20"
+    }
+  },
+  "requested": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "c59fc4f3481a026a198cc8f55c8422718004297a71501f4ac124394bf476a397",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "1b8a924a-b1af-4339-9443-5fe433145613",
+        "payload_hash": "9ce56f4fae1563c1ae7a3891d1ca1ffedab684e58bedd937d7cd6cc0bbb81683",
+        "subject_staff_id": null
+      },
+      {
+        "artifact_kind": "employee_objection",
+        "id": "52927631-bacd-4fa2-a228-d2df8a7d398c",
+        "payload_hash": "bdc90d925ebb3c14b20e7cf8b52015418041a3c6a7f1573ccb9acb5380611ca8",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      }
+    ],
+    "case": {
+      "case_id": "5b7e4a06-ca2a-5836-8e3e-234e2a180502",
+      "lifecycle": "needs_takeover",
+      "version": 4
+    },
+    "case_count": 1,
+    "case_events": 4,
+    "case_events_facts_sha256": "507033b8fabb7ab10be6a82a1874855776cdeffb01343dca6f078122b26240ef",
+    "case_facts_sha256": "60b42ae430475f2af63fb0853b3a8a5d78ed98be17890b45313d34c842ef1fc7",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 14
+    },
+    "events": 4,
+    "own_objections": [
+      {
+        "command_sha256": "72bf11446fdbb3604de75b3663095ade6211988e5a54b1e00922b22a1879dee6",
+        "evidence_refs_empty": true,
+        "fixed_reason_matches": true,
+        "id": "52927631-bacd-4fa2-a228-d2df8a7d398c",
+        "key_sha256": "4bfea3b4d8afa167623c74cd11793fad3f31d17966747bed002d56a42daf8f5a",
+        "payload_hash": "bdc90d925ebb3c14b20e7cf8b52015418041a3c6a7f1573ccb9acb5380611ca8",
+        "payload_rehashed_matches": true,
+        "payload_shape_matches": true,
+        "review_required": true,
+        "staff_binding_matches": true
+      }
+    ],
+    "reviews": [],
+    "vacancy": {
+      "id": "3dd77b97-beb3-487b-b0bc-4355cf457b5c",
+      "payload_hash": "64f47382b9b18d50f7f4e82181bb6b12a55d755ed6e473b4fc29ea66ebc02b20"
+    }
+  },
+  "after": {
+    "affected_shift_count": 1,
+    "affected_shift_facts_sha256": "c59fc4f3481a026a198cc8f55c8422718004297a71501f4ac124394bf476a397",
+    "artifacts": [
+      {
+        "artifact_kind": "candidate_snapshot",
+        "id": "1b8a924a-b1af-4339-9443-5fe433145613",
+        "payload_hash": "9ce56f4fae1563c1ae7a3891d1ca1ffedab684e58bedd937d7cd6cc0bbb81683",
+        "subject_staff_id": null
+      },
+      {
+        "artifact_kind": "employee_objection",
+        "id": "52927631-bacd-4fa2-a228-d2df8a7d398c",
+        "payload_hash": "bdc90d925ebb3c14b20e7cf8b52015418041a3c6a7f1573ccb9acb5380611ca8",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      },
+      {
+        "artifact_kind": "fairness_review",
+        "id": "eda600b3-3968-4b0f-80bb-7c9680a7cea0",
+        "payload_hash": "04ad948968e2c5c590c8103e50cb3029dad86e4f415cea95f07bc83c2f7f3c01",
+        "subject_staff_id": "00000000-0000-4000-8000-0000000000b1"
+      }
+    ],
+    "case": {
+      "case_id": "5b7e4a06-ca2a-5836-8e3e-234e2a180502",
+      "lifecycle": "needs_takeover",
+      "version": 4
+    },
+    "case_count": 1,
+    "case_events": 4,
+    "case_events_facts_sha256": "507033b8fabb7ab10be6a82a1874855776cdeffb01343dca6f078122b26240ef",
+    "case_facts_sha256": "60b42ae430475f2af63fb0853b3a8a5d78ed98be17890b45313d34c842ef1fc7",
+    "effects": {
+      "approval_requests": 6,
+      "approved_action_steps": 0,
+      "approved_step_receipts": 0,
+      "driver_calls": 0,
+      "graph_runs": 67,
+      "graph_runs_facts_sha256": "82b64eb875aebaf1174f803d6346000d955b4c02be129f4bd083076abfa12958",
+      "outbox": 0,
+      "outbox_facts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outbox_results": 0,
+      "receipt_facts_sha256": "e3bb1c028fefb8d1be5483e9608c1099ddb21d968728724823c5d809b5afa82f",
+      "shifts": 14
+    },
+    "events": 4,
+    "own_objections": [
+      {
+        "command_sha256": "72bf11446fdbb3604de75b3663095ade6211988e5a54b1e00922b22a1879dee6",
+        "evidence_refs_empty": true,
+        "fixed_reason_matches": true,
+        "id": "52927631-bacd-4fa2-a228-d2df8a7d398c",
+        "key_sha256": "4bfea3b4d8afa167623c74cd11793fad3f31d17966747bed002d56a42daf8f5a",
+        "payload_hash": "bdc90d925ebb3c14b20e7cf8b52015418041a3c6a7f1573ccb9acb5380611ca8",
+        "payload_rehashed_matches": true,
+        "payload_shape_matches": true,
+        "review_required": true,
+        "staff_binding_matches": true
+      }
+    ],
+    "reviews": [
+      {
+        "hash_matches": true,
+        "id": "eda600b3-3968-4b0f-80bb-7c9680a7cea0",
+        "objection_id": "52927631-bacd-4fa2-a228-d2df8a7d398c",
+        "outcome": "adjustment_required",
+        "payload_hash": "04ad948968e2c5c590c8103e50cb3029dad86e4f415cea95f07bc83c2f7f3c01",
+        "reason_sha256": "b90cfd9ce83a02f93cba075f9b8c3407550722fbb60a26f3b6b46af53614e8da",
+        "reviewer_binding_matches": true,
+        "subject_binding_matches": true
+      }
+    ],
+    "vacancy": {
+      "id": "3dd77b97-beb3-487b-b0bc-4355cf457b5c",
+      "payload_hash": "64f47382b9b18d50f7f4e82181bb6b12a55d755ed6e473b4fc29ea66ebc02b20"
+    }
+  },
+  "browser_fixture_auth": true,
+  "real_bff_api_postgres": true,
+  "owner_layouts": [
+    {
+      "contentHeight": 546,
+      "viewportHeight": 900,
+      "urgentHeight": 290.5,
+      "urgentCount": 14
+    },
+    {
+      "contentHeight": 457,
+      "viewportHeight": 768,
+      "urgentHeight": 258.8125,
+      "urgentCount": 14
+    },
+    {
+      "contentHeight": 457,
+      "viewportHeight": 768,
+      "urgentHeight": 258.8125,
+      "urgentCount": 14
+    }
+  ],
+  "model_quality_tested": false,
+  "physical_device_tested": false,
+  "external_effect_delta": 0
+}

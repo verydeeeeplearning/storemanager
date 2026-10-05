@@ -1,0 +1,99 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx (7 tests | 6 failed) 77ms
+     × uses only the selected store for current verified hq_admin 4ms
+     × uses only the selected store for current verified store_manager 2ms
+     × does not mount the shared review or read stores for unsupported staff 3ms
+     × does not mount the shared review or read stores for unsupported auditor 3ms
+     × shows no review before login 47ms
+     × rejects malformed IDs before mounting the shared read 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > uses only the selected store for current verified hq_admin
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > uses only the selected store for current verified store_manager
+AssertionError: expected "vi.fn()" to be called once, but got 2 times
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:30:21
+     28|     render(await page(id.toUpperCase()));
+     29|     expect(screen.getByText(`review:${id}:${store}`)).toBeTruthy();
+     30|     expect(context).toHaveBeenCalledOnce();
+       |                     ^
+     31|   });
+     32|   it.each(['staff', 'auditor'])('does not mount the shared review or r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > does not mount the shared review or read stores for unsupported staff
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > does not mount the shared review or read stores for unsupported auditor
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+
+Number of calls: 1
+
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:36:25
+     34|     render(await page());
+     35|     expect(screen.getByText('이 계정으로 점주 검토를 볼 수 없습니다.')).toBeTruthy();
+     36|     expect(context).not.toHaveBeenCalled();
+       |                         ^
+     37|     expect(screen.queryByText(/review:/)).toBeNull();
+     38|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > shows no review before login
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+
+Number of calls: 1
+
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:43:25
+     41|     render(await page());
+     42|     expect(screen.getByRole('link', { name: '로그인' }).getAttribute('hre…
+     43|     expect(context).not.toHaveBeenCalled();
+       |                         ^
+     44|     expect(screen.queryByText(/review:/)).toBeNull();
+     45|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |components| app/ops/schedule/vacancies/[vacancyId]/page.test.tsx > owner vacancy review entry > rejects malformed IDs before mounting the shared read
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+
+Number of calls: 1
+
+ ❯ app/ops/schedule/vacancies/[vacancyId]/page.test.tsx:50:25
+     48|     render(await page('invalid'));
+     49|     expect(screen.getByText('요청 주소를 확인해 주세요.')).toBeTruthy();
+     50|     expect(context).not.toHaveBeenCalled();
+       |                         ^
+     51|   });
+     52| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  6 failed | 63 passed (69)
+   Start at  03:03:01
+   Duration  816ms (transform 179ms, setup 278ms, import 289ms, tests 582ms, environment 1.40s)
+

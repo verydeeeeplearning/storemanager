@@ -101,3 +101,25 @@ describe('U07 GREEN-only narrow return-target public contract', () => {
     expect(valid.searchParams.get('reason')).toBe('expired');
   });
 });
+
+describe('PLAN68 employee review outcome is narrow and tied to a current own request', () => {
+  const reviewRef = `state:schedule_vacancy_artifacts:${id}`;
+  it.each(['confirmed_fair', 'adjustment_required'] as const)('projects only the recorded %s outcome', (outcome) => {
+    const value = parseStaffVacancy(envelope({ objection_state: 'reviewed', latest_objection_ref: reviewRef, latest_review_outcome: outcome,
+      latest_review_ref: reviewRef, private_reason: 'synthetic-private', reviewer_id: 'synthetic-private' }), id);
+    expect(value).toMatchObject({ objectionState: 'reviewed', reviewOutcome: outcome, reviewRef });
+    expect(JSON.stringify(value)).not.toContain('synthetic-private');
+  });
+  it.each([
+    { latest_review_outcome: 'confirmed' }, { latest_review_outcome: ['confirmed_fair'] },
+    { latest_review_outcome: 'confirmed_fair', latest_review_ref: 'foreign' },
+    { objection_state: 'pending', latest_review_outcome: 'adjustment_required' },
+    { latest_review_outcome: 'confirmed_fair', latest_objection_ref: 'foreign' },
+    { latest_review_outcome: 'confirmed_fair', latest_objection_ref: undefined },
+  ])('does not fabricate a successful current review from inconsistent source %j', (change) => {
+    expect(parseStaffVacancy(envelope({ objection_state: 'reviewed', latest_objection_ref: reviewRef, latest_review_ref: reviewRef, ...change }), id)).toBeNull();
+  });
+  it('keeps older reviewed records without an outcome generic rather than inventing a result', () => {
+    expect(parseStaffVacancy(envelope({ objection_state: 'reviewed' }), id)).toMatchObject({ reviewOutcome: null, reviewRef: null });
+  });
+});

@@ -1,0 +1,93 @@
+{
+  "at": "2026-10-05T18:18:42.382206+00:00",
+  "baseline_head": "136cc69470f3155b1980f8f6626f152a5ba1571c",
+  "source_files": [
+    {
+      "path": "src/infrastructure/api/schedules.py",
+      "sha256": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027"
+    },
+    {
+      "path": "test/integration/test_schedule_vacancy_review_pg.py",
+      "sha256": "254252431395c6ad72a2dde445ca8e414a334f0036f5258dcf47a7969896dd01"
+    },
+    {
+      "path": "web/app/api/vacancies/[[...operation]]/route.test.ts",
+      "sha256": "2f1661368b6b1027deea6de66c06bc8c969c89a91af9fbad2075643200e83416"
+    },
+    {
+      "path": "web/app/api/vacancies/[[...operation]]/route.ts",
+      "sha256": "a00149fdbc42e94457fc310a297efafbe8480f4b0da9d565b6efe44a4e5b3ccc"
+    },
+    {
+      "path": "web/app/globals.css",
+      "sha256": "2e5adb73167f618f2311b4f1f77b98319132dcb29db6d1c6bd92afb3647f16cd"
+    },
+    {
+      "path": "web/app/ops/schedule/vacancies/[vacancyId]/page.test.tsx",
+      "sha256": "8454d9957a9ab42e95bfc6e1b8b00bf9df54913e05fda9a07dddbf927b3eb6f1"
+    },
+    {
+      "path": "web/app/ops/schedule/vacancies/[vacancyId]/page.tsx",
+      "sha256": "2ba485a8ce2e13ba35b912a44dc798e898f2b51e80e40fe1366ce0a080d5e7b8"
+    },
+    {
+      "path": "web/components/ManagerCaseDetailSurface.tsx",
+      "sha256": "d7635aab91afe5864d55a45960eee97b60cc0d65de6a09e6194a36eed7700535"
+    },
+    {
+      "path": "web/components/ManagerCaseVacancyReview.test.tsx",
+      "sha256": "d16ea625dc6efd8e8b09b5cac3762ad5b05e6ba2de6edce7f4766ee18c71a20d"
+    },
+    {
+      "path": "web/components/StaffAvailabilityReply.test.tsx",
+      "sha256": "e357c556bbd1a4439d2425eea7e52595be47b9dfd6ee80d845718c56f22dd4d2"
+    },
+    {
+      "path": "web/components/StaffAvailabilityReply.tsx",
+      "sha256": "01617525c8fe5e462a20c7786a87d535af825f7defe23e2597fa58e56e935988"
+    },
+    {
+      "path": "web/components/VacancyFairnessReview.test.tsx",
+      "sha256": "f8f1e993d359f6a32a01055380ed76fa893c4772ef0ddcc2c0c80a479fd36181"
+    },
+    {
+      "path": "web/components/VacancyFairnessReview.tsx",
+      "sha256": "845ddd3d82d31b523cefb4826b853d06612f6f7dd83ac51eba7262a21fe32424"
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "sha256": "2b030e7d1a5e23544c5792b4a70defb8415fa85c219a7e6961d630717f3080da"
+    },
+    {
+      "path": "web/lib/manager-bff.ts",
+      "sha256": "a556cd6eb6c9378c3f01926216edf5e1031a4797b9e555dad8fb9fb03dc64fac"
+    },
+    {
+      "path": "web/lib/staff-vacancy.test.ts",
+      "sha256": "cd4cf97f88c8e22d7d09467e7cd816cf0d9428188e701be4a181842b4675eca8"
+    },
+    {
+      "path": "web/lib/staff-vacancy.ts",
+      "sha256": "b82865c81c61a800710467b9c3ffb1b09f7e24eef68a4f83eec253770a49ab64"
+    },
+    {
+      "path": "web/lib/vacancy-review.test.ts",
+      "sha256": "40b25d4e3910cd3f458394a7c5d473215f5e129c533e562e119d9ebb22003889"
+    },
+    {
+      "path": "web/lib/vacancy-review.ts",
+      "sha256": "e97ad183eb7f991548fb9d377e60a12091795e8e0e1f44807d3fb643fb7d393b"
+    }
+  ],
+  "browser_fixture_auth": true,
+  "real_local_bff_api_pg": true,
+  "core_port": 55468,
+  "browser_db": "storeos_dev_plan68_e2e",
+  "core_db": "storeos_plan68_m3_20261005",
+  "new_containers": 0,
+  "external_effect_delta": 0,
+  "model_quality_tested": false,
+  "physical_device_tested": false,
+  "full_current_bundle": "not_run_yet",
+  "official_status_promoted": false
+}

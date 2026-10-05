@@ -1,0 +1,47 @@
+"""Existing guarded synthetic browser fixture plus a read-only review oracle."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+from uuid import UUID
+
+sys.path.insert(0, str(Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/u08-objection-ui-browser-draft/fixtures')))
+from objection import objection_probe, prepare  # noqa: E402
+from common import DEV_TENANT_ID, DEV_STORE_ID, DEV_INVITEE_ACTOR_ID, DEV_ACTOR_ID, cli, connection, preflight  # noqa: E402
+from psycopg.rows import dict_row  # noqa: E402
+from src.domain.value_objects.approval import canonical_payload_hash  # noqa: E402
+
+
+def probe(admin_dsn, vacancy_id):
+    vacancy_id = str(UUID(vacancy_id))
+    result = objection_probe(admin_dsn, vacancy_id)
+    with connection(admin_dsn, row_factory=dict_row) as conn:
+        rows = conn.execute(
+            "SELECT id::text,payload,payload_hash,subject_staff_id::text,actor_id,actor_role "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND store_id=%s "
+            "AND vacancy_id=%s AND artifact_kind='fairness_review' ORDER BY created_at,id",
+            (DEV_TENANT_ID, DEV_STORE_ID, vacancy_id),
+        ).fetchall()
+    result['reviews'] = [{
+        'id': row['id'], 'payload_hash': row['payload_hash'],
+        'hash_matches': canonical_payload_hash(row['payload']) == row['payload_hash'],
+        'objection_id': row['payload'].get('objection_id'), 'outcome': row['payload'].get('outcome'),
+        'reviewer_binding_matches': row['actor_id'] == DEV_ACTOR_ID and row['actor_role'] == 'owner'
+        and row['payload'].get('reviewer_id') == DEV_ACTOR_ID,
+        'subject_binding_matches': row['subject_staff_id'] == DEV_INVITEE_ACTOR_ID,
+        'reason_sha256': hashlib.sha256(str(row['payload'].get('reason')).encode()).hexdigest(),
+    } for row in rows]
+    return result
+
+
+def main(command, app_dsn, admin_dsn, args):
+    if command == 'preflight': return preflight(command, app_dsn, admin_dsn, args)
+    if command == 'prepare' and not args: return prepare(app_dsn, admin_dsn)
+    if command == 'probe' and len(args) == 1: return probe(admin_dsn, args[0])
+    raise RuntimeError('unsupported synthetic review operation')
+
+
+if __name__ == '__main__':
+    cli(main)
