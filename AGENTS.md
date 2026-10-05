@@ -13,6 +13,7 @@
 |---|---|---|
 | 코드를 고친다(TDD 사이클·품질 게이트·자가검증) | `docs/HARNESS_PROTOCOL.md` | 9.6KB |
 | 다음 구현 작업을 결정한다 | `docs/plans/PLAN_00_index.md` §1.1 → `docs/plans/PLAN_25_phase1_wbs.md` | — |
+| PLAN68(자율형 매니저) 작업을 이어받는다 | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
 | 백엔드 커널 구현에 착수한다(현재 상태·차단 항목·사람 개입) | `docs/agents/execution-status.md` | 12KB |
 | 테스트·E2E 를 돌린다, 또는 `web/` 을 고쳤다 | `docs/agents/e2e-control.md` | 35KB |
 | LangChain·LangGraph·Deep Agents 코드를 만진다 | `docs/agents/langchain-ecosystem.md` | 6.6KB |
