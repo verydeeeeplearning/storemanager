@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { staffRequestAuthPath, staffRequestReturnTarget } from '@/lib/staff-vacancy';
 
 // 🔴 **초대 경로는 로그아웃 상태를 위한 것이다** (감사 2026-09-03).
 //
@@ -50,13 +51,16 @@ export async function updateSession(request: NextRequest) {
   // 빈 객체로 삼켜 세션 만료 원인이 사라지는 문제 방지. 실제 identity 검증은 각 route의
   // getVerifiedIdentity가 수행한다(E2E 쿠키는 HMAC 검증 — lib/e2e-session.ts).
   const isApi = path.startsWith('/api/');
+  const candidateTarget = staffRequestReturnTarget(path);
+  const returnTarget = candidateTarget.kind === 'valid'
+    ? candidateTarget : staffRequestReturnTarget(undefined);
   if (isE2EMockEnabled() && request.cookies.has('storeos_e2e_session')) return response;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
     if (isApi) return NextResponse.json({ detail: '인증이 구성되지 않았습니다.' }, { status: 401 });
-    return NextResponse.redirect(new URL('/login?reason=auth_not_configured', request.url));
+    return NextResponse.redirect(new URL(staffRequestAuthPath('/login', returnTarget, 'auth_not_configured'), request.url));
   }
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -71,7 +75,7 @@ export async function updateSession(request: NextRequest) {
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims) {
     if (isApi) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL(staffRequestAuthPath('/login', returnTarget), request.url));
   }
   return response;
 }

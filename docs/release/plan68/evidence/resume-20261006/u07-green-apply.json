@@ -1,0 +1,57 @@
+{
+  "at": "2026-10-05T16:57:42.264434+00:00",
+  "head": "1765c4e5ebd803c36e4aeb8bb49b7ec3fa626a9e",
+  "red": {
+    "failed": 71,
+    "passed": 72,
+    "selected": 143,
+    "log": "u07-red.log",
+    "meaningful": true,
+    "failure_scope": "request preservation; next-present denial; actual route/login/proxy entry points"
+  },
+  "candidate_manifest_sha256": "ffcceebbae1c0a0d9736885aa283e191bbc31b3a9ab61fbd96f257cc580b072c",
+  "source_files": [
+    {
+      "path": "web/lib/staff-vacancy.ts",
+      "baseline_sha256": "422a67581daa2898f846ed217bbfeac7f5fae20efec421dc0928bd78a9facaf3",
+      "candidate_sha256": "d5d7f8d6c70021f994c4b70825ff410d17259f676213428594bbe73aac7c0678"
+    },
+    {
+      "path": "web/lib/supabase/proxy.ts",
+      "baseline_sha256": "3286353f251a8b65e6a4fec76fa9054983d9f5010bc5bc4a78e4871daaecc6fc",
+      "candidate_sha256": "e3e5b1f8aa13530ff89ef5f70d2508aaec8d218b983b619927cd91ca42679282"
+    },
+    {
+      "path": "web/app/login/page.tsx",
+      "baseline_sha256": "5a027c2f8ec3aedc561e53b87e68d121cb71c79e3c4e6e0c2b14a827ed145ddc",
+      "candidate_sha256": "2bda5673fdeb619e6dc2028ba1900745b5dc7abbb4e1cadb3d520405b4505822"
+    },
+    {
+      "path": "web/components/LoginForm.tsx",
+      "baseline_sha256": "e5c9b045d115f6c59fe0aa5dd9b7a5851aa0bb5eb2b906389cfb98fdf292dafa",
+      "candidate_sha256": "010cc6d099a459cb4601bb1b862d36d3b489d5feb70d2f249206c521e1a48f67"
+    },
+    {
+      "path": "web/components/OAuthButtons.tsx",
+      "baseline_sha256": "db069c630f114003783d75692265ccb6b92b703f5ca5708b90328349ef199809",
+      "candidate_sha256": "27c67920da3f221a69da199c66c9d425843e899b39ed53a14cc6b1b67bc2ea09"
+    },
+    {
+      "path": "web/app/auth/confirm/route.ts",
+      "baseline_sha256": "9f7f4b985967c63bd1d78a23a783a3484b9e45bfe53b715c089b2d5e404e13fd",
+      "candidate_sha256": "ff8784be231aa22291011317a106b137ed2b3a97b54f08902fbb6500bfe2b6f0"
+    },
+    {
+      "path": "web/app/auth/callback/route.ts",
+      "baseline_sha256": "4e74293cef4e60d6cc272254c896a1b4ba59cf82ba2110e12043e58512fa085c",
+      "candidate_sha256": "67bcdf7baa9c1b6036072a14dad0eaf99925a1a2c83b9581dbbcc13817f47f28"
+    },
+    {
+      "path": "web/app/work/vacancies/[vacancyId]/page.tsx",
+      "baseline_sha256": "41e9a7ac4477e0434ecf1f194b42f7b6057ea32f3794248f2799ca334a7e3253",
+      "candidate_sha256": "15c516a0a18a2af47538510c57bd3073e549ad5e58feff355a724d08bed9f6da"
+    }
+  ],
+  "preserved_existing_dirty_tests": true,
+  "added_helper_tests": 25
+}

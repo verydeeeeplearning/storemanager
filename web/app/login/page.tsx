@@ -3,13 +3,14 @@ import { BrandMark } from '@/components/BrandMark';
 import { LoginForm } from '@/components/LoginForm';
 import { OAuthButtons } from '@/components/OAuthButtons';
 import { loginReasonNotice } from '@/lib/login-reason';
+import { staffRequestReturnTarget } from '@/lib/staff-vacancy';
 
 export const metadata: Metadata = { title: '로그인' };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string }>;
+  searchParams: Promise<{ reason?: string; next?: string | string[] }>;
 }) {
   /*
     🔴 **왜 튕겼는지 화면에 한 줄도 없었다** (리뷰 A-23). 이유는 주소창의
@@ -18,7 +19,13 @@ export default async function LoginPage({
        않았다"* 는 뜻이라 읽을 수 있었어도 틀린 안내를 읽는다.
     🔒 모르는 코드면 `null` 이다 — 없는 설명을 지어내지 않는다.
   */
-  const notice = loginReasonNotice((await searchParams).reason);
+  const query = await searchParams;
+  const returnTarget = staffRequestReturnTarget(query.next);
+  const invalidNotice = loginReasonNotice('invalid_link');
+  const notice = returnTarget.kind === 'invalid' && invalidNotice
+    ? { ...invalidNotice, next: '받은 요청 링크를 확인해 다시 열어 주세요.', retryable: false }
+    : loginReasonNotice(query.reason);
+  const returnTo = returnTarget.kind === 'valid' ? returnTarget.path : undefined;
 
   return (
     <main className="login-shell">
@@ -43,10 +50,14 @@ export default async function LoginPage({
           ) : null}
           {/* 🔒 가입 경로는 OAuth 다 — 매직링크는 `shouldCreateUser:false` 라 기존 사용자
               전용이다. 신규 가입을 매직링크로 안내하면 계정이 만들어지지 않는다. */}
-          <OAuthButtons />
-          <p>이미 초대받으셨나요? 이메일로 일회용 로그인 링크를 보내드릴게요.</p>
-          <LoginForm />
-          <div className="guardrail">링크는 한 번만 사용할 수 있으며 만료되면 새로 요청할 수 있습니다.</div>
+          {returnTarget.kind === 'invalid' ? null : (
+            <>
+              <OAuthButtons returnTo={returnTo} />
+              <p>이미 초대받으셨나요? 이메일로 일회용 로그인 링크를 보내드릴게요.</p>
+              <LoginForm returnTo={returnTo} />
+              <div className="guardrail">링크는 한 번만 사용할 수 있으며 만료되면 새로 요청할 수 있습니다.</div>
+            </>
+          )}
         </div>
       </section>
     </main>

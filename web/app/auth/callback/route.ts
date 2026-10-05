@@ -3,6 +3,7 @@ import { getVerifiedIdentity } from '@/lib/auth';
 import { INVITE_COOKIE, planCallback } from '@/lib/invite-flow';
 import { decideBootstrap, FIRST_RUN_LANDING } from '@/lib/onboarding-bootstrap';
 import { createClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
+import { staffRequestAuthPath, staffRequestReturnTarget } from '@/lib/staff-vacancy';
 
 /**
  * OAuth 콜백 (PLAN_49 M1.4 · `31` §1 · `23` §2.1·[L3]).
@@ -20,17 +21,20 @@ import { createClient, isServerSupabaseConfigured } from '@/lib/supabase/server'
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code');
   const oauthError = request.nextUrl.searchParams.get('error');
+  const values = request.nextUrl.searchParams.getAll('next');
+  const returnTarget = staffRequestReturnTarget(values.length === 0 ? undefined : values.length === 1 ? values[0] : values);
+  const login = (reason: string) => NextResponse.redirect(new URL(staffRequestAuthPath('/login', returnTarget, reason), request.url));
   if (oauthError) {
-    return NextResponse.redirect(new URL('/login?reason=oauth_denied', request.url));
+    return login('oauth_denied');
   }
   if (!isServerSupabaseConfigured() || !code) {
-    return NextResponse.redirect(new URL('/login?reason=invalid_link', request.url));
+    return login('invalid_link');
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.session) {
-    return NextResponse.redirect(new URL('/login?reason=expired', request.url));
+    return login('expired');
   }
 
   // 🔴 **초대 합류 중이면 워크스페이스를 만들지 않는다** (`F0` · 2026-08-17).
@@ -41,6 +45,13 @@ export async function GET(request: NextRequest) {
   const plan = planCallback(request.cookies.get(INVITE_COOKIE)?.value);
   if (plan.kind === 'join') {
     return NextResponse.redirect(new URL(plan.landing, request.url));
+  }
+
+  if (returnTarget.kind === 'invalid') return login('invalid_link');
+  if (returnTarget.kind === 'valid') {
+    const identity = await getVerifiedIdentity();
+    if (!identity || !identity.accessToken) return login('unauthorized');
+    return NextResponse.redirect(new URL(returnTarget.path, request.url));
   }
 
   const outcome = await provision(data.session.access_token);

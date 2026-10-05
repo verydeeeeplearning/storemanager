@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { staffRequestAuthPath, staffRequestReturnTarget } from '@/lib/staff-vacancy';
 
 /**
  * 🔒 **결과는 세 갈래다** — 보냈다(성공) · 못 보냈다(일시 장애) · 설정이 없다(영구 차단).
@@ -10,13 +11,18 @@ import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
  */
 type Notice = { text: string; tone: 'done' | 'error' | 'blocked' };
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo?: unknown } = {}) {
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
   function submit(event: React.FormEvent) {
     event.preventDefault();
     startTransition(async () => {
+      const returnTarget = staffRequestReturnTarget(returnTo);
+      if (returnTarget.kind === 'invalid') {
+        setNotice({ text: '요청 링크를 사용할 수 없습니다. 받은 요청 링크를 확인해 다시 열어 주세요.', tone: 'blocked' });
+        return;
+      }
       // ⚠️ 다시 눌러도 열리지 않는다 — "잠시 후 다시" 로 안내하지 않는다.
       if (!isSupabaseConfigured()) {
         setNotice({
@@ -28,7 +34,10 @@ export function LoginForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/confirm` },
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: `${window.location.origin}${staffRequestAuthPath('/auth/confirm', returnTarget)}`,
+        },
       });
       setNotice(
         error

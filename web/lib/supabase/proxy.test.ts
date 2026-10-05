@@ -63,3 +63,100 @@ describe('프록시 공개 경로', () => {
     expect(isPublicPath('/invited-guests')).toBe(false);
   });
 });
+
+// U07: use the existing updateSession entry point, with no fixture-session bypass.
+import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { updateSession } from './proxy';
+
+const staffReturnSdk = vi.hoisted(() => ({ create: vi.fn(), claims: vi.fn() }));
+vi.mock('@supabase/ssr', () => ({ createServerClient: staffReturnSdk.create }));
+vi.mock('@/lib/e2e-mock', () => ({ isE2EMockEnabled: () => false }));
+const returnId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const returnPath = `/work/vacancies/${returnId}`;
+type CookieBridge = { cookies: { setAll: (items: { name: string; value: string; options?: { path?: string; httpOnly?: boolean } }[]) => void } };
+let bridge: CookieBridge;
+beforeEach(() => {
+  staffReturnSdk.create.mockReset();
+  staffReturnSdk.claims.mockReset();
+  staffReturnSdk.claims.mockResolvedValue({ data: { claims: null }, error: null });
+  staffReturnSdk.create.mockImplementation((_url, _key, options: CookieBridge) => {
+    bridge = options;
+    return { auth: { getClaims: staffReturnSdk.claims } };
+  });
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://u07-auth.synthetic.invalid');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'synthetic-publishable-key');
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('U07 actual proxy staff-request return', () => {
+  it('keeps the logged-out request private and carries only its canonical path into login', async () => {
+    const request = new NextRequest(`https://u07.synthetic.invalid/work/vacancies/${returnId.toUpperCase()}?actor_id=foreign&store_id=foreign&next=https://foreign.synthetic.invalid`);
+    const response = await updateSession(request);
+    const url = new URL(response.headers.get('location')!);
+    expect(response.status).toBe(307);
+    expect(url.origin).toBe('https://u07.synthetic.invalid');
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+    expect([...url.searchParams.keys()]).toEqual(['next']);
+    expect(url.href).not.toContain('foreign');
+    expect(staffReturnSdk.claims).toHaveBeenCalledOnce();
+    expect(response.headers.get('x-middleware-next')).toBeNull();
+  });
+
+  it('retains the request when auth configuration is absent, without constructing an SDK client', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', '');
+    const response = await updateSession(new NextRequest(`https://u07.synthetic.invalid${returnPath}`));
+    const url = new URL(response.headers.get('location')!);
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.get('reason')).toBe('auth_not_configured');
+    expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+    expect(staffReturnSdk.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves the staff target when claim verification errors even if untrusted claim data is present', async () => {
+    staffReturnSdk.claims.mockResolvedValue({ data: { claims: { sub: returnId } }, error: { message: 'synthetic auth failure' } });
+    const response = await updateSession(new NextRequest(`https://u07.synthetic.invalid${returnPath}`));
+    const url = new URL(response.headers.get('location')!);
+    expect(response.status).toBe(307);
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+    expect(response.headers.get('x-middleware-next')).toBeNull();
+  });
+
+  it.each(['/today', '/work/vacancies/not-a-uuid', `${returnPath}/other`, `${returnPath}/`, `/work/vacancies/%61${returnId.slice(1)}`])('does not turn noncanonical private pathname %s into a return target', async (path) => {
+    const response = await updateSession(new NextRequest(`https://u07.synthetic.invalid${path}?next=${encodeURIComponent(returnPath)}`));
+    const url = new URL(response.headers.get('location')!);
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.has('next')).toBe(false);
+  });
+
+  it.each([true, false])('preserves unauthenticated API 401 JSON with no Location (configured=%s)', async (configured) => {
+    if (!configured) vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', '');
+    const response = await updateSession(new NextRequest(`https://u07.synthetic.invalid/api/vacancies/${returnId}/me?next=${encodeURIComponent(returnPath)}`));
+    expect(response.status).toBe(401);
+    expect(response.headers.get('location')).toBeNull();
+    expect(await response.json()).toEqual({ detail: configured ? '로그인이 필요합니다.' : '인증이 구성되지 않았습니다.' });
+  });
+
+  it('preserves the actual session-refresh response and its cookies for an authenticated staff request', async () => {
+    staffReturnSdk.claims.mockImplementation(async () => {
+      bridge.cookies.setAll([{ name: 'synthetic-refresh', value: 'refreshed', options: { path: '/', httpOnly: true } }]);
+      return { data: { claims: { sub: returnId } }, error: null };
+    });
+    const request = new NextRequest(`https://u07.synthetic.invalid${returnPath}`);
+    const response = await updateSession(request);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.cookies.get('synthetic-refresh')?.value).toBe('refreshed');
+    expect(response.cookies.get('synthetic-refresh')?.httpOnly).toBe(true);
+    expect(request.cookies.get('synthetic-refresh')?.value).toBe('refreshed');
+  });
+
+  it('keeps the existing public callback/invite bypass without creating a new public staff route', async () => {
+    const response = await updateSession(new NextRequest('https://u07.synthetic.invalid/invite/u07_synthetic_invite_token_123456789'));
+    expect(response.headers.get('location')).toBeNull();
+    expect(staffReturnSdk.create).not.toHaveBeenCalled();
+    expect(isPublicPath(returnPath)).toBe(false);
+  });
+});

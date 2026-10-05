@@ -18,6 +18,7 @@ import { LOGIN_REASON_CODES, loginReasonNotice } from '@/lib/login-reason';
  *    자리는 두 종류다:
  *    ① `'/login?reason=<코드>'` 리터럴
  *    ② `onboarding-bootstrap.ts` 의 `failure('<코드>')`
+ *    ③ `staffRequestAuthPath`의 로그인 사유와 auth route의 검증된 `login(reason)` 전달자
  */
 
 const ROOT = join(process.cwd(), '..');
@@ -47,6 +48,12 @@ function producedCodes(): string[] {
     for (const file of sources(join(ROOT, dir))) {
       const source = stripComments(readFileSync(file, 'utf8'));
       for (const match of source.matchAll(/\/login\?reason=([a-z_]+)/g)) found.add(match[1]);
+      // ③ 공통 복귀 경로: 세 번째 리터럴 인자 또는 auth route의 reason 전달자.
+      for (const match of source.matchAll(/staffRequestAuthPath\(\s*['"]\/login['"]\s*,\s*\w+\s*,\s*['"]([a-z_]+)['"]\s*\)/g)) found.add(match[1]);
+      if (/[/\\]auth[/\\](?:callback|confirm)[/\\]route\.ts$/.test(file)
+        && /staffRequestAuthPath\(\s*['"]\/login['"]\s*,\s*\w+\s*,\s*reason\s*\)/.test(source)) {
+        for (const match of source.matchAll(/\blogin\(\s*['"]([a-z_]+)['"]\s*\)/g)) found.add(match[1]);
+      }
       // ② 동적으로 만드는 자리 — 인자가 곧 코드다.
       if (file.endsWith('onboarding-bootstrap.ts')) {
         for (const match of source.matchAll(/failure\('([a-z_]+)'\)/g)) found.add(match[1]);

@@ -4,6 +4,7 @@ import type { Provider } from '@supabase/supabase-js';
 import { useState, useTransition } from 'react';
 import { startableProviders } from '@/lib/oauth-providers';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { staffRequestAuthPath, staffRequestReturnTarget } from '@/lib/staff-vacancy';
 
 /**
  * OAuth 가입·로그인 버튼 (PLAN_49 M1.4 · `31` §1 · `11` §3.3).
@@ -18,7 +19,7 @@ import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 /** 🔒 결과 세 갈래 — 성공 · 일시 장애 · 영구 차단. 색과 `role` 이 뜻을 따라간다. */
 type Notice = { text: string; tone: 'done' | 'error' | 'blocked' };
 
-export function OAuthButtons() {
+export function OAuthButtons({ returnTo }: { returnTo?: unknown } = {}) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
   // 클라이언트 컴포넌트라 공개 env 는 빌드 시 치환된다.
@@ -29,6 +30,11 @@ export function OAuthButtons() {
 
   function start(provider: Provider) {
     startTransition(async () => {
+      const returnTarget = staffRequestReturnTarget(returnTo);
+      if (returnTarget.kind === 'invalid') {
+        setNotice({ text: '요청 링크를 사용할 수 없습니다. 받은 요청 링크를 확인해 다시 열어 주세요.', tone: 'blocked' });
+        return;
+      }
       // ⚠️ **영구 차단이다.** 다시 눌러도 열리지 않으므로 성공색(초록)으로 그리면
       //    누른 사람이 "됐구나" 로 읽는다 — 로그인 화면에서 실제로 그랬다.
       if (!isSupabaseConfigured()) {
@@ -41,7 +47,7 @@ export function OAuthButtons() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: `${window.location.origin}${staffRequestAuthPath('/auth/callback', returnTarget)}` },
       });
       if (error) {
         setNotice({ text: '로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.', tone: 'error' });

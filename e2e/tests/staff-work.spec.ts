@@ -84,3 +84,40 @@ test('🔒 점주 계정에는 출퇴근 버튼 대신 이유가 보인다', asy
   await expect(page.getByRole('button', { name: '출근 찍기' })).toHaveCount(0);
   await expect(page.getByText(/직원 계정에서만/)).toBeVisible();
 });
+
+test('U07 로그아웃 직원 요청은 인증 전에 같은 canonical 요청 경로만 로그인으로 보존한다', async ({ page, context }) => {
+  // Unlike the historical session-first flows above, this scenario enters without auth cookies.
+  await context.clearCookies();
+  const cookies = await context.cookies();
+  expect(cookies.some((cookie) => cookie.name === 'storeos_e2e_session' || cookie.name.startsWith('sb-'))).toBe(false);
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const target = `/work/vacancies/${id}`;
+  const reads: string[] = [];
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/vacancies/')) {
+      if (request.method() === 'GET') reads.push(path);
+      else writes.push(path);
+    }
+  });
+  await test.step('실제 private proxy가 actor/store/query를 버리고 요청 경로만 보존한다', async () => {
+    await page.goto(`${target}?actor_id=synthetic-foreign&store_id=synthetic-foreign&next=https://foreign.synthetic.invalid`);
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe('/login');
+    expect(url.searchParams.getAll('next')).toEqual([target]);
+    expect(url.searchParams.has('actor_id')).toBe(false);
+    expect(url.searchParams.has('store_id')).toBe(false);
+    expect(url.href).not.toContain('synthetic-foreign');
+    expect(url.href).not.toContain('foreign.synthetic.invalid');
+  });
+  await test.step('인증 이전에는 요청 내용·응답 controls·자동 self transport가 없다', async () => {
+    await expect(page.getByRole('heading', { name: '내 대체근무 응답' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '근무 요청 검토 요청' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '가능' })).toHaveCount(0);
+    expect(reads).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+  // SDK-mock unit tests cover both return callbacks. No provider/email round-trip is claimed here.
+});

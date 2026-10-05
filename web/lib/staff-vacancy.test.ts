@@ -48,3 +48,56 @@ describe('staff vacancy self projection', () => {
     }
   });
 });
+
+// U07 RED bundle imports only this existing UUID normalizer. New return helpers are tested in green-only/.
+import { vacancyRequestId } from './staff-vacancy';
+
+describe('U07 existing request ID contract', () => {
+  it('canonicalizes an existing uppercase UUID without changing request identity', () => {
+    expect(vacancyRequestId(id.toUpperCase())).toBe(id);
+  });
+  it.each([undefined, null, '', [id], { id }, 7, 'not-a-uuid', `${id}/other`, `%61${id.slice(1)}`, ` ${id}`, `${id}?actor_id=foreign`])('rejects malformed request identity %j before a return path can use it', (value) => {
+    expect(vacancyRequestId(value)).toBeNull();
+  });
+});
+
+// Apply this additive tail only after root GREEN exports exist; it is not part of the meaningful baseline RED.
+import { staffRequestAuthPath, staffRequestReturnTarget } from './staff-vacancy';
+
+const returnTargetPath = `/work/vacancies/${id}`;
+describe('U07 GREEN-only narrow return-target public contract', () => {
+  it('distinguishes only undefined absence from an explicitly present invalid value', () => {
+    expect(staffRequestReturnTarget(undefined)).toEqual({ kind: 'absent' });
+    for (const value of [null, '', [], [returnTargetPath], [returnTargetPath, returnTargetPath], {}, 0, false]) {
+      expect(staffRequestReturnTarget(value)).toEqual({ kind: 'invalid' });
+    }
+  });
+  it('accepts only the canonical staff vacancy path and lowercases its UUID without URL normalization', () => {
+    expect(staffRequestReturnTarget(returnTargetPath)).toEqual({ kind: 'valid', path: returnTargetPath });
+    expect(staffRequestReturnTarget(`/work/vacancies/${id.toUpperCase()}`)).toEqual({ kind: 'valid', path: returnTargetPath });
+  });
+  it.each([
+    '/today', '/', '/work/vacancies/not-a-uuid', `${returnTargetPath}/`, `${returnTargetPath}/other`,
+    `https://foreign.synthetic.invalid${returnTargetPath}`, `//foreign.synthetic.invalid${returnTargetPath}`,
+    `javascript:${returnTargetPath}`, `${returnTargetPath}?store_id=foreign`, `${returnTargetPath}#foreign`,
+    ` ${returnTargetPath}`, `${returnTargetPath}\n`, returnTargetPath.replace('/work/', '/work\\'),
+    `/work/vacancies/../vacancies/${id}`, `/work/./vacancies/${id}`, returnTargetPath.replace('/work/', '/work//'),
+    encodeURIComponent(returnTargetPath), encodeURIComponent(encodeURIComponent(returnTargetPath)),
+    returnTargetPath.replace(id, `%61${id.slice(1)}`), returnTargetPath.replace('/work/', '/work%2F'),
+  ])('does not normalize or decode malformed target %s into authority', (value) => {
+    expect(staffRequestReturnTarget(value)).toEqual({ kind: 'invalid' });
+  });
+  it.each(['/login', '/auth/confirm', '/auth/callback'] as const)('serializes %s with the absent/invalid/valid distinction and no duplicate next', (path) => {
+    const absent = new URL(staffRequestAuthPath(path, { kind: 'absent' }), 'https://u07.synthetic.invalid');
+    const invalid = new URL(staffRequestAuthPath(path, { kind: 'invalid' }, 'expired'), 'https://u07.synthetic.invalid');
+    const valid = new URL(staffRequestAuthPath(path, { kind: 'valid', path: returnTargetPath }, 'expired'), 'https://u07.synthetic.invalid');
+    for (const url of [absent, invalid, valid]) {
+      expect(url.origin).toBe('https://u07.synthetic.invalid'); expect(url.pathname).toBe(path); expect(url.hash).toBe('');
+    }
+    expect(absent.search).toBe('');
+    expect(invalid.searchParams.getAll('next')).toEqual(['']);
+    expect(valid.searchParams.getAll('next')).toEqual([returnTargetPath]);
+    expect(invalid.searchParams.get('reason')).toBe('expired');
+    expect(valid.searchParams.get('reason')).toBe('expired');
+  });
+});

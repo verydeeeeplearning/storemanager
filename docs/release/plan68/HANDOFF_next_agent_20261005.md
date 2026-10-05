@@ -1,3 +1,77 @@
+# 현재 세션 종료 인계 — 2026-10-05T16:54:22.394197+00:00
+
+사용자는 2026-10-05 16:38 UTC에 “지금 보니까 다른 세션으로 계속 작업 이어가야 겠다”라고 지시했다. 기능 구현을 중단했고 새 세션을 열지 않았다. 아래 과거 기록은 보존된 당시 이력이며, 현재 상태는 이 절이 우선한다. 새 세션 시작용 지시는 [START_next_session_20261005.md](START_next_session_20261005.md)에 있다.
+
+## 체크포인트와 작업 폴더
+
+- 구현 정본: `/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager`, branch `codex/plan68-u05`, HEAD `1765c4e5ebd803c36e4aeb8bb49b7ec3fa626a9e`.
+- 직전 HEAD `aa41a31042aca4f1129d92d2080527699f02f782`의 통합 로컬 체크포인트 135파일을 보존했다. 최신 커밋은 검증된 최종 직원 권한 수정 5파일만 포함한다. 정확한 파일·blob SHA·제외 파일 불변은 [체크포인트 증거](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-handoff-authority-checkpoint-actual.json)에 있다. push·PR·배포는 없다.
+- 원본 `/Users/second_brain/Developer/dot-projects/storemanager`는 clean main `9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d`다. 최초 `2fb2894e37c73446129f5a00a3304fd9831323e3`에서 안전한 fast-forward를 마쳤다. 마지막 원격 main read는 15:38 UTC에 같은9d였다. 최신 인계 시점에 원격을 새로 fetch/pull하지 않았다.
+- `/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager-m3`는 `codex/plan68-m3`, HEAD9d의 역사적 비교 worktree다. raw copy·reset·stash·강제 checkout을 하지 않는다.
+- 아래 U07 RED7파일과 generated next-env, 본 HANDOFF·대장·START 문서는 커밋 밖에 남긴다. 이는 보존할 진행 상태다. 원본 main, 다른 사용자 변경, 다른 프로젝트는 수정하지 않는다.
+
+## 실제 검증과 그 한계
+
+1. **통합 full80891**: 14:37:45→15:27:01 UTC, literal `pnpm run verify:full`, actual exit0. 기준은 HEAD07a0e5b7291823859ac130e94921eb1dfe6a3c85 + 통합 delta, frozen3007 digest `ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5`다. 이후 aa41 체크포인트의 관련 blob은 동일하다. Backend10,848 passed/40 skipped/10 warnings, web3,012 passed/6 skipped, security1,249 passed/0 skipped(backend의 부분집합), mock7/mobile61, static·type·lint·OpenAPI·Next build를 통과했다. Lint32 warnings/budget35, Python3.14 pool-finalizer 종료 경고를 보존한다. Required47 base/expanded68 실제 setup·call·teardown 모두 pass/skip0다. Source/test missing0/unexpected0, generated `web/next-env.d.ts`만 변경됐다. 독립 인수는 **K08-A/M2 및 U05 읽기·등록된 다음 확인의 met_locally_with_recorded_gaps**다. 정확한 세부·skip 분류·한계는 [M2 gate](m2-gate-record-20261005.md), [full actual](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-integrated-full-after-env-correction-result.json), [독립 검토](/Users/second_brain/Documents/Codex/2026-10-05/task-4/q03-m2-full80891-final-independent-review.md)에 있다. 최신1765 source에 전체 full을 다시 돌렸다는 뜻은 아니다.
+2. **최종 직원 권한 NOWAIT 수정**: 수정 전 unit2 failed/92 passed와 실제 두 트랜잭션 PG8 failed를 확인했다. 수정 후 owning unit94 passed/skip0/exit0, 신규 PG8 passed/skip0/exit0, 관련 PG5파일130 passed/skip0/exit0를 16:12 UTC까지 마쳤다. Ruff lint·format과 owning source mypy도 통과했다. 좁은 독립 인수 blocker0. 제품1파일 SHA `66c94b5409c34fa05ebfe07aa3cd6839000800faf63302487b128ab29ac50859`이며 최신 커밋에 정확히 들어 있다. [소유 인수 문서](u08-final-employee-authority-20261005-macmini.md)와 [실제 node 결속](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/u08-authority-nowait-green-qualified-actual.json)을 따른다. 첫 GREEN PG 접속 실패는 setup errors로 남겼고, 승인된 loopback 접속의 v2에서 같은 source/tests로 통과했다. 실패를 통과로 덮지 않았다.
+3. **마지막 제품 시험은 U07 unit RED95181**: 16:31:37→16:31:39 UTC, exit1, 71 failed/72 passed/143 selected/0 pending/0 todo. 6 owning 파일 중5fail/1pass다. [실제 결과](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/u07-staff-return-unit-red-actual.json), [Vitest JSON](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/u07-staff-return-unit-red-vitest.json), [로그](/tmp/storemanager-u07-staff-return-unit-red.txt)를 보존한다. 제품8파일은 모두 기존 baseline이다. **전체 실패의 의미 있는 RED 판정은 로그 검토 전으로 남긴다. GREEN·브라우저 시험은 미실행이다.**
+
+통합 full 이후 새 NOWAIT scoped 결과는 있으나 U07 RED가 남아 있으므로 현재 dirty 전체를 green이라고 말하지 않는다. 전체 U05/Q03/M3/U08·49작업·21요구·LOCAL/PILOT/EXPAND·외부 출시의 완료 증거도 아니다.
+
+## 보존된 미완료 파일
+
+U07는 다음7개 시험만 primary에 적용했다. 커밋하거나 제거하지 않았다.
+
+- `e2e/tests/staff-work.spec.ts`
+- `web/lib/staff-vacancy.test.ts`
+- `web/lib/supabase/proxy.test.ts`
+- `web/app/work/vacancies/[vacancyId]/page.test.tsx`
+- `web/app/auth/callback/route.test.ts`
+- `web/app/auth/confirm/route.test.ts`
+- `web/components/StaffRequestLogin.test.tsx`
+
+새 helper25개 시험은 외부 GREEN-only 초안에만 있다. [RED 적용 manifest](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/u07-staff-return-primary-red-test-apply.json)은 source8불변·시험7 SHA를 기록한다. GREEN 후보는 [V3 manifest](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u07-staff-return-green-draft/manifest.json), SHA `ffcceebbae1c0a0d9736885aa283e191bbc31b3a9ab61fbd96f257cc580b072c`이며 primary에 적용하지 않았다. V1/V2도 별도 history에 보존했다. [설계](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u07-staff-return-target-plan.md)와 [source-only 독립 검토](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u07-staff-return-green-candidate-independent-review.md)를 읽고 실제 RED부터 판정한다.
+
+`web/next-env.d.ts`는 Next build가 생성한 타입 경로 변경이며 commit 밖에 보존한다. 이전 `.next`는 삭제하지 않고 16:26 UTC에 [보존 경로](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/generated-next-cache-after-full80891-before-u07)로 옮겼다. Primary `.next`는 현재 없다. 브라우저 dev server를 시작하지 않았으므로 재생성되지 않았다. [이동 기록](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/u07-prebrowser-generated-cache-relocation.json)을 확인한다. 이를 사용자 소스 손상으로 판정하거나 cache를 덮어 복원하지 않는다.
+
+## 대장과 다음 구현
+
+현재 [실행 대장](implementation-status.json)은49개 **complete2/in_progress20/pending26/verification1**, 요구21unverified다. U07는 실제 RED 착수만 반영해 pending→in_progress로 바꿨고 신규 complete는0이다. C01/C02만 complete, U01verification이다. M1/M2는 기록된 한계가 있는 로컬 인수이며 LOCAL/PILOT/EXPAND는 unverified다. `running_checks`에 남은 이전 행은 종료된 역사이며 현재 실행이 아니다. 이번 중단은 사용자 새 세션 인계를 위한 pause다.
+
+새 세션에서 먼저 현재 branch/HEAD/dirty·지침·보존 manifest와 마지막 RED를 확인한다. 사용자가 새 세션에서 이어가라고 할 때 기존 로컬 승인 범위로 다음 순서를 진행한다.
+
+1. **U07 직원 원 요청 로그인 복귀**: 단일 canonical 요청경로만 허용하고 absent/valid/invalid-present를 구별한다. 인증 verify/exchange 뒤 기존 verified identity/token을 사용하며 invalid-present는 안전한 `next=`와 기존 invalid_link 안내를 보존한다. 유효 invite와 no-next provisioning/POST303 회귀를 유지하고, target 자체를 권한으로 쓰지 않는다. 다른 role/store/관계는 기존 요청 page 및 fresh `/me`가 차단한다. 외부 V3 source8·helper25를 실제 RED 검토 뒤 제한적으로 적용하고 owning/관련 auth·invite·scope·type·lint 및 cold browser를 확인한다. 실제 provider/메일/redirect 설정은 보류다.
+2. **U08 직원 접수→점주 검토→직원 결과**: [현재 slice 계획](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u08-employee-owner-review-outcome-current-slice-plan.md)을 읽는다. 실제 owner API가 review artifact commit 뒤 Case transition을 별도 트랜잭션으로 수행하는 원자성 공백, exact objection/hash/head 결속 및 staff 결과 DTO/UI 미연결이 남았다. 계획은 기존 active F03 Case의 NOWAIT 잠금과 같은 트랜잭션 review/transition, 최신 본인 결과만 노출하는 작은 흐름이며 아직 구현·시험0이다. 전체 근무 확정→당사자 확인도 필수 미완료다.
+3. **남은 권한·공통 경합 인수 및 전체 기준**: queued actual acceptance/family Phase2, source phantom/Store lifecycle/최초 Case 생성/broad G1은 열려 있다. 단순 table-lock 대기 제거로 확대하지 않는다. K05 책임 활성화(SQL0145/K10), K06 처리창·비용·누락 측정 인수, K07 staff/provider 원천과 늦은 거절→contact producer도 [기준 대조](/Users/second_brain/Documents/Codex/2026-10-05/task-4/k05-k06-k07-completion-criteria-review.md)에 남았다. 기존0063의 직원 artifact payload SELECT 범위는 별도 K15 privacy 경계이며 DTO 최소화만으로 닫혔다고 주장하지 않는다.
+
+제품 대상은 점주와 직원이다. 다음 개선의 최우선은 직원의 요청이 점주 처리와 직원 결과 확인까지 끝나는 흐름이며, 로그인 복귀가 그 진입 장애를 먼저 줄인다. 요청 접수 성공률·로그인 뒤 동일 요청 도달률·검토 결과 확인율 및 이중 저장/잘못된 결과0을 확인 지표로 삼는다. 수신자 표시 이름은 선택적 개선으로 남긴다. 새 디자인 선택을 사용자에게 떠넘기지 않는다. 자세한 기존 조사와 각 범위의 전후 흐름·위험·완료 기준은 [제품 조사](/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager-current-product-and-next-improvements-20261005.md) 및 위 최신 slice 계획을 함께 확인하며, 이전 audit를 새 결함 증거로 재사용하지 않는다.
+
+## 종료 시 실행 환경
+
+Root의 full80891·PG62067·U07 RED95181은 종료했다. 나머지 agent4개도 종료됐고 actual tests/services를 실행하지 않았다. 새 구현·browser·Next/API server·새 세션은 시작하지 않았다. 사용자/다른 프로젝트 프로세스를 종료하지 않았다.
+
+16:48 UTC lsof에서3000/3001/3120/3200/8000/8120/9037 listener는 없었다. DockerPID71706만 loopback55468/55469를 보유했다. Read-only Docker 조회는 `storemanager-plan68-test` Up16hours, `storemanager-plan68-kp-test` Up15hours를 확인했다. 컨테이너를 중단/재시작하지 않았다. Core는 `storeos_plan68_m3_20261005`의 app/non-super/non-bypass이며 KP는 별도 합성 profile이다. M2 `storeos_k05`와 browser `storeos_dev_plan68_e2e`를 혼용하지 않는다.
+
+실제 PG 시험은 root 한 세션씩만 실행한다. `STOREOS_REQUIRE_PG=1`, 합성 전용 profile, libpq service/options·PYTEST_ADDOPTS 및 production DSN aliases 제거를 유지한다. 설치/sync 없이 `UV_CACHE_DIR=/tmp/storemanager-m3-uv-cache UV_NO_SYNC=1 uv run --frozen --no-sync`를 쓴다. 예정 browser9037 cold config는 [외부 준비 파일](/Users/second_brain/Documents/Codex/2026-10-05/task-4/u07-staff-return-browser.config.ts)이며 **미실행**이다. 웹 검증 전에 e2e-control§A/§B와 e2e/SSOT를 직접 읽는다.
+
+## 403 확인 사실
+
+사용자 첨부 Library `libfile_68f2977dc3d4819180c65f549405af2b`는 승인된 resolved reference로 [Mac PNG](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/storemanager-incident-20261005-1630/image(5).png)에 materialize했다. 실제528×294 pixels를 확인했으며 [receipt](/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/storemanager-incident-20261005-1630/image-materialization-receipt.json)은 존재·byte54147·SHA `5080700da2fe1431ebd7935bfc1dcb7318f1321f4641b8e8b4266435de6c702e`를 기록한다.
+
+화면은 Codex의 “Update and review StoreManager” 작업과 컴퓨터 연결 popover이며 **Unexpected server response: 403 / 다시 연결 / Runs on your computer when available**를 표시했다. StoreManager 제품 page/API 오류를 보여 주는 화면으로 해석하지 않는다. 16:30 UTC 실제 tool transport에는 “exec-server transport disconnected … executor key changed during session recovery”가 나타났고 해당3읽기는 시작되지 않았다. 같은 read-only pwd 재시도부터 파일/Git 읽기는 다시 됐다. 두 장애의 연관은 추정이며 **403 정확한 원인·사용자 UI 재연결 성공은 미확인**이다. 계정·인증·세션을 변경하거나 앱을 재시작하지 않았다. 현재 도구에 UI 재연결 버튼 조작 수단이 없어 누르지 않았다.
+
+16:38 UTC 호스트 단일 관측은 CPU85.20%idle, 물리메모리3504M unused, 관측 swap delta0이며 작업 볼륨 여유53Gi였다. 당시 CPU/디스크 소진을 관측하지 않았다는 뜻이며403의 원인을 증명하지 않는다. 설치 앱은 `/Applications/ChatGPT.app`, bundle `com.openai.codex`, version26.930.51102/build13100이다. 다른 앱·프로젝트·프로필은 건드리지 않았다.
+
+## 승인과 보류
+
+부모가 재확인한 PLAN68 전체 로컬 구현·기존 verify/simplify·합성 Docker/PG·통과 후 로컬 commit 승인은 후속 세션에서도 유효한 범위다. 현재 사용자의 인계 지시로 이 세션은 중단한다. 아래 옛 “phase마다 AskUserQuestion” 문구는 후속 전체 로컬 승인보다 우선하지 않는다. routine 로컬 작업 승인을 재요청하지 않는다.
+
+`.env`, `web/.env.local`, `e2e/.env` 읽기·변경, 운영/hosted 데이터, 인증 설정·실제 provider·메일·카카오·외부 발송, paid/liveL2·실기기·pilot, push·PR·배포·외부 활성화, CAL/Factory/Hermes는 보류한다. 이전 Docker SQL로그 조회는 자동 승인 검토가 statement/params/private body 노출 위험으로 거절했고 우회하지 않았다. 이번 metadata 조회와 exact-scope 로컬 commit은 실제 승인·성공했다.
+
+이 Mac checkout에 `.agents/skills` 및 과거 Windows 인계의 tmp/업무 문서가 있다는 근거는 없다. 과거의 “보존했다” 문구를 이 Mac의 파일 존재로 재사용하지 않는다. 현재 로컬 지침과 실제 파일 존재를 직접 확인한다.
+
+---
+
 ## 최신 현재 인계 — 2026-10-05T15:45:24.808744+00:00 — full80891 actual exit 0
 
 현재 통합 묶음의 `pnpm run verify:full`이 실제 통과했고, 독립 인수는 K08-A/M2의 met_locally_with_recorded_gaps다. Backend 10,848 passed / 40 skipped, web 3,012 passed / 6 skipped, security 1,249 passed / skip 0이며 타입·린트·mock·mobile·OpenAPI·build를 마쳤다. 필수47/expanded68 실제 세 phase pass, skip 0이다. 기준 HEAD 07a0e5b7291823859ac130e94921eb1dfe6a3c85 + 통합 delta, frozen3007 digest ada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5를 사용했다. [현재 M2 인수](m2-gate-record-20261005.md)가 정확 suite·SHA·기록된 한계의 소유 문서다.
@@ -141,3 +215,7 @@ export PYTHONUTF8=1
 - 라우터: `AGENTS.md` → `docs/HARNESS_PROTOCOL.md` → `docs/plans/PLAN_00_index.md`, `PLAN_68_agent_first_manager.md`, `PLAN_68A`·`68B`·`68C`.
 - 실행 대장: `docs/release/plan68/implementation-status.json`, 수용 행렬: `acceptance-matrix.json`.
 - 시험 기록: 루트 `TESTING.md` 의 PLAN68 K06, K07, K08-A 절.
+
+## Mac mini 재개 업데이트 — 2026-10-05T17:51:53.666222+00:00
+
+[U07 로그인 복귀 재개 실측](u07-login-return-resumed-20261005-macmini.md)이 현재 최신이다. source8 GREEN·owning168·typecheck·fixture browser9 완료, whole full exit1(web static producer sensor2), 이후 센서 관련173pass이다. 전체 통과/완료 승격 없음. 원자 점주 검토 흐름 초안은 /tmp에만 준비되어 아직 적용/실행하지 않았다. 이전 source/dirty와 외부 holds를 유지했다.

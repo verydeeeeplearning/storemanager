@@ -60,3 +60,31 @@ export function vacancyArtifactRecorded(value: unknown, kind: string): boolean {
     && typeof value.payload_hash === 'string' && /^[0-9a-f]{64}$/.test(value.payload_hash)
     && value.effect_capability === 'PROPOSAL_ONLY' && value.external_effect_count === 0;
 }
+
+export type StaffRequestReturnTarget =
+  | { kind: 'absent' }
+  | { kind: 'invalid' }
+  | { kind: 'valid'; path: string };
+
+/** A request destination identifies a page; current employee authority is checked there. */
+export function staffRequestReturnTarget(value: unknown): StaffRequestReturnTarget {
+  if (value === undefined) return { kind: 'absent' };
+  const prefix = '/work/vacancies/';
+  if (typeof value !== 'string' || !value.startsWith(prefix)
+    || value.length !== prefix.length + 36) return { kind: 'invalid' };
+  const id = vacancyRequestId(value.slice(prefix.length));
+  return id ? { kind: 'valid', path: `${prefix}${id}` } : { kind: 'invalid' };
+}
+
+/** Invalid-present targets remain present on retry, without reflecting their original value. */
+export function staffRequestAuthPath(
+  path: '/login' | '/auth/confirm' | '/auth/callback',
+  target: StaffRequestReturnTarget,
+  reason?: string,
+): string {
+  const query = new URLSearchParams({
+    ...(reason ? { reason } : {}),
+    ...(target.kind === 'absent' ? {} : { next: target.kind === 'valid' ? target.path : '' }),
+  }).toString();
+  return query ? `${path}?${query}` : path;
+}
