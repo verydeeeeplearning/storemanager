@@ -1,0 +1,11 @@
+{
+  "baseline_head": "f9073c52b3c582e7f7d352b189e384bd8f4df3b2",
+  "queue_baseline_sha256": "f067fac4d90af702fb06940cda675db6cdcb1c4a6338149f20365bf3a55209c9",
+  "applied_queue_sha256": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+  "sources": {
+    "src/infrastructure/kernel/run_queue.py": "2b7f1e3a47cb71517e5809248c89c007b8b482ae9f43d9a8ab2e5f11d1870c27",
+    "test/integration/test_run_queue_claim_limit_pg.py": "0169461765f4e89b36562310787918c863e35c17d7377e7f4be175e3f1ecda11",
+    "e2e/qa/screens.manifest.ts": "2c51a1d848bb4ff7c883c9bdabdf2234ae1e75452da70bce8a40236fb377c95a"
+  },
+  "scope": "Actual nested-loop semi-join overclaims limit1; scoped green47. First two6-case runs passed baseline and are not RED. Initial statistics EXPLAIN cursor recursion is harness error, corrected before actual RED1/7pass. Generic runner hashes tracked API/handler/tests but old version omitted queue; explicit queue hashes retained here. No source modifications during the green execution."
+}

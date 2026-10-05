@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-05T18:18:42.394803+00:00",
+  "updated_at": "2026-10-05T19:20:49.937465+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -1224,6 +1224,13 @@
           "scope": "Existing staff objection → minimal manager review → atomic review/Case receipt → own staff result, local slice only",
           "checks": "actual PG RED15/2→GREEN17; related165/0skip; UI193; fixture real BFF/API/PG browser1/retry0; layoutRED1→GREEN1; shell113; type/lint/mypy exit0",
           "limitations": "Current full not run yet. Final shift/real contact/HQ conflicts/RLS privacy/whole U08/M3 and all49 remain; model quality/device not tested"
+        },
+        {
+          "at": "2026-10-05T19:20:49.937465+00:00",
+          "artifact": "u08-new-response-authority-20261005-macmini.md",
+          "scope": "New candidate response current membership/employment held through same transaction commit",
+          "checks": "actualRED18→GREEN209/0skip; native55P03 and actual pg_blocking_pids in both commit orders; static1939/mypy742",
+          "limitations": "Current full re-run/confirmed schedule/participant acknowledgement/partial coordination/HQ-owner/privacy/whole U08 remain"
         }
       ],
       "remaining_acceptance": "Atomic owner review and own latest outcome local vertical slice verified; current full pending. Confirmed schedule/participant acknowledgement, real approved contact producer, HQ-owner conflict and raw artifact privacy criteria remain."
@@ -1498,7 +1505,7 @@
       "limitations": "K08-A/M2 and U05 read/registered next-check only. Scoped G5/mutation/browser evidence and recorded gaps apply. Not whole Q03/U05/M3/all49/21 requirements or LOCAL/PILOT/EXPAND/external rollout."
     }
   ],
-  "next_action": "Resumed on Mac mini in preserved primary. Login-return and atomic owner-review/own-result local slices verified; freeze current bundle and run literal verify:full, then continue remaining M3 final staffing/contact/control/completion and later PLAN68 phases. Existing local authorization and external holds preserved.",
+  "next_action": "Continue actual F03 approval→committed shifts/read/recovery, then partial time coordination/participant acknowledgement and remaining M3/M4/M5/M6. Latest full exit1 retained; queue/sensor fixes scoped47 and staff new-response authority scoped209/0skip, no gate promotion.",
   "running_checks": [
     {
       "at": "2026-10-05T03:55:33.919679+00:00",
@@ -2628,6 +2635,13 @@
       "status": "local_slice_verified_full_pending",
       "scope": "U07 login return + U08 owner atomic review/staff outcome, no task/gate promotion",
       "checks": "Review PG17/related165/web193/browser1/layout113; source freeze/full next"
+    },
+    {
+      "at": "2026-10-05T19:20:49.937465+00:00",
+      "artifact": "u08-full-failure-repairs-20261005-macmini.md",
+      "status": "local_scoped_verified_full_failed_preserved",
+      "scope": "Actual queue limit repair and evidence/QA sensors; new response final authority",
+      "checks": "queueRED1/7p→47p; responseRED18→209p; no whole/task/gate promotion"
     }
   ]
 }

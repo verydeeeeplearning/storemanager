@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-05T19:20:49.935396+00:00",
+  "baseline_head": "f9073c52b3c582e7f7d352b189e384bd8f4df3b2",
+  "sources": {
+    "src/infrastructure/api/schedules.py": "b113d0e8c86d03ed7888eb145c9044cb448941048bf0b8c674162d056bd29a07",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "0b92fe463197c5b5a05d331df20c3fc0681bd8ca097400cf01a728eee8046f7e"
+  },
+  "original_api_sha256": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+  "new_api_sha256": "b113d0e8c86d03ed7888eb145c9044cb448941048bf0b8c674162d056bd29a07",
+  "pg_profile": "storeos_plan68_m3_20261005",
+  "port": 55468,
+  "new_grants": 0,
+  "external_effects": 0,
+  "scope": "candidate_response new write only; current membership/employment NOWAIT hold until receipt commit; exact replay is original readonly current-authority path",
+  "red": "18 failed (6 DBfree +12 actual PG)",
+  "green": "209 passed/0 skipped/1 warning,88.10s; subset ownership, not whole verification",
+  "static": "exit0;1939 formatted/mypy742"
+}

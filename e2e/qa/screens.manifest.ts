@@ -127,6 +127,12 @@ export const QA_SCREENS: readonly QaScreen[] = [
     note: '본사 조회 권한을 가진 점주로 배포 상세를 연다. 본사 목록에 storeId 인자는 허용되지 않는다',
   },
   { route: '/ops/schedule', title: '근무표 확정' },
+  {
+    route: '/ops/schedule/vacancies/[vacancyId]', title: '직원 근무 요청 검토',
+    seedKey: 'staffVacancyId',
+    blockedBy: '현재 QA 시드는 실제 공석 ID를 발급하지 않는다. staffVacancyId 없이는 resolver가 거절하며 임의 UUID나 가짜 검토 결과로 대체하지 않는다',
+    note: 'PLAN68 U08 직원 요청→점주 검토→직원 결과의 실제 local BFF/API/PG 인수는 owner-review-20261005 별도 증거를 따른다. QA 전수 통과는 미주장',
+  },
   { route: '/ops/sessions/[sessionId]', title: '점검 상세', seedKey: 'operationSessionId' },
   {
     route: '/ops/standards', title: '본사 점검 기준 작성',

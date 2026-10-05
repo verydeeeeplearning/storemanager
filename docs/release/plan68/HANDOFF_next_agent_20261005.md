@@ -1,6 +1,6 @@
 # 재개 진행 — 2026-10-05 Mac mini
 
-현재 최신은 [로그인 복귀](u07-login-return-resumed-20261005-macmini.md)와 [직원→점주 검토→직원 결과](u08-owner-review-resumed-20261005-macmini.md)다. 이전 종료 인계는 아래 역사로 보존한다. 기준 체크포인트136cc 이후 원자 검토/최소 공유 DTO/직원 본인 결과가 실제PG17·관련165·UI193·브라우저1로 검증됐다. 긴급 목록 누적 시 본문이104px로 가려지는 실제 화면 결함을 수정했고 세 점주 해상도 및 마지막 알림 진입을 확인했다. 전체 source 동결/full은 다음 단계이며 전체 U07/U08/M3/49작업 완료는 아니다. 기존 containers55468/55469를 재사용했고 외부 effects delta0/원본 clone 변경0이다.
+현재 최신은 [실제 full 실패3건 수정](u08-full-failure-repairs-20261005-macmini.md)과 [직원 새 응답 최종권한](u08-new-response-authority-20261005-macmini.md)이다. 원래f907 full은10883passed/3failed/40skipped, source변경0, 웹 이후 미실행. queue limit1→2개 actual RED 재현 후47pass, no-log/QA센서는 약화 없이 통과했다. 새 직원 응답 authority는actualRED18→관련209pass/0skip, static1939/mypy742 통과다. 다음 실제 producer/approval/confirmed shift read 및 receipt seam 시험이 진행 중이며 첫 작성본은 실제 queue settle 누락으로 승인대기 상태가 아니었던 fixture오류를 수정했다. 전체/milestone/task 승격 없음. 기존55468/55469재사용·외부effects0·원본clone변경0 유지. 이전 업데이트는 아래 역사다.
 
 # 현재 세션 종료 인계 — 2026-10-05T16:54:22.394197+00:00
 

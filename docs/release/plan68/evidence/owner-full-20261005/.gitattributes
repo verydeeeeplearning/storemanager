@@ -1,0 +1,2 @@
+*.txt -text -eol whitespace=-blank-at-eol,-blank-at-eof
+*.gz -text -eol -diff

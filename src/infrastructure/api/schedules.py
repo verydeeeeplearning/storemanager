@@ -2514,6 +2514,14 @@ class PostgresScheduleService:
                     approval_contract="NONE",
                     idempotency_key=body.idempotency_key,
                 )
+                # A new reply retains the same current positive authority rows
+                # until its immutable receipt commits. Replay remains read-only.
+                self._self_access(
+                    cur,
+                    identity,
+                    str(vacancy["store_id"]),
+                    hold_authority_until_commit=True,
+                )
                 return _artifact_from_row(row)
 
     def withdraw_vacancy_response(

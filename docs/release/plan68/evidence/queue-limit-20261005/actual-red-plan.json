@@ -1,0 +1,142 @@
+[
+  [
+    {
+      "Plan": {
+        "Node Type": "ModifyTable",
+        "Operation": "Update",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Relation Name": "graph_runs",
+        "Alias": "graph_runs",
+        "Startup Cost": 78.01,
+        "Total Cost": 156.06,
+        "Plan Rows": 1,
+        "Plan Width": 130,
+        "Plans": [
+          {
+            "Node Type": "Nested Loop",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Semi",
+            "Startup Cost": 78.01,
+            "Total Cost": 156.06,
+            "Plan Rows": 1,
+            "Plan Width": 130,
+            "Inner Unique": false,
+            "Join Filter": "(\"ANY_subquery\".run_id = graph_runs.run_id)",
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Relation Name": "graph_runs",
+                "Alias": "graph_runs",
+                "Startup Cost": 0.0,
+                "Total Cost": 78.0,
+                "Plan Rows": 1,
+                "Plan Width": 58,
+                "Filter": "((tenant_id = current_tenant_id()) OR (tenant_id = (current_setting('app.tenant_id'::text, true))::uuid))"
+              },
+              {
+                "Node Type": "Subquery Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Alias": "ANY_subquery",
+                "Startup Cost": 78.01,
+                "Total Cost": 78.04,
+                "Plan Rows": 1,
+                "Plan Width": 56,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "Subquery",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 78.01,
+                    "Total Cost": 78.03,
+                    "Plan Rows": 1,
+                    "Plan Width": 30,
+                    "Plans": [
+                      {
+                        "Node Type": "LockRows",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Startup Cost": 78.01,
+                        "Total Cost": 78.03,
+                        "Plan Rows": 1,
+                        "Plan Width": 30,
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 78.01,
+                            "Total Cost": 78.02,
+                            "Plan Rows": 1,
+                            "Plan Width": 30,
+                            "Sort Key": [
+                              "candidate.created_at"
+                            ],
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "graph_runs",
+                                "Alias": "candidate",
+                                "Startup Cost": 0.0,
+                                "Total Cost": 78.0,
+                                "Plan Rows": 1,
+                                "Plan Width": 30,
+                                "Filter": "((stop_requested_at IS NULL) AND (execution_mode = 'live'::text) AND ((retry_not_before IS NULL) OR (retry_not_before <= now())) AND ((lease_owner IS NULL) OR (lease_expires_at < now())) AND (status = ANY ('{created,context_loading,planning,running,resuming,dispatching}'::text[])) AND ((tenant_id = current_tenant_id()) OR (tenant_id = (current_setting('app.tenant_id'::text, true))::uuid)) AND ((run_id)::text <> ALL ('{}'::text[])) AND ((COALESCE(((runtime_identity -> 'authority_context'::text) ->> 'authority_kind'::text), ''::text) <> 'product_preparation'::text) OR (SubPlan 1)))",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Result",
+                                    "Parent Relationship": "SubPlan",
+                                    "Subplan Name": "SubPlan 1",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Startup Cost": 0.25,
+                                    "Total Cost": 19.4,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 0,
+                                    "One-Time Filter": "(current_tenant_id() = candidate.tenant_id)",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Parent Relationship": "Outer",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Relation Name": "schedule_approval_runtime_links",
+                                        "Alias": "link",
+                                        "Startup Cost": 0.25,
+                                        "Total Cost": 19.4,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 0,
+                                        "Filter": "((tenant_id = candidate.tenant_id) AND (run_id = candidate.run_id))"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+]

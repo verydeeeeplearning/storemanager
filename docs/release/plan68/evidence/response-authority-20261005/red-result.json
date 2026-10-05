@@ -1,0 +1,32 @@
+{
+  "started_at": "2026-10-05T19:14:52.204547+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/api/test_schedule_vacancy_response_authority.py",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "7ba4f3ce0c7e8a64535d043c3cf9ee6c3296f0b7ba119ce2605ca946fbd11ba5"
+  },
+  "log": "/tmp/plan68-next-response-authority-red.log",
+  "finished_at": "2026-10-05T19:15:05.679434+00:00",
+  "exit_code": 1,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/unit/api/test_schedule_vacancy_response_authority.py": "37c2b64752d245672a22a1ae9df0bc1a280370a789f12cba02844ce40ff2c3fe",
+    "test/integration/test_schedule_vacancy_response_authority_pg.py": "7ba4f3ce0c7e8a64535d043c3cf9ee6c3296f0b7ba119ce2605ca946fbd11ba5"
+  },
+  "source_unchanged": true,
+  "log_sha256": "319f66b8c8f08c1530a751c1141a2ca86b883aefc662f6ffb13782ca34d25b5c"
+}

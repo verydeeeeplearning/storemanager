@@ -1,0 +1,73 @@
+......F.                                                                 [100%]
+=================================== FAILURES ===================================
+_______ test_two_due_runs_keep_limit_after_large_table_statistics[fresh] _______
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10abe26c0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10ad11220>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+stats = 'fresh'
+tmp_path = PosixPath('/private/var/folders/td/hsmdq3r54cx6qmb21p5wr_sr0000gn/T/pytest-of-second_brain/pytest-755/test_two_due_runs_keep_limit_a0')
+
+    @pytest.mark.parametrize("stats", ["fresh", "stale"])
+    def test_two_due_runs_keep_limit_after_large_table_statistics(
+        seed_tenants, pg_admin, app_conn_factory, scope_a, stats, tmp_path
+    ):
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) "
+            "SELECT gen_random_uuid(),%s,0,'completed' FROM generate_series(1,5000)",
+            (scope_a.tenant_id,),
+        )
+        pg_admin.execute("ANALYZE graph_runs")
+        if stats == "fresh":
+            pg_admin.execute("DELETE FROM graph_runs WHERE status='completed'")
+            pg_admin.execute("ANALYZE graph_runs")
+        else:
+            pg_admin.execute("DELETE FROM graph_runs WHERE status='completed'")
+        ids = [_create(app_conn_factory, scope_a) for _ in range(2)]
+        plans = []
+    
+        class ExplainCursor(psycopg.Cursor):
+            def execute(self, query, params=None, **kwargs):
+                if (
+                    isinstance(query, str)
+                    and not query.startswith("EXPLAIN")
+                    and "LIMIT %(limit)s" in query
+                    and "RETURNING" in query
+                ):
+                    plans.append(
+                        self.connection.execute("EXPLAIN (FORMAT JSON) " + query, params).fetchone()[0]
+                    )
+                return super().execute(query, params, **kwargs)
+    
+        def factory():
+            conn = psycopg.connect(_APP_DSN, cursor_factory=ExplainCursor)
+            conn.execute(
+                "SET enable_hashjoin=off; SET enable_mergejoin=off; SET enable_material=off; "
+                "SET enable_hashagg=off; SET enable_indexscan=off; SET enable_bitmapscan=off"
+            )
+            conn.commit()
+            return conn
+    
+        claims = PostgresRunQueue(factory).claim_due("two-due", scope_a, limit=1)
+        (tmp_path / "plan.json").write_text(json.dumps(plans, indent=2))
+>       assert len(claims) == 1, json.dumps(plans)
+E       AssertionError: [[{"Plan": {"Node Type": "ModifyTable", "Operation": "Update", "Parallel Aware": false, "Async Capable": false, "Relation Name": "graph_runs", "Alias": "graph_runs", "Startup Cost": 78.01, "Total Cost": 156.06, "Plan Rows": 1, "Plan Width": 130, "Plans": [{"Node Type": "Nested Loop", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Join Type": "Semi", "Startup Cost": 78.01, "Total Cost": 156.06, "Plan Rows": 1, "Plan Width": 130, "Inner Unique": false, "Join Filter": "(\"ANY_subquery\".run_id = graph_runs.run_id)", "Plans": [{"Node Type": "Seq Scan", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Relation Name": "graph_runs", "Alias": "graph_runs", "Startup Cost": 0.0, "Total Cost": 78.0, "Plan Rows": 1, "Plan Width": 58, "Filter": "((tenant_id = current_tenant_id()) OR (tenant_id = (current_setting('app.tenant_id'::text, true))::uuid))"}, {"Node Type": "Subquery Scan", "Parent Relationship": "Inner", "Parallel Aware": false, "Async Capable": false, "Alias": "ANY_subquery", "Startup Cost": 78.01, "Total Cost": 78.04, "Plan Rows": 1, "Plan Width": 56, "Plans": [{"Node Type": "Limit", "Parent Relationship": "Subquery", "Parallel Aware": false, "Async Capable": false, "Startup Cost": 78.01, "Total Cost": 78.03, "Plan Rows": 1, "Plan Width": 30, "Plans": [{"Node Type": "LockRows", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Startup Cost": 78.01, "Total Cost": 78.03, "Plan Rows": 1, "Plan Width": 30, "Plans": [{"Node Type": "Sort", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Startup Cost": 78.01, "Total Cost": 78.02, "Plan Rows": 1, "Plan Width": 30, "Sort Key": ["candidate.created_at"], "Plans": [{"Node Type": "Seq Scan", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Relation Name": "graph_runs", "Alias": "candidate", "Startup Cost": 0.0, "Total Cost": 78.0, "Plan Rows": 1, "Plan Width": 30, "Filter": "((stop_requested_at IS NULL) AND (execution_mode = 'live'::text) AND ((retry_not_before IS NULL) OR (retry_not_before <= now())) AND ((lease_owner IS NULL) OR (lease_expires_at < now())) AND (status = ANY ('{created,context_loading,planning,running,resuming,dispatching}'::text[])) AND ((tenant_id = current_tenant_id()) OR (tenant_id = (current_setting('app.tenant_id'::text, true))::uuid)) AND ((run_id)::text <> ALL ('{}'::text[])) AND ((COALESCE(((runtime_identity -> 'authority_context'::text) ->> 'authority_kind'::text), ''::text) <> 'product_preparation'::text) OR (SubPlan 1)))", "Plans": [{"Node Type": "Result", "Parent Relationship": "SubPlan", "Subplan Name": "SubPlan 1", "Parallel Aware": false, "Async Capable": false, "Startup Cost": 0.25, "Total Cost": 19.4, "Plan Rows": 1, "Plan Width": 0, "One-Time Filter": "(current_tenant_id() = candidate.tenant_id)", "Plans": [{"Node Type": "Seq Scan", "Parent Relationship": "Outer", "Parallel Aware": false, "Async Capable": false, "Relation Name": "schedule_approval_runtime_links", "Alias": "link", "Startup Cost": 0.25, "Total Cost": 19.4, "Plan Rows": 1, "Plan Width": 0, "Filter": "((tenant_id = candidate.tenant_id) AND (run_id = candidate.run_id))"}]}]}]}]}]}]}]}]}}]]
+E       assert 2 == 1
+E        +  where 2 = len((ClaimedRun(run_id='ea0cc3c8-8d3a-46ab-bde9-90fce1b5a047', run_version=1, status='created', lease_owner='two-due'), ClaimedRun(run_id='6f427052-9393-41fb-a36d-fd34fd451f9f', run_version=1, status='created', lease_owner='two-due')))
+
+test/integration/test_run_queue_claim_limit_pg.py:128: AssertionError
+============================= slowest 10 durations =============================
+1.14s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-False]
+0.70s call     test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[stale]
+0.57s call     test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[fresh]
+0.44s setup    test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[stale]
+0.43s setup    test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[1]
+0.43s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[3-False]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[3]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[3-True]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[fresh]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-True]
+=========================== short test summary info ============================
+FAILED test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[fresh]
+1 failed, 7 passed in 6.32s

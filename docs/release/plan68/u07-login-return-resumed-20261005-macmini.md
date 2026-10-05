@@ -8,13 +8,13 @@
 
 | 실행 | 결과 | 증거 |
 |---|---|---|
-| owning RED | 71 failed /72 passed /143, exit1 | [RED](evidence/resume-20261006/u07-red.log) |
-| source8 + additive helper25 GREEN | 168 passed, exit0 | [GREEN](evidence/resume-20261006/u07-green.log), [적용 SHA](evidence/resume-20261006/u07-green-apply.json) |
-| web/mobile/e2e typecheck | exit0 | [타입](evidence/resume-20261006/typecheck.log) |
-| fixture browser 첫 시도 | setup1 failed /8 not run, E2E_USER_EMAIL 누락 | [실패 보존](evidence/resume-20261006/u07-browser.log) |
-| fixture browser 환경만 보정 | setup1+staff8 =9 passed, retries0, exit0 | [브라우저](evidence/resume-20261006/u07-browser-v2.log) |
-| literal verify:full | exit1; static1935/mypy742, backend10868 passed/40 skipped; web3144 passed/2 failed/6 skipped | [결과](evidence/resume-20261006/u07-full-result.json), [전체 로그](evidence/resume-20261006/u07-full.log) |
-| 실패한 생산 위치 센서 + 관련 인증 owning | 7 files/173 passed, exit0 | [센서 보정](evidence/resume-20261006/u07-sensor-green.log) |
+| owning RED | 71 failed /72 passed /143, exit1 | [RED](evidence/resume-20261006/u07-red.txt) |
+| source8 + additive helper25 GREEN | 168 passed, exit0 | [GREEN](evidence/resume-20261006/u07-green.txt), [적용 SHA](evidence/resume-20261006/u07-green-apply.json) |
+| web/mobile/e2e typecheck | exit0 | [타입](evidence/resume-20261006/typecheck.txt) |
+| fixture browser 첫 시도 | setup1 failed /8 not run, E2E_USER_EMAIL 누락 | [실패 보존](evidence/resume-20261006/u07-browser.txt) |
+| fixture browser 환경만 보정 | setup1+staff8 =9 passed, retries0, exit0 | [브라우저](evidence/resume-20261006/u07-browser-v2.txt) |
+| literal verify:full | exit1; static1935/mypy742, backend10868 passed/40 skipped; web3144 passed/2 failed/6 skipped | [결과](evidence/resume-20261006/u07-full-result.json), [전체 로그](evidence/resume-20261006/u07-full.txt) |
+| 실패한 생산 위치 센서 + 관련 인증 owning | 7 files/173 passed, exit0 | [센서 보정](evidence/resume-20261006/u07-sensor-green.txt) |
 
 전체 동결3011/digest `771085587ad3dedd6712942ccb3da7708c440bb4425db006dd3b6699830be675` 변경0이다. 웹 실패2는 login-reason 정적 생산 위치 탐색이 새 공통 경로와 route-local login(reason) 전달자를 인식하지 못한 것이다. 실제 error query·안내문·분기 시험은 통과했다. 기존 no-silent/no-orphan 검증을 제거하지 않고 탐색 범위만 보강했다. 이후 owning173은 전체 재검증 통과로 대체하지 않는다. 이 full에서는 build/security 단계가 실행되지 않았다. 다음 원자 검토 구현 묶음 뒤 새 full을 실행한다.
 

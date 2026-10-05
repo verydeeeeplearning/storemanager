@@ -1,0 +1,44 @@
+{
+  "started_at": "2026-10-05T19:13:18.407823+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_run_queue_claim_limit_pg.py",
+    "test/integration/test_runtime_settlement_recovery_pg.py",
+    "test/integration/test_run_queue_pg.py",
+    "test/integration/test_run_queue_concurrency.py",
+    "test/unit/test_qa_screen_manifest.py",
+    "test/security/test_no_secret_files_tracked.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/integration/test_run_queue_claim_limit_pg.py": "0169461765f4e89b36562310787918c863e35c17d7377e7f4be175e3f1ecda11",
+    "test/integration/test_runtime_settlement_recovery_pg.py": "c6d20b8174c0337a76b558d271e6066398b7d8f16fe5aced1ad7a09b0316afa6",
+    "test/integration/test_run_queue_pg.py": "e993b8ae3af46d13473e4272298adc0d95a075ce704e18211956e77719e65fca",
+    "test/integration/test_run_queue_concurrency.py": "14303445366456d3021acf7724b54c145980fe5656f75679cde573a1c37f67fa",
+    "test/unit/test_qa_screen_manifest.py": "28490d1672ab7cee434618ec7b491f259c71ed788e665281f9266736a88a876f",
+    "test/security/test_no_secret_files_tracked.py": "bf8d61a17101c8ab196b2abcf97776f2d7c48e32f47bdafa654343a79e16996b"
+  },
+  "log": "/tmp/plan68-next-queue-limit-green.log",
+  "finished_at": "2026-10-05T19:14:14.646129+00:00",
+  "exit_code": 0,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/integration/test_run_queue_claim_limit_pg.py": "0169461765f4e89b36562310787918c863e35c17d7377e7f4be175e3f1ecda11",
+    "test/integration/test_runtime_settlement_recovery_pg.py": "c6d20b8174c0337a76b558d271e6066398b7d8f16fe5aced1ad7a09b0316afa6",
+    "test/integration/test_run_queue_pg.py": "e993b8ae3af46d13473e4272298adc0d95a075ce704e18211956e77719e65fca",
+    "test/integration/test_run_queue_concurrency.py": "14303445366456d3021acf7724b54c145980fe5656f75679cde573a1c37f67fa",
+    "test/unit/test_qa_screen_manifest.py": "28490d1672ab7cee434618ec7b491f259c71ed788e665281f9266736a88a876f",
+    "test/security/test_no_secret_files_tracked.py": "bf8d61a17101c8ab196b2abcf97776f2d7c48e32f47bdafa654343a79e16996b"
+  },
+  "source_unchanged": true,
+  "log_sha256": "9a84f799967692f2c67caddfc7032d6af0625f06d346d95dca2b8977c60a62b5"
+}

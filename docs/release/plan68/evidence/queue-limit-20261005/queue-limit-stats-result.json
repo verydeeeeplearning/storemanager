@@ -1,0 +1,32 @@
+{
+  "started_at": "2026-10-05T19:10:20.250697+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_run_queue_claim_limit_pg.py",
+    "test/integration/test_runtime_settlement_recovery_pg.py"
+  ],
+  "sole_pg_runner": true,
+  "full_result": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/owner-full-20261005/result.json",
+  "source_before": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/integration/test_run_queue_claim_limit_pg.py": "c41624979b33abd155fc9ab7fbf370c3e44d728194319955b48c60c31380997d",
+    "test/integration/test_runtime_settlement_recovery_pg.py": "c6d20b8174c0337a76b558d271e6066398b7d8f16fe5aced1ad7a09b0316afa6"
+  },
+  "log": "/tmp/plan68-next-queue-limit-stats.log",
+  "finished_at": "2026-10-05T19:11:07.437506+00:00",
+  "exit_code": 1,
+  "source_after": {
+    "src/infrastructure/api/schedules.py": "569bc94a204ffdcc6fef4c268e804e18faf551e6302f292926574e7e2c7b5027",
+    "src/infrastructure/runtime/schedule_approval.py": "debd2618c6fa3e6b7f1ad1e30c26266324dde3751c713a0f1c64451b752d8284",
+    "test/integration/test_run_queue_claim_limit_pg.py": "c41624979b33abd155fc9ab7fbf370c3e44d728194319955b48c60c31380997d",
+    "test/integration/test_runtime_settlement_recovery_pg.py": "c6d20b8174c0337a76b558d271e6066398b7d8f16fe5aced1ad7a09b0316afa6"
+  },
+  "source_unchanged": true,
+  "log_sha256": "faaa6c45313deff45f2484d8b4c43c3d072ddbd85198e572d193460b8f8cd214"
+}

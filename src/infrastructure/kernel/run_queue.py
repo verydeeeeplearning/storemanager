@@ -146,12 +146,10 @@ class PostgresRunQueue:
         effective_lease = _validate_lease_seconds(
             self._lease_seconds if lease_seconds is None else lease_seconds
         )
+        # Materialize the locked batch once. A nested-loop semi join can rescan
+        # an IN subquery and lease more rows than its LIMIT as prior rows change.
         stmt = (
-            "UPDATE graph_runs SET lease_owner = %(worker)s, "
-            "lease_expires_at = now() + make_interval(secs => %(lease)s), "
-            "outer_retry_policy = COALESCE(outer_retry_policy, %(retry_policy)s), "
-            "run_version = run_version + 1, updated_at = now() "
-            "WHERE run_id IN ("
+            "WITH due AS MATERIALIZED ("
             "  SELECT candidate.run_id FROM graph_runs candidate"
             "  WHERE candidate.status = ANY(%(states)s)"
             "    AND candidate.execution_mode = 'live'"
@@ -167,7 +165,12 @@ class PostgresRunQueue:
             "  ORDER BY candidate.created_at"
             "  FOR UPDATE SKIP LOCKED"
             "  LIMIT %(limit)s"
-            ") RETURNING run_id, run_version, status"
+            ") UPDATE graph_runs SET lease_owner = %(worker)s, "
+            "lease_expires_at = now() + make_interval(secs => %(lease)s), "
+            "outer_retry_policy = COALESCE(outer_retry_policy, %(retry_policy)s), "
+            "run_version = run_version + 1, updated_at = now() "
+            "WHERE run_id IN (SELECT run_id FROM due) "
+            "RETURNING run_id, run_version, status"
         )
         params = {
             "worker": worker_id,

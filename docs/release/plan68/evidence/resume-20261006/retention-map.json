@@ -1,0 +1,90 @@
+{
+  "reason": "Reviewed static execution evidence retained as text; runtime .log tracking prohibition unchanged. Original manifest paths describe original runs. No credential patterns detected; this is a bounded pattern scan, not a universal secret audit.",
+  "moves": [
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/typecheck.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/typecheck.txt",
+      "sha256": "0e224c06e0df9324cf9c71e1b8bfd0fb1050ad9a31b29037b32d66db5ace2574"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-browser-v2.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-browser-v2.txt",
+      "sha256": "1667765ab31297e610ca5f5e061838ccc8befc0c8eced8bb8fc481fb001f7e72"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-browser.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-browser.txt",
+      "sha256": "c0400aa3cfb8b08ca9992af3c6dac880adf6f3ef12eaca6171f9eb9392586ac9"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-full.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-full.txt",
+      "sha256": "096460cfa3f85d078d4b910a5aaab0726da23d284bcafd40839ec50243ceabed"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-green.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-green.txt",
+      "sha256": "86c58b5e8c4a8690301fd6d26dc91cc592f08e7d33a7e69f0b0b4c5671ad47ae"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-red.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-red.txt",
+      "sha256": "016fd645e8775640f8fd60d904591d9407ad36c8d23997467b99e41b4d0312c6"
+    },
+    {
+      "historical": "docs/release/plan68/evidence/resume-20261006/u07-sensor-green.log",
+      "retained": "docs/release/plan68/evidence/resume-20261006/u07-sensor-green.txt",
+      "sha256": "9ffa60c4085bf9ee8ee9712c0cfbb33b74df61546b0fa8bfae4f996206f2bc66"
+    }
+  ],
+  "pattern_counts": {
+    "u07-browser-v2.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "u07-red.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "u07-full.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "u07-browser.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "typecheck.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "u07-green.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "u07-sensor-green.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    },
+    "plan68-owner-full.log": {
+      "jwt_shape": 0,
+      "provider_key_shape": 0,
+      "authorization_value": 0,
+      "remote_password_dsn": 0
+    }
+  }
+}

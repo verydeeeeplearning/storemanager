@@ -1,0 +1,1335 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+____ test_new_reply_loses_authority_after_staging_and_rolls_back[available] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a8536f0>
+value = 'available'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+>       with pytest.raises(PermissionDenied, match="active employee membership"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE PermissionDenied
+
+test/unit/api/test_schedule_vacancy_response_authority.py:25: Failed
+___ test_new_reply_loses_authority_after_staging_and_rolls_back[unavailable] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f2e8fc0>
+value = 'unavailable'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+>       with pytest.raises(PermissionDenied, match="active employee membership"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE PermissionDenied
+
+test/unit/api/test_schedule_vacancy_response_authority.py:25: Failed
+____ test_new_reply_loses_authority_after_staging_and_rolls_back[question] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10efd16d0>
+value = 'question'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_loses_authority_after_staging_and_rolls_back(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        before = deepcopy(rows.artifacts)
+        insert = PostgresScheduleService._insert_artifact
+    
+        def stage_then_revoke(cur, identity, **kwargs):
+            result = insert(cur, identity, **kwargs)
+            assert rows.in_transaction and len(rows.artifacts) == len(before) + 1
+            rows.active = False
+            return result
+    
+        monkeypatch.setattr(api, "_insert_artifact", stage_then_revoke)
+>       with pytest.raises(PermissionDenied, match="active employee membership"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE PermissionDenied
+
+test/unit/api/test_schedule_vacancy_response_authority.py:25: Failed
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[available] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10efc0d10>
+value = 'available'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+        result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+        assert result.artifact_kind == "candidate_response"
+>       assert len(final_calls) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+test/unit/api/test_schedule_vacancy_response_authority.py:48: AssertionError
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[unavailable] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10efc1480>
+value = 'unavailable'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+        result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+        assert result.artifact_kind == "candidate_response"
+>       assert len(final_calls) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+test/unit/api/test_schedule_vacancy_response_authority.py:48: AssertionError
+_ test_new_reply_holds_current_authority_until_same_transaction_commit[question] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f14e450>
+value = 'question'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_new_reply_holds_current_authority_until_same_transaction_commit(monkeypatch, value):
+        rows = AuthorityRows()
+        api = service(rows)
+        original = PostgresScheduleService._self_access
+        final_calls = []
+    
+        def observe(cur, identity, store_id, **kwargs):
+            result = original(cur, identity, store_id, **kwargs)
+            if kwargs.get("hold_authority_until_commit"):
+                assert rows.in_transaction and cur is rows.last_cursor
+                assert len(rows.artifacts) == 1
+                final_calls.append((identity, store_id))
+            return result
+    
+        monkeypatch.setattr(api, "_self_access", observe)
+        result = response(api, rows, value=value, key=f"new-response:commit:{value}")
+        assert result.artifact_kind == "candidate_response"
+>       assert len(final_calls) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+test/unit/api/test_schedule_vacancy_response_authority.py:48: AssertionError
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10f47b0e0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f2eb820>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10f1922a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e9d7850>
+value = 'available', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x10f497480>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:54.686280+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 98, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:54.686991+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:54.700299+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/d2283a81-19cd-47a6-9702-cc741b659c1e/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 12, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:54.700881+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/d2283a81-19cd-47a6-9702-cc741b659c1e/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:54.919280+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/ee4a5d9e-72fa-4c11-90cd-fef0e5207a94/responses/me", "method": "POST", "event": "http_access", "duration_ms": 114, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:54.919630+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/ee4a5d9e-72fa-4c11-90cd-fef0e5207a94/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/d2283a81-19cd-47a6-9702-cc741b659c1e/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/ee4a5d9e-72fa-4c11-90cd-fef0e5207a94/responses/me "HTTP/1.1 201 Created"
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-unavailable] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11036cb90>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e9de990>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10f497e20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f181b80>
+value = 'unavailable', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x1103787d0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:55.589172+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 95, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:55.589747+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:55.601521+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/05231ff7-72ff-4e1f-938a-ad4e3f6e42b8/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 11, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:55.602031+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/05231ff7-72ff-4e1f-938a-ad4e3f6e42b8/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:55.821846+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/7fa2dc4b-47da-4086-b748-c069fffbd560/responses/me", "method": "POST", "event": "http_access", "duration_ms": 116, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:55.822190+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/7fa2dc4b-47da-4086-b748-c069fffbd560/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/05231ff7-72ff-4e1f-938a-ad4e3f6e42b8/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/7fa2dc4b-47da-4086-b748-c069fffbd560/responses/me "HTTP/1.1 201 Created"
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-question] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10f2eb820>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e9dfa70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x110379c70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e9dfe30>
+value = 'question', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x10f9fa400>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:56.503759+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 95, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:56.504334+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:56.514792+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/d67e98d9-9a28-41e9-bf85-04e8e935b93d/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 10, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:56.515333+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/d67e98d9-9a28-41e9-bf85-04e8e935b93d/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:56.759891+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/c07614a5-f815-46f6-8acc-44237e88127b/responses/me", "method": "POST", "event": "http_access", "duration_ms": 135, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:56.760232+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/c07614a5-f815-46f6-8acc-44237e88127b/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/d67e98d9-9a28-41e9-bf85-04e8e935b93d/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/c07614a5-f815-46f6-8acc-44237e88127b/responses/me "HTTP/1.1 201 Created"
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11111b350>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f1f9d60>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10f9fa1f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11113e190>
+value = 'available', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x11111ee50>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:57.419443+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 94, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:57.420003+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:57.431780+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/b6b94315-ca44-4a2c-a443-49abe54fde4d/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 11, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:57.432324+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/b6b94315-ca44-4a2c-a443-49abe54fde4d/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:57.647586+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/7a31592b-f852-4206-9855-046ef381a63e/responses/me", "method": "POST", "event": "http_access", "duration_ms": 111, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:57.647928+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/7a31592b-f852-4206-9855-046ef381a63e/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/b6b94315-ca44-4a2c-a443-49abe54fde4d/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/7a31592b-f852-4206-9855-046ef381a63e/responses/me "HTTP/1.1 201 Created"
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-unavailable] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x111fa3f00>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1118a56d0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11111ea30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111fc2c10>
+value = 'unavailable', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x111fb3060>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:58.308755+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 94, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:58.309314+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:58.321313+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/68557661-74b7-4d60-ac82-76bcdcd267f3/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 11, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:58.321826+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/68557661-74b7-4d60-ac82-76bcdcd267f3/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:58.540580+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/16cfb74f-ef29-4359-a14d-bc5f3f981ec3/responses/me", "method": "POST", "event": "http_access", "duration_ms": 115, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:58.540948+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/16cfb74f-ef29-4359-a14d-bc5f3f981ec3/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/68557661-74b7-4d60-ac82-76bcdcd267f3/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/16cfb74f-ef29-4359-a14d-bc5f3f981ec3/responses/me "HTTP/1.1 201 Created"
+_ test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-question] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1114c8380>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112725400>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111fb2c40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11245cae0>
+value = 'question', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x1114b6cf0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_row_holder_first_has_native_nowait_409_and_no_receipt(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        service, connected, worker, _ = _observed_service(app_conn_factory, "response-row-first")
+        key = f"candidate-response-row-first:{uuid4()}"
+        staged, command_release, state = _observe_new_reply(service, monkeypatch, worker, vacancy, key)
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, staged, "actual candidate response staged")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    f"response-row-holder:{uuid4()}",
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                _wait_for_event(revoker, revoker_locked, "actual incompatible authority UPDATE")
+                assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                command_release.set()
+                result = command.result(timeout=5)
+                assert not revoker.done() and not revoker_release.is_set()
+                after = _snapshot(admin, vacancy)
+                record_property("actual_status_while_authority_row_held", result.status_code)
+                record_property("native55P03_observed", state.get("sqlstates") == ("55P03",))
+                if result.status_code == 201:
+                    _require_receipt(result, "candidate_response")
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+        assert not _has_current_authority(admin)
+>       assert result.status_code == 409, "receipt must not commit while current authority is changing"
+E       AssertionError: receipt must not commit while current authority is changing
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:132: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:14:59.238657+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 97, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:59.239278+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:59.249248+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/321bd059-3760-4778-b8d6-7e2ccf0ca4be/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 9, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:14:59.249753+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/321bd059-3760-4778-b8d6-7e2ccf0ca4be/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:14:59.470631+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/ed74b99b-fd75-4b66-9247-3537051711f4/responses/me", "method": "POST", "event": "http_access", "duration_ms": 117, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:14:59.470967+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/ed74b99b-fd75-4b66-9247-3537051711f4/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/321bd059-3760-4778-b8d6-7e2ccf0ca4be/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/ed74b99b-fd75-4b66-9247-3537051711f4/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x112e2c5a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10aa3a990>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1114b68d0>
+value = 'available', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x112defed0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:00.156583+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 100, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:00.157170+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:00.170175+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/f7ceafcf-6837-4318-91ec-419ed2e02944/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 12, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:00.170687+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/f7ceafcf-6837-4318-91ec-419ed2e02944/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:00.411757+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/c710b2e6-28d4-4f28-ba69-fe64eca64a44/responses/me", "method": "POST", "event": "http_access", "duration_ms": 116, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:00.412105+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/c710b2e6-28d4-4f28-ba69-fe64eca64a44/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/f7ceafcf-6837-4318-91ec-419ed2e02944/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/c710b2e6-28d4-4f28-ba69-fe64eca64a44/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-unavailable] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x113c67240>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f1827b0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x113554b40>
+value = 'unavailable', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x113c916f0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:01.106508+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 93, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:01.107100+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:01.120064+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/8b9942b3-5a52-4a07-ab87-eb92f899f439/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 12, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:01.120670+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8b9942b3-5a52-4a07-ab87-eb92f899f439/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:01.343533+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/3a145396-9546-4aab-9a1f-e213e6c8ed93/responses/me", "method": "POST", "event": "http_access", "duration_ms": 119, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:01.343886+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/3a145396-9546-4aab-9a1f-e213e6c8ed93/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8b9942b3-5a52-4a07-ab87-eb92f899f439/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/3a145396-9546-4aab-9a1f-e213e6c8ed93/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-question] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114afead0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1127245f0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1143dfe20>
+value = 'question', authority_row = 'membership'
+record_property = <function record_property.<locals>.append_property at 0x114b19380>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:02.025350+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 95, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.025901+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.037451+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/555eb072-8369-4ea3-adbb-2bd9effe8d0d/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 11, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.037993+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/555eb072-8369-4ea3-adbb-2bd9effe8d0d/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.275525+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/5cfe3877-6c40-4eee-b3b8-d4c07d970dec/responses/me", "method": "POST", "event": "http_access", "duration_ms": 114, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.275888+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/5cfe3877-6c40-4eee-b3b8-d4c07d970dec/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/555eb072-8369-4ea3-adbb-2bd9effe8d0d/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/5cfe3877-6c40-4eee-b3b8-d4c07d970dec/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-available] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1152288d0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f1f8320>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x113fa1900>
+value = 'available', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x115212980>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:02.941026+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 98, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.941595+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.953988+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/0a85e00b-fc84-4cfa-a285-e59be4ec08dd/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 11, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:02.954493+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0a85e00b-fc84-4cfa-a285-e59be4ec08dd/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:03.182965+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/6e8b0496-4fd1-4357-b7fe-4a8b798d1855/responses/me", "method": "POST", "event": "http_access", "duration_ms": 118, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:03.183316+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/6e8b0496-4fd1-4357-b7fe-4a8b798d1855/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0a85e00b-fc84-4cfa-a285-e59be4ec08dd/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/6e8b0496-4fd1-4357-b7fe-4a8b798d1855/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-unavailable] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1106c7570>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f1fa030>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1159526c0>
+value = 'unavailable', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x11068a2a0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:03.861841+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 98, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:03.862412+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:03.876346+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/e8467084-0c0e-461a-9599-61e98b1bfc9b/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 13, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:03.876823+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/e8467084-0c0e-461a-9599-61e98b1bfc9b/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.115009+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/64b1f37a-6a3b-40b4-806f-69c5c407b156/responses/me", "method": "POST", "event": "http_access", "duration_ms": 121, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.115348+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/64b1f37a-6a3b-40b4-806f-69c5c407b156/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/e8467084-0c0e-461a-9599-61e98b1bfc9b/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/64b1f37a-6a3b-40b4-806f-69c5c407b156/responses/me "HTTP/1.1 201 Created"
+_ test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-question] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10efc29c0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f1f88c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x110b861f0>
+value = 'question', authority_row = 'employment'
+record_property = <function record_property.<locals>.append_property at 0x1114b77f0>
+
+    @pytest.mark.parametrize("value", _VALUES)
+    @pytest.mark.parametrize("authority_row", _ROWS)
+    def test_response_last_check_first_holds_authority_through_actual_receipt_commit(
+        schedule_client,
+        app_conn_factory,
+        value,
+        authority_row,
+        record_property,
+    ):
+        admin, vacancy, before = _original_fixture(schedule_client)
+        base, connected, worker, _ = _observed_service(app_conn_factory, "response-last-check-first")
+        key = f"candidate-response-last-first:{uuid4()}"
+        ready, command_release, state = Event(), Event(), {}
+    
+        def before_commit(conn):
+            assert conn.info.backend_pid == worker["pid"]
+            with conn.cursor(row_factory=dict_row) as cur:
+                state["artifact"] = _own_artifact_metadata(cur, vacancy, key)
+                assert state["artifact"] is not None
+            state["pid"] = conn.info.backend_pid
+            ready.set()
+            assert command_release.wait(12), "actual new response commit barrier not released"
+    
+        service = PostgresScheduleService(
+            lambda: _BeforeCommitConnection(base._connect(), before_commit), clock=base._now
+        )
+        revoker_state, revoker_connected, revoker_locked, revoker_release = (
+            {},
+            Event(),
+            Event(),
+            Event(),
+        )
+        namespace = f"candidate-response-revoker:{uuid4()}"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            command = pool.submit(
+                _post, service, vacancy, "responses", {"response": value, "idempotency_key": key}
+            )
+            revoker = None
+            try:
+                _wait_for_event(command, ready, "actual response before commit")
+                assert connected.is_set() and _snapshot(admin, vacancy) == before
+                revoker = pool.submit(
+                    _revoker,
+                    app_conn_factory,
+                    authority_row,
+                    namespace,
+                    revoker_state,
+                    revoker_connected,
+                    revoker_locked,
+                    revoker_release,
+                )
+                blocked = _blocking_or_update(
+                    admin,
+                    revoker,
+                    revoker_connected,
+                    revoker_state,
+                    revoker_locked,
+                    state["pid"],
+                    namespace,
+                )
+                if not blocked:
+                    # Baseline must show the real revocation commits while reply remains paused.
+                    _wait_for_event(revoker, revoker_locked, "baseline revocation UPDATE")
+                    revoker_release.set()
+                    revoker.result(timeout=5)
+                    assert not _has_current_authority(admin) and not command.done()
+                command_release.set()
+                result = command.result(timeout=5)
+                receipt = _require_receipt(result, "candidate_response")
+                _wait_for_event(revoker, revoker_locked, "revocation UPDATE after reply commit")
+                visible = _own_artifact_metadata(admin, vacancy, key)
+                assert visible is not None and str(visible["id"]) == receipt["id"]
+                if blocked:
+                    assert not revoker_state.get("committed", False) and _has_current_authority(admin)
+                record_property("revoker_blocked_by_reply", blocked)
+            finally:
+                command_release.set()
+                revoker_release.set()
+            command.result(timeout=10)
+            assert revoker is not None
+            revoker.result(timeout=10)
+>       assert blocked is True, "actual revocation must wait until new candidate receipt commits"
+E       AssertionError: actual revocation must wait until new candidate receipt commits
+E       assert False is True
+
+test/integration/test_schedule_vacancy_response_authority_pg.py:262: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T19:15:04.715526+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles", "method": "POST", "event": "http_access", "duration_ms": 96, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.716094+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.726154+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/schedules/cycles/6f2fa412-0e92-472d-b650-58b547dc13ad/availability/me", "method": "PUT", "event": "http_access", "duration_ms": 9, "status": 200}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.726683+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/6f2fa412-0e92-472d-b650-58b547dc13ad/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.966519+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/94317030-6815-4e6e-80ba-2073460a6ad8/responses/me", "method": "POST", "event": "http_access", "duration_ms": 118, "status": 201}
+{"severity": "INFO", "time": "2026-10-05T19:15:04.966872+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/94317030-6815-4e6e-80ba-2073460a6ad8/responses/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/6f2fa412-0e92-472d-b650-58b547dc13ad/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/94317030-6815-4e6e-80ba-2073460a6ad8/responses/me "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.33s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-available]
+0.60s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-unavailable]
+0.59s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-question]
+0.58s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-question]
+0.58s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-available]
+0.57s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-unavailable]
+0.57s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-unavailable]
+0.56s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-available]
+0.56s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-unavailable]
+0.56s setup    test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-question]
+=========================== short test summary info ============================
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[available]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[unavailable]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_loses_authority_after_staging_and_rolls_back[question]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[available]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[unavailable]
+FAILED test/unit/api/test_schedule_vacancy_response_authority.py::test_new_reply_holds_current_authority_until_same_transaction_commit[question]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-available]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-unavailable]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[membership-question]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-available]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-unavailable]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_row_holder_first_has_native_nowait_409_and_no_receipt[employment-question]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-available]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-unavailable]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[membership-question]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-available]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-unavailable]
+FAILED test/integration/test_schedule_vacancy_response_authority_pg.py::test_response_last_check_first_holds_authority_through_actual_receipt_commit[employment-question]
+18 failed, 1 warning in 12.42s

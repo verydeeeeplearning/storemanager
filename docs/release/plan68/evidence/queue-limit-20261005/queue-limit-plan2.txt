@@ -1,0 +1,13 @@
+......                                                                   [100%]
+============================= slowest 10 durations =============================
+1.14s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-False]
+0.44s setup    test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[3]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[1]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[3-True]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[3-False]
+0.42s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-True]
+0.14s call     test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[1]
+0.13s call     test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[3-True]
+0.13s call     test/integration/test_run_queue_claim_limit_pg.py::test_concurrent_workers_keep_each_batch_bound_and_disjoint[3]
+0.12s call     test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-False]
+6 passed in 4.15s

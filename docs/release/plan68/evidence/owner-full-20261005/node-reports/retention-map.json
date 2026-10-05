@@ -1,0 +1,26 @@
+{
+  "compression": "gzip; original bytes retained exactly; result metadata report names are historical execution names",
+  "files": [
+    {
+      "original": "backend-20261005T182056031940Z-15226.json",
+      "retained": "backend-20261005T182056031940Z-15226.json.gz",
+      "original_bytes": 8530649,
+      "original_sha256": "35cffae15cc37d01450ffb981fef49e629be365f62078a90471fc4875448ff2c",
+      "compressed_sha256": "9f7cd7ca1d5b02294dab22e375f4cb5b171a13aaa15f081f0e051cb4693d3381"
+    },
+    {
+      "original": "backend-20261005T182229288462Z-15957.json",
+      "retained": "backend-20261005T182229288462Z-15957.json.gz",
+      "original_bytes": 7864,
+      "original_sha256": "e23466ff6263f9fabf00082826e2d61742212bd40465bb2cc5a10c35b50f4e62",
+      "compressed_sha256": "64402ef08deec3219b6111e5ad18ad7e72704de1d243cee80e811b4f2f171857"
+    },
+    {
+      "original": "backend-20261005T182229754926Z-15960.json",
+      "retained": "backend-20261005T182229754926Z-15960.json.gz",
+      "original_bytes": 21880,
+      "original_sha256": "07606e2f330603befc3816650d564963b478219c1a45d0b8193f1cc521430276",
+      "compressed_sha256": "b7c451b2fd24a56de1b395bc87fbe87507188203d4451e0d94ba95696f41e211"
+    }
+  ]
+}

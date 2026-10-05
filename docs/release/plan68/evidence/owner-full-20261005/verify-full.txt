@@ -1,0 +1,412 @@
+
+> naega-store-manager-e2e@0.1.0 verify:full /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify && pnpm --dir web build && uv run pytest -m security
+
+
+> naega-store-manager-e2e@0.1.0 verify /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web
+
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+All checks passed!
+1936 files already formatted
+Success: no issues found in 742 source files
+
+> naega-store-manager-e2e@0.1.0 verify:sensors /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run pytest test
+
+sssssssss...........sssss..........sss...sss..................sssss..... [  0%]
+.....ss................................................................. [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+...........................ss........................................... [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+............................ss.......................................... [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+..........ss............................................................ [ 11%]
+.....................s.....................................s............ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+......................................s................................. [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+.................s...................................................... [ 30%]
+........................................................................ [ 30%]
+..........................F............................................. [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 32%]
+.........................s.............................................. [ 33%]
+...............................................s........................ [ 34%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+....................................................................F... [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+..........................s............................................. [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+.........................F............................                   [100%]
+=================================== FAILURES ===================================
+_ test_audit_failure_rolls_back_queue_transition_and_retries_one_attempt[running] _
+
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11a6972f0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x116f099b0>
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+reason = 'running'
+
+    @pytest.mark.parametrize("reason", ["completed", "waiting_approval", "running"])
+    def test_audit_failure_rolls_back_queue_transition_and_retries_one_attempt(
+        seed_tenants,
+        pg_admin,
+        app_conn_factory,
+        scope_a,
+        reason,
+    ):
+        broken = _create(app_conn_factory, scope_a)
+        healthy = _create(app_conn_factory, scope_a)
+    
+        class AuditFailureConnection(psycopg.Connection):
+            def execute(self, query, params=None, **kwargs):
+                if isinstance(query, str) and query.startswith("INSERT INTO graph_checkpoints"):
+                    if params[0] == broken and params[2] == "settlement.test":
+                        raise psycopg.OperationalError("private audit write failure")
+                return super().execute(query, params, **kwargs)
+    
+        queue = PostgresRunQueue(lambda: AuditFailureConnection.connect(_APP_DSN))
+        outbox = OutboxService(app_conn_factory)
+        outbox.enqueue(
+            idempotency_key="settlement:notify",
+            job_type="notify",
+            payload_ref="synthetic:notification",
+            scope=scope_a,
+        )
+        effects = []
+>       report = run_tick(
+            queue=queue,
+            run_store=PostgresRunStateStore(app_conn_factory),
+            outbox=outbox,
+            driver=lambda run, _: DriveOutcome(
+                run.run_id == healthy or reason == "completed",
+                "settlement.test",
+                termination_reason="completed" if run.run_id == healthy else reason,
+            ),
+            dispatcher=lambda ref: effects.append(ref) or "synthetic:receipt",
+            scope=scope_a,
+            worker_id="settlement-worker",
+            limit=2,
+        )
+
+test/integration/test_runtime_settlement_recovery_pg.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+queue = <src.infrastructure.kernel.run_queue.PostgresRunQueue object at 0x11dbe9130>
+run_store = <src.infrastructure.kernel.run_state_store.PostgresRunStateStore object at 0x11d8071b0>
+outbox = <src.infrastructure.outbox.worker.OutboxService object at 0x1249a9b70>
+driver = <function test_audit_failure_rolls_back_queue_transition_and_retries_one_attempt.<locals>.<lambda> at 0x12d9bac40>
+dispatcher = <function test_audit_failure_rolls_back_queue_transition_and_retries_one_attempt.<locals>.<lambda> at 0x12d9ba2a0>
+scope = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+worker_id = 'settlement-worker', limit = 2, quota = None
+lease_heartbeat_seconds = 60.0, deadline_monotonic = None
+required_run_window_seconds = 0.0, on_drive_started = None
+
+    def run_tick(
+        *,
+        queue: Any,
+        run_store: Any,
+        outbox: Any,
+        driver: GraphDriver,
+        dispatcher: Dispatcher,
+        scope: Any,
+        worker_id: str,
+        limit: int = 10,
+        quota: Any | None = None,
+        lease_heartbeat_seconds: float = 60.0,
+        deadline_monotonic: float | None = None,
+        required_run_window_seconds: float = 0.0,
+        on_drive_started: Callable[[str], None] | None = None,
+    ) -> TickReport:
+        """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
+        if type(limit) is not int or not 0 <= limit <= 100:
+            raise ValueError("limit must be an integer between zero and 100")
+        if lease_heartbeat_seconds <= 0:
+            raise ValueError("lease_heartbeat_seconds must be positive")
+        if required_run_window_seconds < 0:
+            raise ValueError("required_run_window_seconds must be non-negative")
+        advanced: list[str] = []
+        completed: list[str] = []
+        quota_denied: list[str] = []
+        claimed_ids: list[str] = []
+        driven_ids: list[str] = []
+        lease_lost: list[str] = []
+        retry_scheduled: list[str] = []
+        failed: list[str] = []
+        failure_recording_errors: list[str] = []
+        deadline_exhausted = False
+        # Quota-denied rows do not enter the graph and therefore must not consume the
+        # expensive live-run budget.  Bound the admission scan so a tenant with many
+        # denied rows cannot monopolize one scheduler request.
+        max_claims = min(100, max(limit, limit * 10))
+        while len(driven_ids) < limit and len(claimed_ids) < max_claims:
+            if (
+                deadline_monotonic is not None
+                and monotonic() + required_run_window_seconds > deadline_monotonic
+            ):
+                deadline_exhausted = True
+                break
+            claimed = queue.claim_due(
+                worker_id,
+                scope,
+                limit=1,
+                exclude_run_ids=tuple(claimed_ids),
+            )
+            if not claimed:
+                break
+            if len(claimed) != 1:
+>               raise RuntimeError("RunQueue violated single-claim contract")
+E               RuntimeError: RunQueue violated single-claim contract
+
+src/infrastructure/runtime/tick.py:226: RuntimeError
+_________________________ test_no_log_file_is_tracked __________________________
+
+    def test_no_log_file_is_tracked() -> None:
+        """로그가 추적되면 실패한다.
+    
+        로그는 서버 출력이라 DSN·토큰·env 덤프가 섞일 수 있다. 실제로 재진단 때 루트
+        로그 하나에서 JWT 형태 문자열이 나왔다(값은 읽지 않고 패턴만 셌다).
+        """
+        tracked_logs = sorted(name for name in _tracked_files() if name.endswith(".log"))
+>       assert not tracked_logs, (
+            f"로그가 git 에 추적되고 있다: {tracked_logs}.\n"
+            "`git rm --cached <파일>` 로 내려라. 값이 들어 있었다면 파일 삭제로 끝나지 "
+            "않는다 — 히스토리에 남으므로 해당 자격증명을 **폐기·재발급**해야 한다."
+        )
+E       AssertionError: 로그가 git 에 추적되고 있다: ['docs/release/plan68/evidence/resume-20261006/typecheck.log', 'docs/release/plan68/evidence/resume-20261006/u07-browser-v2.log', 'docs/release/plan68/evidence/resume-20261006/u07-browser.log', 'docs/release/plan68/evidence/resume-20261006/u07-full.log', 'docs/release/plan68/evidence/resume-20261006/u07-green.log', 'docs/release/plan68/evidence/resume-20261006/u07-red.log', 'docs/release/plan68/evidence/resume-20261006/u07-sensor-green.log'].
+E         `git rm --cached <파일>` 로 내려라. 값이 들어 있었다면 파일 삭제로 끝나지 않는다 — 히스토리에 남으므로 해당 자격증명을 **폐기·재발급**해야 한다.
+E       assert not ['docs/release/plan68/evidence/resume-20261006/typecheck.log', 'docs/release/plan68/evidence/resume-20261006/u07-brows...elease/plan68/evidence/resume-20261006/u07-green.log', 'docs/release/plan68/evidence/resume-20261006/u07-red.log', ...]
+
+test/security/test_no_secret_files_tracked.py:239: AssertionError
+____________________ test_manifest_covers_every_real_screen ____________________
+
+    def test_manifest_covers_every_real_screen() -> None:
+        disk = _disk_routes()
+        # 🔒 양성 대조 — 0건이면 아래 집합 비교가 공허하게 통과한다.
+        assert len(disk) > 40, f"라우트 열거가 실패했다(발견 {len(disk)}개) — 글롭이 형태를 놓쳤다"
+    
+        manifest = _manifest_entries()
+        assert len(manifest) > 40, f"manifest 파싱이 실패했다(발견 {len(manifest)}개)"
+    
+        expected = set(disk) - _EXEMPT_ROUTES
+        missing = sorted(expected - set(manifest))
+        extra = sorted(set(manifest) - expected)
+    
+>       assert not missing, (
+            f"manifest 에 없는 실 화면 {len(missing)}개: {missing}\n"
+            "새 화면을 만들었으면 e2e/qa/screens.manifest.ts 에 한 줄 더한다 — "
+            "목록에 없는 화면은 **검사되지 않는다**."
+        )
+E       AssertionError: manifest 에 없는 실 화면 1개: ['/ops/schedule/vacancies/[vacancyId]']
+E         새 화면을 만들었으면 e2e/qa/screens.manifest.ts 에 한 줄 더한다 — 목록에 없는 화면은 **검사되지 않는다**.
+E       assert not ['/ops/schedule/vacancies/[vacancyId]']
+
+test/unit/test_qa_screen_manifest.py:74: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+  /opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:109: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+72.31s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:plan]
+71.81s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:interpret]
+32.58s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+13.41s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_judgement_reserved_again_counts_toward_the_limit
+13.38s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_during_the_judgement_reserve_the_reassessment_again
+12.67s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_change_the_next_action_through_real_tool_use
+12.51s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_the_reassessment_limit_hands_the_case_to_a_person
+12.13s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_run_created_before_a_worker_died_is_recovered
+11.51s teardown test/integration/test_supabase_to_cloudsql_migration.py::test_the_real_schema_transfers_with_every_row_accounted_for
+11.43s call     test/integration/test_manager_plan_acceptance_pg.py::test_actual_review_expiry_preserves_accepted_case_selected_head_and_receipt
+=========================== short test summary info ============================
+FAILED test/integration/test_runtime_settlement_recovery_pg.py::test_audit_failure_rolls_back_queue_transition_and_retries_one_attempt[running]
+FAILED test/security/test_no_secret_files_tracked.py::test_no_log_file_is_tracked
+FAILED test/unit/test_qa_screen_manifest.py::test_manifest_covers_every_real_screen
+3 failed, 10883 passed, 40 skipped, 10 warnings in 2480.93s (0:41:20)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x117cd96f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x117cd96f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x117cd96f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x117cd96f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x117cd96f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.

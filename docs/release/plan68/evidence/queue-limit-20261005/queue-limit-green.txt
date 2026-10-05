@@ -1,0 +1,13 @@
+...............................................                          [100%]
+============================= slowest 10 durations =============================
+32.38s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+1.26s setup    test/integration/test_run_queue_pg.py::test_claim_due_then_excludes_leased
+1.24s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[after_commit-42]
+1.12s setup    test/integration/test_run_queue_claim_limit_pg.py::test_claim_limit_bounds_actual_leases_with_exclusion_and_locked_head[1-False]
+0.80s setup    test/integration/test_run_queue_pg.py::test_visibility_timeout_reclaims
+0.68s setup    test/integration/test_run_queue_pg.py::test_complete_maps_reason_to_terminal_status
+0.64s setup    test/integration/test_run_queue_pg.py::test_complete_marks_terminal_and_unclaimable
+0.59s call     test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[stale]
+0.58s call     test/integration/test_run_queue_claim_limit_pg.py::test_two_due_runs_keep_limit_after_large_table_statistics[fresh]
+0.56s setup    test/integration/test_run_queue_pg.py::test_release_requeues_for_next_tick
+47 passed in 55.78s
