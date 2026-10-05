@@ -20,7 +20,9 @@ class ManagerMessageRunHandoffPort(Protocol):
         owner: str,
         generation: int,
         now: datetime,
-    ) -> ManagerIntelligenceInput: ...
+    ) -> ManagerIntelligenceInput:
+        """Freeze on the source owner's canonical clock, not worker wall time."""
+        ...
 
     def ensure(
         self,

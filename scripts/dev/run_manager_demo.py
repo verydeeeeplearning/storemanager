@@ -208,10 +208,11 @@ def build_manager_demo_tick(
     """
     refuse_in_production(env)
     from src.application.run_context import RunContextResolver
-    from src.infrastructure.composition import build_tick_runtime, config, parts
+    from src.infrastructure.composition import config, parts
     from src.infrastructure.composition.runtime import (
         build_agent_tick_driver,
         build_manager_message_runtime,
+        build_tick_runtime,
     )
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 
@@ -247,6 +248,8 @@ def build_manager_demo_tick(
         kernel_tools_for=_only_manager_runs,
         manager_intake_for=manager.intake_for,
         manager_plan_for=manager.plan_for,
+        manager_recheck_for=manager.recheck_for,
+        manager_reassess_for=manager.reassess_for,
     )
     runner = build_tick_runtime(
         app_factory=app_factory,
@@ -285,6 +288,9 @@ _SUMMARY_KEYS = (
     "manager_message_errors",
     "advanced",
     "completed",
+    "quota_denied",
+    "failed",
+    "retry_scheduled",
     "errors",
 )
 

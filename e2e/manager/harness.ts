@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { managerTestChildEnv, managerTestDsn } from './dsn';
 
 /**
  * PLAN68 M1 매니저 접수 E2E 하네스 — 브라우저 → BFF → FastAPI → 실 Postgres, 모델만 고정 응답.
@@ -8,19 +9,22 @@ import { spawnSync } from 'node:child_process';
  *    `ManagerDemoGateway`(고정 응답)를 쓴다. 화면의 업무 요약 앞에 '고정 모델 시연:' 이 붙는
  *    것으로 그 사실이 드러난다.
  *
- * 🔒 **DB 는 시연 DB(`storeos_dev`)다.** 시드(`seed_manager_demo.py`)는 멱등이고 대화·초안·
+ * 🔒 **DB 는 전용 합성 DB(`storeos_dev_plan68_e2e`)다.** 시드(`seed_manager_demo.py`)는 멱등이고 대화·초안·
  *    결정 행을 지우지 않으므로 실행마다 행이 쌓인다. 그래서 단언은 이번 실행의 `RUN_TAG` 가
  *    든 메시지만 대상으로 한다. 기존 live 스위트(`storeos_live`)와 섞지 않는다.
  */
 
 export const MANAGER_WEB_PORT = Number(process.env.STOREOS_MANAGER_E2E_WEB_PORT ?? 3120);
 export const MANAGER_API_PORT = Number(process.env.STOREOS_MANAGER_E2E_API_PORT ?? 8120);
+/** 실제 입력 화면의 한국 영업일과 seed·고정 모델이 같은 날짜를 사용한다. */
+export const MANAGER_DEMO_BUSINESS_DATE = process.env.STOREOS_MANAGER_DEMO_BUSINESS_DATE?.trim()
+  || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
 
-/** `scripts/dev/run_manager_demo.DEFAULT_APP_DSN` 과 같은 기본값. 다른 서버면 env 로 바꾼다. */
-export const MANAGER_APP_DSN = process.env.STOREOS_MANAGER_E2E_APP_DSN
-  ?? 'postgresql://app:app@127.0.0.1:5433/storeos_dev';
-export const MANAGER_ADMIN_DSN = process.env.STOREOS_MANAGER_E2E_ADMIN_DSN
-  ?? 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev';
+/** 실제 dev DB와 분리한다. core PG pytest의 storeos_k05도 사용하지 않는다. */
+export const MANAGER_APP_DSN = managerTestDsn(process.env.STOREOS_MANAGER_E2E_APP_DSN
+  ?? 'postgresql://app:app@127.0.0.1:55468/storeos_dev_plan68_e2e');
+export const MANAGER_ADMIN_DSN = managerTestDsn(process.env.STOREOS_MANAGER_E2E_ADMIN_DSN
+  ?? 'postgresql://postgres:postgres@127.0.0.1:55468/storeos_dev_plan68_e2e');
 
 /** 🔴 `127.0.0.1` 이 아니라 `localhost` 다. 이유는 `e2e/live/harness.ts` 의 `LIVE_BASE_URL`. */
 export const MANAGER_BASE_URL = `http://localhost:${MANAGER_WEB_PORT}`;
@@ -42,7 +46,8 @@ function uv(args: string[], env: Record<string, string>): string {
       encoding: 'utf8',
       shell: false,
       windowsHide: true,
-      env: { ...process.env, PYTHONUTF8: '1', ...env },
+      env: { ...managerTestChildEnv({ ...process.env, ...env }, MANAGER_APP_DSN, MANAGER_ADMIN_DSN),
+        PYTHONUTF8: '1', STOREOS_MANAGER_DEMO_BUSINESS_DATE: MANAGER_DEMO_BUSINESS_DATE },
       timeout: 120_000,
     },
   );
@@ -57,6 +62,17 @@ function uv(args: string[], env: Record<string, string>): string {
 /** 시연 행(라우트·서명 키·마진 원천·도구 정책)을 넣는다. 멱등이다. */
 export function seedManagerDemo(): void {
   uv(['scripts/seed/seed_manager_demo.py', MANAGER_ADMIN_DSN], {});
+}
+
+/** U05 합성 authority는 이름이 고정된 별도 E2E DB에서만 다룬다. */
+export function workControlFixture(command: string, runId?: string): string {
+  return uv(['e2e/manager/fixtures/work_controls.py', command, MANAGER_ADMIN_DSN,
+    ...(runId ? [runId] : [])], {});
+}
+
+/** Q03 oracle는 읽기 전용이며 준비 권한은 합성 E2E DB에만 넣는다. */
+export function marginReobserveFixture(command: 'prepare' | 'probe', args: string[] = []): string {
+  return uv(['e2e/manager/fixtures/margin_reobserve.py', command, MANAGER_ADMIN_DSN, ...args], {});
 }
 
 /**

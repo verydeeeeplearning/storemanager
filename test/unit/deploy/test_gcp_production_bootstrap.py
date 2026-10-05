@@ -2,6 +2,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path("deploy/gcp/bootstrap-production.sh")
 TEMPLATE = Path("deploy/gcp/production.env.example")
 
@@ -31,6 +33,34 @@ def test_bootstrap_is_valid_bash_and_preflights_before_mutation() -> None:
     assert main.index("preflight\n") < main.index("enable_apis\n")
     assert 'source "$config_file"' not in source
     assert 'load_config "$config_file"' in source
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_bootstrap_config_parser_preserves_duplicate_rejection_on_local_bash(
+    tmp_path: Path, duplicate: bool
+) -> None:
+    config = tmp_path / "bootstrap.cfg"
+    config.write_text(
+        "VPC_SUBNET_CIDR='10.4.0.0/24'\n"
+        + ("VPC_SUBNET_CIDR='10.5.0.0/24'\n" if duplicate else ""),
+        encoding="utf-8",
+    )
+    # Only the config parser runs; no bootstrap main, cloud command or mutation.
+    loader = _source().split("load_config() {", 1)[1].split("\nvalidate_config()", 1)[0]
+    program = (
+        "set -euo pipefail\n"
+        "die() { printf '%s\\n' \"$*\" >&2; exit 1; }\n"
+        "load_config() {" + loader + '\nload_config "$1"\nprintf \'%s\' "$VPC_SUBNET_CIDR"\n'
+    )
+    result = subprocess.run(
+        [_bash(), "-s", "--", str(config)], input=program.encode(), capture_output=True, check=False
+    )
+    if duplicate:
+        assert result.returncode == 1, result.stderr.decode()
+        assert "duplicated" in result.stderr.decode()
+    else:
+        assert result.returncode == 0, result.stderr.decode()
+        assert result.stdout.decode() == "10.4.0.0/24"
 
 
 def test_bootstrap_provisions_main_locked_keyless_identities_and_minimum_roles() -> None:

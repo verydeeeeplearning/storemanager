@@ -25,7 +25,15 @@ _NOW = datetime(2026, 7, 14, 3, 0, tzinfo=UTC)
 _OWNER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 
-def _seed_linked_case(pg_admin, app_conn_factory, seed_tenants, make_approval):
+def _seed_linked_case(
+    pg_admin,
+    app_conn_factory,
+    seed_tenants,
+    make_approval,
+    *,
+    lifecycle=CaseLifecycle.DETECTED,
+    next_user_action=None,
+):
     tenant_id = seed_tenants["tenant_a"]
     store_id = seed_tenants["store_a"]
     pg_admin.execute(
@@ -63,6 +71,8 @@ def _seed_linked_case(pg_admin, app_conn_factory, seed_tenants, make_approval):
     linked = CaseChange(
         case=replace(
             opened.case,
+            lifecycle=lifecycle,
+            next_user_action=next_user_action,
             run_refs=(f"run:{waiting_run}", f"run:{completed_run}"),
             approval_refs=(
                 f"approval:{pending_approval}",

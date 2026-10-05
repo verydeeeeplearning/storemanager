@@ -25,11 +25,15 @@ import { loadStoreContext } from '@/lib/store-context-server';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '운영 케이스' };
 
-type Props = { params: Promise<{ caseId: string }> };
+type Props = {
+  params: Promise<{ caseId: string }>;
+  searchParams: Promise<{ from?: string }>;
+};
 
-export default async function ManagerCasePage({ params }: Props) {
+export default async function ManagerCasePage({ params, searchParams }: Props) {
   const caseId = managerCaseId((await params).caseId);
   if (!caseId) notFound();
+  const fromWork = (await searchParams).from === 'work';
   const [identity, shellIdentity, { stores, selected: shellStore }] = await Promise.all([
     getVerifiedIdentity(),
     loadShellIdentity(),
@@ -51,11 +55,11 @@ export default async function ManagerCasePage({ params }: Props) {
     : null;
 
   return (
-    <AppShell active="today" title="운영 케이스" subtitle="오늘에서 열린 상세" identity={shellIdentity}>
+    <AppShell active="today" title="운영 케이스" subtitle={fromWork ? '맡긴 일에서 열린 상세' : '오늘에서 열린 상세'} identity={shellIdentity}>
       {/* 🔴 **가장 자주 밟는 하위 화면인데 되돌아가는 링크가 없었다** (리뷰 A-05).
           브라우저 뒤로가기는 스크롤 위치를 복원하지 않는다 — 스크롤 컨테이너가
           `main.pos-content` 라 브라우저 기본 복원이 걸리지 않기 때문이다. */}
-      <BackLink href="/today" label="오늘" />
+      <BackLink href={fromWork ? '/manager/work' : '/today'} label={fromWork ? '맡긴 일' : '오늘'} />
       {bundle ? (
         <ManagerCaseDetailSurface
           bundle={bundle}

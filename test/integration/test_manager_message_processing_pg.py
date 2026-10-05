@@ -74,6 +74,29 @@ def complete(env, message, generation=1, **changes):
     return env["processing"].complete(env["message"].message_id, env["access"], message, **values)
 
 
+def test_fast_worker_clock_cannot_claim_a_database_future_retry(env):
+    sleep(0.3)
+    first = claim(env)
+    retry_at = env["admin"].execute("SELECT clock_timestamp() AS now").fetchone()[
+        "now"
+    ] + timedelta(seconds=1)
+    env["processing"].fail(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        expected_generation=first.claim_generation,
+        now=datetime.now(UTC),
+        error_code="retryable_source",
+        max_attempts=3,
+        retry_at=retry_at,
+    )
+    assert claim(env, owner="worker-two", now=retry_at + timedelta(seconds=1)) is None
+    sleep(1.1)
+    recovered = claim(env, owner="worker-two")
+    assert recovered.claim_generation == first.claim_generation + 1
+    assert recovered.lease_owner == "worker-two"
+
+
 def test_two_workers_claim_once_and_new_instance_publishes_one_atomic_result(env):
     with ThreadPoolExecutor(max_workers=2) as pool:
         claims = list(pool.map(lambda _: claim(env), range(2)))

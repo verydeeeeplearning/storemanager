@@ -39,6 +39,11 @@ class ManagerInterpretationRepositoryPort(Protocol):
     ) -> ManagerInterpretationSnapshot:
         """Atomically fence source/run, store once and reject changed replay.
 
+        Persisted adapters timestamp the first checkpoint with their canonical
+        database clock after the current source/run locks. Replay preserves that
+        timestamp, the original input digest and expiry; host drift grants no
+        new source lifetime or producer authority.
+
         Does not settle message processing, create a Decision, accept work or dispatch.
         """
         ...

@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from time import sleep
 from uuid import uuid4
 
 import pytest
@@ -20,8 +21,8 @@ from test.integration.test_manager_message_processing_pg import env as env
 pytestmark = pytest.mark.integration
 
 
-def source_input(env):
-    claim(env)
+def source_input(env, *, lease_seconds=30):
+    claim(env, lease_seconds=lease_seconds)
     source = PostgresManagerMessageInputSource(env["processing"], input_ttl_seconds=300)
     snapshot = source.load_claimed(
         env["message"].message_id,
@@ -67,7 +68,7 @@ def test_real_claim_freezes_text_source_version_and_store_names_without_private_
 @pytest.mark.security
 @pytest.mark.parametrize("mismatch", ["owner", "generation", "other_actor", "expired"])
 def test_no_private_input_can_be_loaded_through_an_invalid_claim(env, mismatch):
-    claim(env)
+    claim(env, lease_seconds=1 if mismatch == "expired" else 30)
     args = dict(processor_owner="worker-one", generation=1, now=datetime.now(UTC))
     access = env["access"]
     if mismatch == "owner":
@@ -77,7 +78,8 @@ def test_no_private_input_can_be_loaded_through_an_invalid_claim(env, mismatch):
     elif mismatch == "other_actor":
         access = env["other"]
     else:
-        args["now"] += timedelta(minutes=1)
+        sleep(1.1)
+        args["now"] -= timedelta(days=1)
     with pytest.raises((IllegalTransition, PermissionDenied)):
         PostgresManagerMessageInputSource(env["processing"], input_ttl_seconds=300).load_claimed(
             env["message"].message_id, access, **args
@@ -115,14 +117,37 @@ def test_declared_out_of_scope_store_is_never_added_to_target_options(env):
 
 @pytest.mark.security
 def test_longer_retained_input_cannot_be_used_after_processing_lease_expiry(env):
-    source, snapshot, value = source_input(env)
+    source, snapshot, value = source_input(env, lease_seconds=1)
     assert value.expires_at > snapshot.processing.lease_until
+    sleep(1.1)
     with pytest.raises((IllegalTransition, PermissionDenied)):
         source.validate_interpretation(
             value,
             env["access"],
             processor_owner="worker-one",
-            now=snapshot.processing.lease_until + timedelta(microseconds=1),
+            now=snapshot.processing.lease_until - timedelta(days=1),
+        )
+
+
+def test_input_ttl_expires_on_the_database_clock_even_with_a_slow_worker(env):
+    claim(env)
+    source = PostgresManagerMessageInputSource(env["processing"], input_ttl_seconds=1)
+    snapshot = source.load_claimed(
+        env["message"].message_id,
+        env["access"],
+        processor_owner="worker-one",
+        generation=1,
+        now=datetime.now(UTC) - timedelta(days=1),
+    )
+    assert snapshot.expires_at < snapshot.processing.lease_until
+    sleep(1.1)
+    with pytest.raises(PermissionDenied, match="current private source"):
+        source.load_claimed(
+            env["message"].message_id,
+            env["access"],
+            processor_owner="worker-one",
+            generation=1,
+            now=snapshot.loaded_at - timedelta(days=1),
         )
 
 

@@ -158,9 +158,10 @@ export const RETRY_LABEL: Record<string, string> = {
  */
 export const NEXT_CHECK_LABEL: Record<string, string> = {
   none: '',
-  // K06 소비자가 연결되기 전까지는 예정 시각이 와도 자동으로 다시 확인하지 않는다.
-  scheduled: '예정 시각에 자동으로 다시 확인하는 기능은 아직 연결되지 않았어요.',
-  overdue: '예정 시각이 지났어요. 자동 재확인은 아직 연결되지 않았어요.',
+  scheduled: '다시 확인 예정',
+  overdue: '예정 시각이 지났어요. 다시 확인을 기다리고 있어요.',
+  disconnected: '자동으로 다시 확인하는 기능이 아직 연결되지 않았어요.',
+  delayed: '처리 지연 · 자동 확인 작업의 응답을 기다리고 있어요.',
   unregistered: '다시 확인할 일정이 등록되지 않았어요.',
   mismatch: '등록된 일정과 표시 시각이 달라요. 업무를 다시 열어 확인해 주세요.',
   orphaned: '일정은 등록됐지만 업무에 표시된 시각이 없어요.',

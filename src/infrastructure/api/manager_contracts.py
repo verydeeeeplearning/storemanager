@@ -12,6 +12,8 @@ from src.domain.entities.wakeup_commitment import NextCheckState
 from src.domain.errors import InvalidValue
 from src.domain.services.capability_catalog import require_capability
 from src.domain.services.delegation_policy import DelegationScope
+from src.domain.services.manager_case_stop_progress import StopDelivery, StopProgressState
+from src.domain.services.manager_next_check_display import NextCheckDisplay
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
     CancelOutcome,
@@ -154,6 +156,7 @@ class BriefingItemDTO(_ContractModel):
     next_user_action: NextUserActionDTO | None = None
     due_at: datetime | None = None
     next_check_at: datetime | None = None
+    next_check_state: NextCheckState = NextCheckState.NONE
     confidence: float = Field(ge=0, le=1)
     confidence_basis: str = Field(min_length=1, max_length=500)
     freshness: FreshnessDTO
@@ -341,6 +344,24 @@ class ManagerCaseEventsDTO(_ContractModel):
     next_cursor: str | None = None
 
 
+class CaseStopProgressDTO(_ContractModel):
+    state: StopProgressState = StopProgressState.NONE
+    delivery: StopDelivery = "none"
+
+
+class CaseWaitingForDTO(_ContractModel):
+    kind: NextActionKind
+    label: str
+    required_role: str
+    expires_at: datetime | None = None
+    is_expired: bool = False
+
+    @field_validator("expires_at")
+    @classmethod
+    def expiry_is_aware(cls, value: datetime | None) -> datetime | None:
+        return None if value is None else _aware(value, "expires_at")
+
+
 class CaseDetailDTO(_ContractModel):
     case: ManagerCaseSummaryDTO
     summary: str
@@ -360,6 +381,11 @@ class CaseDetailDTO(_ContractModel):
     # 원장에 없는 시각을 예정으로 보이지 않는다.
     next_check_state: NextCheckState = NextCheckState.NONE
     next_check_commitment_id: str | None = None
+    next_check_display: NextCheckDisplay = NextCheckDisplay.NONE
+    stop_progress: CaseStopProgressDTO = Field(default_factory=CaseStopProgressDTO)
+    due_at: datetime | None = None
+    waiting_for: CaseWaitingForDTO | None = None
+    reassessment_pending: bool = False
     cancel_outcome: CancelOutcome | None = None
     status_basis: StatusBasis
     last_receipt_at: datetime | None = None
@@ -370,7 +396,7 @@ class CaseDetailDTO(_ContractModel):
     forbidden_claims: tuple[str, ...]
     limitations: tuple[str, ...]
 
-    @field_validator("execution_next_check_at", "last_receipt_at")
+    @field_validator("execution_next_check_at", "last_receipt_at", "due_at")
     @classmethod
     def detail_times_are_aware(cls, value: datetime | None, info: Any) -> datetime | None:
         return None if value is None else _aware(value, info.field_name)

@@ -55,9 +55,11 @@ def recheck_worker(start_worker, monkeypatch, admin_conn_factory, env):
     return lambda gateway=None: build_worker(env["app"], admin_conn_factory, gateway)
 
 
-def build_worker(app_factory: Any, admin_factory: Any, gateway: Any = None) -> tuple[Any, Any]:
+def build_worker(
+    app_factory: Any, admin_factory: Any, gateway: Any = None, *, worker_id: str = "recheck-e2e"
+) -> tuple[Any, Any, Any]:
     gateway = gateway or FixedModelGateway()
-    manager = manager_runtime(app_factory, gateway, worker_id="recheck-e2e")
+    manager = manager_runtime(app_factory, gateway, worker_id=worker_id)
     assert manager.wakeup_pass is not None and manager.recheck_for is not None
     driver = build_agent_tick_driver(
         resolve_context=RunContextResolver(

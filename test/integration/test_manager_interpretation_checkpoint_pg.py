@@ -1,10 +1,12 @@
 """Real private source/checkpoint transactions; synthetic run provenance, no live admission."""
 
 from dataclasses import asdict, replace
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+import src.infrastructure.persistence.manager_interpretation_repository as checkpoint_module
 from psycopg.errors import InsufficientPrivilege, SerializationFailure
 from psycopg.types.json import Jsonb
 from src.domain.entities.manager_intelligence import ManagerInterpretationItem
@@ -138,6 +140,49 @@ def test_changed_classification_replay_is_a_conflict(checkpoint):
     assert repo.save(value, items, ctx, env["access"]) == first
     with pytest.raises(ManagerContractConflict):
         repo.save(value, (replace(items[0], work_summary="다른 해석"),), ctx, env["access"])
+
+
+@pytest.mark.parametrize("worker_clock_offset", [-1, 1])
+def test_checkpoint_creation_uses_database_time_despite_worker_clock_skew(
+    checkpoint, monkeypatch, worker_clock_offset
+):
+    """Only the checkpoint author's host clock drifts; source/claims/SQL stay real.
+
+    The initial interpretation timestamp must come from DB after its current
+    source and run locks, and replay must preserve that timestamp and digest.
+    """
+    env, value, ctx, _, _, repo, items = checkpoint
+
+    class WorkerClock:
+        @staticmethod
+        def now(tz):
+            return datetime.now(tz) + timedelta(seconds=worker_clock_offset)
+
+        fromisoformat = datetime.fromisoformat
+
+    monkeypatch.setattr(checkpoint_module, "datetime", WorkerClock)
+    before = env["admin"].execute("SELECT clock_timestamp() now").fetchone()["now"]
+    try:
+        saved = repo.save(value, items, ctx, env["access"])
+    except SerializationFailure as exc:
+        # The diagnostic is intentionally only the static Store OS primary. Do
+        # not copy SQL, detail, context, parameters or prepared private content.
+        primary = exc.diag.message_primary
+        if primary != "classification requires live private source and interpretation producer":
+            primary = "unrecognized storage fence"
+        pytest.fail(
+            f"checkpoint clock fence sqlstate={exc.sqlstate} message_primary={primary}",
+            pytrace=False,
+        )
+    after = env["admin"].execute("SELECT clock_timestamp() now").fetchone()["now"]
+    assert before <= saved.created_at <= after
+    assert saved.input_sha256 == value.digest and saved.expires_at == value.expires_at
+    assert repo.save(value, items, ctx, env["access"]) == saved
+    assert repo.get(value, ctx, env["access"]) == saved
+    assert (
+        env["admin"].execute("SELECT count(*) n FROM agent_message_interpretations").fetchone()["n"]
+        == 1
+    )
 
 
 def test_reclaimed_run_reuses_the_prior_committed_stage_version(checkpoint):

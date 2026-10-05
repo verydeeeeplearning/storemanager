@@ -125,7 +125,7 @@ describe('ManagerCaseDetailSurface', () => {
     🔒 원장에 없는 시각(기능 화면이 정한 마감, 예전 writer 의 값)을 예정처럼 보이지 않는다.
   */
   it.each([
-    ['scheduled', '2026-08-26T09:00:00Z', 'cmt-1', ['다음 확인', '8월 26일 18:00', '아직 연결되지 않았어요'], ['등록되지 않았']],
+    ['scheduled', '2026-08-26T09:00:00Z', 'cmt-1', ['다음 확인', '8월 26일 18:00', '다시 확인 예정'], ['등록되지 않았']],
     ['overdue', '2026-08-26T09:00:00Z', 'cmt-1', ['예정 시각이 지났어요'], []],
     ['unregistered', '2026-08-26T09:00:00Z', null, ['다시 확인할 일정이 등록되지 않았어요'], ['8월 26일 18:00']],
     ['mismatch', '2026-08-26T09:00:00Z', 'cmt-1', ['등록된 일정과 표시 시각이 달라요'], []],
@@ -151,6 +151,7 @@ describe('ManagerCaseDetailSurface', () => {
       ...base,
       execution_next_check_at: at,
       next_check_state: state,
+      next_check_display: state,
       next_check_commitment_id: commitment,
     };
     const html = renderToStaticMarkup(
@@ -162,5 +163,37 @@ describe('ManagerCaseDetailSurface', () => {
     );
     for (const text of shown) expect(html).toContain(text);
     for (const text of hidden) expect(html).not.toContain(text);
+  });
+
+  it('shows stop, waiting, source age and separate human and provider evidence', () => {
+    const detail = {
+      case: { case_id: 'case-1', feature_id: 'F05', updated_at: '2026-08-26T08:00:00Z',
+        freshness: { observed_at: '2026-08-26T07:00:00Z', is_stale: true } },
+      goal: '마진 회복', state: 'needs_takeover', execution_status: 'failed_takeover',
+      stop_progress: { state: 'requested', delivery: 'already_sent' },
+      completion_status: 'not_satisfied', status_basis: 'INTERNAL_STATE',
+      next_check_state: 'scheduled', next_check_display: 'delayed',
+      execution_next_check_at: '2026-08-26T09:00:00Z',
+      due_at: '2026-08-27T09:00:00Z',
+      waiting_for: { kind: 'APPROVE', label: '발송 승인', required_role: 'store_mgr',
+        expires_at: '2026-08-26T06:00:00Z', is_expired: true },
+      reassessment_pending: true,
+      evidence: [{ ref: 'attestation:manual-1' }, { ref: 'evidence:source-1' }],
+      execution_receipts: [{ ref: 'receipt:provider-1', status: 'normalized_linked' }],
+      plan_steps: [], canonical_facts: [], available_actions: [], limitations: [],
+    } as unknown as ManagerCaseBundle['detail'];
+    const html = renderToStaticMarkup(createElement(ManagerCaseDetailSurface, {
+      bundle: { detail, events: { items: [], next_cursor: null } },
+      storeName: null, shellStoreId: null,
+    }));
+    for (const text of ['중단 요청됨', '현재 단계 후 중단', '이미 발송', '처리 지연',
+      '판단 대기', '발송 승인', '매장 관리자', '기한이 지났습니다', '자료 확인 시각',
+      '자료가 오래되어', '사람의 처리 확인', '외부 수신 확인', '새 자료로 다시 판단']) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain('실패 · 사람 개입 필요');
+    expect(html).not.toContain('8월 26일 18:00');
+    expect(html.indexOf('사람의 처리 확인')).toBeLessThan(html.indexOf('manual-1'));
+    expect(html.indexOf('외부 수신 확인')).toBeLessThan(html.indexOf('provider-1'));
   });
 });

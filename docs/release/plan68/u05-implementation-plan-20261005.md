@@ -1,6 +1,6 @@
 # Implementation Plan: PLAN68 U05 업무 상세의 정직한 상태 표시(M2 기본)
 
-**Status**: Planned (2026-10-05 사용자 승인). 구현 전에 인계했다. [인계 문서](HANDOFF_next_agent_20261005.md) 참조
+**Status**: M2 로컬 구현·critical flow 확인, 전체 게이트 검증 중. [Mac mini 체크포인트](u05-checkpoint-20261005-macmini.md) 참조. U05 전체·M2·PLAN68 완료 판정은 아니다.
 **Started**: 2026-10-05
 **Last Updated**: 2026-10-05
 
@@ -83,10 +83,10 @@ U05 의 M2 범위는 업무 상세에서 목표, 기한, 대기 대상, 다음 �
 
 ## Progress Tracking
 
-- Phase 1: 0%
-- Phase 2: 0%
-- Phase 3: 0%
-- Phase 4: 0%
+- Phase 1: 로컬 구현·단위 검증 완료. 전체 gate 대기
+- Phase 2: 상세 DTO·영속 projection·PG53 검증 완료. 전체 gate 대기
+- Phase 3: 웹 표시·복귀·409 갱신 구현, 관련 단위 검증 완료. 최신 전체 웹 gate 대기
+- Phase 4: 실제 manager11 흐름 검증 완료. child-env 수리 뒤 fresh 실행과 전체 gate 확인 중
 
 ## Notes & Learnings
 
@@ -102,3 +102,5 @@ U05 의 M2 범위는 업무 상세에서 목표, 기한, 대기 대상, 다음 �
   - 기존 웹 시험은 `ManagerCaseDetailSurface.test.ts`(4건, 다음 확인 6상태 포함), command `route.test.ts`(3건), `manager-work-view.test.ts` 다. 백엔드 정직성 시험은 `test_manager_case_api_pg.py:111`, `test_manager_case_approval_outbox_pg.py`(165, 261, 295, 356, 396행), `test_manager_authority_matrix.py:73`, `test_manager_next_check_owner_pg.py` 에 있다.
   - `EVENT_LABEL`(`ManagerCaseDetailSurface.tsx:86-96`)에는 `case.recheck_advanced`, `case.recheck_scheduled`, `case.monitoring_resumed`, `case.source_data_awaited`, `case.manual_result_attested` 가 없어 원문이 그대로 표시된다. 반면 `case.stopped`, `case.taken_over` 는 src 에서 쓰이지 않는다(중지는 `case.lifecycle_transitioned` 로 기록된다).
 - e2e 환경. 매니저 live 하네스(`playwright.manager.config.ts`, `e2e/manager/harness.ts`)의 기본 DSN 은 `127.0.0.1:5433/storeos_dev` 다. 이 작업에서는 5433 과 `storeos_dev` 를 쓰지 않는다. 따라서 55468 서버에 전용 DB 를 만들고 `STOREOS_MANAGER_E2E_APP_DSN`·`STOREOS_MANAGER_E2E_ADMIN_DSN` 으로 지정한다. 하네스 선행 조건(마이그레이션, `seed_local_dev.py`, `seed_franchise_demo.py`)과 `scripts/dev/run_manager_demo.py` 의 DB 가드(`LOCAL_DEV_DATABASES`)가 전용 DB 이름을 허용하는지 먼저 확인한다. `storeos_k05` 는 pytest fixture 가 매 세션 초기화하므로 e2e 용으로 쓰지 않는다.
+
+- 2026-10-05 Mac mini 체크포인트는 [현재 U05 기록](u05-checkpoint-20261005-macmini.md)을 따른다. 위 Notes의 기존 줄 번호/실행 전 조사는 과거 근거다. 실제 최신 숫자와 남은 한계를 현재 기록과 TESTING에서 확인한다.

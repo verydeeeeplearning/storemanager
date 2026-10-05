@@ -9,6 +9,7 @@ import pytest
 from src.domain.entities.manager_conversation import MessageProcessingStatus
 from src.domain.entities.manager_intent_acceptance import IntentReviewState
 from src.domain.entities.wakeup_commitment import NextCheckState
+from src.domain.services.manager_next_check_display import NextCheckDisplay
 
 from test.harness.test_contract_enum_label_parity import _label_map
 
@@ -75,11 +76,10 @@ def test_dismissed_label_is_shown_only_for_the_backend_dismissal_vocabulary() ->
     )
 
 
-def test_next_check_labels_match_the_wakeup_ledger_states() -> None:
-    """K05: every ledger state has a label. Until the K06 consumer exists, even 'scheduled' says
-    that nothing rechecks automatically; only 'none' is silent."""
+def test_next_check_labels_match_the_ledger_and_consumer_display_states() -> None:
+    """U05: effective labels include disconnected/delayed consumers; only none is silent."""
     labels = _label_map(_CASE_LABELS, "NEXT_CHECK_LABEL")
-    assert set(labels) == {state.value for state in NextCheckState}
+    assert set(labels) == {state.value for state in NextCheckDisplay}
     silent = {NextCheckState.NONE.value}
     for state, label in labels.items():
         if state in silent:

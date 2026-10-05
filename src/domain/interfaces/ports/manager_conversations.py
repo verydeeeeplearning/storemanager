@@ -147,7 +147,14 @@ class ManagerMessageProcessingPort(Protocol):
         now: datetime,
         lease_seconds: int,
         max_attempts: int,
-    ) -> MessageProcessingReceipt | None: ...
+    ) -> MessageProcessingReceipt | None:
+        """Claim due work using the adapter's authoritative current time.
+
+        Domain/fake adapters use ``now`` for deterministic transitions. Persistent
+        claims use DB time after locking for due/reclaim and lease calculation;
+        this does not change the clock contract of renew/complete/fail.
+        """
+        ...
 
     def complete(
         self,

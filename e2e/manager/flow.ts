@@ -44,11 +44,12 @@ export async function sendMessage(page: Page, text: string): Promise<void> {
 export async function waitForReview(page: Page, text: string, attempts = 4): Promise<Locator> {
   const answer = answerRow(page, text);
   const review = answer.getByRole('button', { name: '맡길 내용 확인하기' });
+  const reports: string[] = [];
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    runManagerTicks();
+    reports.push(runManagerTicks());
     await page.reload();
     await expect(userRow(page, text)).toBeVisible();
     if (await review.count()) return answer;
   }
-  throw new Error(`tick ${attempts}회 뒤에도 '${text}' 의 답변 검토 버튼이 없다`);
+  throw new Error(`tick ${attempts}회 뒤에도 '${text}' 의 답변 검토 버튼이 없다\n${reports.join('\n')}`);
 }

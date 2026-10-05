@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Annotated, Any, Literal, NoReturn, cast
@@ -26,7 +27,11 @@ from src.domain.entities.manager_case import (
     revise_manager_case_plan,
     transition_manager_case,
 )
-from src.domain.entities.wakeup_commitment import next_check_state
+from src.domain.entities.wakeup_commitment import (
+    CASE_REASSESSMENT,
+    WakeupCommitment,
+    next_check_state,
+)
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports.runtime_control import HITL_APPROVAL_TIMEOUT_KEY
 from src.domain.services.approval_action_policy import (
@@ -59,6 +64,10 @@ from src.domain.services.manager_case_decisions import (
     available_case_actions,
     project_case_execution,
 )
+from src.domain.services.manager_next_check_display import (
+    NextCheckConsumerState,
+    next_check_display,
+)
 from src.domain.value_objects.manager import (
     CaseLifecycle,
     CaseOwnerKind,
@@ -81,6 +90,8 @@ from src.infrastructure.api.manager_contracts import (
     CasePlanRevisionMutationDTO,
     CaseReopenMutationDTO,
     CaseResumeMonitoringMutationDTO,
+    CaseStopProgressDTO,
+    CaseWaitingForDTO,
     DelegationPolicyActivateDTO,
     DelegationPolicyEffectiveDTO,
     DelegationPolicyListDTO,
@@ -107,6 +118,7 @@ from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
     PostgresManagerCaseRepository,
 )
+from src.infrastructure.persistence.manager_case_stop_projection import read_case_stop_progress
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
 from src.infrastructure.runtime.manager_case_control import (
@@ -296,6 +308,7 @@ def _case_briefing_item(
     *,
     store_names: dict[str, str],
     attention: AttentionDecision | None = None,
+    active_wakeup: WakeupCommitment | None = None,
 ) -> BriefingItemDTO:
     """Render one durable case without inferring work or external delivery."""
 
@@ -361,6 +374,9 @@ def _case_briefing_item(
         next_user_action=next_action,
         due_at=case.due_at,
         next_check_at=case.next_check_at,
+        next_check_state=next_check_state(
+            next_check_at=case.next_check_at, active=active_wakeup, now=now
+        ),
         confidence=case.confidence,
         confidence_basis=case.confidence_basis,
         freshness=_case_freshness(case, now),
@@ -741,7 +757,7 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         agent_work_summary=(
             note_body if note_body else "실행·승인·발송·판단 기록을 하나로 묶어 확인했습니다."
         ),
-        next_check_at=now + timedelta(minutes=5),
+        next_check_at=None,
         confidence=1,
         confidence_basis="durable correlated runtime evidence",
         freshness=_freshness(observed_at, now),
@@ -758,7 +774,7 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
             row.get("driver_created_at") if row.get("has_normalized_receipt") is True else None
         ),
         retry_state=projection.retry_state,
-        execution_next_check_at=now + timedelta(minutes=5),
+        execution_next_check_at=None,
         cancel_outcome=projection.cancel_outcome,
         evidence_count=sum(
             value is not None
@@ -789,6 +805,7 @@ class PostgresManagerService:
         conn_factory: ConnFactory,
         *,
         now: Callable[[], datetime] | None = None,
+        next_check_consumer: Callable[[], NextCheckConsumerState] | None = None,
     ) -> None:
         self._connect = conn_factory
         self._cases = PostgresManagerCaseRepository(conn_factory)
@@ -799,6 +816,9 @@ class PostgresManagerService:
         )
         self._policies = PostgresDelegationPolicyRepository(conn_factory)
         self._now = now or (lambda: datetime.now(UTC))
+        self._next_check_consumer = next_check_consumer or (
+            lambda: NextCheckConsumerState.DISCONNECTED
+        )
 
     def _case_scope(
         self,
@@ -1123,6 +1143,22 @@ class PostgresManagerService:
         events = self._cases.list_events(case_id, scope, store_id=case.store_id)
         now = self._now()
         active_wakeup = self._wakeups.active_for_cases(scope, (case.case_id,)).get(case.case_id)
+        ledger_state = next_check_state(
+            next_check_at=None if case.lifecycle in _CLOSED_LIFECYCLES else case.next_check_at,
+            active=active_wakeup,
+            now=now,
+        )
+        try:
+            consumer = self._next_check_consumer()
+        except Exception:
+            consumer = NextCheckConsumerState.DELAYED
+        stop = read_case_stop_progress(
+            self._connect,
+            case,
+            scope,
+            events=events,
+        )
+        action = case.next_user_action
         projection = _case_execution(case)
         policy_refs = tuple(
             dict.fromkeys(
@@ -1157,10 +1193,23 @@ class PostgresManagerService:
             execution_next_check_at=case.next_check_at,
             # 닫힌 업무는 다시 확인할 일이 없으므로 남은 표시 시각을 '미등록' 으로 보이지 않는다.
             # 반면 닫힌 업무에 active 약속이 남아 있으면 ORPHANED 로 드러난다.
-            next_check_state=next_check_state(
-                next_check_at=None if case.lifecycle in _CLOSED_LIFECYCLES else case.next_check_at,
-                active=active_wakeup,
-                now=now,
+            next_check_state=ledger_state,
+            next_check_display=next_check_display(ledger_state, consumer),
+            stop_progress=CaseStopProgressDTO(state=stop.state, delivery=stop.delivery),
+            due_at=case.due_at,
+            waiting_for=(
+                CaseWaitingForDTO(
+                    kind=action.kind,
+                    label=action.label,
+                    required_role=action.required_role,
+                    expires_at=action.expires_at,
+                    is_expired=action.expires_at is not None and action.expires_at <= now,
+                )
+                if action is not None and action.kind is not NextActionKind.NONE
+                else None
+            ),
+            reassessment_pending=bool(
+                self._wakeups.active_for_cases(scope, (case.case_id,), purpose=CASE_REASSESSMENT)
             ),
             next_check_commitment_id=(
                 active_wakeup.commitment_id if active_wakeup is not None else None
@@ -1235,6 +1284,16 @@ class PostgresManagerService:
                 return _case_summary(case, occurred_at)
             raise ManagerCaseConflict("manager case version or idempotency binding conflict")
         change = build(case, event_id, occurred_at, request_ref)
+        change = replace(
+            change,
+            event=replace(
+                change.event,
+                evidence_refs=(
+                    *change.event.evidence_refs,
+                    f"manager-case-version:{change.case.version}",
+                ),
+            ),
+        )
         updated = self._cases.compare_and_set(
             change,
             mutation.expected_case_version,
@@ -1483,6 +1542,8 @@ class PostgresManagerService:
             occurred_at=occurred_at,
             evidence_refs=(
                 "actor-intent-sha256:" + sha256(mutation.actor_intent.encode("utf-8")).hexdigest(),
+                f"manager-control:{command}",
+                f"manager-case-version:{mutation.expected_case_version + 1}",
             ),
         )
         return _case_summary(updated, occurred_at)
@@ -1781,6 +1842,7 @@ class PostgresManagerService:
             attention_cases.append(case)
 
         cases_by_id = {case.case_id: case for case in attention_cases}
+        active_wakeups = self._wakeups.active_for_cases(scope, cases_by_id)
         ranked_case_attention = rank_attention(
             tuple(_attention_candidate(case, now) for case in attention_cases),
             now=now,
@@ -1796,6 +1858,7 @@ class PostgresManagerService:
                 now,
                 store_names=store_names,
                 attention=attention,
+                active_wakeup=active_wakeups.get(case.case_id),
             )
             if item.next_user_action is not None or attention.effective_attention.value in {
                 "decision",

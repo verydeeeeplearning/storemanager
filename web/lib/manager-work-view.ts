@@ -30,7 +30,7 @@ export function managerWorkRows(payload: unknown): ManagerWorkRow[] | null {
     title: item.title,
     state: LIFECYCLE_LABEL[item.lifecycle] ?? '상태를 확인하지 못했습니다',
     updatedAt: item.updated_at,
-    href: `/cases/${item.case_id}`,
+    href: `/cases/${item.case_id}?from=work`,
   }));
 }
 

@@ -24,6 +24,7 @@ from src.infrastructure.persistence.manager_message_input import PostgresManager
 from src.infrastructure.persistence.manager_message_processing import (
     PostgresManagerMessageProcessingRepository,
 )
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.runtime.manager_instructions import require_private_interpretation_context
 
 
@@ -184,31 +185,33 @@ class PostgresManagerInterpretationRepository(ManagerInterpretationRepositoryPor
         context: RunContext,
         access: ConversationAccess,
     ) -> ManagerInterpretationSnapshot:
-        now = datetime.now(UTC)
         version = context.run_version
         if type(version) is not int or version < 0 or not context.lease_owner:
             raise PermissionDenied("classification requires its actual producer claim")
-        snapshot = ManagerInterpretationSnapshot(
-            value.scope,
-            value.conversation_id,
-            value.message_id,
-            value.owner_actor_id,
-            value.claim_generation,
-            value.digest,
-            context.identity.run_id,
-            version,
-            items,
-            now,
-            value.expires_at,
-        )
         _validate_items(value, items)
         with self._processing._session(access) as cur:
-            self._fence(cur, value, context, access, now)
+            self._fence(cur, value, context, access, db_now(cur))
             existing = self._get(cur, value, context)
             if existing is not None:
                 if existing.items != items:
                     raise ManagerContractConflict("immutable classification was rebound")
                 return existing
+            # Source/run locks precede the authoritative checkpoint timestamp.
+            # The SQL trigger compares both source creation and its upper time
+            # bound with this same DB clock; a host drift must not reject live work.
+            snapshot = ManagerInterpretationSnapshot(
+                value.scope,
+                value.conversation_id,
+                value.message_id,
+                value.owner_actor_id,
+                value.claim_generation,
+                value.digest,
+                context.identity.run_id,
+                version,
+                items,
+                db_now(cur),
+                value.expires_at,
+            )
             cur.execute(
                 "INSERT INTO agent_message_interpretations(tenant_id,conversation_id,message_id,"
                 "owner_actor_id,claim_generation,input_sha256,producer_run_id,producer_run_version,"

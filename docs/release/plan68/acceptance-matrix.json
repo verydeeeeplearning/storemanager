@@ -417,5 +417,36 @@
       "evidence_layer": null,
       "latest_run_id": null
     }
+  ],
+  "local_bundle_gate_history": [
+    {
+      "at": "2026-10-05T07:38:54.866856+00:00",
+      "kind": "macmini_m2_full_gate_checkpoint",
+      "scope": "M2 current frozen bundle, not full task or release acceptance",
+      "head": "9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d",
+      "artifact": "q03-full-gate-20261005-macmini.md",
+      "session_id": 38879,
+      "exit_code": 0,
+      "backend_passed": 9991,
+      "backend_skipped": 40,
+      "web_passed": 2870,
+      "web_skipped": 6,
+      "security_passed": 1184,
+      "security_overlaps_backend": true,
+      "manager_browser_passed": 11,
+      "browser_retries": 0,
+      "awaiting_impl_selected": 0,
+      "awaiting_impl_deselected": 10031,
+      "awaiting_impl_collection_exit": 5,
+      "product_test_changes": 0,
+      "generated_next_env_changes": 1,
+      "task_counts": {
+        "complete": 2,
+        "in_progress": 19,
+        "pending": 27,
+        "verification": 1
+      },
+      "next_action": "Independent M2 acceptance audit and actual dedicated M3 PostgreSQL verification. External holds remain."
+    }
   ]
 }

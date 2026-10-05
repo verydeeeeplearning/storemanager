@@ -1,7 +1,7 @@
 """Frozen private run request survives allocation/link gaps without copying the raw prompt."""
 
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -19,6 +19,45 @@ from test.integration.test_manager_message_processing_pg import claim
 from test.integration.test_manager_message_processing_pg import env as env
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.mark.parametrize("worker_clock_offset", [-1, 1])
+def test_preparation_uses_current_database_time_despite_worker_clock_skew(env, worker_clock_offset):
+    from src.infrastructure.persistence.manager_message_run_handoff import (
+        PostgresManagerMessageRunHandoff,
+    )
+
+    receipt = claim(env)
+    source = PostgresManagerMessageInputSource(env["processing"], input_ttl_seconds=300)
+    handoff = PostgresManagerMessageRunHandoff(
+        source, PostgresManagerRunProducer(source, SimpleNamespace())
+    )
+    db_before = env["admin"].execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+    worker_now = datetime.now(UTC) + timedelta(seconds=worker_clock_offset)
+    prepared = handoff.prepare(
+        env["message"].message_id,
+        env["access"],
+        owner="worker-one",
+        generation=receipt.claim_generation,
+        now=worker_now,
+    )
+    db_after = env["admin"].execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+    row = env["admin"].execute("SELECT * FROM agent_manager_message_run_requests").fetchone()
+    assert db_before <= prepared.now <= db_after
+    assert prepared.now == row["prepared_at"]
+    assert prepared.digest == row["input_sha256"]
+    assert prepared.now != worker_now
+    # Restart preserves the exact frozen request, with the DB's current claim/source checks.
+    assert (
+        handoff.prepare(
+            env["message"].message_id,
+            env["access"],
+            owner="worker-one",
+            generation=receipt.claim_generation,
+            now=worker_now,
+        )
+        == prepared
+    )
 
 
 def test_restart_reuses_frozen_request_and_one_actual_link(env):

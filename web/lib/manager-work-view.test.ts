@@ -32,7 +32,7 @@ describe('managerWorkRows', () => {
         title: '오늘 상품별 마진 확인',
         state: '계획 수립됨',
         updatedAt: '2026-10-04T05:00:00Z',
-        href: `/cases/${summary.case_id}`,
+        href: `/cases/${summary.case_id}?from=work`,
       },
     ]);
   });

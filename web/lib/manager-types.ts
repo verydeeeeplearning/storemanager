@@ -38,6 +38,7 @@ export type ManagerBriefingItem = {
   cancel_outcome?: components['schemas']['CancelOutcome'] | null;
   contributing_capability_refs?: string[];
   execution_next_check_at?: string | null;
+  next_check_state?: components['schemas']['NextCheckState'];
   next_check_at?: string | null;
   last_receipt_at?: string | null;
   /*
@@ -85,6 +86,7 @@ export type ManagerCaseSummary = {
   evidence_count: number;
   version: number;
   updated_at: string;
+  freshness?: ManagerFreshness;
 };
 
 export type ManagerCaseDetail = {
@@ -112,6 +114,11 @@ export type ManagerCaseDetail = {
   execution_next_check_at?: string | null;
   next_check_state?: components['schemas']['NextCheckState'];
   next_check_commitment_id?: string | null;
+  next_check_display?: components['schemas']['NextCheckDisplay'];
+  stop_progress?: components['schemas']['CaseStopProgressDTO'];
+  due_at?: string | null;
+  waiting_for?: components['schemas']['CaseWaitingForDTO'] | null;
+  reassessment_pending?: boolean;
 };
 
 export type ManagerCaseEvent = {

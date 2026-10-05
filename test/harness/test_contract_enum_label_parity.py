@@ -35,6 +35,9 @@ _INCIDENT = _ROOT / "src" / "domain" / "entities" / "incident.py"
 _CUSTOMER_CASE = _ROOT / "src" / "domain" / "entities" / "customer_case.py"
 _RUNTIME_CONTROL = _ROOT / "src" / "domain" / "interfaces" / "ports" / "runtime_control.py"
 _MANAGER_CONTRACTS = _ROOT / "src" / "infrastructure" / "api" / "manager_contracts.py"
+_MANAGER_STOP_PROGRESS = _ROOT / "src/domain/services/manager_case_stop_progress.py"
+_MANAGER_NEXT_CHECK_DISPLAY = _ROOT / "src/domain/services/manager_next_check_display.py"
+_MANAGER_WORK_STATE = _ROOT / "web/lib/manager-work-state.ts"
 
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
 _MANAGER_CONVERSATION_CONTRACT_TS = _ROOT / "web" / "lib" / "manager-conversation-contract.ts"
@@ -312,6 +315,29 @@ def test_plain_constant_label_map_is_not_silently_omitted() -> None:
     source = "export const SAMPLE_LABELS = { sales: '매출' } as const;"
     assert _top_level_entries(_record_body(source, "SAMPLE_LABELS")) == {"sales": "'매출'"}
     assert _record_body(source, "OTHER_LABELS") == ""
+
+
+def test_work_stop_labels_cover_every_current_stop_and_delivery_claim() -> None:
+    states = _enum_values(_MANAGER_STOP_PROGRESS, "StopProgressState")
+    deliveries = _enum_values(_MANAGER_STOP_PROGRESS, "literal:StopDelivery")
+    assert len(states) == 4 and len(deliveries) == 5
+    # none은 중단이 없다는 뜻이므로 기존 상태를 보이고 발송 알림은 숨긴다(Vitest 회귀).
+    stop_labels = _label_map(_MANAGER_WORK_STATE, "STOP_LABEL")
+    delivery_labels = _label_map(_MANAGER_WORK_STATE, "DELIVERY_LABEL")
+    assert set(stop_labels) == states - {"none"}
+    assert set(delivery_labels) == deliveries - {"none"}
+    assert all(
+        re.search("[가-힣]", value) for value in (*stop_labels.values(), *delivery_labels.values())
+    )
+
+
+def test_next_check_labels_cover_the_ledger_and_consumer_display_contract() -> None:
+    states = _enum_values(_MANAGER_NEXT_CHECK_DISPLAY, "NextCheckDisplay")
+    labels = _label_map(_CASE_LABELS, "NEXT_CHECK_LABEL")
+    assert len(states) == 8
+    assert set(labels) == states
+    assert labels.pop("none") == ""  # 약속 없음은 안내 문장을 표시하지 않는다.
+    assert all(re.search("[가-힣]", value) for value in labels.values())
 
 
 def test_return_kind_labels_match_only_verified_return_adapters() -> None:

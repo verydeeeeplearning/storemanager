@@ -1245,3 +1245,32 @@ RED: text method 부재2·실 worker settlement 부재·다른 result reference 
 K06 재확인이 원천 변화(`read_changed`)를 확인하고 업무를 monitoring 으로 유지한 회차는 같은 transaction 에서 재판단 약속(`case_reassessment`, 0153)을 원장에 예약한다. /tick 의 재판단 단계는 그 약속을 claim 하고 접수자 대리 권한의 mgr01 `reassess` run 을 만든다. run 은 `create_agent` 와 `ToolStrategy` 로 F05 읽기·계산 도구를 실제로 호출해 다음 행동을 고르고, 결과를 `decision_version=n+1` 로 저장한 뒤 head CAS 로 선택한다. 결과 행(0154 `agent_manager_reassessment_results`)은 최종 후보 코드와 도구 호출 기록을 같은 transaction 에 남긴다. 판단 중 사실이 바뀌면 선택이 거절되고 재판단을 다시 예약하며, 같은 행동의 반복과 재판단 상한은 사람에게 넘긴다. 단계는 `MANAGER_REASSESSMENT_ENABLED`(기본 꺼짐)와 K06 단계가 모두 있을 때만 조립된다.
 
 검증(55468 / storeos_k05): `test/integration/test_manager_reassessment_tick_e2e_pg.py`(8, 판매량만 있을 때 자료 요청에서 원가 저장 뒤 계산으로 바뀌는 다음 행동과 결정·run·약속·원천 사건 추적, 판단 중 새 사실의 재예약, 재예약의 상한 포함, 재판단 상한, 카탈로그 밖 도구 기록, 모델 호출 예산 소진, run 생성 직후 worker 중단의 회수, 플래그 꺼짐), `test_manager_reassessment_requests_pg.py`(9, 예약 수렴·대체·취소·격리). 단위는 `test_reassess_manager_case.py`(use case 순서), `test_manager_reassess_intelligence.py`(실제 도구 호출, 선택지 제한, 선택지 밖 레지스트리 도구, 기록 32건 상한, run 결합), `test_manager_reassessment.py`, `test_manager_reassessment_input.py` 다. 모델은 시험용 scripted gateway 이며 실제 모델 호출은 없다. 계획과 차이와 남은 한계는 [K08-A 계획서](docs/release/plan68/k08a-implementation-plan-20261005.md) Notes 절에 있다.
+
+
+## PLAN68 U05·Q03 Mac mini 로컬 중간 검증 (2026-10-05)
+
+기준 HEAD는 `9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d`이며 `codex/plan68-u05`의 미커밋 변경이다. [U05 기록](docs/release/plan68/u05-checkpoint-20261005-macmini.md), [Q03 시간 경계](docs/release/plan68/q03-clock-checkpoint-20261005-macmini.md), [Q03 계획](docs/release/plan68/q03-implementation-plan-20261005-macmini.md)을 따른다. 아래 검사는 M2 전체 gate나 PLAN68 전체 완료를 선언하지 않는다.
+
+U05는 `test_manager_work_detail_pg.py`와 기존 승인/outbox·약속·aggregate 회귀를 함께 53 passed로 확인했다. tenant/store/run/approval 결속, 불명·부분 aggregate, 재개·배정·확인·수기 결과 기록 뒤 과거 stop epoch를 되살리지 않음을 포함한다. `agent-work-controls.spec.ts`는 실제 상세→중지 요청→소유 합성 run의 stop 소비→중지 확인과 목록 복귀, heartbeat 지연과 다른 탭 409 뒤 최신 액션을 본다. source/consumer 정상 여부를 알 수 없으면 다음 확인 시각을 약속하지 않는다.
+
+Q03 `test_manager_wakeup_hard_exit_pg.py`는 4개 절단 지점에서 실제 자식 PID를 `os._exit(137)`로 끝내고 다른 PID로 회복한다. 원래 run 재사용·generation·회차당 run/result/active 약속 1개와 replay 뒤 중복 없음·모델 호출 0을 확인한다. `test_manager_wakeup_current_basis_pg.py`는 실제 1초 자료 TTL과 sleep 중 정책 철회에서 자료 오래됨/현재 권한 거절/상한 뒤 인계가 되며 fresh completion을 만들지 않음을 본다. 두 파일 6 passed, 50.00초다. pool deallocator의 PythonFinalizationError 종료 출력은 assertion 결과와 별도 관측이다.
+
+준비 시각 ±1초와 미래 retry의 빠른 caller 시각으로 RED를 재현했다. PG private input과 claim은 잠금 뒤 DB 시각으로 판정하고 frozen 입력의 시각/만료/digest를 현재 원천과 대조한다. 입력·처리·handoff 52 passed다. 기존 일반 SQL 40001 실패 당시 정확한 false predicate는 미확정이며 이 통제된 재현과 구분한다. renew/complete/fail의 host 시각 경로가 남아 있어 processing 전체 clock drift 대응 완료가 아니다.
+
+`agent-margin-reobserve.spec.ts`는 실제 finance UI/API의 원가·판매 commit과 독립 read-only DB oracle를 대조한다. 새로운 source receipt·새 run/read_changed/digest와 complete/partial coverage를 요구하며, 부분 판매409에서는 기존 판매4개를 보존하고 unresolved/unmet을 확인한다. 기존 사람 확인 조건은 유지하며 자동 업무 완료를 인수하지 않는다. 시연 모델과 실제 source/도구 자료는 별개다. K08-A reassessment flag는 이 브라우저 묶음에서 0이며 별도 PG 시험을 따른다.
+
+E2E DSN은 정확한 `127.0.0.1`/`storeos_dev_plan68_e2e`와 query/fragment 부재를 요구한다. seed/fixture/tick 자식과 E2E API launcher는 상속된 libpq service/options를 제거하고 검증된 app/service/maintenance DSN을 쓴다. unsafe DSN과 prod는 child env 변경 전에 거절한다. 관련 Python 43 passed, TS8 passed다. 수정 뒤 static은 uv.lock 실제 검사·Ruff/format1895/mypy733 통과다.
+
+앞선 manager E2E 전체는 11 passed/재시도0이다. child-env 수리 뒤 실행은 9 passed/2 failed였으며, 반복 사용한 전용 합성 DB의 quota100/100이 초기 intake를 차단함을 원장으로 확인했다. 그 DB는 `storeos_dev_plan68_e2e_diagnostic_20261005_0414`로 보존하고, 새 전용 DB에 같은154 migrations/상한100을 준비해 새 manager 전체11 passed/1.3분/재시도0을 확인했다. 가짜 libpq service 환경 주입도 유지했다. quota 상한이나 사용량 원장을 편의상 바꾸지 않는다.
+
+full 진단은 이미 관측한 실패와 review 수리 항목 때문에 소유 pytest에 SIGINT를 보내 exit2, 2 failed/2423 passed/36 skipped로 끝냈다. 전체 gate 통과가 아니다. frozen2904 파일의 hash 변경은 0이었고, 실제 composition patch target/env template 실패는 수리 뒤 owning 센서가 통과했다. 새 전체 정적·센서·웹·빌드·보안 gate는 별도 결과로 기록한다. 실 모델 L2·실기 모바일·외부 채널·hosted rollout·고객 파일럿은 미검증이다.
+
+
+05:14 UTC 후속 검증: 두 번째 full은 backend9failed9975passed40skipped로 종료(exit1)했으며 이후 단계는 실행되지 않았다. Bash3.2/label/정확 DB 센서/fixture import shadow 수리는 owning128 passed다. 별도 verify:web는2870passed6skipped/mobile61/mock7/type/OpenAPI current/lint0errors33warnings로 exit0이다. 추가로 해석 저장 adapter의 host authoring clock ±1초 RED2건을 재현했다. source/run 잠금 검증과 원래 replay 조회 뒤 DB 시각으로 최초 checkpoint를 저장하여 관련 PG5파일70passed1warning/exit0을 확인했다. SQL/초기 claim/source/run/digest/expiry를 완화하지 않았다. 최초 full사건의 정확한 SQL predicate는 로그 조회가 자동review에서 거절돼 미확정이다. 현재 static은 실제 lock/Ruff/format1896/mypy734 통과다. 변경된 runtime의 manager E2E와 새 full gate 결과는 별도로 기록한다.
+
+2026-10-05 Mac mini 표준 환경 재검증: literal `pnpm run verify:full` exit1, 9990 passed/1 failed/40 skipped. 유일 실패는 governance return artifact source-drift PG 시험이다. root 소스2925 hash변경0이며 이후 web/build/security는 short-circuit되었다. 전체 게이트 통과가 아니다. durable log: `/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-standard-env-failed.txt`.
+
+
+### 2026-10-05 Mac mini M2 동결 전체 게이트
+
+실제 `pnpm run verify:full` session38879 exit0이다. Backend9991passed40skip, web2870passed6skip, security1184passed(backend 부분집합), format1896/mypy734, 모바일61/mock7, 타입/OpenAPI/Next build 통과다. 최신 manager browser11/retries0도 별도로 통과했다. 제품·시험 코드 변경0, 빌드 생성 next-env1이며 전체 로그 SHA 및 경고/PG 플래그/미완료 범위는 `docs/release/plan68/q03-full-gate-20261005-macmini.md`에 있다. 이 결과로 U05/Q03/M3/전체 PLAN68를 완료 처리하지 않는다.

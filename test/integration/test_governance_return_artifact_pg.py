@@ -87,27 +87,47 @@ def test_return_file_filters_source_time_and_store_and_verifies_digest(governanc
 
 def test_source_drift_after_preparation_is_not_returned_as_the_original_file(governance, pg_admin):
     run_id = str(uuid4())
-    pg_admin.execute(
-        "INSERT INTO graph_runs(run_id,tenant_id,store_id,capability,status) "
-        "VALUES(%s,%s,%s,'MON-01','running')",
+    inserted = pg_admin.execute(
+        "INSERT INTO graph_runs(run_id,tenant_id,store_id,capability,status,created_at) "
+        "VALUES(%s,%s,%s,'MON-01','running',now()-interval '1 hour') RETURNING created_at",
         (run_id, DB_TENANT_A, DB_STORE_A),
-    )
-    item = request(governance, cutoff=datetime.now(UTC), kinds=("runtime_runs",))
+    ).fetchone()
+    # Select the actual stored event at the inclusive boundary, using one DB
+    # time authority. Its past timestamp makes offboarding already effective;
+    # the mutable status is still observed at artifact preparation/download.
+    item = request(governance, cutoff=inserted["created_at"], kinds=("runtime_runs",))
     effective(governance, item)
     artifact = governance.prepare_return_artifact(
         _identity(), item["requestId"], idempotency_key="return-drift"
     )
-    pg_admin.execute(
-        "UPDATE graph_runs SET status='cancelling' WHERE run_id=%s",
-        (run_id,),
+    selected = next(value for value in item["items"] if value["resourceKind"] == "runtime_runs")
+    assert selected["included"] and selected["rowCount"] == 1
+    assert artifact["rowCounts"]["runtime_runs"] == 1
+    prepared = json.loads(
+        governance.download_return_artifact(_identity(), item["requestId"], artifact["artifactId"])
     )
-    with pytest.raises(GovernanceConflict):
+    assert [
+        (row["run_id"], row["status"]) for row in prepared["resources"]["runtime_runs"]["rows"]
+    ] == [(run_id, "running")]
+    changed = pg_admin.execute(
+        "UPDATE graph_runs SET status='cancelling' WHERE run_id=%s RETURNING status",
+        (run_id,),
+    ).fetchone()
+    assert changed["status"] == "cancelling"
+    with pytest.raises(GovernanceConflict, match="return sources changed"):
         governance.download_return_artifact(_identity(), item["requestId"], artifact["artifactId"])
     corrected = governance.prepare_return_artifact(
         _identity(), item["requestId"], idempotency_key="return-corrected"
     )
     assert corrected["version"] == artifact["version"] + 1
     assert corrected["contentSha256"] != artifact["contentSha256"]
+    corrected_payload = json.loads(
+        governance.download_return_artifact(_identity(), item["requestId"], corrected["artifactId"])
+    )
+    assert [
+        (row["run_id"], row["status"])
+        for row in corrected_payload["resources"]["runtime_runs"]["rows"]
+    ] == [(run_id, "cancelling")]
 
 
 @pytest.mark.parametrize("replace_existing", [False, True])

@@ -17,7 +17,11 @@
 | `tenant_policies.allowed_tools` | F05 매니저 도구 2개를 추가한다(기존 목록 유지) |
 | `model_versions` | `mgr01` 라우트 1행. `refresh_runtime_routes`로 실행 digest를 맞춘다 |
 | `manager_decision_signing_keys` | dev 전용 합성 키 `SYNTHETIC_DECISION_KEY` |
-| `menu_costs`, `sales` | 영업일 `DEMO_BUSINESS_DATE`의 원가 1행, 매출 1행(고정 id) |
+| `menu_costs`, `sales` | 시연 영업일의 원가 1행, 매출 1행(영업일별 멱등 id) |
+
+기본 영업일과 기존 id는 2026-07-14를 유지한다. 실제 오늘 입력 화면을 검증할 때만
+`STOREOS_MANAGER_DEMO_BUSINESS_DATE=YYYY-MM-DD`로 지정한다. 날짜별 id를 쓰므로 이전 영업일의
+원천을 덮지 않는다. E2E 하네스는 API·tick·시드 모두에 같은 한국 영업일을 전달한다.
 
 다시 실행하면 행 수는 그대로이고, 매출 `ingested_at`과 원가 `created_at`만 현재 시각으로
 갱신된다. 원천은 24시간이 지나면 오래된 원천으로 표시되므로 시연 하루 이내에 다시 실행한다.
@@ -47,6 +51,7 @@ import psycopg  # noqa: E402
 from psycopg.types.json import Jsonb  # noqa: E402
 from scripts.dev.manager_demo_gateway import (  # noqa: E402
     DEMO_BUSINESS_DATE,
+    demo_business_date,
     refuse_in_production,
 )
 from scripts.dev.run_local_dev_api import (  # noqa: E402
@@ -71,8 +76,10 @@ _MARGIN = MANAGER_WORKLOAD_ROUTES["F05"]
 MANAGER_DEMO_TOOLS = tuple(
     tool for tool in (_MARGIN.context_tool, _MARGIN.compute_tool) if tool is not None
 )
-MENU_COST_ID = str(uuid5(NAMESPACE_URL, "store-os:manager-demo:menu-cost"))
-SALE_ID = str(uuid5(NAMESPACE_URL, "store-os:manager-demo:sale"))
+DEMO_SOURCE_DATE = demo_business_date()
+_DATE_SUFFIX = "" if DEMO_SOURCE_DATE == DEMO_BUSINESS_DATE else f":{DEMO_SOURCE_DATE}"
+MENU_COST_ID = str(uuid5(NAMESPACE_URL, f"store-os:manager-demo:menu-cost{_DATE_SUFFIX}"))
+SALE_ID = str(uuid5(NAMESPACE_URL, f"store-os:manager-demo:sale{_DATE_SUFFIX}"))
 DEMO_MENU_ID = "manager-demo-americano"
 
 
@@ -202,7 +209,7 @@ def _seed_margin_source(cur: Any) -> None:
         "VALUES (%s,%s,%s,%s,'시연 아메리카노',3000,10000,true,'recipe','user_input',"
         "'manager-demo:recipe',%s,now()) "
         "ON CONFLICT (id) DO UPDATE SET created_at=now()",
-        (MENU_COST_ID, DEV_TENANT_ID, DEV_STORE_ID, DEMO_MENU_ID, DEMO_BUSINESS_DATE),
+        (MENU_COST_ID, DEV_TENANT_ID, DEV_STORE_ID, DEMO_MENU_ID, DEMO_SOURCE_DATE),
     )
     cur.execute(
         "INSERT INTO sales(id,tenant_id,store_id,sold_at,menu_id,qty,amount,units_sold,"
@@ -213,9 +220,9 @@ def _seed_margin_source(cur: Any) -> None:
             SALE_ID,
             DEV_TENANT_ID,
             DEV_STORE_ID,
-            f"{DEMO_BUSINESS_DATE}T09:00:00Z",
+            f"{DEMO_SOURCE_DATE}T09:00:00Z",
             DEMO_MENU_ID,
-            DEMO_BUSINESS_DATE,
+            DEMO_SOURCE_DATE,
         ),
     )
 
@@ -270,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, count in counts.items():
         print(f"  {name:32} {count}")
     print(
-        f"\n매니저 시연 시드 완료. 영업일 {DEMO_BUSINESS_DATE}, 매장 {DEV_STORE_ID}.\n"
+        f"\n매니저 시연 시드 완료. 영업일 {DEMO_SOURCE_DATE}, 매장 {DEV_STORE_ID}.\n"
         "⚠️ 이 DB 의 dev API 는 run_manager_demo.py api 로 실행한다. 매니저 도구가 정책에 들어가 "
         "매니저 환경 없이 실행하면 다른 run 생성이 실패한다."
     )

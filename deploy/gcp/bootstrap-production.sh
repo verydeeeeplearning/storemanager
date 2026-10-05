@@ -111,7 +111,7 @@ reject_secret_values() {
 
 load_config() {
   local config_file="$1" line name wrapped value
-  local -A seen=()
+  local seen_names='|'
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
@@ -131,8 +131,8 @@ load_config() {
         RUNTIME_ARTIFACTS_JSON | RUNTIME_BASELINE_ROUTES_JSON) ;;
       *) die "$name is not an allowed non-secret bootstrap setting" ;;
     esac
-    [[ ! -v "seen[$name]" ]] || die "$name is duplicated in the config file"
-    seen[$name]=1
+    [[ "$seen_names" != *"|$name|"* ]] || die "$name is duplicated in the config file"
+    seen_names+="$name|"
     printf -v "$name" '%s' "$value"
   done <"$config_file"
 }

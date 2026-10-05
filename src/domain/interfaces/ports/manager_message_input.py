@@ -20,7 +20,13 @@ class ManagerMessageInputSourcePort(Protocol):
         processor_owner: str,
         generation: int,
         now: datetime,
-    ) -> ManagerMessageInputSnapshot: ...
+    ) -> ManagerMessageInputSnapshot:
+        """Read with current authority and the source owner's canonical clock.
+
+        ``now`` supplies the domain/fake clock. Persistent sources use their
+        database clock after locking for loaded_at, claim and input expiry.
+        """
+        ...
 
     def validate_interpretation(
         self,
@@ -34,5 +40,6 @@ class ManagerMessageInputSourcePort(Protocol):
 
         This validates canonical message interpretation inputs only. Planning
         inputs additionally require their real workload/source owners.
+        Persistent sources evaluate timing on their current database clock.
         """
         ...

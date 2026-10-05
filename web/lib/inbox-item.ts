@@ -133,7 +133,9 @@ export function inboxItemView(item: ManagerBriefingItem, nowIso: string): InboxI
     retry: optional(RETRY_LABEL, item.retry_state),
     cancel: optional(CANCEL_LABEL, item.cancel_outcome),
     // 🔒 실행 쪽 예정이 더 구체적이다 — 있으면 그것을 쓴다.
-    nextCheckAt: item.execution_next_check_at ?? item.next_check_at ?? null,
+    nextCheckAt: item.next_check_state === 'scheduled' || item.next_check_state === 'overdue'
+      ? item.execution_next_check_at ?? item.next_check_at ?? null
+      : null,
     lastReceiptAt: item.last_receipt_at ?? null,
     action: action(item),
   };

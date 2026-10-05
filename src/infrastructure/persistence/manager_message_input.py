@@ -20,6 +20,7 @@ from src.infrastructure.persistence.conversation_repository import _now
 from src.infrastructure.persistence.manager_message_processing import (
     PostgresManagerMessageProcessingRepository,
 )
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
@@ -62,8 +63,10 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
         now: datetime,
     ) -> ManagerMessageInputSnapshot:
         _now(now)
-        conversation, receipt = self._processing._locked_processing(cur, message_id, access, now)
-        _require_claim(receipt, processor_owner, generation, now)
+        checked_at = db_now(cur)
+        conversation, receipt = self._processing._locked_processing(
+            cur, message_id, access, checked_at
+        )
         cur.execute(
             "SELECT m.*,c.body,c.content_sha256 AS stored_hash,c.retention_policy_ref,"
             "c.created_at AS prepared_at,c.expires_at FROM agent_conversation_messages m "
@@ -74,7 +77,7 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
             (access.tenant_id, message_id, access.actor_id),
         )
         row = cur.fetchone()
-        if row is None or row["expires_at"] <= now:
+        if row is None:
             raise PermissionDenied("current private source is unavailable")
         if row["stored_hash"] != row["content_sha256"]:
             raise InvalidValue("private message source hash changed")
@@ -102,14 +105,23 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
             ),
             row["created_at"],
         )
+        # A lock wait may outlive the lease or private input. Observe the DB
+        # clock after all current source/target reads, before freezing the input.
+        loaded_at = db_now(cur)
+        _require_claim(receipt, processor_owner, generation, loaded_at)
+        expires_at = min(
+            conversation.expires_at, row["expires_at"], message.created_at + self._input_ttl
+        )
+        if expires_at <= loaded_at:
+            raise PermissionDenied("current private source is unavailable")
         assert receipt.lease_until is not None
         return ManagerMessageInputSnapshot(
             conversation,
             message,
             receipt,
             targets,
-            now,
-            min(conversation.expires_at, row["expires_at"], message.created_at + self._input_ttl),
+            loaded_at,
+            expires_at,
             row["body"],
         )
 
@@ -147,7 +159,11 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
             generation=value.claim_generation,
             now=now,
         )
-        if value.now > now or value.expires_at <= now or value.expires_at > current.expires_at:
+        if (
+            value.now > current.loaded_at
+            or value.expires_at <= current.loaded_at
+            or value.expires_at > current.expires_at
+        ):
             raise InvalidValue("interpretation source timing was rebound")
         # Freeze the original preparation time/shorter expiry while comparing
         # every input field to current canonical content, targets and claim.

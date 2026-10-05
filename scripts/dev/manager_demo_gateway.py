@@ -23,8 +23,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -39,6 +41,7 @@ from src.domain.interfaces.ports import (  # noqa: E402
     ModelResult,
     ModelToolCall,
 )
+from src.domain.services.manager_workload_catalog import MANAGER_WORKLOAD_ROUTES  # noqa: E402
 from src.infrastructure.app_env import is_prod  # noqa: E402
 
 _log = logging.getLogger("storeos.manager_demo")
@@ -48,6 +51,15 @@ DEMO_BUSINESS_DATE = "2026-07-14"
 
 시연 시드(`seed_franchise_demo.py`)는 오늘과 최근 7일을 쓰므로 이 날짜와 겹치지 않는다.
 """
+
+
+def demo_business_date(env: Mapping[str, str] | None = None) -> str:
+    settings = os.environ if env is None else env
+    value = settings.get("STOREOS_MANAGER_DEMO_BUSINESS_DATE", DEMO_BUSINESS_DATE)
+    if date.fromisoformat(value).isoformat() != value:
+        raise ValueError("demo business date must use canonical YYYY-MM-DD")
+    return value
+
 
 DEMO_SUMMARY_PREFIX = "고정 모델 시연:"
 
@@ -61,7 +73,7 @@ class ManagerDemoInProduction(RuntimeError):
 
 
 class UnsupportedDemoRequest(RuntimeError):
-    """고정 Gateway가 응답을 정해 두지 않은 요청이다(매니저 해석·계획 외)."""
+    """고정 Gateway가 응답을 정해 두지 않은 요청이다."""
 
 
 def refuse_in_production(env: Mapping[str, str] | None = None) -> None:
@@ -72,19 +84,25 @@ def refuse_in_production(env: Mapping[str, str] | None = None) -> None:
 
 
 class ManagerDemoGateway:
-    """`ModelGatewayPort` 형태의 고정 응답 Gateway. 매니저 해석과 계획 2단계만 답한다."""
+    """해석·계획과 실제 마진 도구 결과에 대한 재판단을 정해진 규칙으로 답한다."""
 
     def __init__(self, env: Mapping[str, str] | None = None) -> None:
         refuse_in_production(env)
+        self._business_date = demo_business_date(env)
         self.stages: list[str] = []
         _log.warning("manager demo gateway assembled: %s", FIXED_MODEL_NOTICE)
 
     def complete(self, request: Any, policy: Any, budget: Any) -> ModelResult:
         schema = request.tool_schemas[-1]["function"]["name"]
-        payload = json.loads(request.raw_payload["messages"][-1]["content"])
-        if schema == "ManagerInterpretationOutput":
+        names = {tool["function"]["name"] for tool in request.tool_schemas}
+        route = MANAGER_WORKLOAD_ROUTES["F05"]
+        if route.context_tool in names:
+            stage, arguments, schema = self._reassessment(request.raw_payload["messages"])
+        elif schema == "ManagerInterpretationOutput":
+            payload = json.loads(request.raw_payload["messages"][-1]["content"])
             stage, arguments = "interpret", self._interpretation(payload)
         elif schema == "ManagerNextActionOutput":
+            payload = json.loads(request.raw_payload["messages"][-1]["content"])
             stage, arguments = "plan", self._next_action(payload)
         else:
             raise UnsupportedDemoRequest(f"manager demo gateway has no answer for {schema}")
@@ -104,7 +122,33 @@ class ManagerDemoGateway:
         raise UnsupportedDemoRequest("manager demo gateway does not embed")
 
     @staticmethod
-    def _interpretation(payload: Mapping[str, Any]) -> dict[str, Any]:
+    def _reassessment(messages: list[dict[str, Any]]) -> tuple[str, dict[str, Any], str]:
+        route = MANAGER_WORKLOAD_ROUTES["F05"]
+        results = [message for message in messages if message["role"] == "tool"]
+        if not results:
+            return "reassess-tool", {}, route.context_tool
+        user = next(message for message in messages if message["role"] == "user")
+        case_ref = json.loads(user["content"])["facts"][0]["ref"]
+        # 고정 시연 모델의 입력 도구 결과다. provider 응답 파싱은 기존 ToolStrategy가 맡는다.
+        content = results[-1]["content"]
+        observed = json.loads(content) if content.startswith("{") else {}
+        coverage = observed.get("projection", {}).get("signals", {}).get("coverage", "unknown")
+        complete = coverage == "complete"
+        output: dict[str, Any] = {
+            "action_kind": "compute" if complete else "request_missing_input",
+            "basis_refs": [case_ref],
+            "tool_name": route.compute_tool if complete else None,
+            "arguments": {},
+            "expected_result_ref": "result:margin_assessment",
+            "reason_code": "evidence_complete" if complete else "missing_input",
+            "confidence_basis": "observed" if complete else "partial",
+            "missing_inputs": [] if complete else ["input:cost_coverage"],
+            "wait_condition": None,
+            "next_check_at": None,
+        }
+        return "reassess", output, "ManagerNextActionOutput"
+
+    def _interpretation(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         # 대상은 서버가 이 요청에 넣은 첫 번째 매장 선택지다. 대화가 매장 1곳만 담으면 그 매장이다.
         store_ref = payload["target_options"][0]["option_ref"]
         task = {
@@ -114,7 +158,7 @@ class ManagerDemoGateway:
             "target_tokens": [store_ref],
             "ambiguity_codes": [],
             "due_at": None,
-            "business_date": DEMO_BUSINESS_DATE,
+            "business_date": self._business_date,
         }
         return {"items": [task]}
 

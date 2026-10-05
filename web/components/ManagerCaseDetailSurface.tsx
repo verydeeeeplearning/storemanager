@@ -8,8 +8,6 @@ import { type FormEvent, useMemo, useState } from 'react';
 import {
   BASIS_LABEL,
   COMPLETION_LABEL,
-  EXECUTION_LABEL,
-  LIFECYCLE_LABEL,
   NEXT_CHECK_LABEL,
   dropInternalText,
   label,
@@ -21,6 +19,8 @@ import { refDisplay } from '@/lib/ref-display';
 import { summaryIdOf } from '@/lib/redacted-summary';
 import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
+import { nextCheckDisplay, workStatus } from '@/lib/manager-work-state';
+import { ROLE_LABEL } from '@/lib/role-label';
 
 type Props = {
   bundle: ManagerCaseBundle;
@@ -93,6 +93,11 @@ const EVENT_LABEL: Record<string, string> = {
   'case.stopped': '진행 중지',
   'case.resolved': '종결',
   'case.reopened': '다시 열림',
+  'case.recheck_advanced': '다시 확인함',
+  'case.recheck_scheduled': '다음 확인 등록',
+  'case.monitoring_resumed': '다시 지켜보기 시작',
+  'case.source_data_awaited': '새 자료 대기',
+  'case.manual_result_attested': '사람이 처리 결과를 확인함',
 };
 
 /** 누가 한 일인가. `redaction_profile` 은 화면에서 뺐다 — 사용자에게 의미가 없다. */
@@ -204,7 +209,7 @@ function MissingSections({ names }: { names: string[] }) {
 
 /** PLAN68 K05: 원장에 등록된 약속일 때만 시각을 예정으로 보인다. */
 function NextCheck({ detail }: { detail: ManagerCaseBundle['detail'] }) {
-  const state = detail.next_check_state ?? 'none';
+  const state = nextCheckDisplay(detail);
   if (state === 'none') return null;
   const showsTime = state === 'scheduled' || state === 'overdue';
   const at =
@@ -224,6 +229,11 @@ function NextCheck({ detail }: { detail: ManagerCaseBundle['detail'] }) {
 export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Props) {
   const router = useRouter();
   const { detail, events } = bundle;
+  const status = workStatus(detail);
+  const isHumanConfirmation = (item: Record<string, unknown>) =>
+    typeof item.ref === 'string' && item.ref.startsWith('attestation:');
+  const humanConfirmations = detail.evidence.filter(isHumanConfirmation);
+  const sourceEvidence = detail.evidence.filter((item) => !isHumanConfirmation(item));
   const allowedCommands = useMemo(
     () => detail.available_actions.filter(
       (action): action is SupportedCommand => supportedCommands.includes(action as SupportedCommand),
@@ -357,6 +367,7 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
         setMessage(response.status === 409
           ? '다른 변경이 먼저 저장되었습니다. 새 상태를 불러온 뒤 다시 시도해 주세요.'
           : '요청을 저장하지 못했습니다. 입력과 권한을 확인해 주세요.');
+        if (response.status === 409) router.refresh();
         return;
       }
       setMessage('서버에 기록했습니다. 최신 상태를 다시 불러옵니다.');
@@ -423,8 +434,8 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
           )}
         </div>
         <dl className="case-status-grid">
-          <div><dt>상태</dt><dd>{label(LIFECYCLE_LABEL, detail.state)}</dd></div>
-          <div><dt>실행</dt><dd>{label(EXECUTION_LABEL, detail.execution_status)}</dd></div>
+          <div><dt>상태</dt><dd>{status.state}</dd></div>
+          <div><dt>실행</dt><dd>{status.execution}</dd></div>
           <div><dt>완료 근거</dt><dd>{label(COMPLETION_LABEL, detail.completion_status)}</dd></div>
           <NextCheck detail={detail} />
         </dl>
@@ -454,18 +465,41 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
               )}
               <div><dt>상태 근거</dt><dd>{label(BASIS_LABEL, detail.status_basis)}</dd></div>
               <div><dt>마지막 변경</dt><dd>{displayTime(detail.case.updated_at)}</dd></div>
+              <div><dt>기한</dt><dd>{detail.due_at ? displayTime(detail.due_at) : '기한 미정'}</dd></div>
+              {detail.waiting_for && (
+                <div>
+                  <dt>판단 대기</dt>
+                  <dd>
+                    {detail.waiting_for.label}
+                    {detail.waiting_for.required_role && ` · ${label(ROLE_LABEL, detail.waiting_for.required_role)}`}
+                    {detail.waiting_for.expires_at && ` · ${displayTime(detail.waiting_for.expires_at)}까지`}
+                    {detail.waiting_for.is_expired && ' · 판단 기한이 지났습니다. 새 상태를 확인해 주세요.'}
+                  </dd>
+                </div>
+              )}
+              {detail.case.freshness?.observed_at && (
+                <div><dt>자료 확인 시각</dt><dd>{displayTime(detail.case.freshness.observed_at)}</dd></div>
+              )}
             </dl>
+            {detail.case.freshness?.is_stale && <p className="case-notice">자료가 오래되어 최신 확인이 필요합니다.</p>}
+            {status.delivery && <p className="case-notice">{status.delivery}</p>}
+            {detail.reassessment_pending && <p className="case-notice" role="status">새 자료로 다시 판단할 준비를 하고 있습니다.</p>}
             {detail.privacy_notice && <p className="case-notice">{detail.privacy_notice}</p>}
           </section>
           <FactRows title="계획" items={detail.plan_steps} />
           <FactRows title="확정 사실" items={detail.canonical_facts} />
-          <FactRows title="근거" items={detail.evidence} />
+          <FactRows title="근거" items={sourceEvidence} />
+          {humanConfirmations.length > 0 && <>
+            <FactRows title="사람의 처리 확인" items={humanConfirmations} />
+            <p className="case-notice">사람이 남긴 확인입니다. 외부 수신 확인이나 업무 완료 판정과 구분합니다.</p>
+          </>}
+          <FactRows title="외부 수신 확인" items={detail.execution_receipts.map((item) => ({ ref: item.ref }))} />
           <MissingSections
             names={(
               [
                 ['계획', detail.plan_steps],
                 ['확정 사실', detail.canonical_facts],
-                ['근거', detail.evidence],
+                ['근거', sourceEvidence],
               ] as const
             )
               .filter(([, items]) => items.length === 0)

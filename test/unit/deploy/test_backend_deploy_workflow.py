@@ -58,7 +58,8 @@ def test_backend_tests_enforces_non_mock_bff_fastapi_pg_gate() -> None:
     source = Path(".github/workflows/backend-tests.yml").read_text(encoding="utf-8")
 
     assert 'STOREOS_REQUIRE_BFF_PG: "1"' in source
-    assert "pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320" in source
+    # main의 Dependabot v6.0.10 업그레이드와 공식 action.yml의 package.json 기본값을 확인했다.
+    assert "pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86" in source
     assert "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020" in source
     assert "pnpm install --frozen-lockfile" in source
 

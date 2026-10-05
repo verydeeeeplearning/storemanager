@@ -73,7 +73,7 @@ class PostgresManagerMessageRunHandoff(ManagerMessageRunHandoffPort):
                     and str(row["store_id"]) != store_id
                     or (row["store_id"] is None) != (store_id is None)
                     or row["expires_at"] > snapshot.expires_at
-                    or not row["prepared_at"] <= now < row["expires_at"]
+                    or not row["prepared_at"] <= snapshot.loaded_at < row["expires_at"]
                 ):
                     raise ManagerContractConflict(
                         "frozen message run request is outside current source"

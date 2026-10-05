@@ -1,10 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
+import { managerTestConnectionEnv } from './e2e/manager/dsn';
 
 import {
   MANAGER_ADMIN_DSN,
   MANAGER_API_PORT,
   MANAGER_APP_DSN,
   MANAGER_BASE_URL,
+  MANAGER_DEMO_BUSINESS_DATE,
   MANAGER_WEB_PORT,
 } from './e2e/manager/harness';
 
@@ -24,11 +26,13 @@ import {
  *
  * ## 실행
  *
- *     pnpm run e2e:manager
+ *     MANAGER_WAKEUPS_ENABLED=1 MANAGER_SOURCE_EVENTS_ENABLED=1 MANAGER_REASSESSMENT_ENABLED=0 pnpm run e2e:manager
  *
- * 선행 조건: `storeos_dev` 가 마이그레이션되고 `seed_local_dev.py`·`seed_franchise_demo.py` 가
- * 실행된 상태. 매니저 시연 시드는 `seed` 프로젝트가 넣는다. 5433 이 아닌 서버면
- * `STOREOS_MANAGER_E2E_APP_DSN`·`STOREOS_MANAGER_E2E_ADMIN_DSN` 을 지정한다.
+ * 선행 조건: 전용 `storeos_dev_plan68_e2e`가 마이그레이션되고 `seed_local_dev.py`가 실행된 상태.
+ * 매니저 시연 시드는 `seed` 프로젝트가 넣는다. 기본 서버는 loopback 55468이다.
+ * 다른 포트면 `STOREOS_MANAGER_E2E_APP_DSN`·`STOREOS_MANAGER_E2E_ADMIN_DSN`을 지정하되
+ * DB 이름은 그대로 유지한다. 일반 dev/live/qa나 PG pytest DB는 사용하지 않는다.
+ * K08-A 재판단은 별도 PG 시험에서 검증한다. 이 브라우저 스위트는 M2 재관찰까지 인수한다.
  *
  * ⚠️ 이 스위트는 CI 에서 돌지 않는다(live 스위트와 같은 결정). 모델은 고정 응답이다.
  */
@@ -61,18 +65,18 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'uv run --frozen --no-sync python scripts/dev/run_manager_demo.py api',
+      command: 'uv run --frozen --no-sync python e2e/manager/fixtures/start_api.py',
       url: `http://127.0.0.1:${MANAGER_API_PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: 'pipe',
       stderr: 'pipe',
       env: {
+        ...managerTestConnectionEnv(MANAGER_APP_DSN, MANAGER_ADMIN_DSN),
         LOCAL_DEV_API_PORT: String(MANAGER_API_PORT),
-        DATABASE_URL: MANAGER_APP_DSN,
-        STOREOS_SERVICE_DSN: MANAGER_ADMIN_DSN,
         STOREOS_PHONE_HASH_PEPPER: 'local-dev-pepper-at-least-16-chars',
         PYTHONUTF8: '1',
+        STOREOS_MANAGER_DEMO_BUSINESS_DATE: MANAGER_DEMO_BUSINESS_DATE,
       },
     },
     {

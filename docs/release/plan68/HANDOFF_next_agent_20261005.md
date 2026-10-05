@@ -1,3 +1,36 @@
+# Mac mini 최신 로컬 인계 — 2026-10-05T08:44:54.253440+00:00
+
+이 절의 Mac mini 상태가 아래 과거 Windows/이전 gate 기록보다 우선한다. 원 저장소는 사용자 로컬 변경을 보존한 채 main 2fb2894→9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d로 안전 FF했다. 현재 source checkpoint는 task-4/storemanager의 codex/plan68-u05이며 M3는 별도 task-4/storemanager-m3의 codex/plan68-m3에서 진행 중이다.
+
+M2 literal pnpm run verify:full session38879는 실제 exit0이다. backend9991pass/40skip, web2870pass/6skip, security1184pass(부분집합), Ruff/format1896/mypy734/type/OpenAPI/Next build/mobile61/mock7을 확인했다. 최신 manager E2E11pass/retries0/exit0이다. 동결2925files중 제품·시험 변경0이며 빌드 생성 next-env1만 달라졌다. 이 generated file은 체크포인트 변경에 포함하지 않는다. evidence/plan68-q03/full-governance-precondition-result.json 및 repo q03-full-gate-20261005-macmini.md에 정확 log SHA와 한계를 남겼다.
+
+M3 전용 합성 DB는 127.0.0.1:55468/storeos_plan68_m3_20261005이며 기존 M2 storeos_k05를 보존한다. 실제 STOREOS_REQUIRE_PG=1의 skip 차단을 사용한다. migrations0155~0158을 전용 M3 DB에만 적용했다. 최초 K08 storage/API owning53pass, U08/K09 actualbundle97pass(연락17포함), current K08 first uncommitted head의 direct Case/event RC/RR 경합4+기존B31/C19+catalog3=57pass30.82s exit0이다. source review가 찾은 세 반례를 실제RED로확인하고 Case 선잠금 및 공통 READ COMMITTED 요구로 막았다. app DML grant는 넓히지 않았다.
+
+Q03 attention은 owning29pass25.87s+기존영향36pass159.67s 각각exit0이고 독립새blocker0이다. 실제프로세스exit137 후 admission budget 보존, 실패handoverrollback, 유한claim-slotfairness, 소진active미결 및 원래runfact를 확인했다. 기본3회/60초와 DB하드상한20회/3600초를 구분한다. liveness는 same SQL DB success/observed snapshot으로 actual12pass11.74s exit0이다. Python3.14 ConnectionPool deallocator 종료출력은로그에보존하고실제exit0과구분한다.
+
+전체49 task 완료2/진행19/대기27/verification1이며 새완료0이다. U05/Q03/M2 전체 gate 완료로 올리지 않는다. F2 worker의 atomic observed-generation claim_or_renew 및 lease/current receipt/dual retry clocks를 phase1 TDD중이다. private settlement/evidence/delegation clock phase2/3는 계획 단계다. U08 current-phase sharedadmission은 RED17→scoped92pass 뒤 동결 진행, currentauthority/Case-firstfirstcreation은 독립검토가 accepted-intent Store→Case 경합을 찾아 계획을 수정해야한다.
+
+연락 approval preview/interim intrinsic direct fences는 실제17 PG로 확인했지만 actual producer/source-phase freshness/common lock prefix/dispatch는 미연결·defaultclosed다. U06 web113pass+독립blocker0, U08web111pass이나 M3browser/full은 별도 미검증이다. core known gaps와 실모델L2/실기기/hosted/채널/운영deploy/push/PR/인증/외부발송 보류를 구분한다.
+
+사용자는 모든 PLAN68 로컬 구현·병렬verify/simplify·합성Docker/PG·통과후로컬commit을 이미 승인했다. routine phase마다 승인을 재요청하지 않는다. .env/web.env/e2e.env와 운영/hosted 데이터, CAL/Factory/Hermes는 건드리지 않는다. 실제PG pytest는 root한세션만이며 agent는PG작성만한다. 현재 source는M3, M2제품source동결을보존한다. 이전DockerSQL로그 조회는 자동review가 statement/params/privatebody노출 위험으로 거절했고 우회재조회하지 않았다. 새합성owningtest logs만 사용한다.
+
+---
+
+# Mac mini 최신 작업 인계 추가 — 2026-10-05T07:38:54.866856+00:00
+
+이 위쪽 추가 기록이 아래 과거 Windows 세션의 HEAD·환경·실패 목록보다 우선한다. 사용자 후속 지시로 PLAN68 전체 로컬 구현과 verify/simplify 병렬 작업·합성 DB 검증을 계속한다. 승인된 현재 범위의 구현을 매 작업마다 다시 승인받지 않는다. 외부 보류는 유지한다.
+
+- 원 저장소 `/Users/second_brain/Developer/dot-projects/storemanager`의 main은 `2fb2894e37c73446129f5a00a3304fd9831323e3`→`9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d` 안전한 FF다. 원래 미추적 업무 문서/tmp는 보존했다.
+- M2는 task-4/storemanager(`codex/plan68-u05`), M3는 task-4/storemanager-m3(`codex/plan68-m3`) 별도 worktree다. 두 HEAD9d0e이며 아직 커밋/push/PR/배포하지 않았다. M3 `.venv`·node_modules는 M2 설치 의존성을 공유하므로 install/sync 금지, `uv run --frozen --no-sync`를 쓴다.
+- M2 실제 whole `verify:full` session38879 **exit0**: backend9991/40skip,web2870/6skip,security1184(부분집합),static1896/mypy734,모바일61/mock7/type/OpenAPI/Next build. latest manager E2E11/retries0. 제품·시험0변경; next-env 빌드 생성1 변경. 세부/로그 SHA는 `q03-full-gate-20261005-macmini.md`다. awaiting_impl10031deselected/0selected/exit5. 이것만으로 U05/Q03전체/M2/M3/전체PLAN68를 완료하지 않는다.
+- 대장49개 완료2·진행19·대기27·검증1,요구/LOCAL-PILOT-EXPAND 전체인수는 미완료다. U05linkedM3와 Q03heartbeat/settlement 시계 인수는 독립 감사 중이다.
+- M3 K08-B/C actualstorage/API/opt-in composition, U06publicpreview/UI113, K09interimdirectfence305, U08sameTxartifact/Case50 단위 증거다. 실제contact producer/current phase/shared locks/dispatch는 미연결/defaultclosed다. U08미지원4상태의 self_actions 광고→롤백/500이 남아 있다.
+- root만 실제 PG 세션을 실행한다. 합성 Docker `storemanager-plan68-test` 127.0.0.1:55468, M2`storeos_k05` 보존, 새 M3`storeos_plan68_m3_20261005`만 초기화한다. migration0155~0157 최초검증에서0156 FK열누락과app 함수재초기화중복을 발견해 수정했고 catalog 격리8표 RED를 추가목록으로 수리했다. 최종PG 결과는 후속으로 확인한다.
+- `STOREOS_REQUIRE_PG=1`이 실제 fixture 강제플래그다. 과거 full의 `REQUIRE_PG=1`은 강제를 뜻하지 않는다(실제 PG/KP는 실행됨). libpq PGSERVICE/PGSERVICEFILE/PGOPTIONS/PGSYSCONFDIR와PYTEST_ADDOPTS를 제거한다.
+- 원 `.env`,web/.env.local,e2e/.env는 읽거나 고치지 않는다. 다른 CAL/Factory/Hermes·운영/hosted 데이터/인증/유료모델/외부발송/배포/push/PR 보류를 유지한다.
+
+---
+
 # PLAN68 다른 Agent 인계 — 2026-10-05
 
 이 문서는 2026-10-05 세션을 마치며 다음 Agent 가 이어서 작업할 수 있도록 현재 상태, 다음 작업, 환경 규칙을 정리한다. 이전 인계 문서([2026-10-04](HANDOFF_next_agent_20261004.md))보다 이 문서가 우선한다. 특히 이전 문서의 PG DB 이름(`storeos_plan68_intake`)과 남은 실패 목록은 더 이상 맞지 않으므로, 이 문서의 '환경과 작업 규칙' 절을 따른다.

@@ -56,6 +56,7 @@ if TYPE_CHECKING:
         ToolRegistryPort,
         WorkPlanAuthoringPort,
     )
+    from src.domain.services.manager_next_check_display import NextCheckConsumerState
     from src.infrastructure.api.automation import PostgresAutomationService
     from src.infrastructure.api.control_plane import PostgresControlPlaneService
     from src.infrastructure.api.customer_cases import PostgresCustomerCaseService
@@ -645,7 +646,9 @@ def build_manager_service() -> PostgresManagerService | None:
 
     from src.infrastructure.api.manager import PostgresManagerService
 
-    return PostgresManagerService(lambda: psycopg.connect(dsn))
+    return PostgresManagerService(
+        lambda: psycopg.connect(dsn), next_check_consumer=manager_next_check_consumer
+    )
 
 
 def build_manager_conversations_service() -> ManagerConversations | None:
@@ -1156,6 +1159,19 @@ def manager_worker_delayed() -> bool:
         return True
     last = manager_worker_last_success(config._conn_factory(dsn))
     return is_worker_delayed(last, now=datetime.now(UTC), stale_after=timedelta(seconds=stale))
+
+
+def manager_next_check_consumer() -> NextCheckConsumerState:
+    """Only an assembled wakeup consumer with a recent successful tick can promise a recheck."""
+    from src.domain.services.manager_next_check_display import NextCheckConsumerState
+
+    if not _flag_enabled("MANAGER_WAKEUPS_ENABLED") or not manager_message_worker_configured():
+        return NextCheckConsumerState.DISCONNECTED
+    return (
+        NextCheckConsumerState.DELAYED
+        if manager_worker_delayed()
+        else NextCheckConsumerState.HEALTHY
+    )
 
 
 def build_customer_case_service() -> PostgresCustomerCaseService | None:

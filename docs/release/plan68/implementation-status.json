@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-04T23:30:00+00:00",
+  "updated_at": "2026-10-05T08:37:05.286432+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -541,6 +541,39 @@
           "artifact": "K08-A new-fact reassessment: K06 recheck rounds that read changed sources and keep the case monitoring reserve a case_reassessment commitment (0153); the tick claims it and creates an mgr01 reassess run as the acceptor's proxy; the run calls the real F05 read/compute tools through create_agent with ToolStrategy final output under ModelCallBudget, stores decision_version n+1 superseding the head, selects it by CAS and writes one immutable result row with the tool call record (0154 agent_manager_reassessment_results). New facts during the judgement refuse the selection and reserve again; repeated actions and the reassessment limit hand the case to a person. Behind MANAGER_REASSESSMENT_ENABLED (off by default).",
           "checks": "PG on private storeos_k05: reassessment tick e2e 8 and reservation requests 9 passed; full manager PG regression 473 passed, then decision/plan/policy/producer and reassessment files 92 passed after the last decision repository change. Unit+harness+security 6880 passed with 1 pre-existing unrelated failure (deploy workflow pnpm pin); reassessment unit files 28 passed after the final fixes. Two independent verify passes: 0 blocking; R1-R4, R6-R10 and N1-N3 applied or recorded.",
           "limitations": "K08-B (instruction conflict, HOLD, change-intent owner) and K08-C (draft revision, candidates, correction) remain for M3. No dispatcher executes a reassessed head yet. A crash just before the result commit can call the model once more (one result row remains). Rolling back leaves active reassessment commitments that an operator must cancel. Resolve on the real path still needs owner attestation. The flag is off by default."
+        },
+        {
+          "at": "2026-10-05T03:55:33.919679+00:00",
+          "artifact": "k08b-implementation-plan-20261005-macmini.md",
+          "scope": "M3 K08-B pure Case field conflict assessment only",
+          "checks": "27 new unit cases; related delegation/authority/clean-arch 58 passed; owned ruff and mypy passed",
+          "limitations": "Conflict port/storage CAS, Responsibility writer, human resolution, accept/revision/K09 consumers and staff assignment ACL/privacy E2E remain. No K08-B/M3 gate pass."
+        },
+        {
+          "at": "2026-10-05T07:17:38.593449+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/k08c-composition-independent-review.md",
+          "scope": "separate M3 K08-B/K08-C first production storage/API/opt-in assembly slice",
+          "checks": "K08-B owning unit109+cleanarch7; K08-C backend93/API87, shared composition related128+OpenAPI current; shared static1916/mypy742 passed before following repairs; independent read-only blocker0",
+          "limitations": "Migrations0155/0156 and PG31/19 have not executed; conflict coordinator/resolution and correction operational lifecycle/browser acceptance remain. These test counts overlap and are not added."
+        },
+        {
+          "at": "2026-10-05T07:58:25.393408+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager-m3/docs/release/plan68/k08-actual-pg-repairs-20261005-macmini.md",
+          "scope": "Separate M3 first actual PG slice",
+          "checks": "53passed30.00s/exit0=K08B31+K08C19+catalog3; exact local migrations applied; static1918/mypy742 exit0",
+          "limitations": "Synthetic producers/storage/API only; coordinator/HOLD resolution, actual mgr01 correction, UI/fullM3/operational lifecycle not complete."
+        },
+        {
+          "at": "2026-10-05T08:18:18.313497+00:00",
+          "artifact": "../../../../evidence/plan68-m3-pg/q03-liveness-k08-race-progress.json",
+          "checks": "M3 K08 first-head race actual RED1->owning51 passed exit0; Q03 DB liveness12 passed exit0; attention canonical runtime contract52 passed exit0.",
+          "limitations": "K08 repeatable-read isolation counterexample pending actual RED. Attention actualPG and message lease/settlement clocks pending. Full0 remains M2 frozen snapshot only; no task or release gate completion."
+        },
+        {
+          "at": "2026-10-05T08:37:05.286432+00:00",
+          "artifact": "../../../../evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json",
+          "checks": "M3 common Case/event READ COMMITTED first-head race owning57 exit0; attention owning29 and related36 exit0, hard-exit137 actual; liveness12 earlier exit0.",
+          "limitations": "M3 full/browser, F2 lease/settlement clocks, independent final gate judgment pending; U08 phaseA RED17 currently under repair; no task completion or operational contact authority."
         }
       ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
@@ -553,8 +586,23 @@
         "P68-K04",
         "P68-K08"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T07:17:38.593449+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/k09-production-slice-progress.md",
+          "scope": "separate M3 typed exact public contact/stager/review projection first slice, before ongoing direct-adapter fence repair",
+          "checks": "Previous owning related185 unit passed; current schema/public payload and unavailable projection reviewed. Direct-adapter interim defaultclosed repair now TDD; prior185 is not its current GREEN evidence.",
+          "limitations": "0157 not applied; actual producer/current source phase validator, shared first locks, dispatch and actual PG acceptance missing. No contact capability is activated."
+        },
+        {
+          "at": "2026-10-05T08:01:36.382119+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-m3-pg/u08-k09-first-actual-pg-result.json",
+          "scope": "First actual app-role M3 PG; scope per file manifest",
+          "checks": "97passed1warning52.13s/exit0 includes17directcontactcases and full current schedule/self/legacy processor/outboxatomicity files",
+          "limitations": "Typed contact seeded by controlled fixture, not actual producer/source grant or activation.; U08 unsupported lifecycle/commit-current authorization/three-session store-Case lock scenarios not covered by this run.; Not M3 full gate or full task acceptance."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -756,8 +804,49 @@
         "P68-Q02",
         "P68-U05"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T02:05:38.288009+00:00",
+          "scope": "Audit started; no Q03/M2 gate pass",
+          "artifact": "u05-checkpoint-20261005-macmini.md",
+          "checks": "Read PLAN68C Q03 and current K06/K07/K08-A recovery tests; current wake recovery uses BaseException for some cut points; actual hard-exit coverage will be compared and extended",
+          "limitations": "Q03 closure matrix, actual worker hard-exit evidence and M2 browser-to-source reobserve acceptance remain."
+        },
+        {
+          "at": "2026-10-05T03:55:33.919679+00:00",
+          "artifact": "q03-clock-checkpoint-20261005-macmini.md",
+          "scope": "M2 wake/current-source controlled-clock and real hard-exit checkpoint",
+          "checks": "PG canonical clock52 passed29.41s; sleeping current-policy/freshness plus hard-exit6 passed50s; manager browser11 passed1.6m retries0; three limited mutations killed in isolated copies",
+          "limitations": "Fresh verify:full has an observed failure and E2E inherited connection profile blocker repair remains. Previous generic SQL failure predicate not individually proven. Heartbeat/settlement drift, real model L2 and physical device evidence remain. No Q03/M2 pass."
+        },
+        {
+          "at": "2026-10-05T07:30:32.814888+00:00",
+          "artifact": "q03-full-gate-20261005-macmini.md",
+          "scope": "Frozen M2 local bundle gate only",
+          "checks": "Literal verify:full exit0; static1896/mypy734,backend9991/40skip,web2870/6skip,mobile61/mock7,type/OpenAPI,Next build,security1184; current manager E2E11/retries0; product/test changes0,generated next-env1",
+          "limitations": "Security count overlaps backend; 40 skips not acceptance. Full task acceptance/linked M3 work, heartbeat settlement drift audit, physical device/live model/external rollout remain. No task completion."
+        },
+        {
+          "at": "2026-10-05T07:58:25.393408+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/m2-acceptance-independent-audit.md",
+          "scope": "Independent read-only criterion audit after full0",
+          "checks": "Full0 and M2 owning/browser evidence accepted; source-derived continuous attention handover failure starvation and clock progression/liveness acceptance gaps identified",
+          "limitations": "G68-M2 remains not_met. No live PG fault or customer incident executed by reviewer. Metadata retry migration0158 plan and DB-time liveness repair continue in isolated M3."
+        },
+        {
+          "at": "2026-10-05T08:18:18.313497+00:00",
+          "artifact": "../../../../evidence/plan68-m3-pg/q03-liveness-k08-race-progress.json",
+          "checks": "M3 K08 first-head race actual RED1->owning51 passed exit0; Q03 DB liveness12 passed exit0; attention canonical runtime contract52 passed exit0.",
+          "limitations": "K08 repeatable-read isolation counterexample pending actual RED. Attention actualPG and message lease/settlement clocks pending. Full0 remains M2 frozen snapshot only; no task or release gate completion."
+        },
+        {
+          "at": "2026-10-05T08:37:05.286432+00:00",
+          "artifact": "../../../../evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json",
+          "checks": "M3 common Case/event READ COMMITTED first-head race owning57 exit0; attention owning29 and related36 exit0, hard-exit137 actual; liveness12 earlier exit0.",
+          "limitations": "M3 full/browser, F2 lease/settlement clocks, independent final gate judgment pending; U08 phaseA RED17 currently under repair; no task completion or operational contact authority."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -1023,8 +1112,36 @@
         "P68-K06",
         "P68-U04"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T02:05:38.288009+00:00",
+          "scope": "U05 M2 basic detail only; M3 linked responsibility/Decision scope and full PLAN68 acceptance remain",
+          "artifact": "u05-checkpoint-20261005-macmini.md",
+          "checks": "Real BFF/FastAPI/PG manager E2E9 passed; scoped new PG15 passed before additional assign/acknowledge variants; web scoped76, verify:web2862 passed6 skipped; static Ruff/format/mypy732; new work epoch3 RED to GREEN",
+          "limitations": "Full verify:full is running with failures already observed; final expanded PG and independent review closure pending; fixed model does not prove model quality; no hosted rollout/external effect."
+        },
+        {
+          "at": "2026-10-05T03:55:33.919679+00:00",
+          "artifact": "u05-checkpoint-20261005-macmini.md",
+          "scope": "M2 detail/wake/control observation only",
+          "checks": "Expanded U05 PG53 passed30.91s; current full manager browser11 passed1.6m retries0; latest static1894 formatted/mypy733 passed",
+          "limitations": "Whole bundle gate pending; linked Responsibility/Decision M3 scope remains; no U05/PLAN68 full completion."
+        },
+        {
+          "at": "2026-10-05T07:30:32.814888+00:00",
+          "artifact": "q03-full-gate-20261005-macmini.md",
+          "scope": "Frozen M2 local bundle gate only",
+          "checks": "Literal verify:full exit0; static1896/mypy734,backend9991/40skip,web2870/6skip,mobile61/mock7,type/OpenAPI,Next build,security1184; current manager E2E11/retries0; product/test changes0,generated next-env1",
+          "limitations": "Security count overlaps backend; 40 skips not acceptance. Full task acceptance/linked M3 work, heartbeat settlement drift audit, physical device/live model/external rollout remain. No task completion."
+        },
+        {
+          "at": "2026-10-05T08:18:18.313497+00:00",
+          "artifact": "../../../../evidence/plan68-m3-pg/q03-liveness-k08-race-progress.json",
+          "checks": "M3 K08 first-head race actual RED1->owning51 passed exit0; Q03 DB liveness12 passed exit0; attention canonical runtime contract52 passed exit0.",
+          "limitations": "K08 repeatable-read isolation counterexample pending actual RED. Attention actualPG and message lease/settlement clocks pending. Full0 remains M2 frozen snapshot only; no task or release gate completion."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -1037,8 +1154,16 @@
         "P68-K11",
         "P68-U05"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T07:17:38.593449+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager-m3/docs/release/plan68/u06-contact-review-20261005-macmini.md",
+          "scope": "separate M3 existing approval UI public scope, exact immutable hash/ID, current read/grace/expiry/comparison first slice",
+          "checks": "Meaningful REDs then final related8files113passed exit0; TypeScript/OpenAPI current exit0; lint0errors2 existing warnings; independent R1/R2/R3/R5 and R4 repair blocker0",
+          "limitations": "No PG/browser/dispatch tests. Same decision in manager conversation, safe display identities and full current source/K11 projections remain; no U06 task completion."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -1068,8 +1193,23 @@
         "P68-U06",
         "P68-U07"
       ],
-      "status": "pending",
-      "evidence": [],
+      "status": "in_progress",
+      "evidence": [
+        {
+          "at": "2026-10-05T07:17:38.593449+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/u08-self-backend-repair.md",
+          "scope": "separate M3 existing employee self response BFF/page plus actual relatedness/stable receipt replay first slice",
+          "checks": "Previous web owning/adjacent111passed/typecheck/scopedlint0; backend unit26+cleanarch7=33passed. Atomic artifact/Case repair now TDD; previous33 not latest repair GREEN.",
+          "limitations": "PG16 written but not executed; initial login return/current dispatch/confirmed shift/complete projection pending. Broader lifecycle state atomicity limits under investigation, no U08 full completion."
+        },
+        {
+          "at": "2026-10-05T08:01:36.382119+00:00",
+          "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-m3-pg/u08-k09-first-actual-pg-result.json",
+          "scope": "First actual app-role M3 PG; scope per file manifest",
+          "checks": "97passed1warning52.13s/exit0 includes17directcontactcases and full current schedule/self/legacy processor/outboxatomicity files",
+          "limitations": "Typed contact seeded by controlled fixture, not actual producer/source grant or activation.; U08 unsupported lifecycle/commit-current authorization/three-session store-Case lock scenarios not covered by this run.; Not M3 full gate or full task acceptance."
+        }
+      ],
       "remaining_acceptance": "See owning PLAN_68 section; no completion inferred from existence of this record."
     },
     {
@@ -1334,8 +1474,91 @@
       "limitations": "Scope per D68-16 (intake and revisit). Real-device mobile text smoke unverified. Not a release, pilot or customer claim."
     }
   ],
-  "next_action": "M1 gate recorded locally with gaps (docs/release/plan68/m1-gate-record-20261004.md). Next: M2 K06 wakeup consumer per D68-18 (new /tick stage, claim table beside the close-only 0145 ledger, owner-delegated reread, deterministic recheck run without a model call, monitoring/needs_takeover/resolved-only-when-unmet-empty), plus the worker liveness heartbeat (D68-17). Holds unchanged.",
-  "running_checks": [],
+  "next_action": "Preserve full M2 exit0 evidence without completing unfinished tasks; validate isolated M3 migrations/catalog and owning PG, then close actual acceptance gaps. External holds remain.",
+  "running_checks": [
+    {
+      "at": "2026-10-05T03:55:33.919679+00:00",
+      "command": "pnpm run verify:full",
+      "scope": "one core PG pytest session storeos_k05 plus approved synthetic KP; code frozen",
+      "log": "/tmp/storemanager-plan68-verify-full-clean.txt",
+      "status": "interrupted_diagnostic",
+      "exit_code": 2,
+      "summary": "2 failed,2423 passed,36 skipped; SIGINT after observed failures and review blocker; frozen file hashes unchanged; not gate evidence"
+    },
+    {
+      "at": "2026-10-05T04:08:39.245270+00:00",
+      "command": "pnpm run e2e:manager",
+      "scope": "dedicated synthetic storeos_dev_plan68_e2e, fake libpq service env, retries0",
+      "log": "/tmp/storemanager-plan68-manager-e2e-child-env-final.txt",
+      "status": "completed_with_failures",
+      "exit_code": 1,
+      "summary": "9passed2failed; quota max100/current100 in repeatedly used synthetic DB; preserve diagnostic DB, fresh same cap for rerun"
+    },
+    {
+      "at": "2026-10-05T04:15:37.649367+00:00",
+      "command": "pnpm run e2e:manager",
+      "scope": "fresh synthetic storeos_dev_plan68_e2e, quota100, fake libpq service env, retries0",
+      "log": "/tmp/storemanager-plan68-manager-e2e-fresh-final.txt",
+      "status": "completed",
+      "exit_code": 0,
+      "summary": "11passed1.3m,retries0; fresh synthetic same quota100,fake libpq service env"
+    },
+    {
+      "at": "2026-10-05T04:19:10.487512+00:00",
+      "command": "pnpm run verify:full",
+      "scope": "frozen2905 files; real uv.lock check; one storeos_k05 PG session; approved synthetic KP",
+      "log": "/tmp/storemanager-plan68-verify-full-final.txt",
+      "status": "completed_with_failures",
+      "observed_at": "2026-10-05T04:35:51+00:00",
+      "summary": "Static passed; backend9failed9975passed40skipped10warnings1882.78s. One reassessment baseline storage_error; Bash3.2 syntax, effective label and exact synthetic DB sensors; five E2E package-shadow imports. No full gate pass; later web/build/security short-circuited.",
+      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-final.json",
+      "exit_code": 1,
+      "finished_recorded_at": "2026-10-05T05:01:37.603051+00:00"
+    },
+    {
+      "at": "2026-10-05T05:14:23+00:00",
+      "command": "pnpm run verify:full",
+      "scope": "frozen2925 including deploy; actual lock check; one storeos_k05 PG session and approved synthetic KP",
+      "log": "/tmp/storemanager-plan68-verify-full-after-repairs.txt",
+      "session_id": 51498,
+      "status": "completed_with_failures",
+      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-full-repairs.json",
+      "exit_code": 1,
+      "finished_recorded_at": "2026-10-05T05:54:22.164221+00:00",
+      "summary": "Static passed; backend2failed9989passed40skipped10warnings1896.52s. Root PYTEST_ADDOPTS=-v changed nested collect-only node-id format and two count sensors parsed zero. Same frozen code with PYTEST_ADDOPTS unset: owning3passed exit0. Later web/build/security short-circuited; no full pass."
+    },
+    {
+      "at": "2026-10-05T05:55:09.219718+00:00",
+      "command": "pnpm run verify:full",
+      "scope": "Same frozen2925 code; actual uv.lock check; one storeos_k05 PG session and approved synthetic KP; PYTEST_ADDOPTS/UV_FROZEN/libpq service-options unset",
+      "log": "/tmp/storemanager-plan68-verify-full-standard-env.txt",
+      "session_id": 71326,
+      "status": "completed_with_failures",
+      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-full-repairs.json",
+      "observed_at": "2026-10-05T06:16:37.302293+00:00",
+      "observed_failures": 1,
+      "summary": "Static passed (actual uv.lock/Ruff/format1896/mypy734); backend1failed9990passed40skipped10warnings1903.42s. Governance source-drift return artifact did not raise conflict. Root2925 source hashes unchanged. Web/build/security short-circuited; no full gate pass.",
+      "exit_code": 1,
+      "finished_recorded_at": "2026-10-05T06:36:15.503556+00:00",
+      "evidence_artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-standard-env-failed.txt",
+      "evidence_sha256": "2b5766e7c177bdafadd7ff3d0c1a45cd4cd4ba2275353267baaa787ef76babdb"
+    },
+    {
+      "at": "2026-10-05T06:52:39.502484+00:00",
+      "session_id": 38879,
+      "command": "pnpm run verify:full",
+      "status": "completed",
+      "scope": "one synthetic corePG/KP session; standard env; one strengthened existing governance source-inclusion test; all2925 source frozen",
+      "log": "/tmp/storemanager-plan68-verify-full-governance-precondition.txt",
+      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-governance-precondition.json",
+      "summary": "Static1896/mypy734; backend9991passed40skipped10warnings; web2870passed6skipped/lint0errors33warnings; mobile61/mock7/type/OpenAPI; Next build; security1184passed8847deselected10warnings. Code freeze2925:2924unchanged,Next-generated next-env type path1. Literal verify:full exit0; interpreter pool-finalization warnings retained.",
+      "observed_at": "2026-10-05T07:17:38.593449+00:00",
+      "exit_code": 0,
+      "finished_recorded_at": "2026-10-05T07:30:32.814888+00:00",
+      "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-governance-precondition-passed.txt",
+      "log_sha256": "08a6c0c0cfcd02543b344f3a615c154792c450c95cb230808be0a46afe1dbf1a"
+    }
+  ],
   "checkpoint": "manager-message-settlement-20261004.md",
   "completed_checks": [
     {
@@ -2006,16 +2229,228 @@
       "status": "review_completed",
       "artifact": "evidence/manager-message-settlement-independent-review.md",
       "summary": "Final scoped CLEAR/APPROVE0 after same-reference owner RED/GREEN and LOW cleanup; whole readiness WATCH."
+    },
+    {
+      "at": "2026-10-05T04:08:39.245270+00:00",
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "/tmp/storemanager-q03-child-environment-green.txt",
+      "summary": "43passed; child-env/prod/DSN guards and actual composition patch/env sensors; TS child env8passed; static uv.lock/Ruffformat1895/mypy733passed"
+    },
+    {
+      "at": "2026-10-05T05:01:37.603051+00:00",
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "/tmp/storemanager-plan68-verify-web-current.txt",
+      "summary": "Latest verify:web2870passed6skip, mobile61/mock7, type/OpenAPI current, lint0errors33warnings; source frozen during run. No build or browser claim."
+    },
+    {
+      "at": "2026-10-05T05:01:37.603051+00:00",
+      "status": "completed",
+      "exit_code": 0,
+      "artifact": "/tmp/storemanager-plan68-full-unit-repairs-final.txt",
+      "summary": "128passed in0.77s: E2E import/prod/DSN guards, local Bash config parser duplicate rejection, exact display-label and named DB sensors. Ruff formatting repaired afterward; full rerun pending."
+    },
+    {
+      "at": "2026-10-05T05:13:14.636225+00:00",
+      "command": "scoped PG interpretation checkpoint plus work evidence, preparation/publication, reassessment tick",
+      "artifact": "/tmp/storemanager-q03-full-integration-clock-green.txt",
+      "exit_code": 0,
+      "summary": "70passed1warning120.70s after controlled authoring-clock RED2. Minimal DB-after-lock checkpoint timestamp, immutable source/run/digest/expiry and exact replay retained. Historical full SQL predicate remains unproven."
+    },
+    {
+      "at": "2026-10-05T05:13:14.636225+00:00",
+      "command": "pnpm run verify:static",
+      "artifact": "/tmp/storemanager-plan68-static-after-full-repairs.txt",
+      "exit_code": 0,
+      "summary": "Actual uv.lock126 packages; Ruff passed; format1896; mypy734; current repaired source."
+    },
+    {
+      "at": "2026-10-05T05:27:58.606028+00:00",
+      "command": "pnpm run e2e:manager",
+      "artifact": "/tmp/storemanager-plan68-manager-e2e-after-full-repairs.txt",
+      "exit_code": 0,
+      "summary": "11passed1.4m,retries0 after interpretation/profile repair; dedicated synthetic DB and fake inherited libpq services/options"
+    },
+    {
+      "at": "2026-10-05T05:54:22.164221+00:00",
+      "status": "completed",
+      "exit_code": 0,
+      "log": "/tmp/storemanager-plan68-collection-sensor-env-check.txt",
+      "summary": "test_testing_md_counts_match_collection.py:3passed1.24s on same code with PYTEST_ADDOPTS unset; validates process output-env repair, not full gate."
+    },
+    {
+      "at": "2026-10-05T07:30:32.814888+00:00",
+      "session_id": 38879,
+      "command": "pnpm run verify:full",
+      "status": "completed",
+      "exit_code": 0,
+      "head": "9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d",
+      "branch": "codex/plan68-u05",
+      "code_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-governance-precondition.json",
+      "manifest_file_count": 2925,
+      "product_test_changes": 0,
+      "generated_file_changes": [
+        "web/next-env.d.ts"
+      ],
+      "unchanged_files": 2924,
+      "log": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-governance-precondition-passed.txt",
+      "log_sha256": "08a6c0c0cfcd02543b344f3a615c154792c450c95cb230808be0a46afe1dbf1a",
+      "summary": "Static1896/mypy734; backend9991passed40skipped10warnings; web2870passed6skipped/lint0errors33warnings; mobile61/mock7/type/OpenAPI; Next build; security1184passed8847deselected10warnings. Code freeze2925:2924unchanged,Next-generated next-env type path1. Literal verify:full exit0; interpreter pool-finalization warnings retained.",
+      "backend": {
+        "passed": 9991,
+        "skipped": 40,
+        "warnings": 10,
+        "seconds": 1893.02
+      },
+      "web": {
+        "passed": 2870,
+        "skipped": 6,
+        "lint_errors": 0,
+        "lint_warnings": 33
+      },
+      "security": {
+        "passed": 1184,
+        "deselected": 8847,
+        "warnings": 10,
+        "seconds": 248.74
+      },
+      "static": {
+        "ruff": true,
+        "format_files": 1896,
+        "mypy_files": 734,
+        "uv_lock_check": true
+      },
+      "next_build_exit_code": 0,
+      "mobile_passed": 61,
+      "mock_guards_passed": 7,
+      "manager_e2e": {
+        "passed": 11,
+        "retries": 0,
+        "exit_code": 0,
+        "log": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/manager-e2e-after-full-repairs.txt"
+      },
+      "limitations": [
+        "Security is a subset of the backend suite and counts must not be added.",
+        "REQUIRE_PG=1 was supplied; the fixture enforcement flag is STOREOS_REQUIRE_PG, so the run does not prove enforced fail-on-unavailable by environment flag. Actual PostgreSQL and KP fixtures executed.",
+        "Connection-pool PythonFinalizationError was printed during interpreter cleanup; actual shell exit was 0.",
+        "Does not cover the isolated M3 delta or external rollout/device/live model gates."
+      ]
+    },
+    {
+      "at": "2026-10-05T07:58:25.393408+00:00",
+      "head": "9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d",
+      "branch": "codex/plan68-m3",
+      "target": "storemanager-plan68-test/127.0.0.1:55468/storeos_plan68_m3_20261005",
+      "enforcement_flag": "STOREOS_REQUIRE_PG=1",
+      "catalog": {
+        "passed": 3,
+        "exit": 0
+      },
+      "k08_current_owning": {
+        "passed": 53,
+        "k08b": 31,
+        "k08c": 19,
+        "catalog": 3,
+        "seconds": 30,
+        "exit": 0,
+        "session_id": 76583
+      },
+      "static": {
+        "exit": 0,
+        "format_files": 1918,
+        "mypy_source_files": 742,
+        "session_id": 16146,
+        "scope": "Before subsequent Q03/liveness changes"
+      },
+      "source_sha256": {
+        "test/conftest.py": "853dc178eccb5d413348f31a426ac60194cb623dd681714a56058b42c2d4b1e0",
+        "src/infrastructure/persistence/manager_instruction_conflict_repository.py": "e18e4ad250bc8be8d41895231250b3792900ddefc4e62e0963643eca6352518a",
+        "src/infrastructure/persistence/manager_intent_family_repository.py": "8f7c88a94fae5c9427bcc97b39d4c3f1647c4ad60024523b5c988e43f9e35245",
+        "test/integration/test_manager_instruction_conflicts_pg.py": "9624d7c2bae1d495545f031fb079428d1a0e733a96ebbb9ccacf954d1e139e15",
+        "test/integration/test_manager_intent_families_pg.py": "399a4b8ac1d68441fdebabb2b71dedc0274b6f2a66d74109e5bca8781f33b6da",
+        "src/infrastructure/persistence/migrations/0155_manager_reassign_instruction_conflicts.sql": "baa08e87c9359746be79413f122932301b3b2586487d3df77aeff6f0d29a87fe",
+        "src/infrastructure/persistence/migrations/0156_manager_intent_families.sql": "564e9bd98e643d1b4cb3794b08f5b448a0d6a1c44d9edaef9ef2b86c187c52da",
+        "src/infrastructure/persistence/migrations/0157_manager_contact_approval_preview.sql": "98a4e1cd69e85f0f8fb27910b0f9531ad0d78956ba925180b1b309fa1467600a"
+      },
+      "logs_sha256": {
+        "storemanager-m3-catalog-first-red.txt": "14af79cf7810aeb65c23badaeb17aad4da09a9a3b151ac97977757ac00239db8",
+        "storemanager-m3-catalog-after-fk-red.txt": "9dda9d7e6c64d115a668504384a3f17f4e0f324239da3129453810b0f84debe6",
+        "storemanager-m3-catalog-reset-red.txt": "4d56ea3679110b32d4c4a8fa1da807b1789568e24cffea4e923d4aca5d8d0a06",
+        "storemanager-m3-catalog-green.txt": "502c027c70024bfd7889680184261b1b5f142babb626fffc5f603bfe4da9135e",
+        "storemanager-m3-k08-first-actual-pg.txt": "133551b36c3368fde8b4679327475bdbf56f100320e32a25072b4064c88b231a",
+        "storemanager-m3-k08-after-grants-fixtures.txt": "f76ac01e1d4d6dbe096869e30c09ba96a6ec242235fdeb9ae6f00a37d312b747",
+        "storemanager-m3-k08-case-serialized-read.txt": "28a4267ec70ad2526c617a0da35ebeceede22d342284ace07bd1482862875bb1",
+        "storemanager-m3-k08-readonly-ledgers.txt": "f0115a3f737a7767ac3a283987a715d0bc88eac389b53c5ba66403fb3129b724",
+        "storemanager-m3-k08c-signed-source-locks.txt": "c632a6d2907affed992a8ac219b0a1573d769f366de70182cbe8fccbc80c255f",
+        "storemanager-m3-k08-current-full-owning.txt": "5da6597dc8a266f159d3dcf33ca30d1a300fe7b56295ee3a1954fbb91f2df1f7",
+        "storemanager-m3-static-after-actual-pg-repairs.txt": "b0c0d367b5a323c1c4e4b18bcd53f5963b01a743893f49db034caf8212b64ebc"
+      },
+      "limitations": [
+        "Controlled producers are synthetic, not actual live mgr01 model or UI acceptance.",
+        "No coordinator/HOLD resolution/correction UI or full operational lifecycle completion.",
+        "No M3 full gate, activation, external rollout, dispatch or contact capability acceptance.",
+        "Minor Ruff formatting after loaded test run affected two test files; semantic delta 0."
+      ]
+    },
+    {
+      "at": "2026-10-05T08:01:36.382119+00:00",
+      "session_id": 4237,
+      "exit_code": 0,
+      "passed": 97,
+      "warnings": 1,
+      "seconds": 52.13,
+      "scope": "Full schedule API/self and direct contact fence plus legacy processor/outbox atomicity owning PG",
+      "contact_cases": 17,
+      "db": "storeos_plan68_m3_20261005",
+      "enforcement": "STOREOS_REQUIRE_PG=1",
+      "log": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-m3-pg/storemanager-m3-u08-k09-first-actual-pg.txt",
+      "log_sha256": "b6f503c8b5178b7c082e5251c918226ec11775031d3456917e9d5bd610948ed2",
+      "files": [
+        "test/integration/test_schedule_api_pg.py",
+        "test/integration/test_schedule_self_pg.py",
+        "test/integration/test_manager_contact_direct_approval_fence_pg.py",
+        "test/integration/test_approval_processor_pg.py",
+        "test/integration/test_approval_outbox_atomicity.py"
+      ],
+      "limitations": [
+        "Typed contact seeded by controlled fixture, not actual producer/source grant or activation.",
+        "U08 unsupported lifecycle/commit-current authorization/three-session store-Case lock scenarios not covered by this run.",
+        "Not M3 full gate or full task acceptance."
+      ],
+      "source_sha256": {
+        "test/integration/test_schedule_api_pg.py": "79c1558115f01d69b93fe61edb1eabdf7fe850b565f77a31a468494180732a0a",
+        "test/integration/test_schedule_self_pg.py": "a67e934aa74082dbd353fa3a77b19e0b163971632b3ea918dca0c844ec22b489",
+        "test/integration/test_manager_contact_direct_approval_fence_pg.py": "1eb0c86987c93970674e35fdb7d61aab3e1da54a1299cdbf69416de4bb3ebe5f",
+        "test/integration/test_approval_processor_pg.py": "ffbc0c6d229b9ce91dfc70d845c410321c46adc01782d10da4f9a18dda29ea4d",
+        "test/integration/test_approval_outbox_atomicity.py": "2a1bb610237fb89200f0df0fa19e6f3b9f66d146f91688e0dcff4d6fec6da0af"
+      }
     }
   ],
   "counts": {
     "complete": 2,
-    "in_progress": 9,
-    "pending": 37,
+    "in_progress": 19,
+    "pending": 27,
     "verification": 1
   },
   "handoff": "HANDOFF_next_agent_20261004.md",
-  "current_worktree_verification": "unverified mixed-item WIP after last verified checkpoint; see handoff-next-agent-wip snapshot",
+  "current_worktree_verification": {
+    "at": "2026-10-05T07:30:32.814888+00:00",
+    "branch": "codex/plan68-u05",
+    "head": "9d0e960864f2f0fc13b4aa2f5ee5e53618d9078d",
+    "local_commit": false,
+    "u05_q03": "M2 local bundle gate and manager browser11 pass; complete U05/Q03 task acceptance remains unfulfilled",
+    "latest_full_exit": 0,
+    "latest_full_summary": "Static1896/mypy734; backend9991passed40skipped10warnings; web2870passed6skipped/lint0errors33warnings; mobile61/mock7/type/OpenAPI; Next build; security1184passed8847deselected10warnings. Code freeze2925:2924unchanged,Next-generated next-env type path1. Literal verify:full exit0; interpreter pool-finalization warnings retained.",
+    "freeze_files": 2925,
+    "freeze_changed": 1,
+    "m3": "First actual synthetic M3 PG:K08B31/K08C19/catalog3=53pass; scheduleAPI/self/contact17/legacyapproval/outbox=97pass. Static1918/mypy742 before new Q03 changes. Additional independent first-head/event race and U08 state/currentauth/locks remain; actual contact inactive.",
+    "next": "Dedicated synthetic M3 DB migration/catalog RED then isolation fix and serialized owning PG; independent direct-adapter/atomicity review.",
+    "freeze_generated_changes": [
+      "web/next-env.d.ts"
+    ],
+    "freeze_product_test_changes": 0
+  },
   "native_goal_pause_request": {
     "at": "2026-10-03T21:44:16.511125+00:00",
     "instruction": "일시정지하고 인계",
@@ -2090,6 +2525,20 @@
         "docs/plans/PLAN_68_agent_first_manager.md",
         "docs/plans/PLAN_68A_agent_manager_contracts.md"
       ]
+    }
+  ],
+  "local_progress_history": [
+    {
+      "at": "2026-10-05T08:18:18.313497+00:00",
+      "artifact": "../../../../evidence/plan68-m3-pg/q03-liveness-k08-race-progress.json",
+      "checks": "M3 K08 first-head race actual RED1->owning51 passed exit0; Q03 DB liveness12 passed exit0; attention canonical runtime contract52 passed exit0.",
+      "limitations": "K08 repeatable-read isolation counterexample pending actual RED. Attention actualPG and message lease/settlement clocks pending. Full0 remains M2 frozen snapshot only; no task or release gate completion."
+    },
+    {
+      "at": "2026-10-05T08:37:05.286432+00:00",
+      "artifact": "../../../../evidence/plan68-m3-pg/q03-attention-k08-common-isolation-result.json",
+      "checks": "M3 common Case/event READ COMMITTED first-head race owning57 exit0; attention owning29 and related36 exit0, hard-exit137 actual; liveness12 earlier exit0.",
+      "limitations": "M3 full/browser, F2 lease/settlement clocks, independent final gate judgment pending; U08 phaseA RED17 currently under repair; no task completion or operational contact authority."
     }
   ]
 }

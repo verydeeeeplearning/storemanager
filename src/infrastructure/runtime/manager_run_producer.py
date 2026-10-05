@@ -176,7 +176,7 @@ class PostgresManagerRunProducer:
         if (
             prepared.tzinfo is None
             or expiry.tzinfo is None
-            or not prepared <= now < expiry
+            or not prepared < expiry
             or not isinstance(owner, str)
             or not isinstance(message, str)
             or type(generation) is not int
@@ -186,6 +186,8 @@ class PostgresManagerRunProducer:
         current = self._inputs.load_claimed(
             message, access, processor_owner=owner, generation=generation, now=now
         )
+        if not prepared <= current.loaded_at < expiry:
+            raise InvalidValue("manager restore requires live canonical metadata")
         if expiry > current.expires_at:
             raise PermissionDenied("manager input retention or lease was shortened")
         value = replace(current, loaded_at=prepared, expires_at=expiry).interpretation_input(

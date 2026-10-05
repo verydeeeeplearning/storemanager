@@ -407,7 +407,7 @@ def test_the_live_suite_and_the_demo_do_not_share_a_database() -> None:
     assert live_dbs == {"storeos_live"}, f"라이브 DSN 이 {sorted(live_dbs)} 로 바뀌었다"
 
 
-def test_the_destructive_scripts_accept_exactly_the_two_local_databases() -> None:
+def test_the_destructive_scripts_accept_exactly_the_named_local_databases() -> None:
     """🔒 허용 목록은 **정확한 이름 집합**이다.
 
     예전에는 `startswith("storeos_dev")` 였다 — `storeos_dev_backup` 같은 이름이 조용히
@@ -415,16 +415,23 @@ def test_the_destructive_scripts_accept_exactly_the_two_local_databases() -> Non
     """
 
     dev_api = _load("run_local_dev_api")
-    assert dev_api.LOCAL_DEV_DATABASES == frozenset({"storeos_dev", "storeos_live", "storeos_qa"})
+    assert dev_api.LOCAL_DEV_DATABASES == frozenset(
+        {"storeos_dev", "storeos_live", "storeos_qa", "storeos_dev_plan68_e2e"}
+    )
 
     reset = _load("reset_live_e2e")
-    for refused in ("postgresql://x@h/storeos", "postgresql://x@h/storeos_dev_backup"):
+    for refused in (
+        "postgresql://x@h/storeos",
+        "postgresql://x@h/storeos_dev_backup",
+        "postgresql://x@h/storeos_dev_plan68_e2e_backup",
+    ):
         with pytest.raises(SystemExit):
             reset.guard_dsn(refused)
     for accepted in (
         "postgresql://x@h/storeos_dev",
         "postgresql://x@h/storeos_live",
         "postgresql://x@h/storeos_qa",
+        "postgresql://x@h/storeos_dev_plan68_e2e",
     ):
         reset.guard_dsn(accepted)
 

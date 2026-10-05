@@ -29,6 +29,7 @@ from src.infrastructure.persistence.conversation_repository import (
     _now,
     _processing,
 )
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 class PostgresManagerMessageProcessingRepository(
@@ -121,7 +122,11 @@ class PostgresManagerMessageProcessingRepository(
     ) -> MessageProcessingReceipt | None:
         _now(now)
         with self._session(access) as cur:
+            now = db_now(cur)
             _, receipt = self._locked_processing(cur, message_id, access, now)
+            now = db_now(cur)
+            # Due/reclaim and lease duration share the SQL guard's clock.
+            # A fast caller clock cannot claim a future retry or expired lease.
             if receipt.status in {
                 MessageProcessingStatus.COMPLETED,
                 MessageProcessingStatus.FAILED,

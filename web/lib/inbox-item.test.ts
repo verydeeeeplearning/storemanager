@@ -121,6 +121,7 @@ describe('inboxItemView — 계약이 싣는 것을 화면이 버리지 않는�
   it('다음 확인은 **실행 쪽 예정이 있으면 그것**을 쓴다', () => {
     const both = inboxItemView(
       item({
+        next_check_state: 'scheduled',
         next_check_at: '2026-08-25T06:00:00Z',
         execution_next_check_at: '2026-08-25T05:00:00Z',
       }),
@@ -128,12 +129,23 @@ describe('inboxItemView — 계약이 싣는 것을 화면이 버리지 않는�
     );
     expect(both.nextCheckAt).toBe('2026-08-25T05:00:00Z');
 
-    const only = inboxItemView(item({ next_check_at: '2026-08-25T06:00:00Z' }), NOW);
+    const only = inboxItemView(item({ next_check_state: 'overdue', next_check_at: '2026-08-25T06:00:00Z' }), NOW);
     expect(only.nextCheckAt).toBe('2026-08-25T06:00:00Z');
 
     expect(inboxItemView(item(), NOW).nextCheckAt).toBeNull();
     expect(inboxItemView(item(), NOW).lastReceiptAt).toBeNull();
   });
+
+  it.each([undefined, 'none', 'unregistered', 'mismatch', 'orphaned'] as const)(
+    'does not display a timestamp without a registered ledger state (%s)',
+    (state) => {
+      expect(inboxItemView(item({
+        next_check_state: state,
+        execution_next_check_at: '2026-08-25T05:00:00Z',
+        next_check_at: '2026-08-25T06:00:00Z',
+      }), NOW).nextCheckAt).toBeNull();
+    },
+  );
 
   it('🔒 매장이 없으면 지어내지 않는다', () => {
     expect(inboxItemView(item({ store: null }), NOW).store).toBe('매장 미지정');
