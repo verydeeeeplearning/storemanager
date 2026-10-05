@@ -1,0 +1,20 @@
+
+> naega-store-manager-e2e@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit
+
+
+> @store-os/mobile@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile
+> tsc --noEmit
+
+
+> naega-store-manager-e2e@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit -p ../e2e/tsconfig.json
+

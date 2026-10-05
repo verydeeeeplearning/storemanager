@@ -1,0 +1,30 @@
+[WebServer] (node:95014) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:95026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:95041) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:95047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 1 worker
+
+(node:95062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [setup] › e2e/fixtures/auth.setup.ts:14:6 › authenticate (729ms)
+(node:95068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium] › e2e/tests/staff-work.spec.ts:20:5 › 🔒 직원이 도메인 루트로 들어오면 직원 홈에 착지한다 [B0] (516ms)
+  ✓  3 [chromium] › e2e/tests/staff-work.spec.ts:30:5 › 점주는 같은 루트에서 점주 홈으로 갈린다 [B0] (723ms)
+  ✓  4 [chromium] › e2e/tests/staff-work.spec.ts:38:5 › 결제가 필요한 점주는 D-day 로 간다 [B0] (360ms)
+  ✓  5 [chromium] › e2e/tests/staff-work.spec.ts:44:5 › 아직 출근 전이면 출근 버튼이 보인다 (419ms)
+[WebServer] (node:95080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  6 [chromium] › e2e/tests/staff-work.spec.ts:54:5 › 근무 중이면 퇴근 버튼으로 바뀌고 출근 시각이 보인다 (317ms)
+  ✓  7 [chromium] › e2e/tests/staff-work.spec.ts:66:5 › 🔒 퇴근을 마쳤으면 어떤 찍기 버튼도 주지 않는다 (278ms)
+[WebServer] (node:95087) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  8 [chromium] › e2e/tests/staff-work.spec.ts:77:5 › 🔒 점주 계정에는 출퇴근 버튼 대신 이유가 보인다 (262ms)
+  ✓  9 [chromium] › e2e/tests/staff-work.spec.ts:88:5 › U07 로그아웃 직원 요청은 인증 전에 같은 canonical 요청 경로만 로그인으로 보존한다 (224ms)
+
+  9 passed (6.4s)

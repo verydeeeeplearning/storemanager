@@ -1,0 +1,715 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/supabase/proxy.test.ts (17 tests | 3 failed) 14ms
+     × keeps the logged-out request private and carries only its canonical path into login 5ms
+     × retains the request when auth configuration is absent, without constructing an SDK client 1ms
+     × preserves the staff target when claim verification errors even if untrusted claim data is present 1ms
+ ❯ |lib| app/auth/confirm/route.test.ts (24 tests | 21 failed) 20ms
+     × returns a verified employee to the canonical request after the real handler verifies the OTP 7ms
+     × requires current verified identity and its forwarding token null 1ms
+     × requires current verified identity and its forwarding token {"actorId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","tenantId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"staff"} 1ms
+     × returns verified owner only to the role-guarded request page, with no provisioning 1ms
+     × returns verified store_manager only to the role-guarded request page, with no provisioning 1ms
+     × returns verified hq_admin only to the role-guarded request page, with no provisioning 0ms
+     × keeps invalid-present empty out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present other product route out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present absolute out of today/onboarding and preserves an empty retry marker 1ms
+     × keeps invalid-present duplicate same out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present duplicate mixed out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present inner encoded separator out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present query out of today/onboarding and preserves an empty retry marker 0ms
+     × keeps invalid-present trailing segment out of today/onboarding and preserves an empty retry marker 0ms
+     × preserves a valid target through missing token 2ms
+     × preserves a valid target through missing configuration 1ms
+     × preserves a valid target through expired OTP 0ms
+     × does not lose invalid presence when OTP verification fails 0ms
+     × honors a valid invite before next=/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa only on the next-present successful branch 0ms
+     × honors a valid invite before next= only on the next-present successful branch 0ms
+     × does not let an invalid invite replace an existing employee request 0ms
+ ❯ |lib| app/auth/callback/route.test.ts (30 tests | 20 failed) 25ms
+     × returns a verified existing staff member to the canonical request without provisioning or refreshing 8ms
+     × leaves the request page to deny verified owner and does not create a workspace 1ms
+     × leaves the request page to deny verified store_manager and does not create a workspace 1ms
+     × leaves the request page to deny verified hq_admin and does not create a workspace 1ms
+     × does not substitute exchange metadata for the current product identity/token null 1ms
+     × does not substitute exchange metadata for the current product identity/token {"actorId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","tenantId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"staff"} 1ms
+     × keeps invalid-present empty closed after successful exchange without provisioning 1ms
+     × keeps invalid-present arbitrary internal closed after successful exchange without provisioning 0ms
+     × keeps invalid-present absolute closed after successful exchange without provisioning 2ms
+     × keeps invalid-present duplicate same closed after successful exchange without provisioning 1ms
+     × keeps invalid-present duplicate mixed closed after successful exchange without provisioning 0ms
+     × keeps invalid-present inner encoding closed after successful exchange without provisioning 0ms
+     × keeps invalid-present query closed after successful exchange without provisioning 0ms
+     × keeps invalid-present fragment closed after successful exchange without provisioning 0ms
+     × preserves the valid target at the existing provider denied exit 2ms
+     × preserves the valid target at the existing missing code exit 0ms
+     × preserves the valid target at the existing missing configuration exit 0ms
+     × preserves the valid target at the existing expired exchange exit 0ms
+     × keeps a safe empty next marker when an early provider error receives duplicate targets 0ms
+     × does not treat an invalid invite cookie as authority to bypass the staff return boundary 0ms
+ ❯ |components| app/work/vacancies/[vacancyId]/page.test.tsx (8 tests | 1 failed) 82ms
+     × shows no request details before login 9ms
+ ❯ |components| components/StaffRequestLogin.test.tsx (29 tests | 26 failed) 356ms
+     × carries the canonical request from actual async searchParams through both real children into SDK options 10ms
+     × does not start either SDK from invalid-present empty, including retries 15ms
+     × does not start either SDK from invalid-present single arbitrary path, including retries 12ms
+     × does not start either SDK from invalid-present absolute, including retries 13ms
+     × does not start either SDK from invalid-present one-element array, including retries 11ms
+     × does not start either SDK from invalid-present duplicate same, including retries 10ms
+     × does not start either SDK from invalid-present duplicate mixed, including retries 13ms
+     × does not start either SDK from invalid-present encoded target, including retries 11ms
+     × does not start either SDK from invalid-present inner encoded UUID, including retries 10ms
+     × does not start either SDK from invalid-present query, including retries 10ms
+     × does not start either SDK from invalid-present fragment, including retries 10ms
+     × does not start either SDK from invalid-present whitespace, including retries 9ms
+     × keeps invalid next= closed after the real callback handler returns an error Location 12ms
+     × keeps invalid next= closed after the real confirm handler returns an error Location 11ms
+     × retains a valid request through the real callback error Location and a new OTP/OAuth attempt 6ms
+     × retains a valid request through the real confirm error Location and a new OTP/OAuth attempt 6ms
+     × does not call the SDK for malformed direct returnTo=empty, even after two attempts 8ms
+     × does not call the SDK for malformed direct returnTo=null, even after two attempts 7ms
+     × does not call the SDK for malformed direct returnTo=number, even after two attempts 8ms
+     × does not call the SDK for malformed direct returnTo=array, even after two attempts 8ms
+     × does not call the SDK for malformed direct returnTo=other route, even after two attempts 7ms
+     × does not call the SDK for malformed direct returnTo=external, even after two attempts 8ms
+     × does not call the SDK for malformed direct returnTo=inner encoding, even after two attempts 7ms
+     × does not call the SDK for malformed direct returnTo=query, even after two attempts 8ms
+     × canonicalizes a valid direct child target into same-origin options without accepting a provider alias 4ms
+     × keeps the valid target on a transient SDK failure and a retry, with unchanged same-origin destinations 10ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 71 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/supabase/proxy.test.ts > U07 actual proxy staff-request return > keeps the logged-out request private and carries only its canonical path into login
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ lib/supabase/proxy.test.ts:100:45
+     98|     expect(url.origin).toBe('https://u07.synthetic.invalid');
+     99|     expect(url.pathname).toBe('/login');
+    100|     expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+       |                                             ^
+    101|     expect([...url.searchParams.keys()]).toEqual(['next']);
+    102|     expect(url.href).not.toContain('foreign');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/71]⎯
+
+ FAIL  |lib| lib/supabase/proxy.test.ts > U07 actual proxy staff-request return > retains the request when auth configuration is absent, without constructing an SDK client
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ lib/supabase/proxy.test.ts:113:45
+    111|     expect(url.pathname).toBe('/login');
+    112|     expect(url.searchParams.get('reason')).toBe('auth_not_configured');
+    113|     expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+       |                                             ^
+    114|     expect(staffReturnSdk.create).not.toHaveBeenCalled();
+    115|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/71]⎯
+
+ FAIL  |lib| lib/supabase/proxy.test.ts > U07 actual proxy staff-request return > preserves the staff target when claim verification errors even if untrusted claim data is present
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ lib/supabase/proxy.test.ts:123:45
+    121|     expect(response.status).toBe(307);
+    122|     expect(url.pathname).toBe('/login');
+    123|     expect(url.searchParams.getAll('next')).toEqual([returnPath]);
+       |                                             ^
+    124|     expect(response.headers.get('x-middleware-next')).toBeNull();
+    125|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > returns a verified existing staff member to the canonical request without provisioning or refreshing
+AssertionError: expected 'https://u07.synthetic.invalid/onboard…' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/onboarding/intro"
+
+ ❯ app/auth/callback/route.test.ts:53:37
+     51|   it('returns a verified existing staff member to the canonical reques…
+     52|     const response = await GET(request([['code', 'synthetic-code'], ['…
+     53|     expect(location(response).href).toBe(`${origin}${target}`);
+       |                                     ^
+     54|     expect(sdk.exchange).toHaveBeenCalledExactlyOnceWith('synthetic-co…
+     55|     expect(sdk.identity).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > leaves the request page to deny verified owner and does not create a workspace
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > leaves the request page to deny verified store_manager and does not create a workspace
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > leaves the request page to deny verified hq_admin and does not create a workspace
+AssertionError: expected 'https://u07.synthetic.invalid/onboard…' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/onboarding/intro"
+
+ ❯ app/auth/callback/route.test.ts:63:37
+     61|     sdk.identity.mockResolvedValue({ actorId: id, tenantId: id, role, …
+     62|     const response = await GET(request([['code', 'synthetic-code'], ['…
+     63|     expect(location(response).href).toBe(`${origin}${target}`);
+       |                                     ^
+     64|     expect(fetcher).not.toHaveBeenCalled();
+     65|     expect(sdk.refresh).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > does not substitute exchange metadata for the current product identity/token null
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > does not substitute exchange metadata for the current product identity/token {"actorId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","tenantId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"staff"}
+AssertionError: expected '/onboarding/intro' to be '/login' // Object.is equality
+
+Expected: "/login"
+Received: "/onboarding/intro"
+
+ ❯ expectLogin app/auth/callback/route.test.ts:32:24
+     30|   const url = location(response);
+     31|   expect(url.origin).toBe(origin);
+     32|   expect(url.pathname).toBe('/login');
+       |                        ^
+     33|   expect(url.searchParams.get('reason')).toBe(reason);
+     34|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+ ❯ app/auth/callback/route.test.ts:71:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present empty closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present arbitrary internal closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present absolute closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present duplicate same closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present duplicate mixed closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present inner encoding closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present query closed after successful exchange without provisioning
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps invalid-present fragment closed after successful exchange without provisioning
+AssertionError: expected '/onboarding/intro' to be '/login' // Object.is equality
+
+Expected: "/login"
+Received: "/onboarding/intro"
+
+ ❯ expectLogin app/auth/callback/route.test.ts:32:24
+     30|   const url = location(response);
+     31|   expect(url.origin).toBe(origin);
+     32|   expect(url.pathname).toBe('/login');
+       |                        ^
+     33|   expect(url.searchParams.get('reason')).toBe(reason);
+     34|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+ ❯ app/auth/callback/route.test.ts:87:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > preserves the valid target at the existing provider denied exit
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > preserves the valid target at the existing missing code exit
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > preserves the valid target at the existing missing configuration exit
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectLogin app/auth/callback/route.test.ts:34:43
+     32|   expect(url.pathname).toBe('/login');
+     33|   expect(url.searchParams.get('reason')).toBe(reason);
+     34|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     35| }
+     36|
+ ❯ app/auth/callback/route.test.ts:102:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > preserves the valid target at the existing expired exchange exit
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectLogin app/auth/callback/route.test.ts:34:43
+     32|   expect(url.pathname).toBe('/login');
+     33|   expect(url.searchParams.get('reason')).toBe(reason);
+     34|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     35| }
+     36|
+ ❯ app/auth/callback/route.test.ts:102:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > keeps a safe empty next marker when an early provider error receives duplicate targets
+AssertionError: expected [] to deeply equal [ '' ]
+
+- Expected
++ Received
+
+- [
+-   "",
+- ]
++ []
+
+ ❯ expectLogin app/auth/callback/route.test.ts:34:43
+     32|   expect(url.pathname).toBe('/login');
+     33|   expect(url.searchParams.get('reason')).toBe(reason);
+     34|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     35| }
+     36|
+ ❯ app/auth/callback/route.test.ts:108:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/71]⎯
+
+ FAIL  |lib| app/auth/callback/route.test.ts > U07 actual OAuth callback return boundary > does not treat an invalid invite cookie as authority to bypass the staff return boundary
+AssertionError: expected 'https://u07.synthetic.invalid/onboard…' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/onboarding/intro"
+
+ ❯ app/auth/callback/route.test.ts:122:37
+    120|   it('does not treat an invalid invite cookie as authority to bypass t…
+    121|     const response = await GET(request([['code', 'synthetic-code'], ['…
+    122|     expect(location(response).href).toBe(`${origin}${target}`);
+       |                                     ^
+    123|     expect(fetcher).not.toHaveBeenCalled();
+    124|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > returns a verified employee to the canonical request after the real handler verifies the OTP
+AssertionError: expected 'https://u07.synthetic.invalid/today' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/today"
+
+ ❯ app/auth/confirm/route.test.ts:45:37
+     43|   it('returns a verified employee to the canonical request after the r…
+     44|     const response = await GET(authenticated([['next', `/work/vacancie…
+     45|     expect(location(response).href).toBe(`${origin}${target}`);
+       |                                     ^
+     46|     expect(sdk.verify).toHaveBeenCalledExactlyOnceWith({ token_hash: '…
+     47|     expect(sdk.identity).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > requires current verified identity and its forwarding token null
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > requires current verified identity and its forwarding token {"actorId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","tenantId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"staff"}
+AssertionError: expected '/today' to be '/login' // Object.is equality
+
+Expected: "/login"
+Received: "/today"
+
+ ❯ expectLogin app/auth/confirm/route.test.ts:27:24
+     25|   const url = location(response);
+     26|   expect(url.origin).toBe(origin);
+     27|   expect(url.pathname).toBe('/login');
+       |                        ^
+     28|   expect(url.searchParams.get('reason')).toBe(reason);
+     29|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+ ❯ app/auth/confirm/route.test.ts:53:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > returns verified owner only to the role-guarded request page, with no provisioning
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > returns verified store_manager only to the role-guarded request page, with no provisioning
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > returns verified hq_admin only to the role-guarded request page, with no provisioning
+AssertionError: expected 'https://u07.synthetic.invalid/today' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/today"
+
+ ❯ app/auth/confirm/route.test.ts:59:73
+     57|   it.each(['owner', 'store_manager', 'hq_admin'])('returns verified %s…
+     58|     sdk.identity.mockResolvedValue({ actorId: id, tenantId: id, role, …
+     59|     expect(location(await GET(authenticated([['next', target]]))).href…
+       |                                                                         ^
+     60|     expect(fetcher).not.toHaveBeenCalled();
+     61|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present empty out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present other product route out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present absolute out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present duplicate same out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present duplicate mixed out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present inner encoded separator out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present query out of today/onboarding and preserves an empty retry marker
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > keeps invalid-present trailing segment out of today/onboarding and preserves an empty retry marker
+AssertionError: expected '/today' to be '/login' // Object.is equality
+
+Expected: "/login"
+Received: "/today"
+
+ ❯ expectLogin app/auth/confirm/route.test.ts:27:24
+     25|   const url = location(response);
+     26|   expect(url.origin).toBe(origin);
+     27|   expect(url.pathname).toBe('/login');
+       |                        ^
+     28|   expect(url.searchParams.get('reason')).toBe(reason);
+     29|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+ ❯ app/auth/confirm/route.test.ts:73:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > preserves a valid target through missing token
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > preserves a valid target through missing configuration
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectLogin app/auth/confirm/route.test.ts:29:43
+     27|   expect(url.pathname).toBe('/login');
+     28|   expect(url.searchParams.get('reason')).toBe(reason);
+     29|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     30| }
+     31|
+ ❯ app/auth/confirm/route.test.ts:85:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > preserves a valid target through expired OTP
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectLogin app/auth/confirm/route.test.ts:29:43
+     27|   expect(url.pathname).toBe('/login');
+     28|   expect(url.searchParams.get('reason')).toBe(reason);
+     29|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     30| }
+     31|
+ ❯ app/auth/confirm/route.test.ts:85:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > does not lose invalid presence when OTP verification fails
+AssertionError: expected [] to deeply equal [ '' ]
+
+- Expected
++ Received
+
+- [
+-   "",
+- ]
++ []
+
+ ❯ expectLogin app/auth/confirm/route.test.ts:29:43
+     27|   expect(url.pathname).toBe('/login');
+     28|   expect(url.searchParams.get('reason')).toBe(reason);
+     29|   expect(url.searchParams.getAll('next')).toEqual(next === undefined ?…
+       |                                           ^
+     30| }
+     31|
+ ❯ app/auth/confirm/route.test.ts:91:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > honors a valid invite before next=/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa only on the next-present successful branch
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > honors a valid invite before next= only on the next-present successful branch
+AssertionError: expected 'https://u07.synthetic.invalid/today' to be 'https://u07.synthetic.invalid/invite/…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/invite/u07_synthetic_invite_token_123456789"
+Received: "https://u07.synthetic.invalid/today"
+
+ ❯ app/auth/confirm/route.test.ts:96:79
+     94|
+     95|   it.each([target, ''])('honors a valid invite before next=%s only on …
+     96|     expect(location(await GET(authenticated([['next', next]], invite))…
+       |                                                                               ^
+     97|     expect(fetcher).not.toHaveBeenCalled();
+     98|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/71]⎯
+
+ FAIL  |lib| app/auth/confirm/route.test.ts > U07 actual OTP confirmation return boundary > does not let an invalid invite replace an existing employee request
+AssertionError: expected 'https://u07.synthetic.invalid/today' to be 'https://u07.synthetic.invalid/work/va…' // Object.is equality
+
+Expected: "https://u07.synthetic.invalid/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "https://u07.synthetic.invalid/today"
+
+ ❯ app/auth/confirm/route.test.ts:101:80
+     99|
+    100|   it('does not let an invalid invite replace an existing employee requ…
+    101|     expect(location(await GET(authenticated([['next', target]], 'bad')…
+       |                                                                                ^
+    102|     expect(fetcher).not.toHaveBeenCalled();
+    103|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > carries the canonical request from actual async searchParams through both real children into SDK options
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectSdkReturn components/StaffRequestLogin.test.tsx:67:45
+     65|     expect(url.origin).toBe(window.location.origin);
+     66|     expect(url.pathname).toBe(path);
+     67|     expect(url.searchParams.getAll('next')).toEqual(next === undefined…
+       |                                             ^
+     68|     expect(url.hash).toBe('');
+     69|     expect([...url.searchParams.keys()]).toEqual(next === undefined ? …
+ ❯ components/StaffRequestLogin.test.tsx:115:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present empty, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present single arbitrary path, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present absolute, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present one-element array, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present duplicate same, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present duplicate mixed, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present encoded target, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present inner encoded UUID, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present query, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present fragment, including retries
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > does not start either SDK from invalid-present whitespace, including retries
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 4 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+  2nd vi.fn() call:
+
+    Array []
+
+  3rd vi.fn() call:
+
+    Array []
+
+  4th vi.fn() call:
+
+    Array []
+
+
+Number of calls: 4
+
+ ❯ expectNoAuthStart components/StaffRequestLogin.test.tsx:53:33
+     51| }
+     52| function expectNoAuthStart() {
+     53|   expect(sdk.browserCreate).not.toHaveBeenCalled();
+       |                                 ^
+     54|   expect(sdk.otp).not.toHaveBeenCalled();
+     55|   expect(sdk.oauth).not.toHaveBeenCalled();
+ ❯ components/StaffRequestLogin.test.tsx:134:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > keeps invalid next= closed after the real callback handler returns an error Location
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > keeps invalid next= closed after the real confirm handler returns an error Location
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 4 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+  2nd vi.fn() call:
+
+    Array []
+
+  3rd vi.fn() call:
+
+    Array []
+
+  4th vi.fn() call:
+
+    Array []
+
+
+Number of calls: 4
+
+ ❯ expectNoAuthStart components/StaffRequestLogin.test.tsx:53:33
+     51| }
+     52| function expectNoAuthStart() {
+     53|   expect(sdk.browserCreate).not.toHaveBeenCalled();
+       |                                 ^
+     54|   expect(sdk.otp).not.toHaveBeenCalled();
+     55|   expect(sdk.oauth).not.toHaveBeenCalled();
+ ❯ components/StaffRequestLogin.test.tsx:150:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > retains a valid request through the real callback error Location and a new OTP/OAuth attempt
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 actual async login page and real auth children > retains a valid request through the real confirm error Location and a new OTP/OAuth attempt
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectSdkReturn components/StaffRequestLogin.test.tsx:67:45
+     65|     expect(url.origin).toBe(window.location.origin);
+     66|     expect(url.pathname).toBe(path);
+     67|     expect(url.searchParams.getAll('next')).toEqual(next === undefined…
+       |                                             ^
+     68|     expect(url.hash).toBe('');
+     69|     expect([...url.searchParams.keys()]).toEqual(next === undefined ? …
+ ❯ components/StaffRequestLogin.test.tsx:167:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=empty, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=null, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=number, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=array, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=other route, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=external, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=inner encoding, even after two attempts
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > does not call the SDK for malformed direct returnTo=query, even after two attempts
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 4 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+  2nd vi.fn() call:
+
+    Array []
+
+  3rd vi.fn() call:
+
+    Array []
+
+  4th vi.fn() call:
+
+    Array []
+
+
+Number of calls: 4
+
+ ❯ expectNoAuthStart components/StaffRequestLogin.test.tsx:53:33
+     51| }
+     52| function expectNoAuthStart() {
+     53|   expect(sdk.browserCreate).not.toHaveBeenCalled();
+       |                                 ^
+     54|   expect(sdk.otp).not.toHaveBeenCalled();
+     55|   expect(sdk.oauth).not.toHaveBeenCalled();
+ ❯ components/StaffRequestLogin.test.tsx:180:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > canonicalizes a valid direct child target into same-origin options without accepting a provider alias
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectSdkReturn components/StaffRequestLogin.test.tsx:67:45
+     65|     expect(url.origin).toBe(window.location.origin);
+     66|     expect(url.pathname).toBe(path);
+     67|     expect(url.searchParams.getAll('next')).toEqual(next === undefined…
+       |                                             ^
+     68|     expect(url.hash).toBe('');
+     69|     expect([...url.searchParams.keys()]).toEqual(next === undefined ? …
+ ❯ components/StaffRequestLogin.test.tsx:189:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/71]⎯
+
+ FAIL  |components| components/StaffRequestLogin.test.tsx > U07 direct real child returnTo guards > keeps the valid target on a transient SDK failure and a retry, with unchanged same-origin destinations
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+- ]
++ []
+
+ ❯ expectSdkReturn components/StaffRequestLogin.test.tsx:67:45
+     65|     expect(url.origin).toBe(window.location.origin);
+     66|     expect(url.pathname).toBe(path);
+     67|     expect(url.searchParams.getAll('next')).toEqual(next === undefined…
+       |                                             ^
+     68|     expect(url.hash).toBe('');
+     69|     expect([...url.searchParams.keys()]).toEqual(next === undefined ? …
+ ❯ components/StaffRequestLogin.test.tsx:198:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/71]⎯
+
+ FAIL  |components| app/work/vacancies/[vacancyId]/page.test.tsx > staff vacancy request entry > shows no request details before login
+AssertionError: expected '/login' to be '/login?next=%2Fwork%2Fvacancies%2Faaa…' // Object.is equality
+
+Expected: "/login?next=%2Fwork%2Fvacancies%2Faaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Received: "/login"
+
+ ❯ app/work/vacancies/[vacancyId]/page.test.tsx:37:76
+     35|     render(await page());
+     36|     expect(screen.queryByText(`own-request:${id}`)).toBeNull();
+     37|     expect(screen.getByRole('link', { name: '로그인' }).getAttribute('hre…
+       |                                                                            ^
+     38|   });
+     39|   it('refuses malformed request IDs without rendering a client read', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/71]⎯
+
+
+ Test Files  5 failed | 1 passed (6)
+      Tests  71 failed | 72 passed (143)
+   Start at  01:54:50
+   Duration  1.01s (transform 211ms, setup 151ms, import 471ms, tests 503ms, environment 821ms)
+

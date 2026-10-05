@@ -1,0 +1,731 @@
+
+> naega-store-manager-e2e@0.1.0 verify:full /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify && pnpm --dir web build && uv run pytest -m security
+
+
+> naega-store-manager-e2e@0.1.0 verify /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web
+
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+All checks passed!
+1935 files already formatted
+Success: no issues found in 742 source files
+
+> naega-store-manager-e2e@0.1.0 verify:sensors /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run pytest test
+
+sssssssss...........sssss..........sss...sss..................sssss..... [  0%]
+.....ss................................................................. [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+..........................ss............................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+...........................ss........................................... [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+.........ss............................................................. [ 11%]
+....................s.....................................s............. [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+.....................................s.................................. [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 29%]
+................s....................................................... [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+.......s................................................................ [ 33%]
+.............................s.......................................... [ 34%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........s............................................................... [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................................ [ 99%]
+....................................                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+  /opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:109: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+72.28s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:plan]
+71.96s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:interpret]
+32.58s call     test/integration/test_runtime_settlement_recovery_pg.py::test_hard_death_at_settlement_recovers_without_completed_node_replay[before_audit-41]
+13.60s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_during_the_judgement_reserve_the_reassessment_again
+13.52s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_judgement_reserved_again_counts_toward_the_limit
+12.87s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_run_created_before_a_worker_died_is_recovered
+12.84s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_the_reassessment_limit_hands_the_case_to_a_person
+12.64s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_new_facts_change_the_next_action_through_real_tool_use
+11.43s call     test/integration/test_manager_plan_acceptance_pg.py::test_actual_review_expiry_preserves_accepted_case_selected_head_and_receipt
+10.81s call     test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_claim]
+10868 passed, 40 skipped, 10 warnings in 2731.63s (0:45:31)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x118118670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x118118670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x118118670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x118118670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x118118670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+
+> naega-store-manager-e2e@0.1.0 verify:web /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run typecheck && pnpm --dir web lint && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs && pnpm --dir archive/mobile test && pnpm run api:check
+
+
+> naega-store-manager-e2e@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit
+
+
+> @store-os/mobile@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile
+> tsc --noEmit
+
+
+> naega-store-manager-e2e@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit -p ../e2e/tsconfig.json
+
+
+> @store-os/web@0.1.0 lint /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> eslint . --max-warnings 35
+
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/global-error.tsx
+  41:15  warning  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+  41:15  warning  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx
+  118:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx:118:3
+  116 |   const [grace, setGrace] = useState<ReadonlyMap<string, Grace>>(new Map());
+  117 |   const graceRef = useRef(grace);
+> 118 |   graceRef.current = grace;
+      |   ^^^^^^^^^^^^^^^^ Cannot update ref during render
+  119 |   const readGenerationRef = useRef(0);
+  120 |   const mountedRef = useRef(false);
+  121 |   /** 🔒 카운트다운을 다시 그리기 위한 박자. 값 자체에는 뜻이 없다. */                                                                                                                        react-hooks/refs
+  694:71  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx:694:71
+  692 |                         <>
+  693 |                           <span className="tbl-grace" role="status">
+> 694 |                             {Math.max(1, Math.ceil((waiting.firesAt - Date.now()) / 1000))}초 뒤{' '}
+      |                                                                       ^^^^^^^^^^ Cannot call impure function
+  695 |                             {waiting.decision === 'approve' ? '승인' : '반려'}합니다
+  696 |                           </span>
+  697 |                           <button  react-hooks/purity
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/AvailabilityForm.tsx
+  66:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/AvailabilityForm.tsx:66:5
+  64 |   //    있다가 다음 제출에서 409 를 맞고, 사용자는 왜인지 알 수 없다.
+  65 |   useEffect(() => {
+> 66 |     setDays(draftFromSubmission(availability));
+     |     ^^^^^^^ Avoid calling setState() directly within an effect
+  67 |   }, [availability]);
+  68 |
+  69 |   const issues = availabilityIssues(days);  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ConsentSurface.tsx
+  176:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ConsentSurface.tsx:176:10
+  174 |   useEffect(() => {
+  175 |     const controller = new AbortController();
+> 176 |     void refresh(controller.signal);
+      |          ^^^^^^^ Avoid calling setState() directly within an effect
+  177 |     return () => controller.abort();
+  178 |   }, [refresh]);
+  179 |  react-hooks/set-state-in-effect
+  211:9   warning  The 'records' conditional could make the dependencies of useMemo Hook (at line 216) change on every render. To fix this, wrap the initialization of 'records' in its own useMemo() Hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  211:9   warning  The 'records' conditional could make the dependencies of useMemo Hook (at line 224) change on every render. To fix this, wrap the initialization of 'records' in its own useMemo() Hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  221:41  warning  React Hook useMemo has an unnecessary dependency: 'records'. Either exclude it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx
+  142:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx:142:5
+  140 |   useEffect(() => {
+  141 |     const controller = new AbortController();
+> 142 |     setLoad({ kind: 'loading' });
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  143 |     setMessage('');
+  144 |     reload(controller.signal).catch((error: unknown) => {
+  145 |       // 🔒 취소는 실패가 아니다. 떠날 때 취소되는데 그것을 장애로 그리면 오류가 번쩍인다                                                                                                                                                           react-hooks/set-state-in-effect
+  163:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx:163:5
+  161 |     const latest = ownVersions(data.versions, featureId).at(-1);
+  162 |     const effective = data.effective.find((item) => item.feature_id === featureId);
+> 163 |     setGoal(latest?.goal ?? effective?.goal ?? '');
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  164 |     setAllowed((latest?.allowed_a0_actions ?? []).join(', '));
+  165 |     setForbidden((latest?.forbidden_actions ?? []).join(', '));
+  166 |     setTargetVersion(latest ? String(latest.version) : '');  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/IncidentOwnerSurface.tsx
+  79:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/IncidentOwnerSurface.tsx:79:10
+  77 |     if (!storeId) return;
+  78 |     const controller = new AbortController();
+> 79 |     void loadIncidents(storeId, controller.signal);
+     |          ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |     return () => controller.abort();
+  81 |   }, [loadIncidents, storeId]);
+  82 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/InviteAccept.tsx
+  79:13  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  84:9   warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LaborCorrectionSection.tsx
+  117:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LaborCorrectionSection.tsx:117:10
+  115 |     if (!storeId) return;
+  116 |     const controller = new AbortController();
+> 117 |     void load(controller.signal);
+      |          ^^^^ Avoid calling setState() directly within an effect
+  118 |     void loadMembers(controller.signal);
+  119 |     return () => controller.abort();
+  120 |   }, [load, loadMembers, storeId]);  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LiveFeatureSurface.tsx
+  122:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LiveFeatureSurface.tsx:122:10
+  120 |     if (!storeId) return;
+  121 |     const controller = new AbortController();
+> 122 |     void load(storeId, date, controller.signal);
+      |          ^^^^ Avoid calling setState() directly within an effect
+  123 |     return () => controller.abort();
+  124 |   }, [date, load, storeId]);
+  125 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/MemberInvites.tsx
+  105:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/MemberInvites.tsx:105:10
+  103 |   useEffect(() => {
+  104 |     const controller = new AbortController();
+> 105 |     void refresh(controller.signal);
+      |          ^^^^^^^ Avoid calling setState() directly within an effect
+  106 |     return () => controller.abort();
+  107 |   }, [refresh]);
+  108 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/NotificationPreferences.tsx
+  56:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/NotificationPreferences.tsx:56:10
+  54 |   useEffect(() => {
+  55 |     const controller = new AbortController();
+> 56 |     void reload(controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  57 |     return () => controller.abort();
+  58 |   }, [reload]);
+  59 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/PromotionReview.tsx
+  75:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/PromotionReview.tsx:75:10
+  73 |   useEffect(() => {
+  74 |     const controller = new AbortController();
+> 75 |     void reload(controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  76 |     return () => controller.abort();
+  77 |   }, [reload]);
+  78 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleAuthoring.tsx
+  80:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleAuthoring.tsx:80:5
+  78 |
+  79 |   useEffect(() => {
+> 80 |     setWeek((current) => (open.includes(current) ? current : (open[0] ?? '')));
+     |     ^^^^^^^ Avoid calling setState() directly within an effect
+  81 |     // `open` 은 매 렌더 새 배열이라 문자열로 비교한다.
+  82 |   }, [open.join(',')]);
+  83 |  react-hooks/set-state-in-effect
+  82:6  warning  React Hook useEffect has a missing dependency: 'open'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             react-hooks/exhaustive-deps
+  82:7  warning  React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAttendance.tsx
+  93:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAttendance.tsx:93:10
+  91 |     if (!storeId || !MONTH.test(month)) return;
+  92 |     const controller = new AbortController();
+> 93 |     void loadMonth(storeId, month, controller.signal);
+     |          ^^^^^^^^^ Avoid calling setState() directly within an effect
+  94 |     return () => controller.abort();
+  95 |   }, [loadMonth, month, storeId]);
+  96 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffTaskBoard.tsx
+  99:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffTaskBoard.tsx:99:10
+   97 |
+   98 |   useEffect(() => {
+>  99 |     void reload();
+      |          ^^^^^^ Avoid calling setState() directly within an effect
+  100 |   }, [reload]);
+  101 |
+  102 |   /**  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffToday.tsx
+  79:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffToday.tsx:79:10
+  77 |     if (!storeId) return;
+  78 |     const controller = new AbortController();
+> 79 |     void loadClock(storeId, controller.signal);
+     |          ^^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |     return () => controller.abort();
+  81 |   }, [loadClock, storeId]);
+  82 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StandardConfirmation.tsx
+  90:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StandardConfirmation.tsx:90:10
+  88 |     if (!storeId) return;
+  89 |     const controller = new AbortController();
+> 90 |     void reload(storeId, controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  91 |     return () => controller.abort();
+  92 |   }, [reload, storeId]);
+  93 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StoreAttendanceLedger.tsx
+  103:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StoreAttendanceLedger.tsx:103:10
+  101 |
+  102 |   useEffect(() => {
+> 103 |     void reload();
+      |          ^^^^^^ Avoid calling setState() directly within an effect
+  104 |   }, [reload]);
+  105 |
+  106 |   if (load.kind === 'loading') {  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/TossBillingReturn.tsx
+  55:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/TossBillingReturn.tsx:55:7
+  53 |     const returned = parseTossReturn(new URLSearchParams(query));
+  54 |     if (returned.kind === 'fail') {
+> 55 |       setPhase({ kind: 'failed', message: tossFailureMessage(returned.code) });
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  56 |       return;
+  57 |     }
+  58 |     if (returned.kind === 'invalid') {  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/assistant/AssistantPanel.tsx
+  118:11  warning  Do not use an `<a>` element to navigate to `/notifications/approvals/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx
+  351:9  warning  Error: Cannot reassign variable after render completes
+
+Reassigning `running` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead.
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx:351:9
+  349 |     <ol className="chart-pareto" aria-label={label}>
+  350 |       {sorted.map((item) => {
+> 351 |         running += item.value;
+      |         ^^^^^^^ Cannot reassign `running` after render completes
+  352 |         const cumulative = running / total;
+  353 |         /* 🔒 경계는 **하나뿐**이다. 80% 를 넘는 모든 줄에 표시하면 "상위 몇 개" 라는
+  354 |            문장이 성립하지 않는다. */                         react-hooks/immutability
+  417:5  warning  Error: Cannot reassign variable after render completes
+
+Reassigning `cursor` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead.
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx:417:5
+  415 |   const stops = usable.map((part, index) => {
+  416 |     const from = (cursor / total) * 100;
+> 417 |     cursor += part.value;
+      |     ^^^^^^ Cannot reassign `cursor` after render completes
+  418 |     const to = (cursor / total) * 100;
+  419 |     const fill = FILL[part.tone ?? TONES[index % TONES.length]];
+  420 |     return `${fill} ${from.toFixed(3)}% ${to.toFixed(3)}%`;  react-hooks/immutability
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/use-draft.ts
+  43:16  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/use-draft.ts:43:16
+  41 |   useEffect(() => {
+  42 |     const saved = sessionStorage.getItem(`draft:${key}`);
+> 43 |     if (saved) setValue(saved);
+     |                ^^^^^^^^ Avoid calling setState() directly within an effect
+  44 |   }, [key]);
+  45 |
+  46 |   return [  react-hooks/set-state-in-effect
+
+✖ 32 problems (0 errors, 32 warnings)
+
+
+> @store-os/web@0.1.0 test:unit /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> vitest run
+
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ❯ |lib| lib/login-reason.test.ts (5 tests | 2 failed) 6ms
+     × 전제 — 코드를 만드는 자리를 실제로 찾아낸다 3ms
+     × 🔒 쓰이지 않는 문구를 남겨 두지 않는다 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/login-reason.test.ts > 로그인 리디렉트 이유 (리뷰 A-23) > 전제 — 코드를 만드는 자리를 실제로 찾아낸다
+AssertionError: expected [ 'invalid_invite', …(4) ] to include 'auth_not_configured'
+ ❯ lib/login-reason.test.ts:64:22
+     62|   it('전제 — 코드를 만드는 자리를 실제로 찾아낸다', () => {
+     63|     // 🔒 0건이면 아래가 전부 공허하다([[register-gaps-as-sensors]]).
+     64|     expect(produced).toContain('auth_not_configured');
+       |                      ^
+     65|     expect(produced).toContain('provisioning_unavailable');
+     66|     expect(produced.length).toBeGreaterThan(5);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |lib| lib/login-reason.test.ts > 로그인 리디렉트 이유 (리뷰 A-23) > 🔒 쓰이지 않는 문구를 남겨 두지 않는다
+AssertionError: 아무도 만들지 않는 코드: expired, invalid_link, oauth_denied, auth_not_configured: expected [ 'expired', 'invalid_link', …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "expired",
++   "invalid_link",
++   "oauth_denied",
++   "auth_not_configured",
++ ]
+
+ ❯ lib/login-reason.test.ts:77:59
+     75|     // ⚠️ 반대 방향도 잰다 — 죽은 문구는 *"이 상황이 처리된다"* 는 잘못된 인상을 준다.
+     76|     const orphan = LOGIN_REASON_CODES.filter((code) => !produced.inclu…
+     77|     expect(orphan, `아무도 만들지 않는 코드: ${orphan.join(', ')}`).toEqual([]);
+       |                                                           ^
+     78|   });
+     79|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 242 passed | 3 skipped (246)
+      Tests  2 failed | 3144 passed | 6 skipped (3152)
+   Start at  02:47:56
+   Duration  18.45s (transform 5.61s, setup 7.08s, import 13.54s, tests 43.16s, environment 40.00s)
+
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
