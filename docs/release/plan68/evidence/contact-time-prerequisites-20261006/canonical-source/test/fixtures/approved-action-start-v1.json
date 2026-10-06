@@ -1,0 +1,23 @@
+{
+  "payload": [
+    {
+      "step_index": 0,
+      "step_id": "35679d08-9609-5594-a477-2a91b5945382",
+      "step_kind": "notify",
+      "tool_name": "schedule_staff_notify",
+      "tool_schema_hash": "schema:synthetic",
+      "risk_tier": "R3",
+      "target_ref": "staff:synthetic",
+      "payload_ref": "immutable:synthetic",
+      "payload_hash": "65ad32fe6c53dc25ef7eb9939a929aad345a401092a5256c187275f875be1ee1",
+      "idempotency_key": "synthetic:followup",
+      "precondition_step_ids": [],
+      "compensation_ref": null,
+      "execute_before": "2026-10-07T12:00:00+00:00",
+      "max_attempts": 1,
+      "timeout_seconds": 300
+    }
+  ],
+  "hash": "46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931",
+  "source_sha256": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f"
+}

@@ -1,0 +1,62 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 11ms
+E501 Line too long (116 > 100)
+   --> src/infrastructure/kernel/approval_reader.py:185:101
+    |
+183 |         or contact_review.manager_binding.store_id != str(value.get("store_id"))
+184 |         or value.get("preview_ref")
+185 |         != f"manager-contact:v{contact_review.to_payload()['schema_version']}:sha256:{contact_review.semantic_hash}"
+    |                                                                                                     ^^^^^^^^^^^^^^^^
+186 |         or value.get("action_preview") != contact_review.action_preview
+187 |         or canonical_execute_before(expiry) != contact_review.review_expires_at.isoformat()
+    |
+
+E501 Line too long (107 > 100)
+   --> src/infrastructure/kernel/approval_reader.py:836:101
+    |
+834 | …                     "step_kind,tool_name,tool_schema_hash,risk_tier,target_ref,"
+835 | …                     "payload_ref,payload_hash,idempotency_key,precondition_step_ids,"
+836 | …                     "compensation_ref,execute_before,max_attempts,timeout_seconds,not_before) "
+    |                                                                                           ^^^^^^^
+837 | …                     "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],"
+838 | …                     "%s,%s,%s,%s,%s)",
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/outbox/aggregate_saga.py:140:101
+    |
+138 |                     "AND terminal.aggregate_outbox_id=outbox.id "
+139 |                     "AND (terminal.status='outcome_unknown' OR "
+140 |                     "(terminal.status='failed' AND terminal.attempt_count>=terminal.max_attempts))) "
+    |                                                                                                     ^
+141 |                     "OR EXISTS (SELECT 1 FROM approved_action_steps ready "
+142 |                     "WHERE ready.tenant_id=outbox.tenant_id AND ready.aggregate_outbox_id=outbox.id "
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/outbox/aggregate_saga.py:142:101
+    |
+140 |                     "(terminal.status='failed' AND terminal.attempt_count>=terminal.max_attempts))) "
+141 |                     "OR EXISTS (SELECT 1 FROM approved_action_steps ready "
+142 |                     "WHERE ready.tenant_id=outbox.tenant_id AND ready.aggregate_outbox_id=outbox.id "
+    |                                                                                                     ^
+143 |                     "AND (ready.status='pending' OR "
+144 |                     "(ready.status='failed' AND ready.attempt_count<ready.max_attempts)) "
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/outbox/aggregate_saga.py:150:101
+    |
+148 |                     "LEFT JOIN approved_action_steps prior ON prior.tenant_id=ready.tenant_id "
+149 |                     "AND prior.aggregate_outbox_id=ready.aggregate_outbox_id "
+150 |                     "AND prior.step_id=needed.id WHERE prior.status IS DISTINCT FROM 'completed'))) "
+    |                                                                                                     ^
+151 |                     "ORDER BY outbox.created_at FOR UPDATE OF outbox SKIP LOCKED LIMIT 1",
+152 |                     (effective_now, effective_now, db_now, effective_now),
+    |
+
+Found 5 errors.
+ ELIFECYCLE  Command failed with exit code 1.

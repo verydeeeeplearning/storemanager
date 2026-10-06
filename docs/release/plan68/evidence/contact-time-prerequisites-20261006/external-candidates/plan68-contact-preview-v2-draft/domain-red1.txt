@@ -1,0 +1,470 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 10 items
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py F [ 10%]
+F.FFFFF.F                                                                [100%]
+
+=================================== FAILURES ===================================
+_ test_exact_reviewed_followup_instant_is_in_public_private_and_action_summary _
+
+    def test_exact_reviewed_followup_instant_is_in_public_private_and_action_summary():
+>       p = v2(); fields = prepare(p).stager_fields()
+            ^^^^
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:21: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 9, 20, tzinfo=datetime.timezone.utc), 'purpose': <..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+_____ test_changed_followup_instant_requires_new_public_and_private_hashes _____
+
+    def test_changed_followup_instant_requires_new_public_and_private_hashes():
+>       one, two = v2(), v2(NOW+timedelta(minutes=21))
+                   ^^^^
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 9, 20, tzinfo=datetime.timezone.utc), 'purpose': <..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+___ test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at0] ____
+
+at = datetime.datetime(2026, 10, 5, 9, 0, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize('at', [NOW, NOW+timedelta(hours=1), NOW.replace(tzinfo=None), 'later'])
+    def test_followup_instant_must_be_aware_and_inside_its_reviewed_window(at):
+        with pytest.raises(InvalidValue):
+>           v2(at)
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 9, 0, tzinfo=datetime.timezone.utc), 'purpose': <C..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+___ test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at1] ____
+
+at = datetime.datetime(2026, 10, 5, 10, 0, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize('at', [NOW, NOW+timedelta(hours=1), NOW.replace(tzinfo=None), 'later'])
+    def test_followup_instant_must_be_aware_and_inside_its_reviewed_window(at):
+        with pytest.raises(InvalidValue):
+>           v2(at)
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 10, 0, tzinfo=datetime.timezone.utc), 'purpose': <..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+___ test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at2] ____
+
+at = datetime.datetime(2026, 10, 5, 9, 0)
+
+    @pytest.mark.parametrize('at', [NOW, NOW+timedelta(hours=1), NOW.replace(tzinfo=None), 'later'])
+    def test_followup_instant_must_be_aware_and_inside_its_reviewed_window(at):
+        with pytest.raises(InvalidValue):
+>           v2(at)
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 9, 0), 'purpose': <ContactPurpose.TRANSACTIONAL_IN..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+__ test_followup_instant_must_be_aware_and_inside_its_reviewed_window[later] ___
+
+at = 'later'
+
+    @pytest.mark.parametrize('at', [NOW, NOW+timedelta(hours=1), NOW.replace(tzinfo=None), 'later'])
+    def test_followup_instant_must_be_aware_and_inside_its_reviewed_window(at):
+        with pytest.raises(InvalidValue):
+>           v2(at)
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': 'later', 'purpose': <ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+_____________ test_zero_followup_cannot_carry_an_explicit_due_time _____________
+
+    def test_zero_followup_cannot_carry_an_explicit_due_time():
+        with pytest.raises(InvalidValue):
+>           replace(contact(), followup_at=NOW+timedelta(minutes=20))
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_at': datetime.datetime(2026, 10, 5, 9, 20, tzinfo=datetime.timezone.utc), 'purpose': <ContactPurpose.TRANSA...000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), 'channel': <ContactChannel.APP: 'app'>, ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+_____________ test_tampered_explicit_time_with_old_hash_is_denied ______________
+
+    def test_tampered_explicit_time_with_old_hash_is_denied():
+>       public = ManagerContactApprovalPreview.from_private(v2())
+                                                            ^^^^
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py:17: in v2
+    return replace(preview(), contact=replace(contact(), followup_count=1, followup_at=at))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1770: in replace
+    return _replace(obj, **changes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ContactScope(purpose=<ContactPurpose.TRANSACTIONAL_INFORMATION: 'transactional_information'>, recipient_ids=('00000000...sender=ContactSender(kind=<ContactSenderKind.SERVICE: 'service'>, principal_id='00000000-0000-0000-0000-00000000000c'))
+changes = {'followup_count': 1, 'followup_at': datetime.datetime(2026, 10, 5, 9, 20, tzinfo=datetime.timezone.utc), 'purpose': <..._information'>, 'recipient_ids': ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'), ...}
+
+    def _replace(self, /, **changes):
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(self, **my_changes)'.
+    
+        # It's an error to have init=False fields in 'changes'.
+        # If a field is not in 'changes', read its value from the provided 'self'.
+    
+        for f in getattr(self, _FIELDS).values():
+            # Only consider normal fields or InitVars.
+            if f._field_type is _FIELD_CLASSVAR:
+                continue
+    
+            if not f.init:
+                # Error if this field is specified in changes.
+                if f.name in changes:
+                    raise TypeError(f'field {f.name} is declared with '
+                                    f'init=False, it cannot be specified with '
+                                    f'replace()')
+                continue
+    
+            if f.name not in changes:
+                if f._field_type is _FIELD_INITVAR and f.default is MISSING:
+                    raise TypeError(f"InitVar {f.name!r} "
+                                    f'must be specified with replace()')
+                changes[f.name] = getattr(self, f.name)
+    
+        # Create the new object, which calls __init__() and
+        # __post_init__() (if defined), using all of the init fields we've
+        # added and/or left in 'changes'.  If there are values supplied in
+        # changes that aren't fields, this will correctly raise a
+        # TypeError.
+>       return self.__class__(**changes)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ContactScope.__init__() got an unexpected keyword argument 'followup_at'. Did you mean 'followup_count'?
+
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/dataclasses.py:1804: TypeError
+=========================== short test summary info ============================
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_exact_reviewed_followup_instant_is_in_public_private_and_action_summary
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_changed_followup_instant_requires_new_public_and_private_hashes
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at0]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at1]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_followup_instant_must_be_aware_and_inside_its_reviewed_window[at2]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_followup_instant_must_be_aware_and_inside_its_reviewed_window[later]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_zero_followup_cannot_carry_an_explicit_due_time
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py::test_tampered_explicit_time_with_old_hash_is_denied
+========================= 8 failed, 2 passed in 0.14s ==========================

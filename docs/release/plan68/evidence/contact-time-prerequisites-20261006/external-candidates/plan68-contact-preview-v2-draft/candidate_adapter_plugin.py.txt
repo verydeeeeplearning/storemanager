@@ -1,0 +1,14 @@
+"""Explicit candidate selection; no database, policy or outcome replacement."""
+import importlib.util
+import os
+from pathlib import Path
+import sys
+
+import candidate_preview_plugin
+
+if os.environ.get('PLAN68_ADAPTER_CANDIDATE') == '1':
+    name = 'src.infrastructure.kernel.approval_reader'
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name('approval_reader.candidate.py'))
+    candidate = importlib.util.module_from_spec(spec)
+    sys.modules[name] = candidate
+    spec.loader.exec_module(candidate)

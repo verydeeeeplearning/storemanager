@@ -1,0 +1,118 @@
+{
+  "private_payload": {
+    "schema_version": 1,
+    "contact": {
+      "purpose": "transactional_information",
+      "recipient_ids": [
+        "00000000-0000-0000-0000-00000000000a",
+        "00000000-0000-0000-0000-00000000000b"
+      ],
+      "channel": "app",
+      "message": "\ud569\uc131 \uadfc\ubb34 \ubb38\uc758\uc785\ub2c8\ub2e4. \uc571\uc5d0\uc11c \ud655\uc778\ud574 \uc8fc\uc138\uc694.",
+      "window_start": "2026-10-05T09:00:00+00:00",
+      "window_end": "2026-10-05T10:00:00+00:00",
+      "initial_count": 1,
+      "followup_count": 0,
+      "sender": {
+        "kind": "service",
+        "principal_id": "00000000-0000-0000-0000-00000000000c"
+      }
+    },
+    "selected_manager": {
+      "head_version": 3,
+      "admission": "allowed",
+      "decision": {
+        "decision_id": "00000000-0000-0000-0000-000000000004",
+        "scope": {
+          "tenant_id": "00000000-0000-0000-0000-000000000001",
+          "store_id": "00000000-0000-0000-0000-000000000002"
+        },
+        "subject_kind": "case",
+        "subject_id": "00000000-0000-0000-0000-000000000003",
+        "subject_version": 7,
+        "decision_version": 2,
+        "stop_epoch": 0,
+        "action_kind": "propose_action",
+        "capability_ref": "mgr01",
+        "basis": [
+          {
+            "evidence_ref": "source:schedule:7",
+            "version": 7,
+            "observed_at": "2026-10-05T08:59:00+00:00",
+            "stale_after": "2026-10-05T10:00:00+00:00"
+          }
+        ],
+        "policy": {
+          "policy_ref": "policy:reviewed",
+          "version": 4,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "compiled_authorization_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toolset_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "runtime_artifact_ref": "artifact:manager-schedule-v1",
+        "producer_run_id": "00000000-0000-0000-0000-000000000005",
+        "producer_run_version": 3,
+        "model_ref": "model:pinned",
+        "prompt_ref": "prompt:pinned",
+        "executable_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "created_at": "2026-10-05T09:00:00+00:00",
+        "expected_result_ref": "expected:staff-answer",
+        "reason_code": "contact_proposed",
+        "confidence_basis": "synthetic canonical schedule evidence",
+        "tool_name": null,
+        "arguments_ref": null,
+        "arguments_hash": null,
+        "missing_inputs": [],
+        "wait_condition_ref": null,
+        "next_check_at": null,
+        "supersedes_decision_id": null,
+        "producer_handoff_ref": null,
+        "business_capability_ref": "peo01"
+      }
+    },
+    "prepared_at": "2026-10-05T09:00:00+00:00",
+    "review_expires_at": "2026-10-05T09:30:00+00:00"
+  },
+  "private_hash": "374d6855af518edc1291ebe87cfbc314bee4175e9d0b49115d3de9ba0231ff41",
+  "public_payload": {
+    "schema_version": 1,
+    "contact": {
+      "purpose": "transactional_information",
+      "recipient_ids": [
+        "00000000-0000-0000-0000-00000000000a",
+        "00000000-0000-0000-0000-00000000000b"
+      ],
+      "channel": "app",
+      "message": "\ud569\uc131 \uadfc\ubb34 \ubb38\uc758\uc785\ub2c8\ub2e4. \uc571\uc5d0\uc11c \ud655\uc778\ud574 \uc8fc\uc138\uc694.",
+      "window_start": "2026-10-05T09:00:00+00:00",
+      "window_end": "2026-10-05T10:00:00+00:00",
+      "initial_count": 1,
+      "followup_count": 0,
+      "sender": {
+        "kind": "service",
+        "principal_id": "00000000-0000-0000-0000-00000000000c"
+      }
+    },
+    "manager_binding": {
+      "tenant_id": "00000000-0000-0000-0000-000000000001",
+      "store_id": "00000000-0000-0000-0000-000000000002",
+      "decision_id": "00000000-0000-0000-0000-000000000004",
+      "decision_version": 2,
+      "head_version": 3,
+      "subject_id": "00000000-0000-0000-0000-000000000003",
+      "subject_version": 7,
+      "stop_epoch": 0,
+      "policy_version": 4,
+      "policy_hash": "4cae2c1daabbaacd4b1b66f2dc64dca283f578c319bd6c0ae2f790dc7f0295e5",
+      "basis_hash": "e2a61addd8e4f8293c2a1d3083f46f94dab1cd21fd9c92ecd4d103adedd514a1",
+      "canonical_decision_hash": "2ae6c47fdb340f0963010407e64d07bb245ffd9ed14d1ef65f647429a2d1b2fa",
+      "subject_kind": "case"
+    },
+    "prepared_at": "2026-10-05T09:00:00+00:00",
+    "review_expires_at": "2026-10-05T09:30:00+00:00",
+    "private_snapshot_hash": "374d6855af518edc1291ebe87cfbc314bee4175e9d0b49115d3de9ba0231ff41"
+  },
+  "public_hash": "223cf55274496957dd3607dd1e7c93f3cbe81909a50db02fc893bf82cfd5ba03",
+  "action_preview": "\uac70\ub798 \uc548\ub0b4 \u00b7 \uc571 \uc5f0\ub77d \u00b7 \uc218\uc2e0\uc790 00000000-0000-0000-0000-00000000000a, 00000000-0000-0000-0000-00000000000b\n\uae30\uac04 2026-10-05T09:00:00+00:00 ~ 2026-10-05T10:00:00+00:00\n\uc218\uc2e0\uc790\ubcc4 \ucd5c\ucd08 1\ud68c \u00b7 \ud6c4\uc18d 0\ud68c\n\ubc1c\uc2e0 \uc8fc\uccb4 service:00000000-0000-0000-0000-00000000000c\nCase 00000000-0000-0000-0000-000000000003 v7 \u00b7 \ud310\ub2e8 00000000-0000-0000-0000-000000000004 v2 \u00b7 head v3\n\ud569\uc131 \uadfc\ubb34 \ubb38\uc758\uc785\ub2c8\ub2e4. \uc571\uc5d0\uc11c \ud655\uc778\ud574 \uc8fc\uc138\uc694.",
+  "source_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07"
+}

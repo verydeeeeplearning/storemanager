@@ -1,0 +1,12 @@
+{
+  "files": {
+    "src/domain/services/manager_contact_delivery.py": "9a8271e1cfbbe1632e6dfd8346a4cdef94bf4b3ea36f32ccd333357947e99067",
+    "src/domain/services/manager_contact_selection.py": "b5f94d688aa5fbbb72f243b71a016c40abd713e775c7f8bd7a11d9d3791c3185",
+    "test/unit/domain/test_manager_contact_delivery.py": "265b3fd6e908e8dccb3c162814d20379b96757281d285ab09720e0dc3ba361e4",
+    "test/unit/domain/test_manager_contact_delivery_time.py": "09dd7cf689a2c3ccdea10a4af9f6f7355d11d211e8c29f314ce874a9ca1fb953",
+    "test/unit/domain/test_manager_contact_selection.py": "7c085a7fbe7b3b8be13812a4fb4928d95e47f8717e2dd3360eb532b1c287240d"
+  },
+  "canonical_applied": false,
+  "actual_delivery": false,
+  "qualification": "Pure domain contracts only. Exact time selector additionally binds its timer to current typed public due; count-only v1 never gains a due. Actual eligibility/reply/counters/visibility/parent barrier must come from the trusted durable owner, not fixture booleans."
+}

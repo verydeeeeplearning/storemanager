@@ -1,0 +1,41 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+tag = sys.argv[1]
+assert tag in {'adapter-red1','adapter-green1'}
+log, result = root/(tag+'.txt'), root/(tag+'-result.json')
+assert not log.exists() and not result.exists()
+env = os.environ.copy()
+for key in ['PYTEST_ADDOPTS','PYTEST_PLUGINS','DATABASE_URL','STOREOS_APP_DSN',
+            'STOREOS_SERVICE_DSN','STOREOS_TEST_APP_DSN','STOREOS_TEST_ADMIN_DSN','PLAN68_ADAPTER_CANDIDATE']:
+    env.pop(key, None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1', PYTHONDONTWRITEBYTECODE='1',
+           PYTHONPATH=str(root)+os.pathsep+str(repo), PLAN68_PREVIEW_CANDIDATE='1')
+if tag == 'adapter-green1':
+    env['PLAN68_ADAPTER_CANDIDATE'] = '1'
+paths = [root/'approval_reader.candidate.py', root/'candidate_adapter_plugin.py', root/'candidate_preview_plugin.py',
+         root/'manager_contact_preview.candidate.py', root/'test_adapter_v2.py', root/'run_adapter.py',
+         repo/'src/infrastructure/kernel/approval_reader.py', repo/'src/domain/services/manager_contact_preview.py']
+before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+command = ['uv','run','--frozen','--no-sync','pytest','-p','candidate_adapter_plugin',str(root/'test_adapter_v2.py')]
+if tag == 'adapter-green1':
+    command.append('test/unit/infrastructure/test_manager_contact_approval_staging.py')
+v = {'started_at': datetime.now(timezone.utc).isoformat(), 'command': command, 'source_before': before,
+     'candidate_only': True, 'canonical_applied': False, 'db_or_effect_executed': False,
+     'qualification': 'Explicit domain candidate both runs; exact version reference adapter change only GREEN. Real adapter in-memory SQL cursor; not current-source DB/default composition/queue delivery proof.'}
+with log.open('w') as stream:
+    r = subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+v.update(finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_unchanged=before=={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+         log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k!='source_before'}))
+print('\n'.join(log.read_text().splitlines()[-20:]))
+raise SystemExit(r.returncode)

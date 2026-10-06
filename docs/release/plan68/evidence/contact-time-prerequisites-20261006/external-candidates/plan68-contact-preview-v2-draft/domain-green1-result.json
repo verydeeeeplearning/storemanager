@@ -1,0 +1,30 @@
+{
+  "started_at": "2026-10-06T01:24:21.672371+00:00",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "-p",
+    "candidate_preview_plugin",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py",
+    "test/unit/domain/test_manager_contact_preview.py"
+  ],
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/manager_contact_preview.candidate.py": "7af825a700e66f095015b59b5324f086f483f66c06799cb09e2ba78e5fc11928",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_preview_plugin.py": "d186606ad5b1a3ee29843e308e9dcc45b9f860a86181488507639cb869815b8f",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py": "283f7e72f3804757cd4c8e2263089468e70cef55cb2da0c2c6948289efbde99e",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/run.py": "79a9c85d08a97dc6ed0d91a9c4740597f706e61cd03ca74a1df09e513e47fec1",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_preview.py": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_manager_contact_preview.py": "ff4b71ca27a328685e368b6238a26546e66bd098c05d69eae6b9c712ceae07e9"
+  },
+  "candidate_only": true,
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Explicit isolated domain module selection only; canonical source unchanged, actual default stager parser/queue/dispatch remain unwired.",
+  "finished_at": "2026-10-06T01:24:22.261353+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "43c7ca9e0059f7df96d12a529fe2c409a8cf2cce7dfdea925ba27633a3aae55e"
+}

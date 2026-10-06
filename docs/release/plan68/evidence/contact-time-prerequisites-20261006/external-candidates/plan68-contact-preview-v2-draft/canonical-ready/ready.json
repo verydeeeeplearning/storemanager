@@ -1,0 +1,13 @@
+{
+  "files": {
+    "test/unit/domain/test_manager_contact_preview_time.py": "b157102bcc8bdefe84d6ddbe689fc14b8de93b37b01c2714d97e513ad431d3c8",
+    "test/unit/infrastructure/test_manager_contact_approval_time.py": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+    "test/unit/agents/test_prepared_contact_time.py": "61394981bd230ba7d1a694db55e11dd9a3d205754e63130f8d9d6dfeebc9358f",
+    "test/fixtures/manager-contact-preview-v1.json": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+    "web/lib/manager-contact-review.time.test.ts": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+    "web/components/DecisionReviewCard.time.test.tsx": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc"
+  },
+  "canonical_applied": false,
+  "candidate_plugins": false,
+  "qualification": "Exact canonical-shaped tests, legacy private/public payload/hash/action compared to original frozen golden; no module alias or DB/result patch. All prior owning assertions retained."
+}

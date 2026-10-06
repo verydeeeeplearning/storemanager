@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-06T02:09:24.706175+00:00",
+  "source_applied": false,
+  "canonical_files": {
+    "test/unit/domain/test_manager_contact_preview_time.py": "2c3507282c6c27a82db1ffe00e8a3faf069e2e91034855f633c2c5188850c4f1",
+    "test/unit/infrastructure/test_manager_contact_approval_time.py": "6c398869be3950f3c6a1bf1ba0e646b01d4945187b86b2f5fb51bcc4ec7f4972",
+    "test/unit/agents/test_prepared_contact_time.py": "f20a69fbfceebbb13067c9c1bf2134d96121160ef04586cbe4fe5b48dee1fe47",
+    "test/fixtures/manager-contact-preview-v1.json": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+    "web/lib/manager-contact-review.time.test.ts": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+    "web/components/DecisionReviewCard.time.test.tsx": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc"
+  },
+  "qualification": "Owning canonical tests only; actual RED pending, no candidate plugins and no fresh contact authority."
+}

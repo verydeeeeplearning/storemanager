@@ -1,0 +1,28 @@
+{
+  "started_at": "2026-10-06T02:18:04.021832+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/domain/test_manager_contact_delivery.py",
+    "test/unit/domain/test_manager_contact_delivery_time.py",
+    "test/unit/domain/test_manager_contact_selection.py",
+    "test/unit/domain/test_manager_contact_preview.py",
+    "test/unit/domain/test_manager_contact_preview_time.py",
+    "test/unit/domain/test_approved_action_start.py",
+    "test/unit/domain/test_approval_saga.py"
+  ],
+  "freeze_digest": "57c10836088d8730d64739c03562fbb79b0b92546efe306e1e24fb509dcf88d2",
+  "frozen_files": 4243,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T02:18:04.670982+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "f8cb053f4fad6ba82ea2d22dcddefa1594f1bd2b2eaafcb12f7dba734648a153"
+}

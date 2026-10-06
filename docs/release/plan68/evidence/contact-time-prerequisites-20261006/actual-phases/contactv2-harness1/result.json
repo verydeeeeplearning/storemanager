@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-10-06T02:12:48.200455+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/harness"
+  ],
+  "freeze_digest": "7d2b92b2248d897647ae3b9c79e79101d8bcc41052d2102de147a396c373ddc4",
+  "frozen_files": 4238,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T02:14:41.790496+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "545092138fcc580f647e631967e7b129bee48a634f0f1924be5fa9457154b80c"
+}

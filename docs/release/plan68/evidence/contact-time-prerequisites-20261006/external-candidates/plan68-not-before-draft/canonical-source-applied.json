@@ -1,0 +1,35 @@
+{
+  "at": "2026-10-06T02:06:39.949702+00:00",
+  "red": {
+    "started_at": "2026-10-06T02:06:02.004744+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/unit/domain/test_approved_action_start.py",
+      "test/integration/test_approved_action_start_pg.py"
+    ],
+    "freeze_digest": "61146dc32e80beef44d029d0f0516ad559435cbc9dc42a843bfa9befaa19a61d",
+    "frozen_files": 4231,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T02:06:06.425971+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "6d8f8a3b8d6f2c88524c1e49b8f6519aca53e9fed962f583257aaf60e5a5b30d"
+  },
+  "canonical_files": {
+    "src/infrastructure/kernel/approval_reader.py": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6",
+    "src/infrastructure/outbox/aggregate_saga.py": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0",
+    "src/domain/value_objects/approval_saga.py": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+    "src/infrastructure/persistence/migrations/0162_approved_action_step_start_time.sql": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66"
+  },
+  "migration_executed": false,
+  "contact_authority": false,
+  "qualification": "Existing aggregate optional start mechanics applied after actual canonical RED. PG owning GREEN pending; no new queue/role/default contact producer."
+}

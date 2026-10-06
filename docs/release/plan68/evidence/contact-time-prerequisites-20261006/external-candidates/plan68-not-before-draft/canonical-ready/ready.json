@@ -1,0 +1,10 @@
+{
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Canonical-shaped tests only. Old payload/hash assert exact legacy fixture, never compare the changed module against itself. Due-clock test reserves 10s to avoid relying on approval setup finishing within2s; all assertions retained.",
+  "files": {
+    "test_approved_action_start_pg.py": "46d02653afda22b4e0fec41f8dbdac55b984bf42869a6054f4885b7d4152e30d",
+    "approved-action-start-v1.json": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+    "test_approved_action_start.py": "7b0c5c0863f8d72c4ba6753dfa24c49d44d7147da0b9bfdf436e286e9a8d7d20"
+  }
+}

@@ -1,0 +1,9 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+All checks passed!
+Would reformat: src/domain/services/manager_contact_delivery.py
+1 file would be reformatted, 1967 files already formatted
+ ELIFECYCLE  Command failed with exit code 1.

@@ -11,6 +11,7 @@ function differences(previous: ManagerContactReview, current: ManagerContactRevi
   if (previous.message !== current.message) changes.push('연락 문구가 바뀌었습니다.');
   if (previous.startAt !== current.startAt || previous.endAt !== current.endAt) changes.push('연락할 수 있는 기간이 바뀌었습니다.');
   if (previous.initialCount !== current.initialCount || previous.followupCount !== current.followupCount) changes.push('연락 횟수 한도가 바뀌었습니다.');
+  if (previous.followupAt !== current.followupAt) changes.push('후속 문의 시각이 바뀌었습니다.');
   if (previous.senderId !== current.senderId || previous.senderKind !== current.senderKind) changes.push('발신 주체가 바뀌었습니다.');
   if (previous.decisionId !== current.decisionId || previous.decisionVersion !== current.decisionVersion
     || previous.headVersion !== current.headVersion || previous.caseVersion !== current.caseVersion
@@ -45,6 +46,12 @@ export function DecisionReviewCard({ preview, previous, now }: {
           <span> (시작 포함 · 종료 제외 · 한국 시간)</span>
         </dd></div>
         <div><dt>횟수 한도</dt><dd>수신자별 최초 1회 · 미응답 후속 최대 {preview.followupCount}회</dd></div>
+        {preview.followupCount === 1 ? <div><dt>후속 문의 시각</dt><dd>
+          {preview.followupAt ? <>
+            <time dateTime={preview.followupAt}>{displayDateTime(preview.followupAt, exactTime)}</time>
+            <span> (한국 시간 · 응답한 직원에게는 다시 문의하지 않습니다)</span>
+          </> : '후속 시각이 정해지지 않았습니다. 실행 조건을 확인해야 합니다.'}
+        </dd></div> : null}
         <div><dt>발신 주체</dt><dd>{preview.senderKind === 'human' ? '검토된 담당자' : '매니저 서비스'}</dd></div>
         <div><dt>검토 버전</dt><dd>판단 v{preview.decisionVersion} · 선택 v{preview.headVersion} · 업무 v{preview.caseVersion}</dd></div>
         <div><dt>검토 기한</dt><dd>

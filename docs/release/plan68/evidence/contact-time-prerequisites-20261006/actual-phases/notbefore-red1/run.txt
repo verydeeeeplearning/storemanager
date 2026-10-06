@@ -1,0 +1,726 @@
+FF...FFFFFFFFFFFFFFF                                                     [100%]
+=================================== FAILURES ===================================
+___________ test_approved_start_is_frozen_in_the_exact_step_envelope ___________
+
+    def test_approved_start_is_frozen_in_the_exact_step_envelope():
+        steps = freeze({"not_before": start})
+        payload = saga.aggregate_steps_payload(steps)
+>       assert payload[0]["not_before"] == "2026-10-07T10:00:00+00:00"
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'not_before'
+
+test/unit/domain/test_approved_action_start.py:40: KeyError
+_________ test_different_reviewed_start_requires_a_different_approval __________
+
+    def test_different_reviewed_start_requires_a_different_approval():
+        one = freeze({"not_before": start})
+        two = freeze({"not_before": start + timedelta(minutes=1)})
+>       assert saga.aggregate_payload_hash(one) != saga.aggregate_payload_hash(two)
+E       AssertionError: assert '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' != '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931'
+E        +  where '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10ce047d0>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10ce047d0> = saga.aggregate_payload_hash
+E        +  and   '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10ce047d0>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10ce047d0> = saga.aggregate_payload_hash
+
+test/unit/domain/test_approved_action_start.py:48: AssertionError
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid0] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid1] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, 1, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00] _
+
+invalid = '2026-10-07T12:00:00+00:00'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+___ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00] ____
+
+invalid = '2026-10-07T10:00:00'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[tomorrow] _________
+
+invalid = 'tomorrow'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+___________ test_invalid_or_empty_execution_window_is_rejected[True] ___________
+
+invalid = True
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+____________ test_invalid_or_empty_execution_window_is_rejected[0] _____________
+
+invalid = 0
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_start_must_fit_the_child_deadline_as_well_as_the_bundle _________
+
+    def test_start_must_fit_the_child_deadline_as_well_as_the_bundle():
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:83: Failed
+______ test_reviewed_start_is_immutable_and_matches_the_approval_envelope ______
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10dec5ba0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def5170>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_reviewed_start_is_immutable_and_matches_the_approval_envelope(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+>       _, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approved_action_start_pg.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10dec5ba0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def5170>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 15, 3, 298552, tzinfo=datetime.timezone.utc)
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 3, 298762, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('4f8ee03f-3c83-49d9-98df-38352bada2ea', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='ccb2203e-d804-41ed-80b3-8cc6ba200bd2', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ddcb4d0>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ddcb4d0> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10def5170>)
+E        +    and   Actor(id='ccb2203e-d804-41ed-80b3-8cc6ba200bd2', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+_________ test_a_fast_worker_cannot_claim_early_or_consume_any_attempt _________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10def1650>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def5d20>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_a_fast_worker_cannot_claim_early_or_consume_any_attempt(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+>       scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approved_action_start_pg.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10def1650>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def5d20>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 15, 4, 813335, tzinfo=datetime.timezone.utc)
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 4, 813390, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('3a8c068b-fe3b-4948-a302-1b0940694d0e', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='dc0e4eac-e50a-4c49-9d9e-5996d24d0c71', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ded5310>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ded5310> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10def5d20>)
+E        +    and   Actor(id='dc0e4eac-e50a-4c49-9d9e-5996d24d0c71', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+___________ test_future_oldest_work_does_not_block_later_ready_work ____________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10df1ac60>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def4eb0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_future_oldest_work_does_not_block_later_ready_work(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+>       scope, future, _ = stage(
+            pg_admin,
+            app_conn_factory,
+            seed_tenants,
+            not_before=datetime.now(UTC) + timedelta(minutes=10),
+        )
+
+test/integration/test_approved_action_start_pg.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10df1ac60>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def4eb0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 15, 5, 987270, tzinfo=datetime.timezone.utc)
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 5, 987311, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('b5dabecf-e74b-4771-ba2a-34cf940748d4', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='b4ee295c-a9ca-407f-a691-4a04405852d6', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ded5f90>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10ded5f90> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10def4eb0>)
+E        +    and   Actor(id='b4ee295c-a9ca-407f-a691-4a04405852d6', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+_ test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start _
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10df1be30>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def73d0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = pg_admin.execute("SELECT clock_timestamp()+interval '10 seconds' AS at").fetchone()["at"]
+>       scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approved_action_start_pg.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10df1be30>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10def73d0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 5, 17, 171495, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 7, 172660, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('cbcb1902-30ec-4243-8b0b-ac8a513d92b7', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='3640fb66-cfa1-4620-bc5e-faba712a7c74', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dec6780>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dec6780> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10def73d0>)
+E        +    and   Actor(id='3640fb66-cfa1-4620-bc5e-faba712a7c74', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+_ test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock _
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10defd130>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df380f0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+>       scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approved_action_start_pg.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10defd130>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df380f0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 15, 8, 180894, tzinfo=datetime.timezone.utc)
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 8, 180921, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('6e95ef05-f043-4a0b-a1bc-a5f707304841', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='6579a5d7-ecbc-4199-b4ef-d30f153ae8f6', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dec6ea0>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dec6ea0> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10df380f0>)
+E        +    and   Actor(id='6579a5d7-ecbc-4199-b4ef-d30f153ae8f6', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+_____________ test_cancel_can_win_before_an_approved_future_start ______________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10defe3f0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df38ca0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_cancel_can_win_before_an_approved_future_start(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+>       scope, approval, _ = stage(
+            pg_admin,
+            app_conn_factory,
+            seed_tenants,
+            not_before=datetime.now(UTC) + timedelta(minutes=10),
+        )
+
+test/integration/test_approved_action_start_pg.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10defe3f0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df38ca0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = datetime.datetime(2026, 10, 6, 2, 15, 9, 255188, tzinfo=datetime.timezone.utc)
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 9, 255225, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('45875b77-5cf5-405d-9274-6eae812e11ae', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='7bf40ff7-b8b5-4e74-b90a-dffdc01e6e7d', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10df31130>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10df31130> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10df38ca0>)
+E        +    and   Actor(id='7bf40ff7-b8b5-4e74-b90a-dffdc01e6e7d', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+_______ test_old_envelopes_keep_null_start_and_immediate_claim_behavior ________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10deff6b0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df396f0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_old_envelopes_keep_null_start_and_immediate_claim_behavior(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+>       scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_approved_action_start_pg.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10deff6b0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10df396f0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+not_before = None
+deadline = datetime.datetime(2026, 10, 6, 3, 5, 10, 423278, tzinfo=datetime.timezone.utc)
+
+    def stage(pg_admin, app_conn_factory, seed_tenants, *, not_before=None, deadline=None):
+        run_id = str(uuid4())
+        tenant = seed_tenants["tenant_a"]
+        scope = GucTenantScope(tenant)
+        deadline = deadline or datetime.now(UTC) + timedelta(hours=1)
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status) "
+            "VALUES (%s,%s,%s,0,'waiting_approval')",
+            (run_id, tenant, seed_tenants["store_a"]),
+        )
+        step = dict(
+            step_kind="notify",
+            tool_name="notify_send",
+            tool_schema_hash="sha256:notify-v1",
+            risk_tier="R3",
+            target_ref="staff:synthetic",
+            payload_ref=f"payload:{run_id}",
+            idempotency_key=f"synthetic:{run_id}:initial",
+        )
+        if not_before is not None:
+            step["not_before"] = not_before
+        approval = PostgresApprovalStager(app_conn_factory)(
+            run_id,
+            scope,
+            {
+                "tool_name": "aggregate_saga",
+                "category": "notify",
+                "tier": "R3",
+                "preview_ref": f"preview:{run_id}",
+                "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "auth_type": "platform_service_account",
+                "caller_actor_id": "",
+                "store_id": seed_tenants["store_a"],
+                "tool_call_id": str(uuid4()),
+                "execute_before": deadline,
+                "aggregate_steps": [step],
+            },
+        )
+>       assert PostgresApprovalProcessor(app_conn_factory).approve(
+            approval, scope, approver=_actor(tenant)
+        )
+E       AssertionError: assert None
+E        +  where None = approve('2d7ad667-ddfa-433b-8b9d-90645d87ba9f', GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), approver=Actor(id='02f2eb47-40de-4343-bad1-f3f122390b2d', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()))
+E        +    where approve = <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dedf8a0>.approve
+E        +      where <src.infrastructure.kernel.approval_reader.PostgresApprovalProcessor object at 0x10dedf8a0> = PostgresApprovalProcessor(<function app_conn_factory.<locals>._factory at 0x10df396f0>)
+E        +    and   Actor(id='02f2eb47-40de-4343-bad1-f3f122390b2d', role=<Role.TENANT: 'tenant'>, tenant_id='11111111-1111-1111-1111-111111111111', store_scope=()) = _actor('11111111-1111-1111-1111-111111111111')
+
+test/integration/test_approved_action_start_pg.py:68: AssertionError
+============================= slowest 10 durations =============================
+3.27s setup    test/integration/test_approved_action_start_pg.py::test_reviewed_start_is_immutable_and_matches_the_approval_envelope
+1.46s setup    test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+1.13s setup    test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+1.11s setup    test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+1.10s setup    test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+1.04s setup    test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+0.93s setup    test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+0.08s call     test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+0.06s call     test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+0.06s call     test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+=========================== short test summary info ============================
+FAILED test/unit/domain/test_approved_action_start.py::test_approved_start_is_frozen_in_the_exact_step_envelope
+FAILED test/unit/domain/test_approved_action_start.py::test_different_reviewed_start_requires_a_different_approval
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[invalid0]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[invalid1]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[tomorrow]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[True]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[0]
+FAILED test/unit/domain/test_approved_action_start.py::test_start_must_fit_the_child_deadline_as_well_as_the_bundle
+FAILED test/integration/test_approved_action_start_pg.py::test_reviewed_start_is_immutable_and_matches_the_approval_envelope
+FAILED test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+FAILED test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+FAILED test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+FAILED test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+FAILED test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+FAILED test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+17 failed, 3 passed in 10.72s

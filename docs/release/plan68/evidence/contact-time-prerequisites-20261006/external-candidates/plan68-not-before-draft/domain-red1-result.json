@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-06T01:10:37.652764+00:00",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/test_not_before.py"
+  ],
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/value_objects/approval_saga.py": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/test_not_before.py": "3725f8de5188e021f7135316e71e567fef2dc5137ba17e7a55bd3d57bb02e795",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_saga.candidate.py": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/run.py": "b36c463d42e21d533bf7c7c647b527b8035dfd9e969611113ed9f7be0392148e"
+  },
+  "candidate_only": true,
+  "canonical_applied": false,
+  "pg_executed": false,
+  "contact_or_dispatch_authority": false,
+  "finished_at": "2026-10-06T01:10:38.115409+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "994313f3366122f6bcfbeabc9c5a34f2bf1e4bb7326261f8ed45311c505f6072"
+}

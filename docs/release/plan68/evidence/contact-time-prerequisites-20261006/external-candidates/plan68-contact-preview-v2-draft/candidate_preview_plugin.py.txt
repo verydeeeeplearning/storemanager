@@ -1,0 +1,14 @@
+"""Explicit domain-only candidate module selection in an isolated pytest process."""
+import importlib
+import importlib.util
+import os
+from pathlib import Path
+import sys
+
+name = 'src.domain.services.manager_contact_preview'
+legacy = importlib.import_module(name)
+if os.environ.get('PLAN68_PREVIEW_CANDIDATE') == '1':
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name('manager_contact_preview.candidate.py'))
+    candidate = importlib.util.module_from_spec(spec)
+    sys.modules[name] = candidate
+    spec.loader.exec_module(candidate)

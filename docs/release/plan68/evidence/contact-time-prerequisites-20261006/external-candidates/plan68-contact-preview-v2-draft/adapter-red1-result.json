@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-10-06T01:30:07.332783+00:00",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "-p",
+    "candidate_adapter_plugin",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py"
+  ],
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/approval_reader.candidate.py": "86770fe9cc1e3463a1d68dcd3d91418a526153b745092f57c7b90bc7ba9c248d",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_adapter_plugin.py": "df3a0c6b4127dbb026452bc26942da8e3a1cebf8cd61f63902bb439fa005a695",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_preview_plugin.py": "d186606ad5b1a3ee29843e308e9dcc45b9f860a86181488507639cb869815b8f",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/manager_contact_preview.candidate.py": "7af825a700e66f095015b59b5324f086f483f66c06799cb09e2ba78e5fc11928",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/run_adapter.py": "b39dff5dcfe2ca2f31912b4da547bece8ce8d2ec0a3abc639274ac09c8f42d31",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/kernel/approval_reader.py": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_preview.py": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07"
+  },
+  "candidate_only": true,
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Explicit domain candidate both runs; exact version reference adapter change only GREEN. Real adapter in-memory SQL cursor; not current-source DB/default composition/queue delivery proof.",
+  "finished_at": "2026-10-06T01:30:08.180634+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "ea98342017b7127460df647d7efdcecbf8b1a56037b4e79d7082b3f962ab51ab"
+}

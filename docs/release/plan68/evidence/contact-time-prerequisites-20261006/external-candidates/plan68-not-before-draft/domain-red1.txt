@@ -1,0 +1,138 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 13 items
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py FF.. [ 30%]
+.FFFFFFFF                                                                [100%]
+
+=================================== FAILURES ===================================
+___________ test_approved_start_is_frozen_in_the_exact_step_envelope ___________
+
+    def test_approved_start_is_frozen_in_the_exact_step_envelope():
+        steps = freeze({'not_before': start})
+        payload = saga.aggregate_steps_payload(steps)
+>       assert payload[0]['not_before'] == '2026-10-07T10:00:00+00:00'
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'not_before'
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:37: KeyError
+_________ test_different_reviewed_start_requires_a_different_approval __________
+
+    def test_different_reviewed_start_requires_a_different_approval():
+        one = freeze({'not_before': start})
+        two = freeze({'not_before': start + timedelta(minutes=1)})
+>       assert saga.aggregate_payload_hash(one) != saga.aggregate_payload_hash(two)
+E       AssertionError: assert '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' != '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931'
+E        +  where '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10b51f530>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10b51f530> = saga.aggregate_payload_hash
+E        +  and   '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10b51f530>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10b51f530> = saga.aggregate_payload_hash
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:45: AssertionError
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid0] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid1] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, 1, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+_ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00] _
+
+invalid = '2026-10-07T12:00:00+00:00'
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+___ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00] ____
+
+invalid = '2026-10-07T10:00:00'
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[tomorrow] _________
+
+invalid = 'tomorrow'
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+___________ test_invalid_or_empty_execution_window_is_rejected[True] ___________
+
+invalid = True
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+____________ test_invalid_or_empty_execution_window_is_rejected[0] _____________
+
+invalid = 0
+
+    @pytest.mark.parametrize('invalid', [deadline, deadline + timedelta(seconds=1),
+        deadline.isoformat(), '2026-10-07T10:00:00', 'tomorrow', True, 0])
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:66: Failed
+_________ test_start_must_fit_the_child_deadline_as_well_as_the_bundle _________
+
+    def test_start_must_fit_the_child_deadline_as_well_as_the_bundle():
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py:71: Failed
+=========================== short test summary info ============================
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_approved_start_is_frozen_in_the_exact_step_envelope
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_different_reviewed_start_requires_a_different_approval
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[invalid0]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[invalid1]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[tomorrow]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[True]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_invalid_or_empty_execution_window_is_rejected[0]
+FAILED ../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py::test_start_must_fit_the_child_deadline_as_well_as_the_bundle
+========================= 10 failed, 3 passed in 0.05s =========================

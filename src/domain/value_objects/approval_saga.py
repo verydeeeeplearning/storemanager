@@ -59,6 +59,7 @@ class ApprovedActionStep:
     execute_before: str
     max_attempts: int
     timeout_seconds: int
+    not_before: str | None = None
 
 
 def canonicalize_aggregate_steps(
@@ -107,6 +108,10 @@ def canonicalize_aggregate_steps(
         step_deadline = _deadline(raw.get("execute_before", bundle_deadline), "step execute_before")
         if step_deadline > bundle_deadline:
             raise InvalidValue("step execute_before cannot exceed the approval deadline")
+        start = raw.get("not_before")
+        not_before = None if start is None else _deadline(start, "step not_before")
+        if not_before is not None and not_before >= step_deadline:
+            raise InvalidValue("step not_before must precede its execution deadline")
 
         raw_preconditions = raw.get("precondition_step_ids")
         preconditions: tuple[str, ...]
@@ -149,19 +154,26 @@ def canonicalize_aggregate_steps(
             execute_before=step_deadline.isoformat(),
             max_attempts=max_attempts,
             timeout_seconds=timeout_seconds,
+            not_before=None if not_before is None else not_before.isoformat(),
         )
         canonical.append(step)
         known_ids.add(step_id)
     return tuple(canonical)
 
 
+def _step_payload(step: ApprovedActionStep) -> dict[str, Any]:
+    item = asdict(step)
+    item["precondition_step_ids"] = list(item["precondition_step_ids"])
+    # Absence preserves every historical frozen envelope and approval hash.
+    if item["not_before"] is None:
+        item.pop("not_before")
+    return item
+
+
 def aggregate_steps_payload(steps: Sequence[ApprovedActionStep]) -> list[dict[str, Any]]:
     """Return the JSON-safe representation stored on the approval envelope."""
 
-    payload = [asdict(step) for step in steps]
-    for step in payload:
-        step["precondition_step_ids"] = list(step["precondition_step_ids"])
-    return payload
+    return [_step_payload(step) for step in steps]
 
 
 def aggregate_payload_hash(
@@ -172,9 +184,7 @@ def aggregate_payload_hash(
     payload: list[dict[str, Any]] = []
     for step in steps:
         if isinstance(step, ApprovedActionStep):
-            item = asdict(step)
-            item["precondition_step_ids"] = list(item["precondition_step_ids"])
-            payload.append(item)
+            payload.append(_step_payload(step))
         else:
             payload.append(dict(step))
     try:

@@ -1,0 +1,6 @@
+{
+  "domain": "10 actual owning failures/3 passes",
+  "pg": "7 fixture assertion failures before owning behavior: approve() contract returns None. Not counted as actual start-time PG RED.",
+  "repair": "Use actual approve() then assert persisted approved state, all owning assertions retained. Exact failing canonical test bytes retained.",
+  "old_test_sha256": "49c88c23c97b6336eba98c504493ed85a97224c34a42b83da054ec6c2570a9fe"
+}

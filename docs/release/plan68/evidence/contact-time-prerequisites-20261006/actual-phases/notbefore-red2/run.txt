@@ -1,0 +1,361 @@
+FF...FFFFFFFFFFFFF.F                                                     [100%]
+=================================== FAILURES ===================================
+___________ test_approved_start_is_frozen_in_the_exact_step_envelope ___________
+
+    def test_approved_start_is_frozen_in_the_exact_step_envelope():
+        steps = freeze({"not_before": start})
+        payload = saga.aggregate_steps_payload(steps)
+>       assert payload[0]["not_before"] == "2026-10-07T10:00:00+00:00"
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'not_before'
+
+test/unit/domain/test_approved_action_start.py:40: KeyError
+_________ test_different_reviewed_start_requires_a_different_approval __________
+
+    def test_different_reviewed_start_requires_a_different_approval():
+        one = freeze({"not_before": start})
+        two = freeze({"not_before": start + timedelta(minutes=1)})
+>       assert saga.aggregate_payload_hash(one) != saga.aggregate_payload_hash(two)
+E       AssertionError: assert '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' != '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931'
+E        +  where '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10d774bf0>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10d774bf0> = saga.aggregate_payload_hash
+E        +  and   '46208a20edd72619ed884075aaa0b4962cafa0513d685615df7ad7d067484931' = <function aggregate_payload_hash at 0x10d774bf0>((ApprovedActionStep(step_index=0, step_id='35679d08-9609-5594-a477-2a91b5945382', step_kind='notify', tool_name='sched..._step_ids=(), compensation_ref=None, execute_before='2026-10-07T12:00:00+00:00', max_attempts=1, timeout_seconds=300),))
+E        +    where <function aggregate_payload_hash at 0x10d774bf0> = saga.aggregate_payload_hash
+
+test/unit/domain/test_approved_action_start.py:48: AssertionError
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid0] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[invalid1] _________
+
+invalid = datetime.datetime(2026, 10, 7, 12, 0, 1, tzinfo=datetime.timezone.utc)
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00] _
+
+invalid = '2026-10-07T12:00:00+00:00'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+___ test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00] ____
+
+invalid = '2026-10-07T10:00:00'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_invalid_or_empty_execution_window_is_rejected[tomorrow] _________
+
+invalid = 'tomorrow'
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+___________ test_invalid_or_empty_execution_window_is_rejected[True] ___________
+
+invalid = True
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+____________ test_invalid_or_empty_execution_window_is_rejected[0] _____________
+
+invalid = 0
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            deadline,
+            deadline + timedelta(seconds=1),
+            deadline.isoformat(),
+            "2026-10-07T10:00:00",
+            "tomorrow",
+            True,
+            0,
+        ],
+    )
+    def test_invalid_or_empty_execution_window_is_rejected(invalid):
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:78: Failed
+_________ test_start_must_fit_the_child_deadline_as_well_as_the_bundle _________
+
+    def test_start_must_fit_the_child_deadline_as_well_as_the_bundle():
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/domain/test_approved_action_start.py:83: Failed
+______ test_reviewed_start_is_immutable_and_matches_the_approval_envelope ______
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e835ba0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e865590>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_reviewed_start_is_immutable_and_matches_the_approval_envelope(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+        _, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+        [step] = steps(pg_admin, approval)
+>       assert step["not_before"] == due
+               ^^^^^^^^^^^^^^^^^^
+E       KeyError: 'not_before'
+
+test/integration/test_approved_action_start_pg.py:93: KeyError
+_________ test_a_fast_worker_cannot_claim_early_or_consume_any_attempt _________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e861150>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e865380>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_a_fast_worker_cannot_claim_early_or_consume_any_attempt(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+        scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+        service = PostgresAggregateSagaService(app_conn_factory)
+        for _ in range(3):
+>           assert (
+                service.claim_next(scope, worker_id="synthetic-fast", now=due + timedelta(seconds=5))
+                is None
+            )
+E           AssertionError: assert ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='3f801ae9-5c6e-4032-93...hetic-fast', lease_expires_at=datetime.datetime(2026, 10, 6, 2, 21, 9, 47942, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))) is None
+E            +  where ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='3f801ae9-5c6e-4032-93...hetic-fast', lease_expires_at=datetime.datetime(2026, 10, 6, 2, 21, 9, 47942, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))) = claim_next(GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), worker_id='synthetic-fast', now=(datetime.datetime(2026, 10, 6, 2, 16, 4, 47942, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=5)))
+E            +    where claim_next = <src.infrastructure.outbox.aggregate_saga.PostgresAggregateSagaService object at 0x10e73af90>.claim_next
+E            +    and   datetime.timedelta(seconds=5) = timedelta(seconds=5)
+
+test/integration/test_approved_action_start_pg.py:117: AssertionError
+___________ test_future_oldest_work_does_not_block_later_ready_work ____________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e887020>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e8666c0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_future_oldest_work_does_not_block_later_ready_work(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        scope, future, _ = stage(
+            pg_admin,
+            app_conn_factory,
+            seed_tenants,
+            not_before=datetime.now(UTC) + timedelta(minutes=10),
+        )
+        _, ready, _ = stage(pg_admin, app_conn_factory, seed_tenants)
+        claim = PostgresAggregateSagaService(app_conn_factory).claim_next(scope, worker_id="synthetic")
+>       assert claim is not None and claim.approval_request_id == ready
+E       AssertionError: assert (ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='ddfe210b-72a1-499f-9c...synthetic', lease_expires_at=datetime.datetime(2026, 10, 6, 2, 11, 4, 537450, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))) is not None and 'ddfe210b-72a...-bc6632223ed3' == 'ad39f575-38c...-0890b36fafb0'
+E         
+E         - ad39f575-38c5-428d-8d23-0890b36fafb0
+E         + ddfe210b-72a1-499f-9c7b-bc6632223ed3)
+
+test/integration/test_approved_action_start_pg.py:142: AssertionError
+_ test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start _
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e89c8c0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e8675e0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = pg_admin.execute("SELECT clock_timestamp()+interval '10 seconds' AS at").fetchone()["at"]
+        scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+        service = PostgresAggregateSagaService(app_conn_factory)
+>       assert service.claim_next(scope, worker_id="synthetic-before") is None
+E       AssertionError: assert ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='c080ee23-1d7a-4573-9b...ic-before', lease_expires_at=datetime.datetime(2026, 10, 6, 2, 11, 4, 943255, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))) is None
+E        +  where ClaimedApprovedActionStep(tenant_id='11111111-1111-1111-1111-111111111111', approval_request_id='c080ee23-1d7a-4573-9b...ic-before', lease_expires_at=datetime.datetime(2026, 10, 6, 2, 11, 4, 943255, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))) = claim_next(GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), worker_id='synthetic-before')
+E        +    where claim_next = <src.infrastructure.outbox.aggregate_saga.PostgresAggregateSagaService object at 0x10e846210>.claim_next
+
+test/integration/test_approved_action_start_pg.py:155: AssertionError
+_ test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock _
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e89de50>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e867ed0>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        due = datetime.now(UTC) + timedelta(minutes=10)
+        scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants, not_before=due)
+        # Operational fault injection only. Approval payload/start/deadline are unchanged.
+        pg_admin.execute(
+            "UPDATE outbox SET status='leased',lease_owner='synthetic',"
+            "lease_expires_at=now()+interval '30 minutes' WHERE approval_request_id=%s",
+            (approval,),
+        )
+        pg_admin.execute(
+            "UPDATE approved_action_steps SET status='leased',attempt_count=1,"
+            "lease_owner='synthetic',lease_expires_at=now()+interval '30 minutes' "
+            "WHERE approval_request_id=%s",
+            (approval,),
+        )
+        service = PostgresAggregateSagaService(app_conn_factory)
+        [step] = steps(pg_admin, approval)
+        claim = service._claim_dto(step)
+        calls = []
+>       with pytest.raises(AggregateSagaConflict, match="start is not due"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE AggregateSagaConflict
+
+test/integration/test_approved_action_start_pg.py:185: Failed
+_______ test_old_envelopes_keep_null_start_and_immediate_claim_behavior ________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10e89f7a0>
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10e898510>
+seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+
+    def test_old_envelopes_keep_null_start_and_immediate_claim_behavior(
+        pg_admin,
+        app_conn_factory,
+        seed_tenants,
+    ):
+        scope, approval, _ = stage(pg_admin, app_conn_factory, seed_tenants)
+        envelope = pg_admin.execute(
+            "SELECT aggregate_steps FROM approval_requests WHERE id=%s", (approval,)
+        ).fetchone()
+        assert "not_before" not in envelope["aggregate_steps"][0]
+>       assert steps(pg_admin, approval)[0]["not_before"] is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'not_before'
+
+test/integration/test_approved_action_start_pg.py:220: KeyError
+============================= slowest 10 durations =============================
+1.09s setup    test/integration/test_approved_action_start_pg.py::test_reviewed_start_is_immutable_and_matches_the_approval_envelope
+0.36s setup    test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+0.36s setup    test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+0.36s setup    test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+0.36s setup    test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+0.35s setup    test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+0.35s setup    test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+0.08s call     test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+0.06s call     test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+0.05s call     test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+=========================== short test summary info ============================
+FAILED test/unit/domain/test_approved_action_start.py::test_approved_start_is_frozen_in_the_exact_step_envelope
+FAILED test/unit/domain/test_approved_action_start.py::test_different_reviewed_start_requires_a_different_approval
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[invalid0]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[invalid1]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T12:00:00+00:00]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[2026-10-07T10:00:00]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[tomorrow]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[True]
+FAILED test/unit/domain/test_approved_action_start.py::test_invalid_or_empty_execution_window_is_rejected[0]
+FAILED test/unit/domain/test_approved_action_start.py::test_start_must_fit_the_child_deadline_as_well_as_the_bundle
+FAILED test/integration/test_approved_action_start_pg.py::test_reviewed_start_is_immutable_and_matches_the_approval_envelope
+FAILED test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+FAILED test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+FAILED test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+FAILED test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+FAILED test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+16 failed, 4 passed in 3.77s

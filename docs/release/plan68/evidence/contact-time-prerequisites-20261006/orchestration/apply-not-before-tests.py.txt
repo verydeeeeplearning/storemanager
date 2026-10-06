@@ -1,0 +1,33 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = base / 'plan68-not-before-draft'
+ready = root / 'canonical-ready'
+checkpoint = json.loads((base / 'calendar-local-checkpoint.json').read_text())
+assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip() == checkpoint['head']
+meta = json.loads((ready / 'ready.json').read_text())
+destinations = {'test_approved_action_start.py': 'test/unit/domain/test_approved_action_start.py',
+                'test_approved_action_start_pg.py': 'test/integration/test_approved_action_start_pg.py',
+                'approved-action-start-v1.json': 'test/fixtures/approved-action-start-v1.json'}
+for name, relative in destinations.items():
+    assert not (repo / relative).exists()
+    assert hashlib.sha256((ready / name).read_bytes()).hexdigest() == meta['files'][name]
+for name, relative in destinations.items():
+    p = repo / relative
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes((ready / name).read_bytes())
+tests = [p for p in destinations.values() if p.endswith('.py')]
+with (root / 'canonical-test-format.txt').open('w') as stream:
+    for cmd in [['uv', 'run', '--frozen', '--no-sync', 'ruff', 'check', '--select', 'I', '--fix', *tests],
+                ['uv', 'run', '--frozen', '--no-sync', 'ruff', 'format', *tests]]:
+        subprocess.run(cmd, cwd=repo, stdout=stream, stderr=subprocess.STDOUT, check=True)
+(root / 'canonical-tests-applied.json').write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+    'head': checkpoint['head'], 'source_applied': False, 'pg_executed': False,
+    'canonical_files': {p: hashlib.sha256((repo / p).read_bytes()).hexdigest() for p in destinations.values()},
+    'qualification': 'Owning canonical tests only. Only import sorting/formatting applied; original candidates preserved. Actual canonical RED pending.'}, indent=2) + '\n')
+print('Canonical start-time owning tests applied; implementation remains unchanged for actual RED.')

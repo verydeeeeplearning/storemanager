@@ -1,0 +1,36 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+tag = sys.argv[1]
+assert tag in {'web-red1', 'web-green1'}
+log, result = root/(tag+'.txt'), root/(tag+'-result.json')
+assert not log.exists() and not result.exists()
+paths = [p for p in root.iterdir() if p.suffix in {'.ts','.tsx','.mts','.py'}]
+paths += [repo/'web/lib/manager-contact-review.ts', repo/'web/lib/approval-queue.ts',
+          repo/'web/components/DecisionReviewCard.tsx', repo/'web/vitest.config.ts', repo/'web/test/setup-dom.ts']
+before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+env = os.environ.copy()
+for key in ['PLAN68_WEB_CONTACT_CANDIDATE','PLAN68_WEB_CONTACT_RELATED']:
+    env.pop(key, None)
+if tag == 'web-green1':
+    env.update(PLAN68_WEB_CONTACT_CANDIDATE='1', PLAN68_WEB_CONTACT_RELATED='1')
+command = ['pnpm','--dir','web','exec','vitest','run','--config',str(root/'vitest.config.mts')]
+v = {'started_at': datetime.now(timezone.utc).isoformat(), 'command': command, 'source_before': before,
+     'candidate_only': True, 'canonical_applied': False, 'db_or_effect_executed': False,
+     'qualification': 'Public projection node tests and display jsdom tests, explicit candidate selection GREEN only, no actual API/current authority/browser layout or delivery proof.'}
+with log.open('w') as stream:
+    r = subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+v.update(finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_unchanged=before=={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+         log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k!='source_before'}))
+print('\n'.join(log.read_text().splitlines()[-25:]))
+raise SystemExit(r.returncode)

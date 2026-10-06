@@ -1,0 +1,11 @@
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic' }`
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic' }`
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+
+ Test Files  6 passed (6)
+      Tests  56 passed (56)
+   Start at  10:33:32
+   Duration  6.29s (transform 270ms, setup 279ms, import 387ms, tests 5.47s, environment 1.74s)
+

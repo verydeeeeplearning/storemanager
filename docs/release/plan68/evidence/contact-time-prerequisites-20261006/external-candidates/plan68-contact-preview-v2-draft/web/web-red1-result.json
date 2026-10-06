@@ -1,0 +1,35 @@
+{
+  "started_at": "2026-10-06T01:33:14.889432+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "--config",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/vitest.config.mts"
+  ],
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/vitest.config.mts": "ee0fb83f2ca2317068e6beff90cb91c22fabccfd8bd2188d16900cb7c05b6fe7",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/run.py": "826125c478004ad32a1a23ff53bab916b9c417517c76fe6444b3be7a956aa916",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/manager-contact-review.ts": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/approval-queue.ts": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/DecisionReviewCard.tsx": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/manager-contact-review.ts": "1de3367cbda934726332d1d08f491eb66b259dff1621b02043983d2df08e018b",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/approval-queue.ts": "307671e317c0c806a322ad7b97ec134f516ddfcbc72bb46ce19a14e90fdb2563",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DecisionReviewCard.tsx": "3e40d8d25462f917b25d3f1423440b05a59006eb7ed6f616c046e3853c399ba8",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/vitest.config.ts": "cb3066091de180bd6081c7462f7037a0494aa6d27638fc29da7600f724038306",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/test/setup-dom.ts": "aba46114555911a2cf733e83137578382d93f232e9e646a4bf078a565f895975"
+  },
+  "candidate_only": true,
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Public projection node tests and display jsdom tests, explicit candidate selection GREEN only, no actual API/current authority/browser layout or delivery proof.",
+  "finished_at": "2026-10-06T01:33:16.564518+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "13ce96dfd127e4be5169736d068f8c7c0be10410822622749105405b33d36b9c"
+}

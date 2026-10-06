@@ -1,0 +1,15 @@
+{
+  "at": "2026-10-06T02:10:15.831313+00:00",
+  "canonical_files": {
+    "src/domain/services/manager_contact_preview.py": "c517a2cee45a71692f8f15796a3c0f357c8e5847895a17c481d832ffbf1dcd6f",
+    "src/infrastructure/agents/prepared_decision_seam.py": "ea6800a9de745241be8c487e06d69fea7c23b5bdec3dab63a1873d1feadcd4ec",
+    "src/infrastructure/api/product_approvals.py": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b",
+    "web/lib/manager-contact-review.ts": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+    "web/lib/approval-queue.ts": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+    "web/components/DecisionReviewCard.tsx": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+    "src/infrastructure/kernel/approval_reader.py": "f7afa6bf2f8600073c479b6dfbf9db6b2636b06f7b19b5a7da452c2f6ca09935"
+  },
+  "contact_default_authority": false,
+  "actual_pg_contact_delivery": false,
+  "qualification": "Explicit reviewed followup time v2/transport/public display. Existing not_before INSERT retained by merging only verified version-ref expression. Owning GREEN pending; generic contact still denied."
+}

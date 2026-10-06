@@ -106,6 +106,13 @@ class PostgresAggregateSagaService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                # Explicit start times are compared to the database clock, never
+                # an injected/fast worker clock. Legacy NULL schedules are unchanged.
+                cur.execute("SELECT clock_timestamp() AS now")
+                clock_row = cur.fetchone()
+                if clock_row is None:
+                    raise AggregateSagaConflict("database clock is unavailable")
+                db_now = clock_row["now"]
                 cur.execute(
                     "SELECT outbox.* FROM outbox "
                     "JOIN approval_requests approval ON approval.tenant_id=outbox.tenant_id "
@@ -121,8 +128,34 @@ class PostgresAggregateSagaService:
                     "WHERE resume.tenant_id=approval.tenant_id "
                     "AND resume.approval_request_id=approval.id "
                     "AND resume.consumed_at IS NOT NULL) "
+                    # Future approved work must not starve a later ready envelope.
+                    "AND (outbox.status='leased' OR outbox.cancel_requested_at IS NOT NULL "
+                    "OR outbox.execute_before <= %s "
+                    "OR NOT EXISTS (SELECT 1 FROM approved_action_steps future "
+                    "WHERE future.tenant_id=outbox.tenant_id "
+                    "AND future.aggregate_outbox_id=outbox.id "
+                    "AND future.status IN ('pending','failed') "
+                    "AND future.not_before IS NOT NULL) "
+                    "OR EXISTS (SELECT 1 FROM approved_action_steps terminal "
+                    "WHERE terminal.tenant_id=outbox.tenant_id "
+                    "AND terminal.aggregate_outbox_id=outbox.id "
+                    "AND (terminal.status='outcome_unknown' OR "
+                    "(terminal.status='failed' AND "
+                    "terminal.attempt_count>=terminal.max_attempts))) "
+                    "OR EXISTS (SELECT 1 FROM approved_action_steps ready "
+                    "WHERE ready.tenant_id=outbox.tenant_id "
+                    "AND ready.aggregate_outbox_id=outbox.id "
+                    "AND (ready.status='pending' OR "
+                    "(ready.status='failed' AND ready.attempt_count<ready.max_attempts)) "
+                    "AND (ready.not_before IS NULL OR ready.not_before<=%s) "
+                    "AND ready.execute_before>%s AND ready.cancel_requested_at IS NULL "
+                    "AND NOT EXISTS (SELECT 1 FROM unnest(ready.precondition_step_ids) needed(id) "
+                    "LEFT JOIN approved_action_steps prior ON prior.tenant_id=ready.tenant_id "
+                    "AND prior.aggregate_outbox_id=ready.aggregate_outbox_id "
+                    "AND prior.step_id=needed.id "
+                    "WHERE prior.status IS DISTINCT FROM 'completed'))) "
                     "ORDER BY outbox.created_at FOR UPDATE OF outbox SKIP LOCKED LIMIT 1",
-                    (effective_now,),
+                    (effective_now, effective_now, db_now, effective_now),
                 )
                 outbox = cur.fetchone()
                 if outbox is None:
@@ -143,13 +176,14 @@ class PostgresAggregateSagaService:
                     "AND (step.status='pending' OR "
                     "(step.status='failed' AND step.attempt_count < step.max_attempts)) "
                     "AND step.execute_before > %s AND step.cancel_requested_at IS NULL "
+                    "AND (step.not_before IS NULL OR step.not_before<=%s) "
                     "AND NOT EXISTS (SELECT 1 FROM unnest(step.precondition_step_ids) required(id) "
                     "LEFT JOIN approved_action_steps prior ON prior.tenant_id=step.tenant_id "
                     "AND prior.aggregate_outbox_id=step.aggregate_outbox_id "
                     "AND prior.step_id=required.id WHERE prior.status "
                     "IS DISTINCT FROM 'completed') "
                     "ORDER BY step.step_index FOR UPDATE OF step SKIP LOCKED LIMIT 1",
-                    (scope.tenant_id, outbox["id"], effective_now),
+                    (scope.tenant_id, outbox["id"], effective_now, db_now),
                 )
                 step = cur.fetchone()
                 if step is None:
@@ -208,6 +242,13 @@ class PostgresAggregateSagaService:
                 ):
                     self._terminalize_expired(cur, outbox, effective_now)
                     return False
+                if step["not_before"] is not None:
+                    cur.execute("SELECT clock_timestamp() AS now")
+                    clock_row = cur.fetchone()
+                    if clock_row is None:
+                        raise AggregateSagaConflict("database clock is unavailable")
+                    if step["not_before"] > clock_row["now"]:
+                        raise AggregateSagaConflict("approved action start is not due")
                 authorize_in_transaction = getattr(
                     authorization_guard,
                     "authorize_in_transaction",

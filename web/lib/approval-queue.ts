@@ -98,7 +98,7 @@ function item(value: unknown): ApprovalItem | null {
   const candidate = contactRow ? parseManagerContactReview(raw.manager_contact_preview) : null;
   const contact = candidate && kind === 'run' && raw.source === 'runtime_approval' && raw.review_state === 'ready'
     && typeof raw.manager_contact_semantic_hash === 'string' && PREVIEW_HASH.test(raw.manager_contact_semantic_hash)
-    && raw.preview_ref === `manager-contact:v1:sha256:${raw.manager_contact_semantic_hash}`
+    && raw.preview_ref === `manager-contact:v${candidate.schemaVersion}:sha256:${raw.manager_contact_semantic_hash}`
     && raw.store_id === candidate.storeId && raw.execute_before === candidate.reviewExpiresAt ? candidate : null;
 
   return {
@@ -115,7 +115,7 @@ function item(value: unknown): ApprovalItem | null {
     requiredRole: text(raw.required_role, ''),
     createdAt: typeof raw.created_at === 'string' && raw.created_at ? raw.created_at : null,
     previewRef: typeof raw.preview_ref === 'string' && raw.preview_ref
-      && (!contactRow || /^manager-contact:v1:sha256:[0-9a-f]{64}$/.test(raw.preview_ref)) ? raw.preview_ref : null,
+      && (!contactRow || /^manager-contact:v[12]:sha256:[0-9a-f]{64}$/.test(raw.preview_ref)) ? raw.preview_ref : null,
     ...(contactRow ? { managerContact: contact, contactUnavailable: contact === null } : {}),
   };
 }

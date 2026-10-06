@@ -1,0 +1,19 @@
+{
+  "files": {
+    "src/infrastructure/kernel/approval_reader.py": {
+      "before_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "candidate": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_reader.py.candidate.txt",
+      "sha256": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6"
+    },
+    "src/infrastructure/outbox/aggregate_saga.py": {
+      "before_sha256": "b711179ad971189613c0f87a1a6fca533c31318816dde57f50c5e3bc1a1ef1df",
+      "candidate": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/aggregate_saga.py.candidate.txt",
+      "sha256": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0"
+    }
+  },
+  "canonical_applied": false,
+  "migration_applied": false,
+  "pg_executed": false,
+  "contact_dispatch_authority": false,
+  "qualification": "Candidate existing approval/saga optional start-time mechanics only. Initial migration generator guessed wrong function name and stopped after writing two candidates; corrected to actual guard_approved_action_step_mutation. Python AST parses; SQL/PG not yet executed. Need immutable binding, no-attempt early claim, no-head-blocking, DBclock dispatch and legacy tests; separate Case-first/default contact authority still required."
+}

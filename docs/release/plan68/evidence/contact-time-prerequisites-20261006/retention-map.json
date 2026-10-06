@@ -1,0 +1,1650 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-green1/freeze.json",
+      "retained": "actual-phases/contactdelivery-green1/freeze.json.gz",
+      "source_sha256": "d35c9a4fee0ca8f40fd8c612177cddeb476c21f3387dea86a058c204eb4635a6",
+      "retained_sha256": "048b3506ae607d5d5228cbe0f85cae0f48fde416f64ca59520d898a758567a86",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-green1/result.json",
+      "retained": "actual-phases/contactdelivery-green1/result.json",
+      "source_sha256": "edbc2175b977a6bd4b4040da893c0c9a60527c0b4e5682f28e41274cee7512ad",
+      "retained_sha256": "edbc2175b977a6bd4b4040da893c0c9a60527c0b4e5682f28e41274cee7512ad",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-green1/run.txt",
+      "retained": "actual-phases/contactdelivery-green1/run.txt",
+      "source_sha256": "f8cb053f4fad6ba82ea2d22dcddefa1594f1bd2b2eaafcb12f7dba734648a153",
+      "retained_sha256": "f8cb053f4fad6ba82ea2d22dcddefa1594f1bd2b2eaafcb12f7dba734648a153",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-red1/freeze.json",
+      "retained": "actual-phases/contactdelivery-red1/freeze.json.gz",
+      "source_sha256": "3c171fb126af29faa2b70abee91a38a78505f561bfdd3d7b095022dcebce3b25",
+      "retained_sha256": "ea6ced09a88e1be72c6a6b7fadf73f514c7e29d0fdb5865495c30b56be687a66",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-red1/result.json",
+      "retained": "actual-phases/contactdelivery-red1/result.json",
+      "source_sha256": "ae5e7f147bb4bce8afd27f8647dfa585fab333adbd4f8311e89c65cd91b94cea",
+      "retained_sha256": "ae5e7f147bb4bce8afd27f8647dfa585fab333adbd4f8311e89c65cd91b94cea",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-red1/run.txt",
+      "retained": "actual-phases/contactdelivery-red1/run.txt",
+      "source_sha256": "723c696349b2906b1d51489239f0b0aa15c38998f37406787f6fb50cc89f572d",
+      "retained_sha256": "723c696349b2906b1d51489239f0b0aa15c38998f37406787f6fb50cc89f572d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static1/delivery-before.py.txt",
+      "retained": "actual-phases/contactdelivery-static1/delivery-before.py.txt",
+      "source_sha256": "ff197d0061ba612f2a8fea23277006fe5b626014b691bf3f60cebf93d6c07a71",
+      "retained_sha256": "ff197d0061ba612f2a8fea23277006fe5b626014b691bf3f60cebf93d6c07a71",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static1/freeze.json",
+      "retained": "actual-phases/contactdelivery-static1/freeze.json.gz",
+      "source_sha256": "d35c9a4fee0ca8f40fd8c612177cddeb476c21f3387dea86a058c204eb4635a6",
+      "retained_sha256": "048b3506ae607d5d5228cbe0f85cae0f48fde416f64ca59520d898a758567a86",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static1/line-length-repair.json",
+      "retained": "actual-phases/contactdelivery-static1/line-length-repair.json",
+      "source_sha256": "39566ec5fb55ee172fcd25bce2bf3a0f110c02a14c7e61428f91a8153e740a6d",
+      "retained_sha256": "39566ec5fb55ee172fcd25bce2bf3a0f110c02a14c7e61428f91a8153e740a6d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static1/result.json",
+      "retained": "actual-phases/contactdelivery-static1/result.json",
+      "source_sha256": "774ca1267ebdc87ab89f2e32f56cf31e025295783b89a410c10ef9214117e3f3",
+      "retained_sha256": "774ca1267ebdc87ab89f2e32f56cf31e025295783b89a410c10ef9214117e3f3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static1/run.txt",
+      "retained": "actual-phases/contactdelivery-static1/run.txt",
+      "source_sha256": "56efc594345fc0f8cd42f174b894e5b3b0882bc3cda15779fe5bf2ee67a72b4b",
+      "retained_sha256": "56efc594345fc0f8cd42f174b894e5b3b0882bc3cda15779fe5bf2ee67a72b4b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static2/delivery-before.py.txt",
+      "retained": "actual-phases/contactdelivery-static2/delivery-before.py.txt",
+      "source_sha256": "ee2cbc2b726d042b2122440411f1fef28fbc038735146c533eee43f6251ab613",
+      "retained_sha256": "ee2cbc2b726d042b2122440411f1fef28fbc038735146c533eee43f6251ab613",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static2/freeze.json",
+      "retained": "actual-phases/contactdelivery-static2/freeze.json.gz",
+      "source_sha256": "69d2c3943c04fc9030a835e51b99bfbc90776e3dae36afb9f5e5f4eb79bec486",
+      "retained_sha256": "9507d7930455a1479e337eb1d70f57da52c1e59bcb0f73b75eb555fd0281f824",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static2/result.json",
+      "retained": "actual-phases/contactdelivery-static2/result.json",
+      "source_sha256": "0b6aee64db7d4649deee05171038462b77c32641ddc5b3bad69912a1b3ee0b22",
+      "retained_sha256": "0b6aee64db7d4649deee05171038462b77c32641ddc5b3bad69912a1b3ee0b22",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static2/run.txt",
+      "retained": "actual-phases/contactdelivery-static2/run.txt",
+      "source_sha256": "8f9556cbe65f054a097dfae476b8d7e7c2f360375ee58e52e97f3e040531dfec",
+      "retained_sha256": "8f9556cbe65f054a097dfae476b8d7e7c2f360375ee58e52e97f3e040531dfec",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static3/freeze.json",
+      "retained": "actual-phases/contactdelivery-static3/freeze.json.gz",
+      "source_sha256": "03629da21262e0f0124734fb0c7758fbba0335c964493bb108077391ed800d9a",
+      "retained_sha256": "569360f89fa8fed4eb5e41a918147f9fd6300eaf78dab70bb4c5cccf434183cd",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static3/result.json",
+      "retained": "actual-phases/contactdelivery-static3/result.json",
+      "source_sha256": "9918ed5314c631ed97499eda78d16e28c1f957a146038f43531144cb094cdc14",
+      "retained_sha256": "9918ed5314c631ed97499eda78d16e28c1f957a146038f43531144cb094cdc14",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactdelivery-static3/run.txt",
+      "retained": "actual-phases/contactdelivery-static3/run.txt",
+      "source_sha256": "b418232e687c7d6acb5ad269460477272ba350d8636cafc7f0126e7ed6cf5ebf",
+      "retained_sha256": "b418232e687c7d6acb5ad269460477272ba350d8636cafc7f0126e7ed6cf5ebf",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/freeze.json",
+      "retained": "actual-phases/contactv2-build1/freeze.json.gz",
+      "source_sha256": "03629da21262e0f0124734fb0c7758fbba0335c964493bb108077391ed800d9a",
+      "retained_sha256": "569360f89fa8fed4eb5e41a918147f9fd6300eaf78dab70bb4c5cccf434183cd",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/next-env-before.txt",
+      "retained": "actual-phases/contactv2-build1/next-env-before.txt",
+      "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/next-env-generated.txt",
+      "retained": "actual-phases/contactv2-build1/next-env-generated.txt",
+      "source_sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651",
+      "retained_sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/result.json",
+      "retained": "actual-phases/contactv2-build1/result.json",
+      "source_sha256": "2458affe6e2324965b07c31e799b01608fe096e74653c4540f039d0d699a24f5",
+      "retained_sha256": "2458affe6e2324965b07c31e799b01608fe096e74653c4540f039d0d699a24f5",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/run.txt",
+      "retained": "actual-phases/contactv2-build1/run.txt",
+      "source_sha256": "c19b47f2522efc4e9e09767fe30db81f0d23dc8e6e1edac4057ed31dd6f5defa",
+      "retained_sha256": "c19b47f2522efc4e9e09767fe30db81f0d23dc8e6e1edac4057ed31dd6f5defa",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-build1/runner.py.txt",
+      "retained": "actual-phases/contactv2-build1/runner.py.txt",
+      "source_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "retained_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-clock-green1/freeze.json",
+      "retained": "actual-phases/contactv2-clock-green1/freeze.json.gz",
+      "source_sha256": "b073e1b612c304ac501b9205dee436462de2aa3ceb4add50461168585a0fc337",
+      "retained_sha256": "67ceab7dd3557f679d09b4865d194633deca3ae5ada83db0eb44950f9d029375",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-clock-green1/result.json",
+      "retained": "actual-phases/contactv2-clock-green1/result.json",
+      "source_sha256": "ce5fcb9d38e9cf5450cbcefba728fc3bd0c5ca9efc15f8c6e8435653b37c0070",
+      "retained_sha256": "ce5fcb9d38e9cf5450cbcefba728fc3bd0c5ca9efc15f8c6e8435653b37c0070",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-clock-green1/run.txt",
+      "retained": "actual-phases/contactv2-clock-green1/run.txt",
+      "source_sha256": "366e2401b1421d114d154bb4c86cb95dc75ccae8a5da0826010cdd02209c7bc0",
+      "retained_sha256": "366e2401b1421d114d154bb4c86cb95dc75ccae8a5da0826010cdd02209c7bc0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-green1/freeze.json",
+      "retained": "actual-phases/contactv2-db-green1/freeze.json.gz",
+      "source_sha256": "712b7a57ed2c632d5669e9f473559f9d1c8cbc84608aee40fa97fd0c815cf197",
+      "retained_sha256": "0b9795945274dd426c29a2c6ffb9cde63e4b2ffb1d58c7c5a98b5f2a843a3324",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-green1/result.json",
+      "retained": "actual-phases/contactv2-db-green1/result.json",
+      "source_sha256": "8c3a3317e59794c627f03c199e87b10c438c50b20a40b3172d8b7a9ca2daacef",
+      "retained_sha256": "8c3a3317e59794c627f03c199e87b10c438c50b20a40b3172d8b7a9ca2daacef",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-green1/run.txt",
+      "retained": "actual-phases/contactv2-db-green1/run.txt",
+      "source_sha256": "5df6f20cfac9ad334d8cecfae9a9b93efe8e895d746b3d5f28499346eadb0536",
+      "retained_sha256": "5df6f20cfac9ad334d8cecfae9a9b93efe8e895d746b3d5f28499346eadb0536",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-red1/freeze.json",
+      "retained": "actual-phases/contactv2-db-red1/freeze.json.gz",
+      "source_sha256": "e144bb9fe56a353e214952966ed4a1fd4ef74ce201a06f0565d373b7bb9282ad",
+      "retained_sha256": "398b45abc8e1d1d9cceeceb49e1d5a198d79dfda2fa55d1251438e07e4eab56d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-red1/result.json",
+      "retained": "actual-phases/contactv2-db-red1/result.json",
+      "source_sha256": "37980701e0fb538cfdeccd00c6b6c8dd35cf2684cc3ec04a528b9449d644ce03",
+      "retained_sha256": "37980701e0fb538cfdeccd00c6b6c8dd35cf2684cc3ec04a528b9449d644ce03",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-red1/run.txt",
+      "retained": "actual-phases/contactv2-db-red1/run.txt",
+      "source_sha256": "a09fd72798cbd0ce85c4af84232bd6bc8311d3044f6d3ba32089a8684a38cadb",
+      "retained_sha256": "a09fd72798cbd0ce85c4af84232bd6bc8311d3044f6d3ba32089a8684a38cadb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-static1/freeze.json",
+      "retained": "actual-phases/contactv2-db-static1/freeze.json.gz",
+      "source_sha256": "712b7a57ed2c632d5669e9f473559f9d1c8cbc84608aee40fa97fd0c815cf197",
+      "retained_sha256": "0b9795945274dd426c29a2c6ffb9cde63e4b2ffb1d58c7c5a98b5f2a843a3324",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-static1/result.json",
+      "retained": "actual-phases/contactv2-db-static1/result.json",
+      "source_sha256": "3942b7bf3e9983baa6c60198d8fd43432596b992d84969b49d66e860c8968bc0",
+      "retained_sha256": "3942b7bf3e9983baa6c60198d8fd43432596b992d84969b49d66e860c8968bc0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-db-static1/run.txt",
+      "retained": "actual-phases/contactv2-db-static1/run.txt",
+      "source_sha256": "637b359f2acca7e02964b81712a270342de4573492b370b1f207500c3cd2e2b9",
+      "retained_sha256": "637b359f2acca7e02964b81712a270342de4573492b370b1f207500c3cd2e2b9",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-final-harness1/freeze.json",
+      "retained": "actual-phases/contactv2-final-harness1/freeze.json.gz",
+      "source_sha256": "712b7a57ed2c632d5669e9f473559f9d1c8cbc84608aee40fa97fd0c815cf197",
+      "retained_sha256": "0b9795945274dd426c29a2c6ffb9cde63e4b2ffb1d58c7c5a98b5f2a843a3324",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-final-harness1/result.json",
+      "retained": "actual-phases/contactv2-final-harness1/result.json",
+      "source_sha256": "e32e3e2dbf02640e498e554ac73732c54b1d819bd2100928afa4967bbba68030",
+      "retained_sha256": "e32e3e2dbf02640e498e554ac73732c54b1d819bd2100928afa4967bbba68030",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-final-harness1/run.txt",
+      "retained": "actual-phases/contactv2-final-harness1/run.txt",
+      "source_sha256": "62757e051a565027653b33449d890c8968e42dd213e936bfc5f51d9dcd8584b9",
+      "retained_sha256": "62757e051a565027653b33449d890c8968e42dd213e936bfc5f51d9dcd8584b9",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-green1/freeze.json",
+      "retained": "actual-phases/contactv2-green1/freeze.json.gz",
+      "source_sha256": "b18406825cf3e2b9898acda8f6dafd4be745332c6ec6b3ed1d8afc129e20668b",
+      "retained_sha256": "dde2d0db95af45a303dad6100b7725b813cce53246a56a0a4619ee93e91ea396",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-green1/result.json",
+      "retained": "actual-phases/contactv2-green1/result.json",
+      "source_sha256": "a437cad488d8931264ec380461725250d992852c98ee4c2397b1d6add5e1760c",
+      "retained_sha256": "a437cad488d8931264ec380461725250d992852c98ee4c2397b1d6add5e1760c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-green1/run.txt",
+      "retained": "actual-phases/contactv2-green1/run.txt",
+      "source_sha256": "d01d93dc490c47b082ef01a287023990c5c3ab105d9d24e6156cc337affe98b1",
+      "retained_sha256": "d01d93dc490c47b082ef01a287023990c5c3ab105d9d24e6156cc337affe98b1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-harness1/freeze.json",
+      "retained": "actual-phases/contactv2-harness1/freeze.json.gz",
+      "source_sha256": "29d2e9bad90b49b6ee9fca7b1e9b50787f2639a70e34e072395099ff60ab0843",
+      "retained_sha256": "451ab4f5cf3b3a058c66b2ca25246a4e65f7200bd19ebb574f73f20dd8c23837",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-harness1/result.json",
+      "retained": "actual-phases/contactv2-harness1/result.json",
+      "source_sha256": "155df60048c64ab7ecdaadacf270187ef557558a2a47d7da461dc753aa920784",
+      "retained_sha256": "155df60048c64ab7ecdaadacf270187ef557558a2a47d7da461dc753aa920784",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-harness1/run.txt",
+      "retained": "actual-phases/contactv2-harness1/run.txt",
+      "source_sha256": "545092138fcc580f647e631967e7b129bee48a634f0f1924be5fa9457154b80c",
+      "retained_sha256": "545092138fcc580f647e631967e7b129bee48a634f0f1924be5fa9457154b80c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-red1/freeze.json",
+      "retained": "actual-phases/contactv2-red1/freeze.json.gz",
+      "source_sha256": "0fd314627233761a5b4bb99006ffd6b4f497685a5f1840c7cc9f99fed20a2b68",
+      "retained_sha256": "9e45320820bbc968fb5722945b1e0ddc6a7e3dd15f78cc8881df25d37d38f14d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-red1/result.json",
+      "retained": "actual-phases/contactv2-red1/result.json",
+      "source_sha256": "65521a0f465b136f0c1525d5e502cec6f737fffe3643fd824775ad568d949bd2",
+      "retained_sha256": "65521a0f465b136f0c1525d5e502cec6f737fffe3643fd824775ad568d949bd2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-red1/run.txt",
+      "retained": "actual-phases/contactv2-red1/run.txt",
+      "source_sha256": "d9e784152f12de700488558eb863040ce3c03467ef90fccc49d1fb2348dcf2da",
+      "retained_sha256": "d9e784152f12de700488558eb863040ce3c03467ef90fccc49d1fb2348dcf2da",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/aggregate_saga.py.before.txt",
+      "retained": "actual-phases/contactv2-static1/aggregate_saga.py.before.txt",
+      "source_sha256": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0",
+      "retained_sha256": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/approval_reader.py.before.txt",
+      "retained": "actual-phases/contactv2-static1/approval_reader.py.before.txt",
+      "source_sha256": "f7afa6bf2f8600073c479b6dfbf9db6b2636b06f7b19b5a7da452c2f6ca09935",
+      "retained_sha256": "f7afa6bf2f8600073c479b6dfbf9db6b2636b06f7b19b5a7da452c2f6ca09935",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/freeze.json",
+      "retained": "actual-phases/contactv2-static1/freeze.json.gz",
+      "source_sha256": "b18406825cf3e2b9898acda8f6dafd4be745332c6ec6b3ed1d8afc129e20668b",
+      "retained_sha256": "dde2d0db95af45a303dad6100b7725b813cce53246a56a0a4619ee93e91ea396",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/line-length-repair.json",
+      "retained": "actual-phases/contactv2-static1/line-length-repair.json",
+      "source_sha256": "b184624844e095cc8807d4c6292e85b1cc37b1fbec7844613cdbcf579b8379b0",
+      "retained_sha256": "b184624844e095cc8807d4c6292e85b1cc37b1fbec7844613cdbcf579b8379b0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/result.json",
+      "retained": "actual-phases/contactv2-static1/result.json",
+      "source_sha256": "560835b4e6b7179616c7e4018a375449b1d46a380442be116fb04273063c1069",
+      "retained_sha256": "560835b4e6b7179616c7e4018a375449b1d46a380442be116fb04273063c1069",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static1/run.txt",
+      "retained": "actual-phases/contactv2-static1/run.txt",
+      "source_sha256": "40869d8b7e93dad211c000eaa289a6a40c5d8726029413f69af3e31dd9b76121",
+      "retained_sha256": "40869d8b7e93dad211c000eaa289a6a40c5d8726029413f69af3e31dd9b76121",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static2/format-repair.json",
+      "retained": "actual-phases/contactv2-static2/format-repair.json",
+      "source_sha256": "4fabe669db8f668f8c2866ff2c80be451fd153e39f320c4cd64dba0a2a6f1518",
+      "retained_sha256": "4fabe669db8f668f8c2866ff2c80be451fd153e39f320c4cd64dba0a2a6f1518",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static2/freeze.json",
+      "retained": "actual-phases/contactv2-static2/freeze.json.gz",
+      "source_sha256": "29962b29915523346024c6e70fbd4dc7c9bacbc9acfc94caa8503fe8f046ebbe",
+      "retained_sha256": "71f43ea32b192568ee5866ac28046f92ba94bcbda9e7e61faa35b989bf200134",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static2/result.json",
+      "retained": "actual-phases/contactv2-static2/result.json",
+      "source_sha256": "f0086a572c7e0b1978f3c0bc82d43b73a2dbfe518ec655ec64152339781d666e",
+      "retained_sha256": "f0086a572c7e0b1978f3c0bc82d43b73a2dbfe518ec655ec64152339781d666e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static2/run.txt",
+      "retained": "actual-phases/contactv2-static2/run.txt",
+      "source_sha256": "b9cdc65cb8e837d0b286007309729e4053eecb0df6d4a37bc7dc27edca806e7a",
+      "retained_sha256": "b9cdc65cb8e837d0b286007309729e4053eecb0df6d4a37bc7dc27edca806e7a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static2/test-before.py.txt",
+      "retained": "actual-phases/contactv2-static2/test-before.py.txt",
+      "source_sha256": "548fc26f71923a4ecbf7ead2e9ebb75eab1805b684bf564b41ea342470057c9f",
+      "retained_sha256": "548fc26f71923a4ecbf7ead2e9ebb75eab1805b684bf564b41ea342470057c9f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static3/aggregate_saga.py.before.txt",
+      "retained": "actual-phases/contactv2-static3/aggregate_saga.py.before.txt",
+      "source_sha256": "7c9da52a4b8f793bc6c2450c271a85a4275ea0f9a24e36b52c889832d57de6c4",
+      "retained_sha256": "7c9da52a4b8f793bc6c2450c271a85a4275ea0f9a24e36b52c889832d57de6c4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static3/clock-row-narrowing.json",
+      "retained": "actual-phases/contactv2-static3/clock-row-narrowing.json",
+      "source_sha256": "0aba0af5aaac07d54e740e7875d8459a1083c89d27395bc8d8b00b47b57f6040",
+      "retained_sha256": "0aba0af5aaac07d54e740e7875d8459a1083c89d27395bc8d8b00b47b57f6040",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static3/freeze.json",
+      "retained": "actual-phases/contactv2-static3/freeze.json.gz",
+      "source_sha256": "29d2e9bad90b49b6ee9fca7b1e9b50787f2639a70e34e072395099ff60ab0843",
+      "retained_sha256": "451ab4f5cf3b3a058c66b2ca25246a4e65f7200bd19ebb574f73f20dd8c23837",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static3/result.json",
+      "retained": "actual-phases/contactv2-static3/result.json",
+      "source_sha256": "d554e5780c74491a8caed9b821754e306e776c9467da9c47e4e7b434631105d7",
+      "retained_sha256": "d554e5780c74491a8caed9b821754e306e776c9467da9c47e4e7b434631105d7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static3/run.txt",
+      "retained": "actual-phases/contactv2-static3/run.txt",
+      "source_sha256": "68216a52514a8f28274cdfbb9a9683994613016e54b5512d507ac16cc8c9f6e7",
+      "retained_sha256": "68216a52514a8f28274cdfbb9a9683994613016e54b5512d507ac16cc8c9f6e7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static4/freeze.json",
+      "retained": "actual-phases/contactv2-static4/freeze.json.gz",
+      "source_sha256": "b073e1b612c304ac501b9205dee436462de2aa3ceb4add50461168585a0fc337",
+      "retained_sha256": "67ceab7dd3557f679d09b4865d194633deca3ae5ada83db0eb44950f9d029375",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static4/result.json",
+      "retained": "actual-phases/contactv2-static4/result.json",
+      "source_sha256": "7d7ab675f1ac0652bf12b882171320e04467db4c2edae28fd6b29209983b984c",
+      "retained_sha256": "7d7ab675f1ac0652bf12b882171320e04467db4c2edae28fd6b29209983b984c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-static4/run.txt",
+      "retained": "actual-phases/contactv2-static4/run.txt",
+      "source_sha256": "eb5e49237cfd62a7760ab1d39118a564552f423d35ae042086f18293a9a7cd91",
+      "retained_sha256": "eb5e49237cfd62a7760ab1d39118a564552f423d35ae042086f18293a9a7cd91",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-green1/freeze.json",
+      "retained": "actual-phases/contactv2-web-green1/freeze.json.gz",
+      "source_sha256": "b18406825cf3e2b9898acda8f6dafd4be745332c6ec6b3ed1d8afc129e20668b",
+      "retained_sha256": "dde2d0db95af45a303dad6100b7725b813cce53246a56a0a4619ee93e91ea396",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-green1/result.json",
+      "retained": "actual-phases/contactv2-web-green1/result.json",
+      "source_sha256": "03618beb5356722a8cf68a6af28114334c8a197a452cbb9a7ed5999733ff84f7",
+      "retained_sha256": "03618beb5356722a8cf68a6af28114334c8a197a452cbb9a7ed5999733ff84f7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-green1/run.txt",
+      "retained": "actual-phases/contactv2-web-green1/run.txt",
+      "source_sha256": "50846fbbf3694deb12cc5563cca5ad7f674f5717b673fe7920da77261ef1220a",
+      "retained_sha256": "50846fbbf3694deb12cc5563cca5ad7f674f5717b673fe7920da77261ef1220a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-green1/runner.py.txt",
+      "retained": "actual-phases/contactv2-web-green1/runner.py.txt",
+      "source_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "retained_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-red1/freeze.json",
+      "retained": "actual-phases/contactv2-web-red1/freeze.json.gz",
+      "source_sha256": "0fd314627233761a5b4bb99006ffd6b4f497685a5f1840c7cc9f99fed20a2b68",
+      "retained_sha256": "9e45320820bbc968fb5722945b1e0ddc6a7e3dd15f78cc8881df25d37d38f14d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-red1/result.json",
+      "retained": "actual-phases/contactv2-web-red1/result.json",
+      "source_sha256": "a83eaae7947b81f2ea9662fcc1c1164ce60e33c7c9c4f75596e669744207ddc8",
+      "retained_sha256": "a83eaae7947b81f2ea9662fcc1c1164ce60e33c7c9c4f75596e669744207ddc8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-red1/run.txt",
+      "retained": "actual-phases/contactv2-web-red1/run.txt",
+      "source_sha256": "c66bdc56121b8d32f8d9a62b22f30f5e4f31a6d3eeefd98be356e9d757b8382c",
+      "retained_sha256": "c66bdc56121b8d32f8d9a62b22f30f5e4f31a6d3eeefd98be356e9d757b8382c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-web-red1/runner.py.txt",
+      "retained": "actual-phases/contactv2-web-red1/runner.py.txt",
+      "source_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "retained_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-webfull1/freeze.json",
+      "retained": "actual-phases/contactv2-webfull1/freeze.json.gz",
+      "source_sha256": "03629da21262e0f0124734fb0c7758fbba0335c964493bb108077391ed800d9a",
+      "retained_sha256": "569360f89fa8fed4eb5e41a918147f9fd6300eaf78dab70bb4c5cccf434183cd",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-webfull1/result.json",
+      "retained": "actual-phases/contactv2-webfull1/result.json",
+      "source_sha256": "020c5e588ca494d1637687216a77177f5f2993a83b2ac0f5b9f554d039bb5b68",
+      "retained_sha256": "020c5e588ca494d1637687216a77177f5f2993a83b2ac0f5b9f554d039bb5b68",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-webfull1/run.txt",
+      "retained": "actual-phases/contactv2-webfull1/run.txt",
+      "source_sha256": "a78c46f1735a3f29f044aee6bb94fb659a1df145f0ca340484ceed578f841549",
+      "retained_sha256": "a78c46f1735a3f29f044aee6bb94fb659a1df145f0ca340484ceed578f841549",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactv2-webfull1/runner.py.txt",
+      "retained": "actual-phases/contactv2-webfull1/runner.py.txt",
+      "source_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "retained_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-green1/freeze.json",
+      "retained": "actual-phases/notbefore-green1/freeze.json.gz",
+      "source_sha256": "c7b2e655b16d69aee710e39ac6c378f6d80845fe352dd44d38c6c01ea797b3fa",
+      "retained_sha256": "a2aeaf08f48998839dd913c8cd9f2ad7ba90aa31ae3ce9b543c0a745d7b7b830",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-green1/result.json",
+      "retained": "actual-phases/notbefore-green1/result.json",
+      "source_sha256": "6fe3b248b71240e443b2bb2f1b2285322e58dffbdd42b5f1cadad4210f6ce5ea",
+      "retained_sha256": "6fe3b248b71240e443b2bb2f1b2285322e58dffbdd42b5f1cadad4210f6ce5ea",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-green1/run.txt",
+      "retained": "actual-phases/notbefore-green1/run.txt",
+      "source_sha256": "42987fcd994e3eb53fdd0d516928e63b8e09c51864b90ec5714298d6b356ea40",
+      "retained_sha256": "42987fcd994e3eb53fdd0d516928e63b8e09c51864b90ec5714298d6b356ea40",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red1/fixture-qualification.json",
+      "retained": "actual-phases/notbefore-red1/fixture-qualification.json",
+      "source_sha256": "6dc77af22a7a9b1623532f7b2772252bb3af2fc0c58016d97bff76fcdeecc169",
+      "retained_sha256": "6dc77af22a7a9b1623532f7b2772252bb3af2fc0c58016d97bff76fcdeecc169",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red1/freeze.json",
+      "retained": "actual-phases/notbefore-red1/freeze.json.gz",
+      "source_sha256": "1069d4ff85c6c9ac6b9a1a952a785fea2da83fe425d19d912065cefaddc1de9f",
+      "retained_sha256": "baed80df8c8568e8b090ce899bc75d04f2ee559d8086edd74fa507daba6d21db",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red1/result.json",
+      "retained": "actual-phases/notbefore-red1/result.json",
+      "source_sha256": "bd0098aef72b458940c68f0564f9aee7e5abbc71eda6fc68406480a067645b6a",
+      "retained_sha256": "bd0098aef72b458940c68f0564f9aee7e5abbc71eda6fc68406480a067645b6a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red1/run.txt",
+      "retained": "actual-phases/notbefore-red1/run.txt",
+      "source_sha256": "8d1b292176dfa8d4092a2d5cbc4995f4a1579ed84d4867f6dfaf702cafbaf47f",
+      "retained_sha256": "8d1b292176dfa8d4092a2d5cbc4995f4a1579ed84d4867f6dfaf702cafbaf47f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red1/test_approved_action_start_pg.py.txt",
+      "retained": "actual-phases/notbefore-red1/test_approved_action_start_pg.py.txt",
+      "source_sha256": "49c88c23c97b6336eba98c504493ed85a97224c34a42b83da054ec6c2570a9fe",
+      "retained_sha256": "49c88c23c97b6336eba98c504493ed85a97224c34a42b83da054ec6c2570a9fe",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red2/freeze.json",
+      "retained": "actual-phases/notbefore-red2/freeze.json.gz",
+      "source_sha256": "f190db2a9543a7507c88ac9c5c5a9e6abf1749217dc7266250f14b23c51a3e2c",
+      "retained_sha256": "38f19d974dac6eb0382959bb3a7e0aa9108ffcd8ec5c6bf83bd6db6bf092ed2b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red2/result.json",
+      "retained": "actual-phases/notbefore-red2/result.json",
+      "source_sha256": "977e18344b1943359f720d925d57b649f954856257d7797019496a899342d04f",
+      "retained_sha256": "977e18344b1943359f720d925d57b649f954856257d7797019496a899342d04f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-red2/run.txt",
+      "retained": "actual-phases/notbefore-red2/run.txt",
+      "source_sha256": "6d8f8a3b8d6f2c88524c1e49b8f6519aca53e9fed962f583257aaf60e5a5b30d",
+      "retained_sha256": "6d8f8a3b8d6f2c88524c1e49b8f6519aca53e9fed962f583257aaf60e5a5b30d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-related1/freeze.json",
+      "retained": "actual-phases/notbefore-related1/freeze.json.gz",
+      "source_sha256": "c7b2e655b16d69aee710e39ac6c378f6d80845fe352dd44d38c6c01ea797b3fa",
+      "retained_sha256": "a2aeaf08f48998839dd913c8cd9f2ad7ba90aa31ae3ce9b543c0a745d7b7b830",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-related1/result.json",
+      "retained": "actual-phases/notbefore-related1/result.json",
+      "source_sha256": "ac2b0277a2f3dae83fe854566266d3339e5aaa53532f8389e25e8490bf0756bf",
+      "retained_sha256": "ac2b0277a2f3dae83fe854566266d3339e5aaa53532f8389e25e8490bf0756bf",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/notbefore-related1/run.txt",
+      "retained": "actual-phases/notbefore-related1/run.txt",
+      "source_sha256": "2642424f05dd72a18b3ca359d9a1eb66b7838b9d6862702edf83bdb26cf193b1",
+      "retained_sha256": "2642424f05dd72a18b3ca359d9a1eb66b7838b9d6862702edf83bdb26cf193b1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/0162_approved_action_step_start_time.sql.candidate.txt",
+      "retained": "external-candidates/plan68-not-before-draft/0162_approved_action_step_start_time.sql.candidate.txt",
+      "source_sha256": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66",
+      "retained_sha256": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/aggregate_saga.py.before.txt",
+      "retained": "external-candidates/plan68-not-before-draft/aggregate_saga.py.before.txt",
+      "source_sha256": "b711179ad971189613c0f87a1a6fca533c31318816dde57f50c5e3bc1a1ef1df",
+      "retained_sha256": "b711179ad971189613c0f87a1a6fca533c31318816dde57f50c5e3bc1a1ef1df",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/aggregate_saga.py.candidate.txt",
+      "retained": "external-candidates/plan68-not-before-draft/aggregate_saga.py.candidate.txt",
+      "source_sha256": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0",
+      "retained_sha256": "e3b92b3c4fa241ade7319a561492d0aca0c047b3880dfb5f09924d28b148f1a0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_reader.py.before.txt",
+      "retained": "external-candidates/plan68-not-before-draft/approval_reader.py.before.txt",
+      "source_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "retained_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_reader.py.candidate.txt",
+      "retained": "external-candidates/plan68-not-before-draft/approval_reader.py.candidate.txt",
+      "source_sha256": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6",
+      "retained_sha256": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_saga.before.py.txt",
+      "retained": "external-candidates/plan68-not-before-draft/approval_saga.before.py.txt",
+      "source_sha256": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f",
+      "retained_sha256": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/approval_saga.candidate.py",
+      "retained": "external-candidates/plan68-not-before-draft/approval_saga.candidate.py.txt",
+      "source_sha256": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+      "retained_sha256": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/candidate.json",
+      "retained": "external-candidates/plan68-not-before-draft/candidate.json",
+      "source_sha256": "22bb3689159a9d64fc3c6e6e8f95316b379972a1526c6bf799fba3825015a519",
+      "retained_sha256": "22bb3689159a9d64fc3c6e6e8f95316b379972a1526c6bf799fba3825015a519",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-before/aggregate_saga.py.txt",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-before/aggregate_saga.py.txt",
+      "source_sha256": "b711179ad971189613c0f87a1a6fca533c31318816dde57f50c5e3bc1a1ef1df",
+      "retained_sha256": "b711179ad971189613c0f87a1a6fca533c31318816dde57f50c5e3bc1a1ef1df",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-before/approval_reader.py.txt",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-before/approval_reader.py.txt",
+      "source_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "retained_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-before/approval_saga.py.txt",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-before/approval_saga.py.txt",
+      "source_sha256": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f",
+      "retained_sha256": "12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-ready/approved-action-start-v1.json",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-ready/approved-action-start-v1.json",
+      "source_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "retained_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-ready/ready.json",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-ready/ready.json",
+      "source_sha256": "b979f48e8e571748ff7adc1d71a898ac0e0eb85e256e785cd91291f4d994890d",
+      "retained_sha256": "b979f48e8e571748ff7adc1d71a898ac0e0eb85e256e785cd91291f4d994890d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-ready/test_approved_action_start.py",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-ready/test_approved_action_start.py.txt",
+      "source_sha256": "7b0c5c0863f8d72c4ba6753dfa24c49d44d7147da0b9bfdf436e286e9a8d7d20",
+      "retained_sha256": "7b0c5c0863f8d72c4ba6753dfa24c49d44d7147da0b9bfdf436e286e9a8d7d20",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-ready/test_approved_action_start_pg.py",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-ready/test_approved_action_start_pg.py.txt",
+      "source_sha256": "46d02653afda22b4e0fec41f8dbdac55b984bf42869a6054f4885b7d4152e30d",
+      "retained_sha256": "46d02653afda22b4e0fec41f8dbdac55b984bf42869a6054f4885b7d4152e30d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-source-applied.json",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-source-applied.json",
+      "source_sha256": "f8fe9472e1b8834644d7cc813d3d32e8860c747ad21d91ba873dad0dd1498409",
+      "retained_sha256": "f8fe9472e1b8834644d7cc813d3d32e8860c747ad21d91ba873dad0dd1498409",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-source-format.txt",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-source-format.txt",
+      "source_sha256": "257e2056c07d2caeafd1fe2ade777c2fe7d25f1092cd23bdcf4cf6c416daac14",
+      "retained_sha256": "257e2056c07d2caeafd1fe2ade777c2fe7d25f1092cd23bdcf4cf6c416daac14",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-test-format.txt",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-test-format.txt",
+      "source_sha256": "57abb243714d97895eb45183f1bda4791a23465959e900606d457c9e545165a2",
+      "retained_sha256": "57abb243714d97895eb45183f1bda4791a23465959e900606d457c9e545165a2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/canonical-tests-applied.json",
+      "retained": "external-candidates/plan68-not-before-draft/canonical-tests-applied.json",
+      "source_sha256": "37f1b50e13324308c3d78cd595b05539735ab0f47259207b72d74ae090f922bc",
+      "retained_sha256": "37f1b50e13324308c3d78cd595b05539735ab0f47259207b72d74ae090f922bc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/domain-green1-result.json",
+      "retained": "external-candidates/plan68-not-before-draft/domain-green1-result.json",
+      "source_sha256": "4b7f17b0cc3425afbab519b4bfc9f16ecbb0738189c0f3d4a04058a96d712bb2",
+      "retained_sha256": "4b7f17b0cc3425afbab519b4bfc9f16ecbb0738189c0f3d4a04058a96d712bb2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/domain-green1.txt",
+      "retained": "external-candidates/plan68-not-before-draft/domain-green1.txt",
+      "source_sha256": "34e7d9202562e6d01d583d2cae3c16469d463b6131e66b589f4b2658bdc4e373",
+      "retained_sha256": "34e7d9202562e6d01d583d2cae3c16469d463b6131e66b589f4b2658bdc4e373",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/domain-red1-result.json",
+      "retained": "external-candidates/plan68-not-before-draft/domain-red1-result.json",
+      "source_sha256": "f5114bc8b0455fef0faaf42bc9616019de594195a258847903a0b7e5eedfc116",
+      "retained_sha256": "f5114bc8b0455fef0faaf42bc9616019de594195a258847903a0b7e5eedfc116",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/domain-red1.txt",
+      "retained": "external-candidates/plan68-not-before-draft/domain-red1.txt",
+      "source_sha256": "994313f3366122f6bcfbeabc9c5a34f2bf1e4bb7326261f8ed45311c505f6072",
+      "retained_sha256": "994313f3366122f6bcfbeabc9c5a34f2bf1e4bb7326261f8ed45311c505f6072",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/infra-candidates.json",
+      "retained": "external-candidates/plan68-not-before-draft/infra-candidates.json",
+      "source_sha256": "62cf7b6ca93ede8377f463c82e04d34f4bd28b6cc0aae98af8227bbaf8d1f3eb",
+      "retained_sha256": "62cf7b6ca93ede8377f463c82e04d34f4bd28b6cc0aae98af8227bbaf8d1f3eb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/legacy-byte-golden.json",
+      "retained": "external-candidates/plan68-not-before-draft/legacy-byte-golden.json",
+      "source_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "retained_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/run.py",
+      "retained": "external-candidates/plan68-not-before-draft/run.py.txt",
+      "source_sha256": "b36c463d42e21d533bf7c7c647b527b8035dfd9e969611113ed9f7be0392148e",
+      "retained_sha256": "b36c463d42e21d533bf7c7c647b527b8035dfd9e969611113ed9f7be0392148e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/test_approved_action_start_pg.py",
+      "retained": "external-candidates/plan68-not-before-draft/test_approved_action_start_pg.py.txt",
+      "source_sha256": "cb778393fa4716f7b45f8ea06478010d3dfef9e0c0ac73c72bb11978033fed94",
+      "retained_sha256": "cb778393fa4716f7b45f8ea06478010d3dfef9e0c0ac73c72bb11978033fed94",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-not-before-draft/test_not_before.py",
+      "retained": "external-candidates/plan68-not-before-draft/test_not_before.py.txt",
+      "source_sha256": "3725f8de5188e021f7135316e71e567fef2dc5137ba17e7a55bd3d57bb02e795",
+      "retained_sha256": "3725f8de5188e021f7135316e71e567fef2dc5137ba17e7a55bd3d57bb02e795",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/adapter-candidate.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/adapter-candidate.json",
+      "source_sha256": "640a1a646e305c7ef64ada2df080c1523209b477898d8c320df8cee25a61d88f",
+      "retained_sha256": "640a1a646e305c7ef64ada2df080c1523209b477898d8c320df8cee25a61d88f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/adapter-green1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/adapter-green1-result.json",
+      "source_sha256": "d54dcb31d89bfc8774fd430dbe9820ca1029fd500b166297c3cb0d8a40268418",
+      "retained_sha256": "d54dcb31d89bfc8774fd430dbe9820ca1029fd500b166297c3cb0d8a40268418",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/adapter-green1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/adapter-green1.txt",
+      "source_sha256": "8fe908acbf12899cb3085d0ed331fb43b553a3decc4b2389e5aadadc20221c7b",
+      "retained_sha256": "8fe908acbf12899cb3085d0ed331fb43b553a3decc4b2389e5aadadc20221c7b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/adapter-red1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/adapter-red1-result.json",
+      "source_sha256": "f6bec4657314cc12acf15023f161b530255a840ed397fa3c55e8ee18162f12b1",
+      "retained_sha256": "f6bec4657314cc12acf15023f161b530255a840ed397fa3c55e8ee18162f12b1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/adapter-red1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/adapter-red1.txt",
+      "source_sha256": "ea98342017b7127460df647d7efdcecbf8b1a56037b4e79d7082b3f962ab51ab",
+      "retained_sha256": "ea98342017b7127460df647d7efdcecbf8b1a56037b4e79d7082b3f962ab51ab",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/approval_reader.before.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/approval_reader.before.py.txt",
+      "source_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "retained_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/approval_reader.candidate.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/approval_reader.candidate.py.txt",
+      "source_sha256": "86770fe9cc1e3463a1d68dcd3d91418a526153b745092f57c7b90bc7ba9c248d",
+      "retained_sha256": "86770fe9cc1e3463a1d68dcd3d91418a526153b745092f57c7b90bc7ba9c248d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/candidate.json",
+      "source_sha256": "62a5c4357bea9663e8c514ececdd0713ec1ffe74ad7c8311fc0f1a0f9d7cab49",
+      "retained_sha256": "62a5c4357bea9663e8c514ececdd0713ec1ffe74ad7c8311fc0f1a0f9d7cab49",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_adapter_plugin.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/candidate_adapter_plugin.py.txt",
+      "source_sha256": "df3a0c6b4127dbb026452bc26942da8e3a1cebf8cd61f63902bb439fa005a695",
+      "retained_sha256": "df3a0c6b4127dbb026452bc26942da8e3a1cebf8cd61f63902bb439fa005a695",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_preview_plugin.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/candidate_preview_plugin.py.txt",
+      "source_sha256": "d186606ad5b1a3ee29843e308e9dcc45b9f860a86181488507639cb869815b8f",
+      "retained_sha256": "d186606ad5b1a3ee29843e308e9dcc45b9f860a86181488507639cb869815b8f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/candidate_transport_plugin.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/candidate_transport_plugin.py.txt",
+      "source_sha256": "ff311f615c8d5079c2bc0c7972fe1847fdccd70fd00eedf3a9ada305f3d7855c",
+      "retained_sha256": "ff311f615c8d5079c2bc0c7972fe1847fdccd70fd00eedf3a9ada305f3d7855c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/approval_reader.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/approval_reader.py.txt",
+      "source_sha256": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6",
+      "retained_sha256": "9f1ab134f5e231530534b0c84e374becb32358389e77f12788d8bdfebf7600c6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/src/domain/services/manager_contact_preview.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/src/domain/services/manager_contact_preview.py.txt",
+      "source_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+      "retained_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/src/infrastructure/agents/prepared_decision_seam.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/src/infrastructure/agents/prepared_decision_seam.py.txt",
+      "source_sha256": "5bc1a2d06dab96f18517b50c6c559c51978f45062a96976bf716cdbab7fb806f",
+      "retained_sha256": "5bc1a2d06dab96f18517b50c6c559c51978f45062a96976bf716cdbab7fb806f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/src/infrastructure/api/product_approvals.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/src/infrastructure/api/product_approvals.py.txt",
+      "source_sha256": "c9018e64ed7730b19c41af767216bb17784012a61c08fb0ebd9b234504f72496",
+      "retained_sha256": "c9018e64ed7730b19c41af767216bb17784012a61c08fb0ebd9b234504f72496",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/web/components/DecisionReviewCard.tsx.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/web/components/DecisionReviewCard.tsx.txt",
+      "source_sha256": "3e40d8d25462f917b25d3f1423440b05a59006eb7ed6f616c046e3853c399ba8",
+      "retained_sha256": "3e40d8d25462f917b25d3f1423440b05a59006eb7ed6f616c046e3853c399ba8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/web/lib/approval-queue.ts.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/web/lib/approval-queue.ts.txt",
+      "source_sha256": "307671e317c0c806a322ad7b97ec134f516ddfcbc72bb46ce19a14e90fdb2563",
+      "retained_sha256": "307671e317c0c806a322ad7b97ec134f516ddfcbc72bb46ce19a14e90fdb2563",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-before/web/lib/manager-contact-review.ts.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-before/web/lib/manager-contact-review.ts.txt",
+      "source_sha256": "1de3367cbda934726332d1d08f491eb66b259dff1621b02043983d2df08e018b",
+      "retained_sha256": "1de3367cbda934726332d1d08f491eb66b259dff1621b02043983d2df08e018b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/ready.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/ready.json",
+      "source_sha256": "6057bcb887444e84edc788ee86b153005eb76cb05f2fcd47e8d6fb4693e85412",
+      "retained_sha256": "6057bcb887444e84edc788ee86b153005eb76cb05f2fcd47e8d6fb4693e85412",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/test/fixtures/manager-contact-preview-v1.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/test/fixtures/manager-contact-preview-v1.json",
+      "source_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "retained_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/test/unit/agents/test_prepared_contact_time.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/test/unit/agents/test_prepared_contact_time.py.txt",
+      "source_sha256": "61394981bd230ba7d1a694db55e11dd9a3d205754e63130f8d9d6dfeebc9358f",
+      "retained_sha256": "61394981bd230ba7d1a694db55e11dd9a3d205754e63130f8d9d6dfeebc9358f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/test/unit/domain/test_manager_contact_preview_time.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/test/unit/domain/test_manager_contact_preview_time.py.txt",
+      "source_sha256": "b157102bcc8bdefe84d6ddbe689fc14b8de93b37b01c2714d97e513ad431d3c8",
+      "retained_sha256": "b157102bcc8bdefe84d6ddbe689fc14b8de93b37b01c2714d97e513ad431d3c8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/test/unit/infrastructure/test_manager_contact_approval_time.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/test/unit/infrastructure/test_manager_contact_approval_time.py.txt",
+      "source_sha256": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+      "retained_sha256": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/web/components/DecisionReviewCard.time.test.tsx",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/web/components/DecisionReviewCard.time.test.tsx.txt",
+      "source_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "retained_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-ready/web/lib/manager-contact-review.time.test.ts",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-ready/web/lib/manager-contact-review.time.test.ts.txt",
+      "source_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "retained_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-source-applied.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-source-applied.json",
+      "source_sha256": "286eeadf0304b607eea592a3c896445a38f34df95db304bdc8bce19ad2ce4be3",
+      "retained_sha256": "286eeadf0304b607eea592a3c896445a38f34df95db304bdc8bce19ad2ce4be3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-source-format.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-source-format.txt",
+      "source_sha256": "1dc6a19feae160e87088a6a505f8844ac8bfdaf9001c9c3cc558beceb0f6c9d9",
+      "retained_sha256": "1dc6a19feae160e87088a6a505f8844ac8bfdaf9001c9c3cc558beceb0f6c9d9",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-test-format.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-test-format.txt",
+      "source_sha256": "57665f8f94db190391552fe35db2d14dc54923cfb16d6816f0d8ff5f3c9cd4a6",
+      "retained_sha256": "57665f8f94db190391552fe35db2d14dc54923cfb16d6816f0d8ff5f3c9cd4a6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/canonical-tests-applied.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/canonical-tests-applied.json",
+      "source_sha256": "c1c0f3be1722f630a8cc561f9c15e2d89eeb01bfbe95c342b9972a7b918cadff",
+      "retained_sha256": "c1c0f3be1722f630a8cc561f9c15e2d89eeb01bfbe95c342b9972a7b918cadff",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/db-ready/0163_manager_contact_reviewed_time.sql",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/db-ready/0163_manager_contact_reviewed_time.sql",
+      "source_sha256": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017",
+      "retained_sha256": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/db-ready/canonical-migration-applied.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/db-ready/canonical-migration-applied.json",
+      "source_sha256": "ba2693dc0a4a2fcc39d8354d4b42440245bf57fe80718d4f3504543803eab20b",
+      "retained_sha256": "ba2693dc0a4a2fcc39d8354d4b42440245bf57fe80718d4f3504543803eab20b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/db-ready/ready.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/db-ready/ready.json",
+      "source_sha256": "b7dfc5fad8852e63ef5bf49eec07d6b27b47d70924e999c1a95ab7949af9404c",
+      "retained_sha256": "b7dfc5fad8852e63ef5bf49eec07d6b27b47d70924e999c1a95ab7949af9404c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/db-ready/test_manager_contact_reviewed_time_pg.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/db-ready/test_manager_contact_reviewed_time_pg.py.txt",
+      "source_sha256": "3e46a332244c5bf5685fc6be90073fdcd5dc8b02bc901f9571fcdf7bb4790599",
+      "retained_sha256": "3e46a332244c5bf5685fc6be90073fdcd5dc8b02bc901f9571fcdf7bb4790599",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/domain-green1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/domain-green1-result.json",
+      "source_sha256": "c440844b1ba913873086fda20ec44aee40e2af0c7d530ff5d9b6d19181f9604e",
+      "retained_sha256": "c440844b1ba913873086fda20ec44aee40e2af0c7d530ff5d9b6d19181f9604e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/domain-green1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/domain-green1.txt",
+      "source_sha256": "43c7ca9e0059f7df96d12a529fe2c409a8cf2cce7dfdea925ba27633a3aae55e",
+      "retained_sha256": "43c7ca9e0059f7df96d12a529fe2c409a8cf2cce7dfdea925ba27633a3aae55e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/domain-red1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/domain-red1-result.json",
+      "source_sha256": "3bedb39c96cfa59535bc8647ec8a1cda9493f3815476bbbb45bedaa0486bccee",
+      "retained_sha256": "3bedb39c96cfa59535bc8647ec8a1cda9493f3815476bbbb45bedaa0486bccee",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/domain-red1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/domain-red1.txt",
+      "source_sha256": "72702d91f16e15b164189b4886b71dd8ee316f80a2a97e198450679a6d75f6b6",
+      "retained_sha256": "72702d91f16e15b164189b4886b71dd8ee316f80a2a97e198450679a6d75f6b6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/legacy-byte-golden.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/legacy-byte-golden.json",
+      "source_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "retained_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/manager_contact_preview.before.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/manager_contact_preview.before.py.txt",
+      "source_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+      "retained_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/manager_contact_preview.candidate.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/manager_contact_preview.candidate.py.txt",
+      "source_sha256": "7af825a700e66f095015b59b5324f086f483f66c06799cb09e2ba78e5fc11928",
+      "retained_sha256": "7af825a700e66f095015b59b5324f086f483f66c06799cb09e2ba78e5fc11928",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/prepared_decision_seam.before.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/prepared_decision_seam.before.py.txt",
+      "source_sha256": "5bc1a2d06dab96f18517b50c6c559c51978f45062a96976bf716cdbab7fb806f",
+      "retained_sha256": "5bc1a2d06dab96f18517b50c6c559c51978f45062a96976bf716cdbab7fb806f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/prepared_decision_seam.candidate.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/prepared_decision_seam.candidate.py.txt",
+      "source_sha256": "dc63cc0efdf245ee46969b8c2345e33965d306463fce6a37a88597f308bad192",
+      "retained_sha256": "dc63cc0efdf245ee46969b8c2345e33965d306463fce6a37a88597f308bad192",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/product_approvals.before.py.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/product_approvals.before.py.txt",
+      "source_sha256": "c9018e64ed7730b19c41af767216bb17784012a61c08fb0ebd9b234504f72496",
+      "retained_sha256": "c9018e64ed7730b19c41af767216bb17784012a61c08fb0ebd9b234504f72496",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/product_approvals.candidate.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/product_approvals.candidate.py.txt",
+      "source_sha256": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b",
+      "retained_sha256": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/run.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/run.py.txt",
+      "source_sha256": "79a9c85d08a97dc6ed0d91a9c4740597f706e61cd03ca74a1df09e513e47fec1",
+      "retained_sha256": "79a9c85d08a97dc6ed0d91a9c4740597f706e61cd03ca74a1df09e513e47fec1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/run_adapter.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/run_adapter.py.txt",
+      "source_sha256": "b39dff5dcfe2ca2f31912b4da547bece8ce8d2ec0a3abc639274ac09c8f42d31",
+      "retained_sha256": "b39dff5dcfe2ca2f31912b4da547bece8ce8d2ec0a3abc639274ac09c8f42d31",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/run_transport.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/run_transport.py.txt",
+      "source_sha256": "dda49bad21f7b5e8188ebdfcc847cdea3e41d9dba3e0b6ad01020ea6e3ca03c3",
+      "retained_sha256": "dda49bad21f7b5e8188ebdfcc847cdea3e41d9dba3e0b6ad01020ea6e3ca03c3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/test_adapter_v2.py.txt",
+      "source_sha256": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+      "retained_sha256": "88a097897243418aa2163ad111f45069a7d7d1e9da8647381a9f41e82875636c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_preview_v2.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/test_preview_v2.py.txt",
+      "source_sha256": "283f7e72f3804757cd4c8e2263089468e70cef55cb2da0c2c6948289efbde99e",
+      "retained_sha256": "283f7e72f3804757cd4c8e2263089468e70cef55cb2da0c2c6948289efbde99e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/test_transport_v2.py.txt",
+      "source_sha256": "25507c207103ca75f457d3b09a1e0b3844ad15626510e37a81b1222ff5ca2761",
+      "retained_sha256": "25507c207103ca75f457d3b09a1e0b3844ad15626510e37a81b1222ff5ca2761",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/transport-candidate.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/transport-candidate.json",
+      "source_sha256": "252c11b8db53c8e824071bee58f7f9b98a544728aec4b13bc586146067147759",
+      "retained_sha256": "252c11b8db53c8e824071bee58f7f9b98a544728aec4b13bc586146067147759",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/transport-green1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/transport-green1-result.json",
+      "source_sha256": "441cda3e6f721cedc57cdceb1f35e1619ebba75c5f88dbdca0f7bedd337f92c8",
+      "retained_sha256": "441cda3e6f721cedc57cdceb1f35e1619ebba75c5f88dbdca0f7bedd337f92c8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/transport-green1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/transport-green1.txt",
+      "source_sha256": "28e0e17d8e7ac2ee7c7b867e30b78009339d2bf4cf4164cb925e8425b0fef510",
+      "retained_sha256": "28e0e17d8e7ac2ee7c7b867e30b78009339d2bf4cf4164cb925e8425b0fef510",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/transport-red1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/transport-red1-result.json",
+      "source_sha256": "e29cd03d3769e1c763d1f1e58bae57e65dcfe11999032f96a1cdbe9f84aa6c7f",
+      "retained_sha256": "e29cd03d3769e1c763d1f1e58bae57e65dcfe11999032f96a1cdbe9f84aa6c7f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/transport-red1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/transport-red1.txt",
+      "source_sha256": "9f383b2201786cee93033232e0a12981d2097c3e080e2e1cc1660d197603e34e",
+      "retained_sha256": "9f383b2201786cee93033232e0a12981d2097c3e080e2e1cc1660d197603e34e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/DecisionReviewCard.tsx",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/DecisionReviewCard.tsx.txt",
+      "source_sha256": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+      "retained_sha256": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/DecisionReviewCard.tsx.before.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/DecisionReviewCard.tsx.before.txt",
+      "source_sha256": "3e40d8d25462f917b25d3f1423440b05a59006eb7ed6f616c046e3853c399ba8",
+      "retained_sha256": "3e40d8d25462f917b25d3f1423440b05a59006eb7ed6f616c046e3853c399ba8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/approval-queue.ts",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/approval-queue.ts.txt",
+      "source_sha256": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+      "retained_sha256": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/approval-queue.ts.before.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/approval-queue.ts.before.txt",
+      "source_sha256": "307671e317c0c806a322ad7b97ec134f516ddfcbc72bb46ce19a14e90fdb2563",
+      "retained_sha256": "307671e317c0c806a322ad7b97ec134f516ddfcbc72bb46ce19a14e90fdb2563",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/candidate.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/candidate.json",
+      "source_sha256": "f077b4797eb85cfb3c598e8e6c8518968e85d981bd5c108d313e3bc698b22985",
+      "retained_sha256": "f077b4797eb85cfb3c598e8e6c8518968e85d981bd5c108d313e3bc698b22985",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/manager-contact-review.ts",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/manager-contact-review.ts.txt",
+      "source_sha256": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+      "retained_sha256": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/manager-contact-review.ts.before.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/manager-contact-review.ts.before.txt",
+      "source_sha256": "1de3367cbda934726332d1d08f491eb66b259dff1621b02043983d2df08e018b",
+      "retained_sha256": "1de3367cbda934726332d1d08f491eb66b259dff1621b02043983d2df08e018b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/preview-v2.test.ts.txt",
+      "source_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "retained_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx.txt",
+      "source_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "retained_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/run.py",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/run.py.txt",
+      "source_sha256": "826125c478004ad32a1a23ff53bab916b9c417517c76fe6444b3be7a956aa916",
+      "retained_sha256": "826125c478004ad32a1a23ff53bab916b9c417517c76fe6444b3be7a956aa916",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/vitest.config.mts",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/vitest.config.mts.txt",
+      "source_sha256": "ee0fb83f2ca2317068e6beff90cb91c22fabccfd8bd2188d16900cb7c05b6fe7",
+      "retained_sha256": "ee0fb83f2ca2317068e6beff90cb91c22fabccfd8bd2188d16900cb7c05b6fe7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/web-green1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/web-green1-result.json",
+      "source_sha256": "437d4be1849d5bbfc0714cf41b01e4e4c7b0608a288170f6c093ec0549055f5e",
+      "retained_sha256": "437d4be1849d5bbfc0714cf41b01e4e4c7b0608a288170f6c093ec0549055f5e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/web-green1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/web-green1.txt",
+      "source_sha256": "56a6d6e6c2b8729b0df42c340cb62df32c1529ed80524f049b12459008302afa",
+      "retained_sha256": "56a6d6e6c2b8729b0df42c340cb62df32c1529ed80524f049b12459008302afa",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/web-red1-result.json",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/web-red1-result.json",
+      "source_sha256": "3a36f371089e025fa04202d0e86f5b0fc64c3ebd9d17bd2c838e5b833de06918",
+      "retained_sha256": "3a36f371089e025fa04202d0e86f5b0fc64c3ebd9d17bd2c838e5b833de06918",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/web/web-red1.txt",
+      "retained": "external-candidates/plan68-contact-preview-v2-draft/web/web-red1.txt",
+      "source_sha256": "13ce96dfd127e4be5169736d068f8c7c0be10410822622749105405b33d36b9c",
+      "retained_sha256": "13ce96dfd127e4be5169736d068f8c7c0be10410822622749105405b33d36b9c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/canonical-applied.json",
+      "retained": "external-delivery-domain/canonical-applied.json",
+      "source_sha256": "49d1cb63334cc3486e5cbb8a3208c1e4ff5e85d1cba34efd33d16728b6f8934e",
+      "retained_sha256": "49d1cb63334cc3486e5cbb8a3208c1e4ff5e85d1cba34efd33d16728b6f8934e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/ready.json",
+      "retained": "external-delivery-domain/ready.json",
+      "source_sha256": "59acf6136c59c76ab07c6ac0ffbf9be93ec2ccf31a4dc9e85592d1f0a180db06",
+      "retained_sha256": "59acf6136c59c76ab07c6ac0ffbf9be93ec2ccf31a4dc9e85592d1f0a180db06",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/src/domain/services/manager_contact_delivery.py",
+      "retained": "external-delivery-domain/src/domain/services/manager_contact_delivery.py.txt",
+      "source_sha256": "9a8271e1cfbbe1632e6dfd8346a4cdef94bf4b3ea36f32ccd333357947e99067",
+      "retained_sha256": "9a8271e1cfbbe1632e6dfd8346a4cdef94bf4b3ea36f32ccd333357947e99067",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/src/domain/services/manager_contact_selection.py",
+      "retained": "external-delivery-domain/src/domain/services/manager_contact_selection.py.txt",
+      "source_sha256": "b5f94d688aa5fbbb72f243b71a016c40abd713e775c7f8bd7a11d9d3791c3185",
+      "retained_sha256": "b5f94d688aa5fbbb72f243b71a016c40abd713e775c7f8bd7a11d9d3791c3185",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/test/unit/domain/test_manager_contact_delivery.py",
+      "retained": "external-delivery-domain/test/unit/domain/test_manager_contact_delivery.py.txt",
+      "source_sha256": "265b3fd6e908e8dccb3c162814d20379b96757281d285ab09720e0dc3ba361e4",
+      "retained_sha256": "265b3fd6e908e8dccb3c162814d20379b96757281d285ab09720e0dc3ba361e4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/test/unit/domain/test_manager_contact_delivery_time.py",
+      "retained": "external-delivery-domain/test/unit/domain/test_manager_contact_delivery_time.py.txt",
+      "source_sha256": "09dd7cf689a2c3ccdea10a4af9f6f7355d11d211e8c29f314ce874a9ca1fb953",
+      "retained_sha256": "09dd7cf689a2c3ccdea10a4af9f6f7355d11d211e8c29f314ce874a9ca1fb953",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/delivery-domain-ready/test/unit/domain/test_manager_contact_selection.py",
+      "retained": "external-delivery-domain/test/unit/domain/test_manager_contact_selection.py.txt",
+      "source_sha256": "7c085a7fbe7b3b8be13812a4fb4928d95e47f8717e2dd3360eb532b1c287240d",
+      "retained_sha256": "7c085a7fbe7b3b8be13812a4fb4928d95e47f8717e2dd3360eb532b1c287240d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_preview.py",
+      "retained": "canonical-source/src/domain/services/manager_contact_preview.py.txt",
+      "source_sha256": "c517a2cee45a71692f8f15796a3c0f357c8e5847895a17c481d832ffbf1dcd6f",
+      "retained_sha256": "c517a2cee45a71692f8f15796a3c0f357c8e5847895a17c481d832ffbf1dcd6f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/value_objects/approval_saga.py",
+      "retained": "canonical-source/src/domain/value_objects/approval_saga.py.txt",
+      "source_sha256": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+      "retained_sha256": "5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/prepared_decision_seam.py",
+      "retained": "canonical-source/src/infrastructure/agents/prepared_decision_seam.py.txt",
+      "source_sha256": "ea6800a9de745241be8c487e06d69fea7c23b5bdec3dab63a1873d1feadcd4ec",
+      "retained_sha256": "ea6800a9de745241be8c487e06d69fea7c23b5bdec3dab63a1873d1feadcd4ec",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/product_approvals.py",
+      "retained": "canonical-source/src/infrastructure/api/product_approvals.py.txt",
+      "source_sha256": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b",
+      "retained_sha256": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/kernel/approval_reader.py",
+      "retained": "canonical-source/src/infrastructure/kernel/approval_reader.py.txt",
+      "source_sha256": "44a58b909ad708961cf1cf1bfa822a36f974fd6dc2d3657f2e6a9dcc03628169",
+      "retained_sha256": "44a58b909ad708961cf1cf1bfa822a36f974fd6dc2d3657f2e6a9dcc03628169",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/outbox/aggregate_saga.py",
+      "retained": "canonical-source/src/infrastructure/outbox/aggregate_saga.py.txt",
+      "source_sha256": "c2b58b099b237196ed62607a6a6a119844d0aa23a4ccd003ea060609f75dde5b",
+      "retained_sha256": "c2b58b099b237196ed62607a6a6a119844d0aa23a4ccd003ea060609f75dde5b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DecisionReviewCard.tsx",
+      "retained": "canonical-source/web/components/DecisionReviewCard.tsx.txt",
+      "source_sha256": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+      "retained_sha256": "4de3a53188f20b46978b82a55e527f8a91949ddcdb6fc58835febd7d853a50b6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/approval-queue.ts",
+      "retained": "canonical-source/web/lib/approval-queue.ts.txt",
+      "source_sha256": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+      "retained_sha256": "703c9f867a1726a7129a8a6d7b576d14e3b8b04aa3b53c470946253ab0cb3ffb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/manager-contact-review.ts",
+      "retained": "canonical-source/web/lib/manager-contact-review.ts.txt",
+      "source_sha256": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+      "retained_sha256": "37face57c76393a4dcdfccd154c4b2e6a7762690a0ea0f601c7de631c5ca4338",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_delivery.py",
+      "retained": "canonical-source/src/domain/services/manager_contact_delivery.py.txt",
+      "source_sha256": "3da6f9f025a3b47e48748a376ce87684327e68edab3777b15623d6156402fccc",
+      "retained_sha256": "3da6f9f025a3b47e48748a376ce87684327e68edab3777b15623d6156402fccc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_selection.py",
+      "retained": "canonical-source/src/domain/services/manager_contact_selection.py.txt",
+      "source_sha256": "46d0862a9faee93c3dcbcb9e7df16a36a5cadc5174f2579850ccfc91d95a7258",
+      "retained_sha256": "46d0862a9faee93c3dcbcb9e7df16a36a5cadc5174f2579850ccfc91d95a7258",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0162_approved_action_step_start_time.sql",
+      "retained": "canonical-source/src/infrastructure/persistence/migrations/0162_approved_action_step_start_time.sql",
+      "source_sha256": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66",
+      "retained_sha256": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql",
+      "retained": "canonical-source/src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql",
+      "source_sha256": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017",
+      "retained_sha256": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/fixtures/approved-action-start-v1.json",
+      "retained": "canonical-source/test/fixtures/approved-action-start-v1.json",
+      "source_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "retained_sha256": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/fixtures/manager-contact-preview-v1.json",
+      "retained": "canonical-source/test/fixtures/manager-contact-preview-v1.json",
+      "source_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "retained_sha256": "eeae8daf5973a2ba55ca9553c97e51a23999d8b963cdf22dea7b49c591f8c6f2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_approved_action_start_pg.py",
+      "retained": "canonical-source/test/integration/test_approved_action_start_pg.py.txt",
+      "source_sha256": "25112e389d477d49b30a5eb0ee0d97d96f3564fd36af7ec0758ad1e38cdc225b",
+      "retained_sha256": "25112e389d477d49b30a5eb0ee0d97d96f3564fd36af7ec0758ad1e38cdc225b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_reviewed_time_pg.py",
+      "retained": "canonical-source/test/integration/test_manager_contact_reviewed_time_pg.py.txt",
+      "source_sha256": "6a5e68421b5833b8a3ba6fb644fcdf996a418725f0eff52359ff2f2815aae05d",
+      "retained_sha256": "6a5e68421b5833b8a3ba6fb644fcdf996a418725f0eff52359ff2f2815aae05d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/agents/test_prepared_contact_time.py",
+      "retained": "canonical-source/test/unit/agents/test_prepared_contact_time.py.txt",
+      "source_sha256": "f20a69fbfceebbb13067c9c1bf2134d96121160ef04586cbe4fe5b48dee1fe47",
+      "retained_sha256": "f20a69fbfceebbb13067c9c1bf2134d96121160ef04586cbe4fe5b48dee1fe47",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_approved_action_start.py",
+      "retained": "canonical-source/test/unit/domain/test_approved_action_start.py.txt",
+      "source_sha256": "71110c8d65d5d4c5cfa8e244a8997d668a68a2fdbb4f6adad1649483d28b6a0d",
+      "retained_sha256": "71110c8d65d5d4c5cfa8e244a8997d668a68a2fdbb4f6adad1649483d28b6a0d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_manager_contact_delivery.py",
+      "retained": "canonical-source/test/unit/domain/test_manager_contact_delivery.py.txt",
+      "source_sha256": "5ccf4e8792446a80753570af20e96b898cad15818bc92d3f0ed717e149e42b4f",
+      "retained_sha256": "5ccf4e8792446a80753570af20e96b898cad15818bc92d3f0ed717e149e42b4f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_manager_contact_delivery_time.py",
+      "retained": "canonical-source/test/unit/domain/test_manager_contact_delivery_time.py.txt",
+      "source_sha256": "250af4e2eccb17f480964ecba00e48900ad73b9edc2c4c2a22e9792cc208383f",
+      "retained_sha256": "250af4e2eccb17f480964ecba00e48900ad73b9edc2c4c2a22e9792cc208383f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_manager_contact_preview_time.py",
+      "retained": "canonical-source/test/unit/domain/test_manager_contact_preview_time.py.txt",
+      "source_sha256": "2c3507282c6c27a82db1ffe00e8a3faf069e2e91034855f633c2c5188850c4f1",
+      "retained_sha256": "2c3507282c6c27a82db1ffe00e8a3faf069e2e91034855f633c2c5188850c4f1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_manager_contact_selection.py",
+      "retained": "canonical-source/test/unit/domain/test_manager_contact_selection.py.txt",
+      "source_sha256": "20840d5e3ac1c0c428bc8f00ee558f2f4e8340a4e3216d09f87caa72e80d5127",
+      "retained_sha256": "20840d5e3ac1c0c428bc8f00ee558f2f4e8340a4e3216d09f87caa72e80d5127",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/infrastructure/test_manager_contact_approval_time.py",
+      "retained": "canonical-source/test/unit/infrastructure/test_manager_contact_approval_time.py.txt",
+      "source_sha256": "6c398869be3950f3c6a1bf1ba0e646b01d4945187b86b2f5fb51bcc4ec7f4972",
+      "retained_sha256": "6c398869be3950f3c6a1bf1ba0e646b01d4945187b86b2f5fb51bcc4ec7f4972",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DecisionReviewCard.time.test.tsx",
+      "retained": "canonical-source/web/components/DecisionReviewCard.time.test.tsx.txt",
+      "source_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "retained_sha256": "1274f5cb67de0a9d2d20b0ccfcc31d80d77a2e0ec28c5c495f529b70e281befc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/manager-contact-review.time.test.ts",
+      "retained": "canonical-source/web/lib/manager-contact-review.time.test.ts.txt",
+      "source_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "retained_sha256": "5f54301028be348249563108ba31673b062653a2103b519202bb42bfad9bb0fc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+      "retained": "orchestration/run-plan68-canonical-phase.py.txt",
+      "source_sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938",
+      "retained_sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-web-phase.py",
+      "retained": "orchestration/run-plan68-canonical-web-phase.py.txt",
+      "source_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "retained_sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-web-gate.py",
+      "retained": "orchestration/run-plan68-canonical-web-gate.py.txt",
+      "source_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "retained_sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-not-before-tests.py",
+      "retained": "orchestration/apply-not-before-tests.py.txt",
+      "source_sha256": "1f53277e2d8d6a9a80840682064c7350c33ee129b25b8e15954e36759067379e",
+      "retained_sha256": "1f53277e2d8d6a9a80840682064c7350c33ee129b25b8e15954e36759067379e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-not-before-source.py",
+      "retained": "orchestration/apply-not-before-source.py.txt",
+      "source_sha256": "15beb458be21673aba49721621e45eb0c82954650479cba2b8d3eb289d5c9c69",
+      "retained_sha256": "15beb458be21673aba49721621e45eb0c82954650479cba2b8d3eb289d5c9c69",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-v2-tests.py",
+      "retained": "orchestration/apply-contact-v2-tests.py.txt",
+      "source_sha256": "2d59a58980c8221f18c60efdd89990ed9e851adff04836a54ee932b128be7bbc",
+      "retained_sha256": "2d59a58980c8221f18c60efdd89990ed9e851adff04836a54ee932b128be7bbc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-v2-source.py",
+      "retained": "orchestration/apply-contact-v2-source.py.txt",
+      "source_sha256": "9de1dc8d6089651ac2b23f8324c5c1dc08ed6dbb80fe2606d9f4f4e66c2e8ca8",
+      "retained_sha256": "9de1dc8d6089651ac2b23f8324c5c1dc08ed6dbb80fe2606d9f4f4e66c2e8ca8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/prepare-contact-v2-canonical-tests.py",
+      "retained": "orchestration/prepare-contact-v2-canonical-tests.py.txt",
+      "source_sha256": "fb97d683ef845e5b9c76f247cd286ddfb32aac8290533b647fd22f25a2e6f927",
+      "retained_sha256": "fb97d683ef845e5b9c76f247cd286ddfb32aac8290533b647fd22f25a2e6f927",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/prepare-contact-delivery-domain.py",
+      "retained": "orchestration/prepare-contact-delivery-domain.py.txt",
+      "source_sha256": "2d024be9b598bf06fecd1fe21ebbf2912b8e3ed2bf24c1979a9e6b2bdd71df02",
+      "retained_sha256": "2d024be9b598bf06fecd1fe21ebbf2912b8e3ed2bf24c1979a9e6b2bdd71df02",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/prepare-contact-v2-db.py",
+      "retained": "orchestration/prepare-contact-v2-db.py.txt",
+      "source_sha256": "7eb7781226d9ff18df3f7d1a2232c525099edbb5b9b9896d4f4315c320c4eac2",
+      "retained_sha256": "7eb7781226d9ff18df3f7d1a2232c525099edbb5b9b9896d4f4315c320c4eac2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-contact-prerequisites.py",
+      "retained": "orchestration/checkpoint-contact-prerequisites.py.txt",
+      "source_sha256": "5bc7e50132bed38d9cc97fb5801f1aabdd8e9b8c8a54e69ba4ea57b053c53acf",
+      "retained_sha256": "5bc7e50132bed38d9cc97fb5801f1aabdd8e9b8c8a54e69ba4ea57b053c53acf",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Counts overlap and are not summed. notbefore-red1 PG7 were fixture return-contract failures, not owning PG RED; corrected red2 actual16fail4pass. New delivery modules RED3 missing-contract collection errors, not3 executed failures. Contact v2 DB raw app-role rows prove public constraints, not trusted current source/default preparation. All generic contact approval/dispatch fences remain closed. No new human grants/principal/queue/external send/model quality acceptance. Clean literal full remains due at contact contract/cohort closure."
+}

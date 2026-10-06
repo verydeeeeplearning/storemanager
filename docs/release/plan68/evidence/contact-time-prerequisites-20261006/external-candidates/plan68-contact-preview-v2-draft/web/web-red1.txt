@@ -1,0 +1,265 @@
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic' }`
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic' }`
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts (11 tests | 3 failed) 7ms
+     × reads exact v2 time without private fields and preserves old v1 display 3ms
+     × compares the exact followup microsecond against its UTC window 0ms
+     × requires the queue reference to match the parsed public schema version 1ms
+ ❯ |components| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx (2 tests | 2 failed) 26ms
+   × shows the exact reviewed followup instant in Korea time and changed-time re-review 14ms
+   × does not invent a followup instant for a legacy count-only approval 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx > shows the exact reviewed followup instant in Korea time and changed-time re-review
+TestingLibraryElementError: Unable to find an element with the text: 후속 문의 시각. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mrole[39m=[32m"status"[39m
+    [36m>[39m
+      [0m현재 연락 범위를 확인하지 못했습니다. 새 근거를 확인해야 승인할 수 있습니다. 이 요청을 반려할 수 있습니다.[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx:17:17
+     15|   const previous = v2('2026-10-05T08:29:05.123456+00:00');
+     16|   const { container } = render(<DecisionReviewCard preview={parseManag…
+     17|   expect(screen.getByText('후속 문의 시각')).toBeTruthy();
+       |                 ^
+     18|   expect(screen.getByText('2026년 10월 5일 17:30:05.123456')).toBeTruthy(…
+     19|   expect(screen.getByText('후속 문의 시각이 바뀌었습니다.')).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |components| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx > does not invent a followup instant for a legacy count-only approval
+TestingLibraryElementError: Unable to find an element with the text: /후속 시각이 정해지지 않았습니다/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"연락 승인 범위"[39m
+    [36m>[39m
+      [36m<h3>[39m
+        [0m이 연락 범위를 검토합니다[0m
+      [36m</h3>[39m
+      [36m<dl[39m
+        [33mclass[39m=[32m"approval-basis"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m연락 목적[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m거래 안내[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m수신자[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m2[0m
+            [0m명 · 검토된 직원에게만 연락합니다[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m채널[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m앱[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m기간[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [36m<time[39m
+              [33mdatetime[39m=[32m"2026-10-05T08:00:00+00:00"[39m
+            [36m>[39m
+              [0m2026년 10월 5일 17:00:00[0m
+            [36m</time>[39m
+            [0m – [0m
+            [36m<time[39m
+              [33mdatetime[39m=[32m"2026-10-05T12:00:00+00:00"[39m
+            [36m>[39m
+              [0m2026년 10월 5일 21:00:00[0m
+            [36m</time>[39m
+            [36m<span>[39m
+              [0m (시작 포함 · 종료 제외 · 한국 시간)[0m
+            [36m</span>[39m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m횟수 한도[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m수신자별 최초 1회 · 미응답 후속 최대 [0m
+            [0m1[0m
+            [0m회[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m발신 주체[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m매니저 서비스[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m검토 버전[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [0m판단 v[0m
+            [0m2[0m
+            [0m · 선택 v[0m
+            [0m3[0m
+            [0m · 업무 v[0m
+            [0m4[0m
+          [36m</dd>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<dt>[39m
+            [0m검토 기한[0m
+          [36m</dt>[39m
+          [36m<dd>[39m
+            [36m<time[39m
+              [33mdatetime[39m=[32m"2026-10-05T10:00:00+00:00"[39m
+            [36m>[39m
+              [0m2026년 10월 5일 19:00:00[0m
+            [36m</time>[39m
+            [36m<span>[39m
+              [0m (검토 기한 직전까지 · 한국 시간)[0m
+            [36m</span>[39m
+          [36m</dd>[39m
+        [36m</div>[39m
+      [36m</dl>[39m
+      [36m<p[39m
+        [33mstyle[39m=[32m"white-space: pre-wrap;"[39m
+      [36m>[39m
+        [0m오늘 17시부터 21시까지 근무 가능한 시간을 알려 주세요.[0m
+      [36m</p>[39m
+      [36m<details>[39m
+        [36m<summary>[39m
+          [0m검토된 수신자와 발신 주체 식별자[0m
+        [36m</summary>[39m
+        [36m<ul>[39m
+          [36m<li>[39m
+            [0maaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1[0m
+          [36m</li>[39m
+          [36m<li>[39m
+            [0maaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2[0m
+          [36m</li>[39m
+        [36m</ul>[39m
+        [36m<p>[39m
+          [0m발신 주체: [0m
+          [0maaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3[0m
+        [36m</p>[39m
+      [36m</details>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m승인이 기록되어도 발송·응답·근무 확정이 완료된 것은 아닙니다. 승인하지 않은 수신자·문구·기간·추가 연락에는 적용되지 않습니다.[0m
+      [36m</p>[39m
+      [36m<a[39m
+        [33mhref[39m=[32m"/cases/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7"[39m
+      [36m>[39m
+        [0m업무 확인[0m
+      [36m</a>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.tsx:26:17
+     24| it('does not invent a followup instant for a legacy count-only approva…
+     25|   render(<DecisionReviewCard preview={parseManagerContactReview(manage…
+     26|   expect(screen.getByText(/후속 시각이 정해지지 않았습니다/)).toBeTruthy();
+       |                 ^
+     27| });
+     28|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |lib| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts > explicit reviewed followup instant public display > reads exact v2 time without private fields and preserves old v1 display
+AssertionError: expected null to match object { schemaVersion: 2, …(1) }
+
+- Expected:
+{
+  "followupAt": "2026-10-05T08:30:00+00:00",
+  "schemaVersion": 2,
+}
+
++ Received:
+null
+
+ ❯ ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts:14:45
+     12| describe('explicit reviewed followup instant public display', () => {
+     13|   it('reads exact v2 time without private fields and preserves old v1 …
+     14|     expect(parseManagerContactReview(v2())).toMatchObject({ schemaVers…
+       |                                             ^
+     15|     expect(parseManagerContactReview(managerContactFixture())).toMatch…
+     16|     expect(JSON.stringify(parseManagerContactReview(v2()))).not.toMatc…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |lib| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts > explicit reviewed followup instant public display > compares the exact followup microsecond against its UTC window
+AssertionError: expected undefined to be '2026-10-05T17:00:00.000001+09:00' // Object.is equality
+
+- Expected:
+"2026-10-05T17:00:00.000001+09:00"
+
++ Received:
+undefined
+
+ ❯ ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts:37:58
+     35|     value.contact.window_end = '2026-10-05T08:00:00.001000+00:00';
+     36|     value.review_expires_at = value.contact.window_end;
+     37|     expect(parseManagerContactReview(value)?.followupAt).toBe(value.co…
+       |                                                          ^
+     38|     value.contact.followup_at = '2026-10-05T17:00:00.000000+09:00';
+     39|     expect(parseManagerContactReview(value)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |lib| ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts > explicit reviewed followup instant public display > requires the queue reference to match the parsed public schema version
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ ../../../../2026-10-06/task/plan68-contact-preview-v2-draft/web/preview-v2.test.ts:52:37
+     50|     };
+     51|     const item = parseApprovalQueue({ items: [row] })!.items[0];
+     52|     expect(item.contactUnavailable).toBe(false);
+       |                                     ^
+     53|     expect(item.managerContact?.followupAt).toBe(payload.contact.follo…
+     54|     expect(item.previewHash).toBe('f'.repeat(64));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 8 passed (13)
+   Start at  10:33:15
+   Duration  1.00s (transform 54ms, setup 160ms, import 71ms, tests 32ms, environment 669ms)
+

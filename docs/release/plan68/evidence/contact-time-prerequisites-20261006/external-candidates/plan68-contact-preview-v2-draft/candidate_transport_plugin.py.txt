@@ -1,0 +1,17 @@
+"""Explicit isolated transport candidate; no policy, DB or outcome override."""
+import importlib.util
+import os
+from pathlib import Path
+import sys
+
+import candidate_adapter_plugin
+
+if os.environ.get('PLAN68_TRANSPORT_CANDIDATE')=='1':
+    for name, filename in [
+        ('src.infrastructure.agents.prepared_decision_seam','prepared_decision_seam.candidate.py'),
+        ('src.infrastructure.api.product_approvals','product_approvals.candidate.py'),
+    ]:
+        spec=importlib.util.spec_from_file_location(name,Path(__file__).with_name(filename))
+        candidate=importlib.util.module_from_spec(spec)
+        sys.modules[name]=candidate
+        spec.loader.exec_module(candidate)

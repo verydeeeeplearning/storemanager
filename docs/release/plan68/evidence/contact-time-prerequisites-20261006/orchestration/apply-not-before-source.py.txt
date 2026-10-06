@@ -1,0 +1,41 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = base / 'plan68-not-before-draft'
+red_root = base / 'plan68-canonical-phases/notbefore-red2'
+red = json.loads((red_root / 'result.json').read_text())
+assert red['status'] == 'completed' and red['exit_code'] == 1 and not red['source_changed']
+assert not (root / 'canonical-source-applied.json').exists()
+meta = json.loads((root / 'infra-candidates.json').read_text())
+items = [(relative, Path(row['candidate']), row['before_sha256'], row['sha256'])
+         for relative, row in meta['files'].items()]
+items += [('src/domain/value_objects/approval_saga.py', root / 'approval_saga.candidate.py',
+           '12285b8186fa9cf29c1c8417a4fec6f672a1c4a78bd0ef9bf72c3f696512830f',
+           '5ffb8e9969883d282dad6efdb9b90668089c36a06723cfb8633966af77035450')]
+migration = repo / 'src/infrastructure/persistence/migrations/0162_approved_action_step_start_time.sql'
+assert not migration.exists()
+for relative, candidate, before, after in items:
+    assert hashlib.sha256((repo / relative).read_bytes()).hexdigest() == before, relative
+    assert hashlib.sha256(candidate.read_bytes()).hexdigest() == after, candidate
+history = root / 'canonical-before'
+assert not history.exists()
+history.mkdir()
+for relative, candidate, before, after in items:
+    (history / (Path(relative).name + '.txt')).write_bytes((repo / relative).read_bytes())
+    (repo / relative).write_bytes(candidate.read_bytes())
+migration.write_bytes((root / '0162_approved_action_step_start_time.sql.candidate.txt').read_bytes())
+source = [relative for relative, *_ in items]
+with (root / 'canonical-source-format.txt').open('w') as stream:
+    subprocess.run(['uv', 'run', '--frozen', '--no-sync', 'ruff', 'format', *source],
+                   cwd=repo, stdout=stream, stderr=subprocess.STDOUT, check=True)
+(root / 'canonical-source-applied.json').write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+    'red': red, 'canonical_files': {p: hashlib.sha256((repo / p).read_bytes()).hexdigest()
+                                   for p in [*source, str(migration.relative_to(repo))]},
+    'migration_executed': False, 'contact_authority': False,
+    'qualification': 'Existing aggregate optional start mechanics applied after actual canonical RED. PG owning GREEN pending; no new queue/role/default contact producer.'}, indent=2) + '\n')
+print('Guarded optional start mechanics and migration0162 applied; actual PG GREEN pending.')

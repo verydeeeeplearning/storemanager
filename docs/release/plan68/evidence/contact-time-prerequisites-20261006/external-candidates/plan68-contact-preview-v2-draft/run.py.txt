@@ -1,0 +1,41 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+tag = sys.argv[1]
+assert tag in {'domain-red1','domain-green1'}
+log = root/(tag+'.txt'); result = root/(tag+'-result.json')
+assert not log.exists() and not result.exists()
+env = os.environ.copy()
+for key in ['PYTEST_ADDOPTS','PYTEST_PLUGINS','DATABASE_URL','STOREOS_APP_DSN',
+            'STOREOS_SERVICE_DSN','STOREOS_TEST_APP_DSN','STOREOS_TEST_ADMIN_DSN','PLAN68_PREVIEW_CANDIDATE']:
+    env.pop(key, None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1',
+           PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root)+os.pathsep+str(repo))
+if tag == 'domain-green1':
+    env['PLAN68_PREVIEW_CANDIDATE'] = '1'
+paths = [root/'manager_contact_preview.candidate.py', root/'candidate_preview_plugin.py',
+         root/'test_preview_v2.py', root/'run.py', repo/'src/domain/services/manager_contact_preview.py',
+         repo/'test/unit/domain/test_manager_contact_preview.py']
+before = {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+command = ['uv','run','--frozen','--no-sync','pytest','-p','candidate_preview_plugin',str(root/'test_preview_v2.py')]
+if tag == 'domain-green1':
+    command.append('test/unit/domain/test_manager_contact_preview.py')
+v = {'started_at':datetime.now(timezone.utc).isoformat(), 'command':command,
+     'source_before':before, 'candidate_only':True, 'canonical_applied':False,
+     'db_or_effect_executed':False, 'qualification':'Explicit isolated domain module selection only; canonical source unchanged, actual default stager parser/queue/dispatch remain unwired.'}
+with log.open('w') as f:
+    r = subprocess.run(command,cwd=repo,env=env,stdout=f,stderr=subprocess.STDOUT)
+v.update(finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_unchanged=before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+         log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k!='source_before'}))
+print('\n'.join(log.read_text().splitlines()[-20:]))
+raise SystemExit(r.returncode)

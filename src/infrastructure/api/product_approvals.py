@@ -95,7 +95,7 @@ def _unavailable_contact_review(row: dict[str, Any]) -> dict[str, Any]:
     public_ref = (
         preview_ref
         if isinstance(preview_ref, str)
-        and re.fullmatch(r"manager-contact:v1:sha256:[0-9a-f]{64}", preview_ref)
+        and re.fullmatch(r"manager-contact:v[12]:sha256:[0-9a-f]{64}", preview_ref)
         else None
     )
     return {

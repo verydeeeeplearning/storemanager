@@ -181,7 +181,11 @@ def manager_contact_preview_from_approval(
     if (
         contact_review.manager_binding.tenant_id != tenant_id
         or contact_review.manager_binding.store_id != str(value.get("store_id"))
-        or value.get("preview_ref") != f"manager-contact:v1:sha256:{contact_review.semantic_hash}"
+        or value.get("preview_ref")
+        != (
+            f"manager-contact:v{contact_review.to_payload()['schema_version']}:"
+            f"sha256:{contact_review.semantic_hash}"
+        )
         or value.get("action_preview") != contact_review.action_preview
         or canonical_execute_before(expiry) != contact_review.review_expires_at.isoformat()
     ):
@@ -832,9 +836,10 @@ class PostgresApprovalProcessor:
                                 "approval_request_id,aggregate_outbox_id,step_index,step_id,"
                                 "step_kind,tool_name,tool_schema_hash,risk_tier,target_ref,"
                                 "payload_ref,payload_hash,idempotency_key,precondition_step_ids,"
-                                "compensation_ref,execute_before,max_attempts,timeout_seconds) "
+                                "compensation_ref,execute_before,max_attempts,"
+                                "timeout_seconds,not_before) "
                                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],"
-                                "%s,%s,%s,%s)",
+                                "%s,%s,%s,%s,%s)",
                                 (
                                     scope.tenant_id,
                                     approval_request_id,
@@ -854,6 +859,7 @@ class PostgresApprovalProcessor:
                                     step["execute_before"],
                                     step["max_attempts"],
                                     step["timeout_seconds"],
+                                    step.get("not_before"),
                                 ),
                             )
                 cur.execute(

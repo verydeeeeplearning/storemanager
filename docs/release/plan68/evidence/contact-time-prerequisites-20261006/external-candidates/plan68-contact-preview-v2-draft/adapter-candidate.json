@@ -1,0 +1,8 @@
+{
+  "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/kernel/approval_reader.py",
+  "baseline_sha256": "4af4615903bd7eb8cb9b2e9f499f19e4a01b1cf051317ed2a5f21d8ce5c68690",
+  "candidate_sha256": "86770fe9cc1e3463a1d68dcd3d91418a526153b745092f57c7b90bc7ba9c248d",
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Existing typed envelope parser follows the verified public schema version; all exact scope/hash/action/expiry fences remain. Isolated in-memory adapter tests only, no actual default current-source wiring or delivery."
+}

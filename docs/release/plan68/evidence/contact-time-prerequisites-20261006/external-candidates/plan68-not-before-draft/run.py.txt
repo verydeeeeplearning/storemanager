@@ -1,0 +1,39 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = Path(__file__).parent
+tag = sys.argv[1]
+assert tag in {'domain-red1', 'domain-green1'}
+log = root / f'{tag}.txt'
+result = root / f'{tag}-result.json'
+assert not log.exists() and not result.exists()
+env = os.environ.copy()
+for key in ['PYTEST_PLUGINS', 'PYTEST_ADDOPTS', 'DATABASE_URL', 'STOREOS_APP_DSN',
+            'STOREOS_SERVICE_DSN', 'PLAN68_SAGA_CANDIDATE']:
+    env.pop(key, None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1',
+           PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(repo))
+if tag == 'domain-green1':
+    env['PLAN68_SAGA_CANDIDATE'] = str(root / 'approval_saga.candidate.py')
+paths = [repo / 'src/domain/value_objects/approval_saga.py', root / 'test_not_before.py',
+         root / 'approval_saga.candidate.py', root / 'run.py']
+before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+command = ['uv', 'run', '--frozen', '--no-sync', 'pytest', str(root / 'test_not_before.py')]
+v = {'started_at': datetime.now(timezone.utc).isoformat(), 'command': command,
+     'source_before': before, 'candidate_only': True, 'canonical_applied': False,
+     'pg_executed': False, 'contact_or_dispatch_authority': False}
+with log.open('w') as f:
+    r = subprocess.run(command, cwd=repo, env=env, stdout=f, stderr=subprocess.STDOUT)
+v.update(finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_unchanged=before == {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+         log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(v, indent=2) + '\n')
+print(json.dumps({k: x for k, x in v.items() if k != 'source_before'}))
+print('\n'.join(log.read_text().splitlines()[-18:]))
+raise SystemExit(r.returncode)

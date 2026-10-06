@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-06T02:04:57.979399+00:00",
+  "head": "ee260705632ed75b5bcdf32e607ea56b8572cef2",
+  "source_applied": false,
+  "pg_executed": false,
+  "canonical_files": {
+    "test/unit/domain/test_approved_action_start.py": "71110c8d65d5d4c5cfa8e244a8997d668a68a2fdbb4f6adad1649483d28b6a0d",
+    "test/integration/test_approved_action_start_pg.py": "49c88c23c97b6336eba98c504493ed85a97224c34a42b83da054ec6c2570a9fe",
+    "test/fixtures/approved-action-start-v1.json": "7afb049121de8c43cd1e926ab5589885be2eccbcf6a0ee873b013b01077d422e"
+  },
+  "qualification": "Owning canonical tests only. Only import sorting/formatting applied; original candidates preserved. Actual canonical RED pending."
+}

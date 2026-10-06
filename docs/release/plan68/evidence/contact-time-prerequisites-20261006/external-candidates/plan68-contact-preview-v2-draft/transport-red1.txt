@@ -1,0 +1,102 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 7 items
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py F [ 14%]
+FF..FF                                                                   [100%]
+
+=================================== FAILURES ===================================
+_____ test_existing_seam_transports_exact_public_payload_and_semantic_hash _____
+
+    def test_existing_seam_transports_exact_public_payload_and_semantic_hash():
+        value,_=prepared()
+        ctx=make_run_context(capability='peo01')
+        binding=_binding(**value.stager_fields())
+        stager=_Stager()
+        outcome=PreparedDecisionDriver(lambda *_:(_decision(ctx),binding),stager)(ctx,FakeTenantScope(ctx.identity.tenant_id))
+        assert outcome.termination_reason=='waiting_approval' and outcome.done is False
+        [(_,_,intent)]=stager.calls
+        for key in ['manager_contact_preview','manager_contact_semantic_hash','execute_before','preview_ref','action_preview']:
+>           assert intent[key]==binding[key]
+                   ^^^^^^^^^^^
+E           KeyError: 'manager_contact_preview'
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py:24: KeyError
+_ test_partial_typed_binding_is_refused_before_stager[manager_contact_preview] _
+
+removed = 'manager_contact_preview'
+
+    @pytest.mark.parametrize('removed',['manager_contact_preview','manager_contact_semantic_hash'])
+    def test_partial_typed_binding_is_refused_before_stager(removed):
+        value,_=prepared()
+        ctx=make_run_context(capability='peo01')
+        binding=_binding(**value.stager_fields())
+        binding.pop(removed)
+        stager=_Stager()
+>       with pytest.raises(InvalidValue,match='both typed'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py:34: Failed
+_ test_partial_typed_binding_is_refused_before_stager[manager_contact_semantic_hash] _
+
+removed = 'manager_contact_semantic_hash'
+
+    @pytest.mark.parametrize('removed',['manager_contact_preview','manager_contact_semantic_hash'])
+    def test_partial_typed_binding_is_refused_before_stager(removed):
+        value,_=prepared()
+        ctx=make_run_context(capability='peo01')
+        binding=_binding(**value.stager_fields())
+        binding.pop(removed)
+        stager=_Stager()
+>       with pytest.raises(InvalidValue,match='both typed'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py:34: Failed
+____ test_unavailable_v2_queue_keeps_only_safe_operational_reference[False] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a75c640>
+configured = False
+
+    @pytest.mark.parametrize('configured',[False,True])
+    def test_unavailable_v2_queue_keeps_only_safe_operational_reference(monkeypatch,configured):
+        db=Database()
+        value,_=contact_rows(db)
+        def deny(*_):
+            raise PermissionDenied('private source unavailable')
+        result=queue(db,monkeypatch,deny if configured else None)[-1]
+        assert result['review_state']=='unavailable'
+        assert result['manager_contact_preview'] is None and result['manager_contact_semantic_hash'] is None
+>       assert result['preview_ref']==value.stager_fields()['preview_ref']
+E       AssertionError: assert None == 'manager-contact:v2:sha256:13a20b3a7ee6a2bbcc6547a584f346f3f6d540547c3b47aaf6985d8c66c52e3a'
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py:79: AssertionError
+____ test_unavailable_v2_queue_keeps_only_safe_operational_reference[True] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a665a30>
+configured = True
+
+    @pytest.mark.parametrize('configured',[False,True])
+    def test_unavailable_v2_queue_keeps_only_safe_operational_reference(monkeypatch,configured):
+        db=Database()
+        value,_=contact_rows(db)
+        def deny(*_):
+            raise PermissionDenied('private source unavailable')
+        result=queue(db,monkeypatch,deny if configured else None)[-1]
+        assert result['review_state']=='unavailable'
+        assert result['manager_contact_preview'] is None and result['manager_contact_semantic_hash'] is None
+>       assert result['preview_ref']==value.stager_fields()['preview_ref']
+E       AssertionError: assert None == 'manager-contact:v2:sha256:13a20b3a7ee6a2bbcc6547a584f346f3f6d540547c3b47aaf6985d8c66c52e3a'
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py:79: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py::test_existing_seam_transports_exact_public_payload_and_semantic_hash
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py::test_partial_typed_binding_is_refused_before_stager[manager_contact_preview]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py::test_partial_typed_binding_is_refused_before_stager[manager_contact_semantic_hash]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py::test_unavailable_v2_queue_keeps_only_safe_operational_reference[False]
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_transport_v2.py::test_unavailable_v2_queue_keeps_only_safe_operational_reference[True]
+========================= 5 failed, 2 passed in 0.11s ==========================

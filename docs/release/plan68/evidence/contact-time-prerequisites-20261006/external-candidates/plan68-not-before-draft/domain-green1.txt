@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 13 items
+
+../../../2026-10-06/task/plan68-not-before-draft/test_not_before.py .... [ 30%]
+.........                                                                [100%]
+
+============================== 13 passed in 0.03s ==============================

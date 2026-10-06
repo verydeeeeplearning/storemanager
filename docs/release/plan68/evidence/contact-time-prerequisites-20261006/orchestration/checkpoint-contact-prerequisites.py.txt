@@ -1,0 +1,134 @@
+"""Lossless local WIP checkpoint; prerequisites are never delivery/whole-plan acceptance."""
+from pathlib import Path
+from datetime import datetime, timezone
+import gzip
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+docs = repo / 'docs/release/plan68'
+phases = base / 'plan68-canonical-phases'
+required = ['notbefore-green1', 'notbefore-related1', 'contactv2-green1',
+    'contactv2-web-green1', 'contactv2-static4', 'contactv2-clock-green1',
+    'contactdelivery-green1', 'contactdelivery-static3', 'contactv2-webfull1',
+    'contactv2-build1', 'contactv2-db-green1', 'contactv2-db-static1', 'contactv2-final-harness1']
+for tag in required:
+    v = json.loads((phases / tag / 'result.json').read_text())
+    assert v['status'] == 'completed' and v['exit_code'] == 0 and not v['source_changed'], tag
+freeze = json.loads((phases / 'contactv2-final-harness1/freeze.json').read_text())
+for relative, digest in freeze['files']:
+    assert hashlib.sha256((repo / relative).read_bytes()).hexdigest() == digest, relative
+expected = [
+    'src/domain/services/manager_contact_preview.py', 'src/domain/value_objects/approval_saga.py',
+    'src/infrastructure/agents/prepared_decision_seam.py', 'src/infrastructure/api/product_approvals.py',
+    'src/infrastructure/kernel/approval_reader.py', 'src/infrastructure/outbox/aggregate_saga.py',
+    'web/components/DecisionReviewCard.tsx', 'web/lib/approval-queue.ts', 'web/lib/manager-contact-review.ts',
+    'src/domain/services/manager_contact_delivery.py', 'src/domain/services/manager_contact_selection.py',
+    'src/infrastructure/persistence/migrations/0162_approved_action_step_start_time.sql',
+    'src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql',
+    'test/fixtures/approved-action-start-v1.json', 'test/fixtures/manager-contact-preview-v1.json',
+    'test/integration/test_approved_action_start_pg.py', 'test/integration/test_manager_contact_reviewed_time_pg.py',
+    'test/unit/agents/test_prepared_contact_time.py', 'test/unit/domain/test_approved_action_start.py',
+    'test/unit/domain/test_manager_contact_delivery.py', 'test/unit/domain/test_manager_contact_delivery_time.py',
+    'test/unit/domain/test_manager_contact_preview_time.py', 'test/unit/domain/test_manager_contact_selection.py',
+    'test/unit/infrastructure/test_manager_contact_approval_time.py',
+    'web/components/DecisionReviewCard.time.test.tsx', 'web/lib/manager-contact-review.time.test.ts',
+]
+changed = subprocess.check_output(['git', 'diff', '--name-only', '-z'], cwd=repo).decode().split('\0')
+untracked = subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard', '-z'], cwd=repo).decode().split('\0')
+actual = {p for p in changed + untracked if p and not p.startswith('docs/release/plan68/evidence/')}
+assert actual == set(expected), sorted(actual.symmetric_difference(expected))
+assert not subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=repo)
+target = docs / 'evidence/contact-time-prerequisites-20261006'
+assert not target.exists()
+target.mkdir()
+files = [(p, 'actual-phases/' + str(p.relative_to(phases))) for p in sorted(phases.rglob('*'))
+         if p.is_file() and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts]
+for name in ['plan68-not-before-draft', 'plan68-contact-preview-v2-draft']:
+    folder = base / name
+    files += [(p, 'external-candidates/' + name + '/' + str(p.relative_to(folder)))
+              for p in sorted(folder.rglob('*')) if p.is_file()
+              and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts]
+delivery = base / 'plan68-vacancy-contact-draft/delivery-domain-ready'
+files += [(p, 'external-delivery-domain/' + str(p.relative_to(delivery)))
+          for p in sorted(delivery.rglob('*')) if p.is_file()]
+files += [(repo / p, 'canonical-source/' + p) for p in expected]
+for name in ['run-plan68-canonical-phase.py', 'run-plan68-canonical-web-phase.py',
+             'run-plan68-canonical-web-gate.py', 'apply-not-before-tests.py',
+             'apply-not-before-source.py', 'apply-contact-v2-tests.py', 'apply-contact-v2-source.py',
+             'prepare-contact-v2-canonical-tests.py', 'prepare-contact-delivery-domain.py',
+             'prepare-contact-v2-db.py', 'checkpoint-contact-prerequisites.py']:
+    files.append((base / name, 'orchestration/' + name))
+copies = []
+for source, relative in files:
+    raw = source.read_bytes()
+    if source.suffix in {'.py', '.ts', '.tsx', '.mts'}:
+        relative += '.txt'
+    compressed = len(raw) > 250000
+    if compressed:
+        relative += '.gz'
+    p = target / relative
+    assert not p.exists(), p
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(gzip.compress(raw, mtime=0) if compressed else raw)
+    assert (gzip.decompress(p.read_bytes()) if compressed else p.read_bytes()) == raw
+    copies.append({'source': str(source), 'retained': relative,
+                  'source_sha256': hashlib.sha256(raw).hexdigest(),
+                  'retained_sha256': hashlib.sha256(p.read_bytes()).hexdigest(), 'lossless_verified': True})
+qualification = {
+    'at': datetime.now(timezone.utc).isoformat(), 'scope': 'K09 start/public-time/domain/DB prerequisites only',
+    'local_only': True, 'literal_verify_full_passed': False, 'whole_plan68_promoted': False,
+    'actual_contact_default_producer_or_dispatch': False, 'parent_stop_proved': False,
+    'legacy_receipt_rollout_compatibility': False,
+    'checks': {tag: json.loads((phases / tag / 'result.json').read_text()) for tag in required},
+    'qualification': 'Counts overlap and are not summed. notbefore-red1 PG7 were fixture return-contract failures, not owning PG RED; corrected red2 actual16fail4pass. New delivery modules RED3 missing-contract collection errors, not3 executed failures. Contact v2 DB raw app-role rows prove public constraints, not trusted current source/default preparation. All generic contact approval/dispatch fences remain closed. No new human grants/principal/queue/external send/model quality acceptance. Clean literal full remains due at contact contract/cohort closure.',
+}
+(target / 'qualification.json').write_text(json.dumps(qualification, ensure_ascii=False, indent=2) + '\n')
+(target / 'retention-map.json').write_text(json.dumps({'copies': copies, 'qualification': qualification['qualification']}, indent=2) + '\n')
+attrs = repo / '.gitattributes'
+line = f'docs/release/plan68/evidence/{target.name}/** -text\n'
+assert line not in attrs.read_text()
+attrs.write_text(attrs.read_text() + line)
+now = datetime.now(timezone.utc).isoformat()
+doc = docs / 'k09-contact-time-prerequisites-20261006-macmini.md'
+assert not doc.exists()
+doc.write_text(f'''# K09 정확한 문의 시각과 승인 저장 선행 계약 — {now}
+
+이 기록은 로컬 WIP이다. 실제 recognized preparation/default approval/resume/APP self inbox/delivery/parent stop/legacy rollout 호환/모델 품질은 아직 인수하지 않았다. 전체49/21·M3+·전체PLAN68·LOCAL/PILOT/EXPAND·외부holds를 승격하지 않는다. clean literal full은 contact 계약 묶음 종료 시 남는다.
+
+기존 approved_action_steps에 선택적 `not_before`와 불변 DB제약0162를 추가했다. 시각이 없으면 기존 exact payload/hash와 immediate claim을 유지한다. DBclock 전에는 attempt/lease를 소비하지 않으며 미래 oldest가 ready 작업을 막지 않는다. 시작시각 전 취소·premature lease/fastworker와 immutable hash를 실제 app PG로 확인했다. actual corrected RED16fail4pass→owning20pass, 관련176pass, clock row의 명시적 None 검사 후 owning28pass다. 최초 RED의 PG7은 approve() void 반환을 잘못 assert한 fixture 실패라 실제 owning 실패로 세지 않고 정확 원문/수정 전 시험을 보존했다.
+
+공개/비공개 contact schema2의 exact followup_at을 해시·action summary·prepared binding·점주 카드에 포함했다. 시간 변경은 새 검토를 요구한다. v1 absent optional field의 exact private/public payload/hash/summary를 고정 golden과 대조했다. not_before INSERT를 유지하며 reader의 version-ref 표현만 합쳤다. actual backend RED22fail2pass→관련224pass(인메모리 포함), web RED5fail8pass→관련56pass다. 실제 전체web3297pass6skip, types/lint0errors35warnings/mock7/mobile61/OpenAPI/build0; generated next-env를 정확한 원 바이트로 복원했다.
+
+문의 step은 별도 `schedule_vacancy_inquire` 정책/`manager_vacancy_contact` child contract, human APP 정보안내·최초1/후속0~1·최대10명의 기존UUID·고정 본문/시각/기한을 보존한다. selector는 실제현재응답/노출시각/카운터/부모상태를 caller가 공급해야 하며 자체 DB 권위를 부여하지 않는다. public due와 다른 timer 또는 v1 count-only를 followup 권위로 바꾸지 않는다. 신규 module RED는3개 missing-contract collection errors이고 실행 실패 숫자로 바꾸지 않는다. 해당 도메인 관련121pass이며 actual APP delivery/parent stop 증거가 아니다.
+
+0157이 v1만 허용하는 실제 DB RED4fail11pass를 확인한 뒤0163은 기존 모든 공통 field/scope/hash-reference/immutable trigger와 v1 exact shape를 유지하고 v2 explicit UTC time/count/window만 허용했다. actual nonbypass app-role 공개 저장·시각 변경 거부·invalid dates/time/count/private fields·version mismatch 및 generic approve callback/dispatch 거부 회귀 **63pass38.50s**다. 이 시험의 canonical private source는 합성 fixture이며 정상 default producer/actual current source/전송 증거가 아니다. 새 grant/principal/queue/dispatcher/external send는0이다.
+
+최종 static1969files/mypy748, 전체harness 각exit0. 긴 코드줄 수리는 AST/SQL 문자열 동일성을 확인했고 type-ignore/센서/limit/assertion 완화는 없다. 이전 실패·정적 오류·원문과 source를 모두 [lossless map](evidence/contact-time-prerequisites-20261006/retention-map.json)과 [정확한 명령/해시/자격](evidence/contact-time-prerequisites-20261006/qualification.json)에 보존한다. 서로 중첩되는 시험 수를 합산하지 않는다.
+
+다음 실제 구현은 Case-first prefix와 immutable contact preparation/runtime link, 현재 source/후보/권한/응답을 다시 읽는 recognized owner, 기존 default resolver/policy/quota/audit→owner approval→nonce resume→aggregate worker→APP self inbox다. stable vacancy/recipient 카운터는 재준비로 초기화하지 않는다. Detected source를 준비 중 몰래 승격하거나 decision을 만들어 넣지 않는다. linked started/delivered contact의 stop은 실제 authority와 이력을 확인해 truthful requested/confirmed/unknown을 저장해야 하며 generic/forged markers는 계속 닫는다. K10 actual parent barrier/child sweep와 legacy internal receipt 호환은 별도 필수 작업으로 남는다.
+''')
+handoff = docs / 'HANDOFF_next_agent_20261005.md'
+handoff.write_text(f'> 최신({now}): K09 optional approved start/public schema2 exact due/typed web/순수 contact contracts/실제 DB0163 선행조건을 정본 구현했다. owning20/관련176/clock28, domain121, backend224(인메모리 포함), web56/whole3297pass6skip/build, actual PG constraints+generic-denial63pass, 최종static/harness 통과. 중첩 수는 합산하지 않는다. 실제contact default preparation/delivery/APP self inbox/parent stop/legacy rollout 및 clean literal full은 미완료이고49/21/M3+/전체·외부holds 승격0. [정확한 범위·증거](k09-contact-time-prerequisites-20261006-macmini.md).\n\n' + handoff.read_text())
+status_path = docs / 'implementation-status.json'
+status = json.loads(status_path.read_text())
+status['local_progress_history'].append({'at': now, 'scope': qualification['scope'],
+    'evidence': str(doc.relative_to(repo)), 'checks': 'Actual corrected start20/affected176/clock28; typed source/transport backend224(memory included), web56/whole3297pass6skip/build, domain121, actual app-role v2 persistence/denial63pass. Final static1969/mypy748/harness0. No full/default contact/delivery/parent stop/legacy/whole promotion.'})
+status_path.write_text(json.dumps(status, ensure_ascii=False, indent=2) + '\n')
+subprocess.run(['git', 'add', '--', *expected, '.gitattributes', str(doc.relative_to(repo)),
+                str(handoff.relative_to(repo)), str(status_path.relative_to(repo)), str(target.relative_to(repo))],
+               cwd=repo, check=True)
+paths = subprocess.check_output(['git', 'diff', '--cached', '--name-only', '--diff-filter=AM', '-z'], cwd=repo).decode().split('\0')
+verified = 0
+for relative in paths:
+    if relative:
+        assert subprocess.check_output(['git', 'show', ':' + relative], cwd=repo) == (repo / relative).read_bytes(), relative
+        verified += 1
+subprocess.run(['git', 'commit', '--quiet', '-m', 'WIP: bind reviewed contact times to immutable approvals'], cwd=repo, check=True)
+head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
+(base / 'contact-prerequisites-local-checkpoint.json').write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+    'head': head, 'index_byte_verified': verified, 'retained_files': len(copies),
+    'literal_full_passed': False, 'default_contact_delivery_proved': False, 'local_only': True}, indent=2)+'\n')
+print(json.dumps({'head': head, 'index_byte_verified': verified, 'retained_files': len(copies), 'local_wip': True}))

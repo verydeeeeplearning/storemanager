@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/prepared_decision_seam.py",
+      "baseline_sha256": "5bc1a2d06dab96f18517b50c6c559c51978f45062a96976bf716cdbab7fb806f",
+      "candidate": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/prepared_decision_seam.candidate.py",
+      "candidate_sha256": "dc63cc0efdf245ee46969b8c2345e33965d306463fce6a37a88597f308bad192"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/product_approvals.py",
+      "baseline_sha256": "c9018e64ed7730b19c41af767216bb17784012a61c08fb0ebd9b234504f72496",
+      "candidate": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft/product_approvals.candidate.py",
+      "candidate_sha256": "c15b9895dcf0ea58c20826a080ad45b8ad31ce395243068b78eb2e1a06af935b"
+    }
+  ],
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "qualification": "Existing prepared seam transports both exact public contact fields; no new resolver/tool/permission. Unavailable owner queue preserves only safe version1/2 reference, never contact content or decision authority."
+}

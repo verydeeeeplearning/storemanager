@@ -1,0 +1,29 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+E501 Line too long (108 > 100)
+   --> src/domain/services/manager_contact_delivery.py:117:101
+    |
+115 |             "risk_tier": "R3",
+116 |             "target_ref": f"staff:{self.recipient_id}",
+117 |             "payload_ref": f"state:manager_vacancy_contact_preparations:{self.preparation_id}:step:{index}",
+    |                                                                                                     ^^^^^^^^
+118 |             "payload_hash": canonical_payload_hash(self.to_payload()),
+119 |             "idempotency_key": f"manager-contact:{self.preparation_id}:{self.recipient_id}:{self.phase}",
+    |
+
+E501 Line too long (105 > 100)
+   --> src/domain/services/manager_contact_delivery.py:119:101
+    |
+117 |             "payload_ref": f"state:manager_vacancy_contact_preparations:{self.preparation_id}:step:{index}",
+118 |             "payload_hash": canonical_payload_hash(self.to_payload()),
+119 |             "idempotency_key": f"manager-contact:{self.preparation_id}:{self.recipient_id}:{self.phase}",
+    |                                                                                                     ^^^^^
+120 |             "precondition_step_ids": [],
+121 |             "not_before": self.not_before.isoformat(),
+    |
+
+Found 2 errors.
+ ELIFECYCLE  Command failed with exit code 1.

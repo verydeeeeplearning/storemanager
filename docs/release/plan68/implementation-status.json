@@ -2686,6 +2686,12 @@
       "scope": "Calendar full-web sensor repair and explicit continuation/browser4",
       "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
       "checks": "Failed literal full exit1 retained, unchanged backend11055pass40skip. Explicit owning92/harness735pass2skip/static/web3284pass6skip/build/security each0. Actual browser4 widths320/375/390/768 retry0/noPOST/DB unchanged. No literal full or whole-plan promotion; clean full due next contract/cohort."
+    },
+    {
+      "at": "2026-10-06T02:33:08.882604+00:00",
+      "scope": "K09 start/public-time/domain/DB prerequisites only",
+      "evidence": "docs/release/plan68/k09-contact-time-prerequisites-20261006-macmini.md",
+      "checks": "Actual corrected start20/affected176/clock28; typed source/transport backend224(memory included), web56/whole3297pass6skip/build, domain121, actual app-role v2 persistence/denial63pass. Final static1969/mypy748/harness0. No full/default contact/delivery/parent stop/legacy/whole promotion."
     }
   ]
 }

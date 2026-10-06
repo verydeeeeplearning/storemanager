@@ -91,6 +91,7 @@ class ContactScope:
     initial_count: int
     followup_count: int
     sender: ContactSender
+    followup_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.purpose, ContactPurpose) or not isinstance(
@@ -114,9 +115,18 @@ class ContactScope:
         object.__setattr__(self, "window_end", _utc(self.window_end))
         if self.window_end <= self.window_start:
             raise InvalidValue("manager contact window must have positive duration")
+        if self.followup_at is not None:
+            object.__setattr__(self, "followup_at", _utc(self.followup_at))
+            if (
+                self.followup_count != 1
+                or not self.window_start < self.followup_at < self.window_end
+            ):
+                raise InvalidValue(
+                    "an exact followup instant requires reviewed count1 and a live window"
+                )
 
     def to_payload(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "purpose": self.purpose.value,
             "recipient_ids": list(self.recipient_ids),
             "channel": self.channel.value,
@@ -127,6 +137,9 @@ class ContactScope:
             "followup_count": self.followup_count,
             "sender": self.sender.to_payload(),
         }
+        if self.followup_at is not None:
+            payload["followup_at"] = self.followup_at.isoformat()
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,7 +267,7 @@ class ManagerContactPreview:
 
     def to_payload(self) -> dict[str, Any]:
         return {
-            "schema_version": 1,
+            "schema_version": 2 if self.contact.followup_at is not None else 1,
             "contact": self.contact.to_payload(),
             "selected_manager": self.selected.to_payload(),
             "prepared_at": self.prepared_at.isoformat(),
@@ -388,7 +401,7 @@ class ManagerContactApprovalPreview:
 
     def to_payload(self) -> dict[str, Any]:
         return {
-            "schema_version": 1,
+            "schema_version": 2 if self.contact.followup_at is not None else 1,
             "contact": self.contact.to_payload(),
             "manager_binding": self.manager_binding.to_payload(),
             "prepared_at": self.prepared_at.isoformat(),
@@ -410,7 +423,12 @@ class ManagerContactApprovalPreview:
             f"{purpose} · 앱 연락 · 수신자 {', '.join(contact.recipient_ids)}\n"
             f"기간 {contact.window_start.isoformat()} ~ {contact.window_end.isoformat()}\n"
             f"수신자별 최초 {contact.initial_count}회 · 후속 {contact.followup_count}회\n"
-            f"발신 주체 {contact.sender.kind.value}:{contact.sender.principal_id}\n"
+            + (
+                f"후속 문의 시각 {contact.followup_at.isoformat()}\n"
+                if contact.followup_at is not None
+                else ""
+            )
+            + f"발신 주체 {contact.sender.kind.value}:{contact.sender.principal_id}\n"
             f"Case {binding.subject_id} v{binding.subject_version} · "
             f"판단 {binding.decision_id} v{binding.decision_version} · "
             f"head v{binding.head_version}\n{contact.message}"
@@ -426,7 +444,7 @@ def parse_manager_contact_approval_payload(
         if (
             not isinstance(payload, dict)
             or type(payload.get("schema_version")) is not int
-            or payload["schema_version"] != 1
+            or payload["schema_version"] not in {1, 2}
         ):
             raise InvalidValue("manager contact approval schema is invalid")
         raw = payload["contact"]
@@ -443,6 +461,7 @@ def parse_manager_contact_approval_payload(
             raw["initial_count"],
             raw["followup_count"],
             ContactSender(ContactSenderKind(sender["kind"]), sender["principal_id"]),
+            None if raw.get("followup_at") is None else datetime.fromisoformat(raw["followup_at"]),
         )
         binding = dict(payload["manager_binding"])
         if binding.pop("subject_kind") != "case":
@@ -521,7 +540,10 @@ class ManagerContactStagerPreview:
 
     def stager_fields(self) -> dict[str, Any]:
         return {
-            "preview_ref": f"manager-contact:v1:sha256:{self.public_preview.semantic_hash}",
+            "preview_ref": (
+                f"manager-contact:v{self.public_preview.to_payload()['schema_version']}:"
+                f"sha256:{self.public_preview.semantic_hash}"
+            ),
             "action_preview": self.action_preview,
             "store_id": str(self.preview.selected.decision.scope.store_id),
             "execute_before": self.preview.review_expires_at.isoformat(),

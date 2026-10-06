@@ -1,0 +1,13 @@
+....................                                                     [100%]
+============================= slowest 10 durations =============================
+10.10s call     test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+2.64s setup    test/integration/test_approved_action_start_pg.py::test_reviewed_start_is_immutable_and_matches_the_approval_envelope
+0.51s setup    test/integration/test_approved_action_start_pg.py::test_a_fast_worker_cannot_claim_early_or_consume_any_attempt
+0.46s setup    test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+0.45s setup    test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+0.43s setup    test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+0.41s setup    test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+0.39s setup    test/integration/test_approved_action_start_pg.py::test_old_envelopes_keep_null_start_and_immediate_claim_behavior
+0.07s call     test/integration/test_approved_action_start_pg.py::test_future_oldest_work_does_not_block_later_ready_work
+0.06s call     test/integration/test_approved_action_start_pg.py::test_cancel_can_win_before_an_approved_future_start
+20 passed in 15.99s

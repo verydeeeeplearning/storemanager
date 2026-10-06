@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-06T02:16:17.987690+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/domain/test_approval_saga.py",
+    "test/unit/domain/test_approved_action_start.py",
+    "test/integration/test_approved_action_start_pg.py",
+    "test/integration/test_aggregate_approval_saga_pg.py"
+  ],
+  "freeze_digest": "34cb7dc364941a59cfa3301b8d966f5e7c70800a01e33f77532838ecb1879da1",
+  "frozen_files": 4238,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T02:16:35.790187+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "366e2401b1421d114d154bb4c86cb95dc75ccae8a5da0826010cdd02209c7bc0"
+}

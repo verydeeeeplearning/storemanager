@@ -1,0 +1,8 @@
+{
+  "files": {
+    "0163_manager_contact_reviewed_time.sql": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017",
+    "test_manager_contact_reviewed_time_pg.py": "3e46a332244c5bf5685fc6be90073fdcd5dc8b02bc901f9571fcdf7bb4790599"
+  },
+  "canonical_applied": false,
+  "qualification": "Public v2 PG schema prerequisite only. Exact original0157 common fields/tenant/store fences/immutable trigger and v1 shape preserved. No new principal/grant/default contact authority; actual canonical PG RED/GREEN pending."
+}

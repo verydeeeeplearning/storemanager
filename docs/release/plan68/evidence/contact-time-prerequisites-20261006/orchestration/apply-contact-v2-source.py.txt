@@ -1,0 +1,52 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = base / 'plan68-contact-preview-v2-draft'
+for tag in ['contactv2-red1', 'contactv2-web-red1']:
+    v = json.loads((base / 'plan68-canonical-phases' / tag / 'result.json').read_text())
+    assert v['status'] == 'completed' and v['exit_code'] == 1 and not v['source_changed']
+assert not (root / 'canonical-source-applied.json').exists()
+items = []
+domain = json.loads((root / 'candidate.json').read_text())
+items.append((Path(domain['source']), root / 'manager_contact_preview.candidate.py',
+              domain['baseline_sha256'], domain['candidate_sha256']))
+for meta_name in ['transport-candidate.json', 'web/candidate.json']:
+    for row in json.loads((root / meta_name).read_text())['files']:
+        items.append((Path(row['source']), Path(row['candidate']), row['baseline_sha256'], row['candidate_sha256']))
+reader = repo / 'src/infrastructure/kernel/approval_reader.py'
+notbefore = json.loads((base / 'plan68-not-before-draft/canonical-source-applied.json').read_text())
+assert hashlib.sha256(reader.read_bytes()).hexdigest() == notbefore['canonical_files'][str(reader.relative_to(repo))]
+for source, candidate, before, after in items:
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == before, source
+    assert hashlib.sha256(candidate.read_bytes()).hexdigest() == after, candidate
+old = 'f"manager-contact:v1:sha256:{contact_review.semantic_hash}"'
+new = 'f"manager-contact:v{contact_review.to_payload()[\'schema_version\']}:sha256:{contact_review.semantic_hash}"'
+text = reader.read_text()
+assert text.count(old) == 1
+assert 'step.get("not_before")' in text
+history = root / 'canonical-before'
+assert not history.exists()
+history.mkdir()
+for source, candidate, before, after in items:
+    target = history / (str(source.relative_to(repo)) + '.txt')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source.read_bytes())
+    source.write_bytes(candidate.read_bytes())
+(history / 'approval_reader.py.txt').write_bytes(reader.read_bytes())
+reader.write_text(text.replace(old, new))
+assert 'step.get("not_before")' in reader.read_text()
+source_paths = [str(p.relative_to(repo)) for p, *_ in items] + [str(reader.relative_to(repo))]
+with (root / 'canonical-source-format.txt').open('w') as stream:
+    subprocess.run(['uv', 'run', '--frozen', '--no-sync', 'ruff', 'format',
+                    *[p for p in source_paths if p.endswith('.py')]], cwd=repo,
+                   stdout=stream, stderr=subprocess.STDOUT, check=True)
+(root / 'canonical-source-applied.json').write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+    'canonical_files': {p: hashlib.sha256((repo / p).read_bytes()).hexdigest() for p in source_paths},
+    'contact_default_authority': False, 'actual_pg_contact_delivery': False,
+    'qualification': 'Explicit reviewed followup time v2/transport/public display. Existing not_before INSERT retained by merging only verified version-ref expression. Owning GREEN pending; generic contact still denied.'}, indent=2) + '\n')
+print('Guarded contact v2 domain/transport/web applied, existing not_before INSERT preserved.')

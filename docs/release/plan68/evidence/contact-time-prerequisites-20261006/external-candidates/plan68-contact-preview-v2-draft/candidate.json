@@ -1,0 +1,8 @@
+{
+  "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_preview.py",
+  "baseline_sha256": "b7072650565688d1e476da0cec98172b1408336c260715d5ecdbedfbf0c5ba07",
+  "candidate_sha256": "7af825a700e66f095015b59b5324f086f483f66c06799cb09e2ba78e5fc11928",
+  "canonical_applied": false,
+  "pg_or_effect_executed": false,
+  "qualification": "Explicit followup instant public/private schema2; absent optional time retains schema1 exact payload/hash/summary. Legacy count1/time absent remains shape-compatible but does not become recognized dispatch authority. Actual producer must require count1/time and bind reviewed time to existing step not_before; review expiry and child deadline share contact-window end in first product path."
+}

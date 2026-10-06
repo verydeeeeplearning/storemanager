@@ -1,0 +1,13 @@
+...............................................................          [100%]
+============================= slowest 10 durations =============================
+10.10s call     test/integration/test_approved_action_start_pg.py::test_due_work_becomes_claimable_only_after_the_database_clock_reaches_its_start
+1.23s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_nonbypass_app_role_stores_exact_public_v2_and_time
+0.43s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>0]
+0.41s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>1]
+0.39s setup    test/integration/test_manager_contact_aggregate_dispatch_fence_pg.py::test_contact_actual_direct_confirm_denies_and_rolls_back_only_start[typed]
+0.39s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>2]
+0.38s setup    test/integration/test_manager_contact_direct_approval_fence_pg.py::test_schema_allowed_reserved_null_marker_is_still_closed_at_direct_adapter[processor]
+0.37s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>5]
+0.37s setup    test/integration/test_approved_action_start_pg.py::test_a_prematurely_leased_generation_cannot_start_dispatch_with_a_fast_clock
+0.37s setup    test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>4]
+63 passed in 38.50s

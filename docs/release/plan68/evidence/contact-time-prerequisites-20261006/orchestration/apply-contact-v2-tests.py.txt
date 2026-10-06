@@ -1,0 +1,29 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = base / 'plan68-contact-preview-v2-draft'
+ready = root / 'canonical-ready'
+prior = json.loads((base / 'plan68-canonical-phases/notbefore-related1/result.json').read_text())
+assert prior['status'] == 'completed' and prior['exit_code'] == 0 and not prior['source_changed']
+meta = json.loads((ready / 'ready.json').read_text())
+for relative, digest in meta['files'].items():
+    assert not (repo / relative).exists(), relative
+    assert hashlib.sha256((ready / relative).read_bytes()).hexdigest() == digest
+for relative in meta['files']:
+    p = repo / relative
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes((ready / relative).read_bytes())
+tests = [p for p in meta['files'] if p.endswith('.py')]
+with (root / 'canonical-test-format.txt').open('w') as stream:
+    for cmd in [['uv', 'run', '--frozen', '--no-sync', 'ruff', 'check', '--select', 'I', '--fix', *tests],
+                ['uv', 'run', '--frozen', '--no-sync', 'ruff', 'format', *tests]]:
+        subprocess.run(cmd, cwd=repo, stdout=stream, stderr=subprocess.STDOUT, check=True)
+(root / 'canonical-tests-applied.json').write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+    'source_applied': False, 'canonical_files': {p: hashlib.sha256((repo / p).read_bytes()).hexdigest() for p in meta['files']},
+    'qualification': 'Owning canonical tests only; actual RED pending, no candidate plugins and no fresh contact authority.'}, indent=2) + '\n')
+print('Canonical contact v2 tests applied; production remains v1 for actual RED.')

@@ -126,6 +126,15 @@ class PreparedDecisionDriver:
             raise InvalidValue("prepared decision must say what goes out (action_preview)")
         identity = ctx.identity
         intent: dict[str, Any] = {key: binding[key] for key in _BINDING_KEYS}
+        contact_keys = ("manager_contact_preview", "manager_contact_semantic_hash")
+        if any(key in binding for key in contact_keys):
+            if not all(key in binding for key in contact_keys):
+                raise InvalidValue(
+                    "prepared contact requires both typed public payload and semantic hash"
+                )
+            # Exact transport only. The real stager still verifies scope/hash and
+            # its configured same-transaction current source guard before insert.
+            intent.update({key: binding[key] for key in contact_keys})
         intent.update(
             {
                 "tool_name": call.tool_name,

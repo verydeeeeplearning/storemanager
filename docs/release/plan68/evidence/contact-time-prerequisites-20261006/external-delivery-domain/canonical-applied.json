@@ -1,0 +1,8 @@
+{
+  "red": "Actual missing new domain contracts3 collection errors; no PG or effect proof.",
+  "source_files": {
+    "src/domain/services/manager_contact_delivery.py": "ff197d0061ba612f2a8fea23277006fe5b626014b691bf3f60cebf93d6c07a71",
+    "src/domain/services/manager_contact_selection.py": "46d0862a9faee93c3dcbcb9e7df16a36a5cadc5174f2579850ccfc91d95a7258"
+  },
+  "actual_dispatch": false
+}

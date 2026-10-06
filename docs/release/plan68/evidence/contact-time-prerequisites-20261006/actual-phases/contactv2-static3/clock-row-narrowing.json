@@ -1,0 +1,5 @@
+{
+  "before_sha256": "7c9da52a4b8f793bc6c2450c271a85a4275ea0f9a24e36b52c889832d57de6c4",
+  "after_sha256": "c2b58b099b237196ed62607a6a6a119844d0aa23a4ccd003ea060609f75dde5b",
+  "change": "Explicit missing clock row fail-close before claim/dispatch; normal DB clock query and comparison unchanged. No type-ignore/sensor relaxation."
+}

@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-06T02:09:53.734502+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "lib/manager-contact-review.time.test.ts",
+    "components/DecisionReviewCard.time.test.tsx"
+  ],
+  "freeze_digest": "db57d57f2aa64b7a4a4a363445c93dda65766d01e12ba90dccb1984e80442fbb",
+  "frozen_files": 4238,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T02:09:55.329406+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "c66bdc56121b8d32f8d9a62b22f30f5e4f31a6d3eeefd98be356e9d757b8382c"
+}

@@ -1,0 +1,38 @@
+from pathlib import Path
+import hashlib
+import json
+
+root = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preview-v2-draft')
+target = root / 'canonical-ready'
+assert not target.exists()
+target.mkdir()
+domain = (root / 'test_preview_v2.py').read_text()
+assert domain.count('from candidate_preview_plugin import legacy') == 1
+domain = domain.replace('from candidate_preview_plugin import legacy',
+    'from pathlib import Path\nimport json\n\nGOLDEN = json.loads((Path(__file__).parents[2] / "fixtures/manager-contact-preview-v1.json").read_text())')
+start = domain.index('    old_contact = legacy.ContactScope(')
+end = domain.index('\n\n\n@pytest.mark.parametrize', start)
+domain = domain[:start] + '''    new = preview()
+    assert new.to_payload() == GOLDEN['private_payload']
+    assert new.private_snapshot_hash == GOLDEN['private_hash']
+    new_public = ManagerContactApprovalPreview.from_private(new)
+    assert new_public.to_payload() == GOLDEN['public_payload']
+    assert new_public.semantic_hash == GOLDEN['public_hash']
+    assert new_public.action_preview == GOLDEN['action_preview']''' + domain[end:]
+domain = domain.replace('NOW, contact, decision, preview, selected, prepare', 'NOW, contact, preview, prepare')
+files = {
+    'test/unit/domain/test_manager_contact_preview_time.py': domain,
+    'test/unit/infrastructure/test_manager_contact_approval_time.py': (root / 'test_adapter_v2.py').read_text(),
+    'test/unit/agents/test_prepared_contact_time.py': (root / 'test_transport_v2.py').read_text().replace(
+        'from test_adapter_v2 import prepared', 'from test.unit.infrastructure.test_manager_contact_approval_time import prepared'),
+    'test/fixtures/manager-contact-preview-v1.json': (root / 'legacy-byte-golden.json').read_text(),
+    'web/lib/manager-contact-review.time.test.ts': (root / 'web/preview-v2.test.ts').read_text(),
+    'web/components/DecisionReviewCard.time.test.tsx': (root / 'web/preview-v2.test.tsx').read_text(),
+}
+for relative, content in files.items():
+    p = target / relative
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content)
+(target / 'ready.json').write_text(json.dumps({'files': {p: hashlib.sha256((target / p).read_bytes()).hexdigest() for p in files},
+    'canonical_applied': False, 'candidate_plugins': False, 'qualification': 'Exact canonical-shaped tests, legacy private/public payload/hash/action compared to original frozen golden; no module alias or DB/result patch. All prior owning assertions retained.'}, indent=2) + '\n')
+print('Contact v2 canonical tests prepared outside checkout, with exact original legacy golden.')

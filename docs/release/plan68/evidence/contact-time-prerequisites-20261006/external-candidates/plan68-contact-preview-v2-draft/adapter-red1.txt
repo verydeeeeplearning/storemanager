@@ -1,0 +1,114 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 7 items
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py F [ 14%]
+F.....                                                                   [100%]
+
+=================================== FAILURES ===================================
+__________ test_v2_parser_accepts_only_exact_typed_versioned_envelope __________
+
+    def test_v2_parser_accepts_only_exact_typed_versioned_envelope():
+        value, _ = prepared()
+        envelope = {**intent(), **value.stager_fields()}
+>       actual = manager_contact_preview_from_approval(envelope, tenant_id=uid(1))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'preview_ref': 'manager-contact:v2:sha256:13a20b3a7ee6a2bbcc6547a584f346f3f6d540547c3b47aaf6985d8c66c52e3a', 'action_... 앱에서 확인해 주세요.', 'store_id': '00000000-0000-0000-0000-000000000002', 'execute_before': '2026-10-05T09:30:00+00:00', ...}
+tenant_id = '00000000-0000-0000-0000-000000000001'
+
+    def manager_contact_preview_from_approval(
+        value: dict[str, Any],
+        *,
+        tenant_id: str,
+    ) -> ManagerContactApprovalPreview | None:
+        """Verify public stored/intent scope; current authority remains the injected same-Tx guard."""
+        payload = value.get("manager_contact_preview")
+        semantic_hash = value.get("manager_contact_semantic_hash")
+        if payload is None and semantic_hash is None:
+            if str(value.get("preview_ref", "")).startswith("manager-contact:"):
+                raise InvalidValue("manager contact approval requires its typed public preview")
+            return None
+        if payload is None or semantic_hash is None:
+            raise InvalidValue("manager contact approval requires both payload and semantic hash")
+        contact_review = parse_manager_contact_approval_payload(payload, semantic_hash)
+        expiry = value.get("execute_before")
+        if not isinstance(expiry, (str, datetime)):
+            raise InvalidValue("manager contact approval requires exact expiry")
+        if (
+            contact_review.manager_binding.tenant_id != tenant_id
+            or contact_review.manager_binding.store_id != str(value.get("store_id"))
+            or value.get("preview_ref") != f"manager-contact:v1:sha256:{contact_review.semantic_hash}"
+            or value.get("action_preview") != contact_review.action_preview
+            or canonical_execute_before(expiry) != contact_review.review_expires_at.isoformat()
+        ):
+>           raise InvalidValue("manager contact public scope differs from its approval envelope")
+E           src.domain.errors.InvalidValue: manager contact public scope differs from its approval envelope
+
+src/infrastructure/kernel/approval_reader.py:188: InvalidValue
+_ test_actual_stager_stores_exact_v2_scope_and_rechecks_same_transaction_guard _
+
+    def test_actual_stager_stores_exact_v2_scope_and_rechecks_same_transaction_guard():
+        prepared_value, current = prepared()
+        value = {**intent(), **prepared_value.stager_fields()}
+        db = Database()
+    
+        def guard(cur, run_id, active_scope, public, frozen_intent):
+            assert cur is db and run_id == uid(30) and active_scope.tenant_id == uid(1)
+            assert frozen_intent == value
+            db.events.append(('source_guard', None))
+            validate_manager_contact_approval_source(public, current_selected=selected(), current_contact=current, at=NOW)
+    
+        stager = PostgresApprovalStager(db.connect, manager_contact_source_guard=guard)
+>       assert stager(uid(30), scope(), value) == uid(40)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/kernel/approval_reader.py:213: in __call__
+    contact_preview = manager_contact_preview_from_approval(intent, tenant_id=scope.tenant_id)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'preview_ref': 'manager-contact:v2:sha256:13a20b3a7ee6a2bbcc6547a584f346f3f6d540547c3b47aaf6985d8c66c52e3a', 'action_... 앱에서 확인해 주세요.', 'store_id': '00000000-0000-0000-0000-000000000002', 'execute_before': '2026-10-05T09:30:00+00:00', ...}
+tenant_id = '00000000-0000-0000-0000-000000000001'
+
+    def manager_contact_preview_from_approval(
+        value: dict[str, Any],
+        *,
+        tenant_id: str,
+    ) -> ManagerContactApprovalPreview | None:
+        """Verify public stored/intent scope; current authority remains the injected same-Tx guard."""
+        payload = value.get("manager_contact_preview")
+        semantic_hash = value.get("manager_contact_semantic_hash")
+        if payload is None and semantic_hash is None:
+            if str(value.get("preview_ref", "")).startswith("manager-contact:"):
+                raise InvalidValue("manager contact approval requires its typed public preview")
+            return None
+        if payload is None or semantic_hash is None:
+            raise InvalidValue("manager contact approval requires both payload and semantic hash")
+        contact_review = parse_manager_contact_approval_payload(payload, semantic_hash)
+        expiry = value.get("execute_before")
+        if not isinstance(expiry, (str, datetime)):
+            raise InvalidValue("manager contact approval requires exact expiry")
+        if (
+            contact_review.manager_binding.tenant_id != tenant_id
+            or contact_review.manager_binding.store_id != str(value.get("store_id"))
+            or value.get("preview_ref") != f"manager-contact:v1:sha256:{contact_review.semantic_hash}"
+            or value.get("action_preview") != contact_review.action_preview
+            or canonical_execute_before(expiry) != contact_review.review_expires_at.isoformat()
+        ):
+>           raise InvalidValue("manager contact public scope differs from its approval envelope")
+E           src.domain.errors.InvalidValue: manager contact public scope differs from its approval envelope
+
+src/infrastructure/kernel/approval_reader.py:188: InvalidValue
+=========================== short test summary info ============================
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py::test_v2_parser_accepts_only_exact_typed_versioned_envelope
+FAILED ../../../2026-10-06/task/plan68-contact-preview-v2-draft/test_adapter_v2.py::test_actual_stager_stores_exact_v2_scope_and_rechecks_same_transaction_guard
+========================= 2 failed, 5 passed in 0.15s ==========================

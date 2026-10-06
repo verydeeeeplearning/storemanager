@@ -1,0 +1,37 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,os,subprocess,sys
+
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+tag=sys.argv[1]
+assert tag in {'transport-red1','transport-green1'}
+log,result=root/(tag+'.txt'),root/(tag+'-result.json')
+assert not log.exists() and not result.exists()
+paths=[root/p for p in ['candidate_preview_plugin.py','candidate_adapter_plugin.py','candidate_transport_plugin.py',
+    'manager_contact_preview.candidate.py','approval_reader.candidate.py','prepared_decision_seam.candidate.py',
+    'product_approvals.candidate.py','test_transport_v2.py','test_adapter_v2.py','run_transport.py']]
+paths += [repo/p for p in ['src/infrastructure/agents/prepared_decision_seam.py','src/infrastructure/api/product_approvals.py']]
+before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+env=os.environ.copy()
+for key in ['PYTEST_ADDOPTS','PYTEST_PLUGINS','DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PLAN68_TRANSPORT_CANDIDATE']:
+    env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONDONTWRITEBYTECODE='1',
+    PYTHONPATH=str(root)+os.pathsep+str(repo),PLAN68_PREVIEW_CANDIDATE='1',PLAN68_ADAPTER_CANDIDATE='1')
+if tag=='transport-green1':
+    env['PLAN68_TRANSPORT_CANDIDATE']='1'
+command=['uv','run','--frozen','--no-sync','pytest','-p','candidate_transport_plugin',str(root/'test_transport_v2.py')]
+if tag=='transport-green1':
+    command += ['test/unit/agents/test_prepared_decision_seam.py','test/unit/infrastructure/test_manager_contact_approval_staging.py']
+v={'started_at':datetime.now(timezone.utc).isoformat(),'command':command,'source_before':before,
+    'candidate_only':True,'canonical_applied':False,'db_or_effect_executed':False,
+    'qualification':'Explicit public schema2/adapter candidates in both runs; seam and safe unavailable queue candidate GREEN. Captured transport and in-memory queue only; no real resolver/current-source PG/default dispatch or new permission.'}
+with log.open('w') as stream:
+    r=subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+v.update(finished_at=datetime.now(timezone.utc).isoformat(),exit_code=r.returncode,
+    source_unchanged=before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+    log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k!='source_before'}))
+print('\n'.join(log.read_text().splitlines()[-24:]))
+raise SystemExit(r.returncode)
