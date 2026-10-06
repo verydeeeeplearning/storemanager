@@ -341,6 +341,8 @@ def test_final_authority_success_holds_actual_row_until_command_commit(
     _success_and_original_binding(result, operation, original_response, command_body, state)
     assert _source_case_snapshot(admin, vacancy) == state["staged"]
     after = _snapshot(admin, vacancy)
+    assert len(after["artifacts"]) == len(before["artifacts"]) + 1
+    assert set(before["artifacts"]).issubset(after["artifacts"])
     for table in _EFFECT_TABLES:
         assert after[table] == before[table], table
     actual = _case_metadata(admin, current.case_id)
@@ -429,6 +431,8 @@ def test_incompatible_authority_row_first_requires_exact_nowait_conflict_and_ato
                     result, operation, original_response, command_body, state
                 )
                 assert _source_case_snapshot(admin, vacancy) == state["staged"]
+                assert len(observed_after["artifacts"]) == len(before["artifacts"]) + 1
+                assert set(before["artifacts"]).issubset(observed_after["artifacts"])
             record_property("schedule", "authority-row-held-first")
             record_property("authority_row", authority_row)
             record_property("command_status_with_incompatible_row_held", result.status_code)

@@ -125,8 +125,23 @@ class Cursor:
         elif "FROM manager_cases" in sql:
             rows.case_reads.append((sql, params))
             self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
-        elif "artifact_kind='candidate_snapshot'" in sql:
-            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "app.schedule_vacancy_own_candidate" in sql:
+            listed = rows.snapshot["payload"].get("candidates", []) if rows.snapshot else []
+            mine = next((item for item in listed if item.get("staff_id") == _ACTOR), None)
+            self.result = (
+                [{"snapshot_id": rows.snapshot["id"], "candidate_eligible": mine["eligible"]}]
+                if mine is not None
+                else []
+            )
+        elif "app.schedule_vacancy_own_reviews" in sql:
+            self.result = [
+                {
+                    **row,
+                    "payload": {key: row["payload"][key] for key in ("objection_id", "outcome")},
+                }
+                for row in rows.artifacts
+                if row["artifact_kind"] == "fairness_review"
+            ]
         elif "AND idempotency_key=%s" in sql:
             self.result = [
                 row

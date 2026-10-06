@@ -1,0 +1,74 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=r/'src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql';assert not p.exists();p.write_bytes((b/'artifact-privacy-migration.sql.txt').read_bytes())
+p=r/'src/infrastructure/api/schedules.py';s=p.read_text();(b/'artifact-privacy-api-before.txt').write_text(s)
+a=s.index('        cur.execute(\n',s.index('    def _self_vacancy_relation('));z=s.index('        affected = ',a)
+s=s[:a]+'''        cur.execute(
+            "SELECT snapshot_id,candidate_eligible FROM "
+            "app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)",
+            (identity.tenant_id, str(vacancy["id"])),
+        )
+        projection = cur.fetchone()
+        snapshot = {"id": projection["snapshot_id"]} if projection is not None else None
+        candidate: Mapping[str, Any] | None = (
+            {"eligible": projection["candidate_eligible"]} if projection is not None else None
+        )
+'''+s[z:]
+a=s.index('        cur.execute(\n',s.index('        if not rows:',s.index('    def _self_vacancies(')));z=s.index('        return tuple(',a)
+s=s[:a]+'''        cur.execute(
+            "SELECT vacancy.id::text AS vacancy_id FROM schedule_vacancies vacancy "
+            "CROSS JOIN LATERAL app.schedule_vacancy_own_candidate("
+            "vacancy.tenant_id,vacancy.id) candidate "
+            "WHERE vacancy.tenant_id=%s AND vacancy.id=ANY(%s::uuid[])",
+            (identity.tenant_id, [row["id"] for row in rows]),
+        )
+        candidates = {str(row["vacancy_id"]) for row in cur.fetchall()}
+'''+s[z:]
+s=s.replace('candidates.get(str(row["id"]), False)','str(row["id"]) in candidates')
+for name in ('submit_vacancy_response','withdraw_vacancy_response','create_vacancy_objection','self_schedule','vacancy_self_status'):
+ a=s.index('    def '+name+'(');z=s.find('\n    def ',a+1);z=len(s) if z<0 else z
+ method=s[a:z];old='scope = GucTenantScope(identity.tenant_id)';assert method.count(old)==1,name
+ method=method.replace(old,'scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)');s=s[:a]+method+s[z:]
+old='''                    "'employee_objection','fairness_review') ORDER BY created_at,id",'''
+assert s.count(old)==1;s=s.replace(old,'''                    "'employee_objection') ORDER BY created_at,id",''')
+old='''                own_artifacts = [dict(row) for row in cur.fetchall()]
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)'''
+new='''                own_artifacts = [dict(row) for row in cur.fetchall()]
+                cur.execute(
+                    "SELECT id,'fairness_review' AS artifact_kind,payload,created_at "
+                    "FROM app.schedule_vacancy_own_reviews(%s::uuid,%s::uuid)",
+                    (identity.tenant_id, vacancy_id),
+                )
+                own_artifacts.extend(dict(row) for row in cur.fetchall())
+                own_artifacts.sort(key=lambda row: (row["created_at"], str(row["id"])))
+                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)'''
+assert old in s;s=s.replace(old,new);p.write_text(s)
+p=r/'test/unit/api/test_schedule_vacancy_self.py';s=p.read_text();(b/'artifact-privacy-unit-before.txt').write_text(s)
+old='''        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []'''
+new='''        elif "app.schedule_vacancy_own_candidate" in sql:
+            listed = rows.snapshot["payload"].get("candidates", []) if rows.snapshot else []
+            mine = next((item for item in listed if item.get("staff_id") == _ACTOR), None)
+            self.result = (
+                [{"snapshot_id": rows.snapshot["id"], "candidate_eligible": mine["eligible"]}]
+                if mine is not None
+                else []
+            )
+        elif "app.schedule_vacancy_own_reviews" in sql:
+            self.result = [
+                {**row, "payload": {key: row["payload"][key] for key in ("objection_id", "outcome")}}
+                for row in rows.artifacts if row["artifact_kind"] == "fairness_review"
+            ]'''
+assert old in s;s=s.replace(old,new);p.write_text(s)
+p=r/'test/security/test_schedule_subject_scope.py';s=p.read_text();(b/'artifact-privacy-sensor-before.txt').write_text(s)
+old='''    assert 'item.get("staff_id") == identity.actor_id' in relation'''
+new='''    assert "app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)" in relation
+    assert "SELECT id,payload,payload_hash" not in relation
+    privacy = Path(
+        "src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql"
+    ).read_text(encoding="utf-8")
+    assert "candidate.item->>'staff_id'=app.current_actor_id()" in privacy
+    assert "app.schedule_current_employee(vacancy.tenant_id,vacancy.store_id)" in privacy
+    assert "AS RESTRICTIVE FOR SELECT TO app,authenticated" in privacy'''
+assert old in s;s=s.replace(old,new);p.write_text(s)
+print('forward0167 and own-only projections applied; old rows unchanged')

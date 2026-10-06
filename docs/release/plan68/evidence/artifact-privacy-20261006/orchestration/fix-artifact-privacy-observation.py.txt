@@ -1,0 +1,50 @@
+from pathlib import Path
+import hashlib,json
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/observation-before')
+assert not base.exists();base.mkdir(parents=True)
+paths=['test/integration/test_schedule_vacancy_source_wait_pg.py','test/integration/test_schedule_vacancy_authority_nowait_pg.py']
+for p in paths:
+ (base/Path(p).name).write_bytes((repo/p).read_bytes())
+p=repo/paths[0];s=p.read_text()
+s=s.replace('"""Use the caller\'s existing scoped cur for staged rows; no effect-table reads."""','"""Compare own command rows visible to both the staff cursor and admin observer."""')
+old='''            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s ORDER BY id",
+            (DB_TENANT_A, DB_STORE_A, vacancy),'''
+new='''            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s "
+            "AND subject_staff_id=%s "
+            "AND artifact_kind IN ('candidate_response','withdrawal','employee_objection') "
+            "ORDER BY id",
+            (DB_TENANT_A, DB_STORE_A, vacancy, _STAFF_B),'''
+assert s.count(old)==1;s=s.replace(old,new)
+old='''    snapshot = _snapshot(admin, vacancy)
+    return {table: snapshot[table] for table in _EFFECT_TABLES}'''
+new='''    snapshot = _snapshot(admin, vacancy)
+    result = {table: snapshot[table] for table in _EFFECT_TABLES}
+    # Keep the privileged immutable-row audit independent of staff visibility.
+    result["private_artifacts"] = tuple(
+        (str(row["id"]), row["digest"])
+        for row in admin.execute(
+            "SELECT id,md5(to_jsonb(snapshot_row)::text) AS digest "
+            "FROM schedule_vacancy_artifacts AS snapshot_row "
+            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s "
+            "AND (subject_staff_id IS DISTINCT FROM %s OR artifact_kind NOT IN "
+            "('candidate_response','withdrawal','employee_objection')) ORDER BY id",
+            (DB_TENANT_A, DB_STORE_A, vacancy, _STAFF_B),
+        ).fetchall()
+    )
+    return result'''
+assert s.count(old)==1;p.write_text(s.replace(old,new))
+p=repo/paths[1];s=p.read_text();old='''    after = _snapshot(admin, vacancy)
+    for table in _EFFECT_TABLES:''';new='''    after = _snapshot(admin, vacancy)
+    assert len(after["artifacts"]) == len(before["artifacts"]) + 1
+    assert set(before["artifacts"]).issubset(after["artifacts"])
+    for table in _EFFECT_TABLES:'''
+assert s.count(old)==1;s=s.replace(old,new)
+old='''                assert _source_case_snapshot(admin, vacancy) == state["staged"]
+            record_property("schedule", "authority-row-held-first")'''
+new='''                assert _source_case_snapshot(admin, vacancy) == state["staged"]
+                assert len(observed_after["artifacts"]) == len(before["artifacts"]) + 1
+                assert set(before["artifacts"]).issubset(observed_after["artifacts"])
+            record_property("schedule", "authority-row-held-first")'''
+assert s.count(old)==1;p.write_text(s.replace(old,new))
+print(json.dumps({'changed':paths,'baseline_preserved':str(base),'product_source_changed':False}))

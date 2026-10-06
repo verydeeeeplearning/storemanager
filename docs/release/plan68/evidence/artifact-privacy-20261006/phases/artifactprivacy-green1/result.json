@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-06T06:01:15.332643+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_artifact_privacy_pg.py",
+    "test/unit/api/test_schedule_vacancy_self.py",
+    "test/security/test_schedule_subject_scope.py",
+    "-q"
+  ],
+  "freeze_digest": "528a6c8c67d6c6d05cd47ca83293b8d5ba87c4ae0c3a83c9004e67a169b1101d",
+  "frozen_files": 4268,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T06:01:28.858005+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "713776bd210d7f43272d2d943be4f25a44d37235cd8a97f1e91ac2305106b266"
+}

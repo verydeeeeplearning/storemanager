@@ -1,0 +1,548 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-boundary1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "0f19ea614c7cf7edf4a2163b2d16665042795b806e96eb2fd733a8dec0703677"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-boundary1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/result.json",
+    "encoding": "identity",
+    "bytes": 768,
+    "sha256": "0ea2e3f0cd98e8428180fe1df1ee6d3f39287fea65a85d8c93c4b8ee3accfabf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-boundary1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/run.txt",
+    "encoding": "identity",
+    "bytes": 2360,
+    "sha256": "947285a6293e7acf3a729634350f885feff04e92743194dcde1ee3f281d6505b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "c27852721771440e40ff457572f0b9c383e26b44b66e7d70e6c6597363ae257f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green1/result.json",
+    "encoding": "identity",
+    "bytes": 799,
+    "sha256": "a63379c849f247a50425687e97092915584798e9794ccd917e7cb2f7fde54569"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 5737,
+    "sha256": "713776bd210d7f43272d2d943be4f25a44d37235cd8a97f1e91ac2305106b266"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green2/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "e58e3a41f5aa4312e0b23ca04989165b5bb6263b632114baa0d6b8a1e04dd772"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green2/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green2/result.json",
+    "encoding": "identity",
+    "bytes": 858,
+    "sha256": "7cf1a0c67940d265075a4bab19cdd8282ba027cc54f44e72852c4ffb8e12fcb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green2/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green2/run.txt",
+    "encoding": "identity",
+    "bytes": 96578,
+    "sha256": "a10fe13ab81fd803fac4ff8abe277ac7c00952ffa630aab36ef5ff902dd33959"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green3/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "2e1c8ecff0bdb9335711d611c4dd9334446b3b3d3186ff49ccacd364668b5b55"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green3/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green3/result.json",
+    "encoding": "identity",
+    "bytes": 858,
+    "sha256": "a494dcc04e3fd131cc6b4a9b08fb2ca08ec8dfe7696bab2c0af85329cda17a68"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-green3/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green3/run.txt",
+    "encoding": "identity",
+    "bytes": 3495,
+    "sha256": "0eaceaceb59ea833d2b848fb13535f24f2d249d252b432f7c38e09d1f6388ea0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "0f19ea614c7cf7edf4a2163b2d16665042795b806e96eb2fd733a8dec0703677"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 655,
+    "sha256": "d8502936c4801fba7d2ed5421140ae98bb2c323df838c07692fc37fd6169c6ab"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 2569,
+    "sha256": "137020e871ac286be9c6e84dab11388f4e1266bb4c4f9fe830e15effc07ed606"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635810,
+    "sha256": "05803f3da4785be1948b89026a3b42d6d5c112c89e54788795ee847f64bb9dcc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red1/result.json",
+    "encoding": "identity",
+    "bytes": 696,
+    "sha256": "3989eb79301329649e2870fa6efd348da7ef4b24db5a5144eeb78fda4fa237b9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 18678,
+    "sha256": "27737fdf038197b9e7c9f07de98bcd6b8e058bc01177456364cf53cb3d444ce9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red2/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635810,
+    "sha256": "45ff7996004eccd4bd78d177adf2a4d790ca63f4661e08018c9068a563dea14d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red2/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red2/result.json",
+    "encoding": "identity",
+    "bytes": 696,
+    "sha256": "5431b024186e2f93ebda4196dd00bdd7ad1d5f1bbf83b676f32120948fd30848"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-red2/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-red2/run.txt",
+    "encoding": "identity",
+    "bytes": 13159,
+    "sha256": "ad32b4e623dadc9eea80adf9a1c231bc038c51260da2d3b12b1b97d80bb3d9d3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "995b5244e1cd71002db4843ca69411b250f753161c0af43b403051c7f43d1530"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1499,
+    "sha256": "7f8c74bc5c2c652dbadd29ebb6b59b7ff121c25d947d4b03d3c84e1fe9d679c4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related1/run.txt.gz",
+    "encoding": "gzip",
+    "bytes": 906152,
+    "sha256": "b532c469f3ecb70ead62bad5285f85545580eee88b638943e14d45c6c59b8139"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related2/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "0f19ea614c7cf7edf4a2163b2d16665042795b806e96eb2fd733a8dec0703677"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related2/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related2/result.json",
+    "encoding": "identity",
+    "bytes": 1499,
+    "sha256": "20cbe3bedc480583f0ac3a7920519e8c34052ab2114684dacdc35fa11ba66bfa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-related2/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related2/run.txt",
+    "encoding": "identity",
+    "bytes": 3986,
+    "sha256": "053ee8ee0ad893aa9628be47fe900dfc4239cedc9def8e84e5ebfcdbaa3969b1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-green3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "2e1c8ecff0bdb9335711d611c4dd9334446b3b3d3186ff49ccacd364668b5b55"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static1/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "09c4ef715591103ee75430a90249ff876c33e06da0325b34f284014633506bd5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 748,
+    "sha256": "f2df96eb89e9b86378b9955a503d19b3b054349ac8a89e60078f482e3b6be78e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static2/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "995b5244e1cd71002db4843ca69411b250f753161c0af43b403051c7f43d1530"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static2/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static2/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "ae353b691eafa91b5e76f7e9bf88ede117441a8fe64f8d596d1e76da0b573f3e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static2/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "2a875dc43a483846187ecf7c392f2d4f31590a03924b4c2324633fa4e543a90a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static3/freeze.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-boundary1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635988,
+    "sha256": "0f19ea614c7cf7edf4a2163b2d16665042795b806e96eb2fd733a8dec0703677"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static3/result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static3/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "805bf4521a1964717637c3e683dd87eec564e026442b5aabc46ad4214d7ccea1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/artifactprivacy-static3/run.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/phases/artifactprivacy-static3/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "e51c501b28d605745458f10a95662023c8dcb3c86787ba1ca8cfecf99abe66b7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/acceptance.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/acceptance.json",
+    "encoding": "identity",
+    "bytes": 415,
+    "sha256": "ad7e2118ccb047257591f0b9a13a4717ae1e113f7ded092f23232e3d30cda928"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/migrate.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/migrate.json",
+    "encoding": "identity",
+    "bytes": 4920,
+    "sha256": "d146de73aeb2ab5691772851ec23673983283b06e71d8ed2a5b0ee5917f60894"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/raw.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/raw.json",
+    "encoding": "identity",
+    "bytes": 6470,
+    "sha256": "40b5702ec37fb446681b917f9b2a2e31bbc673d098b8aafc066127288dbdde84"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 532922,
+    "sha256": "1b40a528bf5ace56a41e94f1d1b72ace9deae14d189a19f6698a346689e4c64a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 45,
+    "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/staff-private-result-320.png",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/staff-private-result-320.png",
+    "encoding": "identity",
+    "bytes": 61840,
+    "sha256": "e1569390724b449b65a2e6a0eb5c0c875387e87c4e4216421d21bbf606fc8f0a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/staff-private-result-375.png",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/staff-private-result-375.png",
+    "encoding": "identity",
+    "bytes": 61205,
+    "sha256": "e6cfa0861f7f2f4fa8c0a6cda9a3a2d6ae6fae3d61cc6e7061fb85417e7c9d53"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/artifacts/staff-private-result-390.png",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/artifacts/staff-private-result-390.png",
+    "encoding": "identity",
+    "bytes": 61391,
+    "sha256": "47e02a098b51fd609d59d1a213db24a505e8f8d0de2452a0fe86cb9936ed8871"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/browser1-result.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/browser1-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 399043,
+    "sha256": "7d8b0dcc1baceecaabaee5d43740eec10bab0299c56671782828cba1a8c4006b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/browser1.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/browser1.txt",
+    "encoding": "identity",
+    "bytes": 11535,
+    "sha256": "a53d6dc0151fd02f23af9aa20f27162a5588d9bc821a6e52a742fdc5bc89fc5f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 8489,
+    "sha256": "92b614965a16d3c6359dc5d015d13a9d5a4a40e8f4666802b1e32ed2d0f84311"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/fixtures/privacy.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/fixtures/privacy.py.txt",
+    "encoding": "identity",
+    "bytes": 2898,
+    "sha256": "3de60c79e1bade8e2eda5b6a7e3933f084a26331c18086e6f23a95d443c49819"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/migration-receipt.json",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/migration-receipt.json",
+    "encoding": "identity",
+    "bytes": 4921,
+    "sha256": "e6a0423b2ca13b52404ecffd4c446e3e70657730cb46e1c66cc0cb48f9ae9187"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 579,
+    "sha256": "3735b49f2c6b8d4179fa10a3650ad2c0c96a2a8aa1ad9bbe455329642f60ccfc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/run.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3898,
+    "sha256": "8d30c9e1712ef01ad9bceeab47d36d8a6561fb7a0a0ef871f641b9858e95d48b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser/tests/artifact-privacy.spec.ts",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/browser/tests/artifact-privacy.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 6353,
+    "sha256": "d270cec6ea7975e981999d634485cbf3cf8f38a149b3acdd8849ff70b207fe84"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/observation-before/test_schedule_vacancy_authority_nowait_pg.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/observation-before/test_schedule_vacancy_authority_nowait_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 20685,
+    "sha256": "4de623b39667ede52eb725c89c005b800744b0e8ecab61bb2fbda2390137fb1a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/observation-before/test_schedule_vacancy_source_wait_pg.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/external/observation-before/test_schedule_vacancy_source_wait_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 21185,
+    "sha256": "0d61b09fc94eedc5336210d44fcac5f13e31c34fe6cdda0f0cf123ffcb2db2a4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/schedules.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/src/infrastructure/api/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 219412,
+    "sha256": "78eeddf48b5e97e6229b76339376ba731ad720adb559d11d24609c49b17f23e6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql.txt",
+    "encoding": "identity",
+    "bytes": 6210,
+    "sha256": "58b3f20163bd3e3686fce638dbe4a6bd50dee18824401189fd8ecdcd5020f2a6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_artifact_privacy_pg.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/test/integration/test_schedule_artifact_privacy_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 9227,
+    "sha256": "7248c7867e5f6dcd5ef6df50da3863b4ba5110933aa3d37019146e41cc6710d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_vacancy_authority_nowait_pg.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/test/integration/test_schedule_vacancy_authority_nowait_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 20991,
+    "sha256": "f37455784b2fd72f749813a52f61940e6163860a5cd9bfcfe981d44cc4a9010f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_vacancy_source_wait_pg.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/test/integration/test_schedule_vacancy_source_wait_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 22008,
+    "sha256": "15134a51d9cdb62830e01662c4c56e2e07cfe30a3c1fc3f77115c12c0eb94af3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/api/test_schedule_vacancy_self.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/test/unit/api/test_schedule_vacancy_self.py.txt",
+    "encoding": "identity",
+    "bytes": 45722,
+    "sha256": "fd4cf93c5662744c746a07e6d367aeb7df7b8a900a98f0eb8e5a73c8f3d9e36f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/security/test_schedule_subject_scope.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/final-source/test/security/test_schedule_subject_scope.py.txt",
+    "encoding": "identity",
+    "bytes": 3751,
+    "sha256": "2bee10691d390e4aab5fa03cf2d6ef4b74a16afec6d5f1a5314e78d04abcaa0c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/add-artifact-privacy-red.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/add-artifact-privacy-red.py.txt",
+    "encoding": "identity",
+    "bytes": 3494,
+    "sha256": "87dfe0b62863178eba51bd663b30164175b42b0b3d80a18c8c6c53f8a59caa34"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-artifact-privacy.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/apply-artifact-privacy.py.txt",
+    "encoding": "identity",
+    "bytes": 5152,
+    "sha256": "d106f23a9e64bb6c771aebc3033b1b37a87f3b01b7b456f516d0d08b4461eeaa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-artifact-privacy.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/checkpoint-artifact-privacy.py.txt",
+    "encoding": "identity",
+    "bytes": 12254,
+    "sha256": "0d6286077a3d24fb87475fc57ea809e32d6bb96f868d351e6333a243f940f3c4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-artifact-privacy-tests.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/extend-artifact-privacy-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 5653,
+    "sha256": "ed034f238383bf13eb4e8475b602d2a0621dd6e1968a9b8720f399a51ed67e54"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-artifact-privacy-fixture.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/fix-artifact-privacy-fixture.py.txt",
+    "encoding": "identity",
+    "bytes": 1067,
+    "sha256": "525bd3d5c590bc89594ee36cfd2e77c193b749ed3262dc768d438af6687d6afb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-artifact-privacy-observation.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/fix-artifact-privacy-observation.py.txt",
+    "encoding": "identity",
+    "bytes": 3146,
+    "sha256": "ec538b41df844c2795bd17848b8063b968db5232dcdc1e5bee1bf219020aa784"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-artifact-privacy-repeat-migration.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/fix-artifact-privacy-repeat-migration.py.txt",
+    "encoding": "identity",
+    "bytes": 450,
+    "sha256": "a1a05ae02acc42528aebd14e968ce141bf4d3e1cea084f69929ad47aac33222f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-artifact-privacy-style.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/fix-artifact-privacy-style.py.txt",
+    "encoding": "identity",
+    "bytes": 666,
+    "sha256": "9f1ba4b5f1c8d51647889f8aae87f1d8f30d2bad14ffd5c2db1e86124f1104d5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-api-before.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-api-before.txt",
+    "encoding": "identity",
+    "bytes": 219644,
+    "sha256": "4af7442d2e4c977cf848848d266751e05d05905d06e5272ad6483b9f2edba31b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-before-style.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-before-style.txt",
+    "encoding": "identity",
+    "bytes": 9216,
+    "sha256": "9a5ccd3fd6e89c7e37296775bae1d2cdf55f208f024df216a5ce39294b335363"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-first-fixture.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-first-fixture.txt",
+    "encoding": "identity",
+    "bytes": 3280,
+    "sha256": "d4b17db5d5084228c59b0869f9d0c1b0f5ad33d1f63f872b7c38f3a7716c004d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-four-native-before.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-four-native-before.txt",
+    "encoding": "identity",
+    "bytes": 3747,
+    "sha256": "a8b4e6836a0d1a737cdc9886ea05024455025fef6c21439a0d98982a32deb28f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-migration-first.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-migration-first.txt",
+    "encoding": "identity",
+    "bytes": 6166,
+    "sha256": "81f8509cd88c69eb5aabbf5fbedabbc3fb9bd590c0ac928975b860f6c414d68e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-migration.sql.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-migration-first.txt",
+    "encoding": "identity",
+    "bytes": 6166,
+    "sha256": "81f8509cd88c69eb5aabbf5fbedabbc3fb9bd590c0ac928975b860f6c414d68e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-sensor-before.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-sensor-before.txt",
+    "encoding": "identity",
+    "bytes": 3296,
+    "sha256": "cd12ef54c1e062f0c1193d34f05f9c1cd7250223b6bbf1223eb577e291288e19"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/artifact-privacy-unit-before.txt",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/artifact-privacy-unit-before.txt",
+    "encoding": "identity",
+    "bytes": 45058,
+    "sha256": "4ce8754d81fc44a81c8f5a3b6befe54e53bb1d2158ac0c1def218c0c6d80aa31"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+    "retained": "docs/release/plan68/evidence/artifact-privacy-20261006/orchestration/run-plan68-canonical-phase.py.txt",
+    "encoding": "identity",
+    "bytes": 3682,
+    "sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938"
+  }
+]

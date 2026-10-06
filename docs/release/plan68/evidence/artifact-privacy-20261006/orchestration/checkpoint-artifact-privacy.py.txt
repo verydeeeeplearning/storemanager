@@ -1,0 +1,69 @@
+"""Preserve exact failed and successful privacy proof; checkpoint only owned files."""
+from pathlib import Path
+from datetime import datetime,timezone
+import subprocess,json,hashlib,gzip,re
+b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task');r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');ph=b/'plan68-canonical-phases';browser=b/'plan68-artifact-privacy/browser'
+required=['artifactprivacy-static3','artifactprivacy-boundary1','artifactprivacy-related2','artifactprivacy-harness1']
+checks={tag:json.loads((ph/tag/'result.json').read_text()) for tag in required}
+assert all(v['status']=='completed' and v['exit_code']==0 and not v['source_changed'] for v in checks.values())
+freezes=[json.loads((ph/tag/'freeze.json').read_text()) for tag in required];assert len({f['digest'] for f in freezes})==1
+freeze=freezes[0];assert freeze['head']=='f80f15c2641f849c8d0d84a7b064026679704f12'
+for p,h in freeze['files']:assert hashlib.sha256((r/p).read_bytes()).hexdigest()==h,p
+br=json.loads((browser/'browser1-result.json').read_text());assert br['exit_code']==0 and br['source_unchanged'] and br['external_fixture_unchanged']
+old=dict(json.loads((ph/'contactapp-webverify3/freeze.json').read_text())['files']);current=dict(freeze['files']);web_scope=sorted(p for p in old if p.startswith(('web/','e2e/','archive/mobile/')));assert len(web_scope)==882 and all(current.get(p)==old[p] for p in web_scope)
+owned=['src/infrastructure/api/schedules.py','src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql','test/integration/test_schedule_artifact_privacy_pg.py','test/integration/test_schedule_vacancy_authority_nowait_pg.py','test/integration/test_schedule_vacancy_source_wait_pg.py','test/unit/api/test_schedule_vacancy_self.py','test/security/test_schedule_subject_scope.py']
+assert subprocess.run(['git','diff','--cached','--quiet'],cwd=r).returncode==0
+now=datetime.now(timezone.utc).isoformat();docs=r/'docs/release/plan68';target=docs/'evidence/artifact-privacy-20261006';assert not target.exists();target.mkdir(parents=True)
+retained=[];seen={}
+def keep(source,relative):
+ raw=source.read_bytes();sha=hashlib.sha256(raw).hexdigest()
+ if sha in seen:
+  retained.append({'source':str(source),'retained':seen[sha]['retained'],'encoding':seen[sha]['encoding'],'bytes':len(raw),'sha256':sha});return
+ dest=target/relative
+ if dest.suffix in {'.py','.sql','.ts','.tsx'}:dest=dest.with_name(dest.name+'.txt')
+ enc='gzip' if len(raw)>250000 else 'identity';data=gzip.compress(raw,mtime=0) if enc=='gzip' else raw
+ if enc=='gzip':dest=dest.with_name(dest.name+'.gz')
+ dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data);assert (gzip.decompress(dest.read_bytes()) if enc=='gzip' else dest.read_bytes())==raw
+ item={'source':str(source),'retained':str(dest.relative_to(r)),'encoding':enc,'bytes':len(raw),'sha256':sha};retained.append(item);seen[sha]=item
+for folder in sorted(ph.glob('artifactprivacy-*')):
+ for source in sorted(folder.rglob('*')):
+  if source.is_file():keep(source,Path('phases')/folder.name/source.relative_to(folder))
+for source in sorted((b/'plan68-artifact-privacy').rglob('*')):
+ if source.is_file():keep(source,Path('external')/source.relative_to(b/'plan68-artifact-privacy'))
+for p in owned:keep(r/p,Path('final-source')/p)
+for pattern in ['*artifact-privacy*.py','*artifact-privacy*.txt','run-plan68-canonical-phase.py']:
+ for source in sorted(b.glob(pattern)):
+  if source.is_file():keep(source,Path('orchestration')/source.name)
+(target/'retention-map.json').write_text(json.dumps(retained,ensure_ascii=False,indent=2)+'\n')
+q={'at':now,'head_before':freeze['head'],'freeze_digest':freeze['digest'],'frozen_files':len(freeze['files']),'checks':checks,'browser':br,'actual_flow':json.loads((browser/'artifacts/acceptance.json').read_text()),
+'phase_counts':{tag:{'passed':sum(m.group(1).count('.') for line in (ph/tag/'run.txt').read_text().splitlines() if (m:=re.fullmatch(r'([.sFEx]+)(?: +\[\s*\d+%\])?',line))), 'skipped':sum(m.group(1).count('s') for line in (ph/tag/'run.txt').read_text().splitlines() if (m:=re.fullmatch(r'([.sFEx]+)(?: +\[\s*\d+%\])?',line)))} for tag in required if tag!='artifactprivacy-static3'},
+'scope':'Existing F03 schedule_vacancy_artifacts staff raw DB SELECT/INSERT restricted to current employed, active, own store membership and own commands. SECURITY DEFINER projections return only own candidate id/eligibility or own objection outcome. Existing private rows preserved, original0063 unchanged.',
+'owning_native_cases':12,'owning_native_scope':'Actual app/authenticated raw private candidate and reviewer payload denied; normal self eligibility/outcome retained; current revoke/resign/role/store rechecked; permissive policy addition cannot reopen; forged private snapshot INSERT rejected; temporary shadow relation cannot redirect qualified projection.',
+'qualified_failures':'red1 4 fixture setup failures, not actual RED; red2 3 actual private-row exposure failures/1pass. green1 native4 passed, 1fake-unit withdrawal order failed after unnecessary global merge sort; sort removed without weakening assertions. green2 98unit/security pass and29 repeated-migration setup errors because app-schema functions survived test public reset; CREATE OR REPLACE fixed. green3 127pass. static1 actual E501 then fix. related1 287pass/10fail all pre-barrier admin-vs-staff visibility mismatch; source_case observer now compares exact own command rows, separate privileged private full-row digests preserved and strengthened. boundary1 14pass confirms actual lock waits/55P03/atomic rollback; related2 validates full affected slice. All originals/logs frozen and retained.',
+'web_reuse_qualification':{'files_checked':882,'changed':0,'prior_gate':'contactapp-webverify3','prior_web':3319,'prior_web_skipped':6,'current_whole_web_rerun':False,'current_dto_or_frontend_changes':False},
+'whole_goal_complete':False,'formal_49_tasks_and_21_requirements_promoted':False,'literal_full_passed':False,
+'not_proved':['All K15 conversation/evidence/checkpoint/trace inventory/retention/purge/retrieval revocation','All preexisting staff raw table privacy surfaces','Parent responsibility activation/default wakeups/stop_epoch/completion','K07 staff/provider source reassessment producer','Legacy receipt compatibility and accepted-intent reload UX','Current clean literal verify:full and whole49/21/M3+/LOCAL/PILOT/EXPAND','Actual external model/provider/device quality'],
+'holds':'No push/PR/merge/deploy/production/real pilot/new human grants/paid services/external sending/voice egress. Existing loopback DBs only; browser additive0167 preserves old v8/ACK/all graph_runs/shifts/APP; no reset/reseed or new publication/model.',
+'retained_source_entries':len(retained),'unique_retained_files':len(seen)}
+(target/'qualification.json').write_text(json.dumps(q,ensure_ascii=False,indent=2)+'\n')
+attrs=r/'.gitattributes';line='docs/release/plan68/evidence/artifact-privacy-20261006/** -text\n';assert line not in attrs.read_text();attrs.write_text(attrs.read_text()+line)
+doc=docs/'k15-artifact-privacy-20261006-macmini.md';assert not doc.exists()
+doc.write_text(f'''# 직원 근무 요청의 DB 개인정보 경계 — {now}
+
+직원 세션의 원시 DB 조회에서 전체 후보 목록·순위·비공개 검토 사유를 숨겼다. 현재 소속·매장·재직을 확인한 직원은 본인의 응답·철회·검토 요청만 읽고 저장한다. 후보 여부/응답 가능 여부와 본인 검토 결과는 별도의 최소 필드 조회로 제공한다. 기존0063과 저장 원본은 그대로 보존하며0167의 restrictive 정책을 기존 permissive 정책과 AND한다. 조회 함수를 호출할 때도 현재 소속을 확인하고 원문·순위·다른 직원·검토자·검토 사유를 반환하지 않는다. 기존 backend app의 내부 tenant-only 작업 세션은 기존 계약을 유지한다.
+
+실제 PG owning12건은 app/authenticated 직원의 비공개 SELECT 차단, 정상 본인 후보/검토 결과, 소속 철회·퇴사·역할/매장 변경, permissive 정책 추가, private snapshot INSERT 위조, 임시 테이블 shadow를 확인한다. 권한 경합·Case 대기 시험의 관찰 범위를 직원에게 실제 허용된 행으로 맞췄으며 별도 관리자 관찰의 비공개 원본 전체 불변 검사와 실제 잠금 대기·55P03·원자 rollback 검증은 유지했다. [정확한 gate·실패·원 소스](evidence/artifact-privacy-20261006/qualification.json)와 [보존 지도](evidence/artifact-privacy-20261006/retention-map.json)를 따른다. 동일 source digest는 `{freeze['digest']}`이다.
+
+실제 브라우저에서는 기존 직원 달력·승인된 APP 원문·응답을 유지한 채 직원 검토 요청201→점주 검토 저장201→직원 새로고침 후 본인 결과를 확인했다. 다른 직원은403/404이고 직접 app/staff SQL에서도 비공개 행0이다.320/375/390 화면을 보존했다. 기존 확정v8/명시 ACK/전체 graph_runs/근무/APP receipt·본문은 불변이다. 신규 모델·문의 발행은 없고 원시 개인정보를 모델에 보내지 않았다.
+
+최종 정적1983/mypy753 및 관련·harness의 실제 수치는 qualification의 실행 결과를 따른다. 웹/E2E/직원 prototype882파일은 이전 wholeweb3319pass6skip 시점과 동일하며 현재 wholeweb를 새로 실행했다고 표시하지 않는다. native/경합/관련 수는 중첩이므로 합산하지 않는다. 초기 fixture·repeat migration·시험 관찰 범위 오류를 실제 제품 RED와 구분해 모두 보존했다.
+
+이 변경은 F03 artifact 직원 경계의 국소 인수다. K15 전체 대화·근거·checkpoint·trace의 inventory/retention/purge, 나머지 preexisting raw staff table privacy, 부모 책임/K07, legacy/접수 reload UX, 최신 literal full과49작업·21요구·M3+/전체 gate는 계속 미완료다. [PostgreSQL16 RLS 공식 계약](https://www.postgresql.org/docs/16/ddl-rowsecurity.html)에 맞춘 restrictive 정책이며 추가 실제 사용자 보안 권한·운영 데이터·외부 서비스 없이 승인된 합성 DB만 사용했다. 전체 구현을 계속한다.
+''')
+handoff=docs/'HANDOFF_next_agent_20261005.md';handoff.write_text(f'> 최신({now}): 직원 F03 artifact 원시 DB privacy를0167 restrictive 정책·현재 소속 기반 최소 조회로 보강했다. owning12/native 경합14·관련/harness·실제 달력/기존APP→직원 검토 요청→점주 검토→본인 결과 browser 통과, 기존v8/ACK/graph/근무/APP 보존. [정확한 증거](k15-artifact-privacy-20261006-macmini.md). K15 전체/기타raw staff table/부모/K07/legacy/reloadUX/literalfull/49·21·M3+·외부holds는 미완료 유지; 현재 접근 차단0, 전체 계속.\n\n'+handoff.read_text())
+sp=docs/'implementation-status.json';status=json.loads(sp.read_text());status['updated_at']=now;status['local_progress_history'].append({'at':now,'scope':q['scope'],'evidence':str(doc.relative_to(r)),'checks':{k:{'exit_code':v['exit_code'],'sha256':v['log_sha256']} for k,v in checks.items()},'browser':{'exit_code':br['exit_code'],'sha256':br['log_sha256']},'limits':q['not_proved'],'whole_goal_promotions':0});sp.write_text(json.dumps(status,ensure_ascii=False,indent=2)+'\n')
+subprocess.run(['git','add','--',*owned,'.gitattributes',str(doc.relative_to(r)),str(handoff.relative_to(r)),str(sp.relative_to(r)),str(target.relative_to(r))],cwd=r,check=True)
+paths=[p for p in subprocess.check_output(['git','diff','--cached','--name-only','--diff-filter=AM','-z'],cwd=r).decode().split('\0') if p]
+for p in paths:assert subprocess.check_output(['git','show',':'+p],cwd=r)==(r/p).read_bytes(),p
+subprocess.run(['git','commit','--quiet','-m','WIP: restrict staff vacancy evidence and expose own review outcomes'],cwd=r,check=True)
+v={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip(),'index_byte_verified':len(paths),'retained_source_entries':len(retained),'unique_retained_files':len(seen),'local_only':True,'whole_goal_complete':False};(b/'artifact-privacy-local-checkpoint.json').write_text(json.dumps(v,indent=2)+'\n');print(json.dumps(v))

@@ -1,0 +1,91 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=r/'src/infrastructure/api/schedules.py';s=p.read_text();old='                own_artifacts.sort(key=lambda row: (row["created_at"], str(row["id"])))\n';assert old in s
+s=s.replace(old,'                # Response/objection folds and the review-by-objection map are independent.\n');p.write_text(s)
+p=r/'test/integration/test_schedule_artifact_privacy_pg.py';(b/'artifact-privacy-four-native-before.txt').write_bytes(p.read_bytes());s=p.read_text()
+s=s.replace('from dataclasses import replace','from dataclasses import replace\nfrom uuid import uuid4').replace('from psycopg.rows import dict_row','from psycopg.errors import InsufficientPrivilege\nfrom psycopg.rows import dict_row')
+s+='''
+
+def projection(item, identity, *, tenant=None, vacancy=None, reviews=False):
+    function = "schedule_vacancy_own_reviews" if reviews else "schedule_vacancy_own_candidate"
+    with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        GucTenantScope(identity.tenant_id, identity.actor_id, identity.role).apply(conn)
+        cur.execute(f"SELECT * FROM app.{function}(%s::uuid,%s::uuid)",
+                    (tenant or identity.tenant_id, vacancy or item.vacancy))
+        return cur.fetchall()
+
+
+def test_actual_own_candidate_projection_has_only_id_and_eligibility(inquiry):
+    item = inquiry
+    detect(item)
+    (mine,) = projection(item, staff(item))
+    assert set(mine) == {"snapshot_id", "candidate_eligible"}
+    assert mine["candidate_eligible"] is True
+    assert item.service.vacancy_self_status(staff(item), vacancy_id=item.vacancy).data.candidate_eligible is True
+    assert projection(item, item.owner) == []
+    assert projection(item, staff(item), tenant=str(uuid4())) == []
+    assert projection(item, staff(item), vacancy=str(uuid4())) == []
+
+
+@pytest.mark.parametrize("change", ["revoked", "resigned", "wrong_role", "wrong_store"])
+def test_raw_artifact_and_minimal_functions_recheck_current_staff_authority(inquiry, admin_conn_factory, change):
+    item = inquiry
+    detect(item)
+    mine = staff(item)
+    item.service.create_vacancy_objection(mine, vacancy_id=item.vacancy,
+        body=VacancyObjectionBody(reason="own", idempotency_key="privacy:authority"))
+    assert len(private_rows(item, admin_conn_factory)) == 1
+    assert len(projection(item, mine)) == 1
+    if change == "revoked":
+        item.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (mine.actor_id,))
+    elif change == "resigned":
+        item.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (mine.actor_id,))
+    elif change == "wrong_role":
+        item.admin.execute("UPDATE tenant_memberships SET role='store_manager' WHERE user_id=%s", (mine.actor_id,))
+    else:
+        item.admin.execute("UPDATE tenant_memberships SET store_id=NULL WHERE user_id=%s", (mine.actor_id,))
+    for role in ("app", "authenticated"):
+        assert private_rows(item, admin_conn_factory, role=role) == []
+    assert projection(item, mine) == [] and projection(item, mine, reviews=True) == []
+
+
+def test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant(inquiry, admin_conn_factory):
+    item = inquiry
+    detect(item)
+    item.admin.execute("CREATE POLICY privacy_test_permissive ON schedule_vacancy_artifacts FOR SELECT TO app,authenticated USING (true)")
+    try:
+        for role in ("app", "authenticated"):
+            assert private_rows(item, admin_conn_factory, role=role) == []
+            assert private_rows(item, admin_conn_factory, role=role,
+                                identity=replace(staff(item), tenant_id=str(uuid4()))) == []
+    finally:
+        item.admin.execute("DROP POLICY privacy_test_permissive ON schedule_vacancy_artifacts")
+
+
+def test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape(inquiry):
+    item = inquiry
+    detect(item)
+    with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        GucTenantScope(item.owner.tenant_id, item.recipients[0], "staff").apply(conn)
+        with pytest.raises(InsufficientPrivilege):
+            cur.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,"
+                        "artifact_kind,subject_staff_id,actor_id,actor_role,payload,payload_hash,"
+                        "risk_tier,approval_contract,idempotency_key) VALUES (%s,%s,%s,%s,"
+                        "'candidate_snapshot',%s,%s,'staff','{}'::jsonb,%s,'R1','NONE','privacy:forged')",
+                        (str(uuid4()), item.owner.tenant_id, item.owner.store_id, item.vacancy,
+                         item.recipients[0],item.recipients[0],"a"*64))
+
+
+def test_definer_projection_ignores_untrusted_temporary_relation(inquiry):
+    item = inquiry
+    detect(item)
+    with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        GucTenantScope(item.owner.tenant_id,item.recipients[0],"staff").apply(conn)
+        cur.execute("CREATE TEMP TABLE schedule_vacancy_artifacts (payload text)")
+        cur.execute("INSERT INTO pg_temp.schedule_vacancy_artifacts VALUES ('forged private payload')")
+        cur.execute("SELECT * FROM app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)",
+                    (item.owner.tenant_id,item.vacancy))
+        (mine,) = cur.fetchall()
+        assert set(mine) == {"snapshot_id", "candidate_eligible"} and mine["candidate_eligible"] is True
+'''
+p.write_text(s)

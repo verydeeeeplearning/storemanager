@@ -1,0 +1,5 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=r/'src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql';s=p.read_text();(b/'artifact-privacy-migration-first.txt').write_text(s)
+assert s.count('CREATE FUNCTION app.')==4
+p.write_text(s.replace('CREATE FUNCTION app.','CREATE OR REPLACE FUNCTION app.'))

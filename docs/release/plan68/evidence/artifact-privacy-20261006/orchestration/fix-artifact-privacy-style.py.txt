@@ -1,0 +1,9 @@
+from pathlib import Path
+import ast
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=r/'test/integration/test_schedule_artifact_privacy_pg.py';s=p.read_text();(b/'artifact-privacy-before-style.txt').write_text(s)
+old='"CREATE POLICY privacy_test_permissive ON schedule_vacancy_artifacts FOR SELECT TO app,authenticated USING (true)"'
+new='"CREATE POLICY privacy_test_permissive ON schedule_vacancy_artifacts "\n        "FOR SELECT TO app,authenticated USING (true)"'
+assert old in s;n=s.replace(old,new)
+assert ast.dump(ast.parse(s))==ast.dump(ast.parse(n))
+p.write_text(n)

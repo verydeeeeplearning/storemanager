@@ -53,7 +53,7 @@ def _actual_app_role_and_statement_snapshot(app_conn_factory):
 
 
 def _source_case_snapshot(reader, vacancy, *, require_tenant_guc=False):
-    """Use the caller's existing scoped cur for staged rows; no effect-table reads."""
+    """Compare own command rows visible to both the staff cursor and admin observer."""
     if require_tenant_guc:
         tenant = reader.execute(
             "SELECT current_setting('app.tenant_id',true) AS tenant_id"
@@ -84,8 +84,11 @@ def _source_case_snapshot(reader, vacancy, *, require_tenant_guc=False):
         for row in reader.execute(
             "SELECT id,md5(to_jsonb(snapshot_row)::text) AS digest "
             "FROM schedule_vacancy_artifacts AS snapshot_row "
-            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s ORDER BY id",
-            (DB_TENANT_A, DB_STORE_A, vacancy),
+            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s "
+            "AND subject_staff_id=%s "
+            "AND artifact_kind IN ('candidate_response','withdrawal','employee_objection') "
+            "ORDER BY id",
+            (DB_TENANT_A, DB_STORE_A, vacancy, _STAFF_B),
         ).fetchall()
     )
     return result
@@ -107,7 +110,20 @@ def _effects_snapshot(admin, vacancy):
     # Operational snapshots come from the initial admin observer, never the
     # first writer's staged app cursor.
     snapshot = _snapshot(admin, vacancy)
-    return {table: snapshot[table] for table in _EFFECT_TABLES}
+    result = {table: snapshot[table] for table in _EFFECT_TABLES}
+    # Keep the privileged immutable-row audit independent of staff visibility.
+    result["private_artifacts"] = tuple(
+        (str(row["id"]), row["digest"])
+        for row in admin.execute(
+            "SELECT id,md5(to_jsonb(snapshot_row)::text) AS digest "
+            "FROM schedule_vacancy_artifacts AS snapshot_row "
+            "WHERE tenant_id=%s AND store_id=%s AND vacancy_id=%s "
+            "AND (subject_staff_id IS DISTINCT FROM %s OR artifact_kind NOT IN "
+            "('candidate_response','withdrawal','employee_objection')) ORDER BY id",
+            (DB_TENANT_A, DB_STORE_A, vacancy, _STAFF_B),
+        ).fetchall()
+    )
+    return result
 
 
 def _observed_service(app_conn_factory, label):

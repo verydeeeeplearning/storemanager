@@ -1,0 +1,137 @@
+F.FF                                                                     [100%]
+=================================== FAILURES ===================================
+_____ test_actual_staff_role_cannot_select_private_candidate_snapshot[app] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='5e0bf811-53cd-4bc0-86c6-d63573e01c5b', cycle='2e243d30-a9ff-4be8-8821-3975c30465bb')
+db_role = 'app'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x111611a60>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_actual_staff_role_cannot_select_private_candidate_snapshot(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        detect(item)
+        raw = item.admin.execute("SELECT payload FROM schedule_vacancy_artifacts WHERE "
+                                 "artifact_kind='candidate_snapshot'").fetchone()["payload"]
+        assert len(raw["candidates"]) >= 2 and "fairness_audit" in raw
+>       assert private_rows(item, admin_conn_factory, role=db_role) == []
+E       AssertionError: assert [{'id': UUID(...ec97d7604d'}}] == []
+E         
+E         Left contains one more item: {'id': UUID('896d4184-ce6c-4a80-924b-ea7e0bfee09e'), 'artifact_kind': 'candidate_snapshot', 'payload': {'candidates': ...'burden_window_days': 28, ...}, 'input_watermark': 'f272adf332b6e1274050446084a3736de1e1cf3eb72bd9b509fe83ec97d7604d'}}
+E         Use -v to get more diff
+
+test/integration/test_schedule_artifact_privacy_pg.py:47: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:59:08.752932+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "event": "http_access", "duration_ms": 82, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T05:59:08.753696+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=29ac1242-9e7a-4705-8ce0-aa763f59add1 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:59:08.834998+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "event": "http_access", "duration_ms": 80, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T05:59:08.835655+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=29ac1242-9e7a-4705-8ce0-aa763f59add1 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_____ test_own_review_outcome_does_not_grant_private_reviewer_payload[app] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='9b3cd67f-2638-4f5e-81cf-713cbc5f0055', cycle='320735d1-167f-4425-93d2-e68423a13be9')
+db_role = 'app'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x112052ae0>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_own_review_outcome_does_not_grant_private_reviewer_payload(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        detect(item)
+        mine = staff(item)
+        objection = item.service.create_vacancy_objection(
+            mine, vacancy_id=item.vacancy,
+            body=VacancyObjectionBody(reason="own synthetic request", idempotency_key="privacy:own"),
+        )
+        item.service.review_vacancy_fairness(
+            item.owner, vacancy_id=item.vacancy,
+            body=VacancyFairnessReviewBody(objection_id=objection.id, outcome="confirmed_fair",
+                                          reason="private reviewer reasoning", idempotency_key="privacy:review"),
+        )
+        rows = private_rows(item, admin_conn_factory, role=db_role)
+>       assert len(rows) == 1 and rows[0]["artifact_kind"] == "employee_objection"
+E       AssertionError: assert (3 == 1)
+E        +  where 3 = len([{'id': UUID('0c2e5ae2-adac-41c3-86b9-4823abcea1fc'), 'artifact_kind': 'candidate_snapshot', 'payload': {'candidates':...fair', 'reviewer_id': '55f32de2-58b3-4a9a-aa21-20c181d04312', 'objection_id': '153f11c0-5e28-428b-8259-78b9b18e4040'}}])
+
+test/integration/test_schedule_artifact_privacy_pg.py:67: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:59:14.255443+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "event": "http_access", "duration_ms": 105, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T05:59:14.256070+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=85565979-b34f-4b2f-929e-8ac2c8c04d63 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:59:14.332042+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "event": "http_access", "duration_ms": 75, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T05:59:14.332693+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=85565979-b34f-4b2f-929e-8ac2c8c04d63 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='16067b34-9c41-4d7e-a70c-e8e4eb9f325b', cycle='242bef57-fc83-4b23-876c-c57217e9a91e')
+db_role = 'authenticated'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x112bb4930>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_own_review_outcome_does_not_grant_private_reviewer_payload(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        detect(item)
+        mine = staff(item)
+        objection = item.service.create_vacancy_objection(
+            mine, vacancy_id=item.vacancy,
+            body=VacancyObjectionBody(reason="own synthetic request", idempotency_key="privacy:own"),
+        )
+        item.service.review_vacancy_fairness(
+            item.owner, vacancy_id=item.vacancy,
+            body=VacancyFairnessReviewBody(objection_id=objection.id, outcome="confirmed_fair",
+                                          reason="private reviewer reasoning", idempotency_key="privacy:review"),
+        )
+        rows = private_rows(item, admin_conn_factory, role=db_role)
+>       assert len(rows) == 1 and rows[0]["artifact_kind"] == "employee_objection"
+E       AssertionError: assert (2 == 1)
+E        +  where 2 = len([{'id': UUID('2e6b51d3-9359-4c3f-943e-6fe7226d28fc'), 'artifact_kind': 'employee_objection', 'payload': {'reason': 'ow...fair', 'reviewer_id': '96892a0b-a738-4fd1-a462-e70d8d6bb2c5', 'objection_id': '2e6b51d3-9359-4c3f-943e-6fe7226d28fc'}}])
+
+test/integration/test_schedule_artifact_privacy_pg.py:67: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:59:16.958508+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "event": "http_access", "duration_ms": 87, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T05:59:16.959088+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=0bcf862a-8dd8-4dd0-9963-4c767a6a3d23 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:59:17.028141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "event": "http_access", "duration_ms": 68, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T05:59:17.028750+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=0bcf862a-8dd8-4dd0-9963-4c767a6a3d23 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.31s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+2.71s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+2.69s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+2.64s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+0.06s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+0.06s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11163b530>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11163b530>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

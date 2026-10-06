@@ -1,0 +1,18 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 4ms
+E501 Line too long (122 > 100)
+   --> test/integration/test_schedule_artifact_privacy_pg.py:179:101
+    |
+177 |     detect(item)
+178 |     item.admin.execute(
+179 |         "CREATE POLICY privacy_test_permissive ON schedule_vacancy_artifacts FOR SELECT TO app,authenticated USING (true)"
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^
+180 |     )
+181 |     try:
+    |
+
+Found 1 error.
+ ELIFECYCLE  Command failed with exit code 1.

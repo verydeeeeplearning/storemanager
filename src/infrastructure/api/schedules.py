@@ -1287,25 +1287,15 @@ class PostgresScheduleService:
         """The same current membership and request relation gates every self endpoint."""
         self._self_access(cur, identity, str(vacancy["store_id"]))
         cur.execute(
-            "SELECT id,payload,payload_hash,created_at "
-            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
-            "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
-            "ORDER BY created_at DESC,id DESC LIMIT 1",
+            "SELECT snapshot_id,candidate_eligible FROM "
+            "app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)",
             (identity.tenant_id, str(vacancy["id"])),
         )
-        snapshot = cur.fetchone()
-        candidate: Mapping[str, Any] | None = None
-        if snapshot is not None and isinstance(snapshot["payload"], Mapping):
-            candidates = snapshot["payload"].get("candidates")
-            if isinstance(candidates, list):
-                candidate = next(
-                    (
-                        item
-                        for item in candidates
-                        if isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
-                    ),
-                    None,
-                )
+        projection = cur.fetchone()
+        snapshot = {"id": projection["snapshot_id"]} if projection is not None else None
+        candidate: Mapping[str, Any] | None = (
+            {"eligible": projection["candidate_eligible"]} if projection is not None else None
+        )
         affected = str(vacancy["staff_id"]) == identity.actor_id
         if not affected and candidate is None:
             raise PermissionDenied("staff may read or change only related schedule vacancies")
@@ -2783,7 +2773,7 @@ class PostgresScheduleService:
         vacancy_id: str,
         body: VacancyResponseBody,
     ) -> VacancyArtifactDTO:
-        scope = GucTenantScope(identity.tenant_id)
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -2920,7 +2910,7 @@ class PostgresScheduleService:
         vacancy_id: str,
         body: VacancyWithdrawalBody,
     ) -> VacancyArtifactDTO:
-        scope = GucTenantScope(identity.tenant_id)
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -3027,7 +3017,7 @@ class PostgresScheduleService:
         vacancy_id: str,
         body: VacancyObjectionBody,
     ) -> VacancyArtifactDTO:
-        scope = GucTenantScope(identity.tenant_id)
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -4081,7 +4071,7 @@ class PostgresScheduleService:
         """
         _validate_range(date_from, date_to)
         as_of = self._now()
-        scope = GucTenantScope(identity.tenant_id)
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -4284,20 +4274,13 @@ class PostgresScheduleService:
         if not rows:
             return ()
         cur.execute(
-            "SELECT DISTINCT ON (vacancy_id) vacancy_id::text AS vacancy_id, payload "
-            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
-            "AND vacancy_id = ANY(%s::uuid[]) AND artifact_kind='candidate_snapshot' "
-            "ORDER BY vacancy_id, created_at DESC, id DESC",
+            "SELECT vacancy.id::text AS vacancy_id FROM schedule_vacancies vacancy "
+            "CROSS JOIN LATERAL app.schedule_vacancy_own_candidate("
+            "vacancy.tenant_id,vacancy.id) candidate "
+            "WHERE vacancy.tenant_id=%s AND vacancy.id=ANY(%s::uuid[])",
             (identity.tenant_id, [row["id"] for row in rows]),
         )
-        candidates: dict[str, bool] = {}
-        for snapshot in cur.fetchall():
-            payload = snapshot["payload"] if isinstance(snapshot["payload"], Mapping) else {}
-            listed = payload.get("candidates")
-            candidates[str(snapshot["vacancy_id"])] = isinstance(listed, list) and any(
-                isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
-                for item in listed
-            )
+        candidates = {str(row["vacancy_id"]) for row in cur.fetchall()}
         return tuple(
             SelfVacancyDTO(
                 vacancy_id=str(row["id"]),
@@ -4305,7 +4288,7 @@ class PostgresScheduleService:
                 shift_end_at=row["shift_end_at"],
             )
             for row in rows
-            if str(row["staff_id"]) == identity.actor_id or candidates.get(str(row["id"]), False)
+            if str(row["staff_id"]) == identity.actor_id or str(row["id"]) in candidates
         )
 
     def vacancy_coordination(
@@ -4386,7 +4369,7 @@ class PostgresScheduleService:
     ) -> VacancySelfEnvelopeDTO:
         """Return only the verified employee's action state for one related vacancy."""
         as_of = self._now()
-        scope = GucTenantScope(identity.tenant_id)
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -4403,10 +4386,17 @@ class PostgresScheduleService:
                     "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
                     "AND vacancy_id=%s AND subject_staff_id=%s "
                     "AND artifact_kind IN ('candidate_response','withdrawal',"
-                    "'employee_objection','fairness_review') ORDER BY created_at,id",
+                    "'employee_objection') ORDER BY created_at,id",
                     (identity.tenant_id, vacancy_id, identity.actor_id),
                 )
                 own_artifacts = [dict(row) for row in cur.fetchall()]
+                cur.execute(
+                    "SELECT id,'fairness_review' AS artifact_kind,payload,created_at "
+                    "FROM app.schedule_vacancy_own_reviews(%s::uuid,%s::uuid)",
+                    (identity.tenant_id, vacancy_id),
+                )
+                own_artifacts.extend(dict(row) for row in cur.fetchall())
+                # Response/objection folds and the review-by-objection map are independent.
                 lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
                 GucTenantScope(identity.tenant_id, identity.actor_id, "staff").apply(conn)
                 cur.execute(

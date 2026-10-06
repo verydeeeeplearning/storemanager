@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-06T05:55:57.660555+00:00",
+  "updated_at": "2026-10-06T06:27:08.091645+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -2734,6 +2734,43 @@
         "Current clean literal verify:full",
         "Whole49/21/M3+/LOCAL/PILOT/EXPAND acceptance",
         "Real model/provider/device quality"
+      ],
+      "whole_goal_promotions": 0
+    },
+    {
+      "at": "2026-10-06T06:27:08.091645+00:00",
+      "scope": "Existing F03 schedule_vacancy_artifacts staff raw DB SELECT/INSERT restricted to current employed, active, own store membership and own commands. SECURITY DEFINER projections return only own candidate id/eligibility or own objection outcome. Existing private rows preserved, original0063 unchanged.",
+      "evidence": "docs/release/plan68/k15-artifact-privacy-20261006-macmini.md",
+      "checks": {
+        "artifactprivacy-static3": {
+          "exit_code": 0,
+          "sha256": "e51c501b28d605745458f10a95662023c8dcb3c86787ba1ca8cfecf99abe66b7"
+        },
+        "artifactprivacy-boundary1": {
+          "exit_code": 0,
+          "sha256": "947285a6293e7acf3a729634350f885feff04e92743194dcde1ee3f281d6505b"
+        },
+        "artifactprivacy-related2": {
+          "exit_code": 0,
+          "sha256": "053ee8ee0ad893aa9628be47fe900dfc4239cedc9def8e84e5ebfcdbaa3969b1"
+        },
+        "artifactprivacy-harness1": {
+          "exit_code": 0,
+          "sha256": "137020e871ac286be9c6e84dab11388f4e1266bb4c4f9fe830e15effc07ed606"
+        }
+      },
+      "browser": {
+        "exit_code": 0,
+        "sha256": "a53d6dc0151fd02f23af9aa20f27162a5588d9bc821a6e52a742fdc5bc89fc5f"
+      },
+      "limits": [
+        "All K15 conversation/evidence/checkpoint/trace inventory/retention/purge/retrieval revocation",
+        "All preexisting staff raw table privacy surfaces",
+        "Parent responsibility activation/default wakeups/stop_epoch/completion",
+        "K07 staff/provider source reassessment producer",
+        "Legacy receipt compatibility and accepted-intent reload UX",
+        "Current clean literal verify:full and whole49/21/M3+/LOCAL/PILOT/EXPAND",
+        "Actual external model/provider/device quality"
       ],
       "whole_goal_promotions": 0
     }

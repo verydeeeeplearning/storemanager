@@ -1,0 +1,43 @@
+import { test,expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { readFileSync,mkdirSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { MANAGER_APP_DSN,MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+const root='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-artifact-privacy/browser';
+const repo='/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+function fixture(kind:string):any {
+ const result=spawnSync('uv',['run','--frozen','--no-sync','python',join(root,'fixtures/privacy.py'),kind,MANAGER_APP_DSN,MANAGER_ADMIN_DSN],{cwd:repo,encoding:'utf8',shell:false,timeout:90000,env:{...managerTestChildEnv(process.env,MANAGER_APP_DSN,MANAGER_ADMIN_DSN),UV_CACHE_DIR:'/tmp/storemanager-m3-uv-cache',UV_NO_SYNC:'1',PYTHONDONTWRITEBYTECODE:'1'}});
+ expect(result.status,result.stderr||result.error?.name||'fixture failed').toBe(0);
+ const value=JSON.parse(result.stdout);writeFileSync(join(root,`artifacts/${kind}.json`),JSON.stringify(value,null,2));return value;
+}
+test('DB 개인정보 제한 후 기존 달력·APP 요청을 유지하며 직원 요청→점주 검토→본인 결과를 확인한다',async({browser})=>{
+ mkdirSync(join(root,'artifacts'),{recursive:true});
+ const state=JSON.parse(readFileSync(join(root,'fixture-state.json'),'utf8'));
+ const migration=fixture('migrate');expect(migration.v8_ack_all_runs_shifts_artifacts_app_unchanged).toBe(true);
+ const before=fixture('raw');expect(before.raw_private_artifact_count).toBe(0);expect(before.own_reviews).toHaveLength(0);
+ const owner=await identity(browser,'owner');const staff=await identity(browser,'staffA',true);const other=await identity(browser,'staffB',true);
+ const message=state.contact_body.message;const reason='개인정보 경계 합성 검토: 기존 요청을 유지합니다.';
+ try {
+  await staff.page.goto('/work/schedule');const calendar=staff.page.getByRole('region',{name:'근무 달력',exact:true});
+  const day=calendar.getByRole('button',{name:/10월 20일.*공석 1건/});await expect(day).toBeVisible();await day.click();
+  await staff.page.locator(`a[href="/work/vacancies/${state.vacancy_id}"]`).click();await expect(staff.page.locator('.staff-contact-body')).toHaveText(message);
+  const own=await staff.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect(own.status()).toBe(200);expect((await own.json()).data.response_state).toBe('available');
+  const requested=staff.page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===`/api/vacancies/${state.vacancy_id}/objections/me`);
+  await staff.page.getByRole('button',{name:'근무 요청 검토 요청',exact:true}).click();const objectionResponse=await requested;expect(objectionResponse.status()).toBe(201);const objection=await objectionResponse.json();
+  await expect(staff.page.getByText('검토 요청이 기록되어 있습니다',{exact:true})).toBeVisible();
+  const read=owner.page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===`/api/vacancies/${state.vacancy_id}/fairness-reviews`);
+  await owner.page.goto(`/ops/schedule/vacancies/${state.vacancy_id}`);expect((await read).status()).toBe(200);
+  await owner.page.getByRole('radio',{name:'기존 요청 유지',exact:true}).check();await owner.page.getByLabel('검토 내용',{exact:true}).fill(reason);
+  const decided=owner.page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===`/api/vacancies/${state.vacancy_id}/fairness-reviews`);
+  await owner.page.getByRole('button',{name:'검토 결과 기록',exact:true}).click();const decision=await decided;expect(decision.status()).toBe(201);const receipt=await decision.json();expect(receipt.payload.objection_id).toBe(objection.id);expect(receipt.payload.outcome).toBe('confirmed_fair');expect(receipt.external_effect_count).toBe(0);
+  await expect(owner.page.getByText('검토 결과: 기존 요청 유지',{exact:true})).toBeVisible();await staff.page.reload();
+  await expect(staff.page.getByText('검토 결과: 기존 요청 유지',{exact:true})).toBeVisible();await expect(staff.page.locator('.staff-contact-body')).toHaveText(message);
+  const ownResult=await staff.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect(ownResult.status()).toBe(200);const result=await ownResult.json();expect(result.data.latest_review_ref).toBe(`state:schedule_vacancy_artifacts:${receipt.id}`);expect(result.data.latest_review_outcome).toBe('confirmed_fair');expect(JSON.stringify(result)).not.toContain(reason);expect(JSON.stringify(result)).not.toContain('reviewer_id');
+  const denied=await other.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect([403,404]).toContain(denied.status());expect(await denied.text()).not.toContain(message);
+  const after=fixture('raw');expect(after.baseline).toEqual(before.baseline);expect(after.publication).toEqual(before.publication);expect(after.raw_private_artifact_count).toBe(0);expect(after.own_reviews).toHaveLength(1);expect(Object.keys(after.own_reviews[0].payload).sort()).toEqual(['objection_id','outcome']);
+  for(const width of [320,375,390]) {await staff.page.setViewportSize({width,height:844});expect(await staff.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await staff.page.screenshot({path:join(root,`artifacts/staff-private-result-${width}.png`),fullPage:true});}
+  writeFileSync(join(root,'artifacts/acceptance.json'),JSON.stringify({vacancy_id:state.vacancy_id,objection_id:objection.id,review_receipt_id:receipt.id,current_staff_raw_private_artifacts:0,own_review_fields:['objection_id','outcome'],prior_v8_ack_app_run_shifts_preserved:true,actual_staff_owner_review_flow:true,new_model_or_publication:false},null,2));
+ } finally {await owner.context.close();await staff.context.close();await other.context.close();}
+});

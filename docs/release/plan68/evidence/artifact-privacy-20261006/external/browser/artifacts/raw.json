@@ -1,0 +1,165 @@
+{
+  "baseline": {
+    "committed_shifts_hash": "bbd4fd7831d6241282e619e196f2a150f039f66503974216f37e9d68020a6527",
+    "prior_run_ids": [
+      "0120188a-85a5-4eb0-a4b7-1d783b9ffd98",
+      "02b506d4-2def-5285-a9f9-c1154d216289",
+      "02cb99b4-fe81-56b1-a602-840fc4caae1e",
+      "03e06aad-4374-51b2-9629-034e339b62fa",
+      "053878dd-8cb8-5217-ae2a-70a313665355",
+      "09d61014-f6ee-5e7f-870b-4f4636389021",
+      "0ffc5a2b-d1ad-4efc-87fb-6e6944278a44",
+      "160576a3-6269-5296-bd72-6f9512926762",
+      "169e8192-26a7-4dab-9723-797b19c62238",
+      "1872d0ef-be5c-531a-9d05-b6e7251d16eb",
+      "1aa44dd5-3da9-551c-b56b-549e9e45a850",
+      "1ab0b4e8-96b5-54f4-8afa-b0bb057a4f41",
+      "211a492b-695d-5c01-847f-b86e9f88a43a",
+      "21ce1f5d-d5fc-5f9a-9630-a3060a8d0ed3",
+      "23d0e1f4-693c-5d0f-bd98-0b87d4f1e777",
+      "241a95c3-15ed-51ad-a989-8b593cc06489",
+      "241be863-f6fd-5719-845e-72d3b64a12dc",
+      "2954d903-4389-5298-930e-f0986bdc59f6",
+      "2bdc4bbc-49c4-4dbf-b889-87d1d83148a5",
+      "2e75d37c-b9f2-5020-b0be-ca0a3e9bd14b",
+      "3126c803-561b-4484-a947-6cbc7c59e728",
+      "31ad0a81-f34c-5fd1-880d-0f59370d476f",
+      "326320ea-9e91-4b7d-8048-80c2eaab7c19",
+      "34329bdb-ade6-5903-9f6e-2b7e345a397d",
+      "34bd6b96-be7d-53eb-9f90-940a95429ade",
+      "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+      "42e2c4be-12a9-570b-8471-0e6bada0a513",
+      "43999906-35ee-5da2-9ab5-24a34cbfc2b0",
+      "51d57c48-879d-5be5-83ba-ee3fc884db9c",
+      "576e0925-5614-502f-8663-eed6d570e161",
+      "5922803e-32c2-54ac-af7a-18afa254b5e6",
+      "59d2581f-86f1-573d-a75d-72eb684676e8",
+      "5a0936c0-10ac-5221-9204-d5317b6be11a",
+      "5c8730ed-d729-5a68-bd5f-65fcdb9f3af0",
+      "5dacb07a-4cb7-5633-a260-119cecf264af",
+      "6550de3c-6a64-5eef-9b72-8bdc06c98630",
+      "677418ac-96f3-568c-90e3-9f0f553f0b06",
+      "69161022-28f7-5bc4-acb0-3ce9c8cd797a",
+      "6a0da1c6-af39-557c-9ac6-fe52dadc8121",
+      "6b453b11-e987-5b7c-b905-1b289689ddcc",
+      "6b989781-9655-51fc-8dc1-772ff78a10c9",
+      "6c9af644-4f58-5e37-a893-80e0fcb1a201",
+      "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+      "7c3fd9c8-b1d6-448f-b679-d62e5d005aab",
+      "83f5ff02-3599-51b3-9aa5-ada5c942c759",
+      "8ab5ce51-7452-5e69-b0f5-544755cfeb76",
+      "8b0ea364-50e1-545f-b8cd-04355ce49c11",
+      "8bba0175-a61f-53f3-ab7f-96915ac4a0e8",
+      "8cb60045-4579-5da0-9c82-7788862f63aa",
+      "8e50548f-46af-5457-8481-dda881dd391c",
+      "9262b804-ec66-5d7b-ab04-4b27a858a1c4",
+      "94e7af9e-f57a-5540-ac08-f585e7d9e638",
+      "9a0433a6-caa7-5e0a-b750-d4882b509312",
+      "9b76d3ce-b7f5-512e-86bb-9a9dff069f22",
+      "9c5ed9d7-e58a-541c-9084-67c49399e414",
+      "9cbe666f-5fd2-5771-b3de-cc83795b08db",
+      "9f05ff96-eea6-4d77-ad9a-3ba7a88b845e",
+      "9f113442-1fc9-4d7e-a173-4a650e98a8b0",
+      "a0a1643b-0741-5789-afed-3fc7ffc40b2f",
+      "aa83cb76-84d4-5c0f-b8b2-dac7b9824b74",
+      "ac1a76a3-0405-5ff7-9a21-58ae05fffcc6",
+      "afa976ec-d5b8-5440-bf4b-fb51bf72cf6c",
+      "b00daace-d9d8-417c-a7f3-e7eef477c50f",
+      "b4834644-07cb-5309-9963-ca175969709e",
+      "b7137843-c227-5cc9-86d6-bd2bad900a9d",
+      "c1f8dfbf-f637-5a48-812d-2edaf7d9cf78",
+      "c1f9b916-48b5-4fab-833d-6e8fcd25c60a",
+      "c20f58a7-857f-50ff-8013-48ac795faee7",
+      "c407637e-67c1-5208-9e03-27df12ca8b4b",
+      "c6326de1-9ff5-5c75-ada1-cceb0b8c0084",
+      "c6def3fd-3d26-5d79-8cfe-58decfcab52f",
+      "c91bebfd-ff6b-56ef-846e-8122b0df69d8",
+      "c9bda10f-b6a5-451f-bb59-fc447c65e1e0",
+      "cd20f5cb-35dc-5fce-b17e-710ffd40749c",
+      "d4859b32-8758-5958-a357-24d7b25aeb9e",
+      "d628f98d-1d77-5478-aa4d-a5f2fcb37377",
+      "d6916a82-c512-5478-9a43-2f612fa5b4e2",
+      "d91e5d9a-6df9-506c-9497-dcb82b107ddb",
+      "d94f4f20-aa31-5377-8e59-83d2d8959c82",
+      "daa6be58-a21b-5a41-ab1b-8ff331598e00",
+      "dae1cdb4-45ed-57bc-b00a-5c7ff730d859",
+      "df98af97-69bc-4a95-9557-00d24b873895",
+      "e1028432-5070-4af9-a25c-d7b4221739a2",
+      "e14219be-150a-5292-865c-7b85ed3e9b8a",
+      "e2bf84eb-a107-5bc4-adf2-0034cf1bf926",
+      "e4142726-eb5a-5d11-91c0-e3303ddfea27",
+      "e685633e-65a5-519e-8b6a-7e57d7cf4843",
+      "e8345450-7178-5eaa-83cf-a44209b7dc72",
+      "e92c141c-6b4c-56a6-b064-6f9a010d3b32",
+      "f062bf0e-dc62-5c59-a4d9-9bc1f61e211f",
+      "f3d567ca-6088-50c1-987d-b6fa27c268a9",
+      "f646455c-3f87-423d-8ed8-772c7db64dc2",
+      "f6d47970-12f6-55d4-8b94-353f860406f5",
+      "f88279ec-8d3c-5bdb-8d7b-3ecbd98ff60e",
+      "fccab206-fc57-5af4-9db2-cde58fb76f73"
+    ],
+    "prior_runs_hash": "40d0ef6ee4acfb92111eaa52d17fbe46d1bd3967d5211764bb5b83e0ab67b097",
+    "published_v8_hash": "9ada0207a41d81fde80961e7aae80b81e4252630007c0c4f58bb0a188d45d207",
+    "read_only": true
+  },
+  "own_candidate": [
+    {
+      "candidate_eligible": true,
+      "snapshot_id": "e9319dde-6f7f-4ed3-bcc4-bfae122561d6"
+    }
+  ],
+  "own_reviews": [
+    {
+      "created_at": "2026-10-06 06:26:23.449271+00:00",
+      "id": "70bce63e-028c-47a8-bfc0-a23a42bf46cc",
+      "payload": {
+        "objection_id": "a5a7e165-a93b-4f73-894d-d850f2475776",
+        "outcome": "confirmed_fair"
+      }
+    }
+  ],
+  "publication": {
+    "approval": {
+      "id": "cee50b72-41f4-43ae-be05-9b394c303905",
+      "status": "approved"
+    },
+    "availability_observations": [
+      {
+        "observed_at": "2026-10-06 05:53:52.964859+00:00"
+      }
+    ],
+    "default_composition_used": true,
+    "deliveries": [
+      {
+        "body": "대체근무가 가능한 시간을 응답해 주세요. APP 합성 요청 334f8001-4ad4-484d-aa3a-0da8d16590ed",
+        "channel": "app",
+        "id": "80563489-7a52-51d3-8072-59ddf8223e1c",
+        "status": "app_available"
+      }
+    ],
+    "no_model_for_prepared_contact": true,
+    "receipts": [
+      {
+        "id": "7c04d78b-a05b-577e-bbbd-bfcacb19cb87",
+        "notification_id": "80563489-7a52-51d3-8072-59ddf8223e1c",
+        "phase": "initial",
+        "published_at": "2026-10-06 05:53:52.896454+00:00",
+        "recipient_id": "00000000-0000-4000-8000-0000000000b1",
+        "result": "app_available"
+      }
+    ],
+    "run": {
+      "run_id": "9cbe666f-5fd2-5771-b3de-cc83795b08db",
+      "status": "completed",
+      "termination_reason": "completed"
+    },
+    "steps": [
+      {
+        "receipt_ref": "state:manager_vacancy_contact_receipts:7c04d78b-a05b-577e-bbbd-bfcacb19cb87",
+        "status": "completed"
+      }
+    ]
+  },
+  "raw_own_artifact_count": 29,
+  "raw_private_artifact_count": 0
+}

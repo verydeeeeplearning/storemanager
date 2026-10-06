@@ -64,7 +64,14 @@ def test_vacancy_self_read_is_separate_and_subject_filtered() -> None:
     assert "self._self_vacancy_relation(cur, identity, vacancy)" in self_read
     assert "(identity.tenant_id, vacancy_id, identity.actor_id)" in self_read
     assert 'self._self_access(cur, identity, str(vacancy["store_id"]))' in relation
-    assert 'item.get("staff_id") == identity.actor_id' in relation
+    assert "app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)" in relation
+    assert "SELECT id,payload,payload_hash" not in relation
+    privacy = Path(
+        "src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql"
+    ).read_text(encoding="utf-8")
+    assert "candidate.item->>'staff_id'=app.current_actor_id()" in privacy
+    assert "app.schedule_current_employee(vacancy.tenant_id,vacancy.store_id)" in privacy
+    assert "AS RESTRICTIVE FOR SELECT TO app,authenticated" in privacy
     assert 'str(vacancy["staff_id"]) == identity.actor_id' in relation
     assert "if not affected and candidate is None:" in relation
     assert "staff may read or change only related schedule vacancies" in relation

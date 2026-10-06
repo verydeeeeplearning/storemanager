@@ -1,0 +1,222 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_____ test_actual_staff_role_cannot_select_private_candidate_snapshot[app] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ef93744d-d712-46fd-8624-92737a2dd9ff', cycle='84352ef6-8bcc-42d0-903a-162046dc2b99')
+db_role = 'app'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x10fafd430>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_actual_staff_role_cannot_select_private_candidate_snapshot(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        prepare(item)
+>       raw = item.admin.execute("SELECT payload FROM schedule_vacancy_artifacts WHERE "
+                                 "artifact_kind='candidate_snapshot'").fetchone()["payload"]
+E       TypeError: 'NoneType' object is not subscriptable
+
+test/integration/test_schedule_artifact_privacy_pg.py:38: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:58:18.867632+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents", "status": 200, "duration_ms": 83, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T05:58:18.868405+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=346a4b1d-d66a-43e6-afdf-0d8c8e6d1057 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:58:18.957419+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents/confirm", "status": 200, "duration_ms": 88, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T05:58:18.958126+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=346a4b1d-d66a-43e6-afdf-0d8c8e6d1057 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='9ec94c13-2cb3-4191-afaa-059f53453a78', cycle='72ffa50c-8ef3-4762-aeb5-2003d7e9dea5')
+db_role = 'authenticated'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x110897270>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_actual_staff_role_cannot_select_private_candidate_snapshot(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        prepare(item)
+>       raw = item.admin.execute("SELECT payload FROM schedule_vacancy_artifacts WHERE "
+                                 "artifact_kind='candidate_snapshot'").fetchone()["payload"]
+E       TypeError: 'NoneType' object is not subscriptable
+
+test/integration/test_schedule_artifact_privacy_pg.py:38: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:58:21.751534+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents", "status": 200, "duration_ms": 85, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T05:58:21.752156+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=283e93b4-52a7-430c-848c-1305b61f01d6 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:58:21.829474+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents/confirm", "status": 200, "duration_ms": 76, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T05:58:21.830125+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=283e93b4-52a7-430c-848c-1305b61f01d6 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_____ test_own_review_outcome_does_not_grant_private_reviewer_payload[app] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='7758c19d-06fc-4077-8e4f-e0d0a9106871', cycle='479bf683-845f-4101-a521-f97d9fb0521a')
+db_role = 'app'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x11054a4b0>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_own_review_outcome_does_not_grant_private_reviewer_payload(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        prepare(item)
+        mine = staff(item)
+>       objection = item.service.create_vacancy_objection(
+            mine, vacancy_id=item.vacancy,
+            body=VacancyObjectionBody(reason="own synthetic request", idempotency_key="privacy:own"),
+        )
+
+test/integration/test_schedule_artifact_privacy_pg.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:3042: in create_vacancy_objection
+    self._self_vacancy_relation(cur, identity, vacancy)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.api.schedules.PostgresScheduleService object at 0x1111108c0>
+cur = <psycopg.Cursor [closed] [BAD] at 0x10fc156d0>
+identity = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='246cfe32-4d9d-426a-bf12-f3906fe5dfa1', role='staff', store_id='aaaaaaaa-1111-1111-1111-111111111111')
+vacancy = {'id': UUID('7758c19d-06fc-4077-8e4f-e0d0a9106871'), 'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'store...: UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'affected_shift_id': UUID('8ed4bc70-bb83-4bbf-ac0d-3603f6cee34a'), ...}
+
+    def _self_vacancy_relation(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> tuple[bool, Mapping[str, Any] | None, Mapping[str, Any] | None]:
+        """The same current membership and request relation gates every self endpoint."""
+        self._self_access(cur, identity, str(vacancy["store_id"]))
+        cur.execute(
+            "SELECT id,payload,payload_hash,created_at "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+            "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
+            "ORDER BY created_at DESC,id DESC LIMIT 1",
+            (identity.tenant_id, str(vacancy["id"])),
+        )
+        snapshot = cur.fetchone()
+        candidate: Mapping[str, Any] | None = None
+        if snapshot is not None and isinstance(snapshot["payload"], Mapping):
+            candidates = snapshot["payload"].get("candidates")
+            if isinstance(candidates, list):
+                candidate = next(
+                    (
+                        item
+                        for item in candidates
+                        if isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
+                    ),
+                    None,
+                )
+        affected = str(vacancy["staff_id"]) == identity.actor_id
+        if not affected and candidate is None:
+>           raise PermissionDenied("staff may read or change only related schedule vacancies")
+E           src.domain.errors.PermissionDenied: staff may read or change only related schedule vacancies
+
+src/infrastructure/api/schedules.py:1311: PermissionDenied
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:58:24.411811+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents", "status": 200, "duration_ms": 104, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T05:58:24.412405+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=3a0f7f20-a3d4-4ed1-b23a-bf1cb4be9182 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:58:24.488337+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents/confirm", "status": 200, "duration_ms": 75, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T05:58:24.488963+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=3a0f7f20-a3d4-4ed1-b23a-bf1cb4be9182 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='5b3d51d0-602b-40c0-92df-52d5fc9cd4b0', cycle='fc3d5709-5d23-4177-823e-a7e2e7f0b43e')
+db_role = 'authenticated'
+admin_conn_factory = <function admin_conn_factory.<locals>._factory at 0x1110b73d0>
+
+    @pytest.mark.parametrize("db_role", ["app", "authenticated"])
+    def test_own_review_outcome_does_not_grant_private_reviewer_payload(inquiry, db_role, admin_conn_factory):
+        item = inquiry
+        prepare(item)
+        mine = staff(item)
+>       objection = item.service.create_vacancy_objection(
+            mine, vacancy_id=item.vacancy,
+            body=VacancyObjectionBody(reason="own synthetic request", idempotency_key="privacy:own"),
+        )
+
+test/integration/test_schedule_artifact_privacy_pg.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:3042: in create_vacancy_objection
+    self._self_vacancy_relation(cur, identity, vacancy)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.api.schedules.PostgresScheduleService object at 0x11084cf50>
+cur = <psycopg.Cursor [closed] [BAD] at 0x10fa5bf50>
+identity = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='03532f13-9a37-43a0-a3ff-19dc6f453036', role='staff', store_id='aaaaaaaa-1111-1111-1111-111111111111')
+vacancy = {'id': UUID('5b3d51d0-602b-40c0-92df-52d5fc9cd4b0'), 'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'store...: UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'affected_shift_id': UUID('b5fc3a43-5ace-4ab5-b541-265c7868344c'), ...}
+
+    def _self_vacancy_relation(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> tuple[bool, Mapping[str, Any] | None, Mapping[str, Any] | None]:
+        """The same current membership and request relation gates every self endpoint."""
+        self._self_access(cur, identity, str(vacancy["store_id"]))
+        cur.execute(
+            "SELECT id,payload,payload_hash,created_at "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+            "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
+            "ORDER BY created_at DESC,id DESC LIMIT 1",
+            (identity.tenant_id, str(vacancy["id"])),
+        )
+        snapshot = cur.fetchone()
+        candidate: Mapping[str, Any] | None = None
+        if snapshot is not None and isinstance(snapshot["payload"], Mapping):
+            candidates = snapshot["payload"].get("candidates")
+            if isinstance(candidates, list):
+                candidate = next(
+                    (
+                        item
+                        for item in candidates
+                        if isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
+                    ),
+                    None,
+                )
+        affected = str(vacancy["staff_id"]) == identity.actor_id
+        if not affected and candidate is None:
+>           raise PermissionDenied("staff may read or change only related schedule vacancies")
+E           src.domain.errors.PermissionDenied: staff may read or change only related schedule vacancies
+
+src/infrastructure/api/schedules.py:1311: PermissionDenied
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:58:27.173210+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents", "status": 200, "duration_ms": 82, "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T05:58:27.173795+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=5fad7c5b-5717-4061-99d7-a8bc51798d24 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:58:27.242255+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "path": "/v1/manager/intents/confirm", "status": 200, "duration_ms": 68, "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T05:58:27.242866+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=5fad7c5b-5717-4061-99d7-a8bc51798d24 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.64s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+2.79s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+2.66s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+2.63s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+0.04s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+0.04s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+FAILED test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fb5ef00>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fb5ef00>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

@@ -1,0 +1,37 @@
+"""Existing exact synthetic DB; forward privacy migration and read-only oracle."""
+from pathlib import Path
+import sys,json,hashlib
+sys.path.insert(0,'/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures')
+from contact_app import baseline,probe,digest,connection,cli,DEV_TENANT_ID,DEV_INVITEE_ACTOR_ID,REPO
+from psycopg.rows import dict_row
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+ROOT=Path(__file__).resolve().parents[1]
+state=json.loads((ROOT/'fixture-state.json').read_text())
+def migration(app,admin):
+ before=baseline(admin);published=probe(admin,state['contact_preparation']['run_id'])
+ with connection(admin,row_factory=dict_row) as c,c.transaction():
+  prior=c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()
+  assert c.execute("SELECT to_regprocedure('app.schedule_vacancy_own_candidate(uuid,uuid)') AS id").fetchone()['id'] is None,'migration already applied; do not replay'
+  source=REPO/'src/infrastructure/persistence/migrations/0167_schedule_artifact_staff_privacy.sql'
+  c.execute(source.read_text())
+  assert c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()==prior
+ assert baseline(admin)==before and probe(admin,state['contact_preparation']['run_id'])==published
+ result={'migration':source.name,'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'v8_ack_all_runs_shifts_artifacts_app_unchanged':True,'before':before}
+ (ROOT/'migration-receipt.json').write_text(json.dumps(result,indent=2)+'\n');return result
+
+def raw(app,admin):
+ with connection(app,app=True,row_factory=dict_row) as c,c.transaction():
+  GucTenantScope(DEV_TENANT_ID,DEV_INVITEE_ACTOR_ID,'staff').apply(c)
+  rows=c.execute('SELECT id,artifact_kind,subject_staff_id,payload FROM schedule_vacancy_artifacts ORDER BY id').fetchall()
+  assert all(row['subject_staff_id']==DEV_INVITEE_ACTOR_ID and row['artifact_kind'] in {'candidate_response','withdrawal','employee_objection'} for row in rows)
+  own=c.execute('SELECT * FROM app.schedule_vacancy_own_candidate(%s,%s)',(DEV_TENANT_ID,state['vacancy_id'])).fetchall()
+  reviews=c.execute('SELECT * FROM app.schedule_vacancy_own_reviews(%s,%s)',(DEV_TENANT_ID,state['vacancy_id'])).fetchall()
+  assert all(set(row)=={'snapshot_id','candidate_eligible'} for row in own)
+  assert all(set(row['payload'])=={'objection_id','outcome'} for row in reviews)
+ return json.loads(json.dumps({'raw_own_artifact_count':len(rows),'raw_private_artifact_count':0,'own_candidate':own,'own_reviews':reviews,'baseline':baseline(admin),'publication':probe(admin,state['contact_preparation']['run_id'])},default=str))
+def main(command,app,admin,args):
+ assert not args
+ if command=='migrate':return migration(app,admin)
+ if command=='raw':return raw(app,admin)
+ raise RuntimeError('unsupported exact privacy fixture operation')
+if __name__=='__main__':cli(main)

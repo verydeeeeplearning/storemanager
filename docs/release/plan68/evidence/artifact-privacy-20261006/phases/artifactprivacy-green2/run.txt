@@ -1,0 +1,1763 @@
+EEEEEEEEEEEE............................................................ [ 56%]
+......................................EEEEEEEEEEEEEEEEE                  [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_actual_staff_role_cannot_select_private_candidate_snapshot[app] _
+
+fixturedef = <FixtureDef argname='pg_migrated' scope='session' baseid='test'>
+request = <SubRequest 'pg_migrated' for <Function test_actual_staff_role_cannot_select_private_candidate_snapshot[app]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/conftest.py:408: in pg_migrated
+    conn.execute(sql_file.read_text(encoding="utf-8"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_own_review_outcome_does_not_grant_private_reviewer_payload[app] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_actual_own_candidate_projection_has_only_id_and_eligibility _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[revoked] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[resigned] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[wrong_role] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[wrong_store] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_definer_projection_ignores_untrusted_temporary_relation _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_failure_after_actual_case_transition_rolls_back_the_whole_receipt _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_and_transition_are_invisible_until_the_same_commit _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_employee_sees_only_the_outcome_of_their_current_review[confirmed_fair] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_employee_sees_only_the_outcome_of_their_current_review[adjustment_required] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_of_superseded_own_objection_is_rejected_without_writes _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_cannot_replace_an_already_committed_outcome_with_a_new_key _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_exact_review_receipt_replay_after_case_cancel_does_not_reopen_or_write _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_new_review_of_cancelled_work_is_a_conflict_without_a_partial_receipt _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[staff-b] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[forged] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_projection_keeps_private_artifact_payloads_off_the_transport _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-403] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-store-403] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-tenant-422] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_read_preserves_existing_manager_access_boundary[forged-403] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_shared_review_read_preserves_existing_manager_access_boundary[manager-a2-403] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+_ ERROR at setup of test_new_employee_request_supersedes_old_result_in_both_role_projections _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:408: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d6b5bd0>
+query = "-- PLAN68 K15: private F03 evidence stays with managers; staff receive own projections.\n-- Existing data/append-only...wn_reviews(uuid,uuid) IS\n  'Current employee own objection review outcome only; no reviewer identity or reasoning';\n"
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "schedule_current_employee" already exists with same argument types
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: DuplicateFunction
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.03s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+0.03s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-cancelled-revoked]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_exact_receipt_replay_in_terminal_case_has_no_new_case_read_or_effect[withdrawal-resolved]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[withdrawal-resolved-different_reason]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_new_terminal_command_is_actual_http_409_with_no_source_or_case_write[withdrawal-resolved]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-resolved-revoked]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[withdrawal-cancelled-different_reason]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-resolved-different_reason]
+=========================== short test summary info ============================
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_actual_own_candidate_projection_has_only_id_and_eligibility
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[revoked]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[resigned]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[wrong_role]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_raw_artifact_and_minimal_functions_recheck_current_staff_authority[wrong_store]
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape
+ERROR test/integration/test_schedule_artifact_privacy_pg.py::test_definer_projection_ignores_untrusted_temporary_relation
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_failure_after_actual_case_transition_rolls_back_the_whole_receipt
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_and_transition_are_invisible_until_the_same_commit
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_employee_sees_only_the_outcome_of_their_current_review[confirmed_fair]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_employee_sees_only_the_outcome_of_their_current_review[adjustment_required]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_of_superseded_own_objection_is_rejected_without_writes
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_cannot_replace_an_already_committed_outcome_with_a_new_key
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_exact_review_receipt_replay_after_case_cancel_does_not_reopen_or_write
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_new_review_of_cancelled_work_is_a_conflict_without_a_partial_receipt
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[staff-b]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_review_reuses_current_store_manager_authority_and_does_not_grant_staff_access[forged]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_projection_keeps_private_artifact_payloads_off_the_transport
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-403]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-store-403]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[staff-b-cross-tenant-422]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[forged-403]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_shared_review_read_preserves_existing_manager_access_boundary[manager-a2-403]
+ERROR test/integration/test_schedule_vacancy_review_pg.py::test_new_employee_request_supersedes_old_result_in_both_role_projections

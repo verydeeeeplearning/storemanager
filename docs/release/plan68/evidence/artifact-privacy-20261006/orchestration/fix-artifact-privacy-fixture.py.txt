@@ -1,0 +1,14 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=r/'test/integration/test_schedule_artifact_privacy_pg.py';b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+(b/'artifact-privacy-first-fixture.txt').write_bytes(p.read_bytes())
+s=p.read_text().replace('import VacancyFairnessReviewBody, VacancyObjectionBody','import DetectVacanciesBody, VacancyFairnessReviewBody, VacancyObjectionBody').replace('from test.integration.test_manager_contact_preparation_pg import prepare\n','')
+needle='\ndef staff(item, recipient=None):'
+helper='''\ndef detect(item):
+    day = item.admin.execute("SELECT shift_start_at FROM schedule_vacancies WHERE id=%s",
+                             (item.vacancy,)).fetchone()["shift_start_at"].date()
+    item.service.detect_vacancies(item.owner, DetectVacanciesBody(
+        store_id=item.owner.store_id, date_from=day, date_to=day, timezone="Asia/Seoul"))
+
+'''
+assert needle in s;s=s.replace(needle,helper+needle).replace('    prepare(item)','    detect(item)');p.write_text(s)

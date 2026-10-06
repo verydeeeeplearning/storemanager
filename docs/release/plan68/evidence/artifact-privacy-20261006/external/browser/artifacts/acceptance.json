@@ -1,0 +1,13 @@
+{
+  "vacancy_id": "47de7828-bc02-4c8f-883c-5a0d2811fb5f",
+  "objection_id": "a5a7e165-a93b-4f73-894d-d850f2475776",
+  "review_receipt_id": "70bce63e-028c-47a8-bfc0-a23a42bf46cc",
+  "current_staff_raw_private_artifacts": 0,
+  "own_review_fields": [
+    "objection_id",
+    "outcome"
+  ],
+  "prior_v8_ack_app_run_shifts_preserved": true,
+  "actual_staff_owner_review_flow": true,
+  "new_model_or_publication": false
+}

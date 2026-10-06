@@ -1,0 +1,61 @@
+........................................................................ [ 70%]
+.........F....................                                           [100%]
+=================================== FAILURES ===================================
+_ test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt _
+
+    def test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt():
+        rows = AuthorityRows()
+        api, _ = atomic_service(rows)
+        response(api, rows, key="u08:source-state:initial-response")
+        case_in_state(rows, CaseLifecycle.ASSESSING)
+        client = http_client(api)
+        first = post_self(client, rows, "withdrawal", key="u08:source-state:A")
+        assert first.status_code == 201
+        after_first = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        status = client.get(
+            f"/v1/vacancies/{rows.vacancy['id']}/me", headers={"Authorization": "Bearer staff"}
+        )
+>       assert status.json()["data"]["response_state"] == "withdrawn"
+E       AssertionError: assert 'available' == 'withdrawn'
+E         
+E         - withdrawn
+E         + available
+
+test/unit/api/test_schedule_vacancy_self.py:804: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:01:28.191602+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/a91267c4-2cc6-4c5d-8456-ba28ea454df2/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:01:28.192631+00:00", "message": "HTTP Request: GET http://testserver/v1/vacancies/a91267c4-2cc6-4c5d-8456-ba28ea454df2/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/a91267c4-2cc6-4c5d-8456-ba28ea454df2/withdrawals/me "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/vacancies/a91267c4-2cc6-4c5d-8456-ba28ea454df2/me "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.26s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+2.67s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+2.66s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+2.63s setup    test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+0.07s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[app]
+0.07s call     test/integration/test_schedule_artifact_privacy_pg.py::test_own_review_outcome_does_not_grant_private_reviewer_payload[authenticated]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[authenticated]
+0.03s call     test/integration/test_schedule_artifact_privacy_pg.py::test_actual_staff_role_cannot_select_private_candidate_snapshot[app]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_new_terminal_command_is_actual_http_409_with_no_source_or_case_write[withdrawal-resolved]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key
+=========================== short test summary info ============================
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111a7a820>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111a7a820>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
