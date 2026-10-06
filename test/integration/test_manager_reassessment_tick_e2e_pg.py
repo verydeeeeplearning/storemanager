@@ -400,3 +400,13 @@ def test_the_reassessment_stage_is_not_assembled_while_the_flag_is_off(
     manager = manager_runtime(env["app"], ReassessGateway(), worker_id="reassess-off")
     assert manager.wakeup_pass is not None
     assert manager.reassessment_pass is None and manager.reassess_for is None
+
+
+def test_the_decision_binding_never_reads_a_temporary_relation(pg_admin):
+    """0154 pins pg_temp last, so a session's temporary graph_runs cannot shadow the producer
+    provenance this binding reads. A later redefinition of the function must keep it."""
+    row = pg_admin.execute(
+        "SELECT proconfig FROM pg_proc "
+        "WHERE oid='app.validate_manager_business_capability_binding()'::regprocedure"
+    ).fetchone()
+    assert row["proconfig"] == ["search_path=pg_catalog, public, app, pg_temp"]
