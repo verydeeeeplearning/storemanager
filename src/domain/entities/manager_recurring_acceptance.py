@@ -19,6 +19,11 @@ from src.domain.entities.manager_responsibility import (
 from src.domain.errors import InvalidValue
 
 
+def accepted_responsibility_ref(snapshot_id: str) -> str:
+    """The parent's acceptance_ref and every round child's goal_ref for one review."""
+    return f"accepted-responsibility:{snapshot_id}"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ManagerRecurringItemOutcome(ManagerIntentItemOutcome):
     """A parent has its own receipt; it never needs an invented umbrella Case."""
