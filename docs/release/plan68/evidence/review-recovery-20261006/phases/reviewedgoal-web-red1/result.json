@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T11:58:17.926771+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ManagerCaseDetailSurface.goal.test.tsx"
+  ],
+  "freeze_digest": "47741b749b8d3c0f7d8271e22449dcb4c6a9dd5e7ff7d54daf6a1a1e747b1118",
+  "frozen_files": 4281,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T11:58:19.410629+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "db16edc9e0ce5720f93c973486ea22747203f67d9148baef288a510d0884a3f1"
+}

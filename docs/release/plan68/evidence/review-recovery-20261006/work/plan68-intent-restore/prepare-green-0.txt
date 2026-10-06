@@ -1,0 +1,95 @@
+E501 Line too long (108 > 100)
+   --> src/infrastructure/api/manager_intents.py:417:101
+    |
+415 |             return IntentDraftListDTO(
+416 |                 items=[_review_item(item) for item in drafts],
+417 |                 accepted_outcomes=[_outcome(saved.outcome, saved.command_receipt_id) for saved in accepted],
+    |                                                                                                     ^^^^^^^^
+418 |             )
+419 |         except Exception as exc:
+    |
+
+E501 Line too long (104 > 100)
+   --> src/infrastructure/persistence/manager_intent_acceptance_repository.py:238:101
+    |
+236 |                 )
+237 |                 if snapshot.expires_at > checked_at:
+238 |                     restored.append(ManagerIntentAcceptedReview(receipt.command_receipt_id, matches[0]))
+    |                                                                                                     ^^^^
+239 |         return tuple(restored)
+    |
+
+E501 Line too long (110 > 100)
+  --> test/integration/test_manager_intent_restore_pg.py:94:101
+   |
+92 |         assert outcome["draft_version"] == snapshot["draft_version"]
+93 |         assert outcome["case_ids"] == [case_id] and outcome["responsibility_ids"] == []
+94 |         assert datetime.fromisoformat(outcome["accepted_at"].replace("Z","+00:00")) == snapshot["accepted_at"]
+   |                                                                                                     ^^^^^^^^^^
+95 |         assert oracle(env["admin"]) == before
+   |
+
+E501 Line too long (167 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:115:101
+    |
+113 | …
+114 | …
+115 | …='revoked' WHERE tenant_id=%s AND user_id=%s",(value["access"].tenant_id,value["access"].actor_id))
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+116 | …
+117 | …staff' WHERE tenant_id=%s AND user_id=%s",(value["access"].tenant_id,value["access"].actor_id))
+    |
+
+E501 Line too long (163 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:117:101
+    |
+115 | …us='revoked' WHERE tenant_id=%s AND user_id=%s",(value["access"].tenant_id,value["access"].actor_id))
+116 | …
+117 | …='staff' WHERE tenant_id=%s AND user_id=%s",(value["access"].tenant_id,value["access"].actor_id))
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+118 | …
+119 | …
+    |
+
+E501 Line too long (177 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:152:101
+    |
+150 | …
+151 | …
+152 | …tement_timestamp()-interval '1 millisecond' WHERE conversation_id=%s",(value["draft"].conversation_id,))
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+153 | …
+154 | …
+    |
+
+E501 Line too long (113 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:160:101
+    |
+160 | def test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item(interpretation,monkeypatch):
+    |                                                                                                     ^^^^^^^^^^^^^
+161 |     value=interpretation
+162 |     reviews=_three_task_reviews(value)
+    |
+
+E501 Line too long (101 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:189:101
+    |
+187 |     test_new_command_after_head_advances_preserves_acceptance_without_head_rollback(value)
+188 |     snapshot = value["admin"].execute(
+189 |         "SELECT initial_decision_id,command_receipt_id,case_id FROM agent_accepted_intent_snapshots "
+    |                                                                                                     ^
+190 |         "WHERE intent_id=%s AND draft_version=%s",
+191 |         (value["draft"].intent_id, value["draft"].version),
+    |
+
+E501 Line too long (104 > 100)
+    --> test/unit/domain/test_runtime_contracts.py:1749:101
+     |
+1747 |     for name in ("items", "access"):
+1748 |         assert parameters[name].default is inspect.Parameter.empty
+1749 |     annotation = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).return_annotation
+     |                                                                                                     ^^^^
+1750 |     assert annotation == "tuple[ManagerIntentAcceptedReview, ...]"
+     |
+
+Found 13 errors (4 fixed, 9 remaining).

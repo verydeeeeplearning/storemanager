@@ -1400,7 +1400,9 @@ def _build_manager_reassessments(
 
     use_case = ReassessManagerCase(
         source=store,
-        judge=GatewayManagerReassessmentJudge(gateway, kernel_tools_for),
+        judge=GatewayManagerReassessmentJudge(
+            gateway, kernel_tools_for, source_validator=store.validate_input
+        ),
         results=store,
         max_reassessments=config._bounded_int_env(
             "MANAGER_REASSESSMENT_MAX", DEFAULT_MAX_REASSESSMENTS, minimum=1, maximum=50

@@ -1,0 +1,247 @@
+{
+  "started_utc": "20261006T123200919169Z",
+  "finished_utc": "2026-10-06T12:32:01.018225+00:00",
+  "phase": "backend",
+  "exit_code": 0,
+  "selected": 34,
+  "collection": [
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[compact-json]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[contact-pair]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[korean-prose-no-space]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[compact-json-rrn]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[credential-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[email-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[compact-json]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[contact-pair]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[korean-prose-no-space]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[compact-json-rrn]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[credential-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[email-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[payload:notify:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[case-event:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[outbox:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[okf-search:sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[state:manual_checks:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[state:labor_calcs:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[agent-execute:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[agent-notify:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[aggregate-saga:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[summary:dossier:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[dossier-input:sha256:1111111111111111111111111111111111111111111111111111111111111111]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[sensor:mon03:run-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[artifact:mcp:projection-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[redacted:dedupe-key-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[menu_cost:12]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[trace-baseline:runtime-v3]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[tenant:read]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[model-budget:model-request:dossier:case-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_whitespace_and_bare_text_still_hash",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_hashed_form_is_itself_a_valid_ref",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_python_and_db_enforce_the_same_ref_shape",
+      "markers": [
+        "security"
+      ]
+    }
+  ],
+  "reports": [],
+  "purpose": "Outcome metadata only; no fixture, selection, result or longrepr mutation",
+  "plugin_sha256": "ec5e7d868f0dfda81badd7466168d48e274786547a0c9efcca16358619a63370"
+}

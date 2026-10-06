@@ -1,0 +1,28 @@
+from pathlib import Path
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p = repo / 'test/integration/test_manager_reassessment_source_clock_pg.py'
+before = p.read_bytes()
+t = before.decode()
+block = ('    runner, gateway, _ = reassess_worker()\n'
+         '    case_id = _monitoring_with_baseline(env, runner, monkeypatch)\n'
+         '    original_decisions = _decisions(env, case_id)\n'
+         '    _changed_round(env, runner, case_id, _save_sale)\n')
+assert t.count(block) == 1
+t = t.replace(block, '')
+hook = '    monkeypatch.setattr(PostgresManagerReassessments, "validate_input", validate_then_revoke)\n'
+assert t.count(hook) == 1
+t = t.replace(hook, hook + block)
+(root / 'policy-red1-before-binding-repair.py.txt').write_bytes(before)
+p.write_text(t)
+(root / 'policy-red-binding-repair.json').write_text(json.dumps({
+    'reason': 'Production captures store.validate_input at runtime construction; install the native observation hook before constructing that runtime.',
+    'first_red_status': 'test setup failure: zero observed callbacks; not product policy defect evidence',
+    'before_sha256': hashlib.sha256(before).hexdigest(),
+    'after_sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
+    'assertions': 'unchanged', 'product_changes': 0,
+}, indent=2) + '\n')
+print('Installed observation before actual production runtime method binding; assertions unchanged.')

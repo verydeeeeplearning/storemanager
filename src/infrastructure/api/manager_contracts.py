@@ -366,6 +366,7 @@ class CaseDetailDTO(_ContractModel):
     case: ManagerCaseSummaryDTO
     summary: str
     goal: str
+    reviewed_goal: str | None = Field(default=None, max_length=2000)
     state: str
     state_reason: str
     plan_steps: tuple[dict[str, Any], ...]

@@ -1,0 +1,47 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| components/ManagerCaseDetailSurface.goal.test.tsx (3 tests | 2 failed) 13ms
+     × displays the actual reviewed operational goal 10ms
+     × uses the readable case title when the authorized retained goal is absent 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| components/ManagerCaseDetailSurface.goal.test.tsx > accepted work goal > displays the actual reviewed operational goal
+AssertionError: expected '<header class="case-hero"><div><p cla…' to contain '<dt>목표</dt><dd>이번 주 금요일 근무 공백을 검토합니다.…'
+
+Expected: "<dt>목표</dt><dd>이번 주 금요일 근무 공백을 검토합니다.</dd>"
+Received: "<header class="case-hero"><div><p class="eyebrow">근무표</p><h2 class="case-hero-title">맡긴 업무</h2><p class="case-feature-link"><button type="button">근무표 화면에서 자세히 보기 →</button></p></div><dl class="case-status-grid"><div><dt>상태</dt><dd>관찰 중</dd></div><div><dt>실행</dt><dd>아직 실행 안 함</dd></div><div><dt>완료 근거</dt><dd>아직 안 끝남</dd></div></dl></header><div class="case-layout"><div class="case-main"><section class="case-card" aria-labelledby="case-goal-title"><h2 id="case-goal-title">목표와 현재 판단</h2><dl class="case-summary-list"><div><dt>목표</dt><dd title="accepted-intent:cccccccc-cccc-4ccc-8ccc-cccccccccccc">확인이 필요합니다 (accepted-intent:cccccccc-cccc-4ccc-8ccc-cccccccccccc)</dd></div><div><dt>상태 근거</dt><dd>시스템 기록</dd></div><div><dt>마지막 변경</dt><dd>10월 6일 17:00</dd></div><div><dt>기한</dt><dd>기한 미정</dd></div></dl></section><p class="case-missing">아직 기록되지 않았습니다 — 계획 · 확정 사실 · 근거</p><section class="case-card" aria-labelledby="case-timeline-title"><h2 id="case-timeline-title">변경 이력</h2><ol class="case-timeline"></ol></section></div><aside class="case-command-panel" aria-labelledby="case-command-title"><h2 id="case-command-title">다음 작업</h2><p>현재 허용된 명령이 없습니다.</p><p class="case-command-message" role="status" aria-live="polite"></p></aside></div>"
+
+ ❯ components/ManagerCaseDetailSurface.goal.test.tsx:39:18
+     37|   it('displays the actual reviewed operational goal', () => {
+     38|     const html = markup(GOAL);
+     39|     expect(html).toContain(`<dt>목표</dt><dd>${GOAL}</dd>`);
+       |                  ^
+     40|     expect(html).not.toContain(REF);
+     41|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |components| components/ManagerCaseDetailSurface.goal.test.tsx > accepted work goal > uses the readable case title when the authorized retained goal is absent
+AssertionError: expected '<header class="case-hero"><div><p cla…' to contain '<dt>목표</dt><dd>맡긴 업무</dd>'
+
+Expected: "<dt>목표</dt><dd>맡긴 업무</dd>"
+Received: "<header class="case-hero"><div><p class="eyebrow">근무표</p><h2 class="case-hero-title">맡긴 업무</h2><p class="case-feature-link"><button type="button">근무표 화면에서 자세히 보기 →</button></p></div><dl class="case-status-grid"><div><dt>상태</dt><dd>관찰 중</dd></div><div><dt>실행</dt><dd>아직 실행 안 함</dd></div><div><dt>완료 근거</dt><dd>아직 안 끝남</dd></div></dl></header><div class="case-layout"><div class="case-main"><section class="case-card" aria-labelledby="case-goal-title"><h2 id="case-goal-title">목표와 현재 판단</h2><dl class="case-summary-list"><div><dt>목표</dt><dd title="accepted-intent:cccccccc-cccc-4ccc-8ccc-cccccccccccc">확인이 필요합니다 (accepted-intent:cccccccc-cccc-4ccc-8ccc-cccccccccccc)</dd></div><div><dt>상태 근거</dt><dd>시스템 기록</dd></div><div><dt>마지막 변경</dt><dd>10월 6일 17:00</dd></div><div><dt>기한</dt><dd>기한 미정</dd></div></dl></section><p class="case-missing">아직 기록되지 않았습니다 — 계획 · 확정 사실 · 근거</p><section class="case-card" aria-labelledby="case-timeline-title"><h2 id="case-timeline-title">변경 이력</h2><ol class="case-timeline"></ol></section></div><aside class="case-command-panel" aria-labelledby="case-command-title"><h2 id="case-command-title">다음 작업</h2><p>현재 허용된 명령이 없습니다.</p><p class="case-command-message" role="status" aria-live="polite"></p></aside></div>"
+
+ ❯ components/ManagerCaseDetailSurface.goal.test.tsx:45:18
+     43|   it('uses the readable case title when the authorized retained goal i…
+     44|     const html = markup(null);
+     45|     expect(html).toContain('<dt>목표</dt><dd>맡긴 업무</dd>');
+       |                  ^
+     46|     expect(html).not.toContain(REF);
+     47|     expect(html).not.toContain(GOAL);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  20:58:18
+   Duration  751ms (transform 61ms, setup 100ms, import 75ms, tests 13ms, environment 471ms)
+

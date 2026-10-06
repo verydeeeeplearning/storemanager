@@ -1,0 +1,52 @@
+"""Prepare bounded next-turn expiry and explicit source-port tests; no canonical writes."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json
+root=Path(__file__).parent
+p=root/'test_manager_reassessment_source_clock.py.txt';raw=p.read_bytes()
+assert b'test_freshness_is_rechecked_before_the_provider_after_an_executed_tool' not in raw
+(root/'unit-original-candidate.py.txt').write_bytes(raw)
+text=raw.decode().replace('    ScriptedGateway,\n','    EVIDENCE,\n    Registry,\n    ScriptedGateway,\n    tools_for,\n')
+text+='''
+
+
+def test_freshness_is_rechecked_before_the_provider_after_an_executed_tool():
+    value = reassess_input()
+    ctx = context(value)
+    gateway = ScriptedGateway([("tool", EVIDENCE), ("final", final())])
+    registry = Registry()
+    tools, middleware = tools_for(registry)(ctx, object())
+    checked = []
+
+    def validate_source(candidate):
+        assert candidate == value
+        now = value.now if len(checked) < 2 else value.expires_at + timedelta(seconds=1)
+        checked.append(now)
+        return now
+
+    model = GatewayManagerIntelligence(ctx, gateway, reassessment_validator=validate_source)
+    with pytest.raises(InvalidValue):
+        model.reassess(value, tools=tools, middleware=middleware)
+    assert len(checked) == 3
+    assert len(gateway.requests) == 1
+    assert registry.executed == [EVIDENCE]
+    assert [(call.tool_name, call.status) for call in middleware.calls] == [(EVIDENCE, "executed")]
+'''
+p.write_text(text)
+port=root/'port-clock-sensor.py.txt'
+assert not port.exists()
+port.write_text('''def test_reassessment_source_clock_has_a_current_context_and_input_contract():
+    from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
+
+    signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)
+    assert tuple(signature.parameters) == ("self", "context", "value")
+    assert all(p.default is inspect.Parameter.empty for p in signature.parameters.values())
+    assert signature.return_annotation == "datetime"
+''')
+manifest={'at':datetime.now(timezone.utc).isoformat(),'status':'unapplied_unexecuted',
+          'unit_parameters':6,'native_parameters':2,'port_parameters':1,
+          'actual_RED_GREEN_proved':False,
+          'files':[{'path':str(x),'sha256':hashlib.sha256(x.read_bytes()).hexdigest()}
+                   for x in (p,root/'test_manager_reassessment_source_clock_pg.py.txt',port)]}
+(root/'prepared-red-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(json.dumps({'prepared_parameters':9,'canonical_mutations':0,'actual_RED_GREEN_proved':False}))

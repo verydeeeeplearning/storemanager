@@ -1,0 +1,24 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+for tag in ('reassessclock-green3', 'reassessclock-related2', 'reassessclock-static1'):
+    r = json.loads((root.parent / 'plan68-canonical-phases' / tag / 'result.json').read_text())
+    assert r['status'] == 'completed' and r['exit_code'] == 0 and not r['source_changed']
+files = {
+    'test/integration/test_manager_reviewed_goal_pg.py': root / 'test_manager_reviewed_goal_pg.py.txt',
+    'web/components/ManagerCaseDetailSurface.goal.test.tsx': root / 'ManagerCaseDetailSurface.goal.test.tsx.txt',
+}
+assert all(not (repo / p).exists() for p in files)
+for p, source in files.items():
+    (repo / p).write_bytes(source.read_bytes())
+(root / 'applied-red.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(),
+    'files': [{'path': p, 'sha256': hashlib.sha256((repo / p).read_bytes()).hexdigest()} for p in files],
+    'native_cases': 6, 'web_cases': 3, 'actual_red_green': 'pending',
+    'external_actions': False,
+}, indent=2) + '\n')
+print('Applied owning API/RLS/retention and goal display RED tests; product source unchanged.')

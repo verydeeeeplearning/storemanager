@@ -26,6 +26,31 @@ export function hasItems<T>(value: unknown): value is { items: T[]; next_cursor?
     && Array.isArray((value as { items?: unknown }).items);
 }
 
+/** 서버가 복원한 원 접수만 현재 초안 버전에 연결한다. 조회 실패나 구 버전은 이어받지 않는다. */
+export function restoredIntentOutcomes(
+  payload: unknown,
+  drafts: IntentDraft[],
+): Record<string, IntentOutcome> {
+  const values = typeof payload === 'object' && payload !== null
+    ? (payload as { accepted_outcomes?: unknown }).accepted_outcomes : undefined;
+  if (!Array.isArray(values)) return {};
+  const current = new Map(drafts.map((draft) => [draft.intent_id, draft.draft_version]));
+  const restored: Record<string, IntentOutcome> = {};
+  for (const value of values as IntentOutcome[]) {
+    if (typeof value === 'object' && value !== null
+      && value.status === 'accepted' && value.intent_state === 'accepted'
+      && current.get(value.intent_id) === value.draft_version
+      && typeof value.command_receipt_id === 'string' && value.command_receipt_id.length > 0
+      && typeof value.snapshot_id === 'string' && value.snapshot_id.length > 0
+      && typeof value.acceptance_decision_id === 'string' && value.acceptance_decision_id.length > 0
+      && Array.isArray(value.case_ids) && value.case_ids.length === 1
+      && typeof value.case_ids[0] === 'string' && value.case_ids[0].length > 0) {
+      restored[value.intent_id] = value;
+    }
+  }
+  return restored;
+}
+
 /**
  * PLAN68 D68-17: 메시지가 대기 중인데 서버가 처리 작업자의 최근 성공을 확인하지 못했다는 뜻이다.
  * 메시지 실패가 아니므로 메시지 행의 상태 문구는 바꾸지 않고 화면에 안내 1개만 더한다.

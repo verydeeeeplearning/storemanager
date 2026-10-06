@@ -1,0 +1,53 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+for tag in ('reassesspolicy-red2', 'reassessport-red1'):
+    r = json.loads((root.parent / 'plan68-canonical-phases' / tag / 'result.json').read_text())
+    assert r['status'] == 'completed' and r['exit_code'] == 1 and not r['source_changed']
+assert not (root / 'current-policy-implementation.json').exists()
+changes = {}
+p = 'src/infrastructure/persistence/manager_reassessment_store.py'
+t = (repo / p).read_text()
+old = ('            self._decisions._runtime.resolve(context.identity, context.policy, capability="mgr01")\n'
+       '            # Lock waits may outlive the lease; check again before returning DB time.\n')
+assert t.count(old) == 1
+t = t.replace(old, (
+    '            if case.feature_id != run.feature_id:\n'
+    '                raise PermissionDenied("reassessment feature differs from its case")\n'
+    '            current, _ = self._decisions.review_binding(\n'
+    '                cur, context.identity, run.scope, run.feature_id, "mgr01"\n            )\n'
+    '            if current != context.policy:\n'
+    '                raise PermissionDenied("reassessment current policy differs from its frozen run")\n'
+    '            # Lock waits may outlive the lease; check again before returning DB time.\n'))
+changes[p] = t
+p = 'src/domain/interfaces/ports/__init__.py'
+t = (repo / p).read_text()
+old = 'from src.domain.interfaces.ports.manager_intelligence import ManagerIntelligencePort\n'
+assert t.count(old) == 1
+t = t.replace(old, old + 'from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort\n')
+old = '    "ManagerIntelligencePort",\n'
+assert t.count(old) == 1
+changes[p] = t.replace(old, old + '    "ManagerReassessmentSourcePort",\n')
+retained = root / 'before-current-policy-implementation'
+retained.mkdir()
+manifest = []
+for p, t in changes.items():
+    before = (repo / p).read_bytes()
+    target = retained / (p + '.txt')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(before)
+    manifest.append({'path': p, 'before_sha256': hashlib.sha256(before).hexdigest(),
+                     'after_sha256': hashlib.sha256(t.encode()).hexdigest()})
+for p, t in changes.items():
+    (repo / p).write_text(t)
+(root / 'current-policy-implementation.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'changes': manifest,
+    'policy_owner': 'existing review_binding with actual current policy and canonical writer fences',
+    'facts_head_change': 'publication CAS unchanged; provider guard does not rebind immutable source facts',
+    'assertions_weakened': False,
+}, indent=2) + '\n')
+print('Connected actual current policy reader and canonical source port re-export.')

@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-06T10:40:21.168158+00:00",
+  "updated_at": "2026-10-06T13:38:31.360188+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -2397,24 +2397,18 @@
   },
   "handoff": "HANDOFF_next_agent_20261005.md",
   "current_worktree_verification": {
-    "at": "2026-10-05T16:54:22.394197+00:00",
-    "branch": "codex/plan68-u05",
-    "head": "1765c4e5ebd803c36e4aeb8bb49b7ec3fa626a9e",
-    "local_commit": true,
-    "previous_checkpoint": "aa41a31042aca4f1129d92d2080527699f02f782",
-    "latest_full_exit": 0,
-    "latest_full_source_scope": "HEAD07a0 + integrated frozen3007, digestada34bf4e8533f7182256b44ba8e43ad21e62f41f43e772607c30b7729451bd5; aa41 matching relevant blobs; not latest1765 whole full",
-    "latest_full_summary": "Backend10848passed40skipped; web3012passed6skipped; security1249passed0skipped subset; static/type/lint/OpenAPI/build/mock7/mobile61; required47/expanded68 all3phasepass/non-skip; recorded warnings/gaps retained",
-    "latest_source_scoped_green": "Final existing employee authority fence: owning unit94/newPG8/relatedPG130 passed exit0 skip0; independent narrow blocker0; sourceSHA66c94b5409c34fa05ebfe07aa3cd6839000800faf63302487b128ab29ac50859",
-    "latest_test": "U07 owning unit RED95181: exit1,71failed72passed143selected; source8unchanged; meaningfulREDqualificationpending; GREEN/browser0",
-    "active_own_checks": 0,
-    "active_own_web_api_servers": 0,
-    "preserved_test_container_ports": [
-      55468,
-      55469
-    ],
-    "session_state": "paused_for_user_requested_handoff",
-    "next": "Read actual U07 RED then qualified TDD; owner-review/result slice not implemented; wholeU07/U08/M3/all49/21requirements remain incomplete"
+    "at": "2026-10-06T13:38:31.360188+00:00",
+    "scope": "Original accepted review restore, reviewed goal, reassessment source clock/current policy, exact staffing weekly period",
+    "evidence": "docs/release/plan68/review-recovery-20261006-macmini.md",
+    "literal_full": "full 2026-10-06T12:30:21.203228+00:00→2026-10-06T13:31:59.459099+00:00 UTC exit0, freeze 831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd, 4284 files. 11314 passed, 40 skipped, 10 warnings in 2772.22s (0:46:12)；  Test Files  260 passed | 3 skipped (263)；       Tests  3325 passed | 6 skipped (3331)； 1475 passed, 9879 deselected, 10 warnings in 870.54s (0:14:30)",
+    "source_freeze": {
+      "head": "50a8801d5bdc7c92bfa2ebc58ed8a4d776acdfb9",
+      "digest": "831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd",
+      "files": 4284
+    },
+    "formal_promotions": 0,
+    "remaining": "Typed recurring responsibility and real child/parent owner chain, K11/K15 and M4-M6, whole49/21 and external acceptance.",
+    "postgate_changes": "Evidence/inventory/handoff/status documentation only; product/tests match full freeze."
   },
   "native_goal_pause_request": {
     "at": "2026-10-05T16:38:00+00:00",
@@ -2739,6 +2733,20 @@
         "Actual external model quality/real customer-device pilot/external delivery"
       ],
       "whole_goal_promotions": 0
+    },
+    {
+      "at": "2026-10-06T13:38:31.360188+00:00",
+      "scope": "Original accepted review restore, reviewed goal, reassessment source clock/current policy, exact staffing weekly period",
+      "evidence": "docs/release/plan68/review-recovery-20261006-macmini.md",
+      "literal_full": "full 2026-10-06T12:30:21.203228+00:00→2026-10-06T13:31:59.459099+00:00 UTC exit0, freeze 831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd, 4284 files. 11314 passed, 40 skipped, 10 warnings in 2772.22s (0:46:12)；  Test Files  260 passed | 3 skipped (263)；       Tests  3325 passed | 6 skipped (3331)； 1475 passed, 9879 deselected, 10 warnings in 870.54s (0:14:30)",
+      "source_freeze": {
+        "head": "50a8801d5bdc7c92bfa2ebc58ed8a4d776acdfb9",
+        "digest": "831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd",
+        "files": 4284
+      },
+      "formal_promotions": 0,
+      "remaining": "Typed recurring responsibility and real child/parent owner chain, K11/K15 and M4-M6, whole49/21 and external acceptance.",
+      "postgate_changes": "Evidence/inventory/handoff/status documentation only; product/tests match full freeze."
     }
   ]
 }

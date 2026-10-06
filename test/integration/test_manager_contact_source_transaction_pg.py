@@ -6,7 +6,7 @@ This proves source locks for a later contact owner, not delivery or parent stop.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from time import monotonic, sleep
 from types import SimpleNamespace
@@ -19,6 +19,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_next_action import NextActionSubjectKind
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.errors import PermissionDenied
+from src.domain.services.korea_time import KST
 from src.infrastructure.composition.parts import (
     build_manager_decision_repository,
     build_runtime_tool_registry,
@@ -40,12 +41,18 @@ pytestmark = [pytest.mark.integration, pytest.mark.security]
 
 
 class StaffingGateway(FixedModelGateway):
+    def __init__(self, *, business_date: str):
+        super().__init__()
+        self._business_date = business_date
+
     def complete(self, request, policy, budget):
         result = super().complete(request, policy, budget)
         if result.tool_calls[0].name == "ManagerInterpretationOutput":
             task = result.tool_calls[0].arguments["items"][0]
             task.update(
-                workload="staffing", work_summary="직원 응답을 확인하고 근무 문의안을 준비합니다."
+                workload="staffing",
+                work_summary="직원 응답을 확인하고 근무 문의안을 준비합니다.",
+                business_date=self._business_date,
             )
         return result
 
@@ -57,7 +64,17 @@ def contact_source(env, start_worker, monkeypatch, request):
         "UPDATE tenant_policies SET allowed_tools=%s WHERE tenant_id=%s",
         (Jsonb(getattr(request, "param", ["manager_schedule_context"])), tenant),
     )
-    runner, gateway = start_worker(StaffingGateway())
+    # Match the controlled interpretation to the vacancy fixture before the
+    # actual intake/tick/confirm owners publish their immutable evidence.
+    params = getattr(getattr(request.node, "callspec", None), "params", {}).get("inquiry", {})
+    hour = params.get("shift_hour", 8) if isinstance(params, dict) else 8
+    day = (
+        (datetime.now(UTC) + timedelta(days=2))
+        .replace(hour=hour, minute=0, second=0, microsecond=0)
+        .astimezone(KST)
+        .date()
+    )
+    runner, gateway = start_worker(StaffingGateway(business_date=day.isoformat()))
     client, case_id = accepted_case(env, runner, monkeypatch)
     assert gateway.stages == ["interpret", "plan"]
     row = (

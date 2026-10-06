@@ -302,9 +302,9 @@ def test_the_judge_offers_only_the_tools_in_the_prepared_options():
     value = reassess_input(tools=())
     registry = Registry()
     gateway = ScriptedGateway([("tool", EVIDENCE), ("final", final("wait"))])
-    judgement = GatewayManagerReassessmentJudge(gateway, tools_for(registry)).judge(
-        context(value), value
-    )
+    judgement = GatewayManagerReassessmentJudge(
+        gateway, tools_for(registry), source_validator=lambda _context, value: value.now
+    ).judge(context(value), value)
     assert judgement.candidate.action_kind is NextActionKind.WAIT
     assert {s["function"]["name"] for s in gateway.requests[0].tool_schemas} == {OUTPUT}
     # A tool named anyway is still refused and recorded.
@@ -317,9 +317,9 @@ def test_a_registry_tool_outside_the_options_is_not_executed_when_called_by_name
     value = reassess_input(tools=(ManagerToolOption(EVIDENCE, "read"),))
     registry = Registry()
     gateway = ScriptedGateway([("tool", COMPUTE), ("final", final("wait"))])
-    judgement = GatewayManagerReassessmentJudge(gateway, tools_for(registry)).judge(
-        context(value), value
-    )
+    judgement = GatewayManagerReassessmentJudge(
+        gateway, tools_for(registry), source_validator=lambda _context, value: value.now
+    ).judge(context(value), value)
     assert registry.executed == []
     assert judgement.tool_calls == (ReassessmentToolCall(COMPUTE, "rejected", None),)
     assert {s["function"]["name"] for s in gateway.requests[0].tool_schemas} == {EVIDENCE, OUTPUT}

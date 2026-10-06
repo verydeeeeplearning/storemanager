@@ -1,0 +1,41 @@
+"""Use this repository's existing DOM assertions; preserve the actual first failure."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib, json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+target = repo/'web/components/ManagerConversationSurface.restore.test.tsx'
+raw = target.read_bytes()
+assert raw == (root/'ManagerConversationSurface.restore.test.tsx.txt').read_bytes()
+text = raw.decode()
+changes = {
+    ").toHaveAttribute('href', '/cases/original-case');": ").getAttribute('href')).toBe('/cases/original-case');",
+    ").not.toBeInTheDocument();": ").toBeNull();",
+    ").toBeInTheDocument();": ").toBeTruthy();",
+    ").toBeEnabled();": " as HTMLButtonElement).disabled).toBe(false);",
+}
+# Attribute/disabled assertions need their value inside expect, rather than a matcher.
+text = text.replace("expect(await within(first).findByRole('link', { name: '업무 보기' }))", "expect((await within(first).findByRole('link', { name: '업무 보기' }))")
+text = '\n'.join(line.replace('expect(', 'expect((', 1) if '.toBeEnabled();' in line else line for line in text.split('\n'))
+for old, new in changes.items():
+    assert old in text, old
+    text = text.replace(old,new)
+target.write_text(text)
+(root/'ui-red-harness-fix.json').write_text(json.dumps({
+    'at':datetime.now(timezone.utc).isoformat(),
+    'before_sha256':hashlib.sha256(raw).hexdigest(),
+    'after_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
+    'reason':'Existing component tests use plain DOM properties; jest-dom matchers are not installed/configured.',
+    'assertion_semantics_preserved':True,
+    'product_changes':0,
+},indent=2)+'\n')
+browser = root/'browser/tests/intent-restore.spec.ts'
+old = browser.read_text()
+(root/'browser/read-only-observer-before.spec.ts.txt').write_text(old)
+assert old.count('const before=probe();') == 1
+assert old.count('} finally {await owner.context.close();await staff.context.close();}') == 1
+new = old.replace('const before=probe();', "const before=probe();writeFileSync(join(root,'artifacts',phase,'oracle-before.json'),JSON.stringify(before,null,2));")
+new = new.replace('} finally {await owner.context.close();await staff.context.close();}', "} finally {await owner.context.close();await staff.context.close();const after=probe();writeFileSync(join(root,'artifacts',phase,'oracle-after.json'),JSON.stringify(after,null,2));expect(after).toEqual(before);}")
+browser.write_text(new)
+print('Preserved first UI RED; DOM assertions and read-only browser observation updated.')

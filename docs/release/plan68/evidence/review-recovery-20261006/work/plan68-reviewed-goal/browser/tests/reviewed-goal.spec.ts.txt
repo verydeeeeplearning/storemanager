@@ -1,0 +1,75 @@
+import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { MANAGER_APP_DSN, MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+
+const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reviewed-goal/browser';
+const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+const phase = process.env.INTENT_RESTORE_PHASE!;
+
+function probe(): any {
+  const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python',
+    join(root, 'fixtures/goal.py'), 'probe', MANAGER_APP_DSN, MANAGER_ADMIN_DSN], {
+    cwd: repo, encoding: 'utf8', timeout: 90000, shell: false,
+    env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN),
+      UV_CACHE_DIR: '/tmp/storemanager-m3-uv-cache', UV_NO_SYNC: '1', PYTHONDONTWRITEBYTECODE: '1' },
+  });
+  expect(result.status, result.stderr || result.error?.name).toBe(0);
+  return JSON.parse(result.stdout);
+}
+
+test('원 접수 업무의 검토 목표를 cold 상세·새로고침에서 읽고 기존 기록을 보존한다', async ({ browser }) => {
+  const artifacts = join(root, 'artifacts', process.env.REVIEWED_GOAL_ARTIFACT_TAG ?? phase);
+  mkdirSync(artifacts, { recursive: true });
+  const before = probe();
+  writeFileSync(join(artifacts, 'oracle-before.json'), JSON.stringify(before, null, 2));
+  const owner = await identity(browser, 'owner', true);
+  const staff = await identity(browser, 'staffA', true);
+  const commands: string[] = [];
+  owner.page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/manager/')) {
+      commands.push(new URL(request.url()).pathname);
+    }
+  });
+  try {
+    for (let round = 0; round < 2; round++) {
+      const response = await owner.context.request.get(`/api/manager/cases/${before.case_id}`);
+      expect(response.status()).toBe(200);
+      const detail = await response.json();
+      expect(detail.reviewed_goal).toBe(before.expected_reviewed_goal);
+      expect(detail.goal).toBe(`accepted-intent:${before.original_outcome.snapshot_id}`);
+      if (round) await owner.page.reload();
+      else await owner.page.goto(`/cases/${before.case_id}?from=work`);
+      const card = owner.page.locator('section.case-card').filter({
+        has: owner.page.getByRole('heading', { name: '목표와 현재 판단' }),
+      });
+      await expect(card.getByText(before.expected_reviewed_goal, { exact: true })).toBeVisible();
+      expect(await card.innerText()).not.toContain('accepted-intent:');
+      for (const width of [320, 375, 390]) {
+        await owner.page.setViewportSize({ width, height: 844 });
+        expect(await owner.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        if (!round) await card.screenshot({ path: join(artifacts, `reviewed-goal-${width}.png`) });
+      }
+    }
+    const denied = await staff.context.request.get(`/api/manager/cases/${before.case_id}`);
+    expect([403, 404]).toContain(denied.status());
+    expect(commands).toEqual([]);
+    expect(probe()).toEqual(before);
+    writeFileSync(join(artifacts, 'acceptance.json'), JSON.stringify({
+      case_id: before.case_id, original_command_receipt: before.original_receipt,
+      reviewed_goal: before.expected_reviewed_goal, cold_and_reload: true,
+      manager_POST_requests: 0, all_existing_public_table_rows_unchanged: true,
+      new_model_calls: 0, new_commands: 0, new_effects: 0, staff_forbidden: true,
+      readable_widths: [320, 375, 390],
+    }, null, 2));
+  } finally {
+    await owner.context.close();
+    await staff.context.close();
+    const after = probe();
+    writeFileSync(join(artifacts, 'oracle-after.json'), JSON.stringify(after, null, 2));
+    expect(after).toEqual(before);
+  }
+});

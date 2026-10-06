@@ -1,0 +1,47 @@
+"""Distinguish private plan producer and actual accepted Case decision; preserve failures."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,os,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=repo/'test/integration/test_manager_intent_restore_pg.py';raw=p.read_bytes();text=raw.decode()
+(root/'native-before-provenance-correction.py.txt').write_bytes(raw)
+old='''    assert str(head["decision_id"]) != str(snapshot["initial_decision_id"])
+    before = oracle(value["admin"])'''
+new='''    command = value["admin"].execute(
+        "SELECT response FROM agent_intent_commands WHERE command_receipt_id=%s",
+        (snapshot["command_receipt_id"],),
+    ).fetchone()["response"]
+    [original] = [item for item in command["outcomes"] if item["case_id"] == str(snapshot["case_id"])]
+    # initial_decision_id is the private draft producer, not the accepted Case action.
+    assert original["decision_id"] != str(snapshot["initial_decision_id"])
+    assert str(head["decision_id"]) != original["decision_id"]
+    before = oracle(value["admin"])'''
+assert text.count(old)==1;text=text.replace(old,new)
+old2='assert outcome["acceptance_decision_id"] == str(snapshot["initial_decision_id"])'
+assert text.count(old2)==1;text=text.replace(old2,'assert outcome["acceptance_decision_id"] == original["decision_id"]')
+text+='''
+
+
+def test_port_restores_the_original_accepted_case_decision_without_a_write(intent_api):
+    value = intent_api
+    original = confirm_one(value)
+    now = value["admin"].execute("SELECT clock_timestamp() now").fetchone()["now"]
+    items = value["intents"].review_drafts(
+        value["draft"].source_message_id, value["access"], now=now
+    )
+    assert items is not None
+    before = oracle(value["admin"])
+    [restored] = value["accept"].accepted_reviews(items, value["access"])
+    [outcome] = original["outcomes"]
+    assert restored.command_receipt_id == original["command_receipt_id"]
+    assert restored.outcome.decision_id == outcome["acceptance_decision_id"]
+    assert restored.outcome.case_id == outcome["case_ids"][0]
+    assert restored.outcome.snapshot_id == outcome["snapshot_id"]
+    assert oracle(value["admin"]) == before
+'''
+p.write_text(text)
+env=os.environ.copy();env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1')
+subprocess.run(['uv','run','--frozen','--no-sync','ruff','format',str(p.relative_to(repo))],cwd=repo,env=env,check=True)
+record=root/'acceptance-provenance-test-correction.json';assert not record.exists()
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'before_sha256':hashlib.sha256(raw).hexdigest(),'after_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'accepted_head_is_distinct_from_private_producer':True,'new_native_port_case':1,'product_changes':0},indent=2)+'\n')

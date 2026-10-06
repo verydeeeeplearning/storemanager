@@ -119,6 +119,9 @@ from src.infrastructure.persistence.delegation_policy_repository import (
     DelegationPolicyConflict,
     PostgresDelegationPolicyRepository,
 )
+from src.infrastructure.persistence.manager_accepted_goal_projection import (
+    PostgresManagerAcceptedGoals,
+)
 from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
     PostgresManagerCaseRepository,
@@ -830,6 +833,7 @@ class PostgresManagerService:
     ) -> None:
         self._connect = conn_factory
         self._cases = PostgresManagerCaseRepository(conn_factory)
+        self._accepted_goals = PostgresManagerAcceptedGoals(conn_factory)
         self._wakeups = PostgresWakeupLedger(conn_factory)
         self._case_controls = PostgresManagerCaseControlCoordinator(
             conn_factory,
@@ -1245,6 +1249,7 @@ class PostgresManagerService:
             case=_case_summary(case, now),
             summary=case.title,
             goal=case.goal_ref,
+            reviewed_goal=self._accepted_goals.read(identity, case),
             state=case.lifecycle.value,
             state_reason="",  # 🔒 내부 스냅샷 표현을 사용자에게 보이지 않는다.
             plan_steps=tuple(

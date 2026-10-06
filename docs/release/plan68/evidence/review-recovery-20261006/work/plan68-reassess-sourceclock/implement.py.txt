@@ -1,0 +1,122 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = Path(__file__).parent
+red = json.loads((root.parent / 'plan68-canonical-phases/reassessclock-red1/result.json').read_text())
+assert red['status'] == 'completed' and red['exit_code'] == 1 and red['source_changed'] == []
+assert not (root / 'implementation.json').exists()
+changes = {}
+
+def replace(path, before, after, count=1):
+    content = changes.get(path, (repo / path).read_text())
+    assert content.count(before) == count, (path, content.count(before), before)
+    changes[path] = content.replace(before, after)
+
+replace('src/infrastructure/agents/manager_intelligence.py',
+        '        source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,\n',
+        '        source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,\n'
+        '        reassessment_validator: Callable[[ManagerReassessmentInput], datetime] | None = None,\n')
+replace('src/infrastructure/agents/manager_intelligence.py',
+        '        self._source_validator = source_validator\n',
+        '        self._source_validator = source_validator\n        self._reassessment_validator = reassessment_validator\n')
+replace('src/infrastructure/agents/manager_intelligence.py',
+        '        now = datetime.now(UTC)\n        if value.expires_at <= now or any(\n',
+        '        now = (\n            self._reassessment_validator(value)\n'
+        '            if self._reassessment_validator is not None\n            else datetime.now(UTC)\n'
+        '        )\n        _aware(now, "canonical reassessment source clock")\n'
+        '        if value.expires_at <= now or any(\n')
+replace('src/domain/interfaces/ports/manager_reassessment.py',
+        'from dataclasses import dataclass\n', 'from dataclasses import dataclass\nfrom datetime import datetime\n')
+replace('src/domain/interfaces/ports/manager_reassessment.py',
+        '\n\nclass ManagerReassessmentJudgePort(Protocol):',
+        '\n    def validate_input(self, context: RunContext, value: ManagerReassessmentInput) -> datetime:\n'
+        '        """현재 접수자, 실행, 회차와 정책을 확인한 뒤 원천 DB 시각을 돌려준다.\n'
+        '        모델 호출마다 확인하며, 사실이나 head 변경의 처리는 결과 저장 CAS가 맡는다."""\n'
+        '        ...\n\n\nclass ManagerReassessmentJudgePort(Protocol):')
+replace('src/infrastructure/agents/manager_reassessment_judge.py',
+        'from collections.abc import Callable\n', 'from collections.abc import Callable\nfrom datetime import datetime\n')
+replace('src/infrastructure/agents/manager_reassessment_judge.py',
+        '        kernel_tools_for: Callable[[RunContext, Any], tuple[Any, Any]],\n    ) -> None:\n'
+        '        self._gateway, self._tools_for = gateway, kernel_tools_for\n',
+        '        kernel_tools_for: Callable[[RunContext, Any], tuple[Any, Any]],\n        *,\n'
+        '        source_validator: Callable[[RunContext, ManagerReassessmentInput], datetime] | None = None,\n'
+        '    ) -> None:\n        if not callable(source_validator):\n'
+        '            raise PermissionDenied("reassessment requires its current source validator")\n'
+        '        self._gateway, self._tools_for = gateway, kernel_tools_for\n'
+        '        self._source_validator = source_validator\n')
+replace('src/infrastructure/agents/manager_reassessment_judge.py',
+        '        return GatewayManagerIntelligence(context, self._gateway).reassess(\n',
+        '        return GatewayManagerIntelligence(\n            context,\n            self._gateway,\n'
+        '            reassessment_validator=lambda candidate: self._source_validator(context, candidate),\n'
+        '        ).reassess(\n')
+replace('src/infrastructure/composition/runtime.py',
+        '        judge=GatewayManagerReassessmentJudge(gateway, kernel_tools_for),',
+        '        judge=GatewayManagerReassessmentJudge(\n'
+        '            gateway, kernel_tools_for, source_validator=store.validate_input\n        ),')
+replace('src/infrastructure/persistence/manager_reassessment_store.py',
+        '    @staticmethod\n    def _options(context: RunContext, run: _Run)',
+        '    def validate_input(self, context: RunContext, value: ManagerReassessmentInput) -> datetime:\n'
+        '        run = _bound(context)\n        if (\n'
+        '            not isinstance(value, ManagerReassessmentInput)\n'
+        '            or value.scope != run.scope\n            or value.owner_actor_id != run.owner.actor_id\n'
+        '            or value.case_id != run.case_id\n            or value.commitment_id != run.commitment_id\n'
+        '            or value.feature_id != run.feature_id\n'
+        '            or value.tools != self._options(context, run)\n'
+        '            or value.expected_result_refs != (MANAGER_RESULT_FACTS[run.feature_id],)\n'
+        '        ):\n            raise PermissionDenied("reassessment input belongs to another run")\n'
+        '        with self._acceptor(run) as (cur, _):\n'
+        '            self._require_live_run(cur, context)\n'
+        '            self._occurrence(cur, run, lock=False, conflict=True)\n'
+        '            case = self._lock_case(cur, run)\n'
+        '            if case.lifecycle is not CaseLifecycle.MONITORING:\n'
+        '                raise ManagerContractConflict("only a monitoring case is reassessed")\n'
+        '            self._decisions._runtime.resolve(\n'
+        '                context.identity, context.policy, capability="mgr01"\n            )\n'
+        '            # Lock waits may outlive the lease; check again before returning DB time.\n'
+        '            self._require_live_run(cur, context)\n            return db_now(cur)\n\n'
+        '    @staticmethod\n    def _options(context: RunContext, run: _Run)')
+replace('test/unit/agents/test_manager_reassess_intelligence.py',
+        'GatewayManagerReassessmentJudge(gateway, tools_for(registry)).judge(',
+        'GatewayManagerReassessmentJudge(\n'
+        '        gateway, tools_for(registry), source_validator=lambda _context, value: value.now\n'
+        '    ).judge(', count=2)
+replace('test/unit/agents/test_manager_reassessment_source_clock.py',
+        '"""Unapplied source clock contract; no provider call after invalid freshness."""',
+        '"""Source clock contract; no provider call after invalid freshness."""')
+replace('test/integration/test_manager_reassessment_source_clock_pg.py',
+        '"""Unapplied Q03 follow-up: source-owner time through actual reassessment tools.\n\n'
+        'This is separate from the initial interpretation/planning correction and has not\n'
+        'been executed. Only the model guard clock changes; all native sources keep DB time.\n"""',
+        '"""Q03 follow-up: source-owner time through actual reassessment tools.\n\n'
+        'Only the model guard host clock changes; native sources retain canonical DB time.\n"""')
+changes['TESTING.md'] = (repo / 'TESTING.md').read_text() + (
+    '\n\n### PLAN68 Q03 reassessment source clock — 2026-10-06\n\n'
+    'Actual owning RED: 9 failed (6 gateway freshness checks, 2 native host-offset rounds, '
+    '1 source port contract), no source edits during the gate. Current implementation '
+    'binds the source-owner DB clock and current authority/run/occurrence/policy before '
+    'each provider call. Owning GREEN and related checks are pending. This does not '
+    'diagnose the earlier eleven integration failures or establish whole PLAN68 completion.\n')
+processes = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line for line in processes.splitlines() if str(repo) in line and
+             any(term in line for term in ('uvicorn', 'next dev', 'playwright test', 'pytest'))]
+assert not conflicts, conflicts
+before = root / 'implementation-before'
+before.mkdir()
+manifest = []
+for path, content in changes.items():
+    original = (repo / path).read_bytes()
+    retained = before / (path + '.txt')
+    retained.parent.mkdir(parents=True, exist_ok=True)
+    retained.write_bytes(original)
+    manifest.append({'path': path, 'before_sha256': hashlib.sha256(original).hexdigest(),
+                     'after_sha256': hashlib.sha256(content.encode()).hexdigest()})
+for path, content in changes.items():
+    (repo / path).write_text(content)
+record = {'at': datetime.now(timezone.utc).isoformat(), 'actual_red': red,
+          'changes': manifest, 'external_actions': False, 'existing_dirty_preserved': True}
+(root / 'implementation.json').write_text(json.dumps(record, indent=2) + '\n')
+print(json.dumps(record))

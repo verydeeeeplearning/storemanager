@@ -1,0 +1,26 @@
+"""Read-only original accepted APP Case; reuse the existing complete row oracle."""
+
+from pathlib import Path
+import sys
+
+sys.path.insert(0, '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-intent-restore/browser/fixtures')
+from restore import probe as original_probe
+from restore import connection, cli
+from psycopg.rows import dict_row
+
+
+def main(command, app, admin, args):
+    if command != 'probe' or args:
+        raise RuntimeError('Reviewed goal browser fixture is strictly read-only')
+    value = original_probe(admin)
+    with connection(admin, row_factory=dict_row) as conn:
+        row = conn.execute(
+            'SELECT payload FROM agent_accepted_intent_snapshots WHERE case_id=%s',
+            (value['case_id'],),
+        ).fetchone()
+    value['expected_reviewed_goal'] = row['payload']['reviewed_payload']['work_summary']
+    return value
+
+
+if __name__ == '__main__':
+    cli(main)

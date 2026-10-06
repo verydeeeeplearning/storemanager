@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-10-06T10:52:34.238327+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ManagerConversationSurface.restore.test.tsx",
+    "components/ManagerConversationSurface.review.test.tsx",
+    "components/ManagerConversationSurface.dismiss.test.tsx",
+    "components/ManagerConversationSurface.test.tsx",
+    "lib/manager-conversation-view.test.ts"
+  ],
+  "freeze_digest": "478c43f661858277f18cecf502c9e5f3d371a3fb80f2e015e4c5004aef091a76",
+  "frozen_files": 4277,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T10:52:36.026979+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "31956838a5f268c61213dda30b793f255b0fd01273b551806385f6e13d73d737"
+}

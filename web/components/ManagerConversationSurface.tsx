@@ -19,6 +19,7 @@ import {
   mergeMessagePages,
   newPendingMessage,
   pageReportsDelay,
+  restoredIntentOutcomes,
   sendFailureState,
   type ConversationMessage,
   type IntentDraft,
@@ -323,6 +324,8 @@ export function ManagerConversationSurface({
       [messageId]: {
         ...current[messageId],
         drafts: result.ok && hasItems<IntentDraft>(result.payload) ? result.payload.items : null,
+        outcomes: result.ok && hasItems<IntentDraft>(result.payload)
+          ? restoredIntentOutcomes(result.payload, result.payload.items) : {},
         loadError: result.ok ? null : managerSurfaceError(result.status, result.payload),
         busy: false,
       },

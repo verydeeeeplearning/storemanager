@@ -1,0 +1,5 @@
+
+> naega-store-manager-e2e@0.1.0 api:generate /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run --frozen --no-sync python scripts/tools/generate_openapi_types.py
+
+Generated web/lib/api/generated.ts

@@ -1738,3 +1738,25 @@ def test_intent_dismissal_requires_an_exact_review_current_access_and_command_ke
     assert parameters["idempotency_key"].kind is inspect.Parameter.KEYWORD_ONLY
     for name in ("request", "access", "idempotency_key"):
         assert parameters[name].default is inspect.Parameter.empty
+
+
+def test_accepted_review_restore_requires_current_items_and_access_without_a_command():
+    """A read has no command key and returns bounded original receipt projections."""
+    parameters = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).parameters
+    assert set(parameters) == {"self", "items", "access"}
+    for name in ("items", "access"):
+        assert parameters[name].default is inspect.Parameter.empty
+    annotation = inspect.signature(
+        ports.ManagerIntentAcceptancePort.accepted_reviews
+    ).return_annotation
+    assert annotation == "tuple[ManagerIntentAcceptedReview, ...]"
+
+
+def test_reassessment_source_clock_has_a_current_context_and_input_contract():
+    from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
+
+    assert ports.ManagerReassessmentSourcePort is ManagerReassessmentSourcePort
+    signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)
+    assert tuple(signature.parameters) == ("self", "context", "value")
+    assert all(p.default is inspect.Parameter.empty for p in signature.parameters.values())
+    assert signature.return_annotation == "datetime"

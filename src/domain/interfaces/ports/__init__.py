@@ -130,6 +130,7 @@ from src.domain.interfaces.ports.manager_message_settlement import (
 )
 from src.domain.interfaces.ports.manager_plan_results import ManagerPlanResultsPort
 from src.domain.interfaces.ports.manager_plan_source import ManagerPlanSourcePort
+from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
 from src.domain.interfaces.ports.manager_responsibilities import (
     ManagerDecisionRepositoryPort,
     ManagerEventRepositoryPort,
@@ -289,6 +290,7 @@ __all__ = [
     "ReassignHeadState",
     "REASSIGN_ACTION",
     "ManagerIntelligencePort",
+    "ManagerReassessmentSourcePort",
     "ManagerMessageInputSourcePort",
     "ManagerInterpretationRepositoryPort",
     "ManagerWorkEvidencePort",

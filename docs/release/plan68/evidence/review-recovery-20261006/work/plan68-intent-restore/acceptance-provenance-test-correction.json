@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T10:55:08.060626+00:00",
+  "before_sha256": "9d086c5972cfaf78d41992ea7f54f2056ab5be5489d76ea3ff4f0f9ec556207b",
+  "after_sha256": "ce05fa1ffd481110c7e6e25b5a633a8b9025dbae2e0fc2cbd9c25aa0ff4af282",
+  "accepted_head_is_distinct_from_private_producer": true,
+  "new_native_port_case": 1,
+  "product_changes": 0
+}

@@ -1,0 +1,26 @@
+{
+  "at": "2026-10-06T12:05:33.880449+00:00",
+  "changes": [
+    {
+      "path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reviewed-goal/browser/tests/reviewed-goal.spec.ts",
+      "before_sha256": "e7c3b7c64856a7035eaa515b5ff18a82807903d8f0d91907eee95043300cca2e",
+      "after_sha256": "34e58ffce6fb25f3963158c03949ea9cb8f31fbb56a1c78b845c97ceff3afa78"
+    },
+    {
+      "path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reviewed-goal/browser/playwright.config.ts",
+      "before_sha256": "db164951b69de6fd683fd0c97587e1be91c1d89feb795cdba0a97d3f2b30197c",
+      "after_sha256": "6f14b1d079dd1b2f5fc45bf218635330fddfdb9fa4b3a16bd4261966194384c2"
+    },
+    {
+      "path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reviewed-goal/browser/run.py",
+      "before_sha256": "cb1c0a44ce52ddfd0685188641cd34bdc149937662dd79671de0753d68031b73",
+      "after_sha256": "50405f9bfed12dfa9d825258d7c96bf174559f29ade19836c7c0df83d6d91f6a"
+    }
+  ],
+  "actual_initial_observation": "API original goal and rendered reviewed goal passed; whole-body textContent includes existing FactRows traceability refs and hidden SSR payload.",
+  "scope_correction": "Require exact reviewed goal and no raw reference in the intended goal card using visible innerText. Existing explicit FactRows traceability contract is outside this goal display acceptance.",
+  "canonical_product_changes": 0,
+  "old_green_artifacts_preserved": true,
+  "future_artifacts": "Unique invocation tag; original failure trace/report/oracles remain in green.",
+  "remaining": "K11 provenance/business-fact classification is separate from reviewed goal display; not completed by this correction."
+}

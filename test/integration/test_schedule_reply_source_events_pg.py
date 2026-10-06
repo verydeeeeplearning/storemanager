@@ -142,10 +142,23 @@ def test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply(inqu
 
 
 @pytest.mark.parametrize("matching_staffing_date", [-14], indirect=True)
-def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry):
+def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry, monkeypatch):
+    from src.infrastructure.persistence.manager_contact_preparations import (
+        PostgresManagerContactPreparations,
+    )
+
     item = inquiry
     ready(item, "response")
-    prepare(item)
+    # Simulate a preparation created before the producer's weekly-period fence.
+    # Restore that fence before exercising the unchanged real reply consumer.
+    # The separate reviewed-period suite covers the current producer's refusal.
+    with monkeypatch.context() as legacy:
+        legacy.setattr(
+            PostgresManagerContactPreparations,
+            "_require_reviewed_period",
+            staticmethod(lambda *_: None),
+        )
+        prepare(item)
     saved = command(item, "response", "staff-source:wrong-week")
     assert PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id)) == []
 

@@ -43,6 +43,10 @@ class Service:
     def review_drafts(self, identity, message_id):
         return self.items
 
+    def accepted_reviews(self, identity, items):
+        assert items == self.items
+        return ()
+
 
 def client(service):
     app = FastAPI()

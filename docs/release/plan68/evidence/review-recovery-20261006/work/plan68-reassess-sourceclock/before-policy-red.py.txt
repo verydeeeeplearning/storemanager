@@ -1,0 +1,53 @@
+"""Q03 follow-up: source-owner time through actual reassessment tools.
+
+Only the model guard host clock changes; native sources retain canonical DB time.
+"""
+
+from datetime import timedelta
+
+import pytest
+from src.infrastructure.agents import manager_intelligence
+
+from test.integration.test_manager_message_processing_pg import env as env
+from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+from test.integration.test_manager_policy_clock_pg import database_now, freeze_host
+from test.integration.test_manager_reassessment_tick_e2e_pg import (
+    EVIDENCE,
+    _changed_round,
+    _decisions,
+    _head,
+    _monitoring_with_baseline,
+    _reassess,
+)
+from test.integration.test_manager_reassessment_tick_e2e_pg import (
+    reassess_worker as reassess_worker,
+)
+from test.integration.test_manager_source_event_tick_e2e_pg import _save_sale
+
+pytestmark = [pytest.mark.integration, pytest.mark.security]
+
+
+@pytest.mark.parametrize("worker_offset_days", [-1, 1])
+def test_native_reassessment_reads_actual_tools_using_the_source_owner_clock(
+    env, reassess_worker, monkeypatch, worker_offset_days
+):
+    runner, gateway, _ = reassess_worker()
+    case_id = _monitoring_with_baseline(env, runner, monkeypatch)
+    original = _decisions(env, case_id)[0]
+    _changed_round(env, runner, case_id, _save_sale)
+    freeze_host(
+        monkeypatch,
+        manager_intelligence,
+        database_now(env) + timedelta(days=worker_offset_days),
+    )
+    result = _reassess(env, runner, case_id)
+    assert (result["outcome"], result["reason_code"]) == ("selected", "missing_input")
+    assert [call["tool_name"] for call in result["tool_calls"]] == [EVIDENCE]
+    assert result["tool_calls"][0]["status"] == "executed"
+    assert result["candidate"]["action_kind"] == "request_missing_input"
+    decisions = _decisions(env, case_id)
+    assert [row["decision_version"] for row in decisions] == [1, 2]
+    assert decisions[0] == original
+    assert str(_head(env, case_id)["decision_id"]) == str(result["decision_id"])
+    assert gateway.stages[-2:] == ["reassess-tool", "reassess"]
+    assert env["admin"].execute("SELECT count(*) n FROM outbox").fetchone()["n"] == 0

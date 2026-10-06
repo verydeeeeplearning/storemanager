@@ -15,17 +15,20 @@ from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
 from src.domain.entities.manager_intent import (
     ManagerIntentKind,
     intent_json_metadata,
+    intent_preview_hash,
     validate_intent_dismissal,
     validate_intent_review,
 )
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     ManagerAcceptedIntentSnapshot,
+    ManagerIntentAcceptedReview,
     ManagerIntentCommandReceipt,
     ManagerIntentDismissal,
     ManagerIntentDismissRequest,
     ManagerIntentItemOutcome,
     ManagerIntentReview,
+    ManagerIntentReviewItem,
 )
 from src.domain.entities.manager_next_action import (
     ManagerActionBasis,
@@ -67,6 +70,9 @@ from src.infrastructure.persistence.manager_intent_family_repository import (
 from src.infrastructure.persistence.manager_intent_repository import (
     PostgresManagerIntentRepository,
     decode_intent_payload,
+)
+from src.infrastructure.persistence.manager_intent_repository import (
+    _decode as decode_intent_draft,
 )
 from src.infrastructure.persistence.manager_work_evidence import _decode as decode_work_evidence
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
@@ -137,6 +143,135 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         self._intents, self._cases, self._decisions = intents, cases, intents._decisions
         self._retention_policy, self._retention_seconds = retention_policy_ref, retention_seconds
         self._manager_sources = manager_sources
+
+    def accepted_reviews(
+        self,
+        items: tuple[ManagerIntentReviewItem, ...],
+        access: ConversationAccess,
+    ) -> tuple[ManagerIntentAcceptedReview, ...]:
+        if (
+            not isinstance(items, tuple)
+            or len(items) > 20
+            or any(not isinstance(item, ManagerIntentReviewItem) for item in items)
+        ):
+            raise InvalidValue("acceptance restore requires bounded typed private reviews")
+        if len({item.draft.intent_id for item in items}) != len(items):
+            raise InvalidValue("acceptance restore requires unique private reviews")
+        if not items:
+            return ()
+        restored = []
+        with self._intents._processing._session(access) as cur:
+            actor = self._actor(cur, access)
+            cur.execute("SELECT statement_timestamp() now")
+            now = cur.fetchone()["now"]
+            for item in items:
+                draft = item.draft
+                if draft.owner_actor_id != access.actor_id or (
+                    draft.payload.scope.tenant_id != access.tenant_id
+                ):
+                    raise PermissionDenied("private accepted review is unavailable")
+                self._intents._processing._load(cur, draft.conversation_id, access, now=now)
+                cur.execute(
+                    "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
+                    "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
+                    "AND r.draft_version=i.current_version WHERE i.tenant_id=%s "
+                    "AND i.intent_id=%s AND i.owner_actor_id=%s AND i.source_message_id=%s",
+                    (access.tenant_id, draft.intent_id, access.actor_id, draft.source_message_id),
+                )
+                current = cur.fetchone()
+                if current is None or decode_intent_draft(current["payload"]) != draft:
+                    raise ManagerContractConflict("private review changed during restore")
+                # The owner helper runs as the existing decision writer and still
+                # enforces manager repository RLS. Bind current human authority from
+                # the canonical private draft before that lookup, never from a saved
+                # snapshot's unverified scope. Accepted operational work is store-bound.
+                scope = draft.payload.scope
+                if scope.store_id is None:
+                    continue
+                self._decisions._access.bind_in_transaction(cur, scope, actor)
+                cur.execute(
+                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    (access.tenant_id, draft.intent_id, draft.version),
+                )
+                saved = cur.fetchone()
+                if saved is None:
+                    continue
+                if str(saved["store_id"]) != scope.store_id:
+                    raise ManagerContractConflict("accepted private review changed store")
+                cur.execute(
+                    "SELECT payload FROM agent_accepted_intent_snapshots "
+                    "WHERE tenant_id=%s AND snapshot_id=%s",
+                    (access.tenant_id, saved["snapshot_id"]),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    continue
+                snapshot = decode_accepted_snapshot(row["payload"])
+                if (
+                    snapshot.accepted_by != access.actor_id
+                    or snapshot.scope != draft.payload.scope
+                    or snapshot.source_message_tombstone_id != draft.source_message_id
+                    or snapshot.review_hash != intent_preview_hash(draft)
+                    or snapshot.reviewed_payload != draft.payload
+                ):
+                    raise ManagerContractConflict("accepted private review was rebound")
+                cur.execute(
+                    "SELECT response FROM agent_intent_commands "
+                    "WHERE tenant_id=%s AND actor_id=%s AND command_receipt_id=%s",
+                    (access.tenant_id, access.actor_id, snapshot.command_receipt_id),
+                )
+                command = cur.fetchone()
+                if command is None:
+                    raise ManagerContractConflict("original acceptance receipt is unavailable")
+                receipt = _receipt(command["response"])
+                if (
+                    receipt.command_receipt_id != snapshot.command_receipt_id
+                    or receipt.tenant_id != access.tenant_id
+                    or receipt.actor_id != access.actor_id
+                ):
+                    raise ManagerContractConflict("original acceptance receipt was rebound")
+                cur.execute(
+                    "SELECT decision_id FROM agent_accepted_intent_links WHERE tenant_id=%s "
+                    "AND command_receipt_id=%s AND snapshot_id=%s AND case_id=%s",
+                    (
+                        access.tenant_id,
+                        snapshot.command_receipt_id,
+                        snapshot.snapshot_id,
+                        snapshot.case_id,
+                    ),
+                )
+                links = cur.fetchall()
+                if len(links) != 1:
+                    raise ManagerContractConflict("original accepted Case link is unavailable")
+                # Snapshot.initial_decision_id binds the private draft producer.
+                # The immutable original receipt/link binds the accepted Case action,
+                # which remains distinct from a later selected head.
+                accepted_decision_id = str(links[0]["decision_id"])
+                matches = [
+                    outcome
+                    for outcome in receipt.outcomes
+                    if (
+                        outcome.intent_id == draft.intent_id
+                        and outcome.draft_version == draft.version
+                        and outcome.snapshot_id == snapshot.snapshot_id
+                        and outcome.case_id == snapshot.case_id
+                        and outcome.decision_id == accepted_decision_id
+                        and outcome.accepted_at == snapshot.accepted_at
+                    )
+                ]
+                if len(matches) != 1:
+                    raise ManagerContractConflict("original acceptance outcome is unavailable")
+                # Observe both private and operational expiry after all receipt/scope
+                # reads. The original provenance stays immutable; expired operational
+                # snapshots are omitted rather than refreshed by a read.
+                cur.execute("SELECT clock_timestamp() now")
+                checked_at = cur.fetchone()["now"]
+                self._intents._processing._load(cur, draft.conversation_id, access, now=checked_at)
+                if snapshot.expires_at > checked_at:
+                    restored.append(
+                        ManagerIntentAcceptedReview(receipt.command_receipt_id, matches[0])
+                    )
+        return tuple(restored)
 
     def snapshot(
         self, snapshot_id: str, *, scope: ManagerWorkScope, actor: ManagerRepositoryActor

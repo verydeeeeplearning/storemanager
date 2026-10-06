@@ -1,0 +1,8 @@
+{
+  "reason": "Production captures store.validate_input at runtime construction; install the native observation hook before constructing that runtime.",
+  "first_red_status": "test setup failure: zero observed callbacks; not product policy defect evidence",
+  "before_sha256": "040b9cc9f54806b428687c848be511520c627a3b1535cb6d95ace0a75393e152",
+  "after_sha256": "e4161396a4541e42b75896d3b209cba19a3b2c8683232d16f45af0ff4668121f",
+  "assertions": "unchanged",
+  "product_changes": 0
+}

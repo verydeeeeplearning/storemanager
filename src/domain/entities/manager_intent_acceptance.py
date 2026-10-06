@@ -215,3 +215,18 @@ class ManagerAcceptedIntentSnapshot:
             or self.reviewed_payload.scope != self.scope
         ):
             raise InvalidValue("accepted operational goal must match reviewed scope")
+
+
+@dataclass(frozen=True, slots=True)
+class ManagerIntentAcceptedReview:
+    """Read-only original acceptance provenance, independent of the selected head."""
+
+    command_receipt_id: str
+    outcome: ManagerIntentItemOutcome
+
+    def __post_init__(self) -> None:
+        _uuid(self.command_receipt_id, "command_receipt_id")
+        if not isinstance(self.outcome, ManagerIntentItemOutcome) or (
+            self.outcome.status is not IntentAcceptanceStatus.ACCEPTED
+        ):
+            raise InvalidValue("restored review requires an actual accepted outcome")

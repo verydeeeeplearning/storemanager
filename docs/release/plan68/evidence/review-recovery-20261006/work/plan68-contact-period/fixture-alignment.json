@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-06T12:22:07.566907+00:00",
+  "original_failure": {
+    "started_at": "2026-10-06T12:16:08.466991+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects",
+      "test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week"
+    ],
+    "freeze_digest": "608bf4365274b2d11ecdee133c06a4c943cb8cb0e5b09cdddf6cee32c6483923",
+    "frozen_files": 4283,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T12:16:15.803653+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "ceb755481e1c78e6a1a2e205bb79e261714d0dc7cfe057baae9020082915f80e"
+  },
+  "files": [
+    {
+      "path": "test/integration/test_manager_contact_source_transaction_pg.py",
+      "before_sha256": "aa3566168f493661ad5836dc0c8b76f63a8b1157ab3ec524438f625218ddab96",
+      "after_sha256": "38c2ef2477e15f002880a3444d97b0a530ef29751e70f9d5e4ead01547617dc0"
+    },
+    {
+      "path": "test/integration/test_schedule_reply_source_events_pg.py",
+      "before_sha256": "d75f9556965da8a8fd88d87c77f5fd484a18c68787461758b76fad00c83d7feb",
+      "after_sha256": "dd33f4d24bcca89dc6c824d68678712e1fc6ae673d838b3e0141a0ec752d8f23"
+    }
+  ],
+  "production_changes": 0,
+  "immutable_source_rewrites": 0,
+  "positive_fixture": "Controlled initial interpretation now uses the actual synthetic vacancy KST date before source publication.",
+  "negative_fixture": "Existing exact-week consumer defense uses an explicitly scoped legacy preparation; current producer refusal is separately covered by five actual native tests.",
+  "assertions_removed_or_relaxed": 0
+}

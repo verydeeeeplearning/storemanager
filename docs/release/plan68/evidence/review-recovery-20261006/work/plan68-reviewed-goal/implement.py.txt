@@ -1,0 +1,63 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+for tag in ('reviewedgoal-red1', 'reviewedgoal-web-red1'):
+    r = json.loads((root.parent / 'plan68-canonical-phases' / tag / 'result.json').read_text())
+    assert r['status'] == 'completed' and r['exit_code'] == 1 and not r['source_changed']
+assert not (root / 'implementation.json').exists()
+changes = {}
+
+def replace(path, before, after):
+    t = changes.get(path, (repo / path).read_text())
+    assert t.count(before) == 1, (path, before, t.count(before))
+    changes[path] = t.replace(before, after)
+
+replace('src/infrastructure/api/manager.py',
+        'from src.application.use_cases.product_actions import ProductIdentity\n',
+        'from src.application.use_cases.product_actions import ProductIdentity\n'
+        'from src.infrastructure.persistence.manager_accepted_goal_projection import PostgresManagerAcceptedGoals\n')
+replace('src/infrastructure/api/manager.py',
+        '        self._cases = PostgresManagerCaseRepository(conn_factory)\n',
+        '        self._cases = PostgresManagerCaseRepository(conn_factory)\n'
+        '        self._accepted_goals = PostgresManagerAcceptedGoals(conn_factory)\n')
+replace('src/infrastructure/api/manager.py',
+        '            goal=case.goal_ref,\n',
+        '            goal=case.goal_ref,\n            reviewed_goal=self._accepted_goals.read(identity, case),\n')
+replace('src/infrastructure/api/manager_contracts.py',
+        'class CaseDetailDTO(_ContractModel):\n    case: ManagerCaseSummaryDTO\n    summary: str\n    goal: str\n',
+        'class CaseDetailDTO(_ContractModel):\n    case: ManagerCaseSummaryDTO\n    summary: str\n    goal: str\n'
+        '    reviewed_goal: str | None = Field(default=None, max_length=2000)\n')
+replace('web/lib/manager-types.ts',
+        'export type ManagerCaseDetail = {\n  case: ManagerCaseSummary;\n  summary: string;\n  goal: string;\n',
+        'export type ManagerCaseDetail = {\n  case: ManagerCaseSummary;\n  summary: string;\n  goal: string;\n'
+        "  reviewed_goal?: components['schemas']['CaseDetailDTO']['reviewed_goal'];\n")
+replace('web/components/ManagerCaseDetailSurface.tsx',
+        '                <dd title={detail.goal}>{goalLabel(detail.goal)}</dd>\n',
+        '                <dd>{detail.reviewed_goal ?? (detail.goal.startsWith(\'accepted-intent:\')\n'
+        '                  ? detail.case.title : goalLabel(detail.goal))}</dd>\n')
+path = 'src/infrastructure/persistence/manager_accepted_goal_projection.py'
+assert not (repo / path).exists()
+changes[path] = (root / 'manager_accepted_goal_projection.py.txt').read_text()
+before_dir = root / 'implementation-before'
+before_dir.mkdir()
+manifest = []
+for p, t in changes.items():
+    original = (repo / p).read_bytes() if (repo / p).exists() else None
+    if original is not None:
+        target = before_dir / (p + '.txt')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(original)
+    manifest.append({'path': p, 'before_sha256': hashlib.sha256(original).hexdigest() if original else None,
+                     'after_sha256': hashlib.sha256(t.encode()).hexdigest()})
+for p, t in changes.items():
+    (repo / p).write_text(t)
+(root / 'implementation.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'changes': manifest,
+    'schema_grants_changes': 0, 'old_receipt_case_head_rewrite': False,
+    'scope': 'Original accepted owner/current membership/exact current Case+receipt link/DB operational expiry',
+}, indent=2) + '\n')
+print('Reviewed operational goal projection applied; exact original scope and provenance retained.')

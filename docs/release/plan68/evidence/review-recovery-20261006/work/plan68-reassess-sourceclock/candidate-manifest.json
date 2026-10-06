@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-06T09:54:35.125277+00:00",
+  "status": "unapplied_unexecuted",
+  "candidate_parameters": 7,
+  "canonical_mutations": 0,
+  "files": [
+    {
+      "path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reassess-sourceclock/test_manager_reassessment_source_clock.py.txt",
+      "sha256": "dba9ea51343d99275c6e132ff31587748cb5d6def9b93a5b3aec1230a1d67779"
+    },
+    {
+      "path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reassess-sourceclock/test_manager_reassessment_source_clock_pg.py.txt",
+      "sha256": "3eb9572b884c2ef5c45e7ed0f5c2b1644f1526b424e434668b5bf119f3169ffb"
+    }
+  ],
+  "actual_RED_GREEN_proved": false
+}

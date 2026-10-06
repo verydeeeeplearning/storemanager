@@ -1,0 +1,12 @@
+E501 Line too long (124 > 100)
+   --> test/integration/test_manager_intent_restore_pg.py:189:101
+    |
+187 |     confirm_one(value)
+188 |     value["admin"].execute(
+189 |         "UPDATE agent_conversations SET expires_at=statement_timestamp()-interval '1 millisecond' WHERE conversation_id=%s",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+190 |         (value["draft"].conversation_id,),
+191 |     )
+    |
+
+Found 1 error.

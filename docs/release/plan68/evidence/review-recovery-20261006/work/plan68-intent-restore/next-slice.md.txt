@@ -1,0 +1,13 @@
+# PLAN68 accepted-work restoration prerequisite (not implemented or tested yet)
+
+Current GET /v1/manager/intents returns private drafts only. A cold ManagerConversationSurface has empty outcomes. A normal confirm replay restores the original receipt, but reopening a review currently requires another POST to show accepted work.
+
+Add a read-only accepted_outcomes projection for the exact current private draft/version, backed by the canonical accepted snapshot's original command receipt. Revalidate current conversation ownership, membership, store scope, operational TTL and source linkage. Return immutable acceptance provenance, distinct from selected head/current lifecycle/completion. Existing v2/private payloads and command/head bytes remain unchanged; GET creates no commands/runs/approvals/effects. Never infer acceptance from a message's completed processing status.
+
+Hydrate a fresh review's accepted outcomes from that route so it shows the actual original Case link after reload. Native ownership/revocation/version/TTL/changed head and mixed accepted/open/dismissed tests must precede implementation; real cold browser uses existing APP acceptance and preserves all graph/shift/v8/ACK/APP and K07 event/wakeup rows. New generation must remain separate from original accepted version.
+
+The current accepted owner Case screenshot also shows a generic title and raw accepted-intent refs in the goal. Review the existing operational goal contract before changing its display; private conversation text and arbitrary diagnostic refs must not become public business facts. Include only reviewed, authorized operational summary, or use a readable existing title fallback.
+
+After this receipt/view prerequisite, implement actual recurring responsibility review/acceptance/activation with typed finite cadence and current policy + durable wakeup in one transaction, then default due consumption/occurrence links and parent stop/child cancellation reconciliation. Do not open generic repository ACTIVE writes or invent acceptance/control/child Case records. No external grants, delivery, real customers or model quality claimed.
+
+All canonical changes wait for the currently frozen K07 literal verify:full to end. This draft is not RED evidence, not a gate and not a completed task.

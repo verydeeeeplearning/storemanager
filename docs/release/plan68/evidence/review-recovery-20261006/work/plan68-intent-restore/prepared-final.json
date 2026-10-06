@@ -1,0 +1,30 @@
+{
+  "at": "2026-10-06T10:48:54.810402+00:00",
+  "sql_before_sha256": "c2be0e4889972d833f9f0643fd022b28fcab177bb30f1261543e0a3101c9a603",
+  "sql_after_sha256": "9d086c5972cfaf78d41992ea7f54f2056ab5be5489d76ea3ff4f0f9ec556207b",
+  "commands": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "format",
+        "test/integration/test_manager_intent_restore_pg.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "d807f3580f2470a7fe15ad89e1a6c08e4166ffe1e33d94152d605f0c46d21bfa"
+    },
+    {
+      "command": [
+        "pnpm",
+        "run",
+        "api:generate"
+      ],
+      "exit_code": 0,
+      "log_sha256": "7b556652c32a0af91f94a8f3f0b98bcad5eb695f7f5b08dcd6a667aeca4f781d"
+    }
+  ],
+  "green_proved": false
+}

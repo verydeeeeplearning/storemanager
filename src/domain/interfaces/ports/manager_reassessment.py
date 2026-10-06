@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Literal, Protocol, get_args
 
@@ -93,6 +94,11 @@ class ManagerReassessmentSourcePort(Protocol):
         PermissionDenied 를, 다른 회차가 약속을 먼저 닫았으면 ManagerContractConflict 를 낸다.
         이전 재판단에는 선택된 결과와 재예약된 결과가 모두 들어간다. 따라서 판단 중 사실이 계속
         바뀌어도 반복·상한 규칙이 적용된다."""
+        ...
+
+    def validate_input(self, context: RunContext, value: ManagerReassessmentInput) -> datetime:
+        """현재 접수자, 실행, 회차와 정책을 확인한 뒤 원천 DB 시각을 돌려준다.
+        모델 호출마다 확인하며, 사실이나 head 변경의 처리는 결과 저장 CAS가 맡는다."""
         ...
 
 

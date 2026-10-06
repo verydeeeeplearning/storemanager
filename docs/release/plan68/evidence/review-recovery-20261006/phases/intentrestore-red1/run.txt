@@ -1,0 +1,225 @@
+FF...F.FF...............................................F                [100%]
+=================================== FAILURES ===================================
+_ test_normal_intake_fresh_app_restores_original_acceptance_without_a_command __
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10f...-4446-b214-0ba91e1d25bd', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+start_worker = <function start_worker.<locals>.<lambda> at 0x10fe9fc10>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x110718c30>
+
+    def test_normal_intake_fresh_app_restores_original_acceptance_without_a_command(
+        env, start_worker, monkeypatch
+    ):
+        runner, gateway = start_worker()
+        client, case_id = accepted_case(env, runner, monkeypatch)
+        before = oracle(env["admin"])
+        snapshot = env["admin"].execute(
+            "SELECT snapshot_id,command_receipt_id,accepted_at,intent_id,draft_version "
+            "FROM agent_accepted_intent_snapshots WHERE case_id=%s", (case_id,)
+        ).fetchone()
+        fresh = _api(env, monkeypatch)
+        for reader in (client, fresh, fresh):
+            response = reader.get(
+                "/v1/manager/intents",params={"message_id":env["message"].message_id},
+                headers={"Authorization":"Bearer owner"},
+            )
+            assert response.status_code == 200, response.text
+>           [outcome] = response.json()["accepted_outcomes"]
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'accepted_outcomes'
+
+test/integration/test_manager_intent_restore_pg.py:85: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:41:20.027735+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 85, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:20.028461+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=a7716718-a29d-4da4-b039-ee05551c0675 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:20.116660+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "duration_ms": 87, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:20.117313+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:20.231424+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 8, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:20.231976+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=a7716718-a29d-4da4-b039-ee05551c0675 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=a7716718-a29d-4da4-b039-ee05551c0675 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=a7716718-a29d-4da4-b039-ee05551c0675 "HTTP/1.1 200 OK"
+__________ test_alias_command_does_not_replace_original_read_receipt ___________
+
+intent_api = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x110...-4798-8974-5c35407d1c20', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_alias_command_does_not_replace_original_read_receipt(intent_api):
+        value=intent_api
+        original=confirm_one(value)
+        alias=confirm_one(value,key="synthetic:restore-alias")
+        assert alias["command_receipt_id"] != original["command_receipt_id"]
+        before=oracle(value["admin"])
+        response=read_reviews(value,fresh_client(value))
+        assert response.status_code==200,response.text
+>       assert response.json()["accepted_outcomes"]==original["outcomes"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'accepted_outcomes'
+
+test/integration/test_manager_intent_restore_pg.py:104: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:41:21.068682+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "duration_ms": 187, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:21.069312+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:21.101560+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "duration_ms": 31, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:21.102147+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:21.299414+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 90, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:21.300034+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=ba2f4e83-7d16-4b81-af7d-e2bfb316131b \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=ba2f4e83-7d16-4b81-af7d-e2bfb316131b "HTTP/1.1 200 OK"
+_ test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft __
+
+intent_api = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x110...-429f-8654-c6c0da5aa848', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft(intent_api):
+        value=intent_api
+        value["accept"]._retention_seconds=2
+        confirm_one(value)
+        sleep(2.2)
+        before=oracle(value["admin"])
+        response=read_reviews(value,fresh_client(value))
+        assert response.status_code==200,response.text
+        assert len(response.json()["items"])==1
+>       assert response.json()["accepted_outcomes"]==[]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'accepted_outcomes'
+
+test/integration/test_manager_intent_restore_pg.py:142: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:41:25.110542+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "duration_ms": 175, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:25.111193+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:27.598938+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 122, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:27.599579+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=ea0586e6-0797-4153-9c26-9e4796ce0295 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=ea0586e6-0797-4153-9c26-9e4796ce0295 "HTTP/1.1 200 OK"
+_ test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item _
+
+interpretation = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x112...-4e21-9ab7-8b4ef0090d4d', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x110cf15e0>
+
+    def test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item(interpretation,monkeypatch):
+        value=interpretation
+        reviews=_three_task_reviews(value)
+        monkeypatch.delenv("DATABASE_URL",raising=False)
+        monkeypatch.delenv("STOREOS_APP_DSN",raising=False)
+        monkeypatch.delenv("MANAGER_CONVERSATIONS_ENABLED",raising=False)
+        value["identities"]={"owner":ProductIdentity(value["access"].tenant_id,value["access"].actor_id,"owner")}
+        value["client"]=fresh_client(value)
+        original=confirm_one(value)
+        third=reviews[2]
+        dismissed=value["client"].post("/v1/manager/intents/dismiss",headers=headers(key="synthetic:restore-dismiss"),json={"intent_id":third.intent_id,"draft_version":third.draft_version,"expected_version":third.expected_version,"preview_hash":third.preview_hash})
+        assert dismissed.status_code==200,dismissed.text
+        before=oracle(value["admin"])
+        response=read_reviews(value,fresh_client(value))
+        assert response.status_code==200,response.text
+        assert [x["review_state"] for x in response.json()["items"]]==["open","open","dismissed"]
+>       assert response.json()["accepted_outcomes"]==original["outcomes"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'accepted_outcomes'
+
+test/integration/test_manager_intent_restore_pg.py:174: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:41:29.421676+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "duration_ms": 165, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:29.422308+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:29.452641+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/dismiss", "event": "http_access", "duration_ms": 29, "method": "POST", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:29.453261+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/dismiss \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T10:41:29.651621+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 93, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:29.652221+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=3eb104fb-e32e-4b1a-a259-38a3a0b0aea5 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/dismiss "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=3eb104fb-e32e-4b1a-a259-38a3a0b0aea5 "HTTP/1.1 200 OK"
+__ test_restore_keeps_original_acceptance_when_the_selected_head_has_advanced __
+
+intent_api = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x110...-4001-a690-01388d70da7e', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_restore_keeps_original_acceptance_when_the_selected_head_has_advanced(intent_api):
+        # Reuse the existing signed native repository setup. Its producer is an explicit
+        # synthetic fixture, not normal model/reassessment or external execution proof.
+        from test.integration.test_manager_intent_acceptance_pg import (
+            test_new_command_after_head_advances_preserves_acceptance_without_head_rollback,
+        )
+        value = intent_api
+        test_new_command_after_head_advances_preserves_acceptance_without_head_rollback(value)
+        snapshot = value["admin"].execute(
+            "SELECT initial_decision_id,command_receipt_id,case_id FROM agent_accepted_intent_snapshots "
+            "WHERE intent_id=%s AND draft_version=%s",
+            (value["draft"].intent_id, value["draft"].version),
+        ).fetchone()
+        head = value["admin"].execute(
+            "SELECT decision_id,head_version FROM agent_action_heads WHERE subject_id=%s",
+            (snapshot["case_id"],),
+        ).fetchone()
+        assert head["head_version"] == 2
+        assert str(head["decision_id"]) != str(snapshot["initial_decision_id"])
+        before = oracle(value["admin"])
+        response = read_reviews(value, fresh_client(value))
+        assert response.status_code == 200, response.text
+>       [outcome] = response.json()["accepted_outcomes"]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'accepted_outcomes'
+
+test/integration/test_manager_intent_restore_pg.py:200: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:41:30.646492+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "duration_ms": 87, "method": "GET", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T10:41:30.647126+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=792b0c6d-3382-4b04-9985-651b6963898b \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=792b0c6d-3382-4b04-9985-651b6963898b "HTTP/1.1 200 OK"
+_ test_accepted_review_restore_requires_current_items_and_access_without_a_command _
+
+    def test_accepted_review_restore_requires_current_items_and_access_without_a_command():
+        """A read has no command key and returns bounded original receipt projections."""
+>       parameters = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).parameters
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: type object 'ManagerIntentAcceptancePort' has no attribute 'accepted_reviews'
+
+test/unit/domain/test_runtime_contracts.py:1745: AttributeError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+2.67s call     test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+2.29s call     test/integration/test_manager_intent_restore_pg.py::test_normal_intake_fresh_app_restores_original_acceptance_without_a_command
+1.09s setup    test/integration/test_manager_intent_restore_pg.py::test_normal_intake_fresh_app_restores_original_acceptance_without_a_command
+0.64s setup    test/integration/test_manager_intent_restore_pg.py::test_current_revoked_or_changed_membership_hides_restored_acceptance[staff]
+0.63s call     test/integration/test_manager_intent_restore_pg.py::test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item
+0.63s setup    test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+0.61s setup    test/integration/test_manager_intent_restore_pg.py::test_alias_command_does_not_replace_original_read_receipt
+0.61s setup    test/integration/test_manager_intent_restore_pg.py::test_current_revoked_or_changed_membership_hides_restored_acceptance[revoked]
+0.60s setup    test/integration/test_manager_intent_restore_pg.py::test_other_owner_cannot_read_original_private_acceptance
+0.59s setup    test/integration/test_manager_intent_restore_pg.py::test_restore_keeps_original_acceptance_when_the_selected_head_has_advanced
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_intent_restore_pg.py::test_normal_intake_fresh_app_restores_original_acceptance_without_a_command
+FAILED test/integration/test_manager_intent_restore_pg.py::test_alias_command_does_not_replace_original_read_receipt
+FAILED test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+FAILED test/integration/test_manager_intent_restore_pg.py::test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item
+FAILED test/integration/test_manager_intent_restore_pg.py::test_restore_keeps_original_acceptance_when_the_selected_head_has_advanced
+FAILED test/unit/domain/test_runtime_contracts.py::test_accepted_review_restore_requires_current_items_and_access_without_a_command
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fe903b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fe903b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

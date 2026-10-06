@@ -1,0 +1,31 @@
+# Actual owner goal display follow-up, unapplied
+
+Read evidence on 2026-10-06: acceptance creates the real Case with title
+`맡긴 업무` and goal_ref equal to its immutable accepted-intent reference
+(`manager_intent_acceptance_repository.py:598–606`). Owner detail returns
+goal=case.goal_ref and summary=case.title (`api/manager.py:1244–1247`).
+`ManagerCaseDetailSurface.tsx:468` passes this ref through goalLabel; the current
+goal-label fallback prints the unknown ref. The actual K07 owner screenshot already
+exhibits the resulting diagnostic reference. This is display evidence, not a failed
+model/runtime or corrupted acceptance.
+
+After the original read-only receipt restoration works, use actual native RED for
+an accepted owner goal projection and current role/store/revocation/operational
+expiry boundaries, then an actual preserved APP Case browser read. An optional
+typed reviewed operational-summary projection can be read from the real original
+accepted snapshot under current accepted-owner access, exact Case/store/ref binding
+and the source owner's DB expiry. Private original text is not a goal summary. A
+readable existing Case title is the fallback when the authorized summary is absent.
+
+Keep old Case/title/goal_ref, command bytes, acceptance decision/head, shifts,
+v8/ACK/APP/K07 source event+wakeup and old graph rows unchanged. Preserve the
+immutable initial acceptance provenance separately from current judgement. Do not
+label a raw ref as business facts, broaden snapshot/private access to other people,
+or infer reviewed summary from an arbitrary reference string. Coordinate any new
+DTO with generated API types and native API/port/web/browser checks. The current
+goal-label parity sensor owns the fixed literal vocabulary; do not whitelist a
+dynamic accepted reference to make a test pass.
+
+No implementation or test here has been applied or run. The canonical clean full
+remains the sole owner. This follows the accepted review prerequisite and remains
+part of M3/K09 required usability; it does not change formal 49/21 completion.

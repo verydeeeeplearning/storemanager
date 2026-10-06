@@ -1,0 +1,30 @@
+import { test,expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { answerRow } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/flow';
+import { MANAGER_APP_DSN,MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+const root='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-intent-restore/browser';const repo='/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';const phase=process.env.INTENT_RESTORE_PHASE!;
+function probe():any {const r=spawnSync('uv',['run','--frozen','--no-sync','python',join(root,'fixtures/restore.py'),'probe',MANAGER_APP_DSN,MANAGER_ADMIN_DSN],{cwd:repo,encoding:'utf8',timeout:90000,shell:false,env:{...managerTestChildEnv(process.env,MANAGER_APP_DSN,MANAGER_ADMIN_DSN),UV_CACHE_DIR:'/tmp/storemanager-m3-uv-cache',UV_NO_SYNC:'1',PYTHONDONTWRITEBYTECODE:'1'}});expect(r.status,r.stderr||r.error?.name).toBe(0);return JSON.parse(r.stdout);}
+test('기존 점주 접수 결과를 cold 대화·새로고침에서 같은 원 업무로 읽고 추가 접수나 실행을 만들지 않는다',async({browser})=>{
+ mkdirSync(join(root,'artifacts',phase),{recursive:true});const before=probe();writeFileSync(join(root,'artifacts',phase,'oracle-before.json'),JSON.stringify(before,null,2));const owner=await identity(browser,'owner');const staff=await identity(browser,'staffA',true);const commands:string[]=[];
+ owner.page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/api/manager/'))commands.push(new URL(r.url()).pathname);});
+ try {
+  await owner.page.goto('/manager');
+  await expect(owner.page.getByRole('heading',{name:/매니저 대화$/})).toBeVisible();
+  await expect(owner.page.getByRole('button',{name:'대화 시작하기'})).toHaveCount(0);
+  const text=`대체근무 가능한 시간을 직원에게 문의해 주세요. [APP 합성 인수 ${before.tag}]`;
+  for(let round=0;round<2;round++){
+   if(round)await owner.page.reload();
+   const row=answerRow(owner.page,text);const response=owner.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/manager/intents'&&r.request().method()==='GET');
+   await row.getByRole('button',{name:'맡길 내용 확인하기'}).click();const result=await response;expect(result.status()).toBe(200);const body=await result.json();expect(body.accepted_outcomes).toHaveLength(1);const outcome=body.accepted_outcomes[0];expect(outcome.command_receipt_id).toBe(before.original_receipt);expect(outcome.case_ids).toEqual([before.case_id]);expect(outcome.snapshot_id).toBe(before.original_outcome.snapshot_id);expect(outcome.acceptance_decision_id).toBe(before.original_outcome.decision_id);
+   const card=row.locator('li.mgr-intent').first();await expect(card.locator('[data-status="accepted"]')).toBeVisible();await expect(card.getByRole('link',{name:'업무 보기'})).toHaveAttribute('href',`/cases/${before.case_id}`);await expect(card.getByRole('button',{name:'이 업무 맡기기'})).toHaveCount(0);
+  }
+  const denied=await staff.context.request.get(`/api/manager/intents?message_id=${before.message_id}`);expect([403,404]).toContain(denied.status());
+  for(const width of [320,375,390]){await owner.page.setViewportSize({width,height:844});expect(await owner.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await owner.page.screenshot({path:join(root,'artifacts',phase,`accepted-restore-${width}.png`),fullPage:true});}
+  expect(commands).toEqual([]);const after=probe();expect(after).toEqual(before);
+  writeFileSync(join(root,'artifacts',phase,'acceptance.json'),JSON.stringify({source_message_id:before.message_id,original_case_id:before.case_id,original_command_receipt:before.original_receipt,cold_review_then_reload_restores_original:true,manager_POST_requests:commands.length,all_existing_public_table_rows_unchanged:true,new_model_calls:0,new_commands:0,new_effects:0,staff_forbidden:true},null,2));
+ } finally {await owner.context.close();await staff.context.close();const after=probe();writeFileSync(join(root,'artifacts',phase,'oracle-after.json'),JSON.stringify(after,null,2));expect(after).toEqual(before);}
+});

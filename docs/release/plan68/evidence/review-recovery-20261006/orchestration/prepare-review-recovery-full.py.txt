@@ -1,0 +1,34 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+base = Path(__file__).parent
+old = base / 'plan68-sourceclock-full'
+root = base / 'plan68-review-recovery-full'
+assert not root.exists()
+runner = (old / 'run.py').read_bytes()
+plugin = (old / 'plugin/plan68_clock_reports.py').read_bytes()
+text = runner.decode()
+previous = 'Current canonical local contract bundle through K07 staff source integration and Q03 initial interpretation/planning source-owner clock correction. The earlier eleven failure cause remains unresolved; no diagnostic observer is loaded. Local full tests are distinct from whole PLAN68 user flow and actual external/model/pilot acceptance.'
+assert text.count(previous) == 1
+text = text.replace(previous, 'Current canonical contract bundle: original accepted review restoration, current-owner reassessment clock/policy, reviewed operational goal projection, and exact accepted staffing weekly period fence. Existing consumer legacy-state fixture is explicitly qualified. Earlier eleven failure cause remains unresolved. Report-only plugin changes no selection or outcomes. Whole PLAN68, recurring responsibility, K11/K15, real model/device/pilot and external acceptance remain separate unfinished gates.')
+plugin_text = plugin.decode()
+previous_root = "_ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports')"
+assert plugin_text.count(previous_root) == 1
+plugin_text = plugin_text.replace(previous_root, "_ROOT = Path(__file__).resolve().parents[1] / 'node-reports'")
+root.mkdir()
+(root / 'plugin').mkdir()
+(root / 'run.py').write_text(text)
+(root / 'plugin/plan68_clock_reports.py').write_text(plugin_text)
+(root / 'preparation.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(),
+    'previous_runner_sha256': hashlib.sha256(runner).hexdigest(),
+    'previous_plugin_sha256': hashlib.sha256(plugin).hexdigest(),
+    'runner_sha256': hashlib.sha256((root / 'run.py').read_bytes()).hexdigest(),
+    'plugin_sha256': hashlib.sha256((root / 'plugin/plan68_clock_reports.py').read_bytes()).hexdigest(),
+    'runner_changes': 'Acceptance scope only; command and explicit approved profiles unchanged.',
+    'plugin_changes': 'Output root only; identical report-only hooks, no fixtures, selection, or outcomes mutations.',
+    'historical_result_overwrites': 0,
+}, indent=2) + '\n')
+print('Prepared new, unique literal full runner with report-only output root.')

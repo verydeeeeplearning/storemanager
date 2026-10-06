@@ -1,0 +1,30 @@
+"""Retain the first preparation lint failure and complete owned formatting/generation."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib, json, os, subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+target=repo/'test/integration/test_manager_intent_restore_pg.py'
+old=target.read_text()
+needle='"SELECT initial_decision_id,command_receipt_id,case_id FROM agent_accepted_intent_snapshots "'
+assert old.count(needle)==1
+target.write_text(old.replace(needle,'"SELECT initial_decision_id,command_receipt_id,case_id "\n        "FROM agent_accepted_intent_snapshots "'))
+paths=[x['path'] for x in json.loads((root/'applied-implementation.json').read_text())['files'] if x['path'].endswith('.py')]
+paths+=['test/unit/api/test_manager_intents_api.py','test/integration/test_manager_intent_restore_pg.py','test/unit/domain/test_runtime_contracts.py']
+env=os.environ.copy()
+for key in ('DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_PLUGINS','PYTHONPATH','PYTEST_ADDOPTS'):
+    env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONDONTWRITEBYTECODE='1')
+commands=[['uv','run','--frozen','--no-sync','ruff','format',*paths],['uv','run','--frozen','--no-sync','ruff','check','--fix',*paths],['pnpm','run','api:generate']]
+results=[]
+for i,command in enumerate(commands):
+    log=root/f'finish-prepare-green-{i}.txt';assert not log.exists()
+    with log.open('w') as stream:
+        value=subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    results.append({'command':command,'exit_code':value.returncode,'log_sha256':hashlib.sha256(log.read_bytes()).hexdigest()})
+    if value.returncode:
+        print(log.read_text());break
+record=root/'finished-prepare-green.json';assert not record.exists()
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'commands':results,'green_proved':False},indent=2)+'\n')
+print(json.dumps({'prepare_exit_codes':[r['exit_code'] for r in results],'green_proved':False}))
+raise SystemExit(any(r['exit_code'] for r in results))

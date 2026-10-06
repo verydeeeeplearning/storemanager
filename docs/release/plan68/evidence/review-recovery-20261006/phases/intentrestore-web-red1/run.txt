@@ -1,0 +1,376 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| components/ManagerConversationSurface.restore.test.tsx (3 tests | 3 failed) 2149ms
+     × opens original accepted work after a fresh mount without posting a command 1081ms
+     × keeps accepted, open and dismissed reviews distinct on a cold mount 1037ms
+     × does not inherit an older accepted version on a newer draft 31ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| components/ManagerConversationSurface.restore.test.tsx > ManagerConversationSurface accepted restoration > opens original accepted work after a fresh mount without posting a command
+TestingLibraryElementError: Unable to find role="link" and name "업무 보기"
+
+Ignored nodes: comments, script, style
+[36m<li[39m
+  [33mclass[39m=[32m"mgr-intent"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-kind"[39m
+  [36m>[39m
+    [0m이번 업무[0m
+  [36m</p>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-summary"[39m
+  [36m>[39m
+    [0m오늘 상품별 마진을 확인합니다.[0m
+  [36m</p>[39m
+  [36m<dl[39m
+    [33mclass[39m=[32m"mgr-intent-facts"[39m
+  [36m>[39m
+    [36m<dt>[39m
+      [0m매장[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m성수점[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m영업일[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m영업일을 정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m완료 기준[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m완료 기준을 확인하지 못했어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 대상[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m1[0m
+      [0m개[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m10월 5일 10:00[0m
+    [36m</dd>[39m
+  [36m</dl>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"mgr-intent-actions"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-busy[39m=[32m"false"[39m
+      [33mclass[39m=[32m"button"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 업무 맡기기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m접수하지 않기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 항목 빼고 고쳐서 다시 말하기[0m
+    [36m</button>[39m
+  [36m</div>[39m
+[36m</li>[39m
+
+Ignored nodes: comments, script, style
+[36m<li[39m
+  [33mclass[39m=[32m"mgr-intent"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-kind"[39m
+  [36m>[39m
+    [0m이번 업무[0m
+  [36m</p>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-summary"[39m
+  [36m>[39m
+    [0m오늘 상품별 마진을 확인합니다.[0m
+  [36m</p>[39m
+  [36m<dl[39m
+    [33mclass[39m=[32m"mgr-intent-facts"[39m
+  [36m>[39m
+    [36m<dt>[39m
+      [0m매장[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m성수점[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m영업일[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m영업일을 정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m완료 기준[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m완료 기준을 확인하지 못했어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 대상[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m1[0m
+      [0m개[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m10월 5일 10:00[0m
+    [36m</dd>[39m
+  [36m</dl>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"mgr-intent-actions"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-busy[39m=[32m"false"[39m
+      [33mclass[39m=[32m"button"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 업무 맡기기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m접수하지 않기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 항목 빼고 고쳐서 다시 말하기[0m
+    [36m</button>[39m
+  [36m</div>[39m
+[36m</li>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/ManagerConversationSurface.restore.test.tsx:125:32
+    123|     await openReview();
+    124|     const first = card(DRAFTS[0].work_summary);
+    125|     expect(await within(first).findByRole('link', { name: '업무 보기' })).…
+       |                                ^
+    126|     expect(within(first).queryByRole('button', { name: '이 업무 맡기기' })).…
+    127|     expect(within(card(DRAFTS[1].work_summary)).getByRole('button', { …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |components| components/ManagerConversationSurface.restore.test.tsx > ManagerConversationSurface accepted restoration > keeps accepted, open and dismissed reviews distinct on a cold mount
+TestingLibraryElementError: Unable to find role="link" and name "업무 보기"
+
+Ignored nodes: comments, script, style
+[36m<li[39m
+  [33mclass[39m=[32m"mgr-intent"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-kind"[39m
+  [36m>[39m
+    [0m이번 업무[0m
+  [36m</p>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-summary"[39m
+  [36m>[39m
+    [0m오늘 상품별 마진을 확인합니다.[0m
+  [36m</p>[39m
+  [36m<dl[39m
+    [33mclass[39m=[32m"mgr-intent-facts"[39m
+  [36m>[39m
+    [36m<dt>[39m
+      [0m매장[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m성수점[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m영업일[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m영업일을 정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m완료 기준[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m완료 기준을 확인하지 못했어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 대상[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m1[0m
+      [0m개[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m10월 5일 10:00[0m
+    [36m</dd>[39m
+  [36m</dl>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"mgr-intent-actions"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-busy[39m=[32m"false"[39m
+      [33mclass[39m=[32m"button"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 업무 맡기기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m접수하지 않기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 항목 빼고 고쳐서 다시 말하기[0m
+    [36m</button>[39m
+  [36m</div>[39m
+[36m</li>[39m
+
+Ignored nodes: comments, script, style
+[36m<li[39m
+  [33mclass[39m=[32m"mgr-intent"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-kind"[39m
+  [36m>[39m
+    [0m이번 업무[0m
+  [36m</p>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"mgr-intent-summary"[39m
+  [36m>[39m
+    [0m오늘 상품별 마진을 확인합니다.[0m
+  [36m</p>[39m
+  [36m<dl[39m
+    [33mclass[39m=[32m"mgr-intent-facts"[39m
+  [36m>[39m
+    [36m<dt>[39m
+      [0m매장[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m성수점[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m영업일[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m영업일을 정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m완료 기준[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m완료 기준을 확인하지 못했어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m정하지 않았어요[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 대상[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m1[0m
+      [0m개[0m
+    [36m</dd>[39m
+    [36m<dt>[39m
+      [0m확인 기한[0m
+    [36m</dt>[39m
+    [36m<dd>[39m
+      [0m10월 5일 10:00[0m
+    [36m</dd>[39m
+  [36m</dl>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"mgr-intent-actions"[39m
+  [36m>[39m
+    [36m<button[39m
+      [33maria-busy[39m=[32m"false"[39m
+      [33mclass[39m=[32m"button"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 업무 맡기기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m접수하지 않기[0m
+    [36m</button>[39m
+    [36m<button[39m
+      [33mclass[39m=[32m"button secondary"[39m
+      [33mtype[39m=[32m"button"[39m
+    [36m>[39m
+      [0m이 항목 빼고 고쳐서 다시 말하기[0m
+    [36m</button>[39m
+  [36m</div>[39m
+[36m</li>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/ManagerConversationSurface.restore.test.tsx:137:55
+    135|     }) : undefined);
+    136|     await openReview();
+    137|     expect(await within(card(DRAFTS[0].work_summary)).findByRole('link…
+       |                                                       ^
+    138|     expect(within(card(DRAFTS[1].work_summary)).getByRole('button', { …
+    139|     expect(within(card(DRAFTS[2].work_summary)).queryByRole('button'))…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |components| components/ManagerConversationSurface.restore.test.tsx > ManagerConversationSurface accepted restoration > does not inherit an older accepted version on a newer draft
+Error: Invalid Chai property: toBeInTheDocument
+ ❯ components/ManagerConversationSurface.restore.test.tsx:147:89
+    145|     }) : undefined);
+    146|     await openReview();
+    147|     expect(within(card(DRAFTS[0].work_summary)).queryByRole('link', { …
+       |                                                                                         ^
+    148|     expect(within(card(DRAFTS[0].work_summary)).getByRole('button', { …
+    149|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  19:42:02
+   Duration  2.91s (transform 42ms, setup 106ms, import 66ms, tests 2.15s, environment 496ms)
+

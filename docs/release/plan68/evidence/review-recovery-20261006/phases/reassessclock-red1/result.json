@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-06T11:32:09.649039+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/agents/test_manager_reassessment_source_clock.py",
+    "test/integration/test_manager_reassessment_source_clock_pg.py",
+    "test/unit/domain/test_runtime_contracts.py::test_reassessment_source_clock_has_a_current_context_and_input_contract"
+  ],
+  "freeze_digest": "0aa9da21581d6710df646cc7d5a45c990651687f5a0d6b39e6b0469a6a41178f",
+  "frozen_files": 4279,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T11:32:33.854574+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "8c933e765e2b5383e4d0466ac5d677aba0e8133eb44db0863fe44525870d240f"
+}

@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-06T11:51:37.501033+00:00",
+  "changes": [
+    {
+      "path": "src/infrastructure/persistence/manager_reassessment_store.py",
+      "before_sha256": "65aaf1b30eca04b5261ee4fbd8456d236ea0bc2c829cafcd7c3c4a384915c19e",
+      "after_sha256": "42718d01debd55059f1bb6f15df5be988d65141f8310a43326ef4c59c8964a9f"
+    },
+    {
+      "path": "src/domain/interfaces/ports/__init__.py",
+      "before_sha256": "96c9c4f3254b2dcaebc38fe5ee0a52197a87fda470211d815821c3905987c047",
+      "after_sha256": "682f93d54f48432c58f272d22daea3bd35ae5d2f286344a2e07ba2da09acdd88"
+    }
+  ],
+  "policy_owner": "existing review_binding with actual current policy and canonical writer fences",
+  "facts_head_change": "publication CAS unchanged; provider guard does not rebind immutable source facts",
+  "assertions_weakened": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T09:43:31.456890+00:00",
+  "native_candidate_parameters": 9,
+  "executed": false,
+  "canonical_applied": false,
+  "qualification": "New head2 case reuses existing signed native append/select fixture; normal intake proof belongs to separate first native case. No actual reassessment/model quality inferred.",
+  "sha256": "6868a91f3d5f7e731c0353e72f54f356348f95f5f21d1414df353d4278d5f26f"
+}

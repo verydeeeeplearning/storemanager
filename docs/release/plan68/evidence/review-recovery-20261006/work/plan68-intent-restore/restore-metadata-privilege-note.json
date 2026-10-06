@@ -1,0 +1,6 @@
+{
+  "at": "2026-10-06T09:48:15.653840+00:00",
+  "canonical_evidence": "0140_manager_intent_pipeline.sql lines181\u2013187: immutable triggers, REVOKEALL, GRANTSELECTINSERT only",
+  "candidate_change": "Removed unapplied FORSHARE revision lock because app lacks UPDATE; original immutable metadata comparison retained",
+  "native_validation_pending": true
+}

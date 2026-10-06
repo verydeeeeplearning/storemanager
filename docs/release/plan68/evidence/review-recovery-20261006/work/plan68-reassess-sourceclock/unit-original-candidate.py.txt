@@ -1,0 +1,39 @@
+"""Unapplied source clock contract; no provider call after invalid freshness."""
+from datetime import timedelta
+
+import pytest
+from src.domain.errors import InvalidValue
+from src.infrastructure.agents.manager_intelligence import GatewayManagerIntelligence
+from test.unit.agents.test_manager_reassess_intelligence import (
+    ScriptedGateway,
+    context,
+    final,
+    reassess_input,
+)
+
+
+@pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+    value = reassess_input()
+    checked_at = {
+        "expired": value.expires_at + timedelta(seconds=1),
+        "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+        "string": "not a canonical clock",
+        "naive": value.now.replace(tzinfo=None),
+        "none": None,
+    }[clock_case]
+    gateway = ScriptedGateway([("final", final())])
+    checked = []
+
+    def validate_source(candidate):
+        assert candidate == value
+        checked.append(checked_at)
+        return checked_at
+
+    model = GatewayManagerIntelligence(
+        context(value), gateway, reassessment_validator=validate_source
+    )
+    with pytest.raises(InvalidValue):
+        model.reassess(value, tools=(), middleware=None)
+    assert checked == [checked_at]
+    assert gateway.requests == []

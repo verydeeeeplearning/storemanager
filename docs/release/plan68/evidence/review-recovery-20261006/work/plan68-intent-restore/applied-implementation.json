@@ -1,0 +1,65 @@
+{
+  "at": "2026-10-06T10:45:55.815629+00:00",
+  "files": [
+    {
+      "path": "src/domain/entities/manager_intent_acceptance.py",
+      "before_sha256": "0a5178ee09dae00797cde2d6ec33d2b3aaa8b189cbedbe1cdc0217802c0fae80",
+      "draft_sha256": "fd37876254f0052be66602d68bbc1d0b1713d50de63ea46dc73902e3ac7d1f1f"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_intent_acceptance.py",
+      "before_sha256": "136faa3af43e52b63c90475d76ccfa3f38483febdcf773a98772f7ec137c44dd",
+      "draft_sha256": "4b3c0f7434fdd1e05c7e7bdea10892863abf665458b9d343bfcbed6d2fbd01ae"
+    },
+    {
+      "path": "src/application/use_cases/manager_intents.py",
+      "before_sha256": "cc6a3d506454c4256b7c1d335fae69e37a0cc844d77093f151b38ba69f8d6904",
+      "draft_sha256": "9c66ac0e9f62d6f25e3aad573a0fbca2b49ca21ee540453d63245bcf70b4c417"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+      "before_sha256": "83213232a9f5edc5421e62ff7b6765dcc9992d692f9ee2c733482f2a246353d7",
+      "draft_sha256": "23d6760833bf01d169033fdd70f9b7b09225194fd3a3e9d237af536e9891e32f"
+    },
+    {
+      "path": "src/infrastructure/api/manager_intents.py",
+      "before_sha256": "5091217f186622507209f64959cec59b7f9256cde7caf4680a6019c789f5a738",
+      "draft_sha256": "cc1ebd135e465a095510d6b630205b8bc5f8e36e0788ccb8d347ee8f9f834045"
+    },
+    {
+      "path": "web/lib/manager-conversation-view.ts",
+      "before_sha256": "ff6f8f0334fb6bdd0795b143ec51a8a46696c83061bd9734a465e3c71d88f439",
+      "draft_sha256": "d84167e61a078b06a7b3eacaf6fb950e315e11e9d5c1cc16e5cbcab61693e63a"
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.tsx",
+      "before_sha256": "cee871888d80b27b8e845f7bbfb69d50c7d52720b835a1e68dd14e7e13fd9b0b",
+      "draft_sha256": "3177708744316594ef32946da96cdd60d5e83db282db2206793edd3c23611999"
+    }
+  ],
+  "actual_native_red": {
+    "started_at": "2026-10-06T10:41:15.626625+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "-q",
+      "test/integration/test_manager_intent_restore_pg.py",
+      "test/unit/domain/test_runtime_contracts.py"
+    ],
+    "freeze_digest": "e4f3195ec091c9865e852b4729ff2317d332718efd7c70c06a61dcf295f34399",
+    "frozen_files": 4277,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T10:41:31.428183+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "337f7dea80129f9b7661659e32eea19f49277f030090a486c8f56d4d59f80b20"
+  },
+  "green_proved": false
+}

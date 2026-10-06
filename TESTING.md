@@ -1384,3 +1384,27 @@ Literal `pnpm run verify:full`은 실제 exit 0이다. 14:37:45→15:27:01 UTC, 
 ### PLAN68 Q03 canonical model-source clock (2026-10-06)
 
 Native RED before implementation: `test/unit/agents/test_manager_model_source_clock.py` (4 failed) and `test/integration/test_manager_model_source_clock_pg.py` (2 failed), `sourceclock-red1`, exit 1; frozen source unchanged. Interpret/plan validators now return the aware source-owner validation clock; input expiry and basis freshness use it before each provider call. Native integration freezes only the guard worker clock by ±1 day while real source/claim reads retain DB time. No expiry grace or preview/hash rebinding. GREEN: `sourceclock-green1`, 53 passed (the six regressions plus 47 port contract sensors), 1 warning, exit 0; source unchanged. Owning source/policy/recovery/security tests and harness/static passed on the frozen source recorded in docs/release/plan68/evidence/staff-source-20261006/qualification.json; clean literal verify:full also exited0. Counts overlap and must not be summed. This inventory evidence update is post-gate documentation only. This independently proven Q03 defect does not diagnose the earlier eleven partial-full failures.
+
+
+### PLAN68 original accepted-review restoration (2026-10-06)
+
+Native RED: five actual missing accepted_outcomes paths and one missing port contract; four access/expiry denials passed. UI RED after preserving and correcting the first unconfigured DOM-matcher failure: two missing original Case links failed, the old-version separation passed. A cold actual browser GET200 lacked accepted_outcomes; every one of the 263 existing public table row sets remained unchanged. Logs and source proofs are in the current work root plan68-intent-restore and plan68-canonical-phases/intentrestore-*. GREEN: native78, related96, UI55, whole web3322 passed/6 skipped, harness736 passed/2 skipped on their recorded freezes. Cold browser1 passed/retry0, all263 existing public row sets unchanged, manager POST/model/effect0. Counts overlap. Current combined contract bundle literal full exited0; no whole PLAN68 or formal task promotion.
+
+
+### PLAN68 Q03 reassessment source clock — 2026-10-06
+
+Actual owning RED: 9 failed (6 gateway freshness checks, 2 native host-offset rounds, 1 source port contract), no source edits during the gate. Current implementation binds the source-owner DB clock and current authority/run/occurrence/policy before each provider call. Owning GREEN75 passed/1 warning, related39 passed/1 warning, static1990 formatted/mypy753 on freeze f8d6cee4c59fef9cf21facfbf8767380f0e93767d3d0babc5549c9ffcf4097d8. Actual current-policy RED and missing port re-export RED are retained. Source-owner clock/current policy is checked before every reassessment provider call. This does not diagnose the earlier eleven integration failures or establish whole PLAN68 completion.
+
+
+### PLAN68 reviewed goal and exact staffing weekly period — 2026-10-06
+
+Reviewed operational goal is projected from the exact original accepted snapshot/receipt/Case link under current human membership and private/operational retention guards. Native23 passed, UI17 passed, static1992 formatted/mypy754; actual cold/reload browser1 passed/retry0, all263 public table row sets unchanged, owner exact summary/staff403/320-375-390px overflow0. Original whole-body browser assertion failure is retained; only its observation was scoped to the goal card. Existing business-fact provenance refs remain a separate K11 gap.
+
+Contact preparation now verifies the actual original accepted basis business date against the locked schedule cycle's exact KST week before storing a preparation. Actual RED4 failed/1 passed; GREEN5 passed, subsequent producer+legacy-consumer+staff source16 passed. Existing initial synthetic model date was corrected before immutable source publication. A scoped legacy producer fixture preserves the existing downstream wrong-week denial; it is not current producer acceptance. No old source/hash/payload rewrite, expiry grace, assertion relaxation, grants or migrations. Private evidence expiry versus later operational periods remains K15. Related approval/APP/stop results and precise source/failure proofs are in [the qualified evidence](docs/release/plan68/evidence/review-recovery-20261006/qualification.json). Current combined contract bundle literal full exited0; formal49/21/M3+ and external holds remain unchanged.
+
+
+### PLAN68 restored-review contract bundle — terminal full qualification
+
+full 2026-10-06T12:30:21.203228+00:00→2026-10-06T13:31:59.459099+00:00 UTC exit0, freeze 831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd, 4284 files. 11314 passed, 40 skipped, 10 warnings in 2772.22s (0:46:12)；  Test Files  260 passed | 3 skipped (263)；       Tests  3325 passed | 6 skipped (3331)； 1475 passed, 9879 deselected, 10 warnings in 870.54s (0:14:30)
+
+All new owning native nodes and the original eleven nodes have actual setup/call/teardown pass. The original eleven failure cause remains unresolved. The report-only plugin changes no selection/outcomes; generated Next route import was restored to its frozen bytes. Exact raw logs/reports/freeze and warnings are retained in [qualification](docs/release/plan68/evidence/review-recovery-20261006/qualification.json). Counts overlap. This full proves this local contract bundle only; recurring parent/occurrence/stop, K11/K15 and M4~M6/49/21/model/device/pilot remain unfinished. No formal or external promotion.

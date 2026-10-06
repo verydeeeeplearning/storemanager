@@ -1,0 +1,24 @@
+"""Apply actual next RED only after the restored-flow harness is genuinely green."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+gate=json.loads((root.parent/'plan68-canonical-phases/intentrestore-harness2/result.json').read_text())
+assert gate['status']=='completed' and gate['exit_code']==0 and gate['source_changed']==[]
+workers=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+assert not [x for x in workers.splitlines() if str(repo) in x and any(w in x for w in ('pytest','uvicorn','next dev','playwright test')) and 'python3 -' not in x]
+record=root/'applied-red.json';assert not record.exists()
+targets={'test/unit/agents/test_manager_reassessment_source_clock.py':root/'test_manager_reassessment_source_clock.py.txt',
+         'test/integration/test_manager_reassessment_source_clock_pg.py':root/'test_manager_reassessment_source_clock_pg.py.txt'}
+assert all(not (repo/p).exists() for p in targets)
+contract=repo/'test/unit/domain/test_runtime_contracts.py';old=contract.read_bytes()
+addition=(root/'port-clock-sensor.py.txt').read_bytes()
+assert b'def test_reassessment_source_clock_has_a_current_context_and_input_contract' not in old
+(root/'runtime-contracts.before.py.txt').write_bytes(old)
+for path,source in targets.items():(repo/path).write_bytes(source.read_bytes())
+contract.write_bytes(old.rstrip()+b'\n\n\n'+addition)
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'restore_harness':gate,
+                             'targets':list(targets),'port_before_sha256':hashlib.sha256(old).hexdigest(),
+                             'implementation_applied':False,'actual_RED_GREEN_proved':False},indent=2)+'\n')
+print('Reassessment clock RED tests applied after all restored-flow gates passed.')

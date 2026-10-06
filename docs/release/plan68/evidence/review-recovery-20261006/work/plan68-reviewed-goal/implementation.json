@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-06T11:59:40.156607+00:00",
+  "changes": [
+    {
+      "path": "src/infrastructure/api/manager.py",
+      "before_sha256": "67c20131c9586eb094318b9cdc220e17b217254ea9807072c7594b405bf4f767",
+      "after_sha256": "5e8af79eabc6decc95052c488111a7ea875ed84df02f528c031533f38501e086"
+    },
+    {
+      "path": "src/infrastructure/api/manager_contracts.py",
+      "before_sha256": "b6e8aa1c2a21cb1f289e0fac6e3777a42eddb6e21d341a0dbf104725685d0fb0",
+      "after_sha256": "f05bcd4cb161de95e46475671d834a5b6d629f17a133b68b95308131f01f0ddd"
+    },
+    {
+      "path": "web/lib/manager-types.ts",
+      "before_sha256": "3bb2a911eecd5e0d4833a951347e4d75a0b701a47a463bed0edfce73166f05c2",
+      "after_sha256": "4d1b58b2306617233e86e98575ae5ed66fb5fd8fa8aedd7e8763d967c278ccc3"
+    },
+    {
+      "path": "web/components/ManagerCaseDetailSurface.tsx",
+      "before_sha256": "d7635aab91afe5864d55a45960eee97b60cc0d65de6a09e6194a36eed7700535",
+      "after_sha256": "73484f654a5d76daf239a8208981a8a1362f208564e0b6dc390f79c021470403"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_accepted_goal_projection.py",
+      "before_sha256": null,
+      "after_sha256": "e9294482f56dd1ad849d89b5caafea540b8f48067528fee314450837e17c8c90"
+    }
+  ],
+  "schema_grants_changes": 0,
+  "old_receipt_case_head_rewrite": false,
+  "scope": "Original accepted owner/current membership/exact current Case+receipt link/DB operational expiry"
+}

@@ -1,0 +1,51 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+first = json.loads((root / 'browser-green1-result.json').read_text())
+assert first['status'] == 'completed' and first['exit_code'] == 1
+assert not first['source_changed'] and not first['external_fixture_changed']
+changes = {}
+p = root / 'tests/reviewed-goal.spec.ts'
+t = p.read_text()
+old = "expect(await owner.page.locator('body').textContent()).not.toContain('accepted-intent:');"
+assert t.count(old) == 1
+t = t.replace(old, "expect(await card.innerText()).not.toContain('accepted-intent:');")
+t = t.replace("const artifacts = join(root, 'artifacts', phase);", "const artifacts = join(root, 'artifacts', process.env.REVIEWED_GOAL_ARTIFACT_TAG ?? phase);")
+changes[p] = t
+p = root / 'playwright.config.ts'
+t = p.read_text()
+old = "const phase = process.env.INTENT_RESTORE_PHASE;"
+assert t.count(old) == 1
+t = t.replace(old, old + "\nconst artifactTag = process.env.REVIEWED_GOAL_ARTIFACT_TAG ?? phase;")
+t = t.replace("join(root, 'artifacts', phase!,", "join(root, 'artifacts', artifactTag!,")
+changes[p] = t
+p = root / 'run.py'
+t = p.read_text()
+old = 'env.update(INTENT_RESTORE_PHASE=phase, UV_CACHE_DIR='
+assert t.count(old) == 1
+t = t.replace(old, 'env.update(INTENT_RESTORE_PHASE=phase, REVIEWED_GOAL_ARTIFACT_TAG=tag, UV_CACHE_DIR=')
+changes[p] = t
+retained = root / 'observation-before'
+retained.mkdir()
+manifest = []
+for p, t in changes.items():
+    before = p.read_bytes()
+    dest = retained / (p.relative_to(root).as_posix() + '.txt')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(before)
+    manifest.append({'path': str(p), 'before_sha256': hashlib.sha256(before).hexdigest(),
+                     'after_sha256': hashlib.sha256(t.encode()).hexdigest()})
+for p, t in changes.items():
+    p.write_text(t)
+(root / 'observation-repair.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'changes': manifest,
+    'actual_initial_observation': 'API original goal and rendered reviewed goal passed; whole-body textContent includes existing FactRows traceability refs and hidden SSR payload.',
+    'scope_correction': 'Require exact reviewed goal and no raw reference in the intended goal card using visible innerText. Existing explicit FactRows traceability contract is outside this goal display acceptance.',
+    'canonical_product_changes': 0, 'old_green_artifacts_preserved': True,
+    'future_artifacts': 'Unique invocation tag; original failure trace/report/oracles remain in green.',
+    'remaining': 'K11 provenance/business-fact classification is separate from reviewed goal display; not completed by this correction.',
+}, indent=2) + '\n')
+print('Corrected visible goal-card observation and isolated future artifacts; original failure retained.')

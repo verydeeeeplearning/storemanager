@@ -1,0 +1,36 @@
+"""Bind the existing manager human scope before its RLS owner lookup; no new grants."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib,json,os,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=repo/'src/infrastructure/persistence/manager_intent_acceptance_repository.py'
+raw=p.read_bytes();text=raw.decode()
+(root/'restore-green1-repository.py.txt').write_bytes(raw)
+old='''                cur.execute(
+                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    (access.tenant_id, draft.intent_id, draft.version),
+                )'''
+new='''                # The owner helper runs as the existing decision writer and still
+                # enforces manager repository RLS. Bind current human authority from
+                # the canonical private draft before that lookup, never from a saved
+                # snapshot's unverified scope. Accepted operational work is store-bound.
+                scope = draft.payload.scope
+                if scope.store_id is None:
+                    continue
+                self._decisions._access.bind_in_transaction(cur, scope, actor)
+                cur.execute(
+                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    (access.tenant_id, draft.intent_id, draft.version),
+                )'''
+assert text.count(old)==1;text=text.replace(old,new)
+old2='''                scope = ManagerWorkScope(access.tenant_id, str(saved["store_id"]))
+                self._decisions._access.bind_in_transaction(cur, scope, actor)'''
+new2='''                if str(saved["store_id"]) != scope.store_id:
+                    raise ManagerContractConflict("accepted private review changed store")'''
+assert text.count(old2)==1;text=text.replace(old2,new2);p.write_text(text)
+env=os.environ.copy();env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1')
+value=subprocess.run(['uv','run','--frozen','--no-sync','ruff','format',str(p.relative_to(repo))],cwd=repo,env=env,check=True)
+record=root/'scope-binding-fix.json';assert not record.exists()
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'before_sha256':hashlib.sha256(raw).hexdigest(),'after_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'new_grants':0,'existing_private_and_store_checks_preserved':True,'green_proved':False},indent=2)+'\n')
+print('Existing human scope bound before RLS owner lookup; no new grants.')

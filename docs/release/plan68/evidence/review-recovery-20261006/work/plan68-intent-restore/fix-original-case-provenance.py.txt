@@ -1,0 +1,46 @@
+"""Use the actual original immutable Case link, preserving the private producer ID."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,os,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+red=json.loads((root.parent/'plan68-canonical-phases/intentrestore-provenance-red1/result.json').read_text())
+assert red['status']=='completed' and red['exit_code']==1 and red['source_changed']==[]
+p=repo/'src/infrastructure/persistence/manager_intent_acceptance_repository.py'
+raw=p.read_bytes();text=raw.decode();(root/'repository-before-original-case-fix.py.txt').write_bytes(raw)
+old='''                receipt = _receipt(command["response"])
+                matches = ['''
+new='''                receipt = _receipt(command["response"])
+                if (
+                    receipt.command_receipt_id != snapshot.command_receipt_id
+                    or receipt.tenant_id != access.tenant_id
+                    or receipt.actor_id != access.actor_id
+                ):
+                    raise ManagerContractConflict("original acceptance receipt was rebound")
+                cur.execute(
+                    "SELECT decision_id FROM agent_accepted_intent_links WHERE tenant_id=%s "
+                    "AND command_receipt_id=%s AND snapshot_id=%s AND case_id=%s",
+                    (
+                        access.tenant_id,
+                        snapshot.command_receipt_id,
+                        snapshot.snapshot_id,
+                        snapshot.case_id,
+                    ),
+                )
+                links = cur.fetchall()
+                if len(links) != 1:
+                    raise ManagerContractConflict("original accepted Case link is unavailable")
+                # Snapshot.initial_decision_id binds the private draft producer.
+                # The immutable original receipt/link binds the accepted Case action,
+                # which remains distinct from a later selected head.
+                accepted_decision_id = str(links[0]["decision_id"])
+                matches = ['''
+assert text.count(old)==1;text=text.replace(old,new)
+old2='and outcome.decision_id == snapshot.initial_decision_id'
+assert text.count(old2)==1;text=text.replace(old2,'and outcome.decision_id == accepted_decision_id')
+p.write_text(text)
+env=os.environ.copy();env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1')
+subprocess.run(['uv','run','--frozen','--no-sync','ruff','format',str(p.relative_to(repo))],cwd=repo,env=env,check=True)
+record=root/'original-case-provenance-fix.json';assert not record.exists()
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'before_sha256':hashlib.sha256(raw).hexdigest(),'after_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'actual_direct_port_red':red,'original_snapshot_receipt_link_and_head_bytes_changed':0,'source_validation_checks_removed':0,'green_proved':False},indent=2)+'\n')
+print('Original accepted Case decision bound to its immutable receipt/link.')

@@ -1,0 +1,8 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 3ms
+All checks passed!
+1988 files already formatted
+Success: no issues found in 753 source files

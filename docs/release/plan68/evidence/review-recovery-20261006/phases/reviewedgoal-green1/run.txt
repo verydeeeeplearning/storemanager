@@ -1,0 +1,31 @@
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+2.68s call     test/integration/test_manager_reviewed_goal_pg.py::test_operational_expiry_omits_the_goal_without_refreshing_acceptance
+2.65s call     test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+2.64s call     test/integration/test_manager_intent_restore_pg.py::test_normal_intake_fresh_app_restores_original_acceptance_without_a_command
+2.29s call     test/integration/test_manager_reviewed_goal_pg.py::test_normal_intake_accepted_case_reads_the_reviewed_goal_without_writes
+1.09s setup    test/integration/test_manager_reviewed_goal_pg.py::test_normal_intake_accepted_case_reads_the_reviewed_goal_without_writes
+0.67s call     test/integration/test_manager_intent_restore_pg.py::test_mixed_accepted_open_dismissed_reviews_restore_only_the_actual_accepted_item
+0.64s setup    test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+0.64s setup    test/integration/test_manager_intent_restore_pg.py::test_other_owner_cannot_read_original_private_acceptance
+0.63s setup    test/integration/test_manager_reviewed_goal_pg.py::test_another_authorized_owner_gets_no_private_accepted_goal
+0.62s setup    test/integration/test_manager_intent_restore_pg.py::test_current_revoked_or_changed_membership_hides_restored_acceptance[staff]
+23 passed, 1 warning in 30.03s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d7a56f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d7a56f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

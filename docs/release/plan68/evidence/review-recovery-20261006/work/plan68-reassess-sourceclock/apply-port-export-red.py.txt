@@ -1,0 +1,14 @@
+from pathlib import Path
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p = repo / 'test/unit/domain/test_runtime_contracts.py'
+before = p.read_bytes()
+t = before.decode()
+old = '    signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)\n'
+assert t.count(old) == 1
+t = t.replace(old, '    assert ports.ManagerReassessmentSourcePort is ManagerReassessmentSourcePort\n' + old)
+(root / 'runtime-contracts.before-export-red.py.txt').write_bytes(before)
+p.write_text(t)
+print('Canonical port re-export sensor added; actual RED next.')

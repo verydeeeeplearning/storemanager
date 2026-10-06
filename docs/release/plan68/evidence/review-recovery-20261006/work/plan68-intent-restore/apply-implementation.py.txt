@@ -1,0 +1,26 @@
+"""Apply only after actual canonical restore RED and all earlier owners stop."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,subprocess
+REPO=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ROOT=Path(__file__).parent
+record=ROOT/'applied-implementation.json'
+assert not record.exists()
+assert (ROOT/'applied-red-tests.json').exists(), 'Apply actual RED candidates first'
+red=json.loads((ROOT.parent/'plan68-canonical-phases/intentrestore-red1/result.json').read_text())
+assert red['status']=='completed' and red['exit_code']==1 and red['source_changed']==[], 'Retain actual RED proof before implementation'
+workers=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+assert not [x for x in workers.splitlines() if str(REPO) in x and any(w in x for w in ('uvicorn','next dev','playwright test','pytest')) and 'python3 -' not in x], 'Keep existing owner undisturbed'
+manifest=json.loads((ROOT/'implementation-draft-manifest.json').read_text())
+for row in manifest['files']:
+    assert hashlib.sha256((REPO/row['path']).read_bytes()).hexdigest()==row['before_sha256'],row['path']
+    assert hashlib.sha256((ROOT/'implementation-draft'/row['path']).read_bytes()).hexdigest()==row['draft_sha256'],row['path']
+changes=[]
+for row in manifest['files']:
+    path=row['path']
+    (ROOT/'before'/path).parent.mkdir(parents=True,exist_ok=True)
+    (ROOT/'before'/path).write_bytes((REPO/path).read_bytes())
+    (REPO/path).write_bytes((ROOT/'implementation-draft'/path).read_bytes())
+    changes.append(row)
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'files':changes,'actual_native_red':red,'green_proved':False},indent=2)+'\n')
+print(json.dumps({'applied':len(changes),'green_proved':False}))

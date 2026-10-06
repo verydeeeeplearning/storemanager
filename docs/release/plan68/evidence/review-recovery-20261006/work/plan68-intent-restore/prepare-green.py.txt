@@ -1,0 +1,52 @@
+"""Update the controlled fixture and generated contract without changing old assertions."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib, json, os, subprocess
+
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root=Path(__file__).parent
+assert (root/'applied-implementation.json').exists()
+record=root/'prepared-green.json'
+assert not record.exists()
+before={}
+def edit(path,old,new):
+    p=repo/path; raw=p.read_bytes();before[path]=hashlib.sha256(raw).hexdigest()
+    (root/'before-green'/path).parent.mkdir(parents=True,exist_ok=True)
+    (root/'before-green'/path).write_bytes(raw)
+    text=raw.decode();assert text.count(old)==1,path
+    p.write_text(text.replace(old,new))
+edit('test/unit/api/test_manager_intents_api.py',
+     '    def review_drafts(self, identity, message_id):\n        return self.items\n',
+     '    def review_drafts(self, identity, message_id):\n        return self.items\n\n    def accepted_reviews(self, identity, items):\n        assert items == self.items\n        return ()\n')
+edit('test/integration/test_manager_intent_restore_pg.py',
+     'Unapplied RED draft: read-only accepted work restoration uses the original receipt.',
+     'Read-only accepted work restoration uses the actual original receipt.')
+edit('web/components/ManagerConversationSurface.restore.test.tsx',
+     'Unapplied RED draft: a cold review restores original accepted work using GET only.',
+     'A cold review restores original accepted work using GET only.')
+inventory=repo/'TESTING.md';old=inventory.read_bytes();before['TESTING.md']=hashlib.sha256(old).hexdigest()
+assert b'PLAN68 original accepted-review restoration (2026-10-06)' not in old
+inventory.write_bytes(old+b'\n\n### PLAN68 original accepted-review restoration (2026-10-06)\n\nNative RED: five actual missing accepted_outcomes paths and one missing port contract; four access/expiry denials passed. UI RED after preserving and correcting the first unconfigured DOM-matcher failure: two missing original Case links failed, the old-version separation passed. A cold actual browser GET200 lacked accepted_outcomes; every one of the 263 existing public table row sets remained unchanged. Logs and source proofs are in the current work root plan68-intent-restore and plan68-canonical-phases/intentrestore-*. GREEN and related gates are pending; no whole PLAN68 or formal task promotion.\n')
+env=os.environ.copy()
+for key in ('DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_PLUGINS','PYTHONPATH','PYTEST_ADDOPTS'):
+    env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONDONTWRITEBYTECODE='1')
+generated=repo/'web/lib/api/generated.ts'
+(root/'generated-before.ts.txt').write_bytes(generated.read_bytes())
+before['web/lib/api/generated.ts']=hashlib.sha256(generated.read_bytes()).hexdigest()
+paths=[x['path'] for x in json.loads((root/'applied-implementation.json').read_text())['files'] if x['path'].endswith('.py')]
+paths+=['test/unit/api/test_manager_intents_api.py','test/integration/test_manager_intent_restore_pg.py','test/unit/domain/test_runtime_contracts.py']
+commands=[['uv','run','--frozen','--no-sync','ruff','check','--fix',*paths],
+          ['uv','run','--frozen','--no-sync','ruff','format',*paths],
+          ['pnpm','run','api:generate']]
+results=[]
+for index,command in enumerate(commands):
+    log=root/f'prepare-green-{index}.txt'
+    with log.open('w') as stream:
+        value=subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    results.append({'command':command,'exit_code':value.returncode,'log_sha256':hashlib.sha256(log.read_bytes()).hexdigest()})
+    if value.returncode:
+        print(log.read_text());break
+record.write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'before':before,'commands':results,'green_proved':False},indent=2)+'\n')
+print(json.dumps({'prepare_exit_codes':[x['exit_code'] for x in results],'green_proved':False}))
+raise SystemExit(any(x['exit_code'] for x in results))

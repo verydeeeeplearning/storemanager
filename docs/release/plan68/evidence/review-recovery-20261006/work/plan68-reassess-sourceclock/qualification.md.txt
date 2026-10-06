@@ -1,0 +1,20 @@
+# Unapplied source-clock follow-up
+
+The canonical K07 + initial interpretation/planning Q03 clean full gate is running.
+Nothing here has been applied or run. These seven candidate parameters do not prove
+an independent reassessment bug or repair the earlier eleven failures.
+
+After the canonical owner stops, run actual native ±1-day reassessment RED and the
+configured-validator freshness RED first. The real source validator must recheck the
+bound live run/accepted owner/Case/occurrence and return its aware DB clock after
+authority and lock waits. Do not insert transient time in the immutable input/hash,
+add expiry grace, or substitute source.now for a current source-owner read. Initial
+interpretation/planning source-clock evidence remains separate.
+
+Source changes while the judgement runs still belong to the existing publication
+CAS/re-reservation owner. Revocation/stopped/expired claims must stop provider calls
+and preserve the existing bounded recovery semantics and recorded tool calls.
+Production composition must supply the real validator; standalone fake/model tests
+may retain their explicit host-clock fallback. Add port contract sensors, actual
+native current authority/lease/expiry cases, owning reassessment/current-source and
+security gates before making any current-run claim. Keep original failures.

@@ -1,0 +1,545 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: reviewed-goal.spec.ts >> 원 접수 업무의 검토 목표를 cold 상세·새로고침에서 읽고 기존 기록을 보존한다
+- Location: ../../../2026-10-06/task/plan68-reviewed-goal/browser/tests/reviewed-goal.spec.ts:24:5
+
+# Error details
+
+```
+Error: expect(received).not.toContain(expected) // indexOf
+
+Expected substring: not "accepted-intent:"
+Received string:        "
+  마이파이소 dimensional sly cow mascot face mark with round glasses
+
+    
+      
+      
+      
+    
+    
+      
+      
+      
+    
+    
+      
+      
+      
+    
+    
+      
+    
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    
+    
+    
+  
+  
+  
+  
+  마이파이소 dimensional mascot horizontal logo lockup with round glasses
+
+    
+    
+    
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+      
+    
+    
+  
+  마이파이소
+  MY PIE, MY BUSINESS
+  
+  
+  
+  마이파이소 마스코트 — 인사
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+      
+    
+    
+    
+  
+  
+  마이파이소 마스코트 — 잘했어요
+
+    
+    
+    
+  
+  
+  
+  
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+      
+      
+    
+    
+  
+  
+  마이파이소 마스코트 — 어쩔 수 없어요
+
+    
+    
+    
+  
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+      
+      
+    
+    
+  
+  
+  오늘
+
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  
+  
+  매장
+
+  
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+    
+  
+  
+  운영
+
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    
+    
+  
+  
+
+  내 계정
+
+    
+    
+    
+  
+  
+  긴급
+
+    
+    
+    
+    
+  
+  
+  알림
+
+    
+    
+  
+  
+  알림 꺼짐 · 병합됨
+
+    
+    
+    
+  
+  
+  촬영
+
+    
+    
+    
+  
+  
+  캠페인 발송
+
+    
+    
+  
+  
+  결제 · 구독
+
+    
+    
+    
+  
+  
+  체크리스트
+
+    
+    
+  
+  
+  동의 · 권한
+
+    
+    
+    
+  
+  
+  지원사업 공고
+
+    
+    
+  
+  
+  공석 지원
+
+    
+    
+    
+    
+  
+  
+  도움말 · 문의
+
+    
+    
+    
+  
+  
+  홈
+
+    
+    
+    
+  
+  
+  로그인 · 인증
+
+    
+    
+    
+  
+  
+  링크
+
+    
+    
+  
+  
+  잠김
+
+    
+    
+    
+  
+  
+  더보기
+
+    
+  
+  
+  오프라인
+
+    
+    
+  
+  
+  운영 관제
+
+    
+    
+  
+  
+  구성원
+
+    
+    
+    
+    
+  
+  
+  위치
+
+    
+    
+  
+  
+  등록 진행
+
+    
+    
+    
+  
+  
+  근무표
+
+    
+    
+    
+  
+  
+  검색
+
+    
+    
+  
+  
+  설정
+
+    
+    
+    
+    
+  
+  
+  자동 처리 권한
+
+    
+  
+  
+  연결 상태
+
+    
+  
+  
+  매장
+
+    
+    
+    
+  
+  
+  동기화
+
+    
+    
+    
+  
+  
+  오늘 · 브리핑
+
+    
+    
+    
+  
+  
+  주의
+
+    
+    
+    
+  
+  
+본문으로 건너뛰기마이파이소MY PIE, MY BUSINESS오늘알림함운영매장등록 진행설정0본사 관리자운영 케이스맡긴 일에서 열린 상세성수점사용 중🚨긴급 — 지금 확인이 필요합니다 (21건)근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표근무 결원 조정 필요성수점 · 근무표이 서비스는 119 신고나 관계기관 신고를 대신하지 않습니다. 위급한 상황이면 먼저 신고해 주세요.← 맡긴 일성수점 · 근무표맡긴 업무근무표 화면에서 자세히 보기 →상태관찰 중실행아직 실행 안 함완료 근거아직 안 끝남다음 확인 자동으로 다시 확인하는 기능이 아직 연결되지 않았어요.목표와 현재 판단목표고정 모델 시연: 직원에게 대체근무 가능 시간을 문의합니다.상태 근거시스템 기록마지막 변경10월 6일 16:29기한기한 미정자료 확인 시각10월 6일 14:44확정 사실accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba근거accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8baintent-command:ddf741ed-99d8-5e34-9994-326913dcf3fdsource-receipt:5f28a428-c6a8-4b23-822f-0de7f7a80bd1아직 기록되지 않았습니다 — 계획변경 이력사안 등록10월 6일 14:44 · 사람근거 2건새 자료 대기10월 6일 16:29 · manager_agent근거 1건다음 작업작업내가 처리하기지시 내용내가 처리하기오늘 뭐부터 봐야 해요?self.__next_r=\"7bqW83n2zxP2o4RUfFOH0\"(self.__next_f=self.__next_f||[]).push([0])self.__next_f.push([1,\"9:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"SegmentViewNode\\\"]\\nb:\\\"$Sreact.fragment\\\"\\n28:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/client/components/layout-router.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"default\\\"]\\n29:I[\\\"[project]/web/app/error.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/_02uadsw._.js\\\",\\\"/_next/static/chunks/web_app_error_tsx_0lk_gql._.js\\\"],\\\"default\\\"]\\n2e:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/client/components/render-from-template-context.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"default\\\"]\\n3e:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/client/app-dir/link.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"\\\"]\\n57:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/lib/framework/boundary-components.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"OutletBoundary\\\"]\\n59:\\\"$Sreact.suspense\\\"\\n67:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/lib/framework/boundary-components.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"ViewportBoundary\\\"]\\n71:I[\\\"[project]/node_modules/.pnpm/next@16.2.10_@babel+core@7.29.7_@playwright+test@1.61.0_babel-plugin-react-compiler@1.0_7e00088ca669a556f03833f6636cd77d/node_modules/next/dist/lib/framework/boundary-components.js [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\"],\\\"MetadataBoundary\\\"]\\n77:I[\\\"[project]/web/app/global-error.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/_0fk8siw._.js\\\",\\\"/_next/static/chunks/web_app_global-error_tsx_0lk_gql._.js\\\"],\\\"default\\\"]\\n:HL[\\\"/_next/static/chunks/web_app_18fsre5._.css\\\",\\\"style\\\"]\\n:HL[\\\"/_next/static/media/Pretendard_kr_core.p.38wg4haf4oacq.woff2\\\",\\\"font\\\",{\\\"crossOrigin\\\":\\\"\\\",\\\"type\\\":\\\"font/woff2\\\"}]\\n:HL[\\\"/_next/static/media/Pretendard_latin.p.0zvb8s5pbyicr.woff2\\\",\\\"font\\\",{\\\"crossOrigin\\\":\\\"\\\",\\\"type\\\":\\\"font/woff2\\\"}]\\n1:D\\\"$6\\\"\\n1:D\\\"$2\\\"\\n1:D\\\"$7\\\"\\n1:null\\nf:D\\\"$17\\\"\\nf:D\\\"$10\\\"\\nf:D\\\"$19\\\"\\n1b:D\\\"$1d\\\"\\n1b:D\\\"$1c\\\"\\n1b:D\\\"$1f\\\"\\n20:T5f66,\"])self.__next_f.push([1,\"\\n  \\u003csymbol id=\\\"brand-mark\\\" viewBox=\\\"0 0 140 140\\\"\\u003e\\u003ctitle\\u003e마이파이소 dimensional sly cow mascot face mark with round glasses\\u003c/title\\u003e\\n\\u003cdefs\\u003e\\n    \\u003cradialGradient id=\\\"h1-fur\\\" cx=\\\"42%\\\" cy=\\\"24%\\\" r=\\\"78%\\\"\\u003e\\n      \\u003cstop offset=\\\"0\\\" stop-color=\\\"#D97757\\\"/\\u003e\\n      \\u003cstop offset=\\\"0.62\\\" stop-color=\\\"#D97757\\\"/\\u003e\\n      \\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\n    \\u003c/radialGradient\\u003e\\n    \\u003clinearGradient id=\\\"h1-horn\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\" y2=\\\"1\\\"\\u003e\\n      \\u003cstop offset=\\\"0\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\n      \\u003cstop offset=\\\"0.44\\\" stop-color=\\\"#D97757\\\"/\\u003e\\n      \\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\n    \\u003c/linearGradient\\u003e\\n    \\u003cradialGradient id=\\\"h1-muzzle\\\" cx=\\\"42%\\\" cy=\\\"28%\\\" r=\\\"76%\\\"\\u003e\\n      \\u003cstop offset=\\\"0\\\" stop-color=\\\"#FFF8F0\\\"/\\u003e\\n      \\u003cstop offset=\\\"0.42\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\n      \\u003cstop offset=\\\"1\\\" stop-color=\\\"#F6AE8E\\\"/\\u003e\\n    \\u003c/radialGradient\\u003e\\n    \\u003cfilter id=\\\"h1-soft\\\" x=\\\"-30%\\\" y=\\\"-30%\\\" width=\\\"160%\\\" height=\\\"160%\\\"\\u003e\\n      \\u003cfeGaussianBlur stdDeviation=\\\"1.4\\\"/\\u003e\\n    \\u003c/filter\\u003e\\n  \\u003c/defs\\u003e\\n  \\u003cellipse cx=\\\"70\\\" cy=\\\"127\\\" rx=\\\"40\\\" ry=\\\"6\\\" fill=\\\"#3D2B24\\\" opacity=\\\"0.12\\\" filter=\\\"url(#h1-soft)\\\"/\\u003e\\n  \\u003cpath d=\\\"M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z\\\" fill=\\\"url(#h1-horn)\\\"/\\u003e\\n  \\u003cpath d=\\\"M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z\\\" fill=\\\"url(#h1-horn)\\\"/\\u003e\\n  \\u003cpath d=\\\"M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z\\\" fill=\\\"url(#h1-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z\\\" fill=\\\"url(#h1-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z\\\" fill=\\\"url(#h1-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003cpath d=\\\"M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z\\\" fill=\\\"#FFF8F0\\\" opacity=\\\"0.94\\\"/\\u003e\\n  \\u003cellipse cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"14\\\" ry=\\\"10\\\" transform=\\\"rotate(-5 54 71)\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003cellipse cx=\\\"86\\\" cy=\\\"69\\\" rx=\\\"14\\\" ry=\\\"10\\\" transform=\\\"rotate(4 86 69)\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003cellipse cx=\\\"58\\\" cy=\\\"72\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n  \\u003cellipse cx=\\\"90\\\" cy=\\\"70\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n  \\u003ccircle cx=\\\"59.5\\\" cy=\\\"72.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n  \\u003ccircle cx=\\\"91.5\\\" cy=\\\"70.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n  \\u003ccircle cx=\\\"56.8\\\" cy=\\\"69.2\\\" r=\\\"1.5\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003ccircle cx=\\\"88.8\\\" cy=\\\"67.2\\\" r=\\\"1.5\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003cpath d=\\\"M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z\\\" fill=\\\"url(#h1-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z\\\" fill=\\\"url(#h1-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M41 57 Q53 48 65 56\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\" opacity=\\\"0.82\\\"/\\u003e\\n  \\u003cpath d=\\\"M76 55 Q88 50 99 57\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\" opacity=\\\"0.82\\\"/\\u003e\\n  \\u003cellipse cx=\\\"70\\\" cy=\\\"94\\\" rx=\\\"27\\\" ry=\\\"19\\\" fill=\\\"url(#h1-muzzle)\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"4\\\"/\\u003e\\n  \\u003cellipse cx=\\\"60\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n  \\u003cellipse cx=\\\"80\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n  \\u003cellipse cx=\\\"58.7\\\" cy=\\\"90.3\\\" rx=\\\"1.1\\\" ry=\\\"1.6\\\" fill=\\\"#F3BFA6\\\"/\\u003e\\n  \\u003cellipse cx=\\\"78.7\\\" cy=\\\"90.3\\\" rx=\\\"1.1\\\" ry=\\\"1.6\\\" fill=\\\"#F3BFA6\\\"/\\u003e\\n  \\u003cpath d=\\\"M57 104 Q69 108 83 99\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cg class=\\\"glasses\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\" stroke-linecap=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M39.5 66.5 L26 62\\\"/\\u003e\\n    \\u003cpath d=\\\"M102.5 64.5 L116 61\\\"/\\u003e\\n    \\u003cpath d=\\\"M67.5 64.4 Q71 60.5 74.5 62.4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\n  \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"88\\\" cy=\\\"69\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-lockup\\\" viewBox=\\\"0 0 480 150\\\"\\u003e\\u003ctitle\\u003e마이파이소 dimensional mascot horizontal logo lockup with round glasses\\u003c/title\\u003e\\n\\u003cdefs\\u003e\\n    \\u003cradialGradient id=\\\"h3-fur\\\" cx=\\\"42%\\\" cy=\\\"24%\\\" r=\\\"78%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"0.62\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/radialGradient\\u003e\\n    \\u003clinearGradient id=\\\"h3-horn\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\" y2=\\\"1\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"0.44\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/linearGradient\\u003e\\n    \\u003cradialGradient id=\\\"h3-muzzle\\\" cx=\\\"42%\\\" cy=\\\"28%\\\" r=\\\"76%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#FFF8F0\\\"/\\u003e\\u003cstop offset=\\\"0.42\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#F6AE8E\\\"/\\u003e\\u003c/radialGradient\\u003e\\n  \\u003c/defs\\u003e\\n  \\u003cg transform=\\\"translate(3 5) scale(.96)\\\"\\u003e\\n    \\u003cpath d=\\\"M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z\\\" fill=\\\"url(#h3-horn)\\\"/\\u003e\\u003cpath d=\\\"M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z\\\" fill=\\\"url(#h3-horn)\\\"/\\u003e\\n    \\u003cpath d=\\\"M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z\\\" fill=\\\"url(#h3-fur)\\\"/\\u003e\\u003cpath d=\\\"M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z\\\" fill=\\\"url(#h3-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z\\\" fill=\\\"url(#h3-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cpath d=\\\"M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z\\\" fill=\\\"#FFF8F0\\\" opacity=\\\"0.94\\\"/\\u003e\\n    \\u003cellipse cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"86\\\" cy=\\\"69\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cellipse cx=\\\"58\\\" cy=\\\"72\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\u003cellipse cx=\\\"90\\\" cy=\\\"70\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n    \\u003ccircle cx=\\\"59.5\\\" cy=\\\"72.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"91.5\\\" cy=\\\"70.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cpath d=\\\"M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z\\\" fill=\\\"url(#h3-fur)\\\"/\\u003e\\u003cpath d=\\\"M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z\\\" fill=\\\"url(#h3-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M41 57 Q53 48 65 56\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\" opacity=\\\"0.82\\\"/\\u003e\\u003cpath d=\\\"M76 55 Q88 50 99 57\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\" opacity=\\\"0.82\\\"/\\u003e\\n    \\u003cellipse cx=\\\"70\\\" cy=\\\"94\\\" rx=\\\"27\\\" ry=\\\"19\\\" fill=\\\"url(#h3-muzzle)\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"4\\\"/\\u003e\\n    \\u003cellipse cx=\\\"60\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cellipse cx=\\\"80\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cpath d=\\\"M57 104 Q69 108 83 99\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cg class=\\\"glasses\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\" stroke-linecap=\\\"round\\\"\\u003e\\n      \\u003cpath d=\\\"M39.5 66.5 L26 62\\\"/\\u003e\\u003cpath d=\\\"M102.5 64.5 L116 61\\\"/\\u003e\\u003cpath d=\\\"M67.5 64.4 Q71 60.5 74.5 62.4\\\"/\\u003e\\n    \\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"88\\\" cy=\\\"69\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003ctext x=\\\"154\\\" y=\\\"72\\\" fill=\\\"#3D2B24\\\" font-family=\\\"Pretendard, Malgun Gothic, Noto Sans KR, sans-serif\\\" font-size=\\\"40\\\" font-weight=\\\"800\\\" letter-spacing=\\\"-1\\\"\\u003e마이파이소\\u003c/text\\u003e\\n  \\u003ctext x=\\\"158\\\" y=\\\"100\\\" fill=\\\"#C15F3C\\\" font-family=\\\"Pretendard, Arial, sans-serif\\\" font-size=\\\"12\\\" font-weight=\\\"700\\\" letter-spacing=\\\"3.8\\\"\\u003eMY PIE, MY BUSINESS\\u003c/text\\u003e\\n  \\u003cpath d=\\\"M156 116 H409\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"6\\\" stroke-linecap=\\\"round\\\"/\\u003e\\u003cpath d=\\\"M156 116 H278\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"6\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003ccircle cx=\\\"429\\\" cy=\\\"116\\\" r=\\\"9\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cpath d=\\\"M421 118 A9 9 0 0 1 429 107 L429 112 A4 4 0 0 0 425 117 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-wave\\\" viewBox=\\\"6 2 108 116\\\"\\u003e\\u003ctitle\\u003e마이파이소 마스코트 — 인사\\u003c/title\\u003e\\n\\u003c!-- 뒷다리 --\\u003e\\n  \\u003crect x=\\\"40\\\" y=\\\"78\\\" width=\\\"8\\\" height=\\\"26\\\" rx=\\\"4\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003crect x=\\\"72\\\" y=\\\"78\\\" width=\\\"8\\\" height=\\\"26\\\" rx=\\\"4\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003cpath d=\\\"M82 66 C90 70 91 79 88 86\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cellipse cx=\\\"88\\\" cy=\\\"88\\\" rx=\\\"3.4\\\" ry=\\\"4.6\\\" fill=\\\"#D97757\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"2.6\\\"/\\u003e\\n  \\u003c!-- 몸통 --\\u003e\\n  \\u003cellipse cx=\\\"58\\\" cy=\\\"74\\\" rx=\\\"24\\\" ry=\\\"18\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.5\\\"/\\u003e\\n  \\u003cpath d=\\\"M44 62 Q56 60 58 70 Q52 80 43 76 Q39 68 44 62 Z\\\" fill=\\\"#D97757\\\"/\\u003e\\n  \\u003c!-- 앞다리 — 왼쪽은 인사하는 손 --\\u003e\\n  \\u003crect x=\\\"62\\\" y=\\\"82\\\" width=\\\"8.5\\\" height=\\\"26\\\" rx=\\\"4.2\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003cpath d=\\\"M38 70 C28 64 24 54 26 46\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"8.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M38 70 C28 64 24 54 26 46\\\" fill=\\\"none\\\" stroke=\\\"#FFF8F0\\\" stroke-width=\\\"4.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003ccircle cx=\\\"26\\\" cy=\\\"44\\\" r=\\\"6\\\" fill=\\\"#D97757\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003c!-- 머리 --\\u003e\\n  \\u003cg transform=\\\"translate(60 36) scale(0.58) translate(-60 -68)\\\"\\u003e\\n    \\u003cpath d=\\\"M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z\\\" fill=\\\"#F1E3D3\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"6\\\" stroke-linejoin=\\\"round\\\"/\\u003e\\n    \\u003cpath d=\\\"M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z\\\" fill=\\\"#F1E3D3\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"6\\\" stroke-linejoin=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"25\\\" cy=\\\"67\\\" rx=\\\"12\\\" ry=\\\"7\\\" transform=\\\"rotate(-18 25 67)\\\" fill=\\\"#D97757\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"6\\\"/\\u003e\\n    \\u003cellipse cx=\\\"95\\\" cy=\\\"67\\\" rx=\\\"12\\\" ry=\\\"7\\\" transform=\\\"rotate(18 95 67)\\\" fill=\\\"#D97757\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"6\\\"/\\u003e\\n    \\u003ccircle cx=\\\"60\\\" cy=\\\"68\\\" r=\\\"32\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"6\\\"/\\u003e\\n    \\u003cpath d=\\\"M72 40 Q88 42 86 56 Q77 62 69 54 Q66 44 72 40 Z\\\" fill=\\\"#D97757\\\"/\\u003e\\n    \\u003ccircle cx=\\\"36\\\" cy=\\\"75\\\" r=\\\"5\\\" fill=\\\"#F6AE8E\\\"/\\u003e\\n    \\u003ccircle cx=\\\"84\\\" cy=\\\"75\\\" r=\\\"5\\\" fill=\\\"#F6AE8E\\\"/\\u003e\\n    \\u003cellipse cx=\\\"60\\\" cy=\\\"84\\\" rx=\\\"17\\\" ry=\\\"11.5\\\" fill=\\\"#F3BFA6\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"5\\\"/\\u003e\\n    \\u003cellipse cx=\\\"54\\\" cy=\\\"84\\\" rx=\\\"2.3\\\" ry=\\\"3.3\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cellipse cx=\\\"66\\\" cy=\\\"84\\\" rx=\\\"2.3\\\" ry=\\\"3.3\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003c!-- 웃는 눈 — 안경을 얹으면서 호를 렌즈 중심(x47·x73)으로 옮기고 획을 6.5→5 로 낮췄다.\\n         이 머리는 scale(0.58) 안에 있어 표시 크기 73px 에서 머리 1단위 = 0.39px 다.\\n         원래 치수(획 6.5 · 폭 10)로는 호 획이 렌즈 구멍보다 두꺼워 림과 붙어 소용돌이가 된다. --\\u003e\\n    \\u003cg fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"5\\\" stroke-linecap=\\\"round\\\"\\u003e\\n      \\u003cpath d=\\\"M43.2 64.6 Q47 59 50.8 64.6\\\"/\\u003e\\n      \\u003cpath d=\\\"M69.2 64.6 Q73 59 76.8 64.6\\\"/\\u003e\\n    \\u003c/g\\u003e\\n    \\u003c!-- 라운드 판토 안경 — 머리 그룹 안에 넣어 translate/scale(0.58) 을 그대로 상속시킨다 --\\u003e\\n    \\u003cg fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"4\\\" stroke-linecap=\\\"round\\\"\\u003e\\n      \\u003cpath d=\\\"M38.1 59 L25.5 61.5\\\"/\\u003e\\n      \\u003cpath d=\\\"M81.9 59 L94.5 61.5\\\"/\\u003e\\n      \\u003cpath d=\\\"M55.9 59 Q60 56.2 64.1 59\\\"/\\u003e\\n    \\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"47\\\" cy=\\\"64\\\" rx=\\\"10.5\\\" ry=\\\"9.5\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"4\\\"/\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"73\\\" cy=\\\"64\\\" rx=\\\"10.5\\\" ry=\\\"9.5\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-thumbsup\\\" viewBox=\\\"0 0 195 200\\\"\\u003e\\u003ctitle\\u003e마이파이소 마스코트 — 잘했어요\\u003c/title\\u003e\\n\\u003cdefs\\u003e\\n    \\u003cradialGradient id=\\\"i4-fur\\\" cx=\\\"42%\\\" cy=\\\"24%\\\" r=\\\"78%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"0.62\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/radialGradient\\u003e\\n    \\u003clinearGradient id=\\\"i4-horn\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\" y2=\\\"1\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"0.44\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/linearGradient\\u003e\\n    \\u003cradialGradient id=\\\"i4-muzzle\\\" cx=\\\"42%\\\" cy=\\\"28%\\\" r=\\\"76%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#FFF8F0\\\"/\\u003e\\u003cstop offset=\\\"0.42\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#F6AE8E\\\"/\\u003e\\u003c/radialGradient\\u003e\\n  \\u003c/defs\\u003e\\n  \\u003cellipse cx=\\\"111\\\" cy=\\\"191\\\" rx=\\\"59\\\" ry=\\\"7\\\" fill=\\\"#3D2B24\\\" opacity=\\\"0.12\\\"/\\u003e\\n  \\u003cpath d=\\\"M61 194 C62 151 78 128 111 128 C144 128 160 151 161 194 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M98 181 A23 23 0 0 1 119 156 L120 169 A11 11 0 0 0 109 181 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n  \\u003cpath d=\\\"M64 171 C48 169 34 160 31 148 C29 138 36 131 46 132 C57 133 65 144 68 153\\\" fill=\\\"none\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"17\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M35 140 C28 130 29 118 36 113 C42 109 48 113 49 121 L50 132\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M39 118 V91 C39 84 49 83 51 90 L54 116\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M49 137 Q56 145 61 156\\\" fill=\\\"none\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cg transform=\\\"translate(41 8)\\\"\\u003e\\n    \\u003cpath d=\\\"M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z\\\" fill=\\\"url(#i4-horn)\\\"/\\u003e\\u003cpath d=\\\"M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z\\\" fill=\\\"url(#i4-horn)\\\"/\\u003e\\n    \\u003cpath d=\\\"M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\u003cpath d=\\\"M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cpath d=\\\"M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cellipse cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"86\\\" cy=\\\"69\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"58\\\" cy=\\\"72\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\u003cellipse cx=\\\"90\\\" cy=\\\"70\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\u003ccircle cx=\\\"59.5\\\" cy=\\\"72.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"91.5\\\" cy=\\\"70.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cpath d=\\\"M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\u003cpath d=\\\"M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z\\\" fill=\\\"url(#i4-fur)\\\"/\\u003e\\u003cpath d=\\\"M41 57 Q53 48 65 56\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\u003cpath d=\\\"M76 55 Q88 50 99 57\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"70\\\" cy=\\\"94\\\" rx=\\\"27\\\" ry=\\\"19\\\" fill=\\\"url(#i4-muzzle)\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"4\\\"/\\u003e\\u003cellipse cx=\\\"60\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cellipse cx=\\\"80\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cpath d=\\\"M57 104 Q69 108 83 99\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cg class=\\\"glasses\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\" stroke-linecap=\\\"round\\\"\\u003e\\n      \\u003cpath d=\\\"M39.5 66.5 L26 62\\\"/\\u003e\\u003cpath d=\\\"M102.5 64.5 L116 61\\\"/\\u003e\\n      \\u003cpath d=\\\"M67.5 64.4 Q71 60.5 74.5 62.4\\\"/\\u003e\\n    \\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"88\\\" cy=\\\"69\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-shrug\\\" viewBox=\\\"0 0 190 190\\\"\\u003e\\u003ctitle\\u003e마이파이소 마스코트 — 어쩔 수 없어요\\u003c/title\\u003e\\n\\u003cdefs\\u003e\\n    \\u003cradialGradient id=\\\"i2-fur\\\" cx=\\\"42%\\\" cy=\\\"24%\\\" r=\\\"78%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"0.62\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/radialGradient\\u003e\\n    \\u003clinearGradient id=\\\"i2-horn\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\" y2=\\\"1\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"0.44\\\" stop-color=\\\"#D97757\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#C15F3C\\\"/\\u003e\\u003c/linearGradient\\u003e\\n    \\u003cradialGradient id=\\\"i2-muzzle\\\" cx=\\\"42%\\\" cy=\\\"28%\\\" r=\\\"76%\\\"\\u003e\\u003cstop offset=\\\"0\\\" stop-color=\\\"#FFF8F0\\\"/\\u003e\\u003cstop offset=\\\"0.42\\\" stop-color=\\\"#F3BFA6\\\"/\\u003e\\u003cstop offset=\\\"1\\\" stop-color=\\\"#F6AE8E\\\"/\\u003e\\u003c/radialGradient\\u003e\\n  \\u003c/defs\\u003e\\n  \\u003cellipse cx=\\\"106\\\" cy=\\\"181\\\" rx=\\\"57\\\" ry=\\\"7\\\" fill=\\\"#3D2B24\\\" opacity=\\\"0.12\\\"/\\u003e\\n  \\u003cpath d=\\\"M58 184 C59 143 74 122 106 122 C138 122 153 143 154 184 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M55 164 C39 170 20 165 14 153 C10 145 15 138 23 140 L37 147 L31 137 C28 131 31 125 37 124 C43 124 46 130 49 136 L60 150 C66 158 63 162 55 164 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\n  \\u003cpath d=\\\"M22 151 Q37 158 54 154 M34 137 Q42 143 46 151\\\" fill=\\\"none\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cg transform=\\\"translate(36 2)\\\"\\u003e\\n    \\u003cpath d=\\\"M38 49 C27 42 21 26 25 12 C31 27 40 35 52 39 C49 44 44 47 38 49 Z\\\" fill=\\\"url(#i2-horn)\\\"/\\u003e\\u003cpath d=\\\"M102 49 C113 42 119 26 115 12 C109 27 100 35 88 39 C91 44 96 47 102 49 Z\\\" fill=\\\"url(#i2-horn)\\\"/\\u003e\\n    \\u003cpath d=\\\"M34 61 C23 52 12 56 12 66 C12 76 25 79 39 70 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\u003cpath d=\\\"M106 61 C117 52 128 56 128 66 C128 76 115 79 101 70 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M37 50 C44 34 56 29 70 29 C88 29 101 39 106 56 C112 76 107 101 92 114 C80 124 59 124 47 114 C31 101 26 76 33 58 C34 55 35 52 37 50 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 36 C51 31 59 29 68 29 L69 51 C60 52 52 58 47 67 L36 78 C31 66 33 51 45 36 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cpath d=\\\"M41 91 C48 78 56 72 70 72 C84 72 92 78 99 91 C96 107 86 118 70 120 C54 118 44 107 41 91 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cellipse cx=\\\"54\\\" cy=\\\"71\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"86\\\" cy=\\\"69\\\" rx=\\\"14\\\" ry=\\\"10\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cellipse cx=\\\"62\\\" cy=\\\"72\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\u003cellipse cx=\\\"94\\\" cy=\\\"70\\\" rx=\\\"6.6\\\" ry=\\\"7.2\\\" fill=\\\"#C15F3C\\\"/\\u003e\\u003ccircle cx=\\\"63.5\\\" cy=\\\"72.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"95.5\\\" cy=\\\"70.5\\\" r=\\\"3.7\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cpath d=\\\"M39 64 Q54 56 68 63 L67 69 Q54 65 40 69 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\u003cpath d=\\\"M72 62 Q87 54 101 61 L100 67 Q87 63 73 68 Z\\\" fill=\\\"url(#i2-fur)\\\"/\\u003e\\n    \\u003cpath d=\\\"M41 57 Q53 48 65 56\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\u003cpath d=\\\"M76 54 Q89 48 100 56\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"70\\\" cy=\\\"94\\\" rx=\\\"27\\\" ry=\\\"19\\\" fill=\\\"url(#i2-muzzle)\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"4\\\"/\\u003e\\u003cellipse cx=\\\"60\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cellipse cx=\\\"80\\\" cy=\\\"92\\\" rx=\\\"4\\\" ry=\\\"5.5\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003cpath d=\\\"M58 104 Q70 108 84 98\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cg class=\\\"glasses\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\" stroke-linecap=\\\"round\\\"\\u003e\\n      \\u003cpath d=\\\"M41.5 66.5 L28 62\\\"/\\u003e\\u003cpath d=\\\"M104.5 64.5 L118 61\\\"/\\u003e\\n      \\u003cpath d=\\\"M69.5 64.4 Q73 60.5 76.5 62.4\\\"/\\u003e\\n    \\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"56\\\" cy=\\\"71\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"90\\\" cy=\\\"69\\\" rx=\\\"15.5\\\" ry=\\\"13.5\\\" fill=\\\"#FFF8F0\\\" fill-opacity=\\\"0.16\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3.4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-today\\\" viewBox=\\\"0 0 64 64\\\"\\u003e\\u003ctitle\\u003e오늘\\u003c/title\\u003e\\n\\u003crect x=\\\"3\\\" y=\\\"3\\\" width=\\\"58\\\" height=\\\"58\\\" rx=\\\"15\\\" fill=\\\"#FBEFE9\\\"/\\u003e\\n  \\u003crect x=\\\"10\\\" y=\\\"12\\\" width=\\\"40\\\" height=\\\"34\\\" rx=\\\"7\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003cpath d=\\\"M16 38 V30 M23 38 V24 M30 38 V28\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"4\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M37 30 A8 8 0 1 1 45 22 L41 26 Z\\\" fill=\\\"#D97757\\\"/\\u003e\\n  \\u003cpath d=\\\"M37 30 V22 H45\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"2.5\\\" stroke-linejoin=\\\"round\\\"/\\u003e\\n  \\u003cg\\u003e\\n    \\u003ccircle cx=\\\"50\\\" cy=\\\"49\\\" r=\\\"12.5\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"1.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 42 C42 40 41 37 42 35 C43 38 45 39 47 40 Z M55 42 C58 40 59 37 58 35 C57 38 55 39 53 40 Z\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n    \\u003cellipse cx=\\\"42.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cellipse cx=\\\"57.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\n    \\u003cellipse cx=\\\"50\\\" cy=\\\"49.5\\\" rx=\\\"8.5\\\" ry=\\\"9.5\\\" fill=\\\"#D97757\\\"/\\u003e\\n    \\u003cpath d=\\\"M43 50 A8 8 0 0 1 49 40 L49 45 A4 4 0 0 0 46 49 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003c!-- 렌즈 면 — 24px 에서 안경이 얼굴을 가로지르는 검은 띠로 뭉치지 않게, 눈 흰자를 렌즈 크기까지 키워 크림 원반으로 쓴다. 림(아래)이 이 원반의 테두리가 된다 --\\u003e\\u003cellipse cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003cpath d=\\\"M45.2 47.6 H48.8 M51.5 47.3 H54.9\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"1.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"50\\\" cy=\\\"54\\\" rx=\\\"5.8\\\" ry=\\\"4.3\\\" fill=\\\"#F3BFA6\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"1\\\"/\\u003e\\n    \\u003ccircle cx=\\\"48\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"52\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cg fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.5\\\" stroke-linecap=\\\"round\\\"\\u003e\\u003cpath d=\\\"M44.1 47.6 L41.6 46.6\\\"/\\u003e\\u003cpath d=\\\"M56.1 47.3 L58.6 46.3\\\"/\\u003e\\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-store\\\" viewBox=\\\"0 0 64 64\\\"\\u003e\\u003ctitle\\u003e매장\\u003c/title\\u003e\\n\\u003crect x=\\\"3\\\" y=\\\"3\\\" width=\\\"58\\\" height=\\\"58\\\" rx=\\\"15\\\" fill=\\\"#FBEFE9\\\"/\\u003e\\n  \\u003cpath d=\\\"M11 21 L27 13 L43 21 L27 29 Z\\\" fill=\\\"#D97757\\\"/\\u003e\\n  \\u003cpath d=\\\"M11 21 V38 L27 47 V29 Z\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n  \\u003cpath d=\\\"M43 21 V38 L27 47 V29 Z\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"2\\\" stroke-linejoin=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M20 17 L35 25\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M33 35 H39 M33 40 H37\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"2.5\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cg\\u003e\\n    \\u003ccircle cx=\\\"50\\\" cy=\\\"49\\\" r=\\\"12.5\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"1.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 42 C42 40 41 37 42 35 C43 38 45 39 47 40 Z M55 42 C58 40 59 37 58 35 C57 38 55 39 53 40 Z\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n    \\u003cellipse cx=\\\"42.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cellipse cx=\\\"57.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\n    \\u003cellipse cx=\\\"50\\\" cy=\\\"49.5\\\" rx=\\\"8.5\\\" ry=\\\"9.5\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cpath d=\\\"M43 50 A8 8 0 0 1 49 40 L49 45 A4 4 0 0 0 46 49 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\n    \\u003c!-- 렌즈 면 — 24px 에서 안경이 얼굴을 가로지르는 검은 띠로 뭉치지 않게, 눈 흰자를 렌즈 크기까지 키워 크림 원반으로 쓴다. 림(아래)이 이 원반의 테두리가 된다 --\\u003e\\u003cellipse cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cpath d=\\\"M45.2 47.6 H48.8 M51.5 47.3 H54.9\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"1.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"50\\\" cy=\\\"54\\\" rx=\\\"5.8\\\" ry=\\\"4.3\\\" fill=\\\"#F3BFA6\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"1\\\"/\\u003e\\u003ccircle cx=\\\"48\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"52\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cg fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.5\\\" stroke-linecap=\\\"round\\\"\\u003e\\u003cpath d=\\\"M44.1 47.6 L41.6 46.6\\\"/\\u003e\\u003cpath d=\\\"M56.1 47.3 L58.6 46.3\\\"/\\u003e\\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"brand-ops\\\" viewBox=\\\"0 0 64 64\\\"\\u003e\\u003ctitle\\u003e운영\\u003c/title\\u003e\\n\\u003crect x=\\\"3\\\" y=\\\"3\\\" width=\\\"58\\\" height=\\\"58\\\" rx=\\\"15\\\" fill=\\\"#FBEFE9\\\"/\\u003e\\n  \\u003crect x=\\\"10\\\" y=\\\"13\\\" width=\\\"39\\\" height=\\\"36\\\" rx=\\\"7\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"3\\\"/\\u003e\\n  \\u003cpath d=\\\"M11 23 H48\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"4\\\"/\\u003e\\n  \\u003cpath d=\\\"M19 10 V18 M39 10 V18\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cpath d=\\\"M18 31 H23 M29 31 H34 M40 31 H44 M18 39 H23 M29 39 H34\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n  \\u003cg\\u003e\\n    \\u003ccircle cx=\\\"50\\\" cy=\\\"49\\\" r=\\\"12.5\\\" fill=\\\"#FFF8F0\\\" stroke=\\\"#D97757\\\" stroke-width=\\\"1.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M45 42 C42 40 41 37 42 35 C43 38 45 39 47 40 Z M55 42 C58 40 59 37 58 35 C57 38 55 39 53 40 Z\\\" fill=\\\"#C15F3C\\\"/\\u003e\\n    \\u003cellipse cx=\\\"42.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cellipse cx=\\\"57.5\\\" cy=\\\"48\\\" rx=\\\"3\\\" ry=\\\"2\\\" fill=\\\"#D97757\\\"/\\u003e\\u003cellipse cx=\\\"50\\\" cy=\\\"49.5\\\" rx=\\\"8.5\\\" ry=\\\"9.5\\\" fill=\\\"#D97757\\\"/\\u003e\\n    \\u003cpath d=\\\"M43 50 A8 8 0 0 1 49 40 L49 45 A4 4 0 0 0 46 49 Z\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003c!-- 렌즈 면 — 24px 에서 안경이 얼굴을 가로지르는 검은 띠로 뭉치지 않게, 눈 흰자를 렌즈 크기까지 키워 크림 원반으로 쓴다. 림(아래)이 이 원반의 테두리가 된다 --\\u003e\\u003cellipse cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cellipse cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"#FFF8F0\\\"/\\u003e\\u003cpath d=\\\"M45.2 47.6 H48.8 M51.5 47.3 H54.9\\\" stroke=\\\"#C15F3C\\\" stroke-width=\\\"1.2\\\" stroke-linecap=\\\"round\\\"/\\u003e\\n    \\u003cellipse cx=\\\"50\\\" cy=\\\"54\\\" rx=\\\"5.8\\\" ry=\\\"4.3\\\" fill=\\\"#F3BFA6\\\" stroke=\\\"#F1E3D3\\\" stroke-width=\\\"1\\\"/\\u003e\\u003ccircle cx=\\\"48\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\u003ccircle cx=\\\"52\\\" cy=\\\"53.5\\\" r=\\\".8\\\" fill=\\\"#3D2B24\\\"/\\u003e\\n    \\u003cg fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.5\\\" stroke-linecap=\\\"round\\\"\\u003e\\u003cpath d=\\\"M44.1 47.6 L41.6 46.6\\\"/\\u003e\\u003cpath d=\\\"M56.1 47.3 L58.6 46.3\\\"/\\u003e\\u003c/g\\u003e\\n    \\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"47\\\" cy=\\\"48\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\u003cellipse class=\\\"glasses-rim\\\" cx=\\\"53.2\\\" cy=\\\"47.7\\\" rx=\\\"3.1\\\" ry=\\\"2.7\\\" fill=\\\"none\\\" stroke=\\\"#3D2B24\\\" stroke-width=\\\"1.1\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n\"])self.__next_f.push([1,\"1b:[\\\"$\\\",\\\"svg\\\",null,{\\\"aria-hidden\\\":\\\"true\\\",\\\"focusable\\\":\\\"false\\\",\\\"style\\\":{\\\"position\\\":\\\"absolute\\\",\\\"width\\\":0,\\\"height\\\":0,\\\"overflow\\\":\\\"hidden\\\"},\\\"dangerouslySetInnerHTML\\\":{\\\"__html\\\":\\\"$20\\\"}},\\\"$1c\\\",\\\"$1e\\\",1]\\n21:D\\\"$23\\\"\\n21:D\\\"$22\\\"\\n21:D\\\"$25\\\"\\n26:T27fd,\"])self.__next_f.push([1,\"\\n  \\u003csymbol id=\\\"ic-account\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e내 계정\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"9\\\"/\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"9.75\\\" r=\\\"3\\\"/\\u003e\\n    \\u003cpath d=\\\"M6.4 19.1c.9-2.4 3-3.85 5.6-3.85s4.7 1.45 5.6 3.85\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-alert\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e긴급\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 2.75v2.5M5.6 5.6l1.8 1.8M18.4 5.6l-1.8 1.8\\\"/\\u003e\\n    \\u003cpath d=\\\"M6.25 16.5a5.75 5.75 0 0 1 11.5 0z\\\"/\\u003e\\n    \\u003cpath d=\\\"M4 16.5h16\\\"/\\u003e\\n    \\u003cpath d=\\\"M6.5 16.5v4.25h11V16.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-bell\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e알림\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 3.5c-3.2 0-5.5 2.4-5.5 5.6 0 4.6-2 6.4-2 6.4h15s-2-1.8-2-6.4c0-3.2-2.3-5.6-5.5-5.6z\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.9 18.5a2.3 2.3 0 0 0 4.2 0\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-bell-off\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e알림 꺼짐 · 병합됨\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 3.5c-3.2 0-5.5 2.4-5.5 5.6 0 4.6-2 6.4-2 6.4h15s-2-1.8-2-6.4c0-3.2-2.3-5.6-5.5-5.6z\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.9 18.5a2.3 2.3 0 0 0 4.2 0\\\"/\\u003e\\n    \\u003cpath d=\\\"M3.75 3.75l16.5 16.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-camera\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e촬영\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003crect x=\\\"3.25\\\" y=\\\"7.25\\\" width=\\\"17.5\\\" height=\\\"12.5\\\" rx=\\\"2.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M9 7.25l1.4-2.5h3.2L15 7.25\\\"/\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"13.5\\\" r=\\\"3.25\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-campaign\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e캠페인 발송\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M4.5 9.5v5h3.2l9.3 4.3V5.2L7.7 9.5z\\\"/\\u003e\\n    \\u003cpath d=\\\"M20 10.4v3.2\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-card\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e결제 · 구독\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003crect x=\\\"2.75\\\" y=\\\"5.25\\\" width=\\\"18.5\\\" height=\\\"13.5\\\" rx=\\\"2.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M2.75 9.75h18.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M6.5 14.75h3.75\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-check\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e체크리스트\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003crect x=\\\"3.75\\\" y=\\\"3.75\\\" width=\\\"16.5\\\" height=\\\"16.5\\\" rx=\\\"4\\\"/\\u003e\\n    \\u003cpath d=\\\"M8 12.25l2.9 2.9 5.1-6\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-consent\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e동의 · 권한\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M6.25 2.75h7.25l5 5v13.5H6.25z\\\"/\\u003e\\n    \\u003cpath d=\\\"M13.5 2.75v5h5\\\"/\\u003e\\n    \\u003cpath d=\\\"M9 14.6l2.3 2.3 4.4-4.9\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-grant\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e지원사업 공고\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"8.5\\\"/\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"3.6\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-handraise\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e공석 지원\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"9.5\\\" cy=\\\"6.25\\\" r=\\\"2.75\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.5 9.5v6.25\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.5 15.75L7 20.75M9.5 15.75l2.5 5\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.5 11.75l5-4.75\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-help\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e도움말 · 문의\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"8.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.5 9.6a2.6 2.6 0 1 1 3.4 2.5c-.9.3-1.4 1-1.4 1.9v.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M11.5 17.5h.01\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-home\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e홈\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M3.5 10.75L12 3.5l8.5 7.25\\\"/\\u003e\\n    \\u003cpath d=\\\"M6 9.75V20.5h12V9.75\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.75 20.5v-5.5h4.5v5.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-key\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e로그인 · 인증\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"8\\\" cy=\\\"8\\\" r=\\\"4.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M11.4 11.4l9.1 9.1\\\"/\\u003e\\n    \\u003cpath d=\\\"M15.75 15.75l2-2M18.5 18.5l2-2\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-link\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e링크\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M10.2 13.8a3.9 3.9 0 0 0 5.6 0l2.9-2.9a3.9 3.9 0 0 0-5.6-5.5l-1.4 1.4\\\"/\\u003e\\n    \\u003cpath d=\\\"M13.8 10.2a3.9 3.9 0 0 0-5.6 0l-2.9 2.9a3.9 3.9 0 0 0 5.6 5.5l1.4-1.4\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-lock\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e잠김\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M8 10.25V7.75a4 4 0 0 1 8 0v2.5\\\"/\\u003e\\n    \\u003crect x=\\\"4.75\\\" y=\\\"10.25\\\" width=\\\"14.5\\\" height=\\\"10\\\" rx=\\\"2.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M12 14v2.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-more\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e더보기\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M4.5 7.5h15M4.5 12h15M4.5 16.5h15\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-offline\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e오프라인\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M7.25 17.5h9.5a3.9 3.9 0 0 0 .5-7.75 5.4 5.4 0 0 0-10-1.4 3.6 3.6 0 0 0 0 9.15z\\\"/\\u003e\\n    \\u003cpath d=\\\"M3.75 3.75l16.5 16.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-ops\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e운영 관제\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"8.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M15.25 8.75l-1.9 5.6-5.6 1.9 1.9-5.6z\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-people\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e구성원\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"9.25\\\" cy=\\\"8.75\\\" r=\\\"3.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M3 20.25c0-3.2 2.8-5.5 6.25-5.5s6.25 2.3 6.25 5.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M16.25 5.9a3.5 3.5 0 0 1 0 5.7\\\"/\\u003e\\n    \\u003cpath d=\\\"M17.75 15.25c1.9.8 3.25 2.6 3.25 5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-pin\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e위치\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 21.25c0 0 6.75-6.4 6.75-10.75a6.75 6.75 0 1 0-13.5 0C5.25 14.85 12 21.25 12 21.25z\\\"/\\u003e\\n    \\u003ccircle cx=\\\"12\\\" cy=\\\"10.25\\\" r=\\\"2.75\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-register\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e등록 진행\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M8.75 4.5H6.5A1.75 1.75 0 0 0 4.75 6.25v13A1.75 1.75 0 0 0 6.5 21h11a1.75 1.75 0 0 0 1.75-1.75v-13A1.75 1.75 0 0 0 17.5 4.5h-2.25\\\"/\\u003e\\n    \\u003crect x=\\\"8.75\\\" y=\\\"2.75\\\" width=\\\"6.5\\\" height=\\\"3.5\\\" rx=\\\"1.25\\\"/\\u003e\\n    \\u003cpath d=\\\"M8.5 13.75l2.4 2.4 4.6-4.9\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-schedule\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e근무표\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003crect x=\\\"4\\\" y=\\\"6\\\" width=\\\"16\\\" height=\\\"14\\\" rx=\\\"2.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M4 11h16M8 3.75v4.5M16 3.75v4.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M8.5 15.25h2M13.5 15.25h2\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-search\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e검색\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003ccircle cx=\\\"10.5\\\" cy=\\\"10.5\\\" r=\\\"6.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M15.4 15.4l5.1 5.1\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-settings\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e설정\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M3.5 7.75h8.25M17.25 7.75h3.25\\\"/\\u003e\\n    \\u003ccircle cx=\\\"14.5\\\" cy=\\\"7.75\\\" r=\\\"2.5\\\"/\\u003e\\n    \\u003cpath d=\\\"M3.5 16.25h3.25M12.25 16.25h8.25\\\"/\\u003e\\n    \\u003ccircle cx=\\\"9.5\\\" cy=\\\"16.25\\\" r=\\\"2.5\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-shield\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e자동 처리 권한\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 3.2 5.4 5.9v5.4c0 4.1 2.7 7.7 6.6 9.1 3.9-1.4 6.6-5 6.6-9.1V5.9z\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-signal\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e연결 상태\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M4.75 20V16.5M9.75 20v-7M14.75 20v-11M19.75 20V4.75\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-store\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e매장\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M3.5 8.75L5.25 4.5h13.5l1.75 4.25z\\\"/\\u003e\\n    \\u003cpath d=\\\"M5.5 8.75V20.5h13V8.75\\\"/\\u003e\\n    \\u003cpath d=\\\"M9.75 20.5v-5.25h4.5v5.25\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-sync\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e동기화\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M19.5 11a7.5 7.5 0 0 0-12.8-4.3L4.5 8.9\\\"/\\u003e\\n    \\u003cpath d=\\\"M4.5 13a7.5 7.5 0 0 0 12.8 4.3l2.2-2.2\\\"/\\u003e\\n    \\u003cpath d=\\\"M4.5 4.25V9h4.75M19.5 19.75V15h-4.75\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-today\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e오늘 · 브리핑\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003crect x=\\\"4.75\\\" y=\\\"4.5\\\" width=\\\"14.5\\\" height=\\\"16\\\" rx=\\\"2.5\\\"/\\u003e\\n    \\u003crect x=\\\"9\\\" y=\\\"2.5\\\" width=\\\"6\\\" height=\\\"3.75\\\" rx=\\\"1.25\\\"/\\u003e\\n    \\u003cpath d=\\\"M8.5 11.75h7M8.5 15.75h4.25\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n  \\u003csymbol id=\\\"ic-warn\\\" viewBox=\\\"0 0 24 24\\\"\\u003e\\u003ctitle\\u003e주의\\u003c/title\\u003e\\n\\u003cg fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.75\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"\\u003e\\n    \\u003cpath d=\\\"M12 4.25l8.75 15.25H3.25z\\\"/\\u003e\\n    \\u003cpath d=\\\"M12 10v4\\\"/\\u003e\\n    \\u003cpath d=\\\"M12 16.75h.01\\\"/\\u003e\\n  \\u003c/g\\u003e\\n  \\u003c/symbol\\u003e\\n\"])self.__next_f.push([1,\"21:[\\\"$\\\",\\\"svg\\\",null,{\\\"aria-hidden\\\":\\\"true\\\",\\\"focusable\\\":\\\"false\\\",\\\"style\\\":{\\\"position\\\":\\\"absolute\\\",\\\"width\\\":0,\\\"height\\\":0,\\\"overflow\\\":\\\"hidden\\\"},\\\"dangerouslySetInnerHTML\\\":{\\\"__html\\\":\\\"$26\\\"}},\\\"$22\\\",\\\"$24\\\",1]\\n30:D\\\"$32\\\"\\n30:D\\\"$31\\\"\\n30:D\\\"$34\\\"\\n39:D\\\"$3b\\\"\\n39:D\\\"$3a\\\"\\n39:D\\\"$3d\\\"\\n39:[\\\"$\\\",\\\"$L3e\\\",\\\"/\\\",{\\\"className\\\":\\\"deep-state-action\\\",\\\"href\\\":\\\"/\\\",\\\"children\\\":\\\"홈으로 가기\\\"},\\\"$3a\\\",\\\"$3c\\\",1]\\n30:[\\\"$\\\",\\\"main\\\",null,{\\\"className\\\":\\\"error-boundary\\\",\\\"children\\\":[\\\"$\\\",\\\"section\\\",null,{\\\"className\\\":\\\"deep-state deep-state--blocked\\\",\\\"children\\\":[[\\\"$\\\",\\\"p\\\",null,{\\\"className\\\":\\\"deep-state-title\\\",\\\"children\\\":\\\"찾는 자료가 없습니다.\\\"},\\\"$31\\\",\\\"$36\\\",1],[\\\"$\\\",\\\"p\\\",null,{\\\"className\\\":\\\"deep-state-hint\\\",\\\"children\\\":\\\"이미 처리되었거나 삭제된 항목일 수 있습니다. 목록에서 다시 선택해 주세요.\\\"},\\\"$31\\\",\\\"$37\\\",1],[\\\"$\\\",\\\"p\\\",null,{\\\"className\\\":\\\"deep-state-actions\\\",\\\"children\\\":[\\\"$39\\\"]},\\\"$31\\\",\\\"$38\\\",1]]},\\\"$31\\\",\\\"$35\\\",1]},\\\"$31\\\",\\\"$33\\\",1]\\nf:[\\\"$\\\",\\\"html\\\",null,{\\\"lang\\\":\\\"ko\\\",\\\"className\\\":\\\"pretendardlatin_20df1967-module__n2sB9a__variable pretendardcore_fff6b9e3-module__JyPffq__variable pretendardrest_cc286993-module__PTZeUa__variable\\\",\\\"children\\\":[\\\"$\\\",\\\"body\\\",null,{\\\"children\\\":[\\\"$1b\\\",\\\"$21\\\",[\\\"$\\\",\\\"$L28\\\",null,{\\\"parallelRouterKey\\\":\\\"children\\\",\\\"error\\\":\\\"$29\\\",\\\"errorStyles\\\":[\\\"$\\\",\\\"$L9\\\",null,{\\\"type\\\":\\\"error\\\",\\\"pagePath\\\":\\\"error.tsx\\\",\\\"children\\\":[]},null,\\\"$2a\\\",0],\\\"errorScripts\\\":[[\\\"$\\\",\\\"script\\\",\\\"script-0\\\",{\\\"src\\\":\\\"/_next/static/chunks/_02uadsw._.js\\\",\\\"async\\\":true},null,\\\"$2b\\\",0],[\\\"$\\\",\\\"script\\\",\\\"script-1\\\",{\\\"src\\\":\\\"/_next/static/chunks/web_app_error_tsx_0lk_gql._.js\\\",\\\"async\\\":true},null,\\\"$2c\\\",0]],\\\"template\\\":[\\\"$\\\",\\\"$L2e\\\",null,{},null,\\\"$2d\\\",1],\\\"templateStyles\\\":\\\"$undefined\\\",\\\"templateScripts\\\":\\\"$undefined\\\",\\\"notFound\\\":[\\\"$\\\",\\\"$L9\\\",\\\"c-not-found\\\",{\\\"type\\\":\\\"not-found\\\",\\\"pagePath\\\":\\\"not-found.tsx\\\",\\\"children\\\":[\\\"$30\\\",[]]},null,\\\"$2f\\\",0],\\\"forbidden\\\":\\\"$undefined\\\",\\\"unauthorized\\\":\\\"$undefined\\\",\\\"segmentViewBoundaries\\\":[[\\\"$\\\",\\\"$L9\\\",null,{\\\"type\\\":\\\"boundary:not-found\\\",\\\"pagePath\\\":\\\"not-found.tsx@boundary\\\"},null,\\\"$3f\\\",1],\\\"$undefined\\\",[\\\"$\\\",\\\"$L9\\\",null,{\\\"type\\\":\\\"boundary:error\\\",\\\"pagePath\\\":\\\"error.tsx@boundary\\\"},null,\\\"$40\\\",1],[\\\"$\\\",\\\"$L9\\\",null,{\\\"type\\\":\\\"boundary:global-error\\\",\\\"pagePath\\\":\\\"global-error.tsx\\\"},null,\\\"$41\\\",1]]},null,\\\"$27\\\",1]]},\\\"$10\\\",\\\"$1a\\\",1]},\\\"$10\\\",\\\"$18\\\",1]\\n4a:D\\\"$4e\\\"\\n4a:D\\\"$4b\\\"\\n52:D\\\"$54\\\"\\n52:D\\\"$53\\\"\\n52:D\\\"$56\\\"\\n52:[\\\"$\\\",\\\"$L57\\\",null,{\\\"children\\\":[\\\"$\\\",\\\"$59\\\",null,{\\\"name\\\":\\\"Next.MetadataOutlet\\\",\\\"children\\\":\\\"$@5a\\\"},\\\"$53\\\",\\\"$58\\\",1]},\\\"$53\\\",\\\"$55\\\",1]\\n5d:D\\\"$60\\\"\\n5d:D\\\"$5e\\\"\\n5d:D\\\"$61\\\"\\n5d:null\\n62:D\\\"$64\\\"\\n62:D\\\"$63\\\"\\n62:D\\\"$66\\\"\\n68:D\\\"$6a\\\"\\n68:D\\\"$69\\\"\\n62:[\\\"$\\\",\\\"$L67\\\",null,{\\\"children\\\":\\\"$L68\\\"},\\\"$63\\\",\\\"$65\\\",1]\\n6b:D\\\"$6d\\\"\\n6b:D\\\"$6c\\\"\\n6b:D\\\"$6f\\\"\\n73:D\\\"$75\\\"\\n73:D\\\"$74\\\"\\n6b:[\\\"$\\\",\\\"div\\\",null,{\\\"hidden\\\":true,\\\"children\\\":[\\\"$\\\",\\\"$L71\\\",null,{\\\"children\\\":[\\\"$\\\",\\\"$59\\\",null,{\\\"name\\\":\\\"Next.Metadata\\\",\\\"children\\\":\\\"$L73\\\"},\\\"$6c\\\",\\\"$72\\\",1]},\\\"$6c\\\",\\\"$70\\\",1]},\\\"$6c\\\",\\\"$6e\\\",1]\\n76:[]\\n\"])self.__next_f.push([1,\"0:{\\\"P\\\":\\\"$1\\\",\\\"c\\\":[\\\"\\\",\\\"cases\\\",\\\"e7373537-99d8-5a0d-af7d-fc0742c8566c?from=work\\\"],\\\"q\\\":\\\"?from=work\\\",\\\"i\\\":true,\\\"f\\\":[[[\\\"\\\",{\\\"children\\\":[\\\"cases\\\",{\\\"children\\\":[[\\\"caseId\\\",\\\"e7373537-99d8-5a0d-af7d-fc0742c8566c\\\",\\\"d\\\",null],{\\\"children\\\":[\\\"__PAGE__?{\\\\\\\"from\\\\\\\":\\\\\\\"work\\\\\\\"}\\\",{}]}]}]},\\\"$undefined\\\",\\\"$undefined\\\",16],[[\\\"$\\\",\\\"$L9\\\",\\\"layout\\\",{\\\"type\\\":\\\"layout\\\",\\\"pagePath\\\":\\\"layout.tsx\\\",\\\"children\\\":[\\\"$\\\",\\\"$b\\\",\\\"c\\\",{\\\"children\\\":[[[\\\"$\\\",\\\"link\\\",\\\"0\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/web_app_18fsre5._.css\\\",\\\"precedence\\\":\\\"next_static/chunks/web_app_18fsre5._.css\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$c\\\",0],[\\\"$\\\",\\\"script\\\",\\\"script-0\\\",{\\\"src\\\":\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$d\\\",0],[\\\"$\\\",\\\"script\\\",\\\"script-1\\\",{\\\"src\\\":\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$e\\\",0]],\\\"$f\\\"]},null,\\\"$a\\\",1]},null,\\\"$8\\\",0],{\\\"children\\\":[[\\\"$\\\",\\\"$b\\\",\\\"c\\\",{\\\"children\\\":[null,[\\\"$\\\",\\\"$L28\\\",null,{\\\"parallelRouterKey\\\":\\\"children\\\",\\\"error\\\":\\\"$undefined\\\",\\\"errorStyles\\\":\\\"$undefined\\\",\\\"errorScripts\\\":\\\"$undefined\\\",\\\"template\\\":[\\\"$\\\",\\\"$L2e\\\",null,{},null,\\\"$44\\\",1],\\\"templateStyles\\\":\\\"$undefined\\\",\\\"templateScripts\\\":\\\"$undefined\\\",\\\"notFound\\\":\\\"$undefined\\\",\\\"forbidden\\\":\\\"$undefined\\\",\\\"unauthorized\\\":\\\"$undefined\\\",\\\"segmentViewBoundaries\\\":[\\\"$undefined\\\",\\\"$undefined\\\",\\\"$undefined\\\",\\\"$undefined\\\"]},null,\\\"$43\\\",1]]},null,\\\"$42\\\",0],{\\\"children\\\":[[\\\"$\\\",\\\"$b\\\",\\\"c\\\",{\\\"children\\\":[null,[\\\"$\\\",\\\"$L28\\\",null,{\\\"parallelRouterKey\\\":\\\"children\\\",\\\"error\\\":\\\"$undefined\\\",\\\"errorStyles\\\":\\\"$undefined\\\",\\\"errorScripts\\\":\\\"$undefined\\\",\\\"template\\\":[\\\"$\\\",\\\"$L2e\\\",null,{},null,\\\"$47\\\",1],\\\"templateStyles\\\":\\\"$undefined\\\",\\\"templateScripts\\\":\\\"$undefined\\\",\\\"notFound\\\":\\\"$undefined\\\",\\\"forbidden\\\":\\\"$undefined\\\",\\\"unauthorized\\\":\\\"$undefined\\\",\\\"segmentViewBoundaries\\\":[\\\"$undefined\\\",\\\"$undefined\\\",\\\"$undefined\\\",\\\"$undefined\\\"]},null,\\\"$46\\\",1]]},null,\\\"$45\\\",0],{\\\"children\\\":[[\\\"$\\\",\\\"$b\\\",\\\"c\\\",{\\\"children\\\":[[\\\"$\\\",\\\"$L9\\\",\\\"c-page\\\",{\\\"type\\\":\\\"page\\\",\\\"pagePath\\\":\\\"cases/[caseId]/page.tsx\\\",\\\"children\\\":\\\"$L4a\\\"},null,\\\"$49\\\",1],[[\\\"$\\\",\\\"script\\\",\\\"script-0\\\",{\\\"src\\\":\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$4f\\\",0],[\\\"$\\\",\\\"script\\\",\\\"script-1\\\",{\\\"src\\\":\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$50\\\",0],[\\\"$\\\",\\\"script\\\",\\\"script-2\\\",{\\\"src\\\":\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$51\\\",0]],\\\"$52\\\"]},null,\\\"$48\\\",0],{},null,false,null]},null,false,\\\"$@5b\\\"]},null,false,\\\"$@5b\\\"]},null,false,null],[\\\"$\\\",\\\"$b\\\",\\\"h\\\",{\\\"children\\\":[\\\"$5d\\\",\\\"$62\\\",\\\"$6b\\\",null]},null,\\\"$5c\\\",0],false]],\\\"m\\\":\\\"$W76\\\",\\\"G\\\":[\\\"$77\\\",[\\\"$\\\",\\\"$L9\\\",\\\"ge-svn\\\",{\\\"type\\\":\\\"global-error\\\",\\\"pagePath\\\":\\\"global-error.tsx\\\",\\\"children\\\":[[\\\"$\\\",\\\"link\\\",\\\"0\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/web_app_18fsre5._.css\\\",\\\"precedence\\\":\\\"next_static/chunks/web_app_18fsre5._.css\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"},null,\\\"$79\\\",0]]},null,\\\"$78\\\",0]],\\\"S\\\":false,\\\"h\\\":null,\\\"s\\\":\\\"$undefined\\\",\\\"l\\\":\\\"$undefined\\\",\\\"p\\\":\\\"$undefined\\\",\\\"d\\\":\\\"$undefined\\\",\\\"b\\\":\\\"development\\\"}\\n\"])self.__next_f.push([1,\"7a:[]\\n5b:D\\\"$7b\\\"\\n5b:\\\"$W7a\\\"\\n68:D\\\"$7c\\\"\\n68:[[\\\"$\\\",\\\"meta\\\",\\\"0\\\",{\\\"charSet\\\":\\\"utf-8\\\"},\\\"$53\\\",\\\"$7d\\\",0],[\\\"$\\\",\\\"meta\\\",\\\"1\\\",{\\\"name\\\":\\\"viewport\\\",\\\"content\\\":\\\"width=device-width, initial-scale=1\\\"},\\\"$53\\\",\\\"$7e\\\",0],[\\\"$\\\",\\\"meta\\\",\\\"2\\\",{\\\"name\\\":\\\"theme-color\\\",\\\"content\\\":\\\"#202426\\\"},\\\"$53\\\",\\\"$7f\\\",0],[\\\"$\\\",\\\"meta\\\",\\\"3\\\",{\\\"name\\\":\\\"color-scheme\\\",\\\"content\\\":\\\"light\\\"},\\\"$53\\\",\\\"$80\\\",0]]\\n5a:D\\\"$81\\\"\\n5a:null\\n73:D\\\"$82\\\"\\n73:[[\\\"$\\\",\\\"title\\\",\\\"0\\\",{\\\"children\\\":\\\"운영 케이스 · 마이파이소\\\"},\\\"$53\\\",\\\"$83\\\",0],[\\\"$\\\",\\\"meta\\\",\\\"1\\\",{\\\"name\\\":\\\"description\\\",\\\"content\\\":\\\"MY PIE, MY BUSINESS. 가게 운영의 다음 행동을 한곳에서 관리합니다\\\"},\\\"$53\\\",\\\"$84\\\",0],[\\\"$\\\",\\\"link\\\",\\\"2\\\",{\\\"rel\\\":\\\"manifest\\\",\\\"href\\\":\\\"/manifest.webmanifest\\\",\\\"crossOrigin\\\":\\\"$undefined\\\"},\\\"$53\\\",\\\"$85\\\",0]]\\n\"])self.__next_f.push([1,\"4a:D\\\"$89\\\"\\n4a:D\\\"$8b\\\"\\n4a:D\\\"$8c\\\"\\n4a:D\\\"$90\\\"\\n4a:D\\\"$92\\\"\\n4a:D\\\"$93\\\"\\n4a:D\\\"$97\\\"\\n4a:D\\\"$99\\\"\\n4a:D\\\"$9a\\\"\\n4a:D\\\"$9e\\\"\\n4a:D\\\"$a0\\\"\\n4a:D\\\"$a1\\\"\\n4a:D\\\"$a5\\\"\\n4a:D\\\"$a7\\\"\\n4a:D\\\"$a8\\\"\\n4a:D\\\"$ac\\\"\\n4a:D\\\"$ae\\\"\\n4a:D\\\"$af\\\"\\n4a:D\\\"$c9\\\"\\n4a:D\\\"$c2\\\"\\n\"])self.__next_f.push([1,\"117:I[\\\"[project]/web/components/NavPending.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"NavPending\\\"]\\n182:I[\\\"[project]/web/components/StoreSwitcher.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"StoreSwitcher\\\"]\\n20a:I[\\\"[project]/web/components/StoreScopeNotice.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"StoreScopeNotice\\\"]\\n20d:I[\\\"[project]/web/components/ScrollMemory.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"ScrollMemory\\\"]\\n219:I[\\\"[project]/web/components/ManagerCaseDetailSurface.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"ManagerCaseDetailSurface\\\"]\\n4a:D\\\"$cd\\\"\\n4a:D\\\"$cf\\\"\\n4a:D\\\"$d0\\\"\\n4a:D\\\"$d4\\\"\\n4a:D\\\"$d6\\\"\\n4a:D\\\"$d7\\\"\\n4a:D\\\"$db\\\"\\n4a:D\\\"$dd\\\"\\n4a:D\\\"$de\\\"\\n4a:D\\\"$e1\\\"\\n4a:D\\\"$e3\\\"\\n4a:D\\\"$e4\\\"\\n4a:D\\\"$ed\\\"\\nf0:D\\\"$f7\\\"\\nf0:D\\\"$f1\\\"\\nf0:D\\\"$f9\\\"\\nfa:D\\\"$fc\\\"\\nfa:D\\\"$fb\\\"\\nfa:D\\\"$fe\\\"\\nfa:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"brand-mark brand-mark--mark\\\",\\\"width\\\":32,\\\"height\\\":32,\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#brand-mark\\\"},\\\"$fb\\\",\\\"$ff\\\",1]},\\\"$fb\\\",\\\"$fd\\\",1]\\nf0:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"className\\\":\\\"pos-brand\\\",\\\"href\\\":\\\"/today\\\",\\\"children\\\":[\\\"$fa\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-brand-text\\\",\\\"children\\\":[\\\"마이파이소\\\",[\\\"$\\\",\\\"small\\\",null,{\\\"children\\\":\\\"MY PIE, MY BUSINESS\\\"},\\\"$c2\\\",\\\"$101\\\",1]]},\\\"$c2\\\",\\\"$100\\\",1]]},\\\"$f1\\\",\\\"$f8\\\",1]\\n104:D\\\"$10b\\\"\\n104:D\\\"$105\\\"\\n104:D\\\"$10d\\\"\\n10f:D\\\"$111\\\"\\n10f:D\\\"$110\\\"\\n10f:D\\\"$113\\\"\\n10f:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-today\\\"},\\\"$110\\\",\\\"$114\\\",1]},\\\"$110\\\",\\\"$112\\\",1]\\n104:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/today\\\",\\\"aria-current\\\":\\\"page\\\",\\\"data-active\\\":true,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$10f\\\"},\\\"$c2\\\",\\\"$10e\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"오늘\\\"},\\\"$c2\\\",\\\"$115\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$116\\\",1]]},\\\"$105\\\",\\\"$10c\\\",1]\\n119:D\\\"$11f\\\"\\n119:D\\\"$11a\\\"\\n119:D\\\"$121\\\"\\n123:D\\\"$125\\\"\\n123:D\\\"$124\\\"\\n123:D\\\"$127\\\"\\n123:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-bell\\\"},\\\"$124\\\",\\\"$128\\\",1]},\\\"$124\\\",\\\"$126\\\",1]\\n119:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/notifications\\\",\\\"aria-current\\\":\\\"$undefined\\\",\\\"data-active\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$123\\\"},\\\"$c2\\\",\\\"$122\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"알림함\\\"},\\\"$c2\\\",\\\"$129\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$12a\\\",1]]},\\\"$11a\\\",\\\"$120\\\",1]\\n12c:D\\\"$132\\\"\\n12c:D\\\"$12d\\\"\\n12c:D\\\"$134\\\"\\n136:D\\\"$138\\\"\\n136:D\\\"$137\\\"\\n136:D\\\"$13a\\\"\\n136:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-ops\\\"},\\\"$137\\\"\"])self.__next_f.push([1,\",\\\"$13b\\\",1]},\\\"$137\\\",\\\"$139\\\",1]\\n12c:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/ops\\\",\\\"aria-current\\\":\\\"$undefined\\\",\\\"data-active\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$136\\\"},\\\"$c2\\\",\\\"$135\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"운영\\\"},\\\"$c2\\\",\\\"$13c\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$13d\\\",1]]},\\\"$12d\\\",\\\"$133\\\",1]\\n13f:D\\\"$145\\\"\\n13f:D\\\"$140\\\"\\n13f:D\\\"$147\\\"\\n149:D\\\"$14b\\\"\\n149:D\\\"$14a\\\"\\n149:D\\\"$14d\\\"\\n149:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-store\\\"},\\\"$14a\\\",\\\"$14e\\\",1]},\\\"$14a\\\",\\\"$14c\\\",1]\\n13f:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/store\\\",\\\"aria-current\\\":\\\"$undefined\\\",\\\"data-active\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$149\\\"},\\\"$c2\\\",\\\"$148\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"매장\\\"},\\\"$c2\\\",\\\"$14f\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$150\\\",1]]},\\\"$140\\\",\\\"$146\\\",1]\\n152:D\\\"$158\\\"\\n152:D\\\"$153\\\"\\n152:D\\\"$15a\\\"\\n15c:D\\\"$15e\\\"\\n15c:D\\\"$15d\\\"\\n15c:D\\\"$160\\\"\\n15c:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-register\\\"},\\\"$15d\\\",\\\"$161\\\",1]},\\\"$15d\\\",\\\"$15f\\\",1]\\n152:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/onboarding\\\",\\\"aria-current\\\":\\\"$undefined\\\",\\\"data-active\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$15c\\\"},\\\"$c2\\\",\\\"$15b\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"등록 진행\\\"},\\\"$c2\\\",\\\"$162\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$163\\\",1]]},\\\"$153\\\",\\\"$159\\\",1]\\n165:D\\\"$16b\\\"\\n165:D\\\"$166\\\"\\n165:D\\\"$16d\\\"\\n16f:D\\\"$171\\\"\\n16f:D\\\"$170\\\"\\n16f:D\\\"$173\\\"\\n16f:[\\\"$\\\",\\\"svg\\\",null,{\\\"className\\\":\\\"ic\\\",\\\"width\\\":20,\\\"height\\\":20,\\\"viewBox\\\":\\\"0 0 24 24\\\",\\\"role\\\":\\\"$undefined\\\",\\\"aria-label\\\":\\\"$undefined\\\",\\\"aria-hidden\\\":true,\\\"focusable\\\":\\\"false\\\",\\\"children\\\":[\\\"$\\\",\\\"use\\\",null,{\\\"href\\\":\\\"#ic-settings\\\"},\\\"$170\\\",\\\"$174\\\",1]},\\\"$170\\\",\\\"$172\\\",1]\\n165:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/settings\\\",\\\"aria-current\\\":\\\"$undefined\\\",\\\"data-active\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-icon\\\",\\\"children\\\":\\\"$16f\\\"},\\\"$c2\\\",\\\"$16e\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-nav-label\\\",\\\"children\\\":\\\"설정\\\"},\\\"$c2\\\",\\\"$175\\\",1],[\\\"$\\\",\\\"$L117\\\",null,{},\\\"$c2\\\",\\\"$176\\\",1]]},\\\"$166\\\",\\\"$16c\\\",1]\\n183:D\\\"$185\\\"\\n183:D\\\"$184\\\"\\n183:D\\\"$187\\\"\\n18d:D\\\"$18f\\\"\\n18d:D\\\"$18e\\\"\\n18d:D\\\"$191\\\"\\n18d:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/39fbe5f3-2921-5753-bee1-bfa9a8701ede\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$18e\\\",\\\"$190\\\",1]\\n194:D\\\"$196\\\"\\n194:D\\\"$195\\\"\\n194:D\\\"$198\\\"\\n194:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/3ce36048-fda7-58be-a1b8-ecb75baf1f6f\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$195\\\",\\\"$197\\\",1]\\n19b:D\\\"$19d\\\"\\n19b:D\\\"$19c\\\"\\n19b:D\\\"$19f\\\"\\n19b:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/7c6aae2a-1ae8-5a9f-8ddd-1aa7e17c1b6a\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$19c\\\",\\\"$19e\\\",1]\\n1a2:D\\\"$1a4\\\"\\n1a2:D\\\"$1a3\\\"\\n1a2:D\\\"$1a6\\\"\\n1a2:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/8e24870c-fa8f-5f3f-a712-9ba1a6f67614\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1a3\\\",\\\"$1a5\\\",1]\\n1a9:D\\\"$1ab\\\"\\n1a9:D\\\"$1aa\\\"\\n1a9:D\\\"$1ad\\\"\\n1a9:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/e8c46338-7f9d-5121-a41c-652eb95f54a7\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1aa\\\",\\\"$1ac\\\",1]\\n1b0:D\\\"$1b2\\\"\\n1b0:D\\\"$1b1\\\"\\n1b0:D\\\"$1b4\\\"\\n1b0:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/ebb7ae45-28ba-5366-93d6-ec0f83ebde8a\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1b1\\\",\\\"$1b3\\\",1]\\n1b7:D\\\"$1b9\\\"\\n1b7:D\\\"$1b8\\\"\\n1b7:D\\\"$1bb\\\"\\n1b7:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/f3ddcde7-972a-5e26-a0da-f2e3eb9b290f\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1b8\\\",\\\"$1ba\\\",1]\\n1be:D\\\"$1c0\\\"\\n1be:D\\\"$1bf\\\"\\n1be:D\\\"$1c2\\\"\\n1be:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/08980f20-b817-52d4-8a0c-7b2707a23e59\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1bf\\\",\\\"$1c1\\\",1]\\n1c5:D\\\"$1c7\\\"\\n1c5:D\\\"$1c6\\\"\\n1c5:D\\\"$1c9\\\"\\n1c5:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/67a58d73-a561-5cbb-b837-d8abac4258a6\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1c6\\\",\\\"$1c8\\\",1]\\n1cc:D\\\"$1ce\\\"\\n1cc:D\\\"$1cd\\\"\\n1cc:D\\\"$1d0\\\"\\n1cc:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/9bc7b8c7-90eb-5b35-83ab-4612be784fc2\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1cd\\\",\\\"$1cf\\\",1]\\n1d3:D\\\"$1d5\\\"\\n1d3:D\\\"$1d4\\\"\\n1d3:D\\\"$1d7\\\"\\n1d3:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/33\"])self.__next_f.push([1,\"42ca4a-09ab-59e2-9781-1dfd175b5427\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1d4\\\",\\\"$1d6\\\",1]\\n1da:D\\\"$1dc\\\"\\n1da:D\\\"$1db\\\"\\n1da:D\\\"$1de\\\"\\n1da:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/5b7e4a06-ca2a-5836-8e3e-234e2a180502\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1db\\\",\\\"$1dd\\\",1]\\n1e1:D\\\"$1e3\\\"\\n1e1:D\\\"$1e2\\\"\\n1e1:D\\\"$1e5\\\"\\n1e1:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/87970261-31de-5d01-9d10-ee7f59b550e3\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1e2\\\",\\\"$1e4\\\",1]\\n1e8:D\\\"$1ea\\\"\\n1e8:D\\\"$1e9\\\"\\n1e8:D\\\"$1ec\\\"\\n1e8:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/8da1f096-1831-5954-9987-5de7de25e468\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1e9\\\",\\\"$1eb\\\",1]\\n1ef:D\\\"$1f1\\\"\\n1ef:D\\\"$1f0\\\"\\n1ef:D\\\"$1f3\\\"\\n1ef:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/93bf98d2-1d91-5da2-b048-ff390f8bc2d1\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1f0\\\",\\\"$1f2\\\",1]\\n1f6:D\\\"$1f8\\\"\\n1f6:D\\\"$1f7\\\"\\n1f6:D\\\"$1fa\\\"\\n1f6:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/f77e3d31-eba4-59ba-84bb-1891656d7930\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1f7\\\",\\\"$1f9\\\",1]\\n1fd:D\\\"$1ff\\\"\\n1fd:D\\\"$1fe\\\"\\n1fd:D\\\"$201\\\"\\n1fd:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/63129e4e-07ff-527c-a946-b560b510609b\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$1fe\\\",\\\"$200\\\",1]\\n\"])self.__next_f.push([1,\"183:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"urgent-interrupt\\\",\\\"role\\\":\\\"alert\\\",\\\"aria-labelledby\\\":\\\"urgent-interrupt-title\\\",\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"urgent-mark\\\",\\\"aria-hidden\\\":\\\"true\\\",\\\"children\\\":\\\"🚨\\\"},\\\"$184\\\",\\\"$188\\\",1],[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"urgent-body\\\",\\\"children\\\":[[\\\"$\\\",\\\"b\\\",null,{\\\"id\\\":\\\"urgent-interrupt-title\\\",\\\"children\\\":[\\\"긴급 — 지금 확인이 필요합니다 (\\\",21,\\\"건)\\\"]},\\\"$184\\\",\\\"$18a\\\",1],[\\\"$\\\",\\\"ul\\\",null,{\\\"children\\\":[[\\\"$\\\",\\\"li\\\",\\\"case:39fbe5f3-2921-5753-bee1-bfa9a8701ede\\\",{\\\"children\\\":[\\\"$18d\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$192\\\",1]]},\\\"$184\\\",\\\"$18c\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:3ce36048-fda7-58be-a1b8-ecb75baf1f6f\\\",{\\\"children\\\":[\\\"$194\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$199\\\",1]]},\\\"$184\\\",\\\"$193\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:7c6aae2a-1ae8-5a9f-8ddd-1aa7e17c1b6a\\\",{\\\"children\\\":[\\\"$19b\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1a0\\\",1]]},\\\"$184\\\",\\\"$19a\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:8e24870c-fa8f-5f3f-a712-9ba1a6f67614\\\",{\\\"children\\\":[\\\"$1a2\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1a7\\\",1]]},\\\"$184\\\",\\\"$1a1\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:e8c46338-7f9d-5121-a41c-652eb95f54a7\\\",{\\\"children\\\":[\\\"$1a9\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1ae\\\",1]]},\\\"$184\\\",\\\"$1a8\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:ebb7ae45-28ba-5366-93d6-ec0f83ebde8a\\\",{\\\"children\\\":[\\\"$1b0\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1b5\\\",1]]},\\\"$184\\\",\\\"$1af\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:f3ddcde7-972a-5e26-a0da-f2e3eb9b290f\\\",{\\\"children\\\":[\\\"$1b7\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1bc\\\",1]]},\\\"$184\\\",\\\"$1b6\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:08980f20-b817-52d4-8a0c-7b2707a23e59\\\",{\\\"children\\\":[\\\"$1be\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1c3\\\",1]]},\\\"$184\\\",\\\"$1bd\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:67a58d73-a561-5cbb-b837-d8abac4258a6\\\",{\\\"children\\\":[\\\"$1c5\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1ca\\\",1]]},\\\"$184\\\",\\\"$1c4\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:9bc7b8c7-90eb-5b35-83ab-4612be784fc2\\\",{\\\"children\\\":[\\\"$1cc\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1d1\\\",1]]},\\\"$184\\\",\\\"$1cb\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:3342ca4a-09ab-59e2-9781-1dfd175b5427\\\",{\\\"children\\\":[\\\"$1d3\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1d8\\\",1]]},\\\"$184\\\",\\\"$1d2\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:5b7e4a06-ca2a-5836-8e3e-234e2a180502\\\",{\\\"children\\\":[\\\"$1da\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1df\\\",1]]},\\\"$184\\\",\\\"$1d9\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:87970261-31de-5d01-9d10-ee7f59b550e3\\\",{\\\"children\\\":[\\\"$1e1\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1e6\\\",1]]},\\\"$184\\\",\\\"$1e0\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:8da1f096-1831-5954-9987-5de7de25e468\\\",{\\\"children\\\":[\\\"$1e8\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1ed\\\",1]]},\\\"$184\\\",\\\"$1e7\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:93bf98d2-1d91-5da2-b048-ff390f8bc2d1\\\",{\\\"children\\\":[\\\"$1ef\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1f4\\\",1]]},\\\"$184\\\",\\\"$1ee\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:f77e3d31-eba4-59ba-84bb-1891656d7930\\\",{\\\"children\\\":[\\\"$1f6\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$1fb\\\",1]]},\\\"$184\\\",\\\"$1f5\\\",0],[\\\"$\\\",\\\"li\\\",\\\"case:63129e4e-07ff-527c-a946-b560b510609b\\\",{\\\"children\\\":[\\\"$1fd\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$202\\\",1]]},\\\"$184\\\",\\\"$1fc\\\",0],\\\"$L203\\\",\\\"$L204\\\",\\\"$L205\\\",\\\"$L206\\\"]},\\\"$184\\\",\\\"$18b\\\",1],\\\"$L207\\\"]},\\\"$184\\\",\\\"$189\\\",1]]},\\\"$184\\\",\\\"$186\\\",1]\\n\"])self.__next_f.push([1,\"20e:D\\\"$210\\\"\\n20e:D\\\"$20f\\\"\\n20e:D\\\"$212\\\"\\n213:D\\\"$215\\\"\\n213:D\\\"$214\\\"\\n213:D\\\"$217\\\"\\n213:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/manager/work\\\",\\\"children\\\":[\\\"← \\\",\\\"맡긴 일\\\"]},\\\"$214\\\",\\\"$216\\\",1]\\n20e:[\\\"$\\\",\\\"p\\\",null,{\\\"className\\\":\\\"back-link\\\",\\\"children\\\":\\\"$213\\\"},\\\"$20f\\\",\\\"$211\\\",1]\\n\"])self.__next_f.push([1,\"4a:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"pos-shell\\\",\\\"data-detail\\\":false,\\\"children\\\":[[\\\"$\\\",\\\"a\\\",null,{\\\"className\\\":\\\"pos-skip\\\",\\\"href\\\":\\\"#pos-content\\\",\\\"children\\\":\\\"본문으로 건너뛰기\\\"},\\\"$c2\\\",\\\"$ee\\\",1],[\\\"$\\\",\\\"nav\\\",null,{\\\"className\\\":\\\"pos-rail\\\",\\\"aria-label\\\":\\\"주요 메뉴\\\",\\\"children\\\":[\\\"$f0\\\",[\\\"$\\\",\\\"ul\\\",null,{\\\"className\\\":\\\"pos-nav\\\",\\\"children\\\":[[\\\"$\\\",\\\"li\\\",\\\"today\\\",{\\\"children\\\":\\\"$104\\\"},\\\"$c2\\\",\\\"$103\\\",0],[\\\"$\\\",\\\"li\\\",\\\"notifications\\\",{\\\"children\\\":\\\"$119\\\"},\\\"$c2\\\",\\\"$118\\\",0],[\\\"$\\\",\\\"li\\\",\\\"ops\\\",{\\\"children\\\":\\\"$12c\\\"},\\\"$c2\\\",\\\"$12b\\\",0],[\\\"$\\\",\\\"li\\\",\\\"store\\\",{\\\"children\\\":\\\"$13f\\\"},\\\"$c2\\\",\\\"$13e\\\",0],[\\\"$\\\",\\\"li\\\",\\\"onboarding\\\",{\\\"children\\\":\\\"$152\\\"},\\\"$c2\\\",\\\"$151\\\",0],[\\\"$\\\",\\\"li\\\",\\\"settings\\\",{\\\"children\\\":\\\"$165\\\"},\\\"$c2\\\",\\\"$164\\\",0]]},\\\"$c2\\\",\\\"$102\\\",1],[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"pos-rail-foot\\\",\\\"children\\\":[[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-avatar\\\",\\\"aria-hidden\\\":\\\"true\\\",\\\"children\\\":\\\"0\\\"},\\\"$c2\\\",\\\"$178\\\",1],[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"pos-rail-who\\\",\\\"children\\\":[\\\"$\\\",\\\"b\\\",null,{\\\"children\\\":\\\"본사 관리자\\\"},\\\"$c2\\\",\\\"$17a\\\",1]},\\\"$c2\\\",\\\"$179\\\",1]]},\\\"$c2\\\",\\\"$177\\\",1]]},\\\"$c2\\\",\\\"$ef\\\",1],[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"pos-main\\\",\\\"children\\\":[[\\\"$\\\",\\\"header\\\",null,{\\\"className\\\":\\\"pos-head\\\",\\\"children\\\":[[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"pos-head-title\\\",\\\"children\\\":[[\\\"$\\\",\\\"h1\\\",null,{\\\"children\\\":\\\"운영 케이스\\\"},\\\"$c2\\\",\\\"$17e\\\",1],[\\\"$\\\",\\\"p\\\",null,{\\\"children\\\":\\\"맡긴 일에서 열린 상세\\\"},\\\"$c2\\\",\\\"$17f\\\",1]]},\\\"$c2\\\",\\\"$17d\\\",1],[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"pos-head-store\\\",\\\"children\\\":[\\\"$\\\",\\\"$L182\\\",null,{\\\"stores\\\":[{\\\"id\\\":\\\"22222222-2222-4222-8222-222222222222\\\",\\\"name\\\":\\\"성수점\\\",\\\"address\\\":\\\"서울 성동구 성수동 1\\\",\\\"mapState\\\":\\\"MATCH_CONFIRMED\\\",\\\"onboardingState\\\":\\\"STORE_ACTIVE\\\",\\\"mapPlaceRef\\\":null,\\\"candidates\\\":[],\\\"mapSearchAttempted\\\":true},{\\\"id\\\":\\\"66666666-6666-4666-8666-666666666622\\\",\\\"name\\\":\\\"M3 synthetic B\\\",\\\"address\\\":\\\"synthetic\\\",\\\"mapState\\\":\\\"MATCH_PENDING\\\",\\\"onboardingState\\\":\\\"STORE_DRAFT\\\",\\\"mapPlaceRef\\\":null,\\\"candidates\\\":[],\\\"mapSearchAttempted\\\":true}],\\\"selectedId\\\":\\\"22222222-2222-4222-8222-222222222222\\\"},\\\"$c2\\\",\\\"$181\\\",1]},\\\"$c2\\\",\\\"$180\\\",1]]},\\\"$c2\\\",\\\"$17c\\\",1],\\\"$183\\\",[\\\"$\\\",\\\"$59\\\",null,{\\\"fallback\\\":null,\\\"children\\\":[\\\"$\\\",\\\"$L20a\\\",null,{\\\"stores\\\":\\\"$4a:props:children:2:props:children:0:props:children:1:props:children:props:stores\\\",\\\"selectedId\\\":\\\"22222222-2222-4222-8222-222222222222\\\"},\\\"$c2\\\",\\\"$209\\\",1]},\\\"$c2\\\",\\\"$208\\\",1],\\\"$undefined\\\",[\\\"$\\\",\\\"main\\\",null,{\\\"id\\\":\\\"pos-content\\\",\\\"className\\\":\\\"pos-content\\\",\\\"tabIndex\\\":-1,\\\"children\\\":[[\\\"$\\\",\\\"$L20d\\\",null,{},\\\"$c2\\\",\\\"$20c\\\",1],[\\\"$20e\\\",[\\\"$\\\",\\\"$L219\\\",null,{\\\"bundle\\\":{\\\"detail\\\":{\\\"case\\\":{\\\"case_id\\\":\\\"e7373537-99d8-5a0d-af7d-fc0742c8566c\\\",\\\"store_id\\\":\\\"22222222-2222-4222-8222-222222222222\\\",\\\"feature_id\\\":\\\"F03\\\",\\\"primary_capability_id\\\":\\\"peo01\\\",\\\"kind\\\":\\\"task\\\",\\\"title\\\":\\\"맡긴 업무\\\",\\\"lifecycle\\\":\\\"monitoring\\\",\\\"severity\\\":\\\"normal\\\",\\\"user_attention\\\":\\\"none\\\",\\\"confidence\\\":1,\\\"freshness\\\":{\\\"source_mode\\\":\\\"USER_INPUT\\\",\\\"observed_at\\\":\\\"2026-10-06T05:44:23.591273Z\\\",\\\"watermark\\\":\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\",\\\"stale_after\\\":\\\"2026-10-13T05:44:23.591273Z\\\",\\\"is_stale\\\":false,\\\"missing_fields\\\":[],\\\"completeness_ratio\\\":1},\\\"delivery_evidence_level\\\":\\\"LOCAL_INTEGRATED\\\",\\\"data_source_mode\\\":\\\"USER_INPUT\\\",\\\"effect_capability\\\":\\\"PROPOSAL_ONLY\\\",\\\"execution_status\\\":\\\"not_executed\\\",\\\"status_basis\\\":\\\"INTERNAL_STATE\\\",\\\"retry_state\\\":\\\"NONE\\\",\\\"cancel_outcome\\\":\\\"NONE\\\",\\\"available_actions\\\":[\\\"takeover\\\"],\\\"evidence_count\\\":3,\\\"version\\\":2,\\\"updated_at\\\":\\\"2026-10-06T07:29:58.330498Z\\\"},\\\"summary\\\":\\\"맡긴 업무\\\",\\\"goal\\\":\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\",\\\"reviewed_goal\\\":\\\"고정 모델 시연: 직원에게 대체근무 가능 시간을 문의합니다.\\\",\\\"state\\\":\\\"monitoring\\\",\\\"state_reason\\\":\\\"\\\",\\\"plan_steps\\\":[],\\\"canonical_facts\\\":[{\\\"ref\\\":\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\"}],\\\"evidence\\\":[{\\\"ref\\\":\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\"},{\\\"ref\\\":\\\"intent-command:ddf741ed-99d8-5e34-9994-326913dcf3fd\\\"},{\\\"ref\\\":\\\"source-receipt:5f28a428-c6a8-4b23-822f-0de7f7a80bd1\\\"}],\\\"policy_snapshot_summary\\\":{\\\"refs\\\":[]},\\\"approvals\\\":[],\\\"execution_receipts\\\":[],\\\"execution_status\\\":\\\"not_executed\\\",\\\"retry_state\\\":\\\"NONE\\\",\\\"execution_next_check_at\\\":\\\"2026-10-06T07:29:59.330498Z\\\",\\\"next_check_state\\\":\\\"overdue\\\",\\\"next_check_commitment_id\\\":\\\"99a1e5d1-5a15-5725-932d-06985325ffd7\\\",\\\"next_check_display\\\":\\\"disconnected\\\",\\\"stop_progress\\\":{\\\"state\\\":\\\"none\\\",\\\"delivery\\\":\\\"none\\\"},\\\"due_at\\\":null,\\\"waiting_for\\\":null,\\\"reassessment_pending\\\":false,\\\"cancel_outcome\\\":\\\"NONE\\\",\\\"status_basis\\\":\\\"INTERNAL_STATE\\\",\\\"last_receipt_at\\\":null,\\\"timeline_cursor\\\":\\\"4d2c01c2-3608-5e02-bf94-a52f81de034d\\\",\\\"available_actions\\\":[\\\"takeover\\\"],\\\"privacy_notice\\\":null,\\\"completion_status\\\":\\\"not_satisfied\\\",\\\"forbidden_claims\\\":[\\\"provider_delivery_without_normalized_receipt\\\",\\\"business_completion_without_completion_predicate\\\"],\\\"limitations\\\":[]},\\\"events\\\":{\\\"items\\\":[{\\\"event_id\\\":\\\"75461f63-5be9-5a0e-a96e-7c4a0efea5f2\\\",\\\"event_type\\\":\\\"case.opened\\\",\\\"actor_type\\\":\\\"product_user\\\",\\\"actor_ref\\\":\\\"00000000-0000-4000-8000-0000000000a1\\\",\\\"source_type\\\":\\\"manager_intent\\\",\\\"source_ref\\\":\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\",\\\"occurred_at\\\":\\\"2026-10-06T05:44:23.591273Z\\\",\\\"ingested_at\\\":\\\"2026-10-06T05:44:23.591273Z\\\",\\\"payload_ref\\\":\\\"case-event:75461f63-5be9-5a0e-a96e-7c4a0efea5f2\\\",\\\"payload_hash\\\":\\\"543a69e70618cdf0ab9db7ecf85e45a60f5f262e05faa40f930a7c3ac5ce791c\\\",\\\"evidence_refs\\\":[\\\"accepted-intent:f8ba5629-c0bd-5e78-a795-7acc1ba6e8ba\\\",\\\"intent-command:ddf741ed-99d8-5e34-9994-326913dcf3fd\\\"],\\\"runtime_identity_ref\\\":null,\\\"policy_snapshot_ref\\\":null,\\\"redaction_profile\\\":\\\"audit_safe_v1\\\"},{\\\"event_id\\\":\\\"4d2c01c2-3608-5e02-bf94-a52f81de034d\\\",\\\"event_type\\\":\\\"case.source_data_awaited\\\",\\\"actor_type\\\":\\\"manager_agent\\\",\\\"actor_ref\\\":\\\"manager-source-events\\\",\\\"source_type\\\":\\\"manager_source_event\\\",\\\"source_ref\\\":\\\"source-receipt:5f28a428-c6a8-4b23-822f-0de7f7a80bd1\\\",\\\"occurred_at\\\":\\\"2026-10-06T07:29:58.330498Z\\\",\\\"ingested_at\\\":\\\"2026-10-06T07:29:58.330498Z\\\",\\\"payload_ref\\\":\\\"case-event:4d2c01c2-3608-5e02-bf94-a52f81de034d\\\",\\\"payload_hash\\\":\\\"07eec757b00495ddce2ffdabba4adeb853f1675b305ddcfaa1346d1bbb61adc1\\\",\\\"evidence_refs\\\":[\\\"source-receipt:5f28a428-c6a8-4b23-822f-0de7f7a80bd1\\\"],\\\"runtime_identity_ref\\\":null,\\\"policy_snapshot_ref\\\":null,\\\"redaction_profile\\\":\\\"audit_safe_v1\\\"}],\\\"next_cursor\\\":null}},\\\"storeName\\\":\\\"성수점\\\",\\\"shellStoreId\\\":\\\"22222222-2222-4222-8222-222222222222\\\"},\\\"$4b\\\",\\\"$218\\\",1]]]},\\\"$c2\\\",\\\"$20b\\\",1]]},\\\"$c2\\\",\\\"$17b\\\",1],false,\\\"$L21a\\\"]},\\\"$c2\\\",\\\"$ec\\\",1]\\n\"])self.__next_f.push([1,\"23f:I[\\\"[project]/web/components/assistant/AssistantPanel.tsx [app-client] (ecmascript)\\\",[\\\"/_next/static/chunks/0xvr_next_dist_0rgs47s._.js\\\",\\\"/_next/static/chunks/web_app_layout_tsx_0l1tiq-._.js\\\",\\\"/_next/static/chunks/web_1_141fr._.js\\\",\\\"/_next/static/chunks/0xvr_next_0j7hebx._.js\\\",\\\"/_next/static/chunks/web_app_cases_%5BcaseId%5D_page_tsx_0lk_gql._.js\\\"],\\\"AssistantPanel\\\"]\\n203:D\\\"$21c\\\"\\n21d:D\\\"$21f\\\"\\n21d:D\\\"$21e\\\"\\n21d:D\\\"$221\\\"\\n21d:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/651af7cd-6c3e-5be1-8532-861f34a47f4d\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$21e\\\",\\\"$220\\\",1]\\n203:[\\\"$\\\",\\\"li\\\",\\\"case:651af7cd-6c3e-5be1-8532-861f34a47f4d\\\",{\\\"children\\\":[\\\"$21d\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$222\\\",1]]},\\\"$184\\\",\\\"$21b\\\",0]\\n204:D\\\"$224\\\"\\n225:D\\\"$227\\\"\\n225:D\\\"$226\\\"\\n225:D\\\"$229\\\"\\n225:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/9ab27d53-6f0f-59bd-a388-f34a05275b63\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$226\\\",\\\"$228\\\",1]\\n204:[\\\"$\\\",\\\"li\\\",\\\"case:9ab27d53-6f0f-59bd-a388-f34a05275b63\\\",{\\\"children\\\":[\\\"$225\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$22a\\\",1]]},\\\"$184\\\",\\\"$223\\\",0]\\n205:D\\\"$22c\\\"\\n22d:D\\\"$22f\\\"\\n22d:D\\\"$22e\\\"\\n22d:D\\\"$231\\\"\\n22d:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/d25e7f96-b446-5fa8-8c37-f552b33b6ee3\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$22e\\\",\\\"$230\\\",1]\\n205:[\\\"$\\\",\\\"li\\\",\\\"case:d25e7f96-b446-5fa8-8c37-f552b33b6ee3\\\",{\\\"children\\\":[\\\"$22d\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$232\\\",1]]},\\\"$184\\\",\\\"$22b\\\",0]\\n206:D\\\"$234\\\"\\n235:D\\\"$237\\\"\\n235:D\\\"$236\\\"\\n235:D\\\"$239\\\"\\n235:[\\\"$\\\",\\\"$L3e\\\",null,{\\\"href\\\":\\\"/cases/ec0eedc0-352c-54a5-8e59-34a5c1bf7bff\\\",\\\"children\\\":\\\"근무 결원 조정 필요\\\"},\\\"$236\\\",\\\"$238\\\",1]\\n206:[\\\"$\\\",\\\"li\\\",\\\"case:ec0eedc0-352c-54a5-8e59-34a5c1bf7bff\\\",{\\\"children\\\":[\\\"$235\\\",[\\\"$\\\",\\\"span\\\",null,{\\\"className\\\":\\\"reg-hint\\\",\\\"children\\\":[\\\"성수점\\\",\\\" · \\\",\\\"근무표\\\"]},\\\"$184\\\",\\\"$23a\\\",1]]},\\\"$184\\\",\\\"$233\\\",0]\\n207:D\\\"$23c\\\"\\n207:[\\\"$\\\",\\\"p\\\",null,{\\\"className\\\":\\\"urgent-disclaimer\\\",\\\"children\\\":\\\"이 서비스는 119 신고나 관계기관 신고를 대신하지 않습니다. 위급한 상황이면 먼저 신고해 주세요.\\\"},\\\"$184\\\",\\\"$23b\\\",1]\\n21a:D\\\"$23e\\\"\\n21a:[\\\"$\\\",\\\"$L23f\\\",null,{\\\"screenKey\\\":\\\"today\\\"},\\\"$c2\\\",\\\"$23d\\\",1]\\n\"])"
+```
+
+# Test source
+
+```ts
+  1  | import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+  2  | import { spawnSync } from 'node:child_process';
+  3  | import { mkdirSync, writeFileSync } from 'node:fs';
+  4  | import { join } from 'node:path';
+  5  | import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+  6  | import { MANAGER_APP_DSN, MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+  7  | import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+  8  | 
+  9  | const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-reviewed-goal/browser';
+  10 | const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+  11 | const phase = process.env.INTENT_RESTORE_PHASE!;
+  12 | 
+  13 | function probe(): any {
+  14 |   const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python',
+  15 |     join(root, 'fixtures/goal.py'), 'probe', MANAGER_APP_DSN, MANAGER_ADMIN_DSN], {
+  16 |     cwd: repo, encoding: 'utf8', timeout: 90000, shell: false,
+  17 |     env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN),
+  18 |       UV_CACHE_DIR: '/tmp/storemanager-m3-uv-cache', UV_NO_SYNC: '1', PYTHONDONTWRITEBYTECODE: '1' },
+  19 |   });
+  20 |   expect(result.status, result.stderr || result.error?.name).toBe(0);
+  21 |   return JSON.parse(result.stdout);
+  22 | }
+  23 | 
+  24 | test('원 접수 업무의 검토 목표를 cold 상세·새로고침에서 읽고 기존 기록을 보존한다', async ({ browser }) => {
+  25 |   const artifacts = join(root, 'artifacts', phase);
+  26 |   mkdirSync(artifacts, { recursive: true });
+  27 |   const before = probe();
+  28 |   writeFileSync(join(artifacts, 'oracle-before.json'), JSON.stringify(before, null, 2));
+  29 |   const owner = await identity(browser, 'owner', true);
+  30 |   const staff = await identity(browser, 'staffA', true);
+  31 |   const commands: string[] = [];
+  32 |   owner.page.on('request', request => {
+  33 |     if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/manager/')) {
+  34 |       commands.push(new URL(request.url()).pathname);
+  35 |     }
+  36 |   });
+  37 |   try {
+  38 |     for (let round = 0; round < 2; round++) {
+  39 |       const response = await owner.context.request.get(`/api/manager/cases/${before.case_id}`);
+  40 |       expect(response.status()).toBe(200);
+  41 |       const detail = await response.json();
+  42 |       expect(detail.reviewed_goal).toBe(before.expected_reviewed_goal);
+  43 |       expect(detail.goal).toBe(`accepted-intent:${before.original_outcome.snapshot_id}`);
+  44 |       if (round) await owner.page.reload();
+  45 |       else await owner.page.goto(`/cases/${before.case_id}?from=work`);
+  46 |       const card = owner.page.locator('section.case-card').filter({
+  47 |         has: owner.page.getByRole('heading', { name: '목표와 현재 판단' }),
+  48 |       });
+  49 |       await expect(card.getByText(before.expected_reviewed_goal, { exact: true })).toBeVisible();
+> 50 |       expect(await owner.page.locator('body').textContent()).not.toContain('accepted-intent:');
+     |                                                                  ^ Error: expect(received).not.toContain(expected) // indexOf
+  51 |       for (const width of [320, 375, 390]) {
+  52 |         await owner.page.setViewportSize({ width, height: 844 });
+  53 |         expect(await owner.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  54 |         if (!round) await card.screenshot({ path: join(artifacts, `reviewed-goal-${width}.png`) });
+  55 |       }
+  56 |     }
+  57 |     const denied = await staff.context.request.get(`/api/manager/cases/${before.case_id}`);
+  58 |     expect([403, 404]).toContain(denied.status());
+  59 |     expect(commands).toEqual([]);
+  60 |     expect(probe()).toEqual(before);
+  61 |     writeFileSync(join(artifacts, 'acceptance.json'), JSON.stringify({
+  62 |       case_id: before.case_id, original_command_receipt: before.original_receipt,
+  63 |       reviewed_goal: before.expected_reviewed_goal, cold_and_reload: true,
+  64 |       manager_POST_requests: 0, all_existing_public_table_rows_unchanged: true,
+  65 |       new_model_calls: 0, new_commands: 0, new_effects: 0, staff_forbidden: true,
+  66 |       readable_widths: [320, 375, 390],
+  67 |     }, null, 2));
+  68 |   } finally {
+  69 |     await owner.context.close();
+  70 |     await staff.context.close();
+  71 |     const after = probe();
+  72 |     writeFileSync(join(artifacts, 'oracle-after.json'), JSON.stringify(after, null, 2));
+  73 |     expect(after).toEqual(before);
+  74 |   }
+  75 | });
+  76 | 
+```

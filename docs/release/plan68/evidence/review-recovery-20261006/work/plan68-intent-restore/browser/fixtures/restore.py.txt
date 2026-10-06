@@ -1,0 +1,25 @@
+"""Read-only existing synthetic APP acceptance; no migration, tick, reseed or command."""
+from pathlib import Path
+import sys,json
+sys.path.insert(0,'/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures')
+from contact_app import connection,cli
+from psycopg import sql
+from psycopg.rows import dict_row
+SOURCE=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/fixture-state.json')
+state=json.loads(SOURCE.read_text())
+CASE=state['contact_preparation']['case_id']
+MESSAGE=state['message_id']
+def probe(admin):
+ with connection(admin,row_factory=dict_row) as c:
+  tables=c.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' ORDER BY c.relname").fetchall()
+  hashes={r['relname']:tuple(x['hash'] for x in c.execute(sql.SQL('SELECT md5(to_jsonb(r)::text) hash FROM {} r ORDER BY hash').format(sql.Identifier('public',r['relname']))).fetchall()) for r in tables}
+  snapshot=c.execute('SELECT * FROM agent_accepted_intent_snapshots WHERE case_id=%s',(CASE,)).fetchone();assert snapshot
+  assert c.execute('SELECT statement_timestamp()<%s fresh',(snapshot['expires_at'],)).fetchone()['fresh']
+  receipt=c.execute('SELECT response FROM agent_intent_commands WHERE command_receipt_id=%s',(snapshot['command_receipt_id'],)).fetchone()['response']
+  [outcome]=[x for x in receipt['outcomes'] if x['snapshot_id']==str(snapshot['snapshot_id'])]
+  message=c.execute('SELECT conversation_id FROM agent_conversation_messages WHERE message_id=%s',(MESSAGE,)).fetchone();assert message
+ return {'table_hashes':hashes,'case_id':CASE,'message_id':MESSAGE,'conversation_id':str(message['conversation_id']),'tag':state['tag'],'original_receipt':str(snapshot['command_receipt_id']),'original_outcome':outcome,'model_calls':0,'new_commands':0,'new_effects':0}
+def main(command,app,admin,args):
+ if command=='probe' and not args:return probe(admin)
+ raise RuntimeError('restore fixture is strictly read-only probe')
+if __name__=='__main__':cli(main)

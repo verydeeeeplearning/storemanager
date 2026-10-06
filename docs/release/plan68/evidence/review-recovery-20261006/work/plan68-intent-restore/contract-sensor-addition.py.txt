@@ -1,0 +1,8 @@
+def test_accepted_review_restore_requires_current_items_and_access_without_a_command():
+    """A read has no command key and returns bounded original receipt projections."""
+    parameters = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).parameters
+    assert set(parameters) == {"self", "items", "access"}
+    for name in ("items", "access"):
+        assert parameters[name].default is inspect.Parameter.empty
+    annotation = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).return_annotation
+    assert annotation == "tuple[ManagerIntentAcceptedReview, ...]"

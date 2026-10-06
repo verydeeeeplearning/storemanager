@@ -1,0 +1,43 @@
+"""Unexecuted: add actual RED tests only after every canonical owner has stopped."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+REPO = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ROOT = Path(__file__).parent
+workers = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+assert not [line for line in workers.splitlines()
+            if str(REPO) in line and any(word in line for word in
+                ('uvicorn', 'next dev', 'playwright test', 'pytest'))
+            and 'python3 -' not in line], 'Keep the frozen canonical owner undisturbed'
+record = ROOT / 'applied-red-tests.json'
+assert not record.exists(), 'Retain the original mutation record'
+manifest = json.loads((ROOT / 'implementation-draft-manifest.json').read_text())
+for item in manifest['files']:
+    assert hashlib.sha256((REPO / item['path']).read_bytes()).hexdigest() == item['before_sha256']
+tests = {
+    'test/integration/test_manager_intent_restore_pg.py': ROOT / 'test_manager_intent_restore_pg.py.txt',
+    'web/components/ManagerConversationSurface.restore.test.tsx': ROOT / 'ManagerConversationSurface.restore.test.tsx.txt',
+}
+assert all(not (REPO / path).exists() for path in tests)
+contract = REPO / 'test/unit/domain/test_runtime_contracts.py'
+original_contract = contract.read_bytes()
+addition = (ROOT / 'contract-sensor-addition.py.txt').read_bytes()
+assert b'def test_accepted_review_restore_requires_current_items_and_access_without_a_command' not in original_contract
+(ROOT / 'test_runtime_contracts.before.py.txt').write_bytes(original_contract)
+changes = []
+for path, source in tests.items():
+    contents = source.read_bytes()
+    (REPO / path).write_bytes(contents)
+    changes.append({'path': path, 'before': None,
+                    'after_sha256': hashlib.sha256(contents).hexdigest()})
+contract.write_bytes(original_contract.rstrip() + b'\n\n\n' + addition)
+changes.append({'path': str(contract.relative_to(REPO)),
+                'before_sha256': hashlib.sha256(original_contract).hexdigest(),
+                'after_sha256': hashlib.sha256(contract.read_bytes()).hexdigest()})
+record.write_text(json.dumps({'applied_at': datetime.now(timezone.utc).isoformat(),
+                            'changes': changes, 'implementation_applied': False,
+                            'RED_or_GREEN_executed': False}, indent=2) + '\n')
+print(str(record))

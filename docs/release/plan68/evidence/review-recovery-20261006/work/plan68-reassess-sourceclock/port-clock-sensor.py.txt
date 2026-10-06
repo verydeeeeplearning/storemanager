@@ -1,0 +1,7 @@
+def test_reassessment_source_clock_has_a_current_context_and_input_contract():
+    from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
+
+    signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)
+    assert tuple(signature.parameters) == ("self", "context", "value")
+    assert all(p.default is inspect.Parameter.empty for p in signature.parameters.values())
+    assert signature.return_annotation == "datetime"

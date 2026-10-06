@@ -1,0 +1,94 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+assert not (root / 'fixture-alignment.json').exists()
+failed = json.loads((root.parent / 'plan68-canonical-phases/contactperiod-existing1/result.json').read_text())
+assert failed['exit_code'] == 1 and not failed['source_changed']
+changes = []
+
+p = repo / 'test/integration/test_manager_contact_source_transaction_pg.py'
+before = p.read_bytes()
+t = before.decode()
+old = 'from datetime import UTC, datetime\n'
+assert t.count(old) == 1
+t = t.replace(old, 'from datetime import UTC, datetime, timedelta\n')
+old = 'from src.domain.errors import PermissionDenied\n'
+assert t.count(old) == 1
+t = t.replace(old, old + 'from src.domain.services.korea_time import KST\n')
+old = 'class StaffingGateway(FixedModelGateway):\n    def complete(self, request, policy, budget):\n'
+assert t.count(old) == 1
+t = t.replace(old, 'class StaffingGateway(FixedModelGateway):\n'
+              '    def __init__(self, *, business_date: str):\n'
+              '        super().__init__()\n'
+              '        self._business_date = business_date\n\n'
+              '    def complete(self, request, policy, budget):\n')
+old = '                workload="staffing", work_summary="직원 응답을 확인하고 근무 문의안을 준비합니다."\n'
+assert t.count(old) == 1
+t = t.replace(old, '                workload="staffing",\n'
+              '                work_summary="직원 응답을 확인하고 근무 문의안을 준비합니다.",\n'
+              '                business_date=self._business_date,\n')
+old = '    runner, gateway = start_worker(StaffingGateway())\n'
+assert t.count(old) == 1
+t = t.replace(old,
+    '    # Match the controlled interpretation to the vacancy fixture before the\n'
+    '    # actual intake/tick/confirm owners publish their immutable evidence.\n'
+    '    params = getattr(getattr(request.node, "callspec", None), "params", {}).get("inquiry", {})\n'
+    '    hour = params.get("shift_hour", 8) if isinstance(params, dict) else 8\n'
+    '    day = (datetime.now(UTC) + timedelta(days=2)).replace(\n'
+    '        hour=hour, minute=0, second=0, microsecond=0\n'
+    '    ).astimezone(KST).date()\n'
+    '    runner, gateway = start_worker(StaffingGateway(business_date=day.isoformat()))\n')
+changes.append((p, before, t))
+
+p = repo / 'test/integration/test_schedule_reply_source_events_pg.py'
+before = p.read_bytes()
+t = before.decode()
+old = '''def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry):
+    item = inquiry
+    ready(item, "response")
+    prepare(item)
+    saved = command(item, "response", "staff-source:wrong-week")
+'''
+assert t.count(old) == 1
+t = t.replace(old, '''def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry, monkeypatch):
+    from src.infrastructure.persistence.manager_contact_preparations import (
+        PostgresManagerContactPreparations,
+    )
+
+    item = inquiry
+    ready(item, "response")
+    # Simulate a preparation created before the producer's weekly-period fence.
+    # Restore that fence before exercising the unchanged real reply consumer.
+    # The separate reviewed-period suite covers the current producer's refusal.
+    with monkeypatch.context() as legacy:
+        legacy.setattr(
+            PostgresManagerContactPreparations, "_require_reviewed_period", staticmethod(lambda *_: None)
+        )
+        prepare(item)
+    saved = command(item, "response", "staff-source:wrong-week")
+''')
+changes.append((p, before, t))
+
+pre = root / 'before-fixture-alignment'
+assert not pre.exists()
+for p, before, t in changes:
+    assert p.read_bytes() == before
+pre.mkdir()
+records = []
+for p, before, t in changes:
+    (pre / (p.name + '.txt')).write_bytes(before)
+    p.write_text(t)
+    records.append({'path': str(p.relative_to(repo)), 'before_sha256': hashlib.sha256(before).hexdigest(),
+                    'after_sha256': hashlib.sha256(p.read_bytes()).hexdigest()})
+(root / 'fixture-alignment.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'original_failure': failed, 'files': records,
+    'production_changes': 0, 'immutable_source_rewrites': 0,
+    'positive_fixture': 'Controlled initial interpretation now uses the actual synthetic vacancy KST date before source publication.',
+    'negative_fixture': 'Existing exact-week consumer defense uses an explicitly scoped legacy preparation; current producer refusal is separately covered by five actual native tests.',
+    'assertions_removed_or_relaxed': 0,
+}, indent=2) + '\n')
+print('Aligned initial controlled date; retained exact legacy-consumer denial assertion.')

@@ -465,7 +465,8 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
               */}
               <div>
                 <dt>목표</dt>
-                <dd title={detail.goal}>{goalLabel(detail.goal)}</dd>
+                <dd>{detail.reviewed_goal ?? (detail.goal.startsWith('accepted-intent:')
+                  ? detail.case.title : goalLabel(detail.goal))}</dd>
               </div>
               {/* 🔴 `manager.py:1071` 이 여기에 `"durable ManagerCase snapshot version N"` 을 넣는다. */}
               {dropInternalText(detail.state_reason) && (

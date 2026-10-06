@@ -1,0 +1,6 @@
+{
+  "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-intent-restore/browser/run.py",
+  "source_sha256": "bd90e5cf311d261e76ed0eedb5f7170ff078c5550e382d3ee38996507c3e6b39",
+  "runner_sha256": "cb1c0a44ce52ddfd0685188641cd34bdc149937662dd79671de0753d68031b73",
+  "changes": "Include original read-only probe dependency and qualify reviewed-goal scope; runner mechanics unchanged."
+}

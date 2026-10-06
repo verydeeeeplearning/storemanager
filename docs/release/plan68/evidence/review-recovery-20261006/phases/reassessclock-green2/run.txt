@@ -1,0 +1,121 @@
+........F............................................................... [ 96%]
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+___ test_current_policy_revocation_before_first_provider_blocks_reassessment ___
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x112...-4347-bb4e-d683dd27ed8a', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+reassess_worker = <function reassess_worker.<locals>.build at 0x112081dd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x112702f90>
+
+    def test_current_policy_revocation_before_first_provider_blocks_reassessment(
+        env, reassess_worker, monkeypatch
+    ):
+        from psycopg.types.json import Jsonb
+        from src.infrastructure.persistence.manager_reassessment_store import (
+            PostgresManagerReassessments,
+        )
+    
+        from test.integration.test_manager_reassessment_tick_e2e_pg import _reservations
+        from test.integration.test_manager_recheck_tick_e2e_pg import rows, wait_until_due
+    
+        original_validate = PostgresManagerReassessments.validate_input
+        checked = []
+    
+        def validate_then_revoke(self, context, value):
+            checked_at = original_validate(self, context, value)
+            checked.append(checked_at)
+            if len(checked) == 1:
+                # The first real source check is valid. The next provider guard must
+                # re-read the actual policy after this committed change.
+                env["admin"].execute(
+                    "UPDATE tenant_policies SET allowed_models=%s WHERE tenant_id=%s",
+                    (Jsonb([]), env["access"].tenant_id),
+                )
+            return checked_at
+    
+        monkeypatch.setattr(PostgresManagerReassessments, "validate_input", validate_then_revoke)
+        runner, gateway, _ = reassess_worker()
+        case_id = _monitoring_with_baseline(env, runner, monkeypatch)
+        original_decisions = _decisions(env, case_id)
+        _changed_round(env, runner, case_id, _save_sale)
+        active = [row for row in _reservations(env, case_id) if row["status"] == "active"]
+        assert len(active) == 1
+        wait_until_due(active[0]["due_at"])
+        runner()
+>       assert len(checked) == 1, "the second source check must refuse the revoked current policy"
+E       AssertionError: the second source check must refuse the revoked current policy
+E       assert 3 == 1
+E        +  where 3 = len([datetime.datetime(2026, 10, 6, 11, 51, 6, 686783, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 1...o.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 10, 6, 11, 51, 6, 743821, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))])
+
+test/integration/test_manager_reassessment_source_clock_pg.py:91: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T11:51:00.096034+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "path": "/v1/manager/intents", "status": 200, "duration_ms": 88, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.096624+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=1b8f1330-d384-4838-9c38-53f0fd747c07 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.170772+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "path": "/v1/manager/intents/confirm", "status": 200, "duration_ms": 73, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.171356+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.203769+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "path": "/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982", "status": 200, "duration_ms": 31, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.204465+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.229141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "path": "/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/acknowledge", "status": 200, "duration_ms": 24, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.229726+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/acknowledge \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.252163+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "path": "/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/takeover", "status": 200, "duration_ms": 21, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.252809+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/takeover \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.291997+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "path": "/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/resume-monitoring", "status": 200, "duration_ms": 38, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T11:51:00.292607+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/resume-monitoring \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T11:51:06.974661+00:00", "message": "tick run failed run=48493675-aa6b-54cb-9c22-8b1f8118aefc failure_class=policy_denied error=PermissionDenied", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=1b8f1330-d384-4838-9c38-53f0fd747c07 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/acknowledge "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/takeover "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/43cea10e-a1e0-5160-a479-8043d1278982/resume-monitoring "HTTP/1.1 200 OK"
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=48493675-aa6b-54cb-9c22-8b1f8118aefc failure_class=policy_denied error=PermissionDenied
+___ test_reassessment_source_clock_has_a_current_context_and_input_contract ____
+
+    def test_reassessment_source_clock_has_a_current_context_and_input_contract():
+        from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
+    
+>       assert ports.ManagerReassessmentSourcePort is ManagerReassessmentSourcePort
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'src.domain.interfaces.ports' has no attribute 'ManagerReassessmentSourcePort'. Did you mean: 'ManagerMessageInputSourcePort'?
+
+test/unit/domain/test_runtime_contracts.py:1758: AttributeError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+9.13s call     test/integration/test_manager_reassessment_source_clock_pg.py::test_current_policy_revocation_before_first_provider_blocks_reassessment
+8.94s call     test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1]
+8.92s call     test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1]
+1.08s setup    test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1]
+0.36s setup    test/integration/test_manager_reassessment_source_clock_pg.py::test_current_policy_revocation_before_first_provider_blocks_reassessment
+0.35s setup    test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1]
+0.07s call     test/unit/domain/test_runtime_contracts.py::test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter
+0.01s call     test/unit/agents/test_manager_reassess_intelligence.py::test_the_tool_record_stops_at_its_stored_bound
+0.01s call     test/unit/agents/test_manager_reassessment_source_clock.py::test_freshness_is_rechecked_before_the_provider_after_an_executed_tool
+0.01s call     test/unit/agents/test_manager_reassess_intelligence.py::test_an_exhausted_model_call_budget_stops_the_judgement
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_reassessment_source_clock_pg.py::test_current_policy_revocation_before_first_provider_blocks_reassessment
+FAILED test/unit/domain/test_runtime_contracts.py::test_reassessment_source_clock_has_a_current_context_and_input_contract
+2 failed, 73 passed, 1 warning in 29.69s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111b7ab90>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111b7ab90>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

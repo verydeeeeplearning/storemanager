@@ -1,0 +1,975 @@
+
+> naega-store-manager-e2e@0.1.0 verify:web /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run typecheck && pnpm --dir web lint && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs && pnpm --dir archive/mobile test && pnpm run api:check
+
+
+> naega-store-manager-e2e@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit
+
+
+> @store-os/mobile@0.1.0 typecheck /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile
+> tsc --noEmit
+
+
+> naega-store-manager-e2e@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm --dir web run typecheck:e2e
+
+
+> @store-os/web@0.1.0 typecheck:e2e /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> tsc --noEmit -p ../e2e/tsconfig.json
+
+
+> @store-os/web@0.1.0 lint /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> eslint . --max-warnings 35
+
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/global-error.tsx
+  41:15  warning  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+  41:15  warning  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx
+  118:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx:118:3
+  116 |   const [grace, setGrace] = useState<ReadonlyMap<string, Grace>>(new Map());
+  117 |   const graceRef = useRef(grace);
+> 118 |   graceRef.current = grace;
+      |   ^^^^^^^^^^^^^^^^ Cannot update ref during render
+  119 |   const readGenerationRef = useRef(0);
+  120 |   const mountedRef = useRef(false);
+  121 |   /** 🔒 카운트다운을 다시 그리기 위한 박자. 값 자체에는 뜻이 없다. */                                                                                                                        react-hooks/refs
+  694:71  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ApprovalQueue.tsx:694:71
+  692 |                         <>
+  693 |                           <span className="tbl-grace" role="status">
+> 694 |                             {Math.max(1, Math.ceil((waiting.firesAt - Date.now()) / 1000))}초 뒤{' '}
+      |                                                                       ^^^^^^^^^^ Cannot call impure function
+  695 |                             {waiting.decision === 'approve' ? '승인' : '반려'}합니다
+  696 |                           </span>
+  697 |                           <button  react-hooks/purity
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/AvailabilityForm.tsx
+  66:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/AvailabilityForm.tsx:66:5
+  64 |   //    있다가 다음 제출에서 409 를 맞고, 사용자는 왜인지 알 수 없다.
+  65 |   useEffect(() => {
+> 66 |     setDays(draftFromSubmission(availability));
+     |     ^^^^^^^ Avoid calling setState() directly within an effect
+  67 |   }, [availability]);
+  68 |
+  69 |   const issues = availabilityIssues(days);  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ConsentSurface.tsx
+  176:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ConsentSurface.tsx:176:10
+  174 |   useEffect(() => {
+  175 |     const controller = new AbortController();
+> 176 |     void refresh(controller.signal);
+      |          ^^^^^^^ Avoid calling setState() directly within an effect
+  177 |     return () => controller.abort();
+  178 |   }, [refresh]);
+  179 |  react-hooks/set-state-in-effect
+  211:9   warning  The 'records' conditional could make the dependencies of useMemo Hook (at line 216) change on every render. To fix this, wrap the initialization of 'records' in its own useMemo() Hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  211:9   warning  The 'records' conditional could make the dependencies of useMemo Hook (at line 224) change on every render. To fix this, wrap the initialization of 'records' in its own useMemo() Hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  221:41  warning  React Hook useMemo has an unnecessary dependency: 'records'. Either exclude it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx
+  142:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx:142:5
+  140 |   useEffect(() => {
+  141 |     const controller = new AbortController();
+> 142 |     setLoad({ kind: 'loading' });
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  143 |     setMessage('');
+  144 |     reload(controller.signal).catch((error: unknown) => {
+  145 |       // 🔒 취소는 실패가 아니다. 떠날 때 취소되는데 그것을 장애로 그리면 오류가 번쩍인다                                                                                                                                                           react-hooks/set-state-in-effect
+  163:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/DelegationPolicySurface.tsx:163:5
+  161 |     const latest = ownVersions(data.versions, featureId).at(-1);
+  162 |     const effective = data.effective.find((item) => item.feature_id === featureId);
+> 163 |     setGoal(latest?.goal ?? effective?.goal ?? '');
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  164 |     setAllowed((latest?.allowed_a0_actions ?? []).join(', '));
+  165 |     setForbidden((latest?.forbidden_actions ?? []).join(', '));
+  166 |     setTargetVersion(latest ? String(latest.version) : '');  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/IncidentOwnerSurface.tsx
+  79:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/IncidentOwnerSurface.tsx:79:10
+  77 |     if (!storeId) return;
+  78 |     const controller = new AbortController();
+> 79 |     void loadIncidents(storeId, controller.signal);
+     |          ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |     return () => controller.abort();
+  81 |   }, [loadIncidents, storeId]);
+  82 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/InviteAccept.tsx
+  79:13  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  84:9   warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LaborCorrectionSection.tsx
+  117:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LaborCorrectionSection.tsx:117:10
+  115 |     if (!storeId) return;
+  116 |     const controller = new AbortController();
+> 117 |     void load(controller.signal);
+      |          ^^^^ Avoid calling setState() directly within an effect
+  118 |     void loadMembers(controller.signal);
+  119 |     return () => controller.abort();
+  120 |   }, [load, loadMembers, storeId]);  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LiveFeatureSurface.tsx
+  122:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/LiveFeatureSurface.tsx:122:10
+  120 |     if (!storeId) return;
+  121 |     const controller = new AbortController();
+> 122 |     void load(storeId, date, controller.signal);
+      |          ^^^^ Avoid calling setState() directly within an effect
+  123 |     return () => controller.abort();
+  124 |   }, [date, load, storeId]);
+  125 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/MemberInvites.tsx
+  105:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/MemberInvites.tsx:105:10
+  103 |   useEffect(() => {
+  104 |     const controller = new AbortController();
+> 105 |     void refresh(controller.signal);
+      |          ^^^^^^^ Avoid calling setState() directly within an effect
+  106 |     return () => controller.abort();
+  107 |   }, [refresh]);
+  108 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/NotificationPreferences.tsx
+  56:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/NotificationPreferences.tsx:56:10
+  54 |   useEffect(() => {
+  55 |     const controller = new AbortController();
+> 56 |     void reload(controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  57 |     return () => controller.abort();
+  58 |   }, [reload]);
+  59 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/PromotionReview.tsx
+  75:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/PromotionReview.tsx:75:10
+  73 |   useEffect(() => {
+  74 |     const controller = new AbortController();
+> 75 |     void reload(controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  76 |     return () => controller.abort();
+  77 |   }, [reload]);
+  78 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleAuthoring.tsx
+   66:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleAuthoring.tsx:66:5
+  64 |   useEffect(() => {
+  65 |     const controller = new AbortController();
+> 66 |     setRows([]); setResult(null); pendingDraft.current = null;
+     |     ^^^^^^^ Avoid calling setState() directly within an effect
+  67 |     if (!revision || !selected) { setRevisionLoad('none'); return () => controller.abort(); }
+  68 |     setRevisionLoad('loading');
+  69 |     void (async () => {  react-hooks/set-state-in-effect
+  105:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleAuthoring.tsx:105:5
+  103 |
+  104 |   useEffect(() => {
+> 105 |     setWeek((current) => (open.includes(current) ? current : (open[0] ?? '')));
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  106 |     // `open` 은 매 렌더 새 배열이라 문자열로 비교한다.
+  107 |   }, [open.join(',')]);
+  108 |                                                                                                              react-hooks/set-state-in-effect
+  107:6  warning  React Hook useEffect has a missing dependency: 'open'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 react-hooks/exhaustive-deps
+  107:7  warning  React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-hooks/exhaustive-deps
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleParticipantAcknowledgement.tsx
+  19:3  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleParticipantAcknowledgement.tsx:19:3
+  17 |   const context = `${storeId}:${dateFrom}:${dateTo}`;
+  18 |   const current = useRef(context);
+> 19 |   current.current = context;
+     |   ^^^^^^^^^^^^^^^ Cannot update ref during render
+  20 |   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  21 |   const [reload, setReload] = useState(0);
+  22 |   const [saving, setSaving] = useState<string | null>(null);                                                                                                                                                                                                                                                                                                                                                     react-hooks/refs
+  30:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleParticipantAcknowledgement.tsx:30:5
+  28 |   useEffect(() => {
+  29 |     const controller = new AbortController();
+> 30 |     setLoad({ kind: 'loading' }); setFailure(null); setSaving(null); setConflict(false);
+     |     ^^^^^^^ Avoid calling setState() directly within an effect
+  31 |     const query = new URLSearchParams({ storeId, dateFrom, dateTo });
+  32 |     void (async () => {
+  33 |       try {  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAttendance.tsx
+  93:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAttendance.tsx:93:10
+  91 |     if (!storeId || !MONTH.test(month)) return;
+  92 |     const controller = new AbortController();
+> 93 |     void loadMonth(storeId, month, controller.signal);
+     |          ^^^^^^^^^ Avoid calling setState() directly within an effect
+  94 |     return () => controller.abort();
+  95 |   }, [loadMonth, month, storeId]);
+  96 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffTaskBoard.tsx
+  99:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffTaskBoard.tsx:99:10
+   97 |
+   98 |   useEffect(() => {
+>  99 |     void reload();
+      |          ^^^^^^ Avoid calling setState() directly within an effect
+  100 |   }, [reload]);
+  101 |
+  102 |   /**  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffToday.tsx
+  79:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffToday.tsx:79:10
+  77 |     if (!storeId) return;
+  78 |     const controller = new AbortController();
+> 79 |     void loadClock(storeId, controller.signal);
+     |          ^^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |     return () => controller.abort();
+  81 |   }, [loadClock, storeId]);
+  82 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StandardConfirmation.tsx
+  90:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StandardConfirmation.tsx:90:10
+  88 |     if (!storeId) return;
+  89 |     const controller = new AbortController();
+> 90 |     void reload(storeId, controller.signal);
+     |          ^^^^^^ Avoid calling setState() directly within an effect
+  91 |     return () => controller.abort();
+  92 |   }, [reload, storeId]);
+  93 |  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StoreAttendanceLedger.tsx
+  103:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StoreAttendanceLedger.tsx:103:10
+  101 |
+  102 |   useEffect(() => {
+> 103 |     void reload();
+      |          ^^^^^^ Avoid calling setState() directly within an effect
+  104 |   }, [reload]);
+  105 |
+  106 |   if (load.kind === 'loading') {  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/TossBillingReturn.tsx
+  55:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/TossBillingReturn.tsx:55:7
+  53 |     const returned = parseTossReturn(new URLSearchParams(query));
+  54 |     if (returned.kind === 'fail') {
+> 55 |       setPhase({ kind: 'failed', message: tossFailureMessage(returned.code) });
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  56 |       return;
+  57 |     }
+  58 |     if (returned.kind === 'invalid') {  react-hooks/set-state-in-effect
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/assistant/AssistantPanel.tsx
+  118:11  warning  Do not use an `<a>` element to navigate to `/notifications/approvals/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx
+  351:9  warning  Error: Cannot reassign variable after render completes
+
+Reassigning `running` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead.
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx:351:9
+  349 |     <ol className="chart-pareto" aria-label={label}>
+  350 |       {sorted.map((item) => {
+> 351 |         running += item.value;
+      |         ^^^^^^^ Cannot reassign `running` after render completes
+  352 |         const cumulative = running / total;
+  353 |         /* 🔒 경계는 **하나뿐**이다. 80% 를 넘는 모든 줄에 표시하면 "상위 몇 개" 라는
+  354 |            문장이 성립하지 않는다. */                         react-hooks/immutability
+  417:5  warning  Error: Cannot reassign variable after render completes
+
+Reassigning `cursor` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead.
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ui/charts.tsx:417:5
+  415 |   const stops = usable.map((part, index) => {
+  416 |     const from = (cursor / total) * 100;
+> 417 |     cursor += part.value;
+      |     ^^^^^^ Cannot reassign `cursor` after render completes
+  418 |     const to = (cursor / total) * 100;
+  419 |     const fill = FILL[part.tone ?? TONES[index % TONES.length]];
+  420 |     return `${fill} ${from.toFixed(3)}% ${to.toFixed(3)}%`;  react-hooks/immutability
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/use-draft.ts
+  43:16  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/use-draft.ts:43:16
+  41 |   useEffect(() => {
+  42 |     const saved = sessionStorage.getItem(`draft:${key}`);
+> 43 |     if (saved) setValue(saved);
+     |                ^^^^^^^^ Avoid calling setState() directly within an effect
+  44 |   }, [key]);
+  45 |
+  46 |   return [  react-hooks/set-state-in-effect
+
+✖ 35 problems (0 errors, 35 warnings)
+
+
+> @store-os/web@0.1.0 test:unit /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> vitest run
+
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  259 passed | 3 skipped (262)
+      Tests  3322 passed | 6 skipped (3328)
+   Start at  20:06:52
+   Duration  33.70s (transform 8.77s, setup 14.93s, import 21.82s, tests 83.05s, environment 92.97s)
+
+TAP version 13
+# (node:89263) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/e2e-mock.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: production never enables the E2E mock
+ok 1 - production never enables the E2E mock
+  ---
+  duration_ms: 0.562959
+  type: 'test'
+  ...
+# Subtest: fixtures need the branch cookie as well as the mock switch
+ok 2 - fixtures need the branch cookie as well as the mock switch
+  ---
+  duration_ms: 0.055959
+  type: 'test'
+  ...
+# Subtest: mock consumers use the production-safe gate
+ok 3 - mock consumers use the production-safe gate
+  ---
+  duration_ms: 0.38
+  type: 'test'
+  ...
+# Subtest: 🔒 갈래 쿠키를 읽는 모든 곳이 안전 게이트를 거친다 (파생 열거)
+ok 4 - 🔒 갈래 쿠키를 읽는 모든 곳이 안전 게이트를 거친다 (파생 열거)
+  ---
+  duration_ms: 20.91025
+  type: 'test'
+  ...
+# Subtest: 🔒 상류가 붙어 있으면 fixture 를 내보내지 않는다 (PLAN_53 Phase 3)
+ok 5 - 🔒 상류가 붙어 있으면 fixture 를 내보내지 않는다 (PLAN_53 Phase 3)
+  ---
+  duration_ms: 15.285875
+  type: 'test'
+  ...
+# Subtest: web action payload matches the strict backend contract
+ok 6 - web action payload matches the strict backend contract
+  ---
+  duration_ms: 0.112291
+  type: 'test'
+  ...
+# Subtest: inquiry mock supports the caller-visible read path
+ok 7 - inquiry mock supports the caller-visible read path
+  ---
+  duration_ms: 0.1105
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.7515
+
+> @store-os/mobile@0.1.0 test /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile
+> node --test lib/*.test.mjs
+
+TAP version 13
+# (node:89280) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/auth-url.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: keeps query errors and lets fragment tokens override query tokens
+ok 1 - keeps query errors and lets fragment tokens override query tokens
+  ---
+  duration_ms: 1.242083
+  type: 'test'
+  ...
+# (node:89281) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/daily-operations.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: projects only server-provided daily tasks, evidence, and source freshness
+ok 2 - projects only server-provided daily tasks, evidence, and source freshness
+  ---
+  duration_ms: 2.4775
+  type: 'test'
+  ...
+# Subtest: does not claim fresh data or fabricate evidence when the server has no records
+ok 3 - does not claim fresh data or fabricate evidence when the server has no records
+  ---
+  duration_ms: 0.190583
+  type: 'test'
+  ...
+# Subtest: fails closed when a daily-status contract is malformed
+ok 4 - fails closed when a daily-status contract is malformed
+  ---
+  duration_ms: 0.174042
+  type: 'test'
+  ...
+# Subtest: builds the existing snake-case daily status query and validates scope
+ok 5 - builds the existing snake-case daily status query and validates scope
+  ---
+  duration_ms: 0.499584
+  type: 'test'
+  ...
+# Subtest: rights copy keeps proposals non-directive and exposes only implemented self actions
+ok 6 - rights copy keeps proposals non-directive and exposes only implemented self actions
+  ---
+  duration_ms: 0.228875
+  type: 'test'
+  ...
+# (node:89282) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/incident-intake.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: builds a structured ref-only incident report with a bounded follow-up
+ok 7 - builds a structured ref-only incident report with a bounded follow-up
+  ---
+  duration_ms: 6.017792
+  type: 'test'
+  ...
+# Subtest: keeps the mobile incident type allowlist aligned with the bounded domain
+ok 8 - keeps the mobile incident type allowlist aligned with the bounded domain
+  ---
+  duration_ms: 0.172125
+  type: 'test'
+  ...
+# Subtest: preserves unknown current danger instead of assuming safety
+ok 9 - preserves unknown current danger instead of assuming safety
+  ---
+  duration_ms: 0.146959
+  type: 'test'
+  ...
+# (node:89283) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/local-telemetry.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: keeps a bounded local-only event contract with no payload or subject fields
+ok 10 - keeps a bounded local-only event contract with no payload or subject fields
+  ---
+  duration_ms: 1.6725
+  type: 'test'
+  ...
+# (node:89284) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/secure-offline-queue.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fails closed when protected storage is unavailable
+ok 11 - fails closed when protected storage is unavailable
+  ---
+  duration_ms: 5.54325
+  type: 'test'
+  ...
+# Subtest: stores only a pending-sync structured request and deduplicates exact retry
+ok 12 - stores only a pending-sync structured request and deduplicates exact retry
+  ---
+  duration_ms: 11.853292
+  type: 'test'
+  ...
+# Subtest: rejects raw restricted fields and idempotency rebinding
+ok 13 - rejects raw restricted fields and idempotency rebinding
+  ---
+  duration_ms: 0.283583
+  type: 'test'
+  ...
+# Subtest: conflict stops automatic retry and expiry or logout purges protected data
+ok 14 - conflict stops automatic retry and expiry or logout purges protected data
+  ---
+  duration_ms: 0.921208
+  type: 'test'
+  ...
+# Subtest: keeps action paths allowlisted and consent withdrawal purges only that purpose
+ok 15 - keeps action paths allowlisted and consent withdrawal purges only that purpose
+  ---
+  duration_ms: 0.284208
+  type: 'test'
+  ...
+# Subtest: allowlists only the exact F03 and F04 employee self-action routes
+ok 16 - allowlists only the exact F03 and F04 employee self-action routes
+  ---
+  duration_ms: 0.303666
+  type: 'test'
+  ...
+# (node:89285) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-actions.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: builds exact F03 employee response, withdrawal, and objection contracts
+ok 17 - builds exact F03 employee response, withdrawal, and objection contracts
+  ---
+  duration_ms: 1.30125
+  type: 'test'
+  ...
+# Subtest: builds exact F04 correction and follow-up contracts without client authority fields
+ok 18 - builds exact F04 correction and follow-up contracts without client authority fields
+  ---
+  duration_ms: 0.957041
+  type: 'test'
+  ...
+# Subtest: projects only the authenticated employee records and correction status
+ok 19 - projects only the authenticated employee records and correction status
+  ---
+  duration_ms: 0.212208
+  type: 'test'
+  ...
+# Subtest: extracts only bounded UUID action targets from the existing deep-link flow
+ok 20 - extracts only bounded UUID action targets from the existing deep-link flow
+  ---
+  duration_ms: 0.281417
+  type: 'test'
+  ...
+# Subtest: projects the minimal self-scoped vacancy status and server-authorized actions
+ok 21 - projects the minimal self-scoped vacancy status and server-authorized actions
+  ---
+  duration_ms: 0.191458
+  type: 'test'
+  ...
+# (node:89286) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-api.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 🔒 refuses to build a request when the base url is unset
+ok 22 - 🔒 refuses to build a request when the base url is unset
+  ---
+  duration_ms: 0.800084
+  type: 'test'
+  ...
+# Subtest: 🔒 sends the bearer token and json content type
+ok 23 - 🔒 sends the bearer token and json content type
+  ---
+  duration_ms: 0.108833
+  type: 'test'
+  ...
+# Subtest: keeps caller options such as method and body
+ok 24 - keeps caller options such as method and body
+  ---
+  duration_ms: 0.052292
+  type: 'test'
+  ...
+# Subtest: caller headers merge — and they CAN override authorization (documented, not endorsed)
+ok 25 - caller headers merge — and they CAN override authorization (documented, not endorsed)
+  ---
+  duration_ms: 0.051917
+  type: 'test'
+  ...
+# Subtest: returns the parsed payload on success
+ok 26 - returns the parsed payload on success
+  ---
+  duration_ms: 0.536542
+  type: 'test'
+  ...
+# Subtest: throws ApiRequestError carrying the status
+ok 27 - throws ApiRequestError carrying the status
+  ---
+  duration_ms: 0.091709
+  type: 'test'
+  ...
+# Subtest: routes the server detail through the injected message mapper
+ok 28 - routes the server detail through the injected message mapper
+  ---
+  duration_ms: 0.064292
+  type: 'test'
+  ...
+# Subtest: survives a non-json error body instead of throwing a parse error
+ok 29 - survives a non-json error body instead of throwing a parse error
+  ---
+  duration_ms: 0.074292
+  type: 'test'
+  ...
+# Subtest: normalizeBaseUrl strips one trailing slash and treats nullish as unset
+ok 30 - normalizeBaseUrl strips one trailing slash and treats nullish as unset
+  ---
+  duration_ms: 0.222375
+  type: 'test'
+  ...
+# (node:89287) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-display.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: detects the offline failure shape fetch actually throws
+ok 31 - detects the offline failure shape fetch actually throws
+  ---
+  duration_ms: 0.647666
+  type: 'test'
+  ...
+# Subtest: does not invent a deadline when there is none
+ok 32 - does not invent a deadline when there is none
+  ---
+  duration_ms: 0.053
+  type: 'test'
+  ...
+# Subtest: does not invent a time when the deadline cannot be parsed
+ok 33 - does not invent a time when the deadline cannot be parsed
+  ---
+  duration_ms: 0.040375
+  type: 'test'
+  ...
+# Subtest: formats a real deadline as a time
+ok 34 - formats a real deadline as a time
+  ---
+  duration_ms: 10.458875
+  type: 'test'
+  ...
+# Subtest: labels every clock state, and unknown states read as not-yet
+ok 35 - labels every clock state, and unknown states read as not-yet
+  ---
+  duration_ms: 0.250291
+  type: 'test'
+  ...
+# Subtest: returns the raw value when a timestamp cannot be parsed
+ok 36 - returns the raw value when a timestamp cannot be parsed
+  ---
+  duration_ms: 0.111708
+  type: 'test'
+  ...
+# Subtest: formats a real timestamp
+ok 37 - formats a real timestamp
+  ---
+  duration_ms: 0.369959
+  type: 'test'
+  ...
+# Subtest: translates the opaque server code into the action the staff must take
+ok 38 - translates the opaque server code into the action the staff must take
+  ---
+  duration_ms: 0.099542
+  type: 'test'
+  ...
+# Subtest: passes other server messages through instead of inventing one
+ok 39 - passes other server messages through instead of inventing one
+  ---
+  duration_ms: 0.4165
+  type: 'test'
+  ...
+# Subtest: falls back to the status when the server said nothing
+ok 40 - falls back to the status when the server said nothing
+  ---
+  duration_ms: 0.529958
+  type: 'test'
+  ...
+# Subtest: shows a thrown Error message to the user
+ok 41 - shows a thrown Error message to the user
+  ---
+  duration_ms: 0.190542
+  type: 'test'
+  ...
+# Subtest: 🔒 does not show a non-Error throw value to the user
+ok 42 - 🔒 does not show a non-Error throw value to the user
+  ---
+  duration_ms: 0.070584
+  type: 'test'
+  ...
+# (node:89288) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-gate.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: does not block when the api base and scope are both fine
+ok 43 - does not block when the api base and scope are both fine
+  ---
+  duration_ms: 0.528
+  type: 'test'
+  ...
+# Subtest: 🔒 reports the configuration problem before the permission problem
+ok 44 - 🔒 reports the configuration problem before the permission problem
+  ---
+  duration_ms: 0.049125
+  type: 'test'
+  ...
+# Subtest: passes the scope failure reason through instead of inventing one
+ok 45 - passes the scope failure reason through instead of inventing one
+  ---
+  duration_ms: 0.039291
+  type: 'test'
+  ...
+# Subtest: falls back when the scope has not been evaluated yet
+ok 46 - falls back when the scope has not been evaluated yet
+  ---
+  duration_ms: 0.038792
+  type: 'test'
+  ...
+# Subtest: never returns an empty reason — a blank blocked screen tells the user nothing
+ok 47 - never returns an empty reason — a blank blocked screen tells the user nothing
+  ---
+  duration_ms: 0.0605
+  type: 'test'
+  ...
+# (node:89289) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-ids.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 🔒 carries only the actor id prefix — not the whole uuid
+ok 48 - 🔒 carries only the actor id prefix — not the whole uuid
+  ---
+  duration_ms: 0.572917
+  type: 'test'
+  ...
+# Subtest: keeps the three-part shape the offline queue depends on
+ok 49 - keeps the three-part shape the offline queue depends on
+  ---
+  duration_ms: 0.063083
+  type: 'test'
+  ...
+# Subtest: is deterministic for a fixed clock and random source
+ok 50 - is deterministic for a fixed clock and random source
+  ---
+  duration_ms: 0.045584
+  type: 'test'
+  ...
+# Subtest: changes when the clock advances
+ok 51 - changes when the clock advances
+  ---
+  duration_ms: 0.046167
+  type: 'test'
+  ...
+# Subtest: changes when the random source differs even within the same millisecond
+ok 52 - changes when the random source differs even within the same millisecond
+  ---
+  duration_ms: 0.088375
+  type: 'test'
+  ...
+# Subtest: tolerates a short actor id without throwing
+ok 53 - tolerates a short actor id without throwing
+  ---
+  duration_ms: 0.037458
+  type: 'test'
+  ...
+# (node:89290) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/lib/staff-session.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/archive/mobile/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approves a fully-formed staff session
+ok 54 - approves a fully-formed staff session
+  ---
+  duration_ms: 1.146416
+  type: 'test'
+  ...
+# Subtest: rejects a non-staff role — an owner session must not unlock staff surfaces
+ok 55 - rejects a non-staff role — an owner session must not unlock staff surfaces
+  ---
+  duration_ms: 0.072042
+  type: 'test'
+  ...
+# Subtest: rejects a malformed tenant, store, or actor id
+ok 56 - rejects a malformed tenant, store, or actor id
+  ---
+  duration_ms: 0.046458
+  type: 'test'
+  ...
+# Subtest: rejects non-string metadata instead of coercing it
+ok 57 - rejects non-string metadata instead of coercing it
+  ---
+  duration_ms: 0.088209
+  type: 'test'
+  ...
+# Subtest: 🔒 a value that only *stringifies* to a uuid is still rejected
+ok 58 - 🔒 a value that only *stringifies* to a uuid is still rejected
+  ---
+  duration_ms: 0.046417
+  type: 'test'
+  ...
+# Subtest: rejects a session with no app_metadata at all
+ok 59 - rejects a session with no app_metadata at all
+  ---
+  duration_ms: 0.036333
+  type: 'test'
+  ...
+# Subtest: does not leak the offending values in the failure reason
+ok 60 - does not leak the offending values in the failure reason
+  ---
+  duration_ms: 0.096875
+  type: 'test'
+  ...
+# Subtest: accepts uppercase uuids — Supabase is case-insensitive here
+ok 61 - accepts uppercase uuids — Supabase is case-insensitive here
+  ---
+  duration_ms: 0.035667
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 244.126375
+
+> naega-store-manager-e2e@0.1.0 api:check /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run --frozen --no-sync python scripts/tools/generate_openapi_types.py --check
+
+OpenAPI TypeScript contract is current: web/lib/api/generated.ts

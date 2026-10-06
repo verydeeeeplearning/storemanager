@@ -1,0 +1,17 @@
+{
+  "case_id": "e7373537-99d8-5a0d-af7d-fc0742c8566c",
+  "original_command_receipt": "ddf741ed-99d8-5e34-9994-326913dcf3fd",
+  "reviewed_goal": "고정 모델 시연: 직원에게 대체근무 가능 시간을 문의합니다.",
+  "cold_and_reload": true,
+  "manager_POST_requests": 0,
+  "all_existing_public_table_rows_unchanged": true,
+  "new_model_calls": 0,
+  "new_commands": 0,
+  "new_effects": 0,
+  "staff_forbidden": true,
+  "readable_widths": [
+    320,
+    375,
+    390
+  ]
+}

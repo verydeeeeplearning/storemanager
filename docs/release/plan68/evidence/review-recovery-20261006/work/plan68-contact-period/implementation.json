@@ -1,0 +1,31 @@
+{
+  "at": "2026-10-06T12:14:17.744852+00:00",
+  "actual_red": {
+    "started_at": "2026-10-06T12:11:44.984078+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/integration/test_manager_contact_reviewed_period_pg.py"
+    ],
+    "freeze_digest": "769f6a1262ee1b4c9355817fa7a9232cf1958426902dffb0fee9aae16be69708",
+    "frozen_files": 4283,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T12:12:01.645952+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "61772e1b48acdced235b518da8a675052c9d2bf40bcf01666d2afa2485cb3439"
+  },
+  "path": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_contact_preparations.py",
+  "before_sha256": "0829ba15bae7d69832c9ce70d497731ba578aca6b48a4ca1a7ed72944887013b",
+  "after_sha256": "4be279c8dedc45ac43816f828c8d48ccbe9ce67b3eea0a25e354f83637bed238",
+  "grants_migrations_changes": 0,
+  "period_owner": "Exact original accepted payload basis -> existing current owner RLS business date helper -> actual locked schedule cycle week",
+  "remaining": "Private evidence/operational future-period lifetime gap remains K15; no grace or legacy source/date rewrite."
+}

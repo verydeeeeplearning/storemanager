@@ -10,6 +10,7 @@ from src.application.use_cases.manager_conversations import _command_key
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_intent import ManagerIntentDraft
 from src.domain.entities.manager_intent_acceptance import (
+    ManagerIntentAcceptedReview,
     ManagerIntentCommandReceipt,
     ManagerIntentDismissal,
     ManagerIntentDismissRequest,
@@ -56,6 +57,14 @@ class ManagerIntents:
         if drafts is None:
             raise PermissionDenied("private intent review is unavailable")
         return drafts
+
+    def accepted_reviews(
+        self,
+        identity: ProductIdentity,
+        items: tuple[ManagerIntentReviewItem, ...],
+    ) -> tuple[ManagerIntentAcceptedReview, ...]:
+        access = self._access.resolve(identity)
+        return self._acceptance.accepted_reviews(items, access)
 
     def confirm(
         self,

@@ -1,0 +1,20 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+browser = json.loads((root.parent / 'plan68-reviewed-goal/browser/browser-green2-result.json').read_text())
+assert browser['status'] == 'completed' and browser['exit_code'] == 0
+assert not browser['source_changed'] and not browser['external_fixture_changed']
+p = repo / 'test/integration/test_manager_contact_reviewed_period_pg.py'
+assert not p.exists()
+source = root / 'test_manager_contact_reviewed_period_pg.py.txt'
+p.write_bytes(source.read_bytes())
+(root / 'applied-red.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'path': str(p),
+    'sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
+    'cases': 5, 'product_changes': 0, 'old_accepted_data_changed': False,
+}, indent=2) + '\n')
+print('Applied actual accepted-period direct/HTTP regression and same-period replay control.')

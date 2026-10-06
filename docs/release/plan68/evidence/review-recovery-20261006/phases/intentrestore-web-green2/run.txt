@@ -1,0 +1,19 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  5 passed (5)
+      Tests  55 passed (55)
+   Start at  19:59:04
+   Duration  1.41s (transform 275ms, setup 597ms, import 440ms, tests 958ms, environment 2.89s)
+

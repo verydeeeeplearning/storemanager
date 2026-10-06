@@ -114,9 +114,11 @@ class GatewayManagerIntelligence(ManagerIntelligencePort):
         gateway: ModelGatewayPort,
         *,
         source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,
+        reassessment_validator: Callable[[ManagerReassessmentInput], datetime] | None = None,
     ) -> None:
         self._ctx, self._gateway = context, gateway
         self._source_validator = source_validator
+        self._reassessment_validator = reassessment_validator
 
     def _validate_input(self, value: ManagerIntelligenceInput, stage: str) -> None:
         ctx, identity = self._ctx, self._ctx.identity
@@ -313,7 +315,12 @@ class GatewayManagerIntelligence(ManagerIntelligencePort):
             raise PermissionDenied("manager reassessment options exceed its frozen policy")
         if any(tool.name not in options for tool in tools):
             raise PermissionDenied("manager reassessment tool is outside its prepared options")
-        now = datetime.now(UTC)
+        now = (
+            self._reassessment_validator(value)
+            if self._reassessment_validator is not None
+            else datetime.now(UTC)
+        )
+        _aware(now, "canonical reassessment source clock")
         if value.expires_at <= now or any(
             b.stale_after <= now or b.observed_at > now for b in value.basis
         ):

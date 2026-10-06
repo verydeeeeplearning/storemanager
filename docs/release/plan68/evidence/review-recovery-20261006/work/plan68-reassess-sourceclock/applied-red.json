@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-06T11:32:01.718240+00:00",
+  "restore_harness": {
+    "started_at": "2026-10-06T11:23:40.418798+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/harness"
+    ],
+    "freeze_digest": "19fa1ed11ad6383664ed826486051c678d2264cdd1bbd22401ab98376535fa01",
+    "frozen_files": 4277,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T11:25:08.901342+00:00",
+    "exit_code": 0,
+    "source_changed": [],
+    "log_sha256": "e6057ffe08b03599c90c88822d930d7efcbb1a5a2e6d128f58491caeeb8f589c"
+  },
+  "targets": [
+    "test/unit/agents/test_manager_reassessment_source_clock.py",
+    "test/integration/test_manager_reassessment_source_clock_pg.py"
+  ],
+  "port_before_sha256": "fe0d83301e14c88decebb1745cef1d6b85dbaf7b1c83341c8cfad9b73241d46c",
+  "implementation_applied": false,
+  "actual_RED_GREEN_proved": false
+}

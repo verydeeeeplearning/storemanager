@@ -8,16 +8,33 @@ if TYPE_CHECKING:
     from src.domain.entities.manager_conversation import ConversationAccess
     from src.domain.entities.manager_intent_acceptance import (
         ManagerAcceptedIntentSnapshot,
+        ManagerIntentAcceptedReview,
         ManagerIntentCommandReceipt,
         ManagerIntentDismissal,
         ManagerIntentDismissRequest,
         ManagerIntentReview,
+        ManagerIntentReviewItem,
     )
     from src.domain.entities.manager_responsibility import ManagerWorkScope
     from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
 
 
 class ManagerIntentAcceptancePort(Protocol):
+    def accepted_reviews(
+        self,
+        items: tuple[ManagerIntentReviewItem, ...],
+        access: ConversationAccess,
+    ) -> tuple[ManagerIntentAcceptedReview, ...]:
+        """Read original receipts for exact current private reviews under current access.
+
+        Creates no command or work. Rechecks private source ownership/current
+        draft version, current store membership and operational retention. Each
+        returned outcome belongs to its original receipt, never a replay alias
+        or the current selected decision head. Missing/expired acceptance is not
+        inferred from message processing or from a prior client response.
+        """
+        ...
+
     def confirm(
         self,
         reviews: tuple[ManagerIntentReview, ...],

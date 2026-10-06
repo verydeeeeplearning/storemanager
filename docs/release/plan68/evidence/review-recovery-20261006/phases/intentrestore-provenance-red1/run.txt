@@ -1,0 +1,142 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_port_restores_the_original_accepted_case_decision_without_a_write ____
+
+intent_api = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10d...-4714-9f0d-14f4f8d9cef8', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+
+    def test_port_restores_the_original_accepted_case_decision_without_a_write(intent_api):
+        value = intent_api
+        original = confirm_one(value)
+        now = value["admin"].execute("SELECT clock_timestamp() now").fetchone()["now"]
+        items = value["intents"].review_drafts(
+            value["draft"].source_message_id, value["access"], now=now
+        )
+        assert items is not None
+        before = oracle(value["admin"])
+>       [restored] = value["accept"].accepted_reviews(items, value["access"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_intent_restore_pg.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.persistence.manager_intent_acceptance_repository.PostgresManagerIntentAcceptanceRepository object at 0x10d177620>
+items = (ManagerIntentReviewItem(draft=ManagerIntentDraft(intent_id='feec24fa-b6d7-4744-9130-3977dd2b4661', conversation_id='8...40995, tzinfo=datetime.timezone.utc)), state=<IntentReviewState.OPEN: 'open'>, dismissed_at=None, business_date=None),)
+access = ConversationAccess(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='e70b41b2-b9ae-4bbd-933a-f7f0dbf31953', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner')
+
+    def accepted_reviews(
+        self,
+        items: tuple[ManagerIntentReviewItem, ...],
+        access: ConversationAccess,
+    ) -> tuple[ManagerIntentAcceptedReview, ...]:
+        if (
+            not isinstance(items, tuple)
+            or len(items) > 20
+            or any(not isinstance(item, ManagerIntentReviewItem) for item in items)
+        ):
+            raise InvalidValue("acceptance restore requires bounded typed private reviews")
+        if len({item.draft.intent_id for item in items}) != len(items):
+            raise InvalidValue("acceptance restore requires unique private reviews")
+        if not items:
+            return ()
+        restored = []
+        with self._intents._processing._session(access) as cur:
+            actor = self._actor(cur, access)
+            cur.execute("SELECT statement_timestamp() now")
+            now = cur.fetchone()["now"]
+            for item in items:
+                draft = item.draft
+                if draft.owner_actor_id != access.actor_id or (
+                    draft.payload.scope.tenant_id != access.tenant_id
+                ):
+                    raise PermissionDenied("private accepted review is unavailable")
+                self._intents._processing._load(cur, draft.conversation_id, access, now=now)
+                cur.execute(
+                    "SELECT r.payload FROM agent_intent_drafts i JOIN agent_intent_revisions r "
+                    "ON r.tenant_id=i.tenant_id AND r.intent_id=i.intent_id "
+                    "AND r.draft_version=i.current_version WHERE i.tenant_id=%s "
+                    "AND i.intent_id=%s AND i.owner_actor_id=%s AND i.source_message_id=%s",
+                    (access.tenant_id, draft.intent_id, access.actor_id, draft.source_message_id),
+                )
+                current = cur.fetchone()
+                if current is None or decode_intent_draft(current["payload"]) != draft:
+                    raise ManagerContractConflict("private review changed during restore")
+                # The owner helper runs as the existing decision writer and still
+                # enforces manager repository RLS. Bind current human authority from
+                # the canonical private draft before that lookup, never from a saved
+                # snapshot's unverified scope. Accepted operational work is store-bound.
+                scope = draft.payload.scope
+                if scope.store_id is None:
+                    continue
+                self._decisions._access.bind_in_transaction(cur, scope, actor)
+                cur.execute(
+                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    (access.tenant_id, draft.intent_id, draft.version),
+                )
+                saved = cur.fetchone()
+                if saved is None:
+                    continue
+                if str(saved["store_id"]) != scope.store_id:
+                    raise ManagerContractConflict("accepted private review changed store")
+                cur.execute(
+                    "SELECT payload FROM agent_accepted_intent_snapshots "
+                    "WHERE tenant_id=%s AND snapshot_id=%s",
+                    (access.tenant_id, saved["snapshot_id"]),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    continue
+                snapshot = decode_accepted_snapshot(row["payload"])
+                if (
+                    snapshot.accepted_by != access.actor_id
+                    or snapshot.scope != draft.payload.scope
+                    or snapshot.source_message_tombstone_id != draft.source_message_id
+                    or snapshot.review_hash != intent_preview_hash(draft)
+                    or snapshot.reviewed_payload != draft.payload
+                ):
+                    raise ManagerContractConflict("accepted private review was rebound")
+                cur.execute(
+                    "SELECT response FROM agent_intent_commands "
+                    "WHERE tenant_id=%s AND actor_id=%s AND command_receipt_id=%s",
+                    (access.tenant_id, access.actor_id, snapshot.command_receipt_id),
+                )
+                command = cur.fetchone()
+                if command is None:
+                    raise ManagerContractConflict("original acceptance receipt is unavailable")
+                receipt = _receipt(command["response"])
+                matches = [
+                    outcome
+                    for outcome in receipt.outcomes
+                    if (
+                        outcome.intent_id == draft.intent_id
+                        and outcome.draft_version == draft.version
+                        and outcome.snapshot_id == snapshot.snapshot_id
+                        and outcome.case_id == snapshot.case_id
+                        and outcome.decision_id == snapshot.initial_decision_id
+                        and outcome.accepted_at == snapshot.accepted_at
+                    )
+                ]
+                if len(matches) != 1:
+>                   raise ManagerContractConflict("original acceptance outcome is unavailable")
+E                   src.domain.errors.ManagerContractConflict: original acceptance outcome is unavailable
+
+src/infrastructure/persistence/manager_intent_acceptance_repository.py:240: ManagerContractConflict
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T10:55:33.427064+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 243, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T10:55:33.428099+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+2.35s setup    test/integration/test_manager_intent_restore_pg.py::test_port_restores_the_original_accepted_case_decision_without_a_write
+0.31s call     test/integration/test_manager_intent_restore_pg.py::test_port_restores_the_original_accepted_case_decision_without_a_write
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_intent_restore_pg.py::test_port_restores_the_original_accepted_case_decision_without_a_write
+1 failed, 1 warning in 3.64s

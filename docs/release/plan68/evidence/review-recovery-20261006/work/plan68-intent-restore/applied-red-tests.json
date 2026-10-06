@@ -1,0 +1,22 @@
+{
+  "applied_at": "2026-10-06T10:41:01.210774+00:00",
+  "changes": [
+    {
+      "path": "test/integration/test_manager_intent_restore_pg.py",
+      "before": null,
+      "after_sha256": "6868a91f3d5f7e731c0353e72f54f356348f95f5f21d1414df353d4278d5f26f"
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.restore.test.tsx",
+      "before": null,
+      "after_sha256": "369c1f7aa8c097d721f81811ee90b74fe3224b888a20d9a9ac0dc11889667ac0"
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "before_sha256": "1ead67f7d09b6ec50a12122cfa312ff7a26e0075f39fccc71561514e4b256db8",
+      "after_sha256": "302374a3c716bb569d9a3b5059006c65d13f37412cdf304984bfd9365f2e87fd"
+    }
+  ],
+  "implementation_applied": false,
+  "RED_or_GREEN_executed": false
+}

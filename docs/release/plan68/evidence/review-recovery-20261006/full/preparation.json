@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-06T12:24:44.856247+00:00",
+  "previous_runner_sha256": "96c9ef05173f0d43a9415d625f781a01d9ebae78d9a59f4c2f19e8ad9f7c5fd7",
+  "previous_plugin_sha256": "9f107acee3740deac3ecf9184776c313af86742f5cca622302be6232d0f5781f",
+  "runner_sha256": "39a112f1bedf42f4e1c634f6b052733b5ab713370d3bbdeb12035d2b54d0c635",
+  "plugin_sha256": "ec5e7d868f0dfda81badd7466168d48e274786547a0c9efcca16358619a63370",
+  "runner_changes": "Acceptance scope only; command and explicit approved profiles unchanged.",
+  "plugin_changes": "Output root only; identical report-only hooks, no fixtures, selection, or outcomes mutations.",
+  "historical_result_overwrites": 0
+}

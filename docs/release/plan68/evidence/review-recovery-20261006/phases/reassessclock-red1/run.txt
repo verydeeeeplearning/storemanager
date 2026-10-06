@@ -1,0 +1,321 @@
+FFFFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+_ test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[expired] _
+
+clock_case = 'expired'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+    def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+        value = reassess_input()
+        checked_at = {
+            "expired": value.expires_at + timedelta(seconds=1),
+            "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+            "string": "not a canonical clock",
+            "naive": value.now.replace(tzinfo=None),
+            "none": None,
+        }[clock_case]
+        gateway = ScriptedGateway([("final", final())])
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            checked.append(checked_at)
+            return checked_at
+    
+>       model = GatewayManagerIntelligence(
+            context(value), gateway, reassessment_validator=validate_source
+        )
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:36: TypeError
+_ test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[future_basis] _
+
+clock_case = 'future_basis'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+    def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+        value = reassess_input()
+        checked_at = {
+            "expired": value.expires_at + timedelta(seconds=1),
+            "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+            "string": "not a canonical clock",
+            "naive": value.now.replace(tzinfo=None),
+            "none": None,
+        }[clock_case]
+        gateway = ScriptedGateway([("final", final())])
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            checked.append(checked_at)
+            return checked_at
+    
+>       model = GatewayManagerIntelligence(
+            context(value), gateway, reassessment_validator=validate_source
+        )
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:36: TypeError
+_ test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[string] _
+
+clock_case = 'string'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+    def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+        value = reassess_input()
+        checked_at = {
+            "expired": value.expires_at + timedelta(seconds=1),
+            "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+            "string": "not a canonical clock",
+            "naive": value.now.replace(tzinfo=None),
+            "none": None,
+        }[clock_case]
+        gateway = ScriptedGateway([("final", final())])
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            checked.append(checked_at)
+            return checked_at
+    
+>       model = GatewayManagerIntelligence(
+            context(value), gateway, reassessment_validator=validate_source
+        )
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:36: TypeError
+_ test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[naive] __
+
+clock_case = 'naive'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+    def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+        value = reassess_input()
+        checked_at = {
+            "expired": value.expires_at + timedelta(seconds=1),
+            "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+            "string": "not a canonical clock",
+            "naive": value.now.replace(tzinfo=None),
+            "none": None,
+        }[clock_case]
+        gateway = ScriptedGateway([("final", final())])
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            checked.append(checked_at)
+            return checked_at
+    
+>       model = GatewayManagerIntelligence(
+            context(value), gateway, reassessment_validator=validate_source
+        )
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:36: TypeError
+__ test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[none] __
+
+clock_case = 'none'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis", "string", "naive", "none"])
+    def test_reassessment_source_owner_clock_blocks_invalid_or_expired_input(clock_case):
+        value = reassess_input()
+        checked_at = {
+            "expired": value.expires_at + timedelta(seconds=1),
+            "future_basis": value.basis[0].observed_at - timedelta(seconds=1),
+            "string": "not a canonical clock",
+            "naive": value.now.replace(tzinfo=None),
+            "none": None,
+        }[clock_case]
+        gateway = ScriptedGateway([("final", final())])
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            checked.append(checked_at)
+            return checked_at
+    
+>       model = GatewayManagerIntelligence(
+            context(value), gateway, reassessment_validator=validate_source
+        )
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:36: TypeError
+____ test_freshness_is_rechecked_before_the_provider_after_an_executed_tool ____
+
+    def test_freshness_is_rechecked_before_the_provider_after_an_executed_tool():
+        value = reassess_input()
+        ctx = context(value)
+        gateway = ScriptedGateway([("tool", EVIDENCE), ("final", final())])
+        registry = Registry()
+        tools, middleware = tools_for(registry)(ctx, object())
+        checked = []
+    
+        def validate_source(candidate):
+            assert candidate == value
+            now = value.now if len(checked) < 2 else value.expires_at + timedelta(seconds=1)
+            checked.append(now)
+            return now
+    
+>       model = GatewayManagerIntelligence(ctx, gateway, reassessment_validator=validate_source)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: GatewayManagerIntelligence.__init__() got an unexpected keyword argument 'reassessment_validator'
+
+test/unit/agents/test_manager_reassessment_source_clock.py:60: TypeError
+_ test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1] _
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x111...-4d33-9c12-f7e3fb75c449', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+reassess_worker = <function reassess_worker.<locals>.build at 0x111f9f480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111d9c770>
+worker_offset_days = -1
+
+    @pytest.mark.parametrize("worker_offset_days", [-1, 1])
+    def test_native_reassessment_reads_actual_tools_using_the_source_owner_clock(
+        env, reassess_worker, monkeypatch, worker_offset_days
+    ):
+        runner, gateway, _ = reassess_worker()
+        case_id = _monitoring_with_baseline(env, runner, monkeypatch)
+        original = _decisions(env, case_id)[0]
+        _changed_round(env, runner, case_id, _save_sale)
+        freeze_host(
+            monkeypatch,
+            manager_intelligence,
+            database_now(env) + timedelta(days=worker_offset_days),
+        )
+        result = _reassess(env, runner, case_id)
+>       assert (result["outcome"], result["reason_code"]) == ("selected", "missing_input")
+E       AssertionError: assert ('escalated',...ed_unapplied') == ('selected', 'missing_input')
+E         
+E         At index 0 diff: 'escalated' != 'selected'
+E         Use -v to get more diff
+
+test/integration/test_manager_reassessment_source_clock_pg.py:41: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T11:32:14.331930+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 94, "path": "/v1/manager/intents", "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.332655+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=e99c0eba-d07a-4bf8-adf3-ae20efd88b67 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.427147+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 93, "path": "/v1/manager/intents/confirm", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.427780+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.458323+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 30, "path": "/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4", "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.458987+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.481573+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 22, "path": "/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/acknowledge", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.482153+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/acknowledge \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.502426+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 19, "path": "/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/takeover", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.503036+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/takeover \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.524212+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 20, "path": "/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/resume-monitoring", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:14.524758+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/resume-monitoring \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T11:32:21.193859+00:00", "message": "tick run failed run=2a700d2e-4c7a-5fd0-9144-b9872121f2eb failure_class=tool_error error=InvalidValue", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=e99c0eba-d07a-4bf8-adf3-ae20efd88b67 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/acknowledge "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/takeover "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/a28100e9-d804-5446-ad96-44993f817bc4/resume-monitoring "HTTP/1.1 200 OK"
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=2a700d2e-4c7a-5fd0-9144-b9872121f2eb failure_class=tool_error error=InvalidValue
+_ test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1] __
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x112...-4003-aeb9-4418f495190f', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+reassess_worker = <function reassess_worker.<locals>.build at 0x113941e80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1129d8e90>
+worker_offset_days = 1
+
+    @pytest.mark.parametrize("worker_offset_days", [-1, 1])
+    def test_native_reassessment_reads_actual_tools_using_the_source_owner_clock(
+        env, reassess_worker, monkeypatch, worker_offset_days
+    ):
+        runner, gateway, _ = reassess_worker()
+        case_id = _monitoring_with_baseline(env, runner, monkeypatch)
+        original = _decisions(env, case_id)[0]
+        _changed_round(env, runner, case_id, _save_sale)
+        freeze_host(
+            monkeypatch,
+            manager_intelligence,
+            database_now(env) + timedelta(days=worker_offset_days),
+        )
+        result = _reassess(env, runner, case_id)
+>       assert (result["outcome"], result["reason_code"]) == ("selected", "missing_input")
+E       AssertionError: assert ('escalated',...ed_unapplied') == ('selected', 'missing_input')
+E         
+E         At index 0 diff: 'escalated' != 'selected'
+E         Use -v to get more diff
+
+test/integration/test_manager_reassessment_source_clock_pg.py:41: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T11:32:25.297885+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 91, "path": "/v1/manager/intents", "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.298465+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=55eec0ab-1a83-4b06-8d9c-2135bbd21b44 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.377096+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 78, "path": "/v1/manager/intents/confirm", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.377693+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.408099+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 29, "path": "/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1", "method": "GET"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.408743+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.428637+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 19, "path": "/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/acknowledge", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.429251+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/acknowledge \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.449670+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 19, "path": "/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/takeover", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.450253+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/takeover \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.471738+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "event": "http_access", "duration_ms": 21, "path": "/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/resume-monitoring", "method": "POST"}
+{"severity": "INFO", "time": "2026-10-06T11:32:25.472310+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/resume-monitoring \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T11:32:31.866384+00:00", "message": "tick run failed run=092d7573-a4db-5ada-a80d-c07fe0e29a9d failure_class=tool_error error=InvalidValue", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=55eec0ab-1a83-4b06-8d9c-2135bbd21b44 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/acknowledge "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/takeover "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/f17d5e0f-d2b1-5867-b550-c2d92e782ac1/resume-monitoring "HTTP/1.1 200 OK"
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=092d7573-a4db-5ada-a80d-c07fe0e29a9d failure_class=tool_error error=InvalidValue
+___ test_reassessment_source_clock_has_a_current_context_and_input_contract ____
+
+    def test_reassessment_source_clock_has_a_current_context_and_input_contract():
+        from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
+    
+>       signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: type object 'ManagerReassessmentSourcePort' has no attribute 'validate_input'
+
+test/unit/domain/test_runtime_contracts.py:1758: AttributeError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+10.36s call     test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1]
+10.13s call     test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1]
+1.41s setup    test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1]
+0.52s setup    test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1]
+
+(6 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[expired]
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[future_basis]
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[string]
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[naive]
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_reassessment_source_owner_clock_blocks_invalid_or_expired_input[none]
+FAILED test/unit/agents/test_manager_reassessment_source_clock.py::test_freshness_is_rechecked_before_the_provider_after_an_executed_tool
+FAILED test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[-1]
+FAILED test/integration/test_manager_reassessment_source_clock_pg.py::test_native_reassessment_reads_actual_tools_using_the_source_owner_clock[1]
+FAILED test/unit/domain/test_runtime_contracts.py::test_reassessment_source_clock_has_a_current_context_and_input_contract
+9 failed, 1 warning in 23.18s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11203fe20>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11203fe20>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

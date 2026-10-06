@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-06T11:57:45.561376+00:00",
+  "files": [
+    {
+      "path": "test/integration/test_manager_reviewed_goal_pg.py",
+      "sha256": "0d0aa47e3f7d3a98d26cc64f4aabb5caee20676661f008cea3603834fe041845"
+    },
+    {
+      "path": "web/components/ManagerCaseDetailSurface.goal.test.tsx",
+      "sha256": "b56cfb1dd18bb4ed4455722fe5c7fcff8614bea73cc266b03b3cba82171750a8"
+    }
+  ],
+  "native_cases": 6,
+  "web_cases": 3,
+  "actual_red_green": "pending",
+  "external_actions": false
+}

@@ -1,0 +1,76 @@
+{
+  "at": "2026-10-06T11:44:01.808264+00:00",
+  "actual_red": {
+    "started_at": "2026-10-06T11:32:09.649039+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/unit/agents/test_manager_reassessment_source_clock.py",
+      "test/integration/test_manager_reassessment_source_clock_pg.py",
+      "test/unit/domain/test_runtime_contracts.py::test_reassessment_source_clock_has_a_current_context_and_input_contract"
+    ],
+    "freeze_digest": "0aa9da21581d6710df646cc7d5a45c990651687f5a0d6b39e6b0469a6a41178f",
+    "frozen_files": 4279,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T11:32:33.854574+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "8c933e765e2b5383e4d0466ac5d677aba0e8133eb44db0863fe44525870d240f"
+  },
+  "changes": [
+    {
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "before_sha256": "b11621dbe8705b3d83219303fcb112cdecdea5cf6eec7599d4c276c972b3b70e",
+      "after_sha256": "025413506c6e1754fbaa83a92be3ae2b7baae8e29f1033bbde9c4fa3ef0ddd79"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_reassessment.py",
+      "before_sha256": "0088845ad18fb3e9f729159af1cbeefda4ade730f90688270fad84686b076aed",
+      "after_sha256": "164d635fb0e17eb443832982195890619952d706d7fef6de935029c9b7020ee6"
+    },
+    {
+      "path": "src/infrastructure/agents/manager_reassessment_judge.py",
+      "before_sha256": "6427f911c66eae6480b94f79e81c604e0714a34f3045c57c66076647ce8c202d",
+      "after_sha256": "b3bf23d57cc103f8fc1aecf594fa111b8d08740047df9c34da54ffd7b6dba2f0"
+    },
+    {
+      "path": "src/infrastructure/composition/runtime.py",
+      "before_sha256": "d9c1aded9f91d965a05ece090036dda1ad4bc239d64f5141096f88b005b3034d",
+      "after_sha256": "bbe178cd483aa9edfb0abb0b91dfc80014315fa56bab0f4556d6a66c95fbab8f"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_reassessment_store.py",
+      "before_sha256": "15fd97e447b107b318a6d06a14805f4e5cea1ca14f9e6d857da47b3dab972c47",
+      "after_sha256": "eac89dee31042b32dd3bf364b5cc60f6d5ffcbc4ac70d3292c46aefbd65c70be"
+    },
+    {
+      "path": "test/unit/agents/test_manager_reassess_intelligence.py",
+      "before_sha256": "75d4df335312026706513ea5b63c02156114494077afc1b1abe88e8f96fefa04",
+      "after_sha256": "4948097f2fb2226cd950546565f1858e722442c335bc0c27d495880c9857f469"
+    },
+    {
+      "path": "test/unit/agents/test_manager_reassessment_source_clock.py",
+      "before_sha256": "20ec3c465d83cc329eeed2d946e0f02283c39adfe5308f53f350e389b7dd3dc5",
+      "after_sha256": "aa1dca944f90d72477d4bf67b851a8013aad49e54920a60a42f828197c99f527"
+    },
+    {
+      "path": "test/integration/test_manager_reassessment_source_clock_pg.py",
+      "before_sha256": "3eb9572b884c2ef5c45e7ed0f5c2b1644f1526b424e434668b5bf119f3169ffb",
+      "after_sha256": "2060259a805812864f099d8c62f8ea8cf6e4eec973601b4d1e905be8245db8b2"
+    },
+    {
+      "path": "TESTING.md",
+      "before_sha256": "e4625cd20ea4c69ea718da3b7ba6d4b3daf4ba51b4070a6661af2780c8fb03f9",
+      "after_sha256": "89a923847f6e1295bdcdbb40591b86449198b8a801823ce1d26bebf937815bdb"
+    }
+  ],
+  "external_actions": false,
+  "existing_dirty_preserved": true
+}

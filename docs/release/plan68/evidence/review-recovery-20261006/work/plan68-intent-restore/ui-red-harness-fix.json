@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T10:43:48.578075+00:00",
+  "before_sha256": "369c1f7aa8c097d721f81811ee90b74fe3224b888a20d9a9ac0dc11889667ac0",
+  "after_sha256": "2eb7e026e0727150d06d550446c71fbc24e6575db970def4251bd5579427782f",
+  "reason": "Existing component tests use plain DOM properties; jest-dom matchers are not installed/configured.",
+  "assertion_semantics_preserved": true,
+  "product_changes": 0
+}

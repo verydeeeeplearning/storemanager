@@ -8,6 +8,7 @@ unlinked runs cannot be claimed. Effect owners validate in their own transaction
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -38,6 +39,10 @@ from src.domain.value_objects.approval_saga import (
     aggregate_steps_payload,
     canonicalize_aggregate_steps,
 )
+from src.infrastructure.persistence.manager_intent_acceptance_repository import (
+    decode_accepted_snapshot,
+)
+from src.infrastructure.persistence.manager_intent_repository import work_evidence_business_dates
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
@@ -155,7 +160,37 @@ class PostgresManagerContactPreparations:
             for row in cur.fetchall()
         ):
             raise ManagerContractConflict("contact recipient has already responded")
+        self._require_reviewed_period(cur, scope, case_id, cycle)
         return source, dict(vacancy), dict(cycle), watermark
+
+    @staticmethod
+    def _require_reviewed_period(
+        cur: Any, scope: ManagerWorkScope, case_id: str, cycle: Any
+    ) -> None:
+        cur.execute(
+            "SELECT s.payload FROM agent_accepted_intent_snapshots s "
+            "JOIN manager_cases c ON c.tenant_id=s.tenant_id AND c.case_id=s.case_id "
+            "AND c.store_id=s.store_id AND c.goal_ref='accepted-intent:'||s.snapshot_id::text "
+            "WHERE s.tenant_id=%s AND s.case_id=%s AND s.store_id=%s",
+            (scope.tenant_id, case_id, scope.store_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ManagerContractConflict("contact reviewed weekly period is unavailable")
+        accepted = decode_accepted_snapshot(row["payload"])
+        days = work_evidence_business_dates(
+            cur, scope.tenant_id, {case_id: accepted.reviewed_payload.basis}
+        )
+        day = days.get(case_id)
+        if (
+            accepted.scope != scope
+            or accepted.case_id != case_id
+            or accepted.reviewed_payload.feature_id != "F03"
+            or accepted.expires_at <= db_now(cur)
+            or day is None
+            or not cycle["week_start"] <= day <= cycle["week_start"] + timedelta(days=6)
+        ):
+            raise ManagerContractConflict("contact vacancy differs from its reviewed weekly period")
 
     def prepare(
         self,

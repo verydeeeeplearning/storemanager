@@ -1,0 +1,66 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+red = json.loads((root.parent / 'plan68-canonical-phases/contactperiod-red1/result.json').read_text())
+assert red['status'] == 'completed' and red['exit_code'] == 1 and not red['source_changed']
+assert not (root / 'implementation.json').exists()
+p = repo / 'src/infrastructure/persistence/manager_contact_preparations.py'
+before = p.read_bytes()
+t = before.decode()
+old = 'from collections.abc import Callable\n'
+assert t.count(old) == 1
+t = t.replace(old, old + 'from datetime import timedelta\n')
+old = 'from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess\n'
+assert t.count(old) == 1
+t = t.replace(old,
+    'from src.infrastructure.persistence.manager_intent_acceptance_repository import decode_accepted_snapshot\n'
+    'from src.infrastructure.persistence.manager_intent_repository import work_evidence_business_dates\n' + old)
+old = '        return source, dict(vacancy), dict(cycle), watermark\n\n    def prepare(\n'
+assert t.count(old) == 1
+t = t.replace(old,
+    '        self._require_reviewed_period(cur, scope, case_id, cycle)\n' +
+    '        return source, dict(vacancy), dict(cycle), watermark\n\n'
+    '    @staticmethod\n'
+    '    def _require_reviewed_period(\n'
+    '        cur: Any, scope: ManagerWorkScope, case_id: str, cycle: Any\n'
+    '    ) -> None:\n'
+    '        cur.execute(\n'
+    '            "SELECT s.payload FROM agent_accepted_intent_snapshots s "\n'
+    '            "JOIN manager_cases c ON c.tenant_id=s.tenant_id AND c.case_id=s.case_id "\n'
+    '            "AND c.store_id=s.store_id AND c.goal_ref=\'accepted-intent:\'||s.snapshot_id::text "\n'
+    '            "WHERE s.tenant_id=%s AND s.case_id=%s AND s.store_id=%s",\n'
+    '            (scope.tenant_id, case_id, scope.store_id),\n'
+    '        )\n'
+    '        row = cur.fetchone()\n'
+    '        if row is None:\n'
+    '            raise ManagerContractConflict("contact reviewed weekly period is unavailable")\n'
+    '        accepted = decode_accepted_snapshot(row["payload"])\n'
+    '        days = work_evidence_business_dates(\n'
+    '            cur, scope.tenant_id, {case_id: accepted.reviewed_payload.basis}\n'
+    '        )\n'
+    '        day = days.get(case_id)\n'
+    '        if (\n'
+    '            accepted.scope != scope\n'
+    '            or accepted.case_id != case_id\n'
+    '            or accepted.reviewed_payload.feature_id != "F03"\n'
+    '            or accepted.expires_at <= db_now(cur)\n'
+    '            or day is None\n'
+    '            or not cycle["week_start"] <= day <= cycle["week_start"] + timedelta(days=6)\n'
+    '        ):\n'
+    '            raise ManagerContractConflict("contact vacancy differs from its reviewed weekly period")\n\n'
+    '    def prepare(\n')
+(root / 'before-implementation.py.txt').write_bytes(before)
+p.write_text(t)
+(root / 'implementation.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'actual_red': red,
+    'path': str(p), 'before_sha256': hashlib.sha256(before).hexdigest(),
+    'after_sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
+    'grants_migrations_changes': 0,
+    'period_owner': 'Exact original accepted payload basis -> existing current owner RLS business date helper -> actual locked schedule cycle week',
+    'remaining': 'Private evidence/operational future-period lifetime gap remains K15; no grace or legacy source/date rewrite.',
+}, indent=2) + '\n')
+print('Applied actual source-owned weekly period fence before immutable preparation storage.')

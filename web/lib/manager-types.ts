@@ -93,6 +93,7 @@ export type ManagerCaseDetail = {
   case: ManagerCaseSummary;
   summary: string;
   goal: string;
+  reviewed_goal?: components['schemas']['CaseDetailDTO']['reviewed_goal'];
   state: string;
   state_reason: string;
   plan_steps: Record<string, unknown>[];

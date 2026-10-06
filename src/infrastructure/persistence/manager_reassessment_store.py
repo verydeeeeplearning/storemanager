@@ -286,6 +286,36 @@ class PostgresManagerReassessments:
         )
         return ReassessmentMaterial(value, previous, head_action.decision_id, head_version)
 
+    def validate_input(self, context: RunContext, value: ManagerReassessmentInput) -> datetime:
+        run = _bound(context)
+        if (
+            not isinstance(value, ManagerReassessmentInput)
+            or value.scope != run.scope
+            or value.owner_actor_id != run.owner.actor_id
+            or value.case_id != run.case_id
+            or value.commitment_id != run.commitment_id
+            or value.feature_id != run.feature_id
+            or value.tools != self._options(context, run)
+            or value.expected_result_refs != (MANAGER_RESULT_FACTS[run.feature_id],)
+        ):
+            raise PermissionDenied("reassessment input belongs to another run")
+        with self._acceptor(run) as (cur, _):
+            self._require_live_run(cur, context)
+            self._occurrence(cur, run, lock=False, conflict=True)
+            case = self._lock_case(cur, run)
+            if case.lifecycle is not CaseLifecycle.MONITORING:
+                raise ManagerContractConflict("only a monitoring case is reassessed")
+            if case.feature_id != run.feature_id:
+                raise PermissionDenied("reassessment feature differs from its case")
+            current, _ = self._decisions.review_binding(
+                cur, context.identity, run.scope, run.feature_id, "mgr01"
+            )
+            if current != context.policy:
+                raise PermissionDenied("reassessment current policy differs from its frozen run")
+            # Lock waits may outlive the lease; check again before returning DB time.
+            self._require_live_run(cur, context)
+            return db_now(cur)
+
     @staticmethod
     def _options(context: RunContext, run: _Run) -> tuple[ManagerToolOption, ...]:
         """run 정책이 허용한 업무 도구. 영업일이 필요한 업무에 날짜가 없으면 도구를 주지 않는다."""

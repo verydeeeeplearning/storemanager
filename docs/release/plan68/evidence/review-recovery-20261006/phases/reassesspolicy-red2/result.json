@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-10-06T11:49:14.755796+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_reassessment_source_clock_pg.py::test_current_policy_revocation_before_first_provider_blocks_reassessment"
+  ],
+  "freeze_digest": "dc2b73ac8ae25a0dc46c503ad3ace42d0e67189c1d74aae957800469c7162a75",
+  "frozen_files": 4279,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T11:49:26.675441+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "49e1955cf4f4ccb0d22dd5fd9d0af4fdea98e74172e1ca041e2d4e110cb7b06c"
+}

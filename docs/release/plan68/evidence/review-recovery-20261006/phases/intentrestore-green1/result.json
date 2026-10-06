@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-06T10:49:38.359148+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_intent_restore_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "test/unit/api/test_manager_intents_api.py",
+    "test/unit/application/test_manager_intents.py"
+  ],
+  "freeze_digest": "40cdf27a5e048f749c3a73fe030e0fec49bce1d0c7809a8bc8dd0e123e8baed9",
+  "frozen_files": 4277,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T10:49:54.819067+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "5bba57be609ef05de3fc50f7fdbdc3e085c016bd6086fe33fc9f12fc24deda98"
+}

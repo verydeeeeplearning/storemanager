@@ -7,6 +7,7 @@ built with the reassessment middleware so every call is authorized, executed and
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any, cast
 
 from src.domain.entities.manager_reassessment import ManagerReassessmentInput
@@ -25,8 +26,13 @@ class GatewayManagerReassessmentJudge:
         self,
         gateway: ModelGatewayPort,
         kernel_tools_for: Callable[[RunContext, Any], tuple[Any, Any]],
+        *,
+        source_validator: Callable[[RunContext, ManagerReassessmentInput], datetime] | None = None,
     ) -> None:
+        if not callable(source_validator):
+            raise PermissionDenied("reassessment requires its current source validator")
         self._gateway, self._tools_for = gateway, kernel_tools_for
+        self._source_validator = source_validator
 
     def judge(self, context: RunContext, value: ManagerReassessmentInput) -> ReassessmentJudgement:
         identity = context.identity
@@ -41,6 +47,8 @@ class GatewayManagerReassessmentJudge:
         bound = tuple(tool for tool in tools if tool.name in offered)
         if middleware is not None:
             middleware.limit_to(offered)
-        return GatewayManagerIntelligence(context, self._gateway).reassess(
-            value, tools=bound, middleware=middleware
-        )
+        return GatewayManagerIntelligence(
+            context,
+            self._gateway,
+            reassessment_validator=lambda candidate: self._source_validator(context, candidate),
+        ).reassess(value, tools=bound, middleware=middleware)

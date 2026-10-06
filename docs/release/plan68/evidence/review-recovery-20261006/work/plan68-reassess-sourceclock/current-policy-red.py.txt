@@ -1,0 +1,38 @@
+
+
+def test_current_policy_revocation_before_first_provider_blocks_reassessment(
+    env, reassess_worker, monkeypatch
+):
+    from psycopg.types.json import Jsonb
+    from src.infrastructure.persistence.manager_reassessment_store import PostgresManagerReassessments
+    from test.integration.test_manager_recheck_tick_e2e_pg import rows, wait_until_due
+    from test.integration.test_manager_reassessment_tick_e2e_pg import _reservations
+
+    runner, gateway, _ = reassess_worker()
+    case_id = _monitoring_with_baseline(env, runner, monkeypatch)
+    original_decisions = _decisions(env, case_id)
+    _changed_round(env, runner, case_id, _save_sale)
+    original_validate = PostgresManagerReassessments.validate_input
+    checked = []
+
+    def validate_then_revoke(self, context, value):
+        checked_at = original_validate(self, context, value)
+        checked.append(checked_at)
+        if len(checked) == 1:
+            # The first real source check is valid. The next provider guard must
+            # re-read the actual policy after this committed change.
+            env["admin"].execute(
+                "UPDATE tenant_policies SET allowed_models=%s WHERE tenant_id=%s",
+                (Jsonb([]), env["access"].tenant_id),
+            )
+        return checked_at
+
+    monkeypatch.setattr(PostgresManagerReassessments, "validate_input", validate_then_revoke)
+    active = [row for row in _reservations(env, case_id) if row["status"] == "active"]
+    assert len(active) == 1
+    wait_until_due(active[0]["due_at"])
+    runner()
+    assert len(checked) == 1, "the second source check must refuse the revoked current policy"
+    assert gateway.reassess_requests == [], "no provider call is allowed after actual policy revocation"
+    assert _decisions(env, case_id) == original_decisions
+    assert rows(env, "outbox", "true") == []

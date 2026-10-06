@@ -1,0 +1,111 @@
+"""Archive exact local evidence and qualify a still-pending full gate honestly."""
+from pathlib import Path
+from datetime import datetime, timezone
+import gzip
+import hashlib
+import json
+import re
+import subprocess
+
+base = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+phases = base / 'plan68-canonical-phases'
+required = ['intentrestore-green3', 'intentrestore-related1', 'intentrestore-web-green2',
+            'intentrestore-harness2', 'intentrestore-webverify1', 'reassessclock-green3',
+            'reassessclock-related2', 'reassessclock-static1', 'reviewedgoal-green1',
+            'reviewedgoal-web-green1', 'reviewedgoal-static1', 'contactperiod-owning2',
+            'contactperiod-related1']
+checks = {tag: json.loads((phases / tag / 'result.json').read_text()) for tag in required}
+assert all(v['status'] == 'completed' and v['exit_code'] == 0 and not v['source_changed']
+           for v in checks.values())
+browser = {}
+for name, tag in [('plan68-intent-restore', 'browser-green1'), ('plan68-reviewed-goal', 'browser-green2')]:
+    value = json.loads((base / name / 'browser' / (tag + '-result.json')).read_text())
+    assert value['exit_code'] == 0
+    browser[name] = {'result_file': str(base / name / 'browser' / (tag + '-result.json')),
+                     'result_sha256': hashlib.sha256((base / name / 'browser' / (tag + '-result.json')).read_bytes()).hexdigest()}
+
+owned = subprocess.check_output(['git', 'diff', '--name-only', '-z'], cwd=repo).decode().split('\0')
+owned = [p for p in owned if p]
+untracked = subprocess.check_output(['git', 'ls-files', '-z', '--others', '--exclude-standard'], cwd=repo).decode().split('\0')
+owned += [p for p in untracked if p and p.startswith(('src/', 'test/', 'web/'))]
+assert len(owned) == len(set(owned))
+assert all(p.startswith(('src/', 'test/', 'web/')) or p == 'TESTING.md' for p in owned)
+assert subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=repo).returncode == 0
+
+docs = repo / 'docs/release/plan68'
+target = docs / 'evidence/review-recovery-20261006'
+assert not target.exists()
+target.mkdir(parents=True)
+retained = []
+def keep(source, relative):
+    raw = source.read_bytes()
+    dest = target / relative
+    if dest.suffix in {'.md', '.py', '.sql', '.ts', '.tsx'}:
+        dest = dest.with_name(dest.name + '.txt')
+    encoding = 'gzip' if len(raw) > 250000 else 'identity'
+    data = gzip.compress(raw, mtime=0) if encoding == 'gzip' else raw
+    if encoding == 'gzip':
+        dest = dest.with_name(dest.name + '.gz')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    assert (gzip.decompress(dest.read_bytes()) if encoding == 'gzip' else dest.read_bytes()) == raw
+    retained.append({'source': str(source), 'retained': str(dest.relative_to(repo)),
+                     'encoding': encoding, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()})
+
+prefixes = ('intentrestore-', 'reassessclock-', 'reassesspolicy-', 'reviewedgoal-', 'contactperiod-')
+for folder in sorted(phases.iterdir()):
+    if folder.name.startswith(prefixes):
+        for source in sorted(folder.rglob('*')):
+            if source.is_file():
+                keep(source, Path('phases') / folder.name / source.relative_to(folder))
+for name in ['plan68-intent-restore', 'plan68-reassess-sourceclock', 'plan68-reviewed-goal', 'plan68-contact-period']:
+    folder = base / name
+    for source in sorted(folder.rglob('*')):
+        if source.is_file() and '__pycache__' not in source.parts:
+            keep(source, Path('work') / name / source.relative_to(folder))
+for p in owned:
+    keep(repo / p, Path('source-before-evidence-doc-update') / p)
+for name in ['run-plan68-canonical-phase.py', 'run-plan68-canonical-web-phase.py',
+             'run-plan68-canonical-web-gate.py', 'prepare-review-recovery-full.py',
+             'write-review-recovery-checkpoint-docs.py']:
+    keep(base / name, Path('orchestration') / name)
+(target / 'retention-map.json').write_text(json.dumps(retained, ensure_ascii=False, indent=2) + '\n')
+counts = {tag: re.findall(r'\d+ passed[^\n]*', (phases / tag / 'run.txt').read_text())[-1:]
+          for tag in required if (phases / tag / 'run.txt').exists()}
+now = datetime.now(timezone.utc).isoformat()
+q = {'at': now, 'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip(),
+     'owned_product_test_document_paths': owned, 'checks': checks, 'observed_counts': counts,
+     'browser': browser, 'full_status': 'pending; earlier literal full excludes this current contract bundle',
+     'whole_plan68_complete': False, 'formal_task_promotions': 0, 'external_actions': 0,
+     'retained_files': len(retained),
+     'limits': ['Canonical facts still mix some accepted-goal provenance refs; K11 remains open.',
+                'Original private evidence expiry is shorter than some future operational dates; K15 remains open.',
+                'Typed recurring responsibility activation/durable occurrences/parent stop remains open.',
+                'Controlled model tests prove local wiring, not actual model quality or real-device/pilot acceptance.'],
+     'failure_qualification': 'All original failures retained. Existing positive model date was corrected before source publication; the wrong-week consumer test explicitly creates only a legacy pre-fence preparation, then restores the real producer guard before consumer denial. No assertions removed or relaxed, source rows rewritten, expiry grace, grants or migrations.'}
+(target / 'qualification.json').write_text(json.dumps(q, ensure_ascii=False, indent=2) + '\n')
+
+attrs = repo / '.gitattributes'
+line = 'docs/release/plan68/evidence/review-recovery-20261006/** -text\n'
+assert line not in attrs.read_text()
+attrs.write_text(attrs.read_text() + line)
+
+testing = repo / 'TESTING.md'
+t = testing.read_text()
+old = 'GREEN and related gates are pending; no whole PLAN68 or formal task promotion.'
+assert t.count(old) == 1
+t = t.replace(old, 'GREEN: native78, related96, UI55, whole web3322 passed/6 skipped, harness736 passed/2 skipped on their recorded freezes. Cold browser1 passed/retry0, all263 existing public row sets unchanged, manager POST/model/effect0. Counts overlap. Current combined bundle full remains pending; no whole PLAN68 or formal task promotion.')
+old = 'Owning GREEN and related checks are pending. This does not diagnose the earlier eleven integration failures or establish whole PLAN68 completion.'
+assert t.count(old) == 1
+t = t.replace(old, 'Owning GREEN75 passed/1 warning, related39 passed/1 warning, static1990 formatted/mypy753 on freeze f8d6cee4c59fef9cf21facfbf8767380f0e93767d3d0babc5549c9ffcf4097d8. Actual current-policy RED and missing port re-export RED are retained. Source-owner clock/current policy is checked before every reassessment provider call. This does not diagnose the earlier eleven integration failures or establish whole PLAN68 completion.')
+t += '''\n\n### PLAN68 reviewed goal and exact staffing weekly period — 2026-10-06\n\nReviewed operational goal is projected from the exact original accepted snapshot/receipt/Case link under current human membership and private/operational retention guards. Native23 passed, UI17 passed, static1992 formatted/mypy754; actual cold/reload browser1 passed/retry0, all263 public table row sets unchanged, owner exact summary/staff403/320-375-390px overflow0. Original whole-body browser assertion failure is retained; only its observation was scoped to the goal card. Existing business-fact provenance refs remain a separate K11 gap.\n\nContact preparation now verifies the actual original accepted basis business date against the locked schedule cycle's exact KST week before storing a preparation. Actual RED4 failed/1 passed; GREEN5 passed, subsequent producer+legacy-consumer+staff source16 passed. Existing initial synthetic model date was corrected before immutable source publication. A scoped legacy producer fixture preserves the existing downstream wrong-week denial; it is not current producer acceptance. No old source/hash/payload rewrite, expiry grace, assertion relaxation, grants or migrations. Private evidence expiry versus later operational periods remains K15. Related approval/APP/stop results and precise source/failure proofs are in [the qualified evidence](docs/release/plan68/evidence/review-recovery-20261006/qualification.json). Current bundle literal full is pending; formal49/21/M3+ and external holds remain unchanged.\n'''
+testing.write_text(t)
+doc = docs / 'review-recovery-20261006-macmini.md'
+assert not doc.exists()
+doc.write_text(f'''# 元の受理結果・検討済み目標・再判断と問い合わせ週の保護 — {now}\n\n접수된 검토 화면을 다시 열면 원래 receipt·accepted snapshot·Case 링크를 GET으로 복원한다. 업무 상세 목표는 현재 본인 권한과 보존 기한을 확인한 정확한 검토 요약을 표시한다. 재판단은 각 모델 호출 전에 source owner의 DB 시각, 현재 claim/Case/occurrence/정책을 확인한다. 직원 문의 준비는 원 검토 근거의 날짜와 실제 잠긴 근무 주차를 비교해 다른 주차를 원자적으로 거절한다.\n\n[정확한 qualification](evidence/review-recovery-20261006/qualification.json)과 [원본·실패·동결·브라우저 증거의 무손실 지도](evidence/review-recovery-20261006/retention-map.json)를 따른다. 각 범위와 파일 수는 중첩되므로 합산하지 않는다. 기존 실패 기록과 Python3.14 pool 종료 경고를 보존한다. 새 주차 fence의 초기 시험 날짜와 legacy 소비자 fixture의 의미를 qualification에 명시했으며 기존 assertion을 완화하지 않았다.\n\n현재 묶음 literal full은 아직 pending이다. 이전 full의 성공을 새 변경에 소급하지 않는다. 책임 activate/반복 회차/부모 중지, K11 업무 사실·provenance 및 완료 결과, K15 private TTL 이후 operational 날짜 소유권, M4~M6/49작업/21요구/LOCAL·PILOT·EXPAND와 실제 모델 품질은 아직 미완료다. 공식 대장 승격0이며 승인된 로컬 합성 범위만 수행했다.\n'''.replace('元の受理結果・検討済み目標・再判断と問い合わせ週の保護', '원래 접수 결과·검토 목표·재판단·문의 주차 보호'))
+handoff = docs / 'HANDOFF_next_agent_20261005.md'
+handoff.write_text(f'> 최신({now}): 원래 accepted review GET 복원·검토된 operational goal·각 재판단 모델 호출의 source DB clock/current policy·정확한 직원 문의 주차 fence를 구현했다. owning/관련/native/browser 증거와 실패 qualification은 [기록](review-recovery-20261006-macmini.md)을 따른다. 현재 묶음 fresh literal full은 pending이며 이전 full을 소급 적용하지 않는다. 책임/부모중지/K11/K15/M4~M6·49/21·externalholds 승격0, 전체 구현을 계속한다.\n\n' + handoff.read_text())
+(base / 'review-recovery-owned-paths.json').write_text(json.dumps(owned, indent=2) + '\n')
+print(json.dumps({'at': now, 'owned': len(owned), 'retained': len(retained), 'counts': counts,
+                  'full': 'pending', 'formal_promotions': 0}, ensure_ascii=False))

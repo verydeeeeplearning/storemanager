@@ -22,9 +22,11 @@ from src.domain.entities.manager_intent import (
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     IntentReviewState,
+    ManagerIntentAcceptedReview,
     ManagerIntentCommandReceipt,
     ManagerIntentDismissal,
     ManagerIntentDismissRequest,
+    ManagerIntentItemOutcome,
     ManagerIntentReview,
     ManagerIntentReviewItem,
 )
@@ -53,6 +55,10 @@ class ManagerIntentService(Protocol):
     def review_drafts(
         self, identity: ProductIdentity, message_id: str
     ) -> tuple[ManagerIntentReviewItem, ...]: ...
+
+    def accepted_reviews(
+        self, identity: ProductIdentity, items: tuple[ManagerIntentReviewItem, ...]
+    ) -> tuple[ManagerIntentAcceptedReview, ...]: ...
 
     def dismiss(
         self,
@@ -156,6 +162,7 @@ class IntentReviewItemDTO(IntentDraftDTO):
 
 class IntentDraftListDTO(BaseModel):
     items: list[IntentReviewItemDTO]
+    accepted_outcomes: list[IntentOutcomeDTO]
 
 
 class IntentOutcomeDTO(BaseModel):
@@ -304,29 +311,28 @@ def _review_item(item: ManagerIntentReviewItem) -> IntentReviewItemDTO:
     )
 
 
+def _outcome(item: ManagerIntentItemOutcome, command_receipt_id: str) -> IntentOutcomeDTO:
+    accepted = item.status is IntentAcceptanceStatus.ACCEPTED
+    return IntentOutcomeDTO(
+        intent_id=item.intent_id,
+        draft_version=item.draft_version,
+        status=item.status,
+        intent_state="accepted" if accepted else "draft",
+        reason_code=item.reason_code,
+        command_receipt_id=command_receipt_id if accepted else None,
+        accepted_at=item.accepted_at,
+        case_ids=[item.case_id] if item.case_id else [],
+        responsibility_ids=[],
+        snapshot_id=item.snapshot_id,
+        acceptance_decision_id=item.decision_id,
+    )
+
+
 def _command(receipt: ManagerIntentCommandReceipt) -> IntentCommandDTO:
-    outcomes = []
-    for item in receipt.outcomes:
-        accepted = item.status is IntentAcceptanceStatus.ACCEPTED
-        outcomes.append(
-            IntentOutcomeDTO(
-                intent_id=item.intent_id,
-                draft_version=item.draft_version,
-                status=item.status,
-                intent_state="accepted" if accepted else "draft",
-                reason_code=item.reason_code,
-                command_receipt_id=receipt.command_receipt_id if accepted else None,
-                accepted_at=item.accepted_at,
-                case_ids=[item.case_id] if item.case_id else [],
-                responsibility_ids=[],
-                snapshot_id=item.snapshot_id,
-                acceptance_decision_id=item.decision_id,
-            )
-        )
     return IntentCommandDTO(
         command_receipt_id=receipt.command_receipt_id,
         created_at=receipt.created_at,
-        outcomes=outcomes,
+        outcomes=[_outcome(item, receipt.command_receipt_id) for item in receipt.outcomes],
     )
 
 
@@ -405,7 +411,13 @@ def create_manager_intents_router(
         identity = identify(request)
         try:
             drafts = configured().review_drafts(identity, str(message_id))
-            return IntentDraftListDTO(items=[_review_item(item) for item in drafts])
+            accepted = configured().accepted_reviews(identity, drafts)
+            return IntentDraftListDTO(
+                items=[_review_item(item) for item in drafts],
+                accepted_outcomes=[
+                    _outcome(saved.outcome, saved.command_receipt_id) for saved in accepted
+                ],
+            )
         except Exception as exc:
             translate(exc)
 

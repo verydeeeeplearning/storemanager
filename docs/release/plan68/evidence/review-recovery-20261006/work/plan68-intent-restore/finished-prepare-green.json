@@ -1,0 +1,47 @@
+{
+  "at": "2026-10-06T10:47:50.714380+00:00",
+  "commands": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "format",
+        "src/domain/entities/manager_intent_acceptance.py",
+        "src/domain/interfaces/ports/manager_intent_acceptance.py",
+        "src/application/use_cases/manager_intents.py",
+        "src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+        "src/infrastructure/api/manager_intents.py",
+        "test/unit/api/test_manager_intents_api.py",
+        "test/integration/test_manager_intent_restore_pg.py",
+        "test/unit/domain/test_runtime_contracts.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "e72039fb8aa1a8be013da856bbb0be1530bed9b4d355245853c765b8826ebe4b"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--fix",
+        "src/domain/entities/manager_intent_acceptance.py",
+        "src/domain/interfaces/ports/manager_intent_acceptance.py",
+        "src/application/use_cases/manager_intents.py",
+        "src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+        "src/infrastructure/api/manager_intents.py",
+        "test/unit/api/test_manager_intents_api.py",
+        "test/integration/test_manager_intent_restore_pg.py",
+        "test/unit/domain/test_runtime_contracts.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "31cba3aa18648125e6e191d408d25f546be63a7dbaddfe1ae0cb165549f359f9"
+    }
+  ],
+  "green_proved": false
+}
