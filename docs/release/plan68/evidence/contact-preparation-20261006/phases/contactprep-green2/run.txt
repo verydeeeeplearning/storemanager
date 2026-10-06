@@ -1,0 +1,2576 @@
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_real_source_creates_exact_immutable_public_preparation_without_effects _
+
+fixturedef = <FixtureDef argname='pg_migrated' scope='session' baseid='test'>
+request = <SubRequest 'pg_migrated' for <Function test_real_source_creates_exact_immutable_public_preparation_without_effects>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/conftest.py:405: in pg_migrated
+    conn.execute(sql_file.read_text(encoding="utf-8"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_exact_replay_after_repository_restart_keeps_one_preparation _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_same_command_key_cannot_change_reviewed_binding[message] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_same_command_key_cannot_change_reviewed_binding[recipients] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_same_command_key_cannot_change_reviewed_binding[time] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_current_source_and_authority_changes_block_new_preparation[stop] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_current_source_and_authority_changes_block_new_preparation[source] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_current_source_and_authority_changes_block_new_preparation[revoked] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_current_source_and_authority_changes_block_new_preparation[resigned] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_any_current_terminal_own_reply_excludes_fresh_inquiry[available] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_any_current_terminal_own_reply_excludes_fresh_inquiry[partially_available] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_legacy_count_without_exact_public_followup_time_cannot_prepare _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+___ ERROR at setup of test_app_preparation_is_append_only_and_tenant_scoped ____
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_app_cannot_copy_private_decision_metadata_into_public_preparation _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_pending_employee_authority_write_blocks_new_preparation_without_stale_admission _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_real_mgr01_head_is_checked_in_the_callers_existing_transaction _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_previously_resolved_owner_cannot_read_after_membership_is_revoked _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_new_correlated_fact_invalidates_the_old_head_for_contact_read _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+___ ERROR at setup of test_actual_case_stop_first_blocks_old_selected_source ___
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_source_guard_first_holds_case_and_correlation_until_caller_commit[stop] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_source_guard_first_holds_case_and_correlation_until_caller_commit[source_fact] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_human_acceptance_is_internal_evidence_not_provider_delivery _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_nonbypass_app_role_stores_exact_public_v2_and_time _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>0] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>1] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>2] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>3] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>4] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>5] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>6] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>7] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>8] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+________ ERROR at setup of test_v2_cannot_keep_a_v1_envelope_reference _________
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_______ ERROR at setup of test_public_reviewed_time_remains_append_only ________
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_v2_shape_never_grants_generic_approval_or_effect_authority[False] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+_ ERROR at setup of test_v2_shape_never_grants_generic_approval_or_effect_authority[True] _
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+______ ERROR at setup of test_old_public_v1_is_unchanged_and_still_closed ______
+
+    @pytest.fixture(scope="session")
+    def pg_migrated() -> Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+>                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test/conftest.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x10d4860d0>
+query = '-- PLAN68 K09: immutable public preparation and exact effect payloads.\n-- No approver grant, logical principal, disp..._preparations TO app;\nREVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_preparations FROM app,authenticated;\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InvalidTextRepresentation: invalid input syntax for type json
+E           LINE 50:     AND manager_contact_preview->'contact'->'sender' - ARRAY...
+E                                                                ^
+E           DETAIL:  Token "sender" is invalid.
+E           CONTEXT:  JSON data, line 1: sender
+
+.venv/lib/python3.14/site-packages/psycopg/connection.py:300: InvalidTextRepresentation
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.05s setup    test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+
+(9 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_exact_replay_after_repository_restart_keeps_one_preparation
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[message]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[recipients]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[time]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[stop]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[source]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[revoked]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[resigned]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[available]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[partially_available]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal]
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_legacy_count_without_exact_public_followup_time_cannot_prepare
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_app_preparation_is_append_only_and_tenant_scoped
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_app_cannot_copy_private_decision_metadata_into_public_preparation
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key
+ERROR test/integration/test_manager_contact_preparation_pg.py::test_pending_employee_authority_write_blocks_new_preparation_without_stale_admission
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_real_mgr01_head_is_checked_in_the_callers_existing_transaction
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_previously_resolved_owner_cannot_read_after_membership_is_revoked
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_new_correlated_fact_invalidates_the_old_head_for_contact_read
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_actual_case_stop_first_blocks_old_selected_source
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_source_guard_first_holds_case_and_correlation_until_caller_commit[stop]
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_source_guard_first_holds_case_and_correlation_until_caller_commit[source_fact]
+ERROR test/integration/test_manager_contact_source_transaction_pg.py::test_human_acceptance_is_internal_evidence_not_provider_delivery
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_nonbypass_app_role_stores_exact_public_v2_and_time
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>0]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>1]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>2]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>3]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>4]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>5]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>6]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>7]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_actual_database_rejects_v2_time_count_or_private_field_corruption[<lambda>8]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_v2_cannot_keep_a_v1_envelope_reference
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_public_reviewed_time_remains_append_only
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_v2_shape_never_grants_generic_approval_or_effect_authority[False]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_v2_shape_never_grants_generic_approval_or_effect_authority[True]
+ERROR test/integration/test_manager_contact_reviewed_time_pg.py::test_old_public_v1_is_unchanged_and_still_closed
+1 warning, 40 errors in 1.99s

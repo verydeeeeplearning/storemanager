@@ -1,0 +1,115 @@
+{
+  "at": "2026-10-06T03:10:08.634355+00:00",
+  "head_before": "fb7ad11d8625df48fffc736d7fc14f80e725afbd",
+  "frozen_files": 4250,
+  "freeze_digest": "01854797f418712177815d6be589f0db2e7b6208a33a4210f4b51e6f029eddb8",
+  "scope": "Current selected mgr01/F03 source -> immutable APP contact preparation -> product HTTP/default source builder only",
+  "checks": {
+    "contactprep-related1": {
+      "started_at": "2026-10-06T02:59:51.742692+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/integration/test_manager_contact_preparation_api_pg.py",
+        "test/integration/test_manager_contact_preparation_pg.py",
+        "test/integration/test_manager_contact_source_transaction_pg.py",
+        "test/integration/test_manager_contact_reviewed_time_pg.py",
+        "test/integration/test_manager_contact_direct_approval_fence_pg.py",
+        "test/integration/test_db_isolation_covers_every_table.py",
+        "test/integration/test_schedule_api_pg.py"
+      ],
+      "freeze_digest": "01854797f418712177815d6be589f0db2e7b6208a33a4210f4b51e6f029eddb8",
+      "frozen_files": 4250,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:02:05.202647+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "e9c93ff43a0f5ac673473f3afba456513a2e7fd2593113bbd70eb7d6ac07e254"
+    },
+    "contactprep-static3": {
+      "started_at": "2026-10-06T03:03:00.620929+00:00",
+      "status": "completed",
+      "command": [
+        "pnpm",
+        "run",
+        "verify:static"
+      ],
+      "freeze_digest": "01854797f418712177815d6be589f0db2e7b6208a33a4210f4b51e6f029eddb8",
+      "frozen_files": 4250,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:03:01.950432+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "22c7ff74a0d51f71ba50f1e8a742fdb01f018b8498f8aec9521399cbf60fbaee"
+    },
+    "contactprep-harness1": {
+      "started_at": "2026-10-06T03:03:51.272110+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/harness"
+      ],
+      "freeze_digest": "01854797f418712177815d6be589f0db2e7b6208a33a4210f4b51e6f029eddb8",
+      "frozen_files": 4250,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:05:21.614316+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "9bae682bacef531fa198ef4b6bbab538a3abed4d88a4944e392bd432cb022095"
+    },
+    "contactprep-webverify1": {
+      "started_at": "2026-10-06T03:06:45.531717+00:00",
+      "status": "completed",
+      "command": [
+        "pnpm",
+        "run",
+        "verify:web"
+      ],
+      "freeze_digest": "01854797f418712177815d6be589f0db2e7b6208a33a4210f4b51e6f029eddb8",
+      "frozen_files": 4250,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:07:23.179598+00:00",
+      "exit_code": 0,
+      "source_changed_before_generated_restoration": [],
+      "source_changed": [],
+      "exact_generated_bytes_restored": true,
+      "log_sha256": "02add9b2c763d86c9a466bd6af4c321fabf367db9790d4f44cd166a11b0b40ee"
+    }
+  },
+  "owning_red": "RED1: DuplicateFunction15 setup errors, not owning RED. RED2 missing preparation owner15fail. RED3 private public field/changed child payload2fail2pass. API missing integration10fail.",
+  "repairs": "0163 CREATE OR REPLACE preserves function body. GREEN2 JSON subtraction precedence produced40 schema setup errors, retained; explicit receiver parentheses fixed it. Ruff imports/format and three AST-identical SQL literal line splits; no sensor/assertion/limit relaxation.",
+  "proof": "104 actual PG/HTTP pass131.86s, including native pg_blocking_pids reader-first Case stop/recipient authority commits plus writer-first NOWAIT. Source is real intake/tick/human confirm; no handcrafted head or silent Case mutation. Prior reply rows in exclusion tests are canonical synthetic fixtures.",
+  "authority": "New immutable table has existing app-role tenant-RLS SELECT/INSERT; no new human/service principal, existing-table grant widening, approval/sending permission or effect queue.",
+  "not_proved": [
+    "default preparation runtime link",
+    "default contact staging/owner approval/nonce resume",
+    "APP self inbox and delivery/followup counters",
+    "parent responsibility stop and business completion",
+    "legacy rollout compatibility",
+    "real model quality",
+    "clean literal verify:full for this source",
+    "whole49/21 or M3+/LOCAL/PILOT/EXPAND"
+  ],
+  "no_effect": "Preparation does not create approvals/outbox/notifications/committed shifts or mutate the selected Case. No external provider/contact/voice/production data/push/PR/deploy.",
+  "retained_files": 83
+}

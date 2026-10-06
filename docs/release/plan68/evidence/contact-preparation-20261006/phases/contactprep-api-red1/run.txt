@@ -1,0 +1,414 @@
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_ test_owner_http_creates_replayable_public_review_with_no_runtime_or_delivery _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='abbd7c1e-fa56-40dd-905d-6f5df0a972d3', cycle='008bc143-6336-4650-aade-3babe46148c5')
+
+    def test_owner_http_creates_replayable_public_review_with_no_runtime_or_delivery(inquiry):
+>       api = client(inquiry)
+              ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='abbd7c1e-fa56-40dd-905d-6f5df0a972d3', cycle='008bc143-6336-4650-aade-3babe46148c5')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:30.914338+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 85, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:30.915087+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=95de89c6-1805-4a58-97cb-6460ebf5ba50 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:31.002239+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 86, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:31.002907+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=95de89c6-1805-4a58-97cb-6460ebf5ba50 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_default_product_builder_connects_actual_current_source_when_artifacts_are_configured _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='6a9fdcee-8d28-4e1e-942a-c287b9df78f2', cycle='95938816-6225-43f5-8e3b-ac3636e7eb21')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111600fc0>
+
+    def test_default_product_builder_connects_actual_current_source_when_artifacts_are_configured(
+        inquiry, monkeypatch
+    ):
+        # Only the installed synthetic artifact manifest is controlled; the source,
+        # repository, access checks and product builder execute their normal owners.
+        monkeypatch.setattr(parts, "build_runtime_artifact_resolver", _artifacts)
+        service = parts.build_schedule_service()
+        assert service is not None
+        response = post(client(inquiry, service=service), inquiry)
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_manager_contact_preparation_api_pg.py:67: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:33.526302+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 86, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:33.526893+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=ad229ddf-0d31-4c79-b9ff-f30035b81565 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:33.605390+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 78, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:33.606018+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=ad229ddf-0d31-4c79-b9ff-f30035b81565 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:33.852724+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 86, "path": "/v1/vacancies/6a9fdcee-8d28-4e1e-942a-c287b9df78f2/contact-preparations", "method": "POST", "event": "http_access", "status": 404}
+{"severity": "INFO", "time": "2026-10-06T02:52:33.853304+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/6a9fdcee-8d28-4e1e-942a-c287b9df78f2/contact-preparations \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/6a9fdcee-8d28-4e1e-942a-c287b9df78f2/contact-preparations "HTTP/1.1 404 Not Found"
+__ test_http_rejects_ambiguous_time_or_client_authorship_before_writes[naive] __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='3b7b5f0d-bbad-4f6c-8470-6dd7ad90e6e2', cycle='819d182b-a373-45a4-9448-4e7a9f314d63')
+change = 'naive'
+
+    @pytest.mark.parametrize("change", ["naive", "missing_time", "private_sender", "duplicate"])
+    def test_http_rejects_ambiguous_time_or_client_authorship_before_writes(inquiry, change):
+        values = body(inquiry)
+        if change == "naive":
+            values["window_start"] = inquiry.contact.window_start.replace(tzinfo=None).isoformat()
+        elif change == "missing_time":
+            values.pop("followup_at")
+        elif change == "private_sender":
+            values["sender"] = {"kind": "human", "principal_id": inquiry.recipients[0]}
+        else:
+            values["recipient_ids"] = [inquiry.recipients[0]] * 2
+>       response = post(client(inquiry), inquiry, values)
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='3b7b5f0d-bbad-4f6c-8470-6dd7ad90e6e2', cycle='819d182b-a373-45a4-9448-4e7a9f314d63')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:36.305629+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 87, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:36.306201+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=88018056-a636-483f-a792-6eb4ec2adc39 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:36.381265+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 74, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:36.381863+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=88018056-a636-483f-a792-6eb4ec2adc39 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_http_rejects_ambiguous_time_or_client_authorship_before_writes[missing_time] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='4ccd98b8-9ac4-4f20-9f86-b9ad39595364', cycle='3468c998-e135-4058-b263-29baca1a2d55')
+change = 'missing_time'
+
+    @pytest.mark.parametrize("change", ["naive", "missing_time", "private_sender", "duplicate"])
+    def test_http_rejects_ambiguous_time_or_client_authorship_before_writes(inquiry, change):
+        values = body(inquiry)
+        if change == "naive":
+            values["window_start"] = inquiry.contact.window_start.replace(tzinfo=None).isoformat()
+        elif change == "missing_time":
+            values.pop("followup_at")
+        elif change == "private_sender":
+            values["sender"] = {"kind": "human", "principal_id": inquiry.recipients[0]}
+        else:
+            values["recipient_ids"] = [inquiry.recipients[0]] * 2
+>       response = post(client(inquiry), inquiry, values)
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='4ccd98b8-9ac4-4f20-9f86-b9ad39595364', cycle='3468c998-e135-4058-b263-29baca1a2d55')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:38.936963+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 107, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:38.937547+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=23cd7b3d-802d-41b9-9d2c-2bf32c44ae63 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:39.005929+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 67, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:39.006549+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=23cd7b3d-802d-41b9-9d2c-2bf32c44ae63 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_http_rejects_ambiguous_time_or_client_authorship_before_writes[private_sender] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='c283ef5f-9e04-4c69-9690-b7bb1899f427', cycle='641109ff-e271-432d-923e-cea40706a605')
+change = 'private_sender'
+
+    @pytest.mark.parametrize("change", ["naive", "missing_time", "private_sender", "duplicate"])
+    def test_http_rejects_ambiguous_time_or_client_authorship_before_writes(inquiry, change):
+        values = body(inquiry)
+        if change == "naive":
+            values["window_start"] = inquiry.contact.window_start.replace(tzinfo=None).isoformat()
+        elif change == "missing_time":
+            values.pop("followup_at")
+        elif change == "private_sender":
+            values["sender"] = {"kind": "human", "principal_id": inquiry.recipients[0]}
+        else:
+            values["recipient_ids"] = [inquiry.recipients[0]] * 2
+>       response = post(client(inquiry), inquiry, values)
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='c283ef5f-9e04-4c69-9690-b7bb1899f427', cycle='641109ff-e271-432d-923e-cea40706a605')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:41.473546+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 85, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:41.474122+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=3e483e20-c764-4af0-9a06-62763bd0b035 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:41.548568+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 74, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:41.549201+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=3e483e20-c764-4af0-9a06-62763bd0b035 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_http_rejects_ambiguous_time_or_client_authorship_before_writes[duplicate] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='62acdc11-3802-4907-8968-aaf782d2f071', cycle='5c35bbcb-ffb3-4e0a-87d5-c6efad4603f0')
+change = 'duplicate'
+
+    @pytest.mark.parametrize("change", ["naive", "missing_time", "private_sender", "duplicate"])
+    def test_http_rejects_ambiguous_time_or_client_authorship_before_writes(inquiry, change):
+        values = body(inquiry)
+        if change == "naive":
+            values["window_start"] = inquiry.contact.window_start.replace(tzinfo=None).isoformat()
+        elif change == "missing_time":
+            values.pop("followup_at")
+        elif change == "private_sender":
+            values["sender"] = {"kind": "human", "principal_id": inquiry.recipients[0]}
+        else:
+            values["recipient_ids"] = [inquiry.recipients[0]] * 2
+>       response = post(client(inquiry), inquiry, values)
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='62acdc11-3802-4907-8968-aaf782d2f071', cycle='5c35bbcb-ffb3-4e0a-87d5-c6efad4603f0')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:44.037866+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 87, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:44.038450+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=14b6c159-dd04-4ec9-8174-164000728492 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:44.119024+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 80, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:44.119674+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=14b6c159-dd04-4ec9-8174-164000728492 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_unconfigured_source_returns_unavailable_without_creating_a_legacy_contact _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='c768f110-eff2-4226-b721-d56de488bdee', cycle='4a794469-bd78-4a43-8b9f-eab1b25dd813')
+
+    def test_unconfigured_source_returns_unavailable_without_creating_a_legacy_contact(inquiry):
+>       response = post(client(inquiry, configured=False), inquiry)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='c768f110-eff2-4226-b721-d56de488bdee', cycle='4a794469-bd78-4a43-8b9f-eab1b25dd813')
+configured = False, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:46.498041+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 86, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:46.498619+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=15f31b7c-bad9-465e-8762-ac36b9f8ad1e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:46.570534+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 71, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:46.571167+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=15f31b7c-bad9-465e-8762-ac36b9f8ad1e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____________ test_staff_cannot_author_an_owner_contact_preparation _____________
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='7bd63a18-c980-4622-ab91-b49dd6a34b99', cycle='b20b17b8-1781-470d-a0a9-9655f27a9dae')
+
+    def test_staff_cannot_author_an_owner_contact_preparation(inquiry):
+>       response = post(client(inquiry), inquiry, token="staff")
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='7bd63a18-c980-4622-ab91-b49dd6a34b99', cycle='b20b17b8-1781-470d-a0a9-9655f27a9dae')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:48.998655+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 86, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:48.999182+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=2c7d1001-5edc-4d83-8865-e74238fe09e2 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:49.072332+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 72, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:49.072889+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=2c7d1001-5edc-4d83-8865-e74238fe09e2 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_______________ test_http_time_change_requires_a_new_review_key ________________
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='52950022-5ee5-45d6-8de2-4db951b639fb', cycle='1ce2a6d2-7389-4199-b11b-1323e52524cf')
+
+    def test_http_time_change_requires_a_new_review_key(inquiry):
+>       api = client(inquiry)
+              ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='52950022-5ee5-45d6-8de2-4db951b639fb', cycle='1ce2a6d2-7389-4199-b11b-1323e52524cf')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:51.540830+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 89, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:51.541417+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=0569df24-54d1-4980-a323-3133ba64351e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:51.614545+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 72, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:51.615187+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=0569df24-54d1-4980-a323-3133ba64351e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____ test_initial_only_http_preserves_v1_scope_without_an_invented_followup ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='87d4fce4-721a-4868-ba77-3463066f5258', cycle='00b53ec4-47b4-4bd7-be4c-ed07506454e0')
+
+    def test_initial_only_http_preserves_v1_scope_without_an_invented_followup(inquiry):
+        values = body(inquiry)
+        values.update(followup_count=0)
+        values.pop("followup_at")
+>       response = post(client(inquiry), inquiry, values)
+                        ^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_api_pg.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='87d4fce4-721a-4868-ba77-3463066f5258', cycle='00b53ec4-47b4-4bd7-be4c-ed07506454e0')
+configured = True, service = None
+
+    def client(item, *, configured=True, service=None):
+        actors = {"owner": item.owner, "staff": ProductIdentity(item.owner.tenant_id,
+                    item.recipients[0], "staff", item.owner.store_id)}
+>       service = service or PostgresScheduleService(item.source.env["app"],
+            contact_preparations=repository(item) if configured else None)
+E       TypeError: PostgresScheduleService.__init__() got an unexpected keyword argument 'contact_preparations'
+
+test/integration/test_manager_contact_preparation_api_pg.py:25: TypeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:52:54.034261+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 94, "path": "/v1/manager/intents", "method": "GET", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:54.034840+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=f8e38ae9-afb4-4b2e-b6b3-d3eeaa502d6e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:52:54.103862+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 68, "path": "/v1/manager/intents/confirm", "method": "POST", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T02:52:54.104478+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=f8e38ae9-afb4-4b2e-b6b3-d3eeaa502d6e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.37s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_owner_http_creates_replayable_public_review_with_no_runtime_or_delivery
+2.62s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[missing_time]
+2.59s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[naive]
+2.57s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[duplicate]
+2.55s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_default_product_builder_connects_actual_current_source_when_artifacts_are_configured
+2.54s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[private_sender]
+2.54s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_http_time_change_requires_a_new_review_key
+2.50s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_staff_cannot_author_an_owner_contact_preparation
+2.48s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_initial_only_http_preserves_v1_scope_without_an_invented_followup
+2.45s setup    test/integration/test_manager_contact_preparation_api_pg.py::test_unconfigured_source_returns_unavailable_without_creating_a_legacy_contact
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_owner_http_creates_replayable_public_review_with_no_runtime_or_delivery
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_default_product_builder_connects_actual_current_source_when_artifacts_are_configured
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[naive]
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[missing_time]
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[private_sender]
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_http_rejects_ambiguous_time_or_client_authorship_before_writes[duplicate]
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_unconfigured_source_returns_unavailable_without_creating_a_legacy_contact
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_staff_cannot_author_an_owner_contact_preparation
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_http_time_change_requires_a_new_review_key
+FAILED test/integration/test_manager_contact_preparation_api_pg.py::test_initial_only_http_preserves_v1_scope_without_an_invented_followup
+10 failed, 1 warning in 27.06s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111581430>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111581430>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

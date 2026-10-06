@@ -1,0 +1,583 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3c1f2246d9dd9b6a51a21a31fde01ab2f767def43fe41358119ebb764b41ead2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-green1/result.json",
+    "encoding": "identity",
+    "bytes": 755,
+    "sha256": "7fb04ef5ac69ba88bd752ad67db4c7e2beb5d44f5fc4dcc0b0a56ee8de3b7742"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3490,
+    "sha256": "9ba1319447411f70442d69c69ba34519fe0e03c8a9082c795cfebbf51f8c7fb1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "a2debeb344d57d6908b47adc88f22f851e3b3b0bc44d3d30cf8de8ef4c86b6cc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-red1/result.json",
+    "encoding": "identity",
+    "bytes": 692,
+    "sha256": "45d96fc896ccc08a43020f2720f54ee8a5ad6e58aacbfc69fba9fe48a6bb8f7f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-api-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-api-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 37939,
+    "sha256": "f515f2c49b21efb7a0a39e429d12e1b361a9261f5dbf7f220ab309680db00edc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633006,
+    "sha256": "7b2027c3ab0ce6059c57d37853e8fc13318205cf5e062edd46f3c12429a33d26"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green1/result.json",
+    "encoding": "identity",
+    "bytes": 688,
+    "sha256": "72b044b211a36e41b6e30102878ed484f4d73fbb9d377f7439325be34a782499"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3428,
+    "sha256": "2c2b4e9a6025ecdec428da874dc1af7233ec0f2f863f3b6e864a765ba202c997"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633006,
+    "sha256": "c9a6175b85490f39fbb9acd36ffb8095aadd7cb7f21590ad4ecfb18edc1add20"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green2/result.json",
+    "encoding": "identity",
+    "bytes": 823,
+    "sha256": "043c5905bd29df9843bce7c2bf5290c7dbaa5f964e648de78230d5239c2b90a6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green2/run.txt",
+    "encoding": "identity",
+    "bytes": 139506,
+    "sha256": "799d07a78c9d838d421f8a8ca59bea417d20e25a28f11f35f53bbca066df3589"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633006,
+    "sha256": "cb07d289b4289daee977121c442691c65a57de2879a04f1e4d6ace846715c4ac"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green3/result.json",
+    "encoding": "identity",
+    "bytes": 823,
+    "sha256": "9ea2b96ce63a7439aa67108112b811a802ccfa25a16293ce95d0a7f63faa891e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-green3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-green3/run.txt",
+    "encoding": "identity",
+    "bytes": 3451,
+    "sha256": "7f84b34d02f352b3d7a82b8a28493f95b8a98cbd3dee563dab71416ac08c5275"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3b1810c9b444aad4426cc22d3a2ff146090d6475065901bc9ac90e11198db897"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 645,
+    "sha256": "e3833de7cb60108a7e8e189aa4d8c62377f4787b9ea84d3e9c4a52fe48b6672e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 2622,
+    "sha256": "9bae682bacef531fa198ef4b6bbab538a3abed4d88a4944e392bd432cb022095"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 632665,
+    "sha256": "1239c1291b2ff0f07545d92169bdf3f99ff9c4850e9b1562dfed909c649c9223"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red1/result.json",
+    "encoding": "identity",
+    "bytes": 688,
+    "sha256": "1a859dc5c92e932e0a3c8c3aac453d4ab7d0787d6ef7edc886363c9da77f9fc9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 49461,
+    "sha256": "70e93e7610015e8cf7bd1f4614140d31967da9001426dd7be091d9d9baf3e6d5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 632665,
+    "sha256": "d8c09186f05599ed365d0f087a725b7e9c96a991610ce20f9e755745580c3ec0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red2/result.json",
+    "encoding": "identity",
+    "bytes": 688,
+    "sha256": "6c3a906c729bb8b73f63bb98f14679f3d1249eb959cc01afbb1b903421b13b2c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red2/run.txt",
+    "encoding": "identity",
+    "bytes": 58325,
+    "sha256": "77486e38fc28a851215e128cba47706f4709c9820a312095d5495790044222f8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633006,
+    "sha256": "8cd4f2e5729cf078fc3f008ec70b04da2d028a7a729896b0306e01c2729ae1ba"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red3/result.json",
+    "encoding": "identity",
+    "bytes": 759,
+    "sha256": "540f9f9432bb051cc5a64ddf2b8328d82722e70ebb8a3b067b4a152182304552"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-red3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-red3/run.txt",
+    "encoding": "identity",
+    "bytes": 8417,
+    "sha256": "a5b088bde90562157e55c738c5eb9398d6a339e8cd318d83a7e03091c0114934"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3b1810c9b444aad4426cc22d3a2ff146090d6475065901bc9ac90e11198db897"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-related1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1075,
+    "sha256": "41eb20a1436a68c372e7676f4a9fd498e18c104592c394261c5ef39166c619fe"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-related1/run.txt",
+    "encoding": "identity",
+    "bytes": 3573,
+    "sha256": "e9c93ff43a0f5ac673473f3afba456513a2e7fd2593113bbd70eb7d6ac07e254"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3c1f2246d9dd9b6a51a21a31fde01ab2f767def43fe41358119ebb764b41ead2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "b956ff1c5336b99a765bc22df7ed779ec46f462909bfc4a7123a77a6a10c0936"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 37528,
+    "sha256": "fbabe5289e30d13b151909fccc02ff1b56f78bb266f49deae2b27b22b6d887b5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "e607da4503f3a09c86476cf04f4862e6e50a3f131b37ed80cd7712ab2ba50e68"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static2/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "e903e1a4f7f2a81960cdd27e9283b088bb85ac95ca142d0657dcda94db7781af"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "ec64e30a57c6fb1c02d2b07b3a38c9b5e1a9dcf7be69a3db04c0455138e18be2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3b1810c9b444aad4426cc22d3a2ff146090d6475065901bc9ac90e11198db897"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static3/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "c15e74f686d03a3e129901b79bdccc11904aa2b6a0f172fa423b319868d8d73e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-static3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-static3/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "22c7ff74a0d51f71ba50f1e8a742fdb01f018b8498f8aec9521399cbf60fbaee"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-webverify1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-webverify1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 633161,
+    "sha256": "3b1810c9b444aad4426cc22d3a2ff146090d6475065901bc9ac90e11198db897"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-webverify1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-webverify1/result.json",
+    "encoding": "identity",
+    "bytes": 693,
+    "sha256": "d11bbfb51b83f2f039fd93f2be6c8c67018cd691c623e978e4538236ccb3616a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-webverify1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-webverify1/run.txt",
+    "encoding": "identity",
+    "bytes": 60318,
+    "sha256": "02add9b2c763d86c9a466bd6af4c321fabf367db9790d4f44cd166a11b0b40ee"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactprep-webverify1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/phases/contactprep-webverify1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/0163-before-reapply.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/0163-before-reapply.sql.txt",
+    "encoding": "identity",
+    "bytes": 4734,
+    "sha256": "4f8d15ceb9ef3c0e145b573eb6da2fcd3472dbe0ff43c786b790914f76cb6017"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/0164-before-operator-fix.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/0164-before-operator-fix.sql.txt",
+    "encoding": "identity",
+    "bytes": 6234,
+    "sha256": "7d4634ad3aea404994e20b25165f63e80acb6a46766bf1e9ef6284d9049edc4c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/0164-before-public-shape.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/0164-before-public-shape.sql.txt",
+    "encoding": "identity",
+    "bytes": 3170,
+    "sha256": "15fbd9991575c4853370293cd5351bcc60fe2f67a28d07ff8814c46b475b6ad5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/0164_manager_vacancy_contact_preparations.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/0164_manager_vacancy_contact_preparations.sql.txt",
+    "encoding": "identity",
+    "bytes": 3170,
+    "sha256": "15fbd9991575c4853370293cd5351bcc60fe2f67a28d07ff8814c46b475b6ad5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/api-generate-result.json",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/api-generate-result.json",
+    "encoding": "identity",
+    "bytes": 427,
+    "sha256": "70196829885da74803ac838bd1bf57d04fe6811d83dfb1c8cea40ecc7c3fbe34"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/api-generate.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/api-generate.txt",
+    "encoding": "identity",
+    "bytes": 35,
+    "sha256": "96c8b0b99f1eea13e0c3f9157e748fc9fda51ca5b34b951e886005affbff7978"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/apply-api.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/apply-api.py.txt",
+    "encoding": "identity",
+    "bytes": 9037,
+    "sha256": "524d04674016270da46faa9c286ba3da03faad9cf0417b65e6fad7fa5404d4b5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/commit-order-tests.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/commit-order-tests.txt",
+    "encoding": "identity",
+    "bytes": 2878,
+    "sha256": "caebff1ee561a54092d8f907726b14441b33613be7bfd60226c0bc78c8078d46"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/conftest-before.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/conftest-before.py.txt",
+    "encoding": "identity",
+    "bytes": 30327,
+    "sha256": "4c6c98948362a8895a07af1e943814339ba1d15d367a7566fe8c0b85edd67a03"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/generated-before.ts",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/generated-before.ts.txt",
+    "encoding": "identity",
+    "bytes": 123255,
+    "sha256": "240340dbf7250747893f037c8bc5990c5fc8228410362c85129103083b75d8b8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/import-format.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/import-format.txt",
+    "encoding": "identity",
+    "bytes": 59,
+    "sha256": "8b82bedb3326d04e0142e4c1a2b96fb5c05649e1429901c68e6cba7e4ce09875"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/manager_contact_preparations.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/manager_contact_preparations.py.txt",
+    "encoding": "identity",
+    "bytes": 12119,
+    "sha256": "3552ed9db1d4774996e4d387758deabd08b0e0f5f2e061894ce2dddd539e3608"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/parts-before-contact.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/parts-before-contact.py.txt",
+    "encoding": "identity",
+    "bytes": 157548,
+    "sha256": "9fa7dd062f97a6669f7ad899c9cc0321ba2ba491ecf4425733826c8dd2a2f102"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/preparations-before-exact-step.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/preparations-before-exact-step.py.txt",
+    "encoding": "identity",
+    "bytes": 12119,
+    "sha256": "3552ed9db1d4774996e4d387758deabd08b0e0f5f2e061894ce2dddd539e3608"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/preparations-before-type-imports.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/preparations-before-type-imports.py.txt",
+    "encoding": "identity",
+    "bytes": 13096,
+    "sha256": "62d32788ea406f8010e3b01a2ca904c0ec71d09c16532a4770bad9c06ff9f392"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/race-format.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/race-format.txt",
+    "encoding": "identity",
+    "bytes": 19,
+    "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/remaining-format.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/remaining-format.txt",
+    "encoding": "identity",
+    "bytes": 1842,
+    "sha256": "12b1d389d7e7b2f66a942f1de5a7842bbc27c0d59e3e8ec6a59c851722d73ea9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/schedules-before-api.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/schedules-before-api.py.txt",
+    "encoding": "identity",
+    "bytes": 211428,
+    "sha256": "cc187bfc03960e30bb1b9c7c277e09246941584b3de9f19531d273056da2b9d0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/static-before/src/infrastructure/api/schedules.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/static-before/src/infrastructure/api/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 216127,
+    "sha256": "ccc3845ff88e87f01a233f7b40c3875ea93c8cdc161053ef194e43cc86731977"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/static-before/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/static-before/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 158772,
+    "sha256": "d7c70782a7ca80f3d6389f79eb9bd85ba65bee305a538a7393947ea4a340d9ee"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/static-before/src/infrastructure/persistence/manager_contact_preparations.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/static-before/src/infrastructure/persistence/manager_contact_preparations.py.txt",
+    "encoding": "identity",
+    "bytes": 13156,
+    "sha256": "51531133b952d19fb62b6a9ef1afb5e95fdd34c9b4c3a261a9bc0ec642d8acfd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/static-before/test/integration/test_manager_contact_preparation_api_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/static-before/test/integration/test_manager_contact_preparation_api_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 5975,
+    "sha256": "5ee3197f4a97ecda3ad49250a1ce63dce3bb563dee6dde3d62383707a26779e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/static-before/test/integration/test_manager_contact_preparation_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/static-before/test/integration/test_manager_contact_preparation_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 12362,
+    "sha256": "89224ab99f78ae8b2c885158b44b4195cd021021bf9a64de3a4c178ae9cc3a9d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/string-wrap-ast-identical.txt",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/string-wrap-ast-identical.txt",
+    "encoding": "identity",
+    "bytes": 71,
+    "sha256": "1913652f1988d0e38055b0ceab59766f8f9b03798d5b73cb685ead33d8e16456"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/test-api-red1.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/test-api-red1.py.txt",
+    "encoding": "identity",
+    "bytes": 5975,
+    "sha256": "5ee3197f4a97ecda3ad49250a1ce63dce3bb563dee6dde3d62383707a26779e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/test-preparation-before-commit-order.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/test-preparation-before-commit-order.py.txt",
+    "encoding": "identity",
+    "bytes": 13525,
+    "sha256": "ef34beee088f622ed5c08a2e117663652ec3c4fda03ce65f4570736288957434"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/test-preparation-green1.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/test-preparation-green1.py.txt",
+    "encoding": "identity",
+    "bytes": 10047,
+    "sha256": "21a66ad598b71c280c88a0344fc0d5f63c4e9fd9351d605862035ab47017057b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation/test-preparation-red2.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/history/test-preparation-red2.py.txt",
+    "encoding": "identity",
+    "bytes": 10047,
+    "sha256": "21a66ad598b71c280c88a0344fc0d5f63c4e9fd9351d605862035ab47017057b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/schedules.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/src/infrastructure/api/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 216323,
+    "sha256": "a2d33b28094bb8046f49564cedcead7d053acca22036c4403baf124786f76874"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 158811,
+    "sha256": "0ad28156a84f15ed5fc071710b51cdca4e6a2d887fdd2bf98740a79e0608484c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_contact_preparations.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/src/infrastructure/persistence/manager_contact_preparations.py.txt",
+    "encoding": "identity",
+    "bytes": 14049,
+    "sha256": "42ff65d594f6ce578327dbe14a97c1933c0b50b555ae084e21cc877800bd47ba"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql.txt",
+    "encoding": "identity",
+    "bytes": 4745,
+    "sha256": "617790d562deb9c811267f56f1e6d77d8111004f4bf1c9044aacc49a834b5728"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0164_manager_vacancy_contact_preparations.sql",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/src/infrastructure/persistence/migrations/0164_manager_vacancy_contact_preparations.sql.txt",
+    "encoding": "identity",
+    "bytes": 6250,
+    "sha256": "9f317612353360a55c998a7de345d46340829e97400967bdf6f00c5b48e81f1f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/conftest.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/test/conftest.py.txt",
+    "encoding": "identity",
+    "bytes": 30371,
+    "sha256": "faeab41b649c7be07cf524a3fddde25ed93cbff97b35f2193ab672402f3bdfc3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_preparation_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/test/integration/test_manager_contact_preparation_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 16459,
+    "sha256": "05d0c358d0d59acb475418b785ca51e370ee7b545c3eb6dccbe64de52f9bbe15"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_preparation_api_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/test/integration/test_manager_contact_preparation_api_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 6352,
+    "sha256": "e17d36ce19108b28aa07b1353ea19b53494354bfc9571faea6df2deb4cb6fedd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/api/generated.ts",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/final-source/web/lib/api/generated.ts.txt",
+    "encoding": "identity",
+    "bytes": 123866,
+    "sha256": "bf6cdc7e36d517361bb94c11e56a2bdb6b509efe5c119d7299588e85780f39e8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/orchestration/run-plan68-canonical-phase.py.txt",
+    "encoding": "identity",
+    "bytes": 3682,
+    "sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-web-gate.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/orchestration/run-plan68-canonical-web-gate.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-contact-preparation.py",
+    "retained": "docs/release/plan68/evidence/contact-preparation-20261006/orchestration/checkpoint-contact-preparation.py.txt",
+    "encoding": "identity",
+    "bytes": 12407,
+    "sha256": "b4f58c0a37142c75306f59102718724195846e3d3f0986d9a2d9d0b16993cb7b"
+  }
+]

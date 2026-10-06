@@ -1497,10 +1497,45 @@ def build_schedule_service(*, runtime_gateway: Any | None = None) -> PostgresSch
     def factory() -> Any:
         return psycopg.connect(dsn)
 
-    return PostgresScheduleService(
+    service = PostgresScheduleService(
         factory,
         runtime_gateway=runtime_gateway,
         participant_receipts=PostgresScheduleAcknowledgements(factory),
+    )
+    service.contact_preparations = build_manager_contact_preparations(
+        conn_factory=factory, schedules=service
+    )
+    return service
+
+
+def build_manager_contact_preparations(
+    *,
+    conn_factory: Callable[[], Any],
+    schedules: PostgresScheduleService,
+    runtime_artifacts: RuntimeArtifactResolver | None = None,
+    registry: ToolRegistryPort | None = None,
+) -> Any | None:
+    """Use the current source owners; missing configured artifacts remain unavailable."""
+    artifacts = runtime_artifacts or build_runtime_artifact_resolver()
+    if artifacts is None:
+        return None
+    source_registry = registry or build_runtime_tool_registry()
+    decisions = build_manager_decision_repository(
+        runtime_artifacts=artifacts, registry=source_registry
+    )
+    if decisions is None:
+        return None
+    from src.infrastructure.persistence.manager_contact_preparations import (
+        PostgresManagerContactPreparations,
+    )
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+
+    return PostgresManagerContactPreparations(
+        conn_factory,
+        decisions=cast(PostgresManagerDecisionRepository, decisions),
+        schedules=schedules,
     )
 
 

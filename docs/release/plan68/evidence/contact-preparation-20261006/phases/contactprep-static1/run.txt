@@ -1,0 +1,692 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/api/schedules.py:3:1
+   |
+ 1 |   """F03 schedule/vacancy local proposal API; no confirm, share, or contact effect."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import logging
+ 6 | | from collections.abc import Callable, Mapping, Sequence
+ 7 | | from dataclasses import asdict
+ 8 | | from datetime import UTC, date, datetime, timedelta
+ 9 | | from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Protocol
+10 | | from uuid import UUID, uuid4
+11 | | from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+12 | |
+13 | | from fastapi import APIRouter, HTTPException, Query, Request
+14 | | from psycopg import Connection
+15 | | from psycopg.errors import LockNotAvailable
+16 | | from psycopg.rows import dict_row
+17 | | from psycopg.types.json import Jsonb
+18 | | from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+19 | |
+20 | | from src.application.use_cases.product_actions import ProductIdentity
+21 | | from src.domain.entities.manager_case import ManagerCaseKind
+22 | | from src.domain.entities.manager_responsibility import ManagerContractConflict
+23 | | from src.domain.entities.schedule_acknowledgement import (
+24 | |     ScheduleAcknowledgementCommand,
+25 | |     ScheduleAcknowledgementConflict,
+26 | | )
+27 | | from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile
+28 | | from src.domain.errors import InvalidValue, PermissionDenied
+29 | | from src.domain.interfaces.ports import ScheduleAcknowledgementPort
+30 | | from src.domain.services.async_handoff import VersionUnavailable
+31 | | from src.domain.services.case_ownership import resolve_case_ownership
+32 | | from src.domain.services.korea_time import KST
+33 | | from src.domain.services.labor_constraints import (
+34 | |     check_labor_constraints,
+35 | |     detect_conflicts,
+36 | | )
+37 | | from src.domain.services.manager_case_projection import (
+38 | |     FeatureCaseProjection,
+39 | |     project_feature_case,
+40 | | )
+41 | | from src.domain.services.manager_contact_preview import (
+42 | |     ContactChannel, ContactPurpose, ContactScope, ContactSender, ContactSenderKind,
+43 | |     parse_manager_contact_approval_payload,
+44 | | )
+45 | | from src.domain.services.vacancy_candidates import (
+46 | |     RankedVacancyCandidate,
+47 | |     VacancyCandidateInput,
+48 | |     rank_vacancy_candidates,
+49 | | )
+50 | | from src.domain.value_objects.approval import ApprovalContract, canonical_payload_hash
+51 | | from src.domain.value_objects.approval_saga import (
+52 | |     aggregate_payload_hash,
+53 | |     aggregate_steps_payload,
+54 | |     canonicalize_aggregate_steps,
+55 | | )
+56 | | from src.domain.value_objects.manager import (
+57 | |     CaseLifecycle,
+58 | |     CaseSeverity,
+59 | |     DataSourceMode,
+60 | |     DeliveryEvidenceLevel,
+61 | |     EffectCapability,
+62 | |     NextActionKind,
+63 | |     UserAttention,
+64 | | )
+65 | | from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+66 | | from src.infrastructure.api.dashboard import PostgresDashboardService
+67 | | from src.infrastructure.api.manager_contracts import (
+68 | |     FeatureEnvelopeDTO,
+69 | |     FreshnessDTO,
+70 | |     SourceEvidenceDTO,
+71 | | )
+72 | | from src.infrastructure.persistence.manager_case_projector import (
+73 | |     PostgresFeatureCaseProjector,
+74 | | )
+75 | | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+76 | | from src.infrastructure.runtime.schedule_approval import (
+77 | |     cancel_schedule_queued_notifications,
+78 | |     current_schedule_input_watermark,
+79 | |     current_schedule_vacancy_replies,
+80 | | )
+   | |_^
+81 |
+82 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+
+E501 Line too long (103 > 100)
+   --> src/infrastructure/api/schedules.py:828:101
+    |
+826 |         if (self.followup_count == 1) != (self.followup_at is not None):
+827 |             raise ValueError("followup1 requires its exact reviewed time")
+828 |         if self.followup_at is not None and not self.window_start < self.followup_at < self.window_end:
+    |                                                                                                     ^^^
+829 |             raise ValueError("followup must fit inside its reviewed window")
+830 |         return self
+    |
+
+E501 Line too long (104 > 100)
+    --> src/infrastructure/composition/parts.py:1521:101
+     |
+1519 |         return None
+1520 |     source_registry = registry or build_runtime_tool_registry()
+1521 |     decisions = build_manager_decision_repository(runtime_artifacts=artifacts, registry=source_registry)
+     |                                                                                                     ^^^^
+1522 |     if decisions is None:
+1523 |         return None
+     |
+
+E501 Line too long (103 > 100)
+    --> src/infrastructure/composition/parts.py:1532:101
+     |
+1531 |     return PostgresManagerContactPreparations(
+1532 |         conn_factory, decisions=cast(PostgresManagerDecisionRepository, decisions), schedules=schedules
+     |                                                                                                     ^^^
+1533 |     )
+     |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/persistence/manager_contact_preparations.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from __future__ import annotations
+ 8 | |
+ 9 | | from collections.abc import Callable
+10 | | from typing import TYPE_CHECKING, Any
+11 | | from uuid import uuid4
+12 | |
+13 | | from psycopg.errors import LockNotAvailable
+14 | | from psycopg.rows import dict_row
+15 | | from psycopg.types.json import Jsonb
+16 | |
+17 | | from src.application.use_cases.product_actions import ProductIdentity
+18 | | from src.domain.entities.manager_next_action import ManagerActionAdmission, NextActionSubjectKind
+19 | | from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
+20 | | from src.domain.errors import InvalidValue, PermissionDenied
+21 | | from src.domain.services.manager_contact_delivery import inquiry_steps
+22 | | from src.domain.services.manager_contact_preview import (
+23 | |     ContactScope,
+24 | |     ContactSenderKind,
+25 | |     ManagerContactApprovalPreview,
+26 | |     ManagerContactPreview,
+27 | |     SelectedContactDecision,
+28 | |     parse_manager_contact_approval_payload,
+29 | |     validate_manager_contact_approval_source,
+30 | | )
+31 | | from src.domain.value_objects.approval import canonical_payload_hash
+32 | | from src.domain.value_objects.approval_saga import (
+33 | |     aggregate_payload_hash,
+34 | |     aggregate_steps_payload,
+35 | |     canonicalize_aggregate_steps,
+36 | | )
+37 | | from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
+38 | | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+39 | | from src.infrastructure.persistence.wakeup_claim_repository import db_now
+   | |_________________________________________________________________________^
+   |
+help: Organize imports
+
+E501 Line too long (102 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:184:101
+    |
+182 |                 if existing is not None:
+183 |                     if existing["request_hash"] != request_hash:
+184 |                         raise ManagerContractConflict("contact command key changed its exact binding")
+    |                                                                                                     ^^
+185 |                     self._validate_row(existing, source, vacancy, cycle, watermark, now)
+186 |                     return dict(existing)
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_manager_contact_preparation_api_pg.py:3:1
+   |
+ 1 |   """Real product HTTP preparation; recorded inquiries are not dispatch receipts."""
+ 2 |
+ 3 | / from datetime import timedelta
+ 4 | |
+ 5 | | import pytest
+ 6 | | from fastapi.testclient import TestClient
+ 7 | | from src.application.use_cases.product_actions import ProductIdentity
+ 8 | | from src.infrastructure.api.main import create_app
+ 9 | | from src.infrastructure.api.schedules import PostgresScheduleService
+10 | | from src.infrastructure.composition import parts
+11 | |
+12 | | from test.integration.test_manager_contact_preparation_pg import effect_counts, repository
+13 | | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+14 | | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+15 | | from test.integration.test_manager_message_processing_pg import env as env
+16 | | from test.integration.test_manager_message_tick_e2e_pg import _artifacts
+17 | | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+   | |__________________________________________________________________________________________^
+18 |
+19 |   pytestmark = [pytest.mark.integration, pytest.mark.security]
+   |
+help: Organize imports
+
+E501 Line too long (104 > 100)
+  --> test/integration/test_manager_contact_preparation_api_pg.py:14:101
+   |
+12 | from test.integration.test_manager_contact_preparation_pg import effect_counts, repository
+13 | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+14 | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+   |                                                                                                     ^^^^
+15 | from test.integration.test_manager_message_processing_pg import env as env
+16 | from test.integration.test_manager_message_tick_e2e_pg import _artifacts
+   |
+
+E501 Line too long (119 > 100)
+  --> test/integration/test_manager_contact_preparation_api_pg.py:84:101
+   |
+82 |     response = post(client(inquiry), inquiry, values)
+83 |     assert response.status_code == 422, response.text
+84 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 0
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+   |
+
+E501 Line too long (119 > 100)
+  --> test/integration/test_manager_contact_preparation_api_pg.py:90:101
+   |
+88 |     response = post(client(inquiry, configured=False), inquiry)
+89 |     assert response.status_code == 503, response.text
+90 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 0
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+   |
+
+E501 Line too long (119 > 100)
+  --> test/integration/test_manager_contact_preparation_api_pg.py:96:101
+   |
+94 |     response = post(client(inquiry), inquiry, token="staff")
+95 |     assert response.status_code == 403, response.text
+96 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 0
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+   |
+
+E501 Line too long (119 > 100)
+   --> test/integration/test_manager_contact_preparation_api_pg.py:106:101
+    |
+104 |     response = post(api, inquiry, values)
+105 |     assert response.status_code == 409, response.text
+106 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 1
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+    |
+
+E501 Line too long (110 > 100)
+   --> test/integration/test_manager_contact_preparation_api_pg.py:117:101
+    |
+115 |     assert response.json()["manager_contact_preview"]["schema_version"] == 1
+116 |     assert "followup_at" not in response.json()["manager_contact_preview"]["contact"]
+117 |     row = inquiry.admin.execute("SELECT aggregate_steps FROM manager_vacancy_contact_preparations").fetchone()
+    |                                                                                                     ^^^^^^^^^^
+118 |     assert len(row["aggregate_steps"]) == 2
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_manager_contact_preparation_pg.py:3:1
+   |
+ 1 |   """Real selected mgr01/F03 source to immutable APP inquiry preparation, no send."""
+ 2 |
+ 3 | / from dataclasses import replace
+ 4 | | from datetime import UTC, datetime, timedelta
+ 5 | | from types import SimpleNamespace
+ 6 | | from uuid import uuid4
+ 7 | |
+ 8 | | import pytest
+ 9 | | from psycopg.errors import CheckViolation, InsufficientPrivilege
+10 | | from psycopg.rows import dict_row
+11 | | from src.application.use_cases.product_actions import ProductIdentity
+12 | | from src.domain.entities.manager_responsibility import ManagerContractConflict
+13 | | from src.domain.errors import InvalidValue, PermissionDenied
+14 | | from src.domain.services.manager_contact_preview import (
+15 | |     ContactChannel, ContactPurpose, ContactScope, ContactSender, ContactSenderKind,
+16 | |     parse_manager_contact_approval_payload,
+17 | | )
+18 | | from src.infrastructure.api.schedules import (
+19 | |     CreateScheduleCycleBody, PostgresScheduleService, PutAvailabilityBody,
+20 | | )
+21 | | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+22 | |
+23 | | from test.integration.test_manager_contact_source_transaction_pg import (
+24 | |     _publish, _stop,
+25 | | )
+26 | | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+27 | | from test.integration.test_manager_message_processing_pg import env as env
+28 | | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+   | |__________________________________________________________________________________________^
+29 |
+30 |   pytestmark = [pytest.mark.integration, pytest.mark.security]
+   |
+help: Organize imports
+
+E501 Line too long (104 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:26:101
+   |
+24 |     _publish, _stop,
+25 | )
+26 | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+   |                                                                                                     ^^^^
+27 | from test.integration.test_manager_message_processing_pg import env as env
+28 | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+   |
+
+E501 Line too long (102 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:42:101
+   |
+40 |     recipients = tuple(sorted(str(uuid4()) for _ in range(2)))
+41 |     absent, shift, attendance, vacancy = (str(uuid4()) for _ in range(4))
+42 |     start = (datetime.now(UTC) + timedelta(days=2)).replace(hour=8, minute=0, second=0, microsecond=0)
+   |                                                                                                     ^^
+43 |     end = start + timedelta(hours=4)
+44 |     week = start.date() - timedelta(days=start.date().weekday())
+   |
+
+E501 Line too long (110 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:49:97
+   |
+47 |     for staff in (*recipients, absent):
+48 |         admin.execute("INSERT INTO staff(id,tenant_id,staff_id,name,employment_status,"
+49 |                       "self_consent_ref,is_minor) VALUES (%s,%s,%s,'합성 직원','employed','synthetic',false)",
+   |                                                                                                     ^^^^^^^^^^
+50 |                       (str(uuid4()), tenant, staff))
+51 |         admin.execute("INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+   |
+
+E501 Line too long (106 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:55:101
+   |
+53 |         service.put_availability(ProductIdentity(tenant, staff, "staff", store), cycle_id=cycle.id,
+54 |             body=PutAvailabilityBody(expected_version=0,
+55 |                 available_windows=[{"start_at": start, "end_at": end}], idempotency_key=f"avail:{staff}"))
+   |                                                                                                     ^^^^^^
+56 |     admin.execute("INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) "
+57 |                   "VALUES (%s,%s,%s,%s,%s,%s,30,'committed')", (shift, tenant, store, absent, start, end))
+   |
+
+E501 Line too long (108 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:56:101
+   |
+54 |             body=PutAvailabilityBody(expected_version=0,
+55 |                 available_windows=[{"start_at": start, "end_at": end}], idempotency_key=f"avail:{staff}"))
+56 |     admin.execute("INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) "
+   |                                                                                                     ^^^^^^^^
+57 |                   "VALUES (%s,%s,%s,%s,%s,%s,30,'committed')", (shift, tenant, store, absent, start, end))
+58 |     admin.execute("INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+   |
+
+E501 Line too long (106 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:57:101
+   |
+55 |                 available_windows=[{"start_at": start, "end_at": end}], idempotency_key=f"avail:{staff}"))
+56 |     admin.execute("INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) "
+57 |                   "VALUES (%s,%s,%s,%s,%s,%s,30,'committed')", (shift, tenant, store, absent, start, end))
+   |                                                                                                     ^^^^^^
+58 |     admin.execute("INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+59 |                   "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')", (attendance, tenant, store, start.date(), absent))
+   |
+
+E501 Line too long (115 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:59:101
+   |
+57 |                   "VALUES (%s,%s,%s,%s,%s,%s,30,'committed')", (shift, tenant, store, absent, start, end))
+58 |     admin.execute("INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+59 |                   "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')", (attendance, tenant, store, start.date(), absent))
+   |                                                                                                     ^^^^^^^^^^^^^^^
+60 |     admin.execute("INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+61 |                   "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+   |
+
+E501 Line too long (112 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:60:101
+   |
+58 |     admin.execute("INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+59 |                   "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')", (attendance, tenant, store, start.date(), absent))
+60 |     admin.execute("INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+   |                                                                                                     ^^^^^^^^^^^^
+61 |                   "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+62 |                   "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+   |
+
+E501 Line too long (120 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:61:101
+   |
+59 |                   "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')", (attendance, tenant, store, start.date(), absent))
+60 |     admin.execute("INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+61 |                   "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^
+62 |                   "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+63 |                   (vacancy, tenant, store, shift, attendance, absent, start, end, 'a'*64, owner.actor_id))
+   |
+
+E501 Line too long (106 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:63:101
+   |
+61 |                   "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+62 |                   "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+63 |                   (vacancy, tenant, store, shift, attendance, absent, start, end, 'a'*64, owner.actor_id))
+   |                                                                                                     ^^^^^^
+64 |     now = datetime.now(UTC)
+65 |     contact = ContactScope(ContactPurpose.TRANSACTIONAL_INFORMATION, recipients, ContactChannel.APP,
+   |
+
+E501 Line too long (107 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:66:83
+   |
+64 |     now = datetime.now(UTC)
+65 |     contact = ContactScope(ContactPurpose.TRANSACTIONAL_INFORMATION, recipients, ContactChannel.APP,
+66 |         "가능한 시간을 직원 화면에서 응답해 주세요.", now - timedelta(seconds=1), now + timedelta(hours=1),
+   |                                                                                                     ^^^^^^^
+67 |         1, 1, ContactSender(ContactSenderKind.HUMAN, owner.actor_id), now + timedelta(minutes=30))
+68 |     return SimpleNamespace(source=source, admin=admin, owner=owner, service=service, recipients=recipients,
+   |
+
+E501 Line too long (107 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:68:101
+   |
+66 |         "가능한 시간을 직원 화면에서 응답해 주세요.", now - timedelta(seconds=1), now + timedelta(hours=1),
+67 |         1, 1, ContactSender(ContactSenderKind.HUMAN, owner.actor_id), now + timedelta(minutes=30))
+68 |     return SimpleNamespace(source=source, admin=admin, owner=owner, service=service, recipients=recipients,
+   |                                                                                                     ^^^^^^^
+69 |                            contact=contact, vacancy=vacancy, cycle=cycle.id)
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_manager_contact_preparation_pg.py:73:5
+   |
+72 | def repository(item):
+73 |     from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+74 |     return PostgresManagerContactPreparations(item.source.env["app"], decisions=item.source.repo,
+75 |                                               schedules=item.service)
+   |
+help: Organize imports
+
+E501 Line too long (110 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:73:101
+   |
+72 | def repository(item):
+73 |     from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+   |                                                                                                     ^^^^^^^^^^
+74 |     return PostgresManagerContactPreparations(item.source.env["app"], decisions=item.source.repo,
+75 |                                               schedules=item.service)
+   |
+
+E501 Line too long (101 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:79:101
+   |
+78 | def prepare(item, *, key="contact:prepare", contact=None):
+79 |     return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+   |                                                                                                     ^
+80 |                                     contact=contact or item.contact, idempotency_key=key)
+   |
+
+E501 Line too long (119 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:91:101
+   |
+89 |     item = inquiry
+90 |     before = effect_counts(item)
+91 |     case_before = item.admin.execute("SELECT * FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+92 |     result = prepare(item)
+93 |     row = item.admin.execute("SELECT * FROM manager_vacancy_contact_preparations WHERE id=%s", (result["id"],)).fetchone()
+   |
+
+E501 Line too long (122 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:93:101
+   |
+91 |     case_before = item.admin.execute("SELECT * FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+92 |     result = prepare(item)
+93 |     row = item.admin.execute("SELECT * FROM manager_vacancy_contact_preparations WHERE id=%s", (result["id"],)).fetchone()
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^
+94 |     public = parse_manager_contact_approval_payload(row["manager_contact_preview"], row["manager_contact_semantic_hash"])
+95 |     assert public.contact == item.contact
+   |
+
+E501 Line too long (121 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:94:101
+   |
+92 |     result = prepare(item)
+93 |     row = item.admin.execute("SELECT * FROM manager_vacancy_contact_preparations WHERE id=%s", (result["id"],)).fetchone()
+94 |     public = parse_manager_contact_approval_payload(row["manager_contact_preview"], row["manager_contact_semantic_hash"])
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^
+95 |     assert public.contact == item.contact
+96 |     assert public.manager_binding.decision_id == item.source.existing[1].decision_id
+   |
+
+E501 Line too long (127 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:101:101
+    |
+ 99 |     assert all(step["tool_name"] == "manager_vacancy_contact" for step in row["aggregate_steps"])
+100 |     assert effect_counts(item) == before
+101 |     assert item.admin.execute("SELECT * FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone() == case_before
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+102 |     assert "selected_manager" not in row["manager_contact_preview"] and "decision" not in row["manager_contact_preview"]
+    |
+
+E501 Line too long (120 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:102:101
+    |
+100 |     assert effect_counts(item) == before
+101 |     assert item.admin.execute("SELECT * FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone() == case_before
+102 |     assert "selected_manager" not in row["manager_contact_preview"] and "decision" not in row["manager_contact_preview"]
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^
+    |
+
+E501 Line too long (119 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:108:101
+    |
+106 |     original = prepare(inquiry)
+107 |     assert prepare(inquiry) == original
+108 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 1
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+    |
+
+E501 Line too long (123 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:128:101
+    |
+126 |         _publish(inquiry.source)
+127 |     elif writer == "revoked":
+128 |         inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+129 |     else:
+130 |         inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+    |
+
+E501 Line too long (122 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:130:101
+    |
+128 |         inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+129 |     else:
+130 |         inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^
+131 |     with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+132 |         prepare(inquiry)
+    |
+
+E501 Line too long (119 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:133:101
+    |
+131 |     with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+132 |         prepare(inquiry)
+133 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 0
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+    |
+
+E501 Line too long (103 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:136:101
+    |
+136 | @pytest.mark.parametrize("response", ["available", "partially_available", "unavailable", "withdrawal"])
+    |                                                                                                     ^^^
+137 | def test_any_current_terminal_own_reply_excludes_fresh_inquiry(inquiry, response):
+138 |     from psycopg.types.json import Jsonb
+    |
+
+E501 Line too long (114 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:140:101
+    |
+138 |     from psycopg.types.json import Jsonb
+139 |     payload = {"response": response}
+140 |     inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+    |                                                                                                     ^^^^^^^^^^^^^^
+141 |         "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+142 |         "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+    |
+
+E501 Line too long (113 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:141:101
+    |
+139 |     payload = {"response": response}
+140 |     inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+141 |         "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+    |                                                                                                     ^^^^^^^^^^^^^
+142 |         "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+143 |         (str(uuid4()), inquiry.owner.tenant_id, inquiry.owner.store_id, inquiry.vacancy,
+    |
+
+E501 Line too long (104 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:158:101
+    |
+156 | def test_app_preparation_is_append_only_and_tenant_scoped(inquiry):
+157 |     created = prepare(inquiry)
+158 |     for sql in ("UPDATE manager_vacancy_contact_preparations SET idempotency_key='changed' WHERE id=%s",
+    |                                                                                                     ^^^^
+159 |                 "DELETE FROM manager_vacancy_contact_preparations WHERE id=%s"):
+160 |         with inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |
+
+E501 Line too long (111 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:160:101
+    |
+158 |     for sql in ("UPDATE manager_vacancy_contact_preparations SET idempotency_key='changed' WHERE id=%s",
+159 |                 "DELETE FROM manager_vacancy_contact_preparations WHERE id=%s"):
+160 |         with inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |                                                                                                     ^^^^^^^^^^^
+161 |             GucTenantScope(inquiry.owner.tenant_id).apply(conn)
+162 |             with pytest.raises((CheckViolation, InsufficientPrivilege)):
+    |
+
+E501 Line too long (107 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:164:101
+    |
+162 |             with pytest.raises((CheckViolation, InsufficientPrivilege)):
+163 |                 cur.execute(sql, (created["id"],))
+164 |     with inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |                                                                                                     ^^^^^^^
+165 |         GucTenantScope(inquiry.source.env["seeds"]["tenant_b"]).apply(conn)
+166 |         cur.execute("SELECT * FROM manager_vacancy_contact_preparations WHERE id=%s", (created["id"],))
+    |
+
+E501 Line too long (103 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:166:101
+    |
+164 |     with inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+165 |         GucTenantScope(inquiry.source.env["seeds"]["tenant_b"]).apply(conn)
+166 |         cur.execute("SELECT * FROM manager_vacancy_contact_preparations WHERE id=%s", (created["id"],))
+    |                                                                                                     ^^^
+167 |         assert cur.fetchone() is None
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> test/integration/test_manager_contact_preparation_pg.py:171:5
+    |
+170 |   def clone_in_app(item, *, key, change):
+171 | /     import json
+172 | |     from psycopg.types.json import Jsonb
+    | |________________________________________^
+173 |       original = dict(prepare(item))
+174 |       original.update(id=str(uuid4()), idempotency_key=key)
+    |
+help: Organize imports
+
+E501 Line too long (104 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:176:101
+    |
+174 |     original.update(id=str(uuid4()), idempotency_key=key)
+175 |     change(original)
+176 |     with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |                                                                                                     ^^^^
+177 |         GucTenantScope(item.owner.tenant_id).apply(conn)
+178 |         cur.execute("INSERT INTO manager_vacancy_contact_preparations "
+    |
+
+E501 Line too long (102 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:179:101
+    |
+177 |         GucTenantScope(item.owner.tenant_id).apply(conn)
+178 |         cur.execute("INSERT INTO manager_vacancy_contact_preparations "
+179 |                     "SELECT (jsonb_populate_record(NULL::manager_vacancy_contact_preparations,%s)).*",
+    |                                                                                                     ^^
+180 |                     (Jsonb(original, dumps=lambda value: json.dumps(value, default=str)),))
+    |
+
+E501 Line too long (108 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:186:101
+    |
+184 |     with pytest.raises(CheckViolation):
+185 |         clone_in_app(inquiry, key="private:forged", change=lambda row:
+186 |             row["manager_contact_preview"].update(selected_manager={"private_reason": "synthetic private"}))
+    |                                                                                                     ^^^^^^^^
+187 |     with pytest.raises(CheckViolation):
+188 |         clone_in_app(inquiry, key="private:decision", change=lambda row:
+    |
+
+E501 Line too long (106 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:207:101
+    |
+205 |     before = effect_counts(inquiry)
+206 |     with admin_conn_factory() as writer:
+207 |         writer.execute("UPDATE staff SET employment_status='resigned' WHERE tenant_id=%s AND staff_id=%s",
+    |                                                                                                     ^^^^^^
+208 |                        (inquiry.owner.tenant_id, inquiry.recipients[0]))
+209 |         with pytest.raises(ManagerContractConflict, match="authority changed"):
+    |
+
+E501 Line too long (119 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:213:101
+    |
+211 |         writer.rollback()
+212 |     assert effect_counts(inquiry) == before
+213 |     assert inquiry.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_preparations").fetchone()["n"] == 1
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+    |
+
+Found 51 errors.
+[*] 6 fixable with the `--fix` option.
+ ELIFECYCLE  Command failed with exit code 1.

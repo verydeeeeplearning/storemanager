@@ -1,0 +1,34 @@
+E501 Line too long (102 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:93:101
+   |
+91 |     )
+92 |     admin.execute(
+93 |         "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+   |                                                                                                     ^^
+94 |         "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+95 |         "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+   |
+
+E501 Line too long (110 > 100)
+  --> test/integration/test_manager_contact_preparation_pg.py:94:101
+   |
+92 |     admin.execute(
+93 |         "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+94 |         "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,detected_by) "
+   |                                                                                                     ^^^^^^^^^^
+95 |         "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+96 |         (vacancy, tenant, store, shift, attendance, absent, start, end, "a" * 64, owner.actor_id),
+   |
+
+E501 Line too long (113 > 100)
+   --> test/integration/test_manager_contact_preparation_pg.py:239:101
+    |
+237 |     inquiry.admin.execute(
+238 |         "INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+239 |         "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+    |                                                                                                     ^^^^^^^^^^^^^
+240 |         "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+241 |         (
+    |
+
+Found 3 errors.

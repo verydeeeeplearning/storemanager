@@ -1,0 +1,1 @@
+Owning test module AST unchanged by the three SQL literal line splits.

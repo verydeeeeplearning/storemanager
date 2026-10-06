@@ -1,0 +1,31 @@
+...............                                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.42s setup    test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+2.71s setup    test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[revoked]
+2.64s setup    test/integration/test_manager_contact_preparation_pg.py::test_exact_replay_after_repository_restart_keeps_one_preparation
+2.64s setup    test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[message]
+2.63s setup    test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[source]
+2.57s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal]
+2.56s setup    test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[recipients]
+2.55s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[available]
+2.54s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable]
+2.53s setup    test/integration/test_manager_contact_preparation_pg.py::test_legacy_count_without_exact_public_followup_time_cannot_prepare
+15 passed, 1 warning in 40.50s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10da5d6f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10da5d6f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

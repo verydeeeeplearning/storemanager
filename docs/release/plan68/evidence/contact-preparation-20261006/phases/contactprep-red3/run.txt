@@ -1,0 +1,81 @@
+.FF.                                                                     [100%]
+=================================== FAILURES ===================================
+____ test_app_cannot_copy_private_decision_metadata_into_public_preparation ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='53dc9370-aad5-4aea-8e63-6d5137ddee1f', cycle='54e08174-52fe-4f65-b13f-0c08399e080a')
+
+    def test_app_cannot_copy_private_decision_metadata_into_public_preparation(inquiry):
+        with pytest.raises(CheckViolation):
+            clone_in_app(inquiry, key="private:forged", change=lambda row:
+                row["manager_contact_preview"].update(selected_manager={"private_reason": "synthetic private"}))
+>       with pytest.raises(CheckViolation):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE CheckViolation
+
+test/integration/test_manager_contact_preparation_pg.py:187: Failed
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:48:25.870252+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "status": 200, "path": "/v1/manager/intents", "duration_ms": 82, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T02:48:25.870839+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=cae15d34-da18-402d-9cd0-4f77f99d153a \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:48:25.945402+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 200, "path": "/v1/manager/intents/confirm", "duration_ms": 74, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T02:48:25.946033+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=cae15d34-da18-402d-9cd0-4f77f99d153a "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='d64c46f1-09b0-4a11-a5a8-98e29e8d48bf', cycle='f9cd6135-e96d-47fa-afa9-ed4410431327')
+
+    def test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key(inquiry):
+        clone_in_app(inquiry, key="tampered:steps", change=lambda row:
+            row["step_payloads"][0].update(message="This is outside the reviewed scope"))
+        before = effect_counts(inquiry)
+>       with pytest.raises(ManagerContractConflict):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ManagerContractConflict
+
+test/integration/test_manager_contact_preparation_pg.py:196: Failed
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:48:28.652824+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "status": 200, "path": "/v1/manager/intents", "duration_ms": 87, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T02:48:28.653426+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=62fb24fe-b1f3-4b6d-b1a9-0bb02f3a76e4 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:48:28.724248+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "status": 200, "path": "/v1/manager/intents/confirm", "duration_ms": 70, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T02:48:28.724852+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=62fb24fe-b1f3-4b6d-b1a9-0bb02f3a76e4 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.45s setup    test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+2.68s setup    test/integration/test_manager_contact_preparation_pg.py::test_pending_employee_authority_write_blocks_new_preparation_without_stale_admission
+2.67s setup    test/integration/test_manager_contact_preparation_pg.py::test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key
+2.63s setup    test/integration/test_manager_contact_preparation_pg.py::test_app_cannot_copy_private_decision_metadata_into_public_preparation
+0.07s call     test/integration/test_manager_contact_preparation_pg.py::test_app_cannot_copy_private_decision_metadata_into_public_preparation
+0.07s call     test/integration/test_manager_contact_preparation_pg.py::test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key
+0.06s call     test/integration/test_manager_contact_preparation_pg.py::test_pending_employee_authority_write_blocks_new_preparation_without_stale_admission
+0.04s call     test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_app_cannot_copy_private_decision_metadata_into_public_preparation
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key
+2 failed, 2 passed, 14 deselected, 1 warning in 12.31s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10db09e80>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10db09e80>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

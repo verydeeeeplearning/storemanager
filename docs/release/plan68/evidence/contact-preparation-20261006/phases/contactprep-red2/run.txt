@@ -1,0 +1,628 @@
+FFFFFFFFFFFFFFF                                                          [100%]
+=================================== FAILURES ===================================
+_ test_real_source_creates_exact_immutable_public_preparation_without_effects __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='434c83f2-6661-40d2-93e7-86991cd7ac7c', cycle='1bde5faf-851d-47b7-b950-407f4f2af65c')
+
+    def test_real_source_creates_exact_immutable_public_preparation_without_effects(inquiry):
+        item = inquiry
+        before = effect_counts(item)
+        case_before = item.admin.execute("SELECT * FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+>       result = prepare(item)
+                 ^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_pg.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='434c83f2-6661-40d2-93e7-86991cd7ac7c', cycle='1bde5faf-851d-47b7-b950-407f4f2af65c')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:43.648713+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:43.649473+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=7c2ac817-2c05-4fed-a44e-0594917f7de5 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:43.733115+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 83, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:43.733811+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=7c2ac817-2c05-4fed-a44e-0594917f7de5 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_______ test_exact_replay_after_repository_restart_keeps_one_preparation _______
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='582e00fd-b757-4343-bb9f-7e7dfc6e2edb', cycle='acd179cf-bf3b-4288-85d7-b56aa3e40d12')
+
+    def test_exact_replay_after_repository_restart_keeps_one_preparation(inquiry):
+>       original = prepare(inquiry)
+                   ^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_pg.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='582e00fd-b757-4343-bb9f-7e7dfc6e2edb', cycle='acd179cf-bf3b-4288-85d7-b56aa3e40d12')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:46.542128+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 86, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:46.542728+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=6f8737da-8b03-48c1-bfbf-2ee31e2b04ce \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:46.623335+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 80, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:46.623985+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=6f8737da-8b03-48c1-bfbf-2ee31e2b04ce "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+________ test_same_command_key_cannot_change_reviewed_binding[message] _________
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='1250ec48-8a09-4f9d-bc8b-b451ee5b5c73', cycle='add7403d-18a7-4efd-ae21-5b194e7dcbb9')
+change = 'message'
+
+    @pytest.mark.parametrize("change", ["message", "recipients", "time"])
+    def test_same_command_key_cannot_change_reviewed_binding(inquiry, change):
+>       prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='1250ec48-8a09-4f9d-bc8b-b451ee5b5c73', cycle='add7403d-18a7-4efd-ae21-5b194e7dcbb9')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:49.235753+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 89, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:49.236333+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=8854a0d7-c37e-4dee-8764-9a56429af312 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:49.308506+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 71, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:49.309156+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=8854a0d7-c37e-4dee-8764-9a56429af312 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_______ test_same_command_key_cannot_change_reviewed_binding[recipients] _______
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='68c9292a-ddc7-4a39-82c3-0cef560f30b6', cycle='64c500fc-1420-484e-b9c6-c6ea768d918c')
+change = 'recipients'
+
+    @pytest.mark.parametrize("change", ["message", "recipients", "time"])
+    def test_same_command_key_cannot_change_reviewed_binding(inquiry, change):
+>       prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='68c9292a-ddc7-4a39-82c3-0cef560f30b6', cycle='64c500fc-1420-484e-b9c6-c6ea768d918c')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:51.996896+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 90, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:51.997467+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=255382c5-939e-4829-9811-e37d69d0d664 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:52.071158+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 73, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:52.071782+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=255382c5-939e-4829-9811-e37d69d0d664 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__________ test_same_command_key_cannot_change_reviewed_binding[time] __________
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='531b3b96-0913-4245-9538-396841ed1da3', cycle='c993b65b-550f-4043-9ce6-c317ad4293a8')
+change = 'time'
+
+    @pytest.mark.parametrize("change", ["message", "recipients", "time"])
+    def test_same_command_key_cannot_change_reviewed_binding(inquiry, change):
+>       prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='531b3b96-0913-4245-9538-396841ed1da3', cycle='c993b65b-550f-4043-9ce6-c317ad4293a8')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:54.696963+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 106, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:54.697553+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=def79c03-9f67-4d2e-9a26-f9beb77f79d7 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:54.767663+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 69, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:54.768289+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=def79c03-9f67-4d2e-9a26-f9beb77f79d7 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____ test_current_source_and_authority_changes_block_new_preparation[stop] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ba246a9b-ed34-4264-b16f-9007bca0d035', cycle='9abd7c4e-7232-4eae-b815-ad9a19cbd58e')
+writer = 'stop'
+
+    @pytest.mark.parametrize("writer", ["stop", "source", "revoked", "resigned"])
+    def test_current_source_and_authority_changes_block_new_preparation(inquiry, writer):
+        if writer == "stop":
+            assert _stop(inquiry.source).status_code == 200
+        elif writer == "source":
+            _publish(inquiry.source)
+        elif writer == "revoked":
+            inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+        else:
+            inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+        with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ba246a9b-ed34-4264-b16f-9007bca0d035', cycle='9abd7c4e-7232-4eae-b815-ad9a19cbd58e')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:57.397766+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 87, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.398374+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=deec328e-7d15-40bb-9f02-5a034bf4bf8e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.473371+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 74, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.473994+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=deec328e-7d15-40bb-9f02-5a034bf4bf8e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:57.562953+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 26, "status": 200, "path": "/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.563619+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.584613+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 20, "status": 200, "path": "/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715/stop"}
+{"severity": "INFO", "time": "2026-10-06T02:43:57.585179+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715/stop \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/63deda20-b893-5111-9e65-7aee1befd715/stop "HTTP/1.1 200 OK"
+___ test_current_source_and_authority_changes_block_new_preparation[source] ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='4195fd23-1c92-4d63-a1ea-ed424151d0b3', cycle='7ce8fe85-5b3d-46df-ba42-fb7ea6adb461')
+writer = 'source'
+
+    @pytest.mark.parametrize("writer", ["stop", "source", "revoked", "resigned"])
+    def test_current_source_and_authority_changes_block_new_preparation(inquiry, writer):
+        if writer == "stop":
+            assert _stop(inquiry.source).status_code == 200
+        elif writer == "source":
+            _publish(inquiry.source)
+        elif writer == "revoked":
+            inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+        else:
+            inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+        with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='4195fd23-1c92-4d63-a1ea-ed424151d0b3', cycle='7ce8fe85-5b3d-46df-ba42-fb7ea6adb461')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:43:59.890608+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 89, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:43:59.891203+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=12a2a7b6-a9fa-4db2-8f60-5d9e168f296f \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:43:59.965488+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 73, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:43:59.966153+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=12a2a7b6-a9fa-4db2-8f60-5d9e168f296f "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+___ test_current_source_and_authority_changes_block_new_preparation[revoked] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8d70f25a-2bf6-400c-944e-7eae9a040c87', cycle='cd782a50-2a1e-4ead-8141-d4b14d7192aa')
+writer = 'revoked'
+
+    @pytest.mark.parametrize("writer", ["stop", "source", "revoked", "resigned"])
+    def test_current_source_and_authority_changes_block_new_preparation(inquiry, writer):
+        if writer == "stop":
+            assert _stop(inquiry.source).status_code == 200
+        elif writer == "source":
+            _publish(inquiry.source)
+        elif writer == "revoked":
+            inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+        else:
+            inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+        with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8d70f25a-2bf6-400c-944e-7eae9a040c87', cycle='cd782a50-2a1e-4ead-8141-d4b14d7192aa')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:02.618388+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 95, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:02.618990+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=b6965923-25e0-46dd-89a3-b18c6abab77c \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:02.704001+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 84, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:02.704610+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=b6965923-25e0-46dd-89a3-b18c6abab77c "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_current_source_and_authority_changes_block_new_preparation[resigned] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='aafdde9f-764d-42ab-8092-aa42003c164f', cycle='05863cf7-9144-4152-83b3-e08387c56ebf')
+writer = 'resigned'
+
+    @pytest.mark.parametrize("writer", ["stop", "source", "revoked", "resigned"])
+    def test_current_source_and_authority_changes_block_new_preparation(inquiry, writer):
+        if writer == "stop":
+            assert _stop(inquiry.source).status_code == 200
+        elif writer == "source":
+            _publish(inquiry.source)
+        elif writer == "revoked":
+            inquiry.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (inquiry.owner.actor_id,))
+        else:
+            inquiry.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (inquiry.recipients[0],))
+        with pytest.raises((ManagerContractConflict, PermissionDenied, InvalidValue)):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='aafdde9f-764d-42ab-8092-aa42003c164f', cycle='05863cf7-9144-4152-83b3-e08387c56ebf')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:05.287506+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:05.288084+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=fe63e4d7-24e8-40b8-a291-2fc78ba99cdc \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:05.358636+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 70, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:05.359292+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=fe63e4d7-24e8-40b8-a291-2fc78ba99cdc "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____ test_any_current_terminal_own_reply_excludes_fresh_inquiry[available] _____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='f8894ee9-bb09-467e-a9d6-263b07701878', cycle='2aff0bbc-b1a1-4a4d-b5a7-383b4a9d6553')
+response = 'available'
+
+    @pytest.mark.parametrize("response", ["available", "partially_available", "unavailable", "withdrawal"])
+    def test_any_current_terminal_own_reply_excludes_fresh_inquiry(inquiry, response):
+        from psycopg.types.json import Jsonb
+        payload = {"response": response}
+        inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+            "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+            (str(uuid4()), inquiry.owner.tenant_id, inquiry.owner.store_id, inquiry.vacancy,
+             'withdrawal' if response == 'withdrawal' else 'candidate_response', inquiry.recipients[0],
+             inquiry.recipients[0], Jsonb(payload), 'a'*64, f'synthetic:reply:{response}'))
+        # The synthetic prior reply is an input fixture; preparation still reads it through app RLS.
+        with pytest.raises(ManagerContractConflict):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='f8894ee9-bb09-467e-a9d6-263b07701878', cycle='2aff0bbc-b1a1-4a4d-b5a7-383b4a9d6553')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:07.846689+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 90, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:07.847292+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=a3cfda8b-eef9-47da-9a51-1faf7d71f921 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:07.919475+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 71, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:07.920090+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=a3cfda8b-eef9-47da-9a51-1faf7d71f921 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_any_current_terminal_own_reply_excludes_fresh_inquiry[partially_available] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ca7d74e3-91cf-4e49-ad71-41b1ab56b84d', cycle='96e41ab7-b2b9-4c66-b2e6-9423a90ecdf2')
+response = 'partially_available'
+
+    @pytest.mark.parametrize("response", ["available", "partially_available", "unavailable", "withdrawal"])
+    def test_any_current_terminal_own_reply_excludes_fresh_inquiry(inquiry, response):
+        from psycopg.types.json import Jsonb
+        payload = {"response": response}
+        inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+            "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+            (str(uuid4()), inquiry.owner.tenant_id, inquiry.owner.store_id, inquiry.vacancy,
+             'withdrawal' if response == 'withdrawal' else 'candidate_response', inquiry.recipients[0],
+             inquiry.recipients[0], Jsonb(payload), 'a'*64, f'synthetic:reply:{response}'))
+        # The synthetic prior reply is an input fixture; preparation still reads it through app RLS.
+        with pytest.raises(ManagerContractConflict):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ca7d74e3-91cf-4e49-ad71-41b1ab56b84d', cycle='96e41ab7-b2b9-4c66-b2e6-9423a90ecdf2')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:10.497106+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 90, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:10.497699+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=6e8cca50-74be-4b1a-a67b-b1f184aa1644 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:10.573952+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 75, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:10.574603+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=6e8cca50-74be-4b1a-a67b-b1f184aa1644 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+___ test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable] ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ce9b5aa5-5331-4751-b3b0-3979c8c1f459', cycle='5d4a7d71-e97d-4bfa-80aa-f2fc7275e93a')
+response = 'unavailable'
+
+    @pytest.mark.parametrize("response", ["available", "partially_available", "unavailable", "withdrawal"])
+    def test_any_current_terminal_own_reply_excludes_fresh_inquiry(inquiry, response):
+        from psycopg.types.json import Jsonb
+        payload = {"response": response}
+        inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+            "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+            (str(uuid4()), inquiry.owner.tenant_id, inquiry.owner.store_id, inquiry.vacancy,
+             'withdrawal' if response == 'withdrawal' else 'candidate_response', inquiry.recipients[0],
+             inquiry.recipients[0], Jsonb(payload), 'a'*64, f'synthetic:reply:{response}'))
+        # The synthetic prior reply is an input fixture; preparation still reads it through app RLS.
+        with pytest.raises(ManagerContractConflict):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='ce9b5aa5-5331-4751-b3b0-3979c8c1f459', cycle='5d4a7d71-e97d-4bfa-80aa-f2fc7275e93a')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:13.143203+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:13.143787+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=8fed39df-e5b3-4166-bcb4-3daa460e3d89 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:13.220426+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 76, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:13.221064+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=8fed39df-e5b3-4166-bcb4-3daa460e3d89 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____ test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal] ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='b32d8388-6eb8-471a-8eb3-da370a1b2068', cycle='feb14acc-450e-434a-8e75-855ba5a2d2d6')
+response = 'withdrawal'
+
+    @pytest.mark.parametrize("response", ["available", "partially_available", "unavailable", "withdrawal"])
+    def test_any_current_terminal_own_reply_excludes_fresh_inquiry(inquiry, response):
+        from psycopg.types.json import Jsonb
+        payload = {"response": response}
+        inquiry.admin.execute("INSERT INTO schedule_vacancy_artifacts(id,tenant_id,store_id,vacancy_id,artifact_kind,"
+            "subject_staff_id,actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,idempotency_key) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'staff',%s,%s,'R1','NONE',%s)",
+            (str(uuid4()), inquiry.owner.tenant_id, inquiry.owner.store_id, inquiry.vacancy,
+             'withdrawal' if response == 'withdrawal' else 'candidate_response', inquiry.recipients[0],
+             inquiry.recipients[0], Jsonb(payload), 'a'*64, f'synthetic:reply:{response}'))
+        # The synthetic prior reply is an input fixture; preparation still reads it through app RLS.
+        with pytest.raises(ManagerContractConflict):
+>           prepare(inquiry)
+
+test/integration/test_manager_contact_preparation_pg.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='b32d8388-6eb8-471a-8eb3-da370a1b2068', cycle='feb14acc-450e-434a-8e75-855ba5a2d2d6')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:15.743485+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:15.744069+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=dbbf0ee9-5d28-4f17-977f-918b08626c32 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:15.816314+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 71, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:15.816956+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=dbbf0ee9-5d28-4f17-977f-918b08626c32 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_____ test_legacy_count_without_exact_public_followup_time_cannot_prepare ______
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8e0f5b45-bb36-41c7-beb6-289c421e07b0', cycle='f2e6632b-93eb-475d-a78a-047b8e575934')
+
+    def test_legacy_count_without_exact_public_followup_time_cannot_prepare(inquiry):
+        with pytest.raises(InvalidValue):
+>           prepare(inquiry, contact=replace(inquiry.contact, followup_at=None))
+
+test/integration/test_manager_contact_preparation_pg.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8e0f5b45-bb36-41c7-beb6-289c421e07b0', cycle='f2e6632b-93eb-475d-a78a-047b8e575934')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:18.342770+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:18.343352+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=35c16b96-3d37-4887-a4bb-76cdd39f2ef3 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:18.417597+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 73, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:18.418237+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=35c16b96-3d37-4887-a4bb-76cdd39f2ef3 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+____________ test_app_preparation_is_append_only_and_tenant_scoped _____________
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='e6f8ca97-fc17-4276-8cfe-19e768ad9af6', cycle='2f7a996b-36b8-4afe-aab6-5965dc436947')
+
+    def test_app_preparation_is_append_only_and_tenant_scoped(inquiry):
+>       created = prepare(inquiry)
+                  ^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_preparation_pg.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_preparation_pg.py:79: in prepare
+    return repository(item).prepare(item.owner, case_id=item.source.case_id, vacancy_id=item.vacancy,
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='e6f8ca97-fc17-4276-8cfe-19e768ad9af6', cycle='2f7a996b-36b8-4afe-aab6-5965dc436947')
+
+    def repository(item):
+>       from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+E       ModuleNotFoundError: No module named 'src.infrastructure.persistence.manager_contact_preparations'
+
+test/integration/test_manager_contact_preparation_pg.py:73: ModuleNotFoundError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T02:44:21.013019+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "GET", "duration_ms": 90, "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T02:44:21.013619+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=22d7bf7b-8bc2-459e-b931-65d01c3f5804 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T02:44:21.088708+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "method": "POST", "duration_ms": 74, "status": 200, "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T02:44:21.089341+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=22d7bf7b-8bc2-459e-b931-65d01c3f5804 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.68s setup    test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+2.84s setup    test/integration/test_manager_contact_preparation_pg.py::test_exact_replay_after_repository_restart_keeps_one_preparation
+2.76s setup    test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[recipients]
+2.72s setup    test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[revoked]
+2.70s setup    test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[stop]
+2.69s setup    test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[time]
+2.68s setup    test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[message]
+2.66s setup    test/integration/test_manager_contact_preparation_pg.py::test_app_preparation_is_append_only_and_tenant_scoped
+2.65s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[partially_available]
+2.65s setup    test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[resigned]
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_real_source_creates_exact_immutable_public_preparation_without_effects
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_exact_replay_after_repository_restart_keeps_one_preparation
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[message]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[recipients]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_same_command_key_cannot_change_reviewed_binding[time]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[stop]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[source]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[revoked]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_current_source_and_authority_changes_block_new_preparation[resigned]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[available]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[partially_available]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal]
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_legacy_count_without_exact_public_followup_time_cannot_prepare
+FAILED test/integration/test_manager_contact_preparation_pg.py::test_app_preparation_is_append_only_and_tenant_scoped
+15 failed, 1 warning in 41.73s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f2c56f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f2c56f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

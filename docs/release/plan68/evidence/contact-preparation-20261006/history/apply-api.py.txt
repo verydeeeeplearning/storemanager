@@ -1,0 +1,173 @@
+from pathlib import Path
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-preparation')
+p=repo/'src/infrastructure/api/schedules.py'
+s=p.read_text(); (base/'schedules-before-api.py').write_bytes(p.read_bytes())
+s=s.replace('from typing import Annotated, Any, Literal, NoReturn, Protocol','from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Protocol',1)
+s=s.replace('from src.domain.entities.manager_case import ManagerCaseKind','from src.domain.entities.manager_case import ManagerCaseKind\nfrom src.domain.entities.manager_responsibility import ManagerContractConflict',1)
+s=s.replace('from src.domain.services.vacancy_candidates import (','from src.domain.services.manager_contact_preview import (\n    ContactChannel, ContactPurpose, ContactScope, ContactSender, ContactSenderKind,\n    parse_manager_contact_approval_payload,\n)\nfrom src.domain.services.vacancy_candidates import (',1)
+anchor='_log = logging.getLogger("storeos.api.schedules")'
+s=s.replace(anchor,'if TYPE_CHECKING:\n    from src.infrastructure.persistence.manager_contact_preparations import (\n        PostgresManagerContactPreparations,\n    )\n\n\n'+anchor,1)
+anchor='class _ScheduleModel(BaseModel):'
+s=s.replace(anchor,'class ContactPreparationUnavailable(RuntimeError):\n    """The current manager source is not configured in this deployment."""\n\n\n'+anchor,1)
+anchor='class ScheduleApprovalPreparationBody(_ScheduleModel):'
+addition='''class VacancyContactPreparationBody(_ScheduleModel):
+    case_id: UUID
+    recipient_ids: tuple[UUID, ...] = Field(min_length=1, max_length=10)
+    message: str = Field(min_length=1, max_length=2000)
+    window_start: datetime
+    window_end: datetime
+    followup_count: Literal[0, 1] = 0
+    followup_at: datetime | None = None
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @field_validator("window_start", "window_end", "followup_at")
+    @classmethod
+    def explicit_contact_time(cls, value: datetime | None) -> datetime | None:
+        return None if value is None else _aware(value, "contact_time")
+
+    @model_validator(mode="after")
+    def exact_contact_binding(self) -> VacancyContactPreparationBody:
+        if len(set(self.recipient_ids)) != len(self.recipient_ids):
+            raise ValueError("contact recipients must be unique")
+        if not self.message.strip() or self.window_end <= self.window_start:
+            raise ValueError("contact requires an exact message and a positive window")
+        if (self.followup_count == 1) != (self.followup_at is not None):
+            raise ValueError("followup1 requires its exact reviewed time")
+        if self.followup_at is not None and not self.window_start < self.followup_at < self.window_end:
+            raise ValueError("followup must fit inside its reviewed window")
+        return self
+
+
+class VacancyContactPreparationDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    case_id: str
+    vacancy_id: str
+    recipient_count: int
+    review_expires_at: datetime
+    action_preview: str
+    manager_contact_preview: dict[str, Any]
+    runtime_linkage_status: Literal["unavailable"] = "unavailable"
+
+
+'''
+s=s.replace(anchor,addition+anchor,1)
+anchor='        participant_receipts: ScheduleAcknowledgementPort | None = None,\n'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+'        contact_preparations: PostgresManagerContactPreparations | None = None,\n',1)
+s=s.replace('        self.participant_receipts = participant_receipts','        self.contact_preparations = contact_preparations\n        self.participant_receipts = participant_receipts',1)
+anchor='    def create_vacancy_approval_preview(\n'
+addition='''    def prepare_vacancy_contact(
+        self, identity: ProductIdentity, *, vacancy_id: str, body: VacancyContactPreparationBody
+    ) -> VacancyContactPreparationDTO:
+        self._require_write(identity)
+        if self.contact_preparations is None:
+            raise ContactPreparationUnavailable("manager contact source is not configured")
+        contact = ContactScope(
+            ContactPurpose.TRANSACTIONAL_INFORMATION,
+            tuple(str(recipient) for recipient in body.recipient_ids),
+            ContactChannel.APP, body.message, body.window_start, body.window_end,
+            1, body.followup_count, ContactSender(ContactSenderKind.HUMAN, identity.actor_id),
+            body.followup_at,
+        )
+        row = self.contact_preparations.prepare(
+            identity, case_id=str(body.case_id), vacancy_id=vacancy_id,
+            contact=contact, idempotency_key=body.idempotency_key,
+        )
+        public = parse_manager_contact_approval_payload(
+            row["manager_contact_preview"], row["manager_contact_semantic_hash"]
+        )
+        return VacancyContactPreparationDTO(
+            id=str(row["id"]), store_id=str(row["store_id"]), case_id=str(row["case_id"]),
+            vacancy_id=str(row["vacancy_id"]), recipient_count=len(public.contact.recipient_ids),
+            review_expires_at=public.review_expires_at, action_preview=public.action_preview,
+            manager_contact_preview=public.to_payload(),
+        )
+
+'''
+assert s.count(anchor)==1
+s=s.replace(anchor,addition+anchor,1)
+anchor='    def translate(exc: Exception) -> NoReturn:\n'
+s=s.replace(anchor,anchor+'        if isinstance(exc, ContactPreparationUnavailable):\n            raise HTTPException(status_code=503, detail="manager_contact_not_configured") from exc\n        if isinstance(exc, ManagerContractConflict):\n            raise HTTPException(status_code=409, detail="manager_contact_source_conflict") from exc\n',1)
+anchor='    return router\n'
+addition='''    @router.post(
+        "/v1/vacancies/{vacancy_id}/contact-preparations",
+        response_model=VacancyContactPreparationDTO,
+        status_code=201,
+    )
+    def vacancy_contact_preparation(
+        vacancy_id: UUID, request: Request, body: VacancyContactPreparationBody
+    ) -> VacancyContactPreparationDTO:
+        try:
+            return configured().prepare_vacancy_contact(
+                identity(request), vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+'''
+assert s.count(anchor)==1
+s=s.replace(anchor,addition+anchor,1); p.write_text(s)
+p=repo/'src/infrastructure/persistence/manager_contact_preparations.py'
+s=p.read_text(); (base/'preparations-before-type-imports.py').write_bytes(p.read_bytes())
+s=s.replace('from typing import Any','from typing import TYPE_CHECKING, Any',1)
+s=s.replace('from src.infrastructure.api.schedules import PostgresScheduleService\n','',1)
+s=s.replace('from src.infrastructure.persistence.manager_decision_repository import PostgresManagerDecisionRepository\n','',1)
+anchor='class PostgresManagerContactPreparations:'
+s=s.replace(anchor,'''if TYPE_CHECKING:
+    from src.infrastructure.api.schedules import PostgresScheduleService
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+
+
+'''+anchor,1);p.write_text(s)
+p=repo/'src/infrastructure/composition/parts.py'
+s=p.read_text(); (base/'parts-before-contact.py').write_bytes(p.read_bytes())
+old='''    return PostgresScheduleService(
+        factory,
+        runtime_gateway=runtime_gateway,
+        participant_receipts=PostgresScheduleAcknowledgements(factory),
+    )
+'''
+assert s.count(old)==1
+s=s.replace(old,'''    service = PostgresScheduleService(
+        factory,
+        runtime_gateway=runtime_gateway,
+        participant_receipts=PostgresScheduleAcknowledgements(factory),
+    )
+    service.contact_preparations = build_manager_contact_preparations(
+        conn_factory=factory, schedules=service
+    )
+    return service
+''',1)
+anchor='def build_operation_session_service()'
+addition='''def build_manager_contact_preparations(
+    *, conn_factory: Callable[[], Any], schedules: PostgresScheduleService,
+    runtime_artifacts: RuntimeArtifactResolver | None = None,
+    registry: ToolRegistryPort | None = None,
+) -> Any | None:
+    """Use the current source owners; missing configured artifacts remain unavailable."""
+    artifacts = runtime_artifacts or build_runtime_artifact_resolver()
+    if artifacts is None:
+        return None
+    source_registry = registry or build_runtime_tool_registry()
+    decisions = build_manager_decision_repository(runtime_artifacts=artifacts, registry=source_registry)
+    if decisions is None:
+        return None
+    from src.infrastructure.persistence.manager_contact_preparations import (
+        PostgresManagerContactPreparations,
+    )
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+
+    return PostgresManagerContactPreparations(
+        conn_factory, decisions=cast(PostgresManagerDecisionRepository, decisions), schedules=schedules
+    )
+
+
+'''
+assert s.count(anchor)==1
+s=s.replace(anchor,addition+anchor,1);p.write_text(s)

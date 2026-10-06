@@ -1,0 +1,118 @@
+"""Preserve preparation/API proof; do not promote contact execution or PLAN68."""
+from pathlib import Path
+from datetime import datetime, timezone
+import gzip
+import hashlib
+import json
+import subprocess
+
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+phase_root = base / 'plan68-canonical-phases'
+required = ['contactprep-related1', 'contactprep-static3', 'contactprep-harness1', 'contactprep-webverify1']
+for tag in required:
+    result = json.loads((phase_root / tag / 'result.json').read_text())
+    assert result['status'] == 'completed' and result['exit_code'] == 0 and not result['source_changed'], tag
+freeze = json.loads((phase_root / required[-1] / 'freeze.json').read_text())
+for path, digest in freeze['files']:
+    assert hashlib.sha256((repo / path).read_bytes()).hexdigest() == digest, path
+owned = ['src/infrastructure/api/schedules.py', 'src/infrastructure/composition/parts.py',
+    'src/infrastructure/persistence/manager_contact_preparations.py',
+    'src/infrastructure/persistence/migrations/0163_manager_contact_reviewed_time.sql',
+    'src/infrastructure/persistence/migrations/0164_manager_vacancy_contact_preparations.sql',
+    'test/conftest.py', 'test/integration/test_manager_contact_preparation_pg.py',
+    'test/integration/test_manager_contact_preparation_api_pg.py', 'web/lib/api/generated.ts']
+assert subprocess.run(['git','diff','--cached','--quiet'],cwd=repo).returncode == 0
+changed = subprocess.check_output(['git','diff','--name-only','-z'],cwd=repo).decode().split('\0')
+assert all(path in owned for path in changed if path), changed
+now = datetime.now(timezone.utc).isoformat()
+docs = repo / 'docs/release/plan68'
+target = docs / 'evidence/contact-preparation-20261006'
+assert not target.exists()
+target.mkdir(parents=True)
+copies = []
+
+def retain(source, relative):
+    original = source.read_bytes()
+    destination = target / relative
+    if destination.suffix in {".py", ".ts", ".tsx", ".sql"}:
+        destination = destination.with_name(destination.name + ".txt")
+    encoding = 'identity'
+    if len(original) > 250000:
+        destination = destination.with_name(destination.name + '.gz')
+        kept = gzip.compress(original, mtime=0)
+        encoding = 'gzip'
+    else:
+        kept = original
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(kept)
+    assert (gzip.decompress(kept) if encoding == 'gzip' else kept) == original
+    copies.append({'source': str(source), 'retained': str(destination.relative_to(repo)),
+        'encoding': encoding, 'bytes':len(original), 'sha256':hashlib.sha256(original).hexdigest()})
+
+for folder in sorted(phase_root.glob('contactprep-*')):
+    for source in sorted(folder.rglob('*')):
+        if source.is_file():
+            retain(source, Path('phases') / folder.name / source.relative_to(folder))
+for source in sorted((base/'plan68-contact-preparation').rglob('*')):
+    if source.is_file():
+        retain(source, Path('history') / source.relative_to(base/'plan68-contact-preparation'))
+for path in owned:
+    retain(repo/path, Path('final-source')/path)
+retain(base/'run-plan68-canonical-phase.py', Path('orchestration/run-plan68-canonical-phase.py.txt'))
+retain(base/'run-plan68-canonical-web-gate.py', Path('orchestration/run-plan68-canonical-web-gate.py.txt'))
+retain(Path(__file__), Path('orchestration/checkpoint-contact-preparation.py.txt'))
+(target/'retention-map.json').write_text(json.dumps(copies,ensure_ascii=False,indent=2)+'\n')
+qualification = {'at':now, 'head_before':freeze['head'], 'frozen_files':len(freeze['files']),
+    'freeze_digest':freeze['digest'], 'scope':'Current selected mgr01/F03 source -> immutable APP contact preparation -> product HTTP/default source builder only',
+    'checks':{tag:json.loads((phase_root/tag/'result.json').read_text()) for tag in required},
+    'owning_red':'RED1: DuplicateFunction15 setup errors, not owning RED. RED2 missing preparation owner15fail. RED3 private public field/changed child payload2fail2pass. API missing integration10fail.',
+    'repairs':'0163 CREATE OR REPLACE preserves function body. GREEN2 JSON subtraction precedence produced40 schema setup errors, retained; explicit receiver parentheses fixed it. Ruff imports/format and three AST-identical SQL literal line splits; no sensor/assertion/limit relaxation.',
+    'proof':'104 actual PG/HTTP pass131.86s, including native pg_blocking_pids reader-first Case stop/recipient authority commits plus writer-first NOWAIT. Source is real intake/tick/human confirm; no handcrafted head or silent Case mutation. Prior reply rows in exclusion tests are canonical synthetic fixtures.',
+    'authority':'New immutable table has existing app-role tenant-RLS SELECT/INSERT; no new human/service principal, existing-table grant widening, approval/sending permission or effect queue.',
+    'not_proved':['default preparation runtime link','default contact staging/owner approval/nonce resume','APP self inbox and delivery/followup counters','parent responsibility stop and business completion','legacy rollout compatibility','real model quality','clean literal verify:full for this source','whole49/21 or M3+/LOCAL/PILOT/EXPAND'],
+    'no_effect':'Preparation does not create approvals/outbox/notifications/committed shifts or mutate the selected Case. No external provider/contact/voice/production data/push/PR/deploy.',
+    'retained_files':len(copies)}
+(target/'qualification.json').write_text(json.dumps(qualification,ensure_ascii=False,indent=2)+'\n')
+attrs = repo/'.gitattributes'
+line = 'docs/release/plan68/evidence/contact-preparation-20261006/** -text\n'
+assert line not in attrs.read_text()
+attrs.write_text(attrs.read_text()+line)
+doc = docs/'k09-contact-preparation-20261006-macmini.md'
+assert not doc.exists()
+doc.write_text(f'''# K09 실제 문의 준비와 제품 API — {now}
+
+이 기록은 로컬 WIP다. 현재 selected mgr01/F03 source→불변 APP 문의 준비→정상 제품 API/기본 source builder를 검증했다. 실행 연결·승인·재개·APP 게시·후속 카운터·부모 제어·최종 완료는 다음 구현이며 전체49/21/M3+·LOCAL/PILOT/EXPAND·외부holds를 승격하지 않는다. clean literal full은 contact 계약 묶음 종료 때 남는다.
+
+`PostgresManagerContactPreparations`는 현재 사람 권한을 재결속하고 기존 `selected_in_transaction`으로 실제 현재 판단을 검증한다. Case/correlation을 먼저 잠그고 schedule cycle과 정확한 기존 직원 membership/employment/자격을 같은 app-role 트랜잭션에서 확인한다. available/partial/unavailable/withdrawal 기존 응답이 있으면 새 준비를 막는다. 문의는 transactional human APP·최초1·후속0/1·최대10명·2000자·명시 시간/기한이며 같은 명령의 인원·본문·시각 변경은 새 검토를 요구한다. 최초 source는 실제 intake/tick/사람 confirm이며 Case/decision을 만들어 넣거나 준비 중 Case를 승격하지 않았다.
+
+0164의 불변 준비 표에는 공개 preview와 운용 식별자/해시, 정확한 효과 payload만 저장한다. 비공개 selected decision 필드의 복사를 DB CHECK로 막고, 재시도는 현재 원천과 전체 child payload/step/hash를 재구성해 대조한다. source deadline/Case stop/후보 권한 변경은 새 준비를 차단하며 최초 준비는 approval/outbox/notification/shift 및 Case를 변경하지 않는다. 새 표에는 기존 app의 동일 tenant-RLS SELECT/INSERT만 주고 새 사람/서비스 principal이나 기존 표의 권한은 넓히지 않았다.
+
+정상 `POST /v1/vacancies/{{vacancy_id}}/contact-preparations`는 검증된 caller를 발신자로 묶는다. 직원 작성403, ambiguous/중복/발신자 조작422, 변경한 동일 키409, source 조립 부재503을 실제 HTTP로 확인했다. 기본 제품 builder 시험의 설치 artifact manifest와 모델은 합성 고정 fixture이며 내부 source/access/repository는 실제 소유자가 실행한다. API의 `unavailable`은 기록만 있다는 뜻이며 승인이 접수되거나 직원에게 전달됐다는 표시가 아니다. 생성 웹 OpenAPI 계약을 정상 도구로 동기화했다.
+
+실제 owning RED15fail→15pass, 추가 경계 RED2fail2pass→source/time 포함40pass, API RED10fail→API+저장28pass 후 최신 관련 **104pass/0skip131.86s**다. 이 수는 중첩되므로 합산하지 않는다. 실제 native pg_blocking_pids로 준비 선점이 Case stop/직원 권한 쓰기를 커밋까지 막고, 이후 새 준비가 거부됨을 확인했다. 반대 순서의 미커밋 직원 권한 변경은 NOWAIT로 거부한다. 원 응답 제외시험의 prior reply는 합성 저장 fixture이며 그 자체로 직원 응답 API 전체 흐름을 인수한 것은 아니다.
+
+최초 RED1의0163 DuplicateFunction15 setup errors는 owning RED로 세지 않는다. CREATE OR REPLACE로 함수 검사를 유지하며 재적용을 고쳤다. 첫 public shape 확장 GREEN2의 JSON 연산자 우선순위40 setup errors도 원문·수정 전 SQL을 보존하고 괄호로 수리했다. static1972files/mypy749 및 전체harness735pass2skip, 최신 wholeweb/type/OpenAPI는 각각 실제 명령 결과를 따른다. Python3.14 pool 종료 deallocator 출력은 실제 exit0와 구분해 원문에 남겼다. 센서·assertion·budget 제한을 완화하지 않았다.
+
+[실제 명령·SHA·정확한 한계](evidence/contact-preparation-20261006/qualification.json), [원문/소스 무손실 보존](evidence/contact-preparation-20261006/retention-map.json). 다음은 immutable runtime link와 default queue/resolver/stager의 Case-first source guard이며, generic contact marker의 승인/dispatch는 계속 닫는다. 이어서 owner approval/nonce resume→APP 본인 화면→응답/최종 근무/명시적 확인과 K10 부모 barrier, legacy 호환, 후속 M4~M6를 계속한다.
+''')
+handoff=docs/'HANDOFF_next_agent_20261005.md'
+handoff.write_text(f'> 최신({now}): actual selected mgr01/F03 source→immutable APP inquiry preparation→normal product HTTP/default source builder를 구현했다. actual PG/HTTP104pass0skip131.86s/native commit-order/동일 키·private-field·changed-step 거부, 최종static1972/mypy749/harness735pass2skip/wholeweb3297pass6skip/type0/lint0errors35warnings/mock7/mobile61/OpenAPI0. 첫 schema errors/실제 RED/원 소스는 보존. runtime link/staging/approve/resume/delivery/parent stop/legacy/full/전체 gate는 아직 미완료이고49/21/M3+·외부holds 승격0. [정확한 증거](k09-contact-preparation-20261006-macmini.md).\n\n'+handoff.read_text())
+status_path=docs/'implementation-status.json'
+status=json.loads(status_path.read_text())
+status['local_progress_history'].append({'at':now,'scope':qualification['scope'],
+    'evidence':str(doc.relative_to(repo)), 'checks':'Actual owning15/strengthened40/API+owning28 overlap in final104pass0skip131.86s. Native actual commit-order/current authority/source and immutable public/child bindings; static1972/mypy749/harness735pass2skip/wholeweb3297pass6skip/type0/lint0errors35warnings/mock7/mobile61/OpenAPI0. Runtime/staging/approve/resume/delivery/parent/legacy/full/whole promotion0.'})
+status_path.write_text(json.dumps(status,ensure_ascii=False,indent=2)+'\n')
+subprocess.run(['git','add','--',*owned,'.gitattributes',str(doc.relative_to(repo)),str(handoff.relative_to(repo)),str(status_path.relative_to(repo)),str(target.relative_to(repo))],cwd=repo,check=True)
+paths=subprocess.check_output(['git','diff','--cached','--name-only','--diff-filter=AM','-z'],cwd=repo).decode().split('\0')
+verified=0
+for path in paths:
+    if path:
+        assert subprocess.check_output(['git','show',':'+path],cwd=repo)==(repo/path).read_bytes(), path
+        verified+=1
+subprocess.run(['git','commit','--quiet','-m','WIP: prepare source-bound staff APP inquiries through product API'],cwd=repo,check=True)
+head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()
+v={'at':datetime.now(timezone.utc).isoformat(),'head':head,'index_byte_verified':verified,
+    'retained_files':len(copies),'local_only':True,'literal_full_passed':False,'contact_delivery_proved':False}
+(base/'contact-preparation-local-checkpoint.json').write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps(v),flush=True)

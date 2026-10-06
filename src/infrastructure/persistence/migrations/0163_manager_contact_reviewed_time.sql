@@ -1,7 +1,7 @@
 -- PLAN68 K09: exact typed public schema2 with reviewed followup time.
 -- Legacy schema1 fields/hash/reference and the existing immutable trigger remain.
 -- Pure validation only: no new principal, grant, producer or dispatch authority.
-CREATE FUNCTION app.valid_reviewed_contact_window(contact jsonb)
+CREATE OR REPLACE FUNCTION app.valid_reviewed_contact_window(contact jsonb)
 RETURNS boolean
 LANGUAGE plpgsql IMMUTABLE STRICT SECURITY INVOKER
 SET search_path = pg_catalog, public, app
