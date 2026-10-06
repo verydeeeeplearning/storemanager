@@ -139,7 +139,8 @@ def test_actual_plan_consumer_commits_once_and_restarts_without_model_repeat(pla
 
     def intelligence(ctx, current, access):
         def validate(value, stage):
-            assert stage == "plan" and value == loader.restore(ctx, access).input
+            assert stage == "plan"
+            return loader.validate_input(ctx, access, value)
 
         return GatewayManagerIntelligence(ctx, gateway, source_validator=validate)
 
@@ -192,7 +193,7 @@ def test_revocation_during_plan_model_call_never_commits_a_candidate(plan_source
         results=PostgresManagerPlanResults(loader),
         access_for=lambda ctx: env["access"],
         intelligence_for=lambda ctx, value, access: GatewayManagerIntelligence(
-            ctx, provider, source_validator=lambda v, s: loader.restore(ctx, access)
+            ctx, provider, source_validator=lambda v, s: loader.validate_input(ctx, access, v)
         ),
     )
     claimed = SimpleNamespace(
@@ -394,7 +395,7 @@ def test_new_consumer_after_run_reclaim_reuses_saved_candidate(plan_source):
             results=PostgresManagerPlanResults(source),
             access_for=lambda ctx: env["access"],
             intelligence_for=lambda ctx, value, access: GatewayManagerIntelligence(
-                ctx, gateway, source_validator=lambda v, s: source.restore(ctx, access)
+                ctx, gateway, source_validator=lambda v, s: source.validate_input(ctx, access, v)
             ),
         )
 

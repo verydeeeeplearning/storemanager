@@ -1,0 +1,229 @@
+{
+  "recorded_at": "2026-10-06T09:21:29.698595+00:00",
+  "diagnostic": {
+    "started_at": "2026-10-06T08:36:02.980354+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test"
+    ],
+    "freeze_digest": "59aee08f28192468d2ef8acd38c7d3e4d0ff297d8b299a7bf376696f05e01ef1",
+    "frozen_files": 4272,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "diagnostic_observer_only": true,
+    "final_acceptance_gate": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T09:21:02.087573+00:00",
+    "exit_code": 0,
+    "source_changed": [],
+    "log_sha256": "d273e779f35e2c81a376eac8089ea28bfe881fd2bee851c5fb73c48f4254630b"
+  },
+  "report": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/backend-node-reports/backend-20261006T083603251148Z-49881.json",
+  "report_sha256": "6726c80bf713f936bea30589a2103e44975f931cd7309c413496574075f9424f",
+  "selected": 11316,
+  "counts": {
+    "passed": 11276,
+    "failed": 0,
+    "skipped": 40
+  },
+  "original_eleven_failures_current_diagnostic": {
+    "test/integration/test_manager_wakeup_current_basis_pg.py::test_policy_revoked_while_sleeping_blocks_source_and_bounds_retries": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.3620901647955179
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 5.292522791773081
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0006217919290065765
+      }
+    ],
+    "test/integration/test_manager_wakeup_current_basis_pg.py::test_source_that_expires_while_sleeping_is_not_a_fresh_completion": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.40315333381295204
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 5.24376879259944
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.000577293336391449
+      }
+    ],
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_claim]": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.40004516765475273
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 10.861282708123326
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0007134173065423965
+      }
+    ],
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_link_commit]": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.3933296240866184
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 8.261775625869632
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005997102707624435
+      }
+    ],
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_run_commit]": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.3681097533553839
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 10.996234875172377
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005737915635108948
+      }
+    ],
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[before_claim]": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.38823979161679745
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 8.291344167664647
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005846265703439713
+      }
+    ],
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_run_left_unlinked_after_the_owner_took_the_case_over_ends_without_effect": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.37112708389759064
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 5.2312969993799925
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005948729813098907
+      }
+    ],
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_claiming_is_reclaimed_after_its_lease": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.39668733440339565
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 8.027932085096836
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005685854703187943
+      }
+    ],
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_creating_the_run_links_that_same_run": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.35171524807810783
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 7.969159711152315
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.000489208847284317
+      }
+    ],
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_an_occurrence_out_of_attempts_is_handed_to_a_person": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.36208687350153923
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 7.620119582861662
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0007709190249443054
+      }
+    ],
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_two_workers_racing_on_one_occurrence_create_one_run": [
+      {
+        "when": "setup",
+        "outcome": "passed",
+        "duration_seconds": 0.36114699952304363
+      },
+      {
+        "when": "call",
+        "outcome": "passed",
+        "duration_seconds": 4.821055915206671
+      },
+      {
+        "when": "teardown",
+        "outcome": "passed",
+        "duration_seconds": 0.0005632489919662476
+      }
+    ]
+  },
+  "original_cause": "unresolved; unchanged source passes in diagnostic; no actual repair proved",
+  "final_acceptance_gate": false,
+  "literal_verify_full_passed": false,
+  "warnings": "Psycopg pool Python3.14 finalization warnings retained; not log-error-free",
+  "next": "Actual Q03 initial source-clock RED then scoped implementation; later clean literal full and accepted-review restoration/remaining PLAN68."
+}

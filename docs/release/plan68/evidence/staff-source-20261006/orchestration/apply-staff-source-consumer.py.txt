@@ -1,0 +1,95 @@
+from pathlib import Path
+import json
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task');b=base/'plan68-staff-source/consumer-before';assert not b.exists();b.mkdir(parents=True)
+paths=['src/infrastructure/persistence/manager_source_event_store.py','src/infrastructure/runtime/manager_work_sources.py','src/domain/services/manager_event_mapping.py','src/domain/interfaces/ports/manager_source_events.py','src/application/use_cases/consume_manager_source_events.py']
+for path in paths:(b/Path(path).name).write_bytes((r/path).read_bytes())
+p=r/'src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql';assert not p.exists();p.write_bytes((base/'staff-source-target-migration.sql.txt').read_bytes())
+p=r/paths[0];s=p.read_text();s=s.replace('    SALES_SOURCE,\n','    SALES_SOURCE,\n    SCHEDULE_VACANCY_SOURCE,\n');s=s.replace('from src.domain.errors import PermissionDenied','from src.domain.errors import InvalidValue, PermissionDenied');s=s.replace('    sales_receipt_payload,\n','    sales_receipt_payload,\n    vacancy_reply_receipt_payload,\n')
+old='''            else:
+                return "unsupported_source"
+        if row["store_id"] != receipt.store_id or day != receipt.business_date:'''
+new='''            elif receipt.source == SCHEDULE_VACANCY_SOURCE:
+                cur.execute(
+                    "SELECT a.store_id::text AS store_id,a.vacancy_id::text AS vacancy_id,"
+                    "a.artifact_kind,a.payload,a.actor_id,a.actor_role,a.subject_staff_id,"
+                    "v.store_id::text AS vacancy_store_id,"
+                    "timezone('Asia/Seoul',v.shift_start_at)::date AS business_date "
+                    "FROM schedule_vacancy_artifacts a JOIN schedule_vacancies v "
+                    "ON v.tenant_id=a.tenant_id AND v.id=a.vacancy_id "
+                    "WHERE a.tenant_id=%s AND a.id=%s",
+                    (receipt.tenant_id, receipt.source_row_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return "source_row_missing"
+                if row["store_id"] != row["vacancy_store_id"]:
+                    return "source_scope_mismatch"
+                if (
+                    row["actor_role"] != "staff"
+                    or row["actor_id"] != row["subject_staff_id"]
+                    or row["subject_staff_id"] != receipt.actor_ref
+                ):
+                    return "source_actor_mismatch"
+                try:
+                    payload = vacancy_reply_receipt_payload(
+                        vacancy_id=row["vacancy_id"],
+                        artifact_kind=row["artifact_kind"],
+                        payload=row["payload"],
+                    )
+                except (InvalidValue, TypeError, ValueError):
+                    return "source_payload_invalid"
+                day = row["business_date"]
+            else:
+                return "unsupported_source"
+        if row["store_id"] != receipt.store_id or day != receipt.business_date:'''
+assert s.count(old)==1;s=s.replace(old,new)
+old='''            cur.execute(
+                "SELECT * FROM app.manager_source_event_targets(%s,%s,%s)",
+                (receipt.tenant_id, receipt.store_id, receipt.business_date),
+            )
+            rows = cur.fetchall()'''
+new='''            if receipt.source == SCHEDULE_VACANCY_SOURCE:
+                cur.execute(
+                    "SELECT * FROM app.manager_schedule_reply_targets(%s,%s,%s)",
+                    (receipt.tenant_id, receipt.store_id, receipt.source_row_id),
+                )
+            elif receipt.source in {MENU_COSTS_SOURCE, SALES_SOURCE}:
+                cur.execute(
+                    "SELECT * FROM app.manager_source_event_targets(%s,%s,%s)",
+                    (receipt.tenant_id, receipt.store_id, receipt.business_date),
+                )
+            else:
+                return []
+            rows = cur.fetchall()'''
+assert s.count(old)==1;s=s.replace(old,new);s=s.replace('같은 매장·영업일의 F05 접수 업무만 돌려준다(0151).','원천별 F05(0151) 또는 정확한 F03 회신 업무(0168)를 돌려준다.');p.write_text(s)
+p=r/paths[1];s=p.read_text();old='"SELECT id::text,current_draft_version,confirmed_version,status,updated_at "';assert s.count(old)==1;s=s.replace(old,'"SELECT id::text,current_draft_version,confirmed_version,status,updated_at,timezone "')
+marker='''        responses = cur.fetchone()
+        return self._base('''
+new='''        responses = cur.fetchone()
+        cur.execute(
+            "SELECT count(*) AS reply_count,max(a.created_at) AS latest_reply_at,"
+            "encode(sha256(convert_to(coalesce(string_agg("
+            "a.id::text||':'||a.payload_hash,'|' ORDER BY a.created_at,a.id),''),"
+            "'UTF8')),'hex') AS reply_watermark "
+            "FROM schedule_vacancy_artifacts a JOIN schedule_vacancies v "
+            "ON v.tenant_id=a.tenant_id AND v.id=a.vacancy_id AND v.store_id=a.store_id "
+            "WHERE a.tenant_id=%s AND a.store_id=%s "
+            "AND a.artifact_kind IN ('candidate_response','withdrawal','employee_objection') "
+            "AND timezone(%s,v.shift_start_at)::date BETWEEN %s AND %s",
+            (identity.tenant_id, identity.store_id, cycle["timezone"], week, week + timedelta(days=6)),
+        )
+        replies = cur.fetchone()
+        return self._base('''
+assert s.count(marker)==1;s=s.replace(marker,new)
+marker='''                "response_version_sum": int(responses["response_version_sum"]),'''
+new='''                "response_version_sum": int(responses["response_version_sum"]),
+                "vacancy_reply_artifact_count": replies["reply_count"],
+                "vacancy_reply_watermark": replies["reply_watermark"],
+                "latest_vacancy_reply_at": replies["latest_reply_at"].isoformat()
+                if replies["latest_reply_at"]
+                else None,'''
+assert s.count(marker)==1;p.write_text(s.replace(marker,new))
+p=r/paths[2];s=p.read_text();p.write_text(s.replace('같은 매장·영업일의 F05 접수 업무만 대상이 된다.','원천별로 결속한 F05 업무 또는 정확한 회신을 요청한 F03 업무만 대상이다.'))
+p=r/paths[3];s=p.read_text();p.write_text(s.replace('tick 의 inbox 단계는 finance 저장과 같은 commit 에 남은 영수증을 claim 하고','tick 의 inbox 단계는 인간 finance 입력 또는 직원 회신과 같은 commit 에 남은 영수증을 claim 하고').replace('같은 매장·영업일의 F05 접수 업무를 찾는다. 다른 매장·영업일은 포함하지 않는다.','원천별 F05 매장·영업일 또는 F03 정확한 공석·검토된 수신자 업무를 찾는다.'))
+p=r/paths[4];s=p.read_text();p.write_text(s.replace('같은 매장·영업일의 F05 접수 업무를 찾고','원천에 결속된 F05 업무 또는 정확한 회신을 요청한 F03 접수 업무를 찾고'))
+print(json.dumps({'changed':paths,'migration':str(p.relative_to(r)),'same_pipeline':True}))

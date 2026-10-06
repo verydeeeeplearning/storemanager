@@ -1,0 +1,116 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='b915c778-c748-4916-9cf9-02059f333ad8', cycle='597ff765-0fc3-4f1c-b7b5-d3512d9cffa9')
+
+    def test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case(inquiry):
+        item = inquiry
+        ready(item, "response")
+        prepare(item)
+        saved = command(item, "response", "staff-source:route")
+        targets = PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id))
+>       assert [target.target.case_id for target in targets] == [item.source.case_id]
+E       AssertionError: assert [] == ['03351bb7-77...aeb50425149f']
+E         
+E         Right contains one more item: '03351bb7-7746-514d-9677-aeb50425149f'
+E         Use -v to get more diff
+
+test/integration/test_schedule_reply_source_events_pg.py:62: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:33:48.462311+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 83, "path": "/v1/manager/intents", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:48.463056+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=f4bf10a2-78a4-4759-b698-a370e2f5ae08 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:33:48.546218+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 82, "path": "/v1/manager/intents/confirm", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:48.546875+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=f4bf10a2-78a4-4759-b698-a370e2f5ae08 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='fa2494eb-3a3d-4a6a-8826-82f9ee63160e', cycle='66276f06-2979-49b4-a9cc-c8b7b4193508')
+
+    def test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck(inquiry):
+        item = inquiry
+        ready(item, "response")
+        prepare(item)
+        saved = command(item, "response", "staff-source:inbox")
+        assert command(item, "response", "staff-source:inbox") == saved
+        assert command(item, "response", "staff-source:inbox") == saved
+        _service_principal(item.source.env)
+        report = _stage(item.source.env).run(item.owner.tenant_id)
+        assert report.errors == ()
+>       assert report.outcomes == ((receipt(item, saved.id).receipt_id, "applied"),)
+E       AssertionError: assert (('14a4077f-5...ted_source'),) == (('14a4077f-5..., 'applied'),)
+E         
+E         At index 0 diff: ('14a4077f-5bf5-4a0f-abdb-f9af7a0dbecb', 'unsupported_source') != ('14a4077f-5bf5-4a0f-abdb-f9af7a0dbecb', 'applied')
+E         Use -v to get more diff
+
+test/integration/test_schedule_reply_source_events_pg.py:82: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:33:51.113324+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 83, "path": "/v1/manager/intents", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:51.113874+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=db9b5aee-636e-4298-8dd9-ab792daaa9dc \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:33:51.189418+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 75, "path": "/v1/manager/intents/confirm", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:51.190009+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=db9b5aee-636e-4298-8dd9-ab792daaa9dc "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+___ test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply ____
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='7e28d106-18e2-4751-ac75-6fb46fd5ed32', cycle='af0fe4e5-8528-4189-8ac2-b14b45209382')
+
+    def test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply(inquiry):
+        item = inquiry
+        ready(item, "response")
+        before = staffing_read(item)
+        saved = command(item, "response", "staff-source:observe")
+        after = staffing_read(item)
+>       assert before["data"]["vacancy_reply_artifact_count"] == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'vacancy_reply_artifact_count'
+
+test/integration/test_schedule_reply_source_events_pg.py:110: KeyError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:33:53.820902+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 83, "path": "/v1/manager/intents", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:53.821499+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=750c2a54-1ac8-4d13-a866-5fcd2af1da55 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:33:53.898199+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 76, "path": "/v1/manager/intents/confirm", "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:33:53.898847+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=750c2a54-1ac8-4d13-a866-5fcd2af1da55 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.38s setup    test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+2.60s setup    test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+2.51s setup    test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+0.11s call     test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+0.08s call     test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+0.07s call     test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+
+(3 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+FAILED test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+FAILED test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d1b3110>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d1b3110>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

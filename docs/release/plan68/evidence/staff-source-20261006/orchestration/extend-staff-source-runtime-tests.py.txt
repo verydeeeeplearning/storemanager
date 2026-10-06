@@ -1,0 +1,84 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');p=r/'test/integration/test_schedule_reply_source_events_pg.py';b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/source-events-before-runtime.py.txt');assert not b.exists();b.write_bytes(p.read_bytes());s=p.read_text()
+s=s.replace('    PostgresSourceEventTargets,','    PostgresSourceEventTargets,\n    PostgresSourceReceiptInbox,');s=s.replace('from test.integration.test_manager_source_inbox_pg import _service_principal, _stage','from test.integration.test_manager_source_inbox_pg import _service_principal, _stage\nfrom test.integration.test_manager_recheck_tick_e2e_pg import wait_until_due\nfrom test.integration.test_manager_recheck_tick_e2e_pg import recheck_worker as recheck_worker')
+s+='''
+
+@pytest.mark.parametrize("change", ["row", "store", "actor", "hash"])
+def test_actual_staff_source_validation_rejects_mismatched_receipt_binding(inquiry, change):
+    from uuid import uuid4
+
+    item = inquiry
+    ready(item, "response")
+    saved = command(item, "response", "staff-source:binding")
+    original = receipt(item, saved.id)
+    changes = {
+        "row": {"source_row_id": str(uuid4())},
+        "store": {"store_id": str(uuid4())},
+        "actor": {"actor_ref": item.recipients[1]},
+        "hash": {"payload_hash": "b" * 64},
+    }
+    inbox = PostgresSourceReceiptInbox(item.source.env["app"])
+    assert inbox.source_mismatch(original) is None
+    assert inbox.source_mismatch(replace(original, **changes[change])) == {
+        "row": "source_row_missing",
+        "store": "source_scope_mismatch",
+        "actor": "source_actor_mismatch",
+        "hash": "payload_hash_mismatch",
+    }[change]
+
+
+def test_normal_tick_consumes_one_staff_event_and_rechecks_the_same_case_without_a_model_call(
+    inquiry, recheck_worker, monkeypatch
+):
+    item = inquiry
+    ready(item, "response")
+    prepare(item)
+    saved = command(item, "response", "staff-source:real-tick")
+    assert command(item, "response", "staff-source:real-tick") == saved
+    assert command(item, "response", "staff-source:real-tick") == saved
+    _service_principal(item.source.env)
+    monkeypatch.setenv("MANAGER_SOURCE_EVENTS_ENABLED", "1")
+    # Rebuild the actual default worker from durable state. This is a fresh
+    # runtime instance in the same process, not an independent-process crash proof.
+    runner, gateway, runtime = recheck_worker()
+    assert runtime.source_event_pass is not None
+    report = runner()
+    assert report["manager_source_events_configured"] is True
+    assert report["manager_source_event_errors"] == []
+    assert report["manager_source_event_outcomes"] == [
+        [item.owner.tenant_id, receipt(item, saved.id).receipt_id, "applied"]
+    ]
+    results = item.admin.execute(
+        "SELECT * FROM agent_manager_recheck_results WHERE case_id=%s", (item.source.case_id,)
+    ).fetchall()
+    if not results:
+        due = item.admin.execute(
+            "SELECT next_check_at FROM manager_cases WHERE case_id=%s", (item.source.case_id,)
+        ).fetchone()["next_check_at"]
+        assert due - datetime.now(UTC) < timedelta(seconds=10)
+        wait_until_due(due)
+        runner()
+        results = item.admin.execute(
+            "SELECT * FROM agent_manager_recheck_results WHERE case_id=%s", (item.source.case_id,)
+        ).fetchall()
+    assert len(results) == 1
+    result = results[0]
+    assert result["source_coverage"] == "partial" and result["source_read_state"] == "no_baseline"
+    assert result["source_digest"] and result["outcome"] == "keep_monitoring"
+    assert staffing_read(item)["data"]["vacancy_reply_artifact_count"] == 1
+    runs = item.admin.execute(
+        "SELECT run_id,status FROM graph_runs "
+        "WHERE runtime_identity->'authority_context'->>'manager_stage'='recheck'"
+    ).fetchall()
+    assert len(runs) == 1 and runs[0]["status"] == "completed"
+    assert result["run_id"] == runs[0]["run_id"]
+    assert gateway.stages == [], "source inbox and recheck must not invoke a model"
+    replay = runner()
+    assert replay["manager_source_event_outcomes"] == [] and replay["manager_wakeup_outcomes"] == []
+    assert item.admin.execute(
+        "SELECT count(*) AS n FROM graph_runs "
+        "WHERE runtime_identity->'authority_context'->>'manager_stage'='recheck'"
+    ).fetchone()["n"] == 1
+    assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
+'''
+p.write_text(s);print(p)

@@ -1,0 +1,7 @@
+{
+  "path": "web/next-env.d.ts",
+  "sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+  "matches_running_full_freeze": true,
+  "canonical_mutations": 0,
+  "purpose": "Preserve exact pre-build generated source bytes; restore only this allowlisted build-owned file after terminal full if it changed."
+}

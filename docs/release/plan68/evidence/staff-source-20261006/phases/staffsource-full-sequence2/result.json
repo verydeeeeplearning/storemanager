@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-10-06T08:30:33.617861+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_policy_clock_pg.py",
+    "test/integration/test_manager_private_policy_pg.py",
+    "test/integration/test_manager_reassessment_tick_e2e_pg.py",
+    "test/integration/test_manager_wakeup_current_basis_pg.py"
+  ],
+  "freeze_digest": "59aee08f28192468d2ef8acd38c7d3e4d0ff297d8b299a7bf376696f05e01ef1",
+  "frozen_files": 4272,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "diagnostic_observer_only": true,
+  "final_acceptance_gate": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T08:32:42.281857+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "0c6bf8f382a7e00b657498943e9214212cbd58827a39dfa5ff9a995d7776ed28"
+}

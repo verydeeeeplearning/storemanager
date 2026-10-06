@@ -1593,6 +1593,12 @@ def test_plan68_message_input_port_requires_current_claim_and_explicit_validatio
         ports.ManagerMessageInputSourcePort.validate_interpretation
     ).parameters
     assert set(validate) == {"self", "value", "access", "processor_owner", "now"}
+    assert (
+        inspect.signature(
+            ports.ManagerMessageInputSourcePort.validate_interpretation
+        ).return_annotation
+        == "datetime"
+    )
 
 
 def test_plan68_classification_repository_has_no_acceptance_or_settlement_surface():
@@ -1619,6 +1625,9 @@ def test_plan68_work_evidence_requires_current_source_and_explicit_item():
 
 
 def test_plan68_private_planner_requires_source_and_current_actor():
+    validate = inspect.signature(ports.ManagerPlanSourcePort.validate_input)
+    assert set(validate.parameters) == {"self", "context", "access", "value"}
+    assert validate.return_annotation == "datetime"
     assert set(inspect.signature(ports.ManagerPlanSourcePort.restore).parameters) == {
         "self",
         "context",

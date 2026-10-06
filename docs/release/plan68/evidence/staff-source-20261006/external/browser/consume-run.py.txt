@@ -1,0 +1,34 @@
+"""Exact owned receipt, consumed only after the first browser and its servers exit."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,subprocess,os,socket
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+first=json.loads((root/'browser1-result.json').read_text())
+assert first['status']=='completed' and first['exit_code']==0 and first['source_unchanged'] and first['external_fixture_unchanged']
+assert not (root/'consume-result.json').exists() and not (root/'consume-run.txt').exists() and not (root/'consumption-receipt.json').exists()
+for port in (3120,8120):
+ with socket.socket() as sock:assert sock.connect_ex(('127.0.0.1',port))!=0, f'prior browser server still listening on {port}'
+processes=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+conflicts=[line.split(None,1)[0] for line in processes.splitlines() if str(repo) in line and any(t in line for t in ('uvicorn','next dev','playwright test','pytest')) and 'python3 -' not in line]
+assert not conflicts,conflicts
+before=first['source_before'];fixtures=first['external_fixture_before']
+for p,h in before.items():assert hashlib.sha256((repo/p).read_bytes()).hexdigest()==h,p
+for p,h in fixtures.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==h,p
+flow=json.loads((root/'flow-state.json').read_text())
+env=os.environ.copy()
+for key in ('PGSERVICE','PGSERVICEFILE','PGOPTIONS','PGSYSCONFDIR','DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_ADDOPTS','PYTEST_PLUGINS','PYTHONPATH'):env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PGHOSTADDR='127.0.0.1')
+cmd=['uv','run','--frozen','--no-sync','python',str(root/'fixtures/source.py'),'consume','postgresql://app:app@127.0.0.1:55468/storeos_dev_plan68_e2e','postgresql://postgres:postgres@127.0.0.1:55468/storeos_dev_plan68_e2e',flow['source_id']]
+v={'started_at':datetime.now(timezone.utc).isoformat(),'status':'running','command':cmd,'source_id':flow['source_id'],'case_id':flow['case_id'],'all_previous_servers_exited':True,'independent_process':True,'source_before':before,'external_fixture_before':fixtures,'runner_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'scope':'Default runtime builder source pass only; no broad tick, recheck run, model call, outbound effect or data reset.'}
+(root/'consume-result.json').write_text(json.dumps(v,indent=2)+'\n')
+log=root/'consume-run.txt'
+with log.open('w') as stream:r=subprocess.run(cmd,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+changed=[p for p,h in before.items() if hashlib.sha256((repo/p).read_bytes()).hexdigest()!=h]
+fixture_changed=[p for p,h in fixtures.items() if hashlib.sha256(Path(p).read_bytes()).hexdigest()!=h]
+v.update(status='completed',finished_at=datetime.now(timezone.utc).isoformat(),exit_code=r.returncode,source_changed=changed,external_fixture_changed=fixture_changed,log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+if (root/'consumption-receipt.json').exists():v['receipt_sha256']=hashlib.sha256((root/'consumption-receipt.json').read_bytes()).hexdigest()
+(root/'consume-result.json').write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k not in ('source_before','external_fixture_before')}),flush=True)
+if r.returncode:print('\n'.join(line[:800] for line in log.read_text().splitlines()[-35:]))
+raise SystemExit(r.returncode or bool(changed) or bool(fixture_changed))

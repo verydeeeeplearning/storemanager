@@ -1,0 +1,52 @@
+{
+  "at": "2026-10-06T09:23:32.561192+00:00",
+  "files": [
+    {
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "before_sha256": "d0af56604c424096b1ceb9098562ae7ac9c6dc6b7bfb975817cbcdd41a947793"
+    },
+    {
+      "path": "src/infrastructure/composition/parts.py",
+      "before_sha256": "2cd8cfe268a87484f20f15921e8b69264b09b907983530a21fcb4cec878875d4"
+    },
+    {
+      "path": "src/infrastructure/composition/runtime.py",
+      "before_sha256": "013e4b1b8044d59014eca97ef224c4d87efd5cdae660b0d7b1626aa66774f56f"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_message_input.py",
+      "before_sha256": "fa98d02466859e5c7d34e3fe3d0ca505d20208403f292a0aea5b859edffddde9"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_message_input.py",
+      "before_sha256": "c49fffcf43144923c3d56108b70dad301540e03d03dd51e6db1aefb052281965"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_plan_source.py",
+      "before_sha256": "50fbb670deb9eaa544a8879702fe60a650dc86fdf6956306036fad9c6e9bbc22"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_plan_source.py",
+      "before_sha256": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb"
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "before_sha256": "5234e0a76241fdda04f67f8b0cac536a0c69f8b2f64a54eedf8d190c72116bad"
+    },
+    {
+      "path": "test/integration/test_manager_message_input_pg.py",
+      "before_sha256": "6db9b262f7750326df948c4da1f14a8e288b053f0a47933223949fa8a620166e"
+    },
+    {
+      "path": "test/integration/test_manager_plan_source_pg.py",
+      "before_sha256": "edb954cb54634838c224238f17427b28adf924931cac047e39a419484ab1a3b7"
+    },
+    {
+      "path": "test/integration/test_manager_work_evidence_pg.py",
+      "before_sha256": "5eb63c1bd62ea3535974c52264bb7bcc4d7f4c4a78fb907b3577696d3267d4b4"
+    }
+  ],
+  "red": "sourceclock-red1",
+  "red_failed": 6,
+  "earlier_eleven_full_failure_cause": "unresolved"
+}

@@ -1,0 +1,9 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/docstyle-before');assert not b.exists();b.mkdir(parents=True)
+changes={
+'src/application/use_cases/consume_manager_source_events.py':('원천에 결속된 F05 업무 또는 정확한 회신을 요청한 F03 접수 업무를 찾고, 업무마다 `source.fact_changed` 사건을 기록한다.','원천에 결속된 F05 업무 또는 정확한 회신을 요청한 F03 접수 업무를 찾고,\n업무마다 `source.fact_changed` 사건을 기록한다.'),
+'src/domain/interfaces/ports/manager_source_events.py':('tick 의 inbox 단계는 인간 finance 입력 또는 직원 회신과 같은 commit 에 남은 영수증을 claim 하고, 원천 행과 대조한 뒤','tick 의 inbox 단계는 인간 finance 입력 또는 직원 회신과 같은 commit 에 남은 영수증을\nclaim 하고, 원천 행과 대조한 뒤'),
+'src/domain/services/manager_event_mapping.py':('영수증이 닿는 업무 하나. 원천별로 결속한 F05 업무 또는 정확한 회신을 요청한 F03 업무만 대상이다.','원천별로 결속한 F05 업무 또는 정확한 회신을 요청한 F03 업무의 메타데이터.')}
+for path,(old,new) in changes.items():
+ p=r/path;s=p.read_text();assert s.count(old)==1;(b/Path(path).name).write_bytes(p.read_bytes());p.write_text(s.replace(old,new))
+print('Wrapped explanatory docstrings only.')

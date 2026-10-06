@@ -1,0 +1,32 @@
+"""One cold browser, preserve every invocation and exact source manifest."""
+from pathlib import Path
+from datetime import datetime,timezone
+import os,json,subprocess,hashlib,sys
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');root=Path(__file__).parent
+phase=sys.argv[2];assert phase in {'receipt','result'}
+tag=sys.argv[1];assert tag.replace('-','').isalnum()
+log=root/f'{tag}.txt';result_file=root/f'{tag}-result.json';assert not log.exists() and not result_file.exists()
+for gate in ('staffsource-static3','staffsource-related2','staffsource-harness1'):
+ result=json.loads((Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases')/gate/'result.json').read_text());assert result['status']=='completed' and result['exit_code']==0 and result['source_changed']==[]
+processes=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+conflicts=[]
+for line in processes.splitlines():
+ if str(repo) in line and any(word in line for word in ('uvicorn','next dev','playwright test','pytest')) and 'python3 -' not in line:
+  conflicts.append(line.split(None,1)[0])
+assert not conflicts, f'Existing task workers/servers must be inspected, not killed: {conflicts}'
+paths=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=repo).decode().split('\0')
+paths=sorted({p for p in paths if p and (repo/p).is_file() and Path(p).suffix in {'.py','.ts','.tsx','.css','.sql','.toml','.yaml','.yml'}})
+before={p:hashlib.sha256((repo/p).read_bytes()).hexdigest() for p in paths}
+fixture_paths=[*root.glob('fixtures/*.py'),*root.glob('tests/*.ts'),root/'playwright.config.ts',root/'run.py',root.parent.parent/'plan68-confirmed-revision-draft/browser/fixtures/revision.py',root.parent.parent/'plan68-schedule-ack-draft/browser/fixtures/participant_ack.py']
+fixture_paths += [Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures/contact_app.py'),Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/fixtures/common.py'),Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness.ts')]
+fixture_before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in fixture_paths}
+env=os.environ.copy()
+for key in ('PGSERVICE','PGSERVICEFILE','PGOPTIONS','PGSYSCONFDIR','DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_ADDOPTS','PYTEST_PLUGINS'):
+ env.pop(key,None)
+env.update(STAFF_SOURCE_PHASE=phase,UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PGHOSTADDR='127.0.0.1')
+cmd=['pnpm','exec','playwright','test',f'--config={root}/playwright.config.ts']
+v={'started_at':datetime.now(timezone.utc).isoformat(),'status':'running','command':cmd,'source_before':before,'external_fixture_before':fixture_before,'retries':0,'sole_pg_browser_runner':True,'scope':'Existing actual APP staff question reply -> one durable receipt after3exact posts. Separate cold consumption process -> same accepted F03 Case event/monitoring/wakeup; cold result browser reads registered overdue commitment. Prior v8/ACK/all graph rows/shifts/APP preserved. Default actual recheck run proved separately in native owning test; broad browser tick deliberately not run to preserve other work.'}
+result_file.write_text(json.dumps(v,indent=2)+'\n')
+with log.open('w') as stream:r=subprocess.run(cmd,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+after={p:hashlib.sha256((repo/p).read_bytes()).hexdigest() for p in paths}
+v.update(status='completed',finished_at=datetime.now(timezone.utc).isoformat(),exit_code=r.returncode,source_unchanged=before==after,external_fixture_unchanged=fixture_before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in fixture_paths},changed=[p for p in before if before[p]!=after[p]],log_sha256=hashlib.sha256(log.read_bytes()).hexdigest());result_file.write_text(json.dumps(v,indent=2)+'\n');print(json.dumps({k:x for k,x in v.items() if k!='source_before'}));print('\n'.join(log.read_text().splitlines()[-35:]));raise SystemExit(r.returncode)

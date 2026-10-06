@@ -1,0 +1,60 @@
+...F.                                                                    [100%]
+=================================== FAILURES ===================================
+_ test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='28d811d5-a798-4f0f-9b7e-a3b591899c7b', cycle='82402a4f-d3c8-4d48-b688-751a5161c3d7')
+
+    @pytest.mark.parametrize("matching_staffing_date", [-14], indirect=True)
+    def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry):
+        item = inquiry
+        ready(item, "response")
+        prepare(item)
+        saved = command(item, "response", "staff-source:wrong-week")
+>       assert PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id)) == []
+E       AssertionError: assert [RoutedSource...ONE: 'none'>)] == []
+E         
+E         Left contains one more item: RoutedSourceTarget(target=SourceEventTarget(case_id='ebc362cd-4f5a-5108-90c7-ddea82ca5de1', intent_id='d99e0a00-56c5-5...CaseOwnerKind.AGENT: 'agent'>, case_version=1, active_commitment_id=None), round_state=<TargetRoundState.NONE: 'none'>)
+E         Use -v to get more diff
+
+test/integration/test_schedule_reply_source_events_pg.py:147: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:40:09.209721+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "status": 200, "method": "GET", "duration_ms": 86}
+{"severity": "INFO", "time": "2026-10-06T06:40:09.210299+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=33ea77e4-d877-4046-b175-39e9385b030d \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:40:09.283477+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "status": 200, "method": "POST", "duration_ms": 72}
+{"severity": "INFO", "time": "2026-10-06T06:40:09.284107+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=33ea77e4-d877-4046-b175-39e9385b030d "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.44s setup    test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+2.69s setup    test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+2.66s setup    test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+2.64s setup    test/integration/test_schedule_reply_source_events_pg.py::test_a_candidate_outside_the_reviewed_recipient_list_does_not_wake_the_work
+2.59s setup    test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14]
+0.17s call     test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+0.11s call     test/integration/test_schedule_reply_source_events_pg.py::test_a_candidate_outside_the_reviewed_recipient_list_does_not_wake_the_work
+0.08s call     test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+0.08s call     test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14]
+0.08s call     test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1114ffed0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1114ffed0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

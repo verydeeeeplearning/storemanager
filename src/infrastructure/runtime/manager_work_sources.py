@@ -171,7 +171,7 @@ class PostgresManagerWorkSources:
     def _staffing(self, cur: Any, identity: RuntimeIdentity, day: date) -> dict[str, Any]:
         week = day - timedelta(days=day.weekday())
         cur.execute(
-            "SELECT id::text,current_draft_version,confirmed_version,status,updated_at "
+            "SELECT id::text,current_draft_version,confirmed_version,status,updated_at,timezone "
             "FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND week_start=%s",
             (identity.tenant_id, identity.store_id, week),
         )
@@ -196,6 +196,25 @@ class PostgresManagerWorkSources:
             (identity.tenant_id, identity.store_id, cycle["id"]),
         )
         responses = cur.fetchone()
+        cur.execute(
+            "SELECT count(*) AS reply_count,max(a.created_at) AS latest_reply_at,"
+            "encode(sha256(convert_to(coalesce(string_agg("
+            "a.id::text||':'||a.payload_hash,'|' ORDER BY a.created_at,a.id),''),"
+            "'UTF8')),'hex') AS reply_watermark "
+            "FROM schedule_vacancy_artifacts a JOIN schedule_vacancies v "
+            "ON v.tenant_id=a.tenant_id AND v.id=a.vacancy_id AND v.store_id=a.store_id "
+            "WHERE a.tenant_id=%s AND a.store_id=%s "
+            "AND a.artifact_kind IN ('candidate_response','withdrawal','employee_objection') "
+            "AND timezone(%s,v.shift_start_at)::date BETWEEN %s AND %s",
+            (
+                identity.tenant_id,
+                identity.store_id,
+                cycle["timezone"],
+                week,
+                week + timedelta(days=6),
+            ),
+        )
+        replies = cur.fetchone()
         return self._base(
             "F03",
             "complete" if draft is not None and not draft["blocking_inputs"] else "partial",
@@ -214,6 +233,11 @@ class PostgresManagerWorkSources:
                 "draft_payload_hash": draft["payload_hash"] if draft else None,
                 "response_count": responses["response_count"],
                 "response_version_sum": int(responses["response_version_sum"]),
+                "vacancy_reply_artifact_count": replies["reply_count"],
+                "vacancy_reply_watermark": replies["reply_watermark"],
+                "latest_vacancy_reply_at": replies["latest_reply_at"].isoformat()
+                if replies["latest_reply_at"]
+                else None,
                 "latest_response_at": responses["latest_response_at"].isoformat()
                 if responses["latest_response_at"]
                 else None,

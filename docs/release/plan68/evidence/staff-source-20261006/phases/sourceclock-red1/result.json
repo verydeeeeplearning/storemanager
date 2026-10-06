@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T09:22:04.998729+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/agents/test_manager_model_source_clock.py",
+    "test/integration/test_manager_model_source_clock_pg.py"
+  ],
+  "freeze_digest": "83f3d6b43a76dc0aab0bdd72802abd8d98026bd5d563715d30e6c8664b6b29f0",
+  "frozen_files": 4274,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T09:22:09.980169+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "7e65d7a9388987c3c40686da138121eac5fdc4c0e250bba21a53beafe6f3f8ab"
+}

@@ -1,0 +1,21 @@
+"""Read-only observation of the existing full runner; never start another gate."""
+from pathlib import Path
+from datetime import datetime, timezone
+import json
+
+root = Path(__file__).parent
+result = json.loads((root / 'result.json').read_text())
+lines = (root / 'full-run.txt').read_text().splitlines()
+failures = sorted((root / 'node-reports').glob('failure-*.json'))
+print(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(),
+    'status': result['status'],
+    'started_at': result['started_at'],
+    'exit_code': result.get('exit_code'),
+    'last_lines': lines[-3:],
+    'failure_reports': len(failures),
+    'failed_nodes': [json.loads(p.read_text())['nodeid'] for p in failures[-3:]],
+    'freeze_digest': result['freeze_digest'],
+    'source_changed': result.get('source_changed'),
+    'literal_full': result.get('literal_local_verify_full_passed'),
+}, ensure_ascii=False))

@@ -1,0 +1,115 @@
+"""K07 staff reply inbox reaches its exact reviewed staffing Case, not finance work."""
+
+from datetime import datetime
+
+import pytest
+from src.infrastructure.persistence.manager_source_event_store import (
+    PostgresSourceEventTargets,
+    _decode,
+)
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
+
+from test.builders import make_identity
+from test.integration.test_manager_contact_preparation_pg import (
+    prepare,
+)
+from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+from test.integration.test_manager_contact_source_transaction_pg import (
+    contact_source as contact_source,
+)
+from test.integration.test_manager_message_processing_pg import env as env
+from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+from test.integration.test_manager_source_inbox_pg import _service_principal, _stage
+from test.integration.test_schedule_reply_receipts_pg import command, ready
+
+pytestmark = [pytest.mark.integration, pytest.mark.security]
+
+
+def receipt(item, source_id):
+    row = item.admin.execute(
+        "SELECT * FROM agent_source_event_receipts WHERE source_row_id=%s", (source_id,)
+    ).fetchone()
+    assert row is not None
+    return _decode(dict(row))
+
+
+def staffing_read(item):
+    start = item.admin.execute(
+        "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+    ).fetchone()["shift_start_at"]
+    identity = make_identity(
+        tenant_id=item.owner.tenant_id,
+        store_id=item.owner.store_id,
+        actor_id=item.owner.actor_id,
+        caller_actor_id=item.owner.actor_id,
+        actor_role="owner",
+        authority_context={
+            "manager_feature_id": "F03",
+            "manager_business_date": start.date().isoformat(),
+        },
+    )
+    reader = PostgresManagerWorkSources(item.source.env["app"], expected_grant_sources=("bizinfo",))
+    return reader.read(identity, GucTenantScope(item.owner.tenant_id))
+
+
+def test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case(inquiry):
+    item = inquiry
+    ready(item, "response")
+    prepare(item)
+    saved = command(item, "response", "staff-source:route")
+    targets = PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id))
+    assert [target.target.case_id for target in targets] == [item.source.case_id]
+    assert targets[0].target.store_id == item.owner.store_id
+    assert targets[0].target.intent_id == str(
+        item.admin.execute(
+            "SELECT intent_id FROM agent_accepted_intent_snapshots WHERE case_id=%s",
+            (item.source.case_id,),
+        ).fetchone()["intent_id"]
+    )
+
+
+def test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck(inquiry):
+    item = inquiry
+    ready(item, "response")
+    prepare(item)
+    saved = command(item, "response", "staff-source:inbox")
+    assert command(item, "response", "staff-source:inbox") == saved
+    assert command(item, "response", "staff-source:inbox") == saved
+    _service_principal(item.source.env)
+    report = _stage(item.source.env).run(item.owner.tenant_id)
+    assert report.errors == ()
+    assert report.outcomes == ((receipt(item, saved.id).receipt_id, "applied"),)
+    again = _stage(item.source.env).run(item.owner.tenant_id)
+    assert again.errors == () and again.outcomes == ()
+    events = item.admin.execute(
+        "SELECT * FROM agent_manager_events WHERE source='schedule.vacancy_replies'"
+    ).fetchall()
+    assert len(events) == 1
+    assert events[0]["correlation_ref"].startswith("intent_draft:")
+    assert events[0]["payload_ref"] == f"source-receipt:{receipt(item, saved.id).receipt_id}"
+    case = item.admin.execute(
+        "SELECT lifecycle,next_check_at FROM manager_cases WHERE case_id=%s", (item.source.case_id,)
+    ).fetchone()
+    assert case["lifecycle"] == "monitoring" and isinstance(case["next_check_at"], datetime)
+    commitments = item.admin.execute(
+        "SELECT * FROM agent_wakeup_commitments WHERE subject_id=%s", (item.source.case_id,)
+    ).fetchall()
+    assert len(commitments) == 1 and commitments[0]["status"] == "active"
+    assert commitments[0]["due_at"] == case["next_check_at"]
+    assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"] == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"] == 0
+
+
+def test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply(inquiry):
+    item = inquiry
+    ready(item, "response")
+    before = staffing_read(item)
+    saved = command(item, "response", "staff-source:observe")
+    after = staffing_read(item)
+    assert before["data"]["vacancy_reply_artifact_count"] == 0
+    assert after["data"]["vacancy_reply_artifact_count"] == 1
+    assert before["data"]["vacancy_reply_watermark"] != after["data"]["vacancy_reply_watermark"]
+    assert "synthetic private staff reason" not in str(after)
+    assert item.recipients[0] not in str(after) and "candidate_order" not in str(after)
+    assert receipt(item, saved.id).status.value == "pending"

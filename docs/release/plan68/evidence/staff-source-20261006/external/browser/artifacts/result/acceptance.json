@@ -1,0 +1,16 @@
+{
+  "case_id": "e7373537-99d8-5a0d-af7d-fc0742c8566c",
+  "source_id": "93b159b7-9594-403b-87c4-397ff37cf89d",
+  "independent_post_browser_source_consumption": true,
+  "actual_owner_case_get200": true,
+  "actual_owner_case_ui": true,
+  "next_check_display": "disconnected",
+  "next_check_state": "overdue",
+  "source_event_count": 1,
+  "source_receipt_count": 1,
+  "wakeup_count": 1,
+  "actual_recheck_run_in_browser": 0,
+  "model_calls": 0,
+  "external_sends": 0,
+  "original_v8_ack_graph_shifts_app_preserved": true
+}

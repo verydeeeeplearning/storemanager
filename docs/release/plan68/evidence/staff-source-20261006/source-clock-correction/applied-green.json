@@ -1,0 +1,77 @@
+{
+  "at": "2026-10-06T09:32:17.900115+00:00",
+  "files": [
+    {
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "before_sha256": "d0af56604c424096b1ceb9098562ae7ac9c6dc6b7bfb975817cbcdd41a947793",
+      "after_sha256": "b11621dbe8705b3d83219303fcb112cdecdea5cf6eec7599d4c276c972b3b70e"
+    },
+    {
+      "path": "src/infrastructure/composition/parts.py",
+      "before_sha256": "2cd8cfe268a87484f20f15921e8b69264b09b907983530a21fcb4cec878875d4",
+      "after_sha256": "1adc2969d1d9ef17c1fdf3f69530dcb67cc0d4a657074e28554e903887ac0710"
+    },
+    {
+      "path": "src/infrastructure/composition/runtime.py",
+      "before_sha256": "013e4b1b8044d59014eca97ef224c4d87efd5cdae660b0d7b1626aa66774f56f",
+      "after_sha256": "d9c1aded9f91d965a05ece090036dda1ad4bc239d64f5141096f88b005b3034d"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_message_input.py",
+      "before_sha256": "fa98d02466859e5c7d34e3fe3d0ca505d20208403f292a0aea5b859edffddde9",
+      "after_sha256": "e157d7bddecf0fb209de32f27761aa958b577eae6cee658cd8dcc4efb2577054"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_message_input.py",
+      "before_sha256": "c49fffcf43144923c3d56108b70dad301540e03d03dd51e6db1aefb052281965",
+      "after_sha256": "e5453612fac8f6e9f9363116fab54ad77c4e5d5f8d360a89cb2f56a4565b583e"
+    },
+    {
+      "path": "src/domain/interfaces/ports/manager_plan_source.py",
+      "before_sha256": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb",
+      "after_sha256": "2d58697c0328455e7843ff3b69b5fd19cc079f45b3946132641cc2702c7af2aa"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_plan_source.py",
+      "before_sha256": "50fbb670deb9eaa544a8879702fe60a650dc86fdf6956306036fad9c6e9bbc22",
+      "after_sha256": "96bd5f2d93a503fd3b9ce739efd9dcb136b917ebd5a2161c8706e963d9c80726"
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "before_sha256": "5234e0a76241fdda04f67f8b0cac536a0c69f8b2f64a54eedf8d190c72116bad",
+      "after_sha256": "4a536c48daa8c420d0ddca1857e281797320e20620a9dc24a9e0ba5873a4420c"
+    },
+    {
+      "path": "test/integration/test_manager_message_input_pg.py",
+      "before_sha256": "6db9b262f7750326df948c4da1f14a8e288b053f0a47933223949fa8a620166e",
+      "after_sha256": "5b747c0325dd368b3af720db3d8975ce633fe86677573b093270873fde019bdb"
+    },
+    {
+      "path": "test/integration/test_manager_plan_source_pg.py",
+      "before_sha256": "edb954cb54634838c224238f17427b28adf924931cac047e39a419484ab1a3b7",
+      "after_sha256": "ab4561315291da0fdacdf89a9972409375e3322fd1cda168abfd2017279006ef"
+    },
+    {
+      "path": "test/integration/test_manager_work_evidence_pg.py",
+      "before_sha256": "5eb63c1bd62ea3535974c52264bb7bcc4d7f4c4a78fb907b3577696d3267d4b4",
+      "after_sha256": "8edcfaa4c8fa1b413beeaf7b4e6507dfbc1e4ba4e32089c51b54fe42dd876153"
+    },
+    {
+      "path": "test/unit/agents/test_manager_model_source_clock.py",
+      "before_sha256": "bef45bece546fe4fafba3e9411976c1e4aa1d8d54278bbd0bfd38f882647e9f9",
+      "after_sha256": "a0e2a5ea4d3a7e46100a9dc58feeee55012dc33f52851ee3917d4eee4f194b7e"
+    },
+    {
+      "path": "test/integration/test_manager_model_source_clock_pg.py",
+      "before_sha256": "0e9e459d6c2170aefe48bd7bda0da4ffc4c37c81dd8aa00f6cb8b0b583996fda",
+      "after_sha256": "19099a1d227d26b77d3189071d7e62d298e9695bc6462b645e386bad449eaeaf"
+    },
+    {
+      "path": "TESTING.md",
+      "before_sha256": "127bcd1b10940e761e6c573d3216f0468992972d3f6ac0fb09e77be17dcc2147",
+      "after_sha256": "fd87313e3d67901383380c5dd05f277a784a61af16b00ae129840b2ae007e22d"
+    }
+  ],
+  "red_failed": 6,
+  "original_full_cause": "unresolved"
+}

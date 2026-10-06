@@ -1,0 +1,20 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');p=r/'src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql';b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/target-before-period.sql.txt');assert not b.exists();b.write_bytes(p.read_bytes());s=p.read_text()
+old='''      AND s.expires_at>statement_timestamp()
+  )'''
+new='''      AND s.expires_at>statement_timestamp()
+    JOIN LATERAL (
+      -- Recheck reads the acceptor's original evidence period. A later contact
+      -- preparation must not silently move that work into another weekly cycle.
+      SELECT min(e.payload->>'business_date')::date AS day
+      FROM jsonb_array_elements(s.payload->'reviewed_payload'->'basis') basis
+      LEFT JOIN public.agent_manager_work_evidence e ON e.tenant_id=p_tenant
+        AND e.evidence_id::text=substr(basis->>'evidence_ref',length('manager-work-evidence:')+1)
+        AND e.evidence_version=(basis->>'version')::integer
+        AND e.owner_actor_id=s.accepted_by AND e.expires_at>statement_timestamp()
+      WHERE starts_with(basis->>'evidence_ref','manager-work-evidence:')
+      HAVING bool_and(e.payload->>'business_date' IS NOT NULL)
+        AND count(DISTINCT e.payload->>'business_date')=1
+    ) evidence ON evidence.day BETWEEN cycle.week_start AND cycle.week_start+6
+  )'''
+assert s.count(old)==1;p.write_text(s.replace(old,new));print(p)

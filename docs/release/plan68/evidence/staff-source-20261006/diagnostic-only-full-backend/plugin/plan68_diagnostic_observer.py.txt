@@ -1,0 +1,25 @@
+"""Synthetic diagnostic only: preserve the logger result and exception/outcome semantics.
+
+This wraps only the failure-detail logging helper to retain local exception metadata.
+No fixture, actor, source, inference, assertion, selection or test outcome is changed.
+This is not a final acceptance gate; repeat canonical checks without this observer.
+"""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,os,traceback,hashlib
+_ORIGINAL=None
+_ROOT=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic')
+def pytest_configure(config):
+ global _ORIGINAL
+ from src.infrastructure.runtime import tick
+ _ORIGINAL=tick._safe_failure_detail
+ def observe(exc):
+  frames=[{'filename':x.filename,'lineno':x.lineno,'name':x.name} for x in traceback.extract_tb(exc.__traceback__)]
+  d={'at':datetime.now(timezone.utc).isoformat(),'type':type(exc).__name__,'detail':str(exc)[:4000],'frames':frames,'purpose':'Read-only local diagnostic metadata; original logging return and exception preserved','plugin_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+  p=_ROOT/f'exception-{os.getpid()}-{datetime.now(timezone.utc):%H%M%S%f}.json';p.write_text(json.dumps(d,indent=2)+'\n')
+  return _ORIGINAL(exc)
+ tick._safe_failure_detail=observe
+def pytest_unconfigure(config):
+ if _ORIGINAL is not None:
+  from src.infrastructure.runtime import tick
+  tick._safe_failure_detail=_ORIGINAL

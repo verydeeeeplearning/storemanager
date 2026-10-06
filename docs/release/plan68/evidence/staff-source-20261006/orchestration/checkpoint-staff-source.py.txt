@@ -1,0 +1,130 @@
+"""After the terminal full gate, preserve K07 proofs and commit exact owned source only."""
+from pathlib import Path
+from datetime import datetime, timezone
+import subprocess, json, hashlib, gzip, re
+b = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+r = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ph = b / 'plan68-canonical-phases'
+external = b / 'plan68-staff-source'
+fullroot = b / 'plan68-staff-source-full'
+required = ['staffsource-static6', 'staffsource-related3', 'staffsource-harness2']
+checks = {t: json.loads((ph/t/'result.json').read_text()) for t in required}
+assert all(x['status']=='completed' and x['exit_code']==0 and not x['source_changed'] for x in checks.values())
+freezes = [json.loads((ph/t/'freeze.json').read_text()) for t in required]
+full = json.loads((fullroot/'result.json').read_text())
+assert full['status']=='completed' and full['exit_code']==0 and not full['unexpected_changes'], full
+freeze = json.loads((fullroot/'freeze.json').read_text())
+assert len({x['digest'] for x in freezes} | {freeze['digest']})==1
+assert freeze['head']=='1467c311a205ccf6695fbba069afeaf0ccaa254f'
+for p, h in freeze['files']:
+    if p not in freeze['generated_allowlist']:
+        assert hashlib.sha256((r/p).read_bytes()).hexdigest()==h, p
+browser = external/'browser'
+bs = {name:json.loads((browser/name).read_text()) for name in ('browser1-result.json','consume-result.json','browser2-result.json')}
+assert all(bs[n]['exit_code']==0 and bs[n]['source_unchanged'] and bs[n]['external_fixture_unchanged'] for n in ('browser1-result.json','browser2-result.json'))
+assert bs['consume-result.json']['exit_code']==0 and not bs['consume-result.json']['source_changed'] and not bs['consume-result.json']['external_fixture_changed']
+reports = [json.loads(p.read_text()) for p in (fullroot/'node-reports').glob('*.json') if not p.name.startswith('failure-')]
+phase_nodes = {}
+for phase in ('backend','security'):
+    eligible = [x for x in reports if x['phase']==phase]
+    assert eligible, phase
+    report = max(eligible, key=lambda x:x['selected'])
+    assert report['exit_code']==0, phase
+    seen = report['reports']
+    phase_nodes[phase] = {
+        'selected':report['selected'],
+        'passed':len({x['nodeid'] for x in seen if x['when']=='call' and x['outcome']=='passed'}),
+        'skipped':len({x['nodeid'] for x in seen if x['outcome']=='skipped'}),
+        'failed':len({x['nodeid'] for x in seen if x['outcome']=='failed'}),
+        'finished_utc':report['finished_utc'],
+    }
+    assert phase_nodes[phase]['failed']==0
+owned = [
+'src/application/use_cases/consume_manager_source_events.py',
+'src/domain/entities/source_event_receipt.py',
+'src/domain/interfaces/ports/manager_source_events.py',
+'src/domain/services/manager_event_mapping.py',
+'src/infrastructure/api/schedules.py',
+'src/infrastructure/persistence/manager_source_event_store.py',
+'src/infrastructure/persistence/source_event_receipts.py',
+'src/infrastructure/runtime/manager_work_sources.py',
+'src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql',
+ 'test/integration/test_schedule_reply_receipts_pg.py',
+ 'test/integration/test_schedule_reply_source_events_pg.py',
+ 'test/unit/api/test_schedule_vacancy_self.py',
+ 'test/unit/domain/test_source_event_receipt.py',
+ 'test/integration/test_manager_contact_preparation_pg.py',
+ 'test/integration/test_schedule_artifact_privacy_pg.py',
+]
+assert subprocess.run(['git','diff','--cached','--quiet'],cwd=r).returncode==0
+now = datetime.now(timezone.utc).isoformat()
+docs = r/'docs/release/plan68'
+target = docs/'evidence/staff-source-20261006'
+assert not target.exists()
+target.mkdir(parents=True)
+retained, seen = [], {}
+def keep(source, relative):
+    raw = source.read_bytes(); sha=hashlib.sha256(raw).hexdigest()
+    if sha in seen:
+        retained.append({'source':str(source),'retained':seen[sha]['retained'],'encoding':seen[sha]['encoding'],'bytes':len(raw),'sha256':sha}); return
+    dest = target/relative
+    if dest.suffix in {'.py','.sql','.ts','.tsx'}: dest=dest.with_name(dest.name+'.txt')
+    enc = 'gzip' if len(raw)>250000 else 'identity'
+    data = gzip.compress(raw,mtime=0) if enc=='gzip' else raw
+    if enc=='gzip': dest=dest.with_name(dest.name+'.gz')
+    dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(data)
+    assert (gzip.decompress(dest.read_bytes()) if enc=='gzip' else dest.read_bytes())==raw
+    item={'source':str(source),'retained':str(dest.relative_to(r)),'encoding':enc,'bytes':len(raw),'sha256':sha}
+    retained.append(item); seen[sha]=item
+for folder in sorted(ph.glob('staffsource-*')):
+    for source in sorted(folder.rglob('*')):
+        if source.is_file(): keep(source,Path('phases')/folder.name/source.relative_to(folder))
+for base, label in ((external,'external'),(fullroot,'literal-full')):
+    for source in sorted(base.rglob('*')):
+        if source.is_file(): keep(source,Path(label)/source.relative_to(base))
+for p in owned: keep(r/p,Path('final-source')/p)
+patterns=['*staff-source*.py','*staff-reply*.py','run-plan68-canonical-phase.py']
+for pattern in patterns:
+    for source in sorted(b.glob(pattern)):
+        if source.is_file(): keep(source,Path('orchestration')/source.name)
+(target/'retention-map.json').write_text(json.dumps(retained,ensure_ascii=False,indent=2)+'\n')
+local_counts={}
+for tag in required[1:]:
+    rows=[m.group(1) for line in (ph/tag/'run.txt').read_text().splitlines() if (m:=re.fullmatch(r'([.sFEx]+)(?: +\[\s*\d+%\])?',line))]
+    local_counts[tag]={'passed':sum(x.count('.') for x in rows),'skipped':sum(x.count('s') for x in rows)}
+q={'at':now,'head_before':freeze['head'],'freeze_digest':freeze['digest'],'frozen_files':len(freeze['files']),
+'checks':checks,'literal_full':full,'literal_full_node_counts':phase_nodes,'local_counts':local_counts,'browser':bs,
+'scope':'Actual employee response/withdrawal/objection writes the minimal pending source receipt in the same transaction. Exact old command replay adds nothing. Existing inbox consumes actual source and rechecks exact staff/store/row/hash. Service-only immutable preparation+accepted F03 same-cycle-week targets feed the original Case CAS/wakeup. F03 read model uses aggregate count/hash/time without private employee reasons or identity.',
+'native_owning_cases':20,'native_qualification':'10 durable actual producer cases plus10 target/source/read-model/default-runtime cases. They include three INSERT failures/atomic rollback, exact response shapes, crossing UTC23 to KST calendar day, wrong week, unreviewed recipient, four row binding failures, normal default tick recheck and duplicate no-op. Same-process fresh runtime is distinct from crash/restart proof.',
+'browser_qualification':'Two cold actual Playwright phases separated by a terminated first server and independent source-only default builder process. Actual question command201 + same-key replay201, one receipt/event/wakeup, same originalCase monitoring CAS. Independent process repeats0; model0/egress0/new browser recheckrun0. Owner actual API ledger overdue while display disconnected because this browser server has consumer disabled. Existing APP, shifts, v8/explicitACK and all90 older graph_runs preserved. Actual staff question/prior own confirmed_fair result and otherstaff403 shown at320/375/390; owner actual detail375 shown. Do not claim a running browser recheck consumer.',
+'failure_history':'All source REDs and actual failed runs retained. related1 281pass/85fail were stale two-source registry and fake transaction cursor lacking the receipt INSERT; adapter fixed with faithful scopes/snapshot rollback, no assertion weakening. related2 passed366. harness1 735pass/2skip/1fail identified duplicated SQL timezone; product switched to shared Python KST instead of whitelisting. timezone1 fixture missing followup key; timezone2/3 synthetic attendance/detect UTC date mismatch; fixture corrected to KST and native crossing added. static1/4/5 actual docstyle failures corrected. Final related3/harness2/static6 all one digest. Psycopg pool finalization unraisable warnings qualify passing PG logs; not log-error-free.',
+'not_proved':['All K07 provider/other source producers and measured delivery/recheck window/budgets','K09 preparation same accepted business week rejection (consumer now rejects wrong-week targets)','Read-only accepted-intent reload UX and authorized goal summary','Parent responsibility acceptance/activation/default wakeups/stop reconciliation/completion','All K15 private conversation/evidence/checkpoint/trace inventory/retention/purge','Remaining M3/M4/M5/M6 and all49 tasks/21 user acceptance criteria','Actual external model quality/real customer-device pilot/external delivery'],
+'whole_goal_complete':False,'formal_49_tasks_and_21_requirements_promoted':False,'holds':'Local only. No push/PR/merge/deploy/production/real pilot/new human grants/paid service/external delivery/voice egress. Approved existing Docker DBs reused; only additive0168 on browser DB; no reseed/row-history rewrite.',
+'retained_source_entries':len(retained),'unique_retained_files':len(seen)}
+(target/'qualification.json').write_text(json.dumps(q,ensure_ascii=False,indent=2)+'\n')
+attrs=r/'.gitattributes'; line='docs/release/plan68/evidence/staff-source-20261006/** -text\n'
+assert line not in attrs.read_text(); attrs.write_text(attrs.read_text()+line)
+doc=docs/'k07-staff-source-20261006-macmini.md'; assert not doc.exists()
+doc.write_text(f'''# 직원 응답 원천과 기존 맡긴 업무 재확인 연결 — {now}
+
+실제 직원 응답·철회·검토 요청을 저장할 때 최소 원천 receipt를 같은 트랜잭션으로 보존한다. 저장 실패나 마지막 권한·Case 검사 실패는 원 응답과receipt를 함께 rollback한다. 같은 요청 replay는 원 artifact를 반환하고receipt를 늘리지 않는다. 실제 원본의 직원·매장·행·해시를 대조한 기존 inbox가 해당 직원의 불변 문의 준비에 연결된 동일 주차의 기존 수락 F03 Case에만 전달한다. 기존 Case CAS·wakeup·default tick을 사용하며 F03 work read model에는 비공개 사유·직원 식별 대신 집계 count/hash/시각만 싣는다. UTC23 근무의 날짜는 기존 shared KST 규칙을 사용한다.
+
+실제 합성 PG owning20건은 producer10/consumer10으로 실제 INSERT 실패·원자 rollback·정확 replay·부분 가능 시간·UTC/KST 날짜 경계·다른 주차·미검토 수신자·행/매장/actor/hash 변조·normal default tick 재확인·중복 무변경을 확인했다. 관련367pass0skip와 harness736pass2skip 및 정적1985/mypy753은 같은 digest `{freeze['digest']}`에서 통과했다. 수치는 서로 중첩되므로 합산하지 않는다. 전체 literal verify:full의 정확한 종료·node 수는 [qualification](evidence/staff-source-20261006/qualification.json)의 literal_full을 따른다. 전체 로컬 gate는 전체 제품 인수가 아니다.
+
+실제 cold 브라우저에서 직원의 시간 확인 필요201·정확한 동일 요청 replay→pending receipt1을 관측했다. 첫 서버 종료 뒤 별도 default builder 프로세스가 실제 원천만 소비해receipt/event1, 기존Case monitoring CAS1, active wakeup1을 저장하고 repeat0을 확인했다. 두 번째 cold 서버에서 직원 질문 상태와 본인 과거 검토 결과, 다른 직원403, 점주 실제 BFF/API/상세를 확인했다. 점주의 원장은overdue이고 화면 소비자는disconnected로 정직하게 표시한다. 이 브라우저 cohort는 새 recheck run0/model0/egress0이며 default recheck 실행은 별도 native 시험의 증거다. 기존v8/명시ACK/근무/승인APP 본문·receipt/이전90graph는 불변이다. [원 실행·실패·화면·소스 보존 지도](evidence/staff-source-20261006/retention-map.json)를 함께 따른다.
+
+모든 실패를 보존했다. stale registry/fake cursor는 실제 receipt 계약과 rollback snapshot을 구현해 수정했고, timezone harness 실패는 허용 목록 확장 대신 제품 KST 구현을 고쳤다. 초기 fixture UTC 날짜와 docstyle 실패도 실제 제품 RED와 구별했다. PG finalization warning이 남은 로그를 오류 없는 로그라고 표시하지 않는다.
+
+K07 모든 provider/source·비용/창 측정, K09 준비 단계의 잘못된 주차 차단, 접수 결과 reload, 부모 책임 활성화/중지/완료, K15 전체 및 M3+/49작업·21요구는 미완료다. 추가 외부 승인 범위는 그대로 유지하고 다음 접수 복원과 지속 책임 연결 구현을 계속한다.
+''')
+handoff=docs/'HANDOFF_next_agent_20261005.md'
+handoff.write_text(f'> 최신({now}): K07 실제 직원 응답 원천을 기존 immutable 문의 준비·동일 주차 수락Case·wakeup/default tick에 연결했다. native owning20/관련367/harness736+2/정적/단일 frozen literal full·두 cold browser 사이 독립 source 소비 완료. [정확한 증거·qualification](k07-staff-source-20261006-macmini.md). 점주 displaydisconnected/ledgeroverdue; browser recheckrun0/model0/egress0. 접수reload/부모활성화/K09 준비주차/전체K15/후속M3+/49·21·실모델/외부holds 미완료; 전체 구현 계속.\n\n'+handoff.read_text())
+sp=docs/'implementation-status.json'; status=json.loads(sp.read_text()); status['updated_at']=now
+status['local_progress_history'].append({'at':now,'scope':q['scope'],'evidence':str(doc.relative_to(r)), 'checks':{k:{'exit_code':v['exit_code'],'sha256':v['log_sha256']} for k,v in checks.items()}, 'literal_full':{'exit_code':full['exit_code'],'sha256':full['log_sha256'],'node_counts':phase_nodes},'limits':q['not_proved'],'whole_goal_promotions':0})
+sp.write_text(json.dumps(status,ensure_ascii=False,indent=2)+'\n')
+subprocess.run(['git','add','--',*owned,'.gitattributes',str(doc.relative_to(r)),str(handoff.relative_to(r)),str(sp.relative_to(r)),str(target.relative_to(r))],cwd=r,check=True)
+paths=[p for p in subprocess.check_output(['git','diff','--cached','--name-only','--diff-filter=AM','-z'],cwd=r).decode().split('\0') if p]
+for p in paths: assert subprocess.check_output(['git','show',':'+p],cwd=r)==(r/p).read_bytes(),p
+subprocess.run(['git','commit','--quiet','-m','WIP: connect employee reply receipts to accepted staffing work'],cwd=r,check=True)
+v={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip(),'index_byte_verified':len(paths),'retained_source_entries':len(retained),'unique_retained_files':len(seen),'literal_full_node_counts':phase_nodes,'local_only':True,'whole_goal_complete':False}
+(b/'staff-source-local-checkpoint.json').write_text(json.dumps(v,indent=2)+'\n');print(json.dumps(v))

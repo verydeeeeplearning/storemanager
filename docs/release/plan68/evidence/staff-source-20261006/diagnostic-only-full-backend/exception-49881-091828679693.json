@@ -1,0 +1,144 @@
+{
+  "at": "2026-10-06T09:18:28.679633+00:00",
+  "type": "ModelCallBlocked",
+  "detail": "\ubaa8\ub378 \ud638\ucd9c\uc774 \uac8c\uc774\ud2b8\uc6e8\uc774\uc5d0\uc11c \ucc28\ub2e8\ub410\uc2b5\ub2c8\ub2e4: selected provider missing",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 250,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/runtime.py",
+      "lineno": 1855,
+      "name": "driver"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/tick_driver.py",
+      "lineno": 153,
+      "name": "__call__"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/tick_driver.py",
+      "lineno": 151,
+      "name": "__call__"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/pregel/main.py",
+      "lineno": 3913,
+      "name": "invoke"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/pregel/main.py",
+      "lineno": 2967,
+      "name": "stream"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/pregel/_runner.py",
+      "lineno": 207,
+      "name": "tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/pregel/_retry.py",
+      "lineno": 617,
+      "name": "run_with_retry"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/_internal/_runnable.py",
+      "lineno": 707,
+      "name": "invoke"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langgraph/_internal/_runnable.py",
+      "lineno": 447,
+      "name": "invoke"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 1482,
+      "name": "model_node"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 339,
+      "name": "composed"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/deepagents/middleware/filesystem.py",
+      "lineno": 3084,
+      "name": "wrap_model_call"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 329,
+      "name": "inner_handler"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 339,
+      "name": "composed"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/deepagents/middleware/subagents.py",
+      "lineno": 731,
+      "name": "wrap_model_call"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 329,
+      "name": "inner_handler"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 339,
+      "name": "composed"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/deepagents/middleware/summarization.py",
+      "lineno": 1381,
+      "name": "wrap_model_call"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 329,
+      "name": "inner_handler"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain_anthropic/middleware/prompt_caching.py",
+      "lineno": 168,
+      "name": "wrap_model_call"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain/agents/factory.py",
+      "lineno": 1450,
+      "name": "_execute_model_sync"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py",
+      "lineno": 476,
+      "name": "invoke"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py",
+      "lineno": 1865,
+      "name": "generate_prompt"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py",
+      "lineno": 1672,
+      "name": "generate"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py",
+      "lineno": 2010,
+      "name": "_generate_with_cache"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/model_seam.py",
+      "lineno": 137,
+      "name": "_generate"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

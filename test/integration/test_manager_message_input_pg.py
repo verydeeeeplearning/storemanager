@@ -56,7 +56,12 @@ def test_real_claim_freezes_text_source_version_and_store_names_without_private_
     assert value.text not in repr(snapshot)
     with pytest.raises(InvalidValue):
         replace(snapshot, body="원문과 다른 지시입니다.")
-    assert validate(source, env, value) is None
+    checked_at = validate(source, env, value)
+    assert (
+        snapshot.loaded_at
+        <= checked_at
+        <= env["admin"].execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+    )
     assert (
         env["processing"]
         .processing_receipt(value.message_id, env["access"], now=datetime.now(UTC))
@@ -192,7 +197,12 @@ def test_multiple_stores_have_distinguishable_aliases_and_canonical_token_mappin
     token = next(item["option_ref"] for item in options if item["label"] == "분점")
     assert next(t.reference for t in wide.targets if t.token == token) == f"store:{second}"
     assert second not in wide.model_payload()
-    assert validate(source, value, wide) is None
+    checked_at = validate(source, value, wide)
+    assert (
+        snapshot.loaded_at
+        <= checked_at
+        <= value["admin"].execute("SELECT clock_timestamp() AS now").fetchone()["now"]
+    )
 
 
 @pytest.mark.security
@@ -218,7 +228,7 @@ def test_revocation_between_framework_model_turns_prevents_the_next_provider_cal
 
     def current(candidate, stage):
         assert stage == "interpret"
-        validate(source, env, candidate)
+        return validate(source, env, candidate)
 
     from src.infrastructure.agents.manager_intelligence import GatewayManagerIntelligence
 

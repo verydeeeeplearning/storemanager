@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-06T09:18:27.186573+00:00",
+  "type": "AgentRuntimeUnavailable",
+  "detail": "\uc5d0\uc774\uc804\ud2b8 \ub7f0\ud0c0\uc784\uc774 \ubc30\uc120\ub418\uc9c0 \uc54a\uc544 run\uc744 \uad6c\ub3d9\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4(run_id=d84619b9-6a83-4ebd-8e6a-925d31ed0ff4). PLAN_45 Phase 3\uc5d0\uc11c \ub3c4\ub108 \ub8e8\ud504\ub97c GraphDriver\ub85c \ubc30\uc120\ud55c\ub2e4 \u2014 \uadf8\uc804\uae4c\uc9c0 \uc774 run\uc740 terminal\uc774 \uc544\ub2c8\ub77c \uc7ac\uc2dc\ub3c4 \ub300\uae30 \uc0c1\ud0dc\ub2e4.",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 250,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/parts.py",
+      "lineno": 3299,
+      "name": "_unconfigured_agent_driver"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

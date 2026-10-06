@@ -67,6 +67,7 @@ class AuthorityRows:
         self.eligible = eligible
         self.watermark = "c" * 64
         self.artifacts = []
+        self.source_receipts = []
         self.in_transaction = False
         self.transactions = []
         self.last_cursor = None
@@ -79,12 +80,12 @@ class AuthorityRows:
 
     @contextmanager
     def transaction(self):
-        before = deepcopy((self.artifacts, self.case, self.case_events))
+        before = deepcopy((self.artifacts, self.source_receipts, self.case, self.case_events))
         self.in_transaction = True
         try:
             yield
         except BaseException:
-            self.artifacts, self.case, self.case_events = before
+            self.artifacts, self.source_receipts, self.case, self.case_events = before
             self.transactions.append("rollback")
             raise
         else:
@@ -174,6 +175,38 @@ class Cursor:
             row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
             rows.artifacts.append(row)
             self.result = [row]
+        elif "INSERT INTO agent_source_event_receipts" in sql:
+            assert rows.in_transaction
+            row = dict(
+                zip(
+                    (
+                        "tenant_id",
+                        "receipt_id",
+                        "store_id",
+                        "source",
+                        "source_row_id",
+                        "business_date",
+                        "actor_ref",
+                        "payload_hash",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            assert row["tenant_id"] == _TENANT and row["store_id"] == _STORE
+            assert row["source"] == "schedule.vacancy_replies" and row["actor_ref"] == _ACTOR
+            source = next(item for item in rows.artifacts if item["id"] == row["source_row_id"])
+            assert source["artifact_kind"] in {
+                "candidate_response",
+                "withdrawal",
+                "employee_objection",
+            }
+            assert source["subject_staff_id"] == source["actor_id"] == _ACTOR
+            assert row["business_date"] == rows.vacancy["shift_start_at"].date()
+            assert len(row["payload_hash"]) == 64
+            row.update(status="pending", claim_generation=0, attempts=0)
+            rows.source_receipts.append(row)
+            self.result = []
         elif "artifact_kind='candidate_response'" in sql:
             self.result = [
                 row
@@ -496,11 +529,13 @@ def test_intermediate_case_failure_rolls_back_creation_events_and_source_before_
     api, repository = atomic_service(rows)
     response(api, rows)
     before_artifacts = deepcopy(rows.artifacts)
+    before_receipts = deepcopy(rows.source_receipts)
     repository.failed_target = CaseLifecycle.NEEDS_TAKEOVER
     with pytest.raises(RuntimeError, match="intermediate Case write failed"):
         self_command(api, rows, "objection", "u08:intermediate-retry")
     assert repository.attempted_states == [CaseLifecycle.ASSESSING, CaseLifecycle.NEEDS_TAKEOVER]
     assert rows.artifacts == before_artifacts
+    assert rows.source_receipts == before_receipts
     assert rows.case is None and rows.case_events == []
     assert rows.transactions[-1] == "rollback"
 
@@ -843,6 +878,7 @@ def test_post_case_authority_loss_rolls_back_staged_source_case_and_events(opera
     case_in_state(rows, CaseLifecycle.PLANNED)
     before = deepcopy((rows.artifacts, rows.case, rows.case_events))
     before_transactions = list(rows.transactions)
+    before_receipts = deepcopy(rows.source_receipts)
     transition = api._case_projector.transition_in_transaction
     staged = []
 
@@ -873,6 +909,7 @@ def test_post_case_authority_loss_rolls_back_staged_source_case_and_events(opera
     assert not rows.active
     assert (rows.artifacts, rows.case, rows.case_events) == before
     assert rows.transactions == [*before_transactions, "rollback"]
+    assert rows.source_receipts == before_receipts
 
 
 class CommittedSourceRows(AuthorityRows):

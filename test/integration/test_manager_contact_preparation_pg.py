@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_contact_preview import (
     ContactChannel,
     ContactPurpose,
@@ -48,11 +49,14 @@ def inquiry(contact_source, request):
     service = PostgresScheduleService(source.env["app"])
     recipients = tuple(sorted(str(uuid4()) for _ in range(2)))
     absent, shift, attendance, vacancy = (str(uuid4()) for _ in range(4))
+    params = getattr(request, "param", {})
+    hour = params.get("shift_hour", 8) if isinstance(params, dict) else 8
     start = (datetime.now(UTC) + timedelta(days=2)).replace(
-        hour=8, minute=0, second=0, microsecond=0
+        hour=hour, minute=0, second=0, microsecond=0
     )
     end = start + timedelta(hours=4)
-    week = start.date() - timedelta(days=start.date().weekday())
+    day = start.astimezone(KST).date()
+    week = day - timedelta(days=day.weekday())
     cycle = service.create_cycle(
         owner,
         CreateScheduleCycleBody(
@@ -87,7 +91,7 @@ def inquiry(contact_source, request):
     admin.execute(
         "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
         "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
-        (attendance, tenant, store, start.date(), absent),
+        (attendance, tenant, store, day, absent),
     )
     admin.execute(
         "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,"

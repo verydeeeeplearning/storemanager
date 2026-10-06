@@ -1,0 +1,62 @@
+"""Exact existing synthetic source flow; no reseed, broad tick or external model."""
+from pathlib import Path
+from datetime import datetime,timezone
+from uuid import UUID
+import sys,json,os,hashlib
+sys.path.insert(0,'/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures')
+from contact_app import baseline,probe,connection,configure,cli,DEV_TENANT_ID,REPO,digest
+from psycopg.rows import dict_row
+from src.infrastructure.composition import parts
+from src.infrastructure.composition.runtime import build_manager_message_runtime
+ROOT=Path(__file__).resolve().parents[1]
+state=json.loads((ROOT/'fixture-state.json').read_text());CASE=state['contact_preparation']['case_id'];assert CASE==state['contact_body']['case_id']==state['contact_preparation']['manager_contact_preview']['manager_binding']['subject_id']
+def oracle(admin):
+ with connection(admin,row_factory=dict_row) as c:
+  case=c.execute('SELECT lifecycle,version,next_check_at,owner_kind FROM manager_cases WHERE case_id=%s',(CASE,)).fetchone()
+  receipts=c.execute("SELECT receipt_id,source_row_id,status,payload_hash,outcome,actor_ref FROM agent_source_event_receipts WHERE tenant_id=%s AND source='schedule.vacancy_replies' ORDER BY receipt_id",(DEV_TENANT_ID,)).fetchall()
+  events=c.execute("SELECT event_id,correlation_ref,payload_ref,payload_hash FROM agent_manager_events WHERE tenant_id=%s AND source='schedule.vacancy_replies' ORDER BY event_id",(DEV_TENANT_ID,)).fetchall()
+  commitments=c.execute("SELECT commitment_id,status,due_at,source_ref FROM agent_wakeup_commitments WHERE tenant_id=%s AND subject_id=%s ORDER BY commitment_id",(DEV_TENANT_ID,CASE)).fetchall()
+ return json.loads(json.dumps({'case':case,'receipts':receipts,'events':events,'commitments':commitments,'baseline':baseline(admin),'app':probe(admin,state['contact_preparation']['run_id'])},default=str))
+def prepare(app,admin):
+ assert not (ROOT/'migration-receipt.json').exists() and not (ROOT/'flow-state.json').exists()
+ before=oracle(admin)
+ assert before['case']['lifecycle']=='detected' and before['case']['owner_kind']=='agent'
+ assert not before['receipts'] and not before['events'] and not before['commitments']
+ with connection(admin,row_factory=dict_row) as c,c.transaction():
+  assert c.execute("SELECT to_regprocedure('app.manager_schedule_reply_targets(uuid,uuid,uuid)') AS id").fetchone()['id'] is None
+  assert c.execute("SELECT count(*) AS n FROM agent_source_event_receipts WHERE status IN ('pending','processing')").fetchone()['n']==0
+  assert c.execute("SELECT count(*) AS n FROM proactive_service_principals WHERE tenant_id=%s AND revoked_at IS NULL",(DEV_TENANT_ID,)).fetchone()['n']==1
+  artifacts=c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()
+  source=REPO/'src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql'
+  c.execute(source.read_text())
+  assert c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()==artifacts
+ assert oracle(admin)==before
+ result={'migration':source.name,'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'before':before,'all_prior_data_unchanged':True}
+ (ROOT/'migration-receipt.json').write_text(json.dumps(result,indent=2)+'\n');return result
+class ForbiddenModel:
+ def complete(self,*args,**kwargs):raise AssertionError('source-event receipt consumption must not invoke any model')
+def consume(app,admin,source_id):
+ source_id=str(UUID(source_id));flow=json.loads((ROOT/'flow-state.json').read_text());assert source_id==flow['source_id']
+ before=oracle(admin);assert len(before['receipts'])==1 and len(before['events'])==0
+ assert before['receipts'][0]['source_row_id']==source_id and before['receipts'][0]['status']=='pending'
+ with connection(admin,row_factory=dict_row) as c:
+  pending=c.execute("SELECT source_row_id::text AS id FROM agent_source_event_receipts WHERE status IN ('pending','processing')").fetchall()
+  assert pending==[{'id':source_id}], 'another pending source must be preserved, not consumed'
+ factory=configure(app,admin);os.environ.update(MANAGER_WAKEUPS_ENABLED='1',MANAGER_SOURCE_EVENTS_ENABLED='1',MANAGER_REASSESSMENT_ENABLED='0')
+ manager=build_manager_message_runtime(factory,artifacts=parts.build_runtime_artifact_resolver(),mcp_runtime=None,gateway=ForbiddenModel(),worker_id='staff-source-browser:restart')
+ assert manager is not None and manager.wakeup_pass is not None and manager.source_event_pass is not None
+ report=manager.source_event_pass(DEV_TENANT_ID)
+ assert report.errors==() and report.outcomes==((before['receipts'][0]['receipt_id'],'applied'),),report
+ after=oracle(admin);assert after['baseline']==before['baseline'] and after['app']==before['app']
+ assert len(after['events'])==1 and len(after['receipts'])==1 and after['receipts'][0]['status']=='done'
+ assert after['case']['lifecycle']=='monitoring' and after['case']['version']==before['case']['version']+1
+ assert len(after['commitments'])==1 and after['commitments'][0]['status']=='active' and after['commitments'][0]['due_at']==after['case']['next_check_at']
+ replay=manager.source_event_pass(DEV_TENANT_ID);assert replay.errors==() and replay.outcomes==() and oracle(admin)==after
+ result={'at':datetime.now(timezone.utc).isoformat(),'source_id':source_id,'independent_process':True,'normal_default_source_builder':True,'normal_case_cas_and_wakeup':True,'broad_tick_not_run':True,'new_recheck_run_count':0,'model_calls':0,'external_sends':0,'before':before,'after':after}
+ (ROOT/'consumption-receipt.json').write_text(json.dumps(result,indent=2)+'\n');return result
+def main(command,app,admin,args):
+ if command=='prepare' and not args:return prepare(app,admin)
+ if command=='probe' and not args:return oracle(admin)
+ if command=='consume' and len(args)==1:return consume(app,admin,args[0])
+ raise RuntimeError('unsupported exact staff source fixture operation')
+if __name__=='__main__':cli(main)

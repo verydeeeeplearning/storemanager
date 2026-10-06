@@ -1020,10 +1020,10 @@ def build_manager_interpretation_consumer(
         )
 
     def intelligence_for(context: Any, value: Any, current: Any) -> Any:
-        def validate(candidate: Any, stage: str) -> None:
+        def validate(candidate: Any, stage: str) -> datetime:
             if stage != "interpret":
                 raise InvalidValue("interpretation consumer cannot borrow a planning model")
-            inputs.validate_interpretation(
+            return inputs.validate_interpretation(
                 candidate,
                 current,
                 processor_owner=context.identity.authority_context["manager_processor_owner"],
@@ -1066,9 +1066,10 @@ def build_manager_plan_consumer(
         )
 
     def intelligence(context: Any, prepared: Any, current: Any) -> Any:
-        def validate(value: Any, stage: str) -> None:
-            if stage != "plan" or source.restore(context, current).input != value:
+        def validate(value: Any, stage: str) -> datetime:
+            if stage != "plan":
                 raise InvalidValue("planning model source differs from its frozen preparation")
+            return source.validate_input(context, current, value)
 
         model = parts.build_manager_intelligence(
             context=context, gateway=gateway, source_validator=validate

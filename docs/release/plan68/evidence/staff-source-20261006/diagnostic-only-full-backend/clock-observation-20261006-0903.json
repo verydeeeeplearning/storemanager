@@ -1,0 +1,40 @@
+{
+  "purpose": "Read-only current clock metadata; not proof of the earlier failure cause; no source, policy, data or test changes",
+  "samples": [
+    {
+      "host_before": "2026-10-06T09:03:28.331568+00:00",
+      "database_at": "2026-10-06T09:03:28.331509+00:00",
+      "host_after": "2026-10-06T09:03:28.332341+00:00",
+      "database_name": "storeos_plan68_m3_20261005",
+      "db_minus_host_after_ms": -0.832
+    },
+    {
+      "host_before": "2026-10-06T09:03:28.332351+00:00",
+      "database_at": "2026-10-06T09:03:28.332137+00:00",
+      "host_after": "2026-10-06T09:03:28.332562+00:00",
+      "database_name": "storeos_plan68_m3_20261005",
+      "db_minus_host_after_ms": -0.425
+    },
+    {
+      "host_before": "2026-10-06T09:03:28.332568+00:00",
+      "database_at": "2026-10-06T09:03:28.332360+00:00",
+      "host_after": "2026-10-06T09:03:28.332755+00:00",
+      "database_name": "storeos_plan68_m3_20261005",
+      "db_minus_host_after_ms": -0.395
+    },
+    {
+      "host_before": "2026-10-06T09:03:28.332759+00:00",
+      "database_at": "2026-10-06T09:03:28.332526+00:00",
+      "host_after": "2026-10-06T09:03:28.332972+00:00",
+      "database_name": "storeos_plan68_m3_20261005",
+      "db_minus_host_after_ms": -0.446
+    },
+    {
+      "host_before": "2026-10-06T09:03:28.332976+00:00",
+      "database_at": "2026-10-06T09:03:28.332757+00:00",
+      "host_after": "2026-10-06T09:03:28.333150+00:00",
+      "database_name": "storeos_plan68_m3_20261005",
+      "db_minus_host_after_ms": -0.393
+    }
+  ]
+}

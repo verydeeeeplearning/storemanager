@@ -1,4 +1,4 @@
-"""PLAN68 K07 원천 수신 영수증 기록: finance 저장 트랜잭션 안에서 영수증 1행을 남긴다.
+"""PLAN68 K07 원천 수신 영수증 기록: finance·직원 회신 저장 트랜잭션 안에서 영수증 1행을 남긴다.
 
 판정 필드는 저장 시점과 inbox 처리 시점이 같은 함수로 정규화한다. 따라서 inbox 는 현재 원천
 행에서 같은 hash 를 다시 계산해, 영수증과 원천이 어긋났는지 확인할 수 있다.
@@ -43,6 +43,48 @@ def sales_receipt_payload(
         "units_sold": int(units_sold),
         "business_date": business_date.isoformat(),
     }
+
+
+def vacancy_reply_receipt_payload(
+    *, vacancy_id: str, artifact_kind: str, payload: Mapping[str, object]
+) -> dict[str, object]:
+    """원천 회신의 판정 필드만 정규화한다. 개인 사유·직원 식별·순위는 포함하지 않는다."""
+
+    result: dict[str, object] = {"vacancy_id": str(vacancy_id), "artifact_kind": artifact_kind}
+    if artifact_kind == "candidate_response":
+        response = payload.get("response")
+        if not isinstance(response, str) or response not in {
+            "available",
+            "partially_available",
+            "unavailable",
+            "question",
+        }:
+            raise InvalidValue("staff source response is unsupported")
+        result["response"] = response
+        if response == "partially_available":
+            windows = payload.get("available_windows")
+            if not isinstance(windows, list) or not windows:
+                raise InvalidValue("partial staff source requires available windows")
+            normalized = []
+            for window in windows:
+                if not isinstance(window, Mapping) or set(window) != {"start_at", "end_at"}:
+                    raise InvalidValue("staff source window schema is unsupported")
+                if not all(isinstance(window[key], str) for key in ("start_at", "end_at")):
+                    raise InvalidValue("staff source window timestamps must be strings")
+                normalized.append({"start_at": window["start_at"], "end_at": window["end_at"]})
+            result["available_windows"] = normalized
+    elif artifact_kind == "withdrawal":
+        response_id = payload.get("withdrawn_response_id")
+        if not isinstance(response_id, str) or not response_id:
+            raise InvalidValue("staff source withdrawal requires its response")
+        result["withdrawn_response_id"] = response_id
+    elif artifact_kind == "employee_objection":
+        if payload.get("review_required") is not True:
+            raise InvalidValue("staff source objection must require review")
+        result["review_required"] = True
+    else:
+        raise InvalidValue("staff source artifact is unsupported")
+    return result
 
 
 def insert_source_receipt(

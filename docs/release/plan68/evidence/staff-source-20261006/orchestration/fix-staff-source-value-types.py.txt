@@ -1,0 +1,6 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/value-types-before');assert not b.exists();b.mkdir(parents=True)
+for path in ['test/integration/test_schedule_reply_receipts_pg.py','src/infrastructure/persistence/source_event_receipts.py']:(b/Path(path).name).write_bytes((r/path).read_bytes())
+p=r/'test/integration/test_schedule_reply_receipts_pg.py';s=p.read_text();assert s.count('assert receipt["store_id"] == item.owner.store_id')==1;p.write_text(s.replace('assert receipt["store_id"] == item.owner.store_id','assert str(receipt["store_id"]) == item.owner.store_id'))
+p=r/'src/infrastructure/persistence/source_event_receipts.py';s=p.read_text();assert s.count('if response not in {')==1;p.write_text(s.replace('if response not in {','if not isinstance(response, str) or response not in {'))
+print('Preserved earlier source; normalized psycopg UUID identity and malformed response shape.')

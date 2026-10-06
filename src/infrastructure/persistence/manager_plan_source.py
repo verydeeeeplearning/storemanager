@@ -8,9 +8,10 @@ from psycopg.types.json import Jsonb
 
 from src.application.run_context import RunContextResolver
 from src.domain.entities.manager_conversation import ConversationAccess
+from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
 from src.domain.entities.manager_plan_preparation import ManagerPlanPreparation
 from src.domain.entities.manager_responsibility import ManagerContractConflict
-from src.domain.errors import PermissionDenied
+from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerPlanSourcePort, RunContext, TenantScope
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.infrastructure.persistence.manager_plan_preparation import PostgresManagerPlanPreparer
@@ -88,17 +89,25 @@ class PostgresManagerPlanSource(ManagerPlanSourcePort):
         if cur.fetchone() is None:
             raise PermissionDenied("planning source producer claim is stale")
 
+    def validate_input(
+        self, context: RunContext, access: ConversationAccess, value: ManagerIntelligenceInput
+    ) -> datetime:
+        prepared, checked_at = self._restore(context, access, allow_completed=False)
+        if prepared.input != value:
+            raise InvalidValue("planning model source differs from its frozen preparation")
+        return checked_at
+
     def restore(self, context: RunContext, access: ConversationAccess) -> ManagerPlanPreparation:
-        return self._restore(context, access, allow_completed=False)
+        return self._restore(context, access, allow_completed=False)[0]
 
     def for_publication(
         self, context: RunContext, access: ConversationAccess
     ) -> ManagerPlanPreparation:
-        return self._restore(context, access, allow_completed=True)
+        return self._restore(context, access, allow_completed=True)[0]
 
     def _restore(
         self, context: RunContext, access: ConversationAccess, *, allow_completed: bool
-    ) -> ManagerPlanPreparation:
+    ) -> tuple[ManagerPlanPreparation, datetime]:
         repository = self._preparer._work._interpretations
         with repository._processing._session(access) as cur:
             self._fence(cur, context, access, allow_completed=allow_completed)
@@ -154,4 +163,7 @@ class PostgresManagerPlanSource(ManagerPlanSourcePort):
             raise ManagerContractConflict("current planning policy differs from its frozen preview")
         with repository._processing._session(access) as cur:
             self._fence(cur, context, access, allow_completed=allow_completed)
-        return prepared
+            checked_at = self._preparer._work._validate_current_source(
+                cur, original, reference, access
+            )
+        return prepared, checked_at

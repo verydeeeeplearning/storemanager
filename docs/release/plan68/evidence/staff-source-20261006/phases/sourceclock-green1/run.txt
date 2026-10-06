@@ -1,0 +1,28 @@
+.....................................................                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+2.34s call     test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1]
+2.21s call     test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1]
+1.11s setup    test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1]
+0.37s setup    test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1]
+0.07s call     test/unit/domain/test_runtime_contracts.py::test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter
+
+(5 durations < 0.005s hidden.  Use -vv to show these durations.)
+53 passed, 1 warning in 6.92s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fe28670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fe28670>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

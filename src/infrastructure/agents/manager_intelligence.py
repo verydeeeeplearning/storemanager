@@ -41,6 +41,7 @@ from src.domain.entities.manager_intelligence import (
 from src.domain.entities.manager_intent import ManagerIntentKind
 from src.domain.entities.manager_next_action import ManagerActionBasis, NextActionKind
 from src.domain.entities.manager_reassessment import ManagerReassessmentInput
+from src.domain.entities.manager_responsibility import _aware
 from src.domain.entities.redacted_summary import normalize_summary_body
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerIntelligencePort, ModelGatewayPort, RunContext
@@ -112,7 +113,7 @@ class GatewayManagerIntelligence(ManagerIntelligencePort):
         context: RunContext,
         gateway: ModelGatewayPort,
         *,
-        source_validator: Callable[[ManagerIntelligenceInput, str], None] | None = None,
+        source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,
     ) -> None:
         self._ctx, self._gateway = context, gateway
         self._source_validator = source_validator
@@ -144,15 +145,20 @@ class GatewayManagerIntelligence(ManagerIntelligencePort):
             raise PermissionDenied(
                 "manager intake requires its explicit data-classification policy"
             )
-        now = datetime.now(UTC)
+        # Production binds a current source validator. Its clock follows the
+        # source/claim locks; a worker clock cannot rebind canonical freshness.
+        now = (
+            self._source_validator(value, stage)
+            if self._source_validator is not None
+            else datetime.now(UTC)
+        )
+        _aware(now, "manager source validation time")
         if value.expires_at <= now or any(
             b.stale_after <= now or b.observed_at > now for b in value.basis
         ):
             raise InvalidValue("manager model source requires fresh review")
         if ctx.control.max_turns < 1 or ctx.control.step_budget < 1:
             raise InvalidValue("manager model requires finite positive turn/step limits")
-        if self._source_validator is not None:
-            self._source_validator(value, stage)
         if stage == "plan" and any(t.name not in instruction.tool_names for t in value.tools):
             raise PermissionDenied("manager planning tool belongs to another workload")
         if stage == "plan" and any(

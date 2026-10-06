@@ -1,6 +1,6 @@
 """PLAN68 K07: a source receipt is written with its source row and processed exactly once.
 
-The receipt is the inbox row. It is created in the same transaction as the finance row, so a
+The receipt is the inbox row. It is created in the same transaction as the source row, so a
 crash after commit leaves a pending receipt. One worker leases it at a time; a deferral does
 not spend an attempt, a repeated crash ends in quarantine, and a finished receipt stays closed.
 """
@@ -70,9 +70,13 @@ def test_the_payload_hash_ignores_key_order_but_not_values():
     assert len(first) == 64
 
 
-def test_only_the_two_margin_writers_create_receipts():
-    assert SUPPORTED_RECEIPT_SOURCES == frozenset({"finance.menu_costs", "finance.sales"})
-    assert is_supported_receipt_source("finance.sales")
+def test_only_supported_human_finance_and_staff_writers_create_receipts():
+    assert SUPPORTED_RECEIPT_SOURCES == frozenset(
+        {"finance.menu_costs", "finance.sales", "schedule.vacancy_replies"}
+    )
+    for source in SUPPORTED_RECEIPT_SOURCES:
+        assert is_supported_receipt_source(source)
+        assert _receipt(source=source).source == source
     assert not is_supported_receipt_source("pos.sales")
     with pytest.raises(InvalidValue):
         _receipt(source="pos.sales")

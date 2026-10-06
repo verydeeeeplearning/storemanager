@@ -24,8 +24,9 @@ DEFAULT_MAX_RECEIPT_ATTEMPTS = 3
 
 MENU_COSTS_SOURCE = "finance.menu_costs"
 SALES_SOURCE = "finance.sales"
-SUPPORTED_RECEIPT_SOURCES = frozenset({MENU_COSTS_SOURCE, SALES_SOURCE})
-"""첫 producer 범위다. POS·정산 판매 행은 영수증을 만들지 않는다."""
+SCHEDULE_VACANCY_SOURCE = "schedule.vacancy_replies"
+SUPPORTED_RECEIPT_SOURCES = frozenset({MENU_COSTS_SOURCE, SALES_SOURCE, SCHEDULE_VACANCY_SOURCE})
+"""인간 finance 입력과 직원 본인 공석 회신이다. 미지원 공급자 원천은 발행하지 않는다."""
 
 _SOURCE = re.compile(r"^[a-z][a-z0-9_]{0,63}\.[a-z][a-z0-9_]{0,63}$")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")

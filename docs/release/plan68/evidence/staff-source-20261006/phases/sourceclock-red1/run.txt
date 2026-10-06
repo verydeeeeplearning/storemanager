@@ -1,0 +1,256 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call[expired] _
+
+clock_case = 'expired'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis"])
+    def test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call(clock_case):
+        value = model_input()
+        checked_at = (
+            value.expires_at + timedelta(seconds=1)
+            if clock_case == "expired" else value.basis[0].observed_at - timedelta(seconds=1)
+        )
+        provider = Gateway([classification()])
+        checked = []
+    
+        def source_validator(candidate, stage):
+            assert candidate == value and stage == "interpret"
+            checked.append(checked_at)
+            return checked_at
+    
+        interpreter = GatewayManagerIntelligence(
+            context(value), provider, source_validator=source_validator
+        )
+>       with pytest.raises(InvalidValue, match="fresh review"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/agents/test_manager_model_source_clock.py:30: Failed
+_ test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call[future_basis] _
+
+clock_case = 'future_basis'
+
+    @pytest.mark.parametrize("clock_case", ["expired", "future_basis"])
+    def test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call(clock_case):
+        value = model_input()
+        checked_at = (
+            value.expires_at + timedelta(seconds=1)
+            if clock_case == "expired" else value.basis[0].observed_at - timedelta(seconds=1)
+        )
+        provider = Gateway([classification()])
+        checked = []
+    
+        def source_validator(candidate, stage):
+            assert candidate == value and stage == "interpret"
+            checked.append(checked_at)
+            return checked_at
+    
+        interpreter = GatewayManagerIntelligence(
+            context(value), provider, source_validator=source_validator
+        )
+>       with pytest.raises(InvalidValue, match="fresh review"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/agents/test_manager_model_source_clock.py:30: Failed
+___ test_invalid_source_owner_clock_is_rejected_before_a_model_call[string] ____
+
+clock_case = 'string'
+
+    @pytest.mark.parametrize("clock_case", ["string", "naive"])
+    def test_invalid_source_owner_clock_is_rejected_before_a_model_call(clock_case):
+        value = model_input()
+        checked_at = "not a canonical time" if clock_case == "string" else value.now.replace(tzinfo=None)
+        provider = Gateway([classification()])
+        interpreter = GatewayManagerIntelligence(
+            context(value), provider, source_validator=lambda candidate, stage: checked_at
+        )
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/agents/test_manager_model_source_clock.py:44: Failed
+____ test_invalid_source_owner_clock_is_rejected_before_a_model_call[naive] ____
+
+clock_case = 'naive'
+
+    @pytest.mark.parametrize("clock_case", ["string", "naive"])
+    def test_invalid_source_owner_clock_is_rejected_before_a_model_call(clock_case):
+        value = model_input()
+        checked_at = "not a canonical time" if clock_case == "string" else value.now.replace(tzinfo=None)
+        provider = Gateway([classification()])
+        interpreter = GatewayManagerIntelligence(
+            context(value), provider, source_validator=lambda candidate, stage: checked_at
+        )
+>       with pytest.raises(InvalidValue):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE InvalidValue
+
+test/unit/agents/test_manager_model_source_clock.py:44: Failed
+_ test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1] _
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10f...-435d-a5aa-61ce8226724f', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+start_worker = <function start_worker.<locals>.<lambda> at 0x10fba4250>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9db950>
+worker_offset_days = -1
+
+    @pytest.mark.parametrize("worker_offset_days", [-1, 1])
+    def test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock(
+        env, start_worker, monkeypatch, worker_offset_days
+    ):
+        runner, gateway = start_worker()
+        freeze_host(
+            monkeypatch,
+            manager_intelligence,
+            database_now(env) + timedelta(days=worker_offset_days),
+        )
+>       client, case_id = accepted_case(env, runner, monkeypatch)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_model_source_clock_pg.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10f...-435d-a5aa-61ce8226724f', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x10fc4d4e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9db950>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        report = _tick_until_completed(env, runner, attempts=4)
+        receipt = (
+            env["admin"]
+            .execute(
+                "SELECT * FROM agent_message_processing WHERE message_id=%s",
+                (env["message"].message_id,),
+            )
+            .fetchone()
+        )
+        if receipt["status"] != "completed":
+            runs = (
+                env["admin"]
+                .execute(
+                    "SELECT capability,status,termination_reason,retry_not_before,lease_owner,"
+                    "lease_expires_at FROM graph_runs ORDER BY created_at"
+                )
+                .fetchall()
+            )
+            print(
+                json.dumps(
+                    {"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str
+                )
+            )
+>       assert receipt["status"] == "completed", (receipt, report)
+E       AssertionError: ({'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'conversation_id': UUID('d606a417-9f91-4d83-9287-ac2f4053...29-aa3814e3d27d'), 'status': 'processing', ...}, {'tenants': 1, 'advanced': [], 'completed': [], 'dispatched': 0, ...})
+E       assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:143: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"source_receipt": {"tenant_id": "11111111-1111-1111-1111-111111111111", "conversation_id": "d606a417-9f91-4d83-9287-ac2f40534f94", "message_id": "f6331111-d94e-4c11-9e29-aa3814e3d27d", "status": "processing", "available_at": "2026-10-06 09:22:07.359398+00:00", "claim_generation": 1, "attempts": 1, "lease_owner": "tick-e2e:ab8b261989b7", "lease_until": "2026-10-06 09:24:08.250322+00:00", "result_message_id": null, "error_code": null}, "report": {"tenants": 1, "advanced": [], "completed": [], "dispatched": 0, "quota_denied": [], "outer_claimed": [], "outer_driven": [], "outer_lease_lost": [], "outer_retry_scheduled": [], "outer_failed": [], "outer_failure_recording_errors": [], "outer_deadline_exhausted": false, "outer_run_lease_seconds": 600, "outer_run_heartbeat_seconds": 60, "outer_run_window_seconds": 480.8, "live_runs_per_request": 1, "deep_agent_advanced": [], "deep_agent_completed": [], "deep_agent_failed": [], "deep_agent_configured": false, "deep_agent_global_limit": 1, "deep_agent_drain_seconds": 300, "golden_eval_outcomes": [], "golden_eval_errors": [], "golden_eval_attempts": 0, "golden_eval_configured": false, "golden_eval_per_tenant_limit": 1, "golden_eval_global_limit": 1, "golden_eval_drain_seconds": 300, "golden_eval_max_cases": 5, "soft_memory_retention_configured": false, "soft_memory_expired": 0, "soft_memory_errors": [], "checkpoint_retention_configured": false, "checkpoint_threads_pruned": 0, "checkpoint_retention_errors": [], "checkpoint_retention_backlog_tenants": [], "hitl_expiry_configured": false, "hitl_approvals_timed_out": 0, "hitl_expiry_invalid_policy_runs": 0, "hitl_orphan_runs_requeued": 0, "hitl_expiry_errors": [], "hitl_expiry_backlog_tenants": [], "incident_signal_worker_configured": false, "incident_signals_scanned": 0, "incidents_created": 0, "incident_signals_deduplicated": 0, "incident_signal_observations": 0, "incident_signal_errors": [], "manager_messages_configured": true, "manager_message_outcomes": [["11111111-1111-1111-1111-111111111111", "f6331111-d94e-4c11-9e29-aa3814e3d27d", "interpretation_failed"], ["11111111-1111-1111-1111-111111111111", "f6331111-d94e-4c11-9e29-aa3814e3d27d", "interpretation_failed"]], "manager_message_errors": [], "manager_wakeups_configured": false, "manager_reassessments_configured": false, "manager_wakeup_outcomes": [], "manager_wakeup_errors": [], "manager_source_events_configured": false, "manager_source_event_outcomes": [], "manager_source_event_errors": [], "manager_heartbeat": {"success": true, "in_flight_leases": 1, "oldest_due_wait_seconds": 0}, "canary_outcomes": [], "canary_errors": [], "canary_reconciliation_configured": false, "errors": [], "driver_kind": "injected", "model_configured": false}, "runs": [{"capability": "mgr01", "status": "failed", "termination_reason": "failed", "retry_not_before": null, "lease_owner": null, "lease_expires_at": null}]}
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T09:22:07.809722+00:00", "message": "tick run failed run=e57219e3-9e79-54e9-897c-714a87917c12 failure_class=tool_error error=InvalidValue", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=e57219e3-9e79-54e9-897c-714a87917c12 failure_class=tool_error error=InvalidValue
+_ test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1] _
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x110...-4a10-8fec-bb0fd22c250d', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+start_worker = <function start_worker.<locals>.<lambda> at 0x10fc4d6f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9da520>
+worker_offset_days = 1
+
+    @pytest.mark.parametrize("worker_offset_days", [-1, 1])
+    def test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock(
+        env, start_worker, monkeypatch, worker_offset_days
+    ):
+        runner, gateway = start_worker()
+        freeze_host(
+            monkeypatch,
+            manager_intelligence,
+            database_now(env) + timedelta(days=worker_offset_days),
+        )
+>       client, case_id = accepted_case(env, runner, monkeypatch)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_model_source_clock_pg.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x110...-4a10-8fec-bb0fd22c250d', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x110d44ca0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9da520>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        report = _tick_until_completed(env, runner, attempts=4)
+        receipt = (
+            env["admin"]
+            .execute(
+                "SELECT * FROM agent_message_processing WHERE message_id=%s",
+                (env["message"].message_id,),
+            )
+            .fetchone()
+        )
+        if receipt["status"] != "completed":
+            runs = (
+                env["admin"]
+                .execute(
+                    "SELECT capability,status,termination_reason,retry_not_before,lease_owner,"
+                    "lease_expires_at FROM graph_runs ORDER BY created_at"
+                )
+                .fetchall()
+            )
+            print(
+                json.dumps(
+                    {"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str
+                )
+            )
+>       assert receipt["status"] == "completed", (receipt, report)
+E       AssertionError: ({'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'conversation_id': UUID('9c5d424c-43f2-47cb-b997-844641ca...ab-ae6985a06fe2'), 'status': 'processing', ...}, {'tenants': 1, 'advanced': [], 'completed': [], 'dispatched': 0, ...})
+E       assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:143: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"source_receipt": {"tenant_id": "11111111-1111-1111-1111-111111111111", "conversation_id": "9c5d424c-43f2-47cb-b997-844641cafb81", "message_id": "7a69905b-1fb3-4399-9aab-ae6985a06fe2", "status": "processing", "available_at": "2026-10-06 09:22:08.663599+00:00", "claim_generation": 1, "attempts": 1, "lease_owner": "tick-e2e:bf030fbe2ad9", "lease_until": "2026-10-06 09:24:09.298784+00:00", "result_message_id": null, "error_code": null}, "report": {"tenants": 1, "advanced": [], "completed": [], "dispatched": 0, "quota_denied": [], "outer_claimed": [], "outer_driven": [], "outer_lease_lost": [], "outer_retry_scheduled": [], "outer_failed": [], "outer_failure_recording_errors": [], "outer_deadline_exhausted": false, "outer_run_lease_seconds": 600, "outer_run_heartbeat_seconds": 60, "outer_run_window_seconds": 480.8, "live_runs_per_request": 1, "deep_agent_advanced": [], "deep_agent_completed": [], "deep_agent_failed": [], "deep_agent_configured": false, "deep_agent_global_limit": 1, "deep_agent_drain_seconds": 300, "golden_eval_outcomes": [], "golden_eval_errors": [], "golden_eval_attempts": 0, "golden_eval_configured": false, "golden_eval_per_tenant_limit": 1, "golden_eval_global_limit": 1, "golden_eval_drain_seconds": 300, "golden_eval_max_cases": 5, "soft_memory_retention_configured": false, "soft_memory_expired": 0, "soft_memory_errors": [], "checkpoint_retention_configured": false, "checkpoint_threads_pruned": 0, "checkpoint_retention_errors": [], "checkpoint_retention_backlog_tenants": [], "hitl_expiry_configured": false, "hitl_approvals_timed_out": 0, "hitl_expiry_invalid_policy_runs": 0, "hitl_orphan_runs_requeued": 0, "hitl_expiry_errors": [], "hitl_expiry_backlog_tenants": [], "incident_signal_worker_configured": false, "incident_signals_scanned": 0, "incidents_created": 0, "incident_signals_deduplicated": 0, "incident_signal_observations": 0, "incident_signal_errors": [], "manager_messages_configured": true, "manager_message_outcomes": [["11111111-1111-1111-1111-111111111111", "7a69905b-1fb3-4399-9aab-ae6985a06fe2", "interpretation_failed"], ["11111111-1111-1111-1111-111111111111", "7a69905b-1fb3-4399-9aab-ae6985a06fe2", "interpretation_failed"]], "manager_message_errors": [], "manager_wakeups_configured": false, "manager_reassessments_configured": false, "manager_wakeup_outcomes": [], "manager_wakeup_errors": [], "manager_source_events_configured": false, "manager_source_event_outcomes": [], "manager_source_event_errors": [], "manager_heartbeat": {"success": true, "in_flight_leases": 1, "oldest_due_wait_seconds": 0}, "canary_outcomes": [], "canary_errors": [], "canary_reconciliation_configured": false, "errors": [], "driver_kind": "injected", "model_configured": false}, "runs": [{"capability": "mgr01", "status": "failed", "termination_reason": "failed", "retry_not_before": null, "lease_owner": null, "lease_expires_at": null}]}
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T09:22:08.827684+00:00", "message": "tick run failed run=2df7b1a7-807a-50df-aaeb-b8f06aabef08 failure_class=tool_error error=InvalidValue", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=2df7b1a7-807a-50df-aaeb-b8f06aabef08 failure_class=tool_error error=InvalidValue
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.19s setup    test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1]
+0.90s call     test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1]
+0.64s call     test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1]
+0.40s setup    test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1]
+0.01s call     test/unit/agents/test_manager_model_source_clock.py::test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call[expired]
+
+(5 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/unit/agents/test_manager_model_source_clock.py::test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call[expired]
+FAILED test/unit/agents/test_manager_model_source_clock.py::test_source_owner_clock_checks_expiry_and_future_basis_before_a_model_call[future_basis]
+FAILED test/unit/agents/test_manager_model_source_clock.py::test_invalid_source_owner_clock_is_rejected_before_a_model_call[string]
+FAILED test/unit/agents/test_manager_model_source_clock.py::test_invalid_source_owner_clock_is_rejected_before_a_model_call[naive]
+FAILED test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[-1]
+FAILED test/integration/test_manager_model_source_clock_pg.py::test_live_native_intake_planning_uses_canonical_source_time_not_the_worker_clock[1]
+6 failed, 1 warning in 3.95s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fbc0eb0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10fbc0eb0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

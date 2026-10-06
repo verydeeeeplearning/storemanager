@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T06:33:44.257945+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_reply_source_events_pg.py",
+    "-q"
+  ],
+  "freeze_digest": "2903f77f9dd23112e60ff92e3aa43dbc1485eb6ec8f15c7648d839d81a2f79ec",
+  "frozen_files": 4271,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T06:33:54.586052+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "307e76db274495d458a65d35ae4cc69cbaeebee5600e22f8bf4a6deb6ce2ae9e"
+}

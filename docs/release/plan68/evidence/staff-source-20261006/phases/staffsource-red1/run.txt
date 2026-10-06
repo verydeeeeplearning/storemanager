@@ -1,0 +1,251 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+___ test_three_exact_staff_replays_keep_one_pending_source_receipt[response] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='283083da-f77f-442e-95c2-5a48c1d91ec8', cycle='1567a1b8-9886-4be2-a245-35780f2018ee')
+operation = 'response'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+>           assert len(rows) == 1
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+test/integration/test_schedule_reply_receipts_pg.py:97: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:28:57.265031+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 82, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:28:57.265802+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=71fe45cf-315c-4ef5-8df4-70f10b764698 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:28:57.349756+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 83, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:28:57.350436+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=71fe45cf-315c-4ef5-8df4-70f10b764698 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal] __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='06d20ab8-9da7-49e6-9c30-fdac62053f74', cycle='f25f5182-5023-4564-9482-38ae4eabca96')
+operation = 'withdrawal'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+>           assert len(rows) == 1
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+test/integration/test_schedule_reply_receipts_pg.py:97: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:29:00.087499+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 83, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:29:00.088077+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=95329e0b-8612-4de8-9bff-bd8ba0aec0f1 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:29:00.167017+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 78, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:29:00.167634+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=95329e0b-8612-4de8-9bff-bd8ba0aec0f1 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_three_exact_staff_replays_keep_one_pending_source_receipt[objection] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='a0202232-acc9-4fd5-ab86-6d441967a57d', cycle='7d0a9832-0223-42b9-b941-39409d62c42a')
+operation = 'objection'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+>           assert len(rows) == 1
+E           assert 0 == 1
+E            +  where 0 = len([])
+
+test/integration/test_schedule_reply_receipts_pg.py:97: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:29:02.920141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 87, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:29:02.920737+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=e3e10016-6b16-4443-9717-fa17ad19fc60 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:29:02.992607+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 71, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:29:02.993234+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=e3e10016-6b16-4443-9717-fa17ad19fc60 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_receipt_insert_failure_rolls_back_the_actual_staff_command[response] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='b094d765-8dd4-4c21-b8a4-ced2d8329fec', cycle='5a75576d-6d73-405a-8037-c3199e935454')
+operation = 'response'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_receipt_insert_failure_rolls_back_the_actual_staff_command(inquiry, operation):
+        item = inquiry
+        ready(item, operation)
+        before = snapshot(item)
+        item.admin.execute(
+            "CREATE FUNCTION public.reject_owned_staff_receipt() RETURNS trigger "
+            "LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic receipt failure' "
+            "USING ERRCODE='23514'; END $$"
+        )
+        item.admin.execute(
+            "CREATE TRIGGER owned_staff_receipt_failure BEFORE INSERT ON agent_source_event_receipts "
+            "FOR EACH ROW WHEN (NEW.source='schedule.vacancy_replies') "
+            "EXECUTE FUNCTION public.reject_owned_staff_receipt()"
+        )
+        try:
+>           with pytest.raises(CheckViolation, match="synthetic receipt failure"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE CheckViolation
+
+test/integration/test_schedule_reply_receipts_pg.py:140: Failed
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:29:05.472130+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 80, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:29:05.472666+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=5e2a4184-6e56-4778-808e-c960b54a5ac2 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:29:05.549223+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 76, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:29:05.549838+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=5e2a4184-6e56-4778-808e-c960b54a5ac2 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_ test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal] __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='f7303184-b1de-4105-aabb-b858bb99b3a0', cycle='170d38fc-290b-45b4-9219-54af21a8bfbf')
+operation = 'withdrawal'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_receipt_insert_failure_rolls_back_the_actual_staff_command(inquiry, operation):
+        item = inquiry
+        ready(item, operation)
+        before = snapshot(item)
+        item.admin.execute(
+            "CREATE FUNCTION public.reject_owned_staff_receipt() RETURNS trigger "
+            "LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic receipt failure' "
+            "USING ERRCODE='23514'; END $$"
+        )
+        item.admin.execute(
+            "CREATE TRIGGER owned_staff_receipt_failure BEFORE INSERT ON agent_source_event_receipts "
+            "FOR EACH ROW WHEN (NEW.source='schedule.vacancy_replies') "
+            "EXECUTE FUNCTION public.reject_owned_staff_receipt()"
+        )
+        try:
+>           with pytest.raises(CheckViolation, match="synthetic receipt failure"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE CheckViolation
+
+test/integration/test_schedule_reply_receipts_pg.py:140: Failed
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:29:08.224965+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 84, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:29:08.225561+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=c0cef7b2-b893-4972-bba5-627a066ec64c \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:29:08.299876+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 73, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:29:08.300508+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=c0cef7b2-b893-4972-bba5-627a066ec64c "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_receipt_insert_failure_rolls_back_the_actual_staff_command[objection] __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='1607118f-30ae-494c-a3b6-406d5a67f6cf', cycle='dd81de1f-f410-4fc7-ad19-6cb1722ab640')
+operation = 'objection'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_receipt_insert_failure_rolls_back_the_actual_staff_command(inquiry, operation):
+        item = inquiry
+        ready(item, operation)
+        before = snapshot(item)
+        item.admin.execute(
+            "CREATE FUNCTION public.reject_owned_staff_receipt() RETURNS trigger "
+            "LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic receipt failure' "
+            "USING ERRCODE='23514'; END $$"
+        )
+        item.admin.execute(
+            "CREATE TRIGGER owned_staff_receipt_failure BEFORE INSERT ON agent_source_event_receipts "
+            "FOR EACH ROW WHEN (NEW.source='schedule.vacancy_replies') "
+            "EXECUTE FUNCTION public.reject_owned_staff_receipt()"
+        )
+        try:
+>           with pytest.raises(CheckViolation, match="synthetic receipt failure"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE CheckViolation
+
+test/integration/test_schedule_reply_receipts_pg.py:140: Failed
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:29:10.852502+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "duration_ms": 87, "event": "http_access", "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T06:29:10.853090+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=1b57178d-91a8-4013-8b1f-b39cd027d96c \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:29:10.928939+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "duration_ms": 75, "event": "http_access", "path": "/v1/manager/intents/confirm"}
+{"severity": "INFO", "time": "2026-10-06T06:29:10.929588+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=1b57178d-91a8-4013-8b1f-b39cd027d96c "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.55s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+2.75s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+2.72s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+2.70s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+2.57s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[objection]
+2.50s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[response]
+0.07s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+0.06s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+0.06s call     test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+0.06s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[response]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[objection]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1119cbcc0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1119cbcc0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

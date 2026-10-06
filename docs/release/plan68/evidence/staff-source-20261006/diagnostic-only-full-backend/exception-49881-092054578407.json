@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-06T09:20:54.578381+00:00",
+  "type": "TimeoutError",
+  "detail": "private response",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 250,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/runtime/test_tick_failure_isolation.py",
+      "lineno": 138,
+      "name": "driver"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

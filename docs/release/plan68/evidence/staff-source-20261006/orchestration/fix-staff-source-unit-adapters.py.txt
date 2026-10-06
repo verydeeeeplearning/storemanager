@@ -1,0 +1,78 @@
+from pathlib import Path
+import json, hashlib
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/unit-adapters-before')
+assert not root.exists();root.mkdir()
+paths=['test/unit/api/test_schedule_vacancy_self.py','test/unit/domain/test_source_event_receipt.py']
+for name in paths:
+ p=repo/name;b=p.read_bytes();(root/p.name).write_bytes(b)
+ print(json.dumps({'before':name,'sha256':hashlib.sha256(b).hexdigest()}))
+p=repo/paths[0];s=p.read_text()
+s=s.replace('        self.artifacts = []\n','        self.artifacts = []\n        self.source_receipts = []\n',1)
+s=s.replace('before = deepcopy((self.artifacts, self.case, self.case_events))','before = deepcopy((self.artifacts, self.source_receipts, self.case, self.case_events))',1)
+s=s.replace('self.artifacts, self.case, self.case_events = before','self.artifacts, self.source_receipts, self.case, self.case_events = before',1)
+needle='        elif "artifact_kind=\'candidate_response\'" in sql:\n'
+assert s.count(needle)==1
+branch='''        elif "INSERT INTO agent_source_event_receipts" in sql:
+            assert rows.in_transaction
+            row = dict(
+                zip(
+                    (
+                        "tenant_id", "receipt_id", "store_id", "source", "source_row_id",
+                        "business_date", "actor_ref", "payload_hash",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            assert row["tenant_id"] == _TENANT and row["store_id"] == _STORE
+            assert row["source"] == "schedule.vacancy_replies" and row["actor_ref"] == _ACTOR
+            source = next(item for item in rows.artifacts if item["id"] == row["source_row_id"])
+            assert source["artifact_kind"] in {
+                "candidate_response", "withdrawal", "employee_objection"
+            }
+            assert source["subject_staff_id"] == source["actor_id"] == _ACTOR
+            assert row["business_date"] == rows.vacancy["shift_start_at"].date()
+            assert len(row["payload_hash"]) == 64
+            row.update(status="pending", claim_generation=0, attempts=0)
+            rows.source_receipts.append(row)
+            self.result = []
+'''
+s=s.replace(needle,branch+needle)
+s=s.replace('    before_artifacts = deepcopy(rows.artifacts)\n','    before_artifacts = deepcopy(rows.artifacts)\n    before_receipts = deepcopy(rows.source_receipts)\n',1)
+s=s.replace('    assert rows.artifacts == before_artifacts\n','    assert rows.artifacts == before_artifacts\n    assert rows.source_receipts == before_receipts\n',1)
+needle='''    before_transactions = list(rows.transactions)
+    transition = api._case_projector.transition_in_transaction
+    staged = []
+'''
+assert s.count(needle)==1
+s=s.replace(needle,'''    before_transactions = list(rows.transactions)
+    before_receipts = deepcopy(rows.source_receipts)
+    transition = api._case_projector.transition_in_transaction
+    staged = []
+''')
+needle='''    assert rows.transactions == [*before_transactions, "rollback"]
+
+
+class CommittedSourceRows'''
+assert s.count(needle)==1
+s=s.replace(needle,'''    assert rows.transactions == [*before_transactions, "rollback"]
+    assert rows.source_receipts == before_receipts
+
+
+class CommittedSourceRows''')
+p.write_text(s)
+p=repo/paths[1];s=p.read_text()
+s=s.replace('the same transaction as the finance row','the same transaction as the source row')
+s=s.replace('''def test_only_the_two_margin_writers_create_receipts():
+    assert SUPPORTED_RECEIPT_SOURCES == frozenset({"finance.menu_costs", "finance.sales"})
+    assert is_supported_receipt_source("finance.sales")
+''','''def test_only_supported_human_finance_and_staff_writers_create_receipts():
+    assert SUPPORTED_RECEIPT_SOURCES == frozenset(
+        {"finance.menu_costs", "finance.sales", "schedule.vacancy_replies"}
+    )
+    for source in SUPPORTED_RECEIPT_SOURCES:
+        assert is_supported_receipt_source(source)
+        assert _receipt(source=source).source == source
+''')
+p.write_text(s)

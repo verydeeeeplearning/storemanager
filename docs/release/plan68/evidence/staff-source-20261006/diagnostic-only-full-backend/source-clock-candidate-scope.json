@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-06T09:11:52.743812+00:00",
+  "status": "unapplied_unexecuted_test_candidate",
+  "reason": "Required Q03 source-owner clock agreement; inspection sees a host-clock guard before current canonical source validation",
+  "tests": 2,
+  "native_tests_executed": 0,
+  "canonical_implementation_changes": 0,
+  "relationship_to_prior_full_11_failures": "unproven; no root cause or repair claimed",
+  "current_full_freeze_preserved": true,
+  "unit_candidates": 4,
+  "native_candidates": 2,
+  "last_prepared_at": "2026-10-06T09:15:56.818085+00:00"
+}

@@ -25,6 +25,7 @@ from src.domain.entities.schedule_acknowledgement import (
     ScheduleAcknowledgementConflict,
 )
 from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile
+from src.domain.entities.source_event_receipt import SCHEDULE_VACANCY_SOURCE
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ScheduleAcknowledgementPort
 from src.domain.services.async_handoff import VersionUnavailable
@@ -75,6 +76,10 @@ from src.infrastructure.api.manager_contracts import (
 )
 from src.infrastructure.persistence.manager_case_projector import (
     PostgresFeatureCaseProjector,
+)
+from src.infrastructure.persistence.source_event_receipts import (
+    insert_source_receipt,
+    vacancy_reply_receipt_payload,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.schedule_approval import (
@@ -2766,6 +2771,27 @@ class PostgresScheduleService:
         )
         return tuple(str(row["id"]) for row in cur.fetchall())
 
+    @staticmethod
+    def _record_staff_reply_source(
+        cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any], row: Mapping[str, Any]
+    ) -> None:
+        # The receipt and immutable reply share the caller's transaction. Exact
+        # historical command replay returns earlier and never creates another receipt.
+        insert_source_receipt(
+            cur,
+            tenant_id=identity.tenant_id,
+            store_id=str(vacancy["store_id"]),
+            source=SCHEDULE_VACANCY_SOURCE,
+            source_row_id=str(row["id"]),
+            business_date=vacancy["shift_start_at"].astimezone(KST).date(),
+            actor_ref=identity.actor_id,
+            payload=vacancy_reply_receipt_payload(
+                vacancy_id=str(vacancy["id"]),
+                artifact_kind=str(row["artifact_kind"]),
+                payload=row["payload"],
+            ),
+        )
+
     def submit_vacancy_response(
         self,
         identity: ProductIdentity,
@@ -2876,6 +2902,7 @@ class PostgresScheduleService:
                     )
                 # A new reply retains the same current positive authority rows
                 # until its immutable receipt commits. Replay remains read-only.
+                self._record_staff_reply_source(cur, identity, vacancy, row)
                 self._self_access(
                     cur,
                     identity,
@@ -2994,6 +3021,7 @@ class PostgresScheduleService:
                     actor_ref=identity.actor_id,
                     occurred_at=result.created_at,
                 )
+                self._record_staff_reply_source(cur, identity, vacancy, row)
                 self._self_access(
                     cur,
                     identity,
@@ -3079,6 +3107,7 @@ class PostgresScheduleService:
                     occurred_at=result.created_at,
                     evidence_refs=body.evidence_refs,
                 )
+                self._record_staff_reply_source(cur, identity, vacancy, row)
                 self._self_access(
                     cur,
                     identity,

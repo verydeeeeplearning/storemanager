@@ -35,11 +35,13 @@ class ManagerMessageInputSourcePort(Protocol):
         *,
         processor_owner: str,
         now: datetime,
-    ) -> None:
+    ) -> datetime:
         """Recheck current source, membership, names and live processing generation.
 
         This validates canonical message interpretation inputs only. Planning
         inputs additionally require their real workload/source owners.
-        Persistent sources evaluate timing on their current database clock.
+        Return the aware source-owner clock after validation and lock waits.
+        Persistent sources evaluate timing on their current database clock;
+        model freshness must use that same clock, without rebinding the input.
         """
         ...

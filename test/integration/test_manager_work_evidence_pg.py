@@ -252,6 +252,8 @@ def test_actual_evidence_reaches_bounded_planner_with_current_source_validation(
     def validate(candidate, stage):
         assert stage == "plan"
         assert candidate == adapter.planning_input(evidence, source, context, env["access"])
+        with adapter._interpretations._processing._session(env["access"]) as cur:
+            return adapter._validate_current_source(cur, source, context, env["access"])
 
     candidate = GatewayManagerIntelligence(
         planning_context, provider, source_validator=validate

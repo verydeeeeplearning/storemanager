@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-06T09:20:54.636276+00:00",
+  "type": "OperationalError",
+  "detail": "private settlement body",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 290,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 375,
+      "name": "_settle_outcome"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/runtime/test_tick_settlement_failure.py",
+      "lineno": 21,
+      "name": "fail_first"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

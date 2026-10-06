@@ -1,0 +1,83 @@
+"""Apply the proven Q03 source-clock correction without replacing prior work."""
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root = Path(__file__).parent
+manifest = json.loads((root / 'before-manifest.json').read_text())
+assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip() == '1467c311a205ccf6695fbba069afeaf0ccaa254f'
+for row in manifest['files']:
+    assert hashlib.sha256((repo / row['path']).read_bytes()).hexdigest() == row['before_sha256'], row['path']
+changes = {}
+
+def edit(path, old, new, count=1, replace_count=-1):
+    body = changes.get(path, (repo / path).read_text())
+    assert body.count(old) == count, (path, old[:100], body.count(old))
+    changes[path] = body.replace(old, new, replace_count)
+
+p = 'src/infrastructure/agents/manager_intelligence.py'
+edit(p, 'from src.domain.entities.manager_reassessment import ManagerReassessmentInput\n', 'from src.domain.entities.manager_reassessment import ManagerReassessmentInput\nfrom src.domain.entities.manager_responsibility import _aware\n')
+edit(p, 'Callable[[ManagerIntelligenceInput, str], None]', 'Callable[[ManagerIntelligenceInput, str], datetime]')
+edit(p, '        now = datetime.now(UTC)\n        if value.expires_at <= now or any(\n', '        # Production binds a current source validator. Its clock follows the\n        # source/claim locks; a worker clock cannot rebind canonical freshness.\n        now = (\n            self._source_validator(value, stage)\n            if self._source_validator is not None\n            else datetime.now(UTC)\n        )\n        _aware(now, "manager source validation time")\n        if value.expires_at <= now or any(\n', count=2, replace_count=1)
+edit(p, '        if self._source_validator is not None:\n            self._source_validator(value, stage)\n', '')
+
+p = 'src/infrastructure/composition/parts.py'
+edit(p, 'Callable[[ManagerIntelligenceInput, str], None]', 'Callable[[ManagerIntelligenceInput, str], datetime]')
+p = 'src/infrastructure/composition/runtime.py'
+edit(p, '        def validate(candidate: Any, stage: str) -> None:\n', '        def validate(candidate: Any, stage: str) -> datetime:\n')
+edit(p, '            inputs.validate_interpretation(\n                candidate,\n', '            return inputs.validate_interpretation(\n                candidate,\n')
+edit(p, '        def validate(value: Any, stage: str) -> None:\n            if stage != "plan" or source.restore(context, current).input != value:\n                raise InvalidValue("planning model source differs from its frozen preparation")\n', '        def validate(value: Any, stage: str) -> datetime:\n            if stage != "plan":\n                raise InvalidValue("planning model source differs from its frozen preparation")\n            return source.validate_input(context, current, value)\n')
+
+p = 'src/infrastructure/persistence/manager_message_input.py'
+edit(p, '        processor_owner: str,\n        now: datetime,\n    ) -> None:\n', '        processor_owner: str,\n        now: datetime,\n    ) -> datetime:\n', count=2)
+edit(p, '            self.validate_interpretation_in_transaction(\n', '            return self.validate_interpretation_in_transaction(\n')
+edit(p, '            raise PermissionDenied("interpretation input differs from its current source")\n', '            raise PermissionDenied("interpretation input differs from its current source")\n        return current.loaded_at\n')
+p = 'src/domain/interfaces/ports/manager_message_input.py'
+edit(p, '    ) -> None:\n', '    ) -> datetime:\n')
+edit(p, '        Persistent sources evaluate timing on their current database clock.\n', '        Return the aware source-owner clock after validation and lock waits.\n        Persistent sources evaluate timing on their current database clock;\n        model freshness must use that same clock, without rebinding the input.\n')
+
+p = 'src/domain/interfaces/ports/manager_plan_source.py'
+edit(p, 'from typing import TYPE_CHECKING, Protocol\n', 'from datetime import datetime\nfrom typing import TYPE_CHECKING, Protocol\n')
+edit(p, '    from src.domain.entities.manager_conversation import ConversationAccess\n', '    from src.domain.entities.manager_conversation import ConversationAccess\n    from src.domain.entities.manager_intelligence import ManagerIntelligenceInput\n')
+edit(p, 'class ManagerPlanSourcePort(Protocol):\n', 'class ManagerPlanSourcePort(Protocol):\n    def validate_input(\n        self, context: RunContext, access: ConversationAccess, value: ManagerIntelligenceInput\n    ) -> datetime:\n        """Validate exact frozen input and return the current aware source-owner clock.\n\n        Recheck producer, authority, private source, evidence and policy after\n        lock waits. The returned time is transient, never part of the preview hash.\n        """\n        ...\n\n')
+p = 'src/infrastructure/persistence/manager_plan_source.py'
+edit(p, 'from src.domain.entities.manager_conversation import ConversationAccess\n', 'from src.domain.entities.manager_conversation import ConversationAccess\nfrom src.domain.entities.manager_intelligence import ManagerIntelligenceInput\n')
+edit(p, 'from src.domain.errors import PermissionDenied\n', 'from src.domain.errors import InvalidValue, PermissionDenied\n')
+edit(p, '    def restore(self, context: RunContext, access: ConversationAccess) -> ManagerPlanPreparation:\n        return self._restore(context, access, allow_completed=False)\n', '    def validate_input(\n        self, context: RunContext, access: ConversationAccess, value: ManagerIntelligenceInput\n    ) -> datetime:\n        prepared, checked_at = self._restore(context, access, allow_completed=False)\n        if prepared.input != value:\n            raise InvalidValue("planning model source differs from its frozen preparation")\n        return checked_at\n\n    def restore(self, context: RunContext, access: ConversationAccess) -> ManagerPlanPreparation:\n        return self._restore(context, access, allow_completed=False)[0]\n')
+edit(p, '        return self._restore(context, access, allow_completed=True)\n', '        return self._restore(context, access, allow_completed=True)[0]\n')
+edit(p, '    ) -> ManagerPlanPreparation:\n        repository = self._preparer._work._interpretations\n', '    ) -> tuple[ManagerPlanPreparation, datetime]:\n        repository = self._preparer._work._interpretations\n')
+edit(p, '        with repository._processing._session(access) as cur:\n            self._fence(cur, context, access, allow_completed=allow_completed)\n        return prepared\n', '        with repository._processing._session(access) as cur:\n            self._fence(cur, context, access, allow_completed=allow_completed)\n            checked_at = self._preparer._work._validate_current_source(\n                cur, original, reference, access\n            )\n        return prepared, checked_at\n')
+
+p = 'test/unit/domain/test_runtime_contracts.py'
+edit(p, '    assert set(validate) == {"self", "value", "access", "processor_owner", "now"}\n', '    assert set(validate) == {"self", "value", "access", "processor_owner", "now"}\n    assert (\n        inspect.signature(ports.ManagerMessageInputSourcePort.validate_interpretation)\n        .return_annotation == "datetime"\n    )\n')
+edit(p, 'def test_plan68_private_planner_requires_source_and_current_actor():\n', 'def test_plan68_private_planner_requires_source_and_current_actor():\n    validate = inspect.signature(ports.ManagerPlanSourcePort.validate_input)\n    assert set(validate.parameters) == {"self", "context", "access", "value"}\n    assert validate.return_annotation == "datetime"\n')
+p = 'test/integration/test_manager_message_input_pg.py'
+edit(p, '    assert validate(source, env, value) is None\n', '    checked_at = validate(source, env, value)\n    assert snapshot.loaded_at <= checked_at <= env["admin"].execute(\n        "SELECT clock_timestamp() AS now"\n    ).fetchone()["now"]\n')
+edit(p, '    assert validate(source, value, wide) is None\n', '    checked_at = validate(source, value, wide)\n    assert snapshot.loaded_at <= checked_at <= value["admin"].execute(\n        "SELECT clock_timestamp() AS now"\n    ).fetchone()["now"]\n')
+edit(p, '        validate(source, env, candidate)\n', '        return validate(source, env, candidate)\n')
+p = 'test/integration/test_manager_plan_source_pg.py'
+edit(p, '            assert stage == "plan" and value == loader.restore(ctx, access).input\n', '            assert stage == "plan"\n            return loader.validate_input(ctx, access, value)\n')
+edit(p, 'source_validator=lambda v, s: loader.restore(ctx, access)', 'source_validator=lambda v, s: loader.validate_input(ctx, access, v)')
+edit(p, 'source_validator=lambda v, s: source.restore(ctx, access)', 'source_validator=lambda v, s: source.validate_input(ctx, access, v)')
+p = 'test/integration/test_manager_work_evidence_pg.py'
+edit(p, '        assert candidate == adapter.planning_input(evidence, source, context, env["access"])\n', '        assert candidate == adapter.planning_input(evidence, source, context, env["access"])\n        with adapter._interpretations._processing._session(env["access"]) as cur:\n            return adapter._validate_current_source(cur, source, context, env["access"])\n')
+
+edit('test/unit/agents/test_manager_model_source_clock.py', '"""Unapplied Q03 RED candidates; a source-clock return never waives freshness."""', '"""Q03 source-clock validation; canonical time never waives freshness."""')
+edit('test/integration/test_manager_model_source_clock_pg.py', '"""Unapplied Q03 RED candidate; not a diagnosis of the prior eleven full failures.', '"""Q03 source-clock regression; prior eleven full failures remain undiagnosed.')
+p = 'TESTING.md'
+body = (repo / p).read_text()
+assert 'PLAN68 Q03 canonical model-source clock (2026-10-06)' not in body
+changes[p] = body + '\n\n### PLAN68 Q03 canonical model-source clock (2026-10-06)\n\n' + 'Native RED before implementation: `test/unit/agents/test_manager_model_source_clock.py` (4 failed) and `test/integration/test_manager_model_source_clock_pg.py` (2 failed), `sourceclock-red1`, exit 1; frozen source unchanged. Interpret/plan validators now return the aware source-owner validation clock; input expiry and basis freshness use it before each provider call. Native integration freezes only the guard worker clock by ±1 day while real source/claim reads retain DB time. No expiry grace or preview/hash rebinding. GREEN and owning security gates are pending. This independently proven Q03 defect does not diagnose the earlier eleven partial-full failures.\n'
+
+assert not (root / 'applied-green.json').exists()
+rows=[]
+for path, body in changes.items():
+    target=repo/path
+    before=target.read_bytes()
+    target.write_text(body)
+    rows.append({'path': path, 'before_sha256': hashlib.sha256(before).hexdigest(), 'after_sha256': hashlib.sha256(target.read_bytes()).hexdigest()})
+(root/'applied-green.json').write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(), 'files':rows, 'red_failed':6, 'original_full_cause':'unresolved'},indent=2)+'\n')
+print(json.dumps({'changed':len(rows), 'paths':[r['path'] for r in rows]}))

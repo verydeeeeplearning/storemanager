@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-06T06:27:08.091645+00:00",
+  "updated_at": "2026-10-06T10:40:21.168158+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -1506,91 +1506,8 @@
       "limitations": "K08-A/M2 and U05 read/registered next-check only. Scoped G5/mutation/browser evidence and recorded gaps apply. Not whole Q03/U05/M3/all49/21 requirements or LOCAL/PILOT/EXPAND/external rollout."
     }
   ],
-  "next_action": "Continue actual F03 approval→committed shifts/read/recovery, then partial time coordination/participant acknowledgement and remaining M3/M4/M5/M6. Latest full exit1 retained; queue/sensor fixes scoped47 and staff new-response authority scoped209/0skip, no gate promotion.",
-  "running_checks": [
-    {
-      "at": "2026-10-05T03:55:33.919679+00:00",
-      "command": "pnpm run verify:full",
-      "scope": "one core PG pytest session storeos_k05 plus approved synthetic KP; code frozen",
-      "log": "/tmp/storemanager-plan68-verify-full-clean.txt",
-      "status": "interrupted_diagnostic",
-      "exit_code": 2,
-      "summary": "2 failed,2423 passed,36 skipped; SIGINT after observed failures and review blocker; frozen file hashes unchanged; not gate evidence"
-    },
-    {
-      "at": "2026-10-05T04:08:39.245270+00:00",
-      "command": "pnpm run e2e:manager",
-      "scope": "dedicated synthetic storeos_dev_plan68_e2e, fake libpq service env, retries0",
-      "log": "/tmp/storemanager-plan68-manager-e2e-child-env-final.txt",
-      "status": "completed_with_failures",
-      "exit_code": 1,
-      "summary": "9passed2failed; quota max100/current100 in repeatedly used synthetic DB; preserve diagnostic DB, fresh same cap for rerun"
-    },
-    {
-      "at": "2026-10-05T04:15:37.649367+00:00",
-      "command": "pnpm run e2e:manager",
-      "scope": "fresh synthetic storeos_dev_plan68_e2e, quota100, fake libpq service env, retries0",
-      "log": "/tmp/storemanager-plan68-manager-e2e-fresh-final.txt",
-      "status": "completed",
-      "exit_code": 0,
-      "summary": "11passed1.3m,retries0; fresh synthetic same quota100,fake libpq service env"
-    },
-    {
-      "at": "2026-10-05T04:19:10.487512+00:00",
-      "command": "pnpm run verify:full",
-      "scope": "frozen2905 files; real uv.lock check; one storeos_k05 PG session; approved synthetic KP",
-      "log": "/tmp/storemanager-plan68-verify-full-final.txt",
-      "status": "completed_with_failures",
-      "observed_at": "2026-10-05T04:35:51+00:00",
-      "summary": "Static passed; backend9failed9975passed40skipped10warnings1882.78s. One reassessment baseline storage_error; Bash3.2 syntax, effective label and exact synthetic DB sensors; five E2E package-shadow imports. No full gate pass; later web/build/security short-circuited.",
-      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-final.json",
-      "exit_code": 1,
-      "finished_recorded_at": "2026-10-05T05:01:37.603051+00:00"
-    },
-    {
-      "at": "2026-10-05T05:14:23+00:00",
-      "command": "pnpm run verify:full",
-      "scope": "frozen2925 including deploy; actual lock check; one storeos_k05 PG session and approved synthetic KP",
-      "log": "/tmp/storemanager-plan68-verify-full-after-repairs.txt",
-      "session_id": 51498,
-      "status": "completed_with_failures",
-      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-full-repairs.json",
-      "exit_code": 1,
-      "finished_recorded_at": "2026-10-05T05:54:22.164221+00:00",
-      "summary": "Static passed; backend2failed9989passed40skipped10warnings1896.52s. Root PYTEST_ADDOPTS=-v changed nested collect-only node-id format and two count sensors parsed zero. Same frozen code with PYTEST_ADDOPTS unset: owning3passed exit0. Later web/build/security short-circuited; no full pass."
-    },
-    {
-      "at": "2026-10-05T05:55:09.219718+00:00",
-      "command": "pnpm run verify:full",
-      "scope": "Same frozen2925 code; actual uv.lock check; one storeos_k05 PG session and approved synthetic KP; PYTEST_ADDOPTS/UV_FROZEN/libpq service-options unset",
-      "log": "/tmp/storemanager-plan68-verify-full-standard-env.txt",
-      "session_id": 71326,
-      "status": "completed_with_failures",
-      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-full-repairs.json",
-      "observed_at": "2026-10-05T06:16:37.302293+00:00",
-      "observed_failures": 1,
-      "summary": "Static passed (actual uv.lock/Ruff/format1896/mypy734); backend1failed9990passed40skipped10warnings1903.42s. Governance source-drift return artifact did not raise conflict. Root2925 source hashes unchanged. Web/build/security short-circuited; no full gate pass.",
-      "exit_code": 1,
-      "finished_recorded_at": "2026-10-05T06:36:15.503556+00:00",
-      "evidence_artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-standard-env-failed.txt",
-      "evidence_sha256": "2b5766e7c177bdafadd7ff3d0c1a45cd4cd4ba2275353267baaa787ef76babdb"
-    },
-    {
-      "at": "2026-10-05T06:52:39.502484+00:00",
-      "session_id": 38879,
-      "command": "pnpm run verify:full",
-      "status": "completed",
-      "scope": "one synthetic corePG/KP session; standard env; one strengthened existing governance source-inclusion test; all2925 source frozen",
-      "log": "/tmp/storemanager-plan68-verify-full-governance-precondition.txt",
-      "freeze_manifest": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-code-freeze-governance-precondition.json",
-      "summary": "Static1896/mypy734; backend9991passed40skipped10warnings; web2870passed6skipped/lint0errors33warnings; mobile61/mock7/type/OpenAPI; Next build; security1184passed8847deselected10warnings. Code freeze2925:2924unchanged,Next-generated next-env type path1. Literal verify:full exit0; interpreter pool-finalization warnings retained.",
-      "observed_at": "2026-10-05T07:17:38.593449+00:00",
-      "exit_code": 0,
-      "finished_recorded_at": "2026-10-05T07:30:32.814888+00:00",
-      "artifact": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/evidence/plan68-q03/full-governance-precondition-passed.txt",
-      "log_sha256": "08a6c0c0cfcd02543b344f3a615c154792c450c95cb230808be0a46afe1dbf1a"
-    }
-  ],
+  "next_action": "Continue actual read-only accepted-review restoration, then typed finite recurring responsibility acceptance/activation/default wakeups/linked-child stop reconciliation; keep separate reassessment clock, K09 preparation week, full K15, remaining M3/M4/M5/M6 and 49/21 acceptance open. New clean literal full and prior failed/diagnostic runs are qualified in staff-source-20261006 evidence; no gate/task promotion.",
+  "running_checks": [],
   "checkpoint": "u08-final-employee-authority-20261005-macmini.md",
   "completed_checks": [
     {
@@ -2771,6 +2688,55 @@
         "Legacy receipt compatibility and accepted-intent reload UX",
         "Current clean literal verify:full and whole49/21/M3+/LOCAL/PILOT/EXPAND",
         "Actual external model/provider/device quality"
+      ],
+      "whole_goal_promotions": 0
+    },
+    {
+      "at": "2026-10-06T10:40:21.168158+00:00",
+      "scope": "Actual employee response/withdrawal/objection writes the minimal pending source receipt in the same transaction. Exact old command replay adds nothing. Existing inbox consumes actual source and rechecks exact staff/store/row/hash. Service-only immutable preparation+accepted F03 same-cycle-week targets feed the original Case CAS/wakeup. F03 read model uses aggregate count/hash/time without private employee reasons or identity.",
+      "evidence": "docs/release/plan68/k07-staff-source-20261006-macmini.md",
+      "checks": {
+        "sourceclock-static1": {
+          "exit_code": 0,
+          "sha256": "5cfc42431b415827e11d6afd37ff221c8dc66066af23caf853a21b61d57a943e"
+        },
+        "sourceclock-related1": {
+          "exit_code": 0,
+          "sha256": "fb3b537490f989cd8b0544380e0cdbd4a5d088e5f4e71140a945e1a6d2df5174"
+        },
+        "sourceclock-harness1": {
+          "exit_code": 0,
+          "sha256": "afbdc37afc3ae8e7f18840f065cd97818a945717f2e6ebefc97faa10f5629b51"
+        }
+      },
+      "literal_full": {
+        "exit_code": 0,
+        "sha256": "0932163fe39d36c73e17db1fe55d270433363a569a9fd2fa38a027f7d669fbb3",
+        "node_counts": {
+          "backend": {
+            "selected": 11322,
+            "passed": 11282,
+            "skipped": 40,
+            "failed": 0,
+            "finished_utc": "2026-10-06T10:24:40.518697+00:00"
+          },
+          "security": {
+            "selected": 1451,
+            "passed": 1451,
+            "skipped": 0,
+            "failed": 0,
+            "finished_utc": "2026-10-06T10:38:50.938503+00:00"
+          }
+        }
+      },
+      "limits": [
+        "All K07 provider/other source producers and measured delivery/recheck window/budgets",
+        "K09 preparation same accepted business week rejection (consumer now rejects wrong-week targets)",
+        "Read-only accepted-intent reload UX and authorized goal summary",
+        "Parent responsibility acceptance/activation/default wakeups/stop reconciliation/completion",
+        "All K15 private conversation/evidence/checkpoint/trace inventory/retention/purge",
+        "Remaining M3/M4/M5/M6 and all49 tasks/21 user acceptance criteria",
+        "Actual external model quality/real customer-device pilot/external delivery"
       ],
       "whole_goal_promotions": 0
     }

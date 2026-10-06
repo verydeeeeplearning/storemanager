@@ -1,0 +1,57 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');p=r/'test/integration/test_schedule_reply_source_events_pg.py';base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source');(base/'source-events-before-date.py.txt').write_bytes(p.read_bytes())
+s=p.read_text().replace('from datetime import datetime','from datetime import UTC, datetime, timedelta')
+s=s.replace('import pytest','import pytest\nfrom src.infrastructure.api.schedules import VacancyResponseBody')
+s=s.replace('    contact_source as contact_source,','    StaffingGateway,\n    contact_source as contact_source,')
+s=s.replace('from test.builders import make_identity','from dataclasses import replace\n\nfrom test.builders import make_identity')
+marker='''\ndef receipt(item, source_id):'''
+new='''
+@pytest.fixture(autouse=True)
+def matching_staffing_date(monkeypatch, request):
+    # Only the controlled model's initial business date changes. The intake,
+    # planning, confirm and evidence owners still create every actual source row.
+    complete = StaffingGateway.complete
+    offset = getattr(request, "param", 2)
+
+    def complete_for_period(self, *args, **kwargs):
+        result = complete(self, *args, **kwargs)
+        if result.tool_calls[0].name == "ManagerInterpretationOutput":
+            result.tool_calls[0].arguments["items"][0]["business_date"] = (
+                datetime.now(UTC) + timedelta(days=offset)
+            ).date().isoformat()
+        return result
+
+    monkeypatch.setattr(StaffingGateway, "complete", complete_for_period)
+
+'''
+assert s.count(marker)==1;s=s.replace(marker,'\n'+new+marker)
+s+='''
+
+@pytest.mark.parametrize("matching_staffing_date", [-14], indirect=True)
+def test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week(inquiry):
+    item = inquiry
+    ready(item, "response")
+    prepare(item)
+    saved = command(item, "response", "staff-source:wrong-week")
+    assert PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id)) == []
+
+
+def test_a_candidate_outside_the_reviewed_recipient_list_does_not_wake_the_work(inquiry):
+    item = inquiry
+    ready(item, "response")
+    prepare(item, contact=replace(item.contact, recipient_ids=item.recipients[:1]))
+    saved = item.service.submit_vacancy_response(
+        replace(item.owner, actor_id=item.recipients[1], role="staff"),
+        vacancy_id=item.vacancy,
+        body=VacancyResponseBody(response="available", idempotency_key="staff-source:other"),
+    )
+    assert PostgresSourceEventTargets(item.source.env["app"]).find(receipt(item, saved.id)) == []
+    _service_principal(item.source.env)
+    report = _stage(item.source.env).run(item.owner.tenant_id)
+    assert report.errors == ()
+    assert report.outcomes == ((receipt(item, saved.id).receipt_id, "no_target"),)
+    assert item.admin.execute(
+        "SELECT count(*) AS n FROM agent_manager_events WHERE source='schedule.vacancy_replies'"
+    ).fetchone()["n"] == 0
+'''
+p.write_text(s);print(p)

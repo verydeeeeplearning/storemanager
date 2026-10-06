@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from psycopg.errors import InsufficientPrivilege
 from psycopg.rows import dict_row
+from src.domain.services.korea_time import KST
 from src.infrastructure.api.schedules import (
     DetectVacanciesBody,
     VacancyFairnessReviewBody,
@@ -29,6 +30,7 @@ def detect(item):
             "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
         )
         .fetchone()["shift_start_at"]
+        .astimezone(KST)
         .date()
     )
     item.service.detect_vacancies(

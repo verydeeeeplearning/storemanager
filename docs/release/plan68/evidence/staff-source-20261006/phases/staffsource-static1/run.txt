@@ -1,0 +1,39 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+E501 Line too long (118 > 100)
+ --> src/application/use_cases/consume_manager_source_events.py:4:71
+  |
+3 | 순서는 다음과 같다. 먼저 영수증을 claim 하고, 원천 행과 대조해 맞지 않으면 격리한다. 다음으로
+4 | 원천에 결속된 F05 업무 또는 정확한 회신을 요청한 F03 접수 업무를 찾고, 업무마다 `source.fact_changed` 사건을 기록한다.
+  |                                                                                                     ^^^^^^^^^^^^^^^^^^
+5 | 마지막으로 사용자 결정이 허용하는 업무만 다음 재확인을 앞당기거나 자료 대기 monitoring 으로
+6 | 전환한다. 모델을 부르지 않으며, 재확인 실행은 같은 tick 의 K06 단계가 맡는다.
+  |
+
+E501 Line too long (116 > 100)
+ --> src/domain/interfaces/ports/manager_source_events.py:3:74
+  |
+1 | """PLAN68 K07 원천 사건 inbox 의 포트.
+2 |
+3 | tick 의 inbox 단계는 인간 finance 입력 또는 직원 회신과 같은 commit 에 남은 영수증을 claim 하고, 원천 행과 대조한 뒤
+  |                                                                                                      ^^^^^^^^^^^^^^^
+4 | 대상 업무마다 `source.fact_changed` 사건을 기록한다. 다음으로 업무의 다음 재확인을 앞당기거나
+5 | '자료 대기 monitoring'으로 전환한다. 재확인 자체는 같은 tick 의 K06 단계가 실행한다.
+  |
+
+E501 Line too long (106 > 100)
+  --> src/domain/services/manager_event_mapping.py:32:65
+   |
+30 | @dataclass(frozen=True, slots=True)
+31 | class SourceEventTarget:
+32 |     """영수증이 닿는 업무 하나. 원천별로 결속한 F05 업무 또는 정확한 회신을 요청한 F03 업무만 대상이다."""
+   |                                                                                                     ^^^^^^
+33 |
+34 |     case_id: str
+   |
+
+Found 3 errors.
+ ELIFECYCLE  Command failed with exit code 1.

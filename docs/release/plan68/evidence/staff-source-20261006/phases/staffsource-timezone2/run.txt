@@ -1,0 +1,83 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0] _
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='d24c922c-7ae2-405a-9555-a29b382a9fa7', cycle='e07d8b64-0a27-4dbe-9ace-f8e06c56b513')
+
+    @pytest.mark.parametrize("inquiry", [{"shift_hour": 23, "followup_seconds": 1800}], indirect=True)
+    def test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight(inquiry):
+        item = inquiry
+        ready(item, "response")
+>       saved = command(item, "response", "staff-source:korea-midnight")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_reply_receipts_pg.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_reply_receipts_pg.py:40: in command
+    return item.service.submit_vacancy_response(
+src/infrastructure/api/schedules.py:2814: in submit_vacancy_response
+    affected, related_candidate, _ = self._self_vacancy_relation(cur, identity, vacancy)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.api.schedules.PostgresScheduleService object at 0x110025a70>
+cur = <psycopg.Cursor [closed] [BAD] at 0x10feee690>
+identity = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='1b6fac79-874d-4199-aeb6-a361355312d1', role='staff', store_id='aaaaaaaa-1111-1111-1111-111111111111')
+vacancy = {'id': UUID('d24c922c-7ae2-405a-9555-a29b382a9fa7'), 'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'store...: UUID('aaaaaaaa-1111-1111-1111-111111111111'), 'affected_shift_id': UUID('ebe51940-11e3-4fc9-8ec4-4e56edda684b'), ...}
+
+    def _self_vacancy_relation(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> tuple[bool, Mapping[str, Any] | None, Mapping[str, Any] | None]:
+        """The same current membership and request relation gates every self endpoint."""
+        self._self_access(cur, identity, str(vacancy["store_id"]))
+        cur.execute(
+            "SELECT snapshot_id,candidate_eligible FROM "
+            "app.schedule_vacancy_own_candidate(%s::uuid,%s::uuid)",
+            (identity.tenant_id, str(vacancy["id"])),
+        )
+        projection = cur.fetchone()
+        snapshot = {"id": projection["snapshot_id"]} if projection is not None else None
+        candidate: Mapping[str, Any] | None = (
+            {"eligible": projection["candidate_eligible"]} if projection is not None else None
+        )
+        affected = str(vacancy["staff_id"]) == identity.actor_id
+        if not affected and candidate is None:
+>           raise PermissionDenied("staff may read or change only related schedule vacancies")
+E           src.domain.errors.PermissionDenied: staff may read or change only related schedule vacancies
+
+src/infrastructure/api/schedules.py:1306: PermissionDenied
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T07:14:44.401796+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "duration_ms": 88, "method": "GET", "path": "/v1/manager/intents", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T07:14:44.402560+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=9058113c-0133-4581-a006-7604ab493877 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T07:14:44.484406+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "event": "http_access", "duration_ms": 81, "method": "POST", "path": "/v1/manager/intents/confirm", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T07:14:44.485075+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=9058113c-0133-4581-a006-7604ab493877 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.28s setup    test/integration/test_schedule_reply_receipts_pg.py::test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]
+0.02s call     test/integration/test_schedule_reply_receipts_pg.py::test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1100e43b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x1100e43b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

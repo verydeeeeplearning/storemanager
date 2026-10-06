@@ -1,0 +1,113 @@
+from pathlib import Path
+import shutil
+b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task');root=b/'plan68-staff-source/browser';assert not root.exists();(root/'fixtures').mkdir(parents=True);(root/'tests').mkdir();shutil.copyfile(b/'plan68-artifact-privacy/browser/fixture-state.json',root/'fixture-state.json')
+(root/'fixtures/source.py').write_text('''"""Exact existing synthetic source flow; no reseed, broad tick or external model."""
+from pathlib import Path
+from datetime import datetime,timezone
+from uuid import UUID
+import sys,json,os,hashlib
+sys.path.insert(0,'/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures')
+from contact_app import baseline,probe,connection,configure,cli,DEV_TENANT_ID,REPO,digest
+from psycopg.rows import dict_row
+from src.infrastructure.composition import parts
+from src.infrastructure.composition.runtime import build_manager_message_runtime
+ROOT=Path(__file__).resolve().parents[1]
+state=json.loads((ROOT/'fixture-state.json').read_text());CASE=state['contact_preparation']['case_id'];assert CASE==state['contact_body']['case_id']==state['contact_preparation']['manager_contact_preview']['manager_binding']['subject_id']
+def oracle(admin):
+ with connection(admin,row_factory=dict_row) as c:
+  case=c.execute('SELECT lifecycle,version,next_check_at,owner_kind FROM manager_cases WHERE case_id=%s',(CASE,)).fetchone()
+  receipts=c.execute("SELECT receipt_id,source_row_id,status,payload_hash,outcome,actor_ref FROM agent_source_event_receipts WHERE tenant_id=%s AND source='schedule.vacancy_replies' ORDER BY receipt_id",(DEV_TENANT_ID,)).fetchall()
+  events=c.execute("SELECT event_id,correlation_ref,payload_ref,payload_hash FROM agent_manager_events WHERE tenant_id=%s AND source='schedule.vacancy_replies' ORDER BY event_id",(DEV_TENANT_ID,)).fetchall()
+  commitments=c.execute("SELECT commitment_id,status,due_at,source_ref FROM agent_wakeup_commitments WHERE tenant_id=%s AND subject_id=%s ORDER BY commitment_id",(DEV_TENANT_ID,CASE)).fetchall()
+ return json.loads(json.dumps({'case':case,'receipts':receipts,'events':events,'commitments':commitments,'baseline':baseline(admin),'app':probe(admin,state['contact_preparation']['run_id'])},default=str))
+def prepare(app,admin):
+ assert not (ROOT/'migration-receipt.json').exists() and not (ROOT/'flow-state.json').exists()
+ before=oracle(admin)
+ assert before['case']['lifecycle']=='detected' and before['case']['owner_kind']=='agent'
+ assert not before['receipts'] and not before['events'] and not before['commitments']
+ with connection(admin,row_factory=dict_row) as c,c.transaction():
+  assert c.execute("SELECT to_regprocedure('app.manager_schedule_reply_targets(uuid,uuid,uuid)') AS id").fetchone()['id'] is None
+  assert c.execute("SELECT count(*) AS n FROM agent_source_event_receipts WHERE status IN ('pending','processing')").fetchone()['n']==0
+  assert c.execute("SELECT count(*) AS n FROM proactive_service_principals WHERE tenant_id=%s AND revoked_at IS NULL",(DEV_TENANT_ID,)).fetchone()['n']==1
+  artifacts=c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()
+  source=REPO/'src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql'
+  c.execute(source.read_text())
+  assert c.execute('SELECT * FROM schedule_vacancy_artifacts ORDER BY id').fetchall()==artifacts
+ assert oracle(admin)==before
+ result={'migration':source.name,'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'before':before,'all_prior_data_unchanged':True}
+ (ROOT/'migration-receipt.json').write_text(json.dumps(result,indent=2)+'\\n');return result
+class ForbiddenModel:
+ def complete(self,*args,**kwargs):raise AssertionError('source-event receipt consumption must not invoke any model')
+def consume(app,admin,source_id):
+ source_id=str(UUID(source_id));flow=json.loads((ROOT/'flow-state.json').read_text());assert source_id==flow['source_id']
+ before=oracle(admin);assert len(before['receipts'])==1 and len(before['events'])==0
+ assert before['receipts'][0]['source_row_id']==source_id and before['receipts'][0]['status']=='pending'
+ with connection(admin,row_factory=dict_row) as c:
+  pending=c.execute("SELECT source_row_id::text AS id FROM agent_source_event_receipts WHERE status IN ('pending','processing')").fetchall()
+  assert pending==[{'id':source_id}], 'another pending source must be preserved, not consumed'
+ factory=configure(app,admin);os.environ.update(MANAGER_WAKEUPS_ENABLED='1',MANAGER_SOURCE_EVENTS_ENABLED='1',MANAGER_REASSESSMENT_ENABLED='0')
+ manager=build_manager_message_runtime(factory,artifacts=parts.build_runtime_artifact_resolver(),mcp_runtime=None,gateway=ForbiddenModel(),worker_id='staff-source-browser:restart')
+ assert manager is not None and manager.wakeup_pass is not None and manager.source_event_pass is not None
+ report=manager.source_event_pass(DEV_TENANT_ID)
+ assert report.errors==() and report.outcomes==((before['receipts'][0]['receipt_id'],'applied'),),report
+ after=oracle(admin);assert after['baseline']==before['baseline'] and after['app']==before['app']
+ assert len(after['events'])==1 and len(after['receipts'])==1 and after['receipts'][0]['status']=='done'
+ assert after['case']['lifecycle']=='monitoring' and after['case']['version']==before['case']['version']+1
+ assert len(after['commitments'])==1 and after['commitments'][0]['status']=='active' and after['commitments'][0]['due_at']==after['case']['next_check_at']
+ replay=manager.source_event_pass(DEV_TENANT_ID);assert replay.errors==() and replay.outcomes==() and oracle(admin)==after
+ result={'at':datetime.now(timezone.utc).isoformat(),'source_id':source_id,'independent_process':True,'normal_default_source_builder':True,'normal_case_cas_and_wakeup':True,'broad_tick_not_run':True,'new_recheck_run_count':0,'model_calls':0,'external_sends':0,'before':before,'after':after}
+ (ROOT/'consumption-receipt.json').write_text(json.dumps(result,indent=2)+'\\n');return result
+def main(command,app,admin,args):
+ if command=='prepare' and not args:return prepare(app,admin)
+ if command=='probe' and not args:return oracle(admin)
+ if command=='consume' and len(args)==1:return consume(app,admin,args[0])
+ raise RuntimeError('unsupported exact staff source fixture operation')
+if __name__=='__main__':cli(main)
+''')
+# Read-only local state schema chooses the prior actually accepted Case ID, never guesses.
+import json
+state=json.loads((root/'fixture-state.json').read_text());assert state['contact_preparation']['case_id']=='e7373537-99d8-5a0d-af7d-fc0742c8566c',list(state)
+(root/'playwright.config.ts').write_text('''import { join } from 'node:path';
+import frozen from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/playwright.config';
+const root='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser';
+const phase=process.env.STAFF_SOURCE_PHASE; if(!['receipt','result'].includes(phase??''))throw new Error('exact source phase required');
+export default {...frozen,testDir:join(root,'tests'),testMatch:/staff-source\\.spec\\.ts/,workers:1,retries:0,timeout:180000,
+ reporter:[['list'],['html',{outputFolder:join(root,'artifacts',phase!,'report'),open:'never'}]],
+ outputDir:join(root,'artifacts',phase!,'results'),projects:[{...frozen.projects[0],name:`staff-source-${phase}`}]};
+''')
+(root/'tests/staff-source.spec.ts').write_text('''import { test,expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { readFileSync,mkdirSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { MANAGER_APP_DSN,MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+const root='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser';const repo='/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';const phase=process.env.STAFF_SOURCE_PHASE!;
+function fixture(command:string):any {const r=spawnSync('uv',['run','--frozen','--no-sync','python',join(root,'fixtures/source.py'),command,MANAGER_APP_DSN,MANAGER_ADMIN_DSN],{cwd:repo,encoding:'utf8',timeout:90000,shell:false,env:{...managerTestChildEnv(process.env,MANAGER_APP_DSN,MANAGER_ADMIN_DSN),UV_CACHE_DIR:'/tmp/storemanager-m3-uv-cache',UV_NO_SYNC:'1',PYTHONDONTWRITEBYTECODE:'1'}});expect(r.status,r.stderr||r.error?.name).toBe(0);return JSON.parse(r.stdout);}
+test('직원 실제 회신 기록을 보존하고 독립 소비 프로세스 뒤 같은 업무의 재확인 약속을 읽는다',async({browser})=>{
+ const state=JSON.parse(readFileSync(join(root,'fixture-state.json'),'utf8'));const caseId=state.contact_preparation.case_id;mkdirSync(join(root,'artifacts',phase),{recursive:true});
+ if(phase==='receipt')expect(fixture('prepare').all_prior_data_unchanged).toBe(true);
+ const before=fixture('probe');const staff=await identity(browser,'staffA',true);const owner=await identity(browser,'owner');const other=await identity(browser,'staffB',true);
+ try {
+  await staff.page.goto(`/work/vacancies/${state.vacancy_id}`);await expect(staff.page.locator('.staff-contact-body')).toHaveText(state.contact_body.message);
+  if(phase==='receipt') {
+   const sent=staff.page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===`/api/vacancies/${state.vacancy_id}/responses/me`);
+   await staff.page.getByRole('button',{name:'시간 확인 필요',exact:true}).click();const first=await sent;expect(first.status()).toBe(201);const saved=await first.json();const body=first.request().postDataJSON();
+   writeFileSync(join(root,'flow-state.json'),JSON.stringify({source_id:saved.id,body,case_id:caseId,vacancy_id:state.vacancy_id,before},null,2));
+   for(let replay=0;replay<2;replay++){const repeated=await staff.context.request.post(`/api/vacancies/${state.vacancy_id}/responses/me`,{data:body});expect(repeated.status()).toBe(201);expect(await repeated.json()).toEqual(saved);}
+   await expect(staff.page.getByText('시간 확인을 요청했습니다',{exact:true})).toBeVisible();const after=fixture('probe');expect(after.receipts).toHaveLength(1);expect(after.receipts[0].source_row_id).toBe(saved.id);expect(after.receipts[0].status).toBe('pending');expect(after.events).toHaveLength(0);expect(after.case).toEqual(before.case);expect(after.baseline).toEqual(before.baseline);expect(after.app).toEqual(before.app);
+   writeFileSync(join(root,'artifacts',phase,'receipt.json'),JSON.stringify({source_id:saved.id,three_exact_responses_one_receipt:true,pending_until_separate_process:true,all_old_graph_runs_v8_ack_shifts_app_unchanged:true},null,2));
+  } else {
+   const consumed=JSON.parse(readFileSync(join(root,'consumption-receipt.json'),'utf8'));expect(consumed.independent_process).toBe(true);expect(consumed.model_calls).toBe(0);expect(consumed.external_sends).toBe(0);
+   await expect(staff.page.getByText('시간 확인을 요청했습니다',{exact:true})).toBeVisible();await expect(staff.page.getByText('검토 결과: 기존 요청 유지',{exact:true})).toBeVisible();
+   const result=await owner.context.request.get(`/api/manager/cases/${caseId}`);expect(result.status()).toBe(200);const detail=await result.json();expect(detail.case.case_id).toBe(caseId);expect(detail.case.lifecycle).toBe('monitoring');expect(detail.next_check_state).toBe('scheduled');expect(detail.next_check_commitment_id).toBe(consumed.after.commitments[0].commitment_id);const after=fixture('probe');expect(after).toEqual(consumed.after);
+   writeFileSync(join(root,'artifacts',phase,'acceptance.json'),JSON.stringify({case_id:caseId,source_id:consumed.source_id,independent_post_browser_source_consumption:true,actual_owner_case_get200:true,next_check_state:'scheduled',source_event_count:1,source_receipt_count:1,wakeup_count:1,actual_recheck_run_in_browser:0,model_calls:0,external_sends:0,original_v8_ack_graph_shifts_app_preserved:true},null,2));
+  }
+  const denied=await other.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect([403,404]).toContain(denied.status());for(const width of [320,375,390]){await staff.page.setViewportSize({width,height:844});expect(await staff.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);await staff.page.screenshot({path:join(root,'artifacts',phase,`staff-source-${width}.png`),fullPage:true});}
+ } finally {await staff.context.close();await owner.context.close();await other.context.close();}
+});
+''')
+# Reuse audited cold-browser orchestration, but exact own gates/phase/env and file scopes.
+s=(b/'plan68-artifact-privacy/browser/run.py').read_text();s=s.replace('tag=sys.argv[1];assert','phase=sys.argv[2];assert phase in {\'receipt\',\'result\'}\ntag=sys.argv[1];assert');s=s.replace("('artifactprivacy-static3','artifactprivacy-related2','artifactprivacy-harness1')","('staffsource-static2','staffsource-related1','staffsource-harness1')");s=s.replace("env.update(UV_CACHE_DIR=","env.update(STAFF_SOURCE_PHASE=phase,UV_CACHE_DIR=");s=s.replace("'scope':'Additive privacy migration preserves original v8/ACK/current APP. Existing own calendar/message/response; actual staff review request->owner review->own minimal outcome; raw app staff RLS and helper current scope. No new model/provider or publication.'","'scope':'Existing actual APP staff question reply -> one durable receipt after3exact posts. Separate cold consumption process -> same accepted F03 Case event/monitoring/wakeup; cold result browser reads scheduled commitment. Prior v8/ACK/all graph rows/shifts/APP preserved. Default actual recheck run proved separately in native owning test; broad browser tick deliberately not run to preserve other work.'")
+(root/'run.py').write_text(s)
+print(root)

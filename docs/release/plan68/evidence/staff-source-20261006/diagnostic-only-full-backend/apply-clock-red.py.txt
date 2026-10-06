@@ -1,0 +1,37 @@
+"""Unexecuted: add six actual source-clock RED candidates after the diagnostic ends."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+REPO = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ROOT = Path(__file__).parent
+WORK = ROOT.parent
+terminal = json.loads((WORK / 'plan68-canonical-phases/staffsource-backend-diagnostic1/result.json').read_text())
+assert terminal['status'] == 'completed' and terminal['source_changed'] == []
+workers = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+assert not [line for line in workers.splitlines()
+            if str(REPO) in line and any(word in line for word in
+                ('uvicorn', 'next dev', 'playwright test', 'pytest'))
+            and 'python3 -' not in line], 'Do not disturb another canonical owner'
+record = ROOT / 'applied-clock-red.json'
+assert not record.exists()
+targets = {
+    'test/unit/agents/test_manager_model_source_clock.py': ROOT / 'test_manager_model_source_clock.py.txt',
+    'test/integration/test_manager_model_source_clock_pg.py': ROOT / 'test_manager_model_source_clock_pg.py.txt',
+}
+assert all(not (REPO / p).exists() for p in targets)
+freeze = json.loads((WORK / 'plan68-canonical-phases/staffsource-backend-diagnostic1/freeze.json').read_text())
+for path, digest in freeze['files']:
+    assert hashlib.sha256((REPO / path).read_bytes()).hexdigest() == digest, path
+changes = []
+for path, source in targets.items():
+    data = source.read_bytes()
+    (REPO / path).write_bytes(data)
+    changes.append({'path': path, 'before': None, 'after_sha256': hashlib.sha256(data).hexdigest()})
+record.write_text(json.dumps({'at': datetime.now(timezone.utc).isoformat(),
+                            'changes': changes, 'implementation_changed': False,
+                            'RED_or_GREEN_executed': False,
+                            'original_eleven_failure_cause': 'unresolved; independent Q03 candidates'}, indent=2) + '\n')
+print(str(record))

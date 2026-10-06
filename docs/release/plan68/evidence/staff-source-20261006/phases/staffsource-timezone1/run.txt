@@ -1,0 +1,153 @@
+.........E..............                                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0] _
+
+fixturedef = <FixtureDef argname='inquiry' scope='function' baseid='test/integration/test_schedule_reply_receipts_pg.py'>
+request = <SubRequest 'inquiry' for <Function test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+contact_source = namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository o...1bd-9a6c-4b28f53be3dd', producer_handoff_ref='92c64f91-6966-52c5-9f48-3da437129019', business_capability_ref='peo01')))
+request = <SubRequest 'inquiry' for <Function test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]>>
+
+    @pytest.fixture
+    def inquiry(contact_source, request):
+        source = contact_source
+        admin = source.env["admin"]
+        tenant, store = source.scope.tenant_id, source.scope.store_id
+        owner = ProductIdentity(tenant, source.actor.principal_id, "owner", store)
+        service = PostgresScheduleService(source.env["app"])
+        recipients = tuple(sorted(str(uuid4()) for _ in range(2)))
+        absent, shift, attendance, vacancy = (str(uuid4()) for _ in range(4))
+        params = getattr(request, "param", {})
+        hour = params.get("shift_hour", 8) if isinstance(params, dict) else 8
+        start = (datetime.now(UTC) + timedelta(days=2)).replace(
+            hour=hour, minute=0, second=0, microsecond=0
+        )
+        end = start + timedelta(hours=4)
+        day = start.astimezone(KST).date()
+        week = day - timedelta(days=day.weekday())
+        cycle = service.create_cycle(
+            owner,
+            CreateScheduleCycleBody(
+                store_id=store, week_start=week, timezone="Asia/Seoul", idempotency_key="contact:cycle"
+            ),
+        )
+        for staff in (*recipients, absent):
+            admin.execute(
+                "INSERT INTO staff(id,tenant_id,staff_id,name,employment_status,"
+                "self_consent_ref,is_minor) VALUES (%s,%s,%s,'합성 직원','employed','synthetic',false)",
+                (str(uuid4()), tenant, staff),
+            )
+            admin.execute(
+                "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+                "VALUES (%s,%s,%s,%s,'staff','active')",
+                (str(uuid4()), tenant, staff, store),
+            )
+            service.put_availability(
+                ProductIdentity(tenant, staff, "staff", store),
+                cycle_id=cycle.id,
+                body=PutAvailabilityBody(
+                    expected_version=0,
+                    available_windows=[{"start_at": start, "end_at": end}],
+                    idempotency_key=f"avail:{staff}",
+                ),
+            )
+        admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) "
+            "VALUES (%s,%s,%s,%s,%s,%s,30,'committed')",
+            (shift, tenant, store, absent, start, end),
+        )
+        admin.execute(
+            "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+            "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
+            (attendance, tenant, store, start.date(), absent),
+        )
+        admin.execute(
+            "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,"
+            "attendance_record_id,"
+            "absence_evidence_ref,staff_id,shift_start_at,shift_end_at,payload_hash,"
+            "idempotency_key,detected_by) "
+            "VALUES (%s,%s,%s,%s,%s,'synthetic:absence',%s,%s,%s,%s,'contact:vacancy',%s)",
+            (vacancy, tenant, store, shift, attendance, absent, start, end, "a" * 64, owner.actor_id),
+        )
+        now = datetime.now(UTC)
+        contact = ContactScope(
+            ContactPurpose.TRANSACTIONAL_INFORMATION,
+            recipients,
+            ContactChannel.APP,
+            "가능한 시간을 직원 화면에서 응답해 주세요.",
+            now - timedelta(seconds=1),
+            now + timedelta(hours=1),
+            1,
+            1,
+            ContactSender(ContactSenderKind.HUMAN, owner.actor_id),
+>           now + timedelta(seconds=request.param["followup_seconds"])
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            if isinstance(getattr(request, "param", None), dict)
+            else now + timedelta(minutes=30),
+        )
+E       KeyError: 'followup_seconds'
+
+test/integration/test_manager_contact_preparation_pg.py:115: KeyError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T07:13:26.873344+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "method": "GET", "duration_ms": 88, "status": 200}
+{"severity": "INFO", "time": "2026-10-06T07:13:26.873949+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=ee417bf9-b7f7-4113-b149-968ab413678e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T07:13:26.941646+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "method": "POST", "duration_ms": 67, "status": 200}
+{"severity": "INFO", "time": "2026-10-06T07:13:26.942274+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=ee417bf9-b7f7-4113-b149-968ab413678e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.32s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+2.73s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+2.71s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[objection]
+2.64s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[hash]
+2.64s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+2.63s setup    test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14]
+2.63s setup    test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+2.62s setup    test/integration/test_schedule_reply_receipts_pg.py::test_actual_other_reply_shapes_keep_their_minimal_source_hash[partially_available]
+2.61s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+2.61s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[actor]
+=========================== short test summary info ============================
+ERROR test/integration/test_schedule_reply_receipts_pg.py::test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight[inquiry0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x110306820>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x110306820>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

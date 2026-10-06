@@ -992,7 +992,7 @@ def build_manager_intelligence(
     *,
     context: RunContext,
     gateway: ModelGatewayPort,
-    source_validator: Callable[[ManagerIntelligenceInput, str], None] | None = None,
+    source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,
 ) -> ManagerIntelligencePort | None:
     """Bind a resolver-supplied run; no source/run producer or worker readiness implied."""
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:

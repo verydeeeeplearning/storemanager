@@ -29,7 +29,7 @@ SOURCE_EVENT_COMMITMENT_PREFIX = "source-event:"
 
 @dataclass(frozen=True, slots=True)
 class SourceEventTarget:
-    """영수증이 닿는 업무 하나. 같은 매장·영업일의 F05 접수 업무만 대상이 된다."""
+    """원천별로 결속한 F05 업무 또는 정확한 회신을 요청한 F03 업무의 메타데이터."""
 
     case_id: str
     intent_id: str

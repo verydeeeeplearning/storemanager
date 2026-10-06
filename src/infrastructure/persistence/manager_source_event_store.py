@@ -1,9 +1,9 @@
-"""PLAN68 K07 원천 사건 inbox 단계의 Postgres 어댑터.
+"""PLAN68 K07 원천 사건 inbox의 Postgres 어댑터.
 
-네 포트를 구현한다. 영수증 claim 과 상태 기록은 tenant 범위 트랜잭션에서 CAS 로 한다. 대상
-업무 조회는 0151 의 좁은 조회 함수만 쓴다. 사건은 서비스 주체로 기록하고, 업무 이동은 업무
-CAS 와 원장 약속을 한 트랜잭션에서 기록한다. 시각은 DB 시계를 쓴다. 그 이유는 0150 트리거가
-due 판정에 `clock_timestamp()` 를 쓰기 때문이다.
+영수증 claim·상태 기록은 tenant 범위 CAS로 한다.
+대상 업무 조회는 원천별 0151/0168 함수를 쓴다.
+서비스 주체가 사건을 기록하고 Case CAS와 재개 원장을 함께 저장한다.
+0150의 due 검사와 맞추기 위해 DB 시계를 쓴다.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from src.domain.entities.manager_events import ManagerEvent
 from src.domain.entities.source_event_receipt import (
     MENU_COSTS_SOURCE,
     SALES_SOURCE,
+    SCHEDULE_VACANCY_SOURCE,
     SourceEventReceipt,
     SourceReceiptStatus,
     claim_receipt,
@@ -29,13 +30,14 @@ from src.domain.entities.source_event_receipt import (
     quarantine_receipt,
     source_payload_hash,
 )
-from src.domain.errors import PermissionDenied
+from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports.manager_source_events import (
     ROUND_IN_PROGRESS,
     TARGET_CHANGED,
     RoutedSourceTarget,
     TargetRoundState,
 )
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_event_mapping import (
     SourceDataMove,
     SourceEventTarget,
@@ -60,6 +62,7 @@ from src.infrastructure.persistence.manager_wakeup_store import (
 from src.infrastructure.persistence.source_event_receipts import (
     menu_cost_receipt_payload,
     sales_receipt_payload,
+    vacancy_reply_receipt_payload,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
@@ -202,6 +205,37 @@ class PostgresSourceReceiptInbox:
                     business_date=row["business_date"],
                 )
                 day = row["business_date"]
+            elif receipt.source == SCHEDULE_VACANCY_SOURCE:
+                cur.execute(
+                    "SELECT a.store_id::text AS store_id,a.vacancy_id::text AS vacancy_id,"
+                    "a.artifact_kind,a.payload,a.actor_id,a.actor_role,a.subject_staff_id,"
+                    "v.store_id::text AS vacancy_store_id,"
+                    "v.shift_start_at "
+                    "FROM schedule_vacancy_artifacts a JOIN schedule_vacancies v "
+                    "ON v.tenant_id=a.tenant_id AND v.id=a.vacancy_id "
+                    "WHERE a.tenant_id=%s AND a.id=%s",
+                    (receipt.tenant_id, receipt.source_row_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return "source_row_missing"
+                if row["store_id"] != row["vacancy_store_id"]:
+                    return "source_scope_mismatch"
+                if (
+                    row["actor_role"] != "staff"
+                    or row["actor_id"] != row["subject_staff_id"]
+                    or row["subject_staff_id"] != receipt.actor_ref
+                ):
+                    return "source_actor_mismatch"
+                try:
+                    payload = vacancy_reply_receipt_payload(
+                        vacancy_id=row["vacancy_id"],
+                        artifact_kind=row["artifact_kind"],
+                        payload=row["payload"],
+                    )
+                except (InvalidValue, TypeError, ValueError):
+                    return "source_payload_invalid"
+                day = row["shift_start_at"].astimezone(KST).date()
             else:
                 return "unsupported_source"
         if row["store_id"] != receipt.store_id or day != receipt.business_date:
@@ -258,17 +292,25 @@ class PostgresSourceReceiptInbox:
 
 
 class PostgresSourceEventTargets:
-    """`SourceEventTargetsPort`: 같은 매장·영업일의 F05 접수 업무만 돌려준다(0151)."""
+    """`SourceEventTargetsPort`: 원천별 F05(0151) 또는 정확한 F03 회신 업무(0168)를 돌려준다."""
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
     def find(self, receipt: SourceEventReceipt) -> list[RoutedSourceTarget]:
         with tenant_transaction(self._connect, receipt.tenant_id) as cur:
-            cur.execute(
-                "SELECT * FROM app.manager_source_event_targets(%s,%s,%s)",
-                (receipt.tenant_id, receipt.store_id, receipt.business_date),
-            )
+            if receipt.source == SCHEDULE_VACANCY_SOURCE:
+                cur.execute(
+                    "SELECT * FROM app.manager_schedule_reply_targets(%s,%s,%s)",
+                    (receipt.tenant_id, receipt.store_id, receipt.source_row_id),
+                )
+            elif receipt.source in {MENU_COSTS_SOURCE, SALES_SOURCE}:
+                cur.execute(
+                    "SELECT * FROM app.manager_source_event_targets(%s,%s,%s)",
+                    (receipt.tenant_id, receipt.store_id, receipt.business_date),
+                )
+            else:
+                return []
             rows = cur.fetchall()
         return [
             RoutedSourceTarget(

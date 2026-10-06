@@ -1,0 +1,200 @@
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+___ test_three_exact_staff_replays_keep_one_pending_source_receipt[response] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='a7fd7786-775a-4ec0-8fec-600c13bebef6', cycle='f9a70cb9-10d6-4c29-8fe2-f329611bb198')
+operation = 'response'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+            assert len(rows) == 1
+            (receipt,) = rows
+            source = cur.execute(
+                "SELECT artifact_kind,payload FROM schedule_vacancy_artifacts "
+                "WHERE tenant_id=%s AND id=%s",
+                (item.owner.tenant_id, original.id),
+            ).fetchone()
+            start = cur.execute(
+                "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+            ).fetchone()["shift_start_at"]
+        expected = {"vacancy_id": item.vacancy, "artifact_kind": source["artifact_kind"]}
+        if operation == "response":
+            expected["response"] = "available"
+        elif operation == "withdrawal":
+            assert previous is not None
+            expected["withdrawn_response_id"] = previous.id
+        else:
+            expected["review_required"] = True
+        assert receipt["payload_hash"] == source_payload_hash(expected)
+>       assert receipt["store_id"] == item.owner.store_id
+E       AssertionError: assert UUID('aaaaaaaa-1111-1111-1111-111111111111') == 'aaaaaaaa-1111-1111-1111-111111111111'
+E        +  where 'aaaaaaaa-1111-1111-1111-111111111111' = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='e7e235ea-fd3f-44b6-8300-afb06ca3fa5b', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111').store_id
+E        +    where ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='e7e235ea-fd3f-44b6-8300-afb06ca3fa5b', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111') = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='a7fd7786-775a-4ec0-8fec-600c13bebef6', cycle='f9a70cb9-10d6-4c29-8fe2-f329611bb198').owner
+
+test/integration/test_schedule_reply_receipts_pg.py:116: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:30:46.055267+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "duration_ms": 85, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:46.056019+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=596ec5ce-21e3-4702-a950-42e116157dfe \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:30:46.142370+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "duration_ms": 85, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:46.143027+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=596ec5ce-21e3-4702-a950-42e116157dfe "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal] __
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8a7074e8-5d66-4aa6-a021-5d654b29b7e6', cycle='6df0751e-0b80-4bd9-8b26-a3dd5f3502be')
+operation = 'withdrawal'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+            assert len(rows) == 1
+            (receipt,) = rows
+            source = cur.execute(
+                "SELECT artifact_kind,payload FROM schedule_vacancy_artifacts "
+                "WHERE tenant_id=%s AND id=%s",
+                (item.owner.tenant_id, original.id),
+            ).fetchone()
+            start = cur.execute(
+                "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+            ).fetchone()["shift_start_at"]
+        expected = {"vacancy_id": item.vacancy, "artifact_kind": source["artifact_kind"]}
+        if operation == "response":
+            expected["response"] = "available"
+        elif operation == "withdrawal":
+            assert previous is not None
+            expected["withdrawn_response_id"] = previous.id
+        else:
+            expected["review_required"] = True
+        assert receipt["payload_hash"] == source_payload_hash(expected)
+>       assert receipt["store_id"] == item.owner.store_id
+E       AssertionError: assert UUID('aaaaaaaa-1111-1111-1111-111111111111') == 'aaaaaaaa-1111-1111-1111-111111111111'
+E        +  where 'aaaaaaaa-1111-1111-1111-111111111111' = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='e882cbe4-4263-432e-8bae-564782adf575', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111').store_id
+E        +    where ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='e882cbe4-4263-432e-8bae-564782adf575', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111') = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='8a7074e8-5d66-4aa6-a021-5d654b29b7e6', cycle='6df0751e-0b80-4bd9-8b26-a3dd5f3502be').owner
+
+test/integration/test_schedule_reply_receipts_pg.py:116: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:30:48.821655+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "duration_ms": 83, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:48.822251+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=72f45f06-5a3f-458b-8961-5ce81cf85e8d \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:30:48.897614+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "duration_ms": 74, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:48.898222+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=72f45f06-5a3f-458b-8961-5ce81cf85e8d "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_three_exact_staff_replays_keep_one_pending_source_receipt[objection] ___
+
+inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='d384e209-7e82-463a-84d2-11eed8d649ec', cycle='db3b1a0b-5a7e-42d2-918a-6484dafdc394')
+operation = 'objection'
+
+    @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
+    def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
+        item = inquiry
+        previous = ready(item, operation)
+        key = f"staff-source:{uuid4()}"
+        original = command(item, operation, key)
+        assert command(item, operation, key) == command(item, operation, key) == original
+        # A separate normal app connection sees the already committed source and inbox row.
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            GucTenantScope(item.owner.tenant_id).apply(conn)
+            rows = cur.execute(
+                "SELECT * FROM agent_source_event_receipts WHERE tenant_id=%s "
+                "AND source=%s AND source_row_id=%s",
+                (item.owner.tenant_id, _SOURCE, original.id),
+            ).fetchall()
+            assert len(rows) == 1
+            (receipt,) = rows
+            source = cur.execute(
+                "SELECT artifact_kind,payload FROM schedule_vacancy_artifacts "
+                "WHERE tenant_id=%s AND id=%s",
+                (item.owner.tenant_id, original.id),
+            ).fetchone()
+            start = cur.execute(
+                "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+            ).fetchone()["shift_start_at"]
+        expected = {"vacancy_id": item.vacancy, "artifact_kind": source["artifact_kind"]}
+        if operation == "response":
+            expected["response"] = "available"
+        elif operation == "withdrawal":
+            assert previous is not None
+            expected["withdrawn_response_id"] = previous.id
+        else:
+            expected["review_required"] = True
+        assert receipt["payload_hash"] == source_payload_hash(expected)
+>       assert receipt["store_id"] == item.owner.store_id
+E       AssertionError: assert UUID('aaaaaaaa-1111-1111-1111-111111111111') == 'aaaaaaaa-1111-1111-1111-111111111111'
+E        +  where 'aaaaaaaa-1111-1111-1111-111111111111' = ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='2af320b1-18be-4d15-a3bb-6c46486ae1be', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111').store_id
+E        +    where ProductIdentity(tenant_id='11111111-1111-1111-1111-111111111111', actor_id='2af320b1-18be-4d15-a3bb-6c46486ae1be', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111') = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...=datetime.timezone.utc)), vacancy='d384e209-7e82-463a-84d2-11eed8d649ec', cycle='db3b1a0b-5a7e-42d2-918a-6484dafdc394').owner
+
+test/integration/test_schedule_reply_receipts_pg.py:116: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T06:30:51.548866+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "duration_ms": 84, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:51.549444+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=b5eb151f-ace6-4205-ad68-cedfa33dcb6b \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T06:30:51.621803+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "duration_ms": 71, "event": "http_access", "status": 200}
+{"severity": "INFO", "time": "2026-10-06T06:30:51.622435+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=b5eb151f-ace6-4205-ad68-cedfa33dcb6b "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.43s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+2.65s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[response]
+2.65s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+2.64s setup    test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+2.60s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+2.56s setup    test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[objection]
+0.08s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+0.07s call     test/integration/test_schedule_reply_receipts_pg.py::test_receipt_insert_failure_rolls_back_the_actual_staff_command[withdrawal]
+0.06s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+0.06s call     test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[response]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[withdrawal]
+FAILED test/integration/test_schedule_reply_receipts_pg.py::test_three_exact_staff_replays_keep_one_pending_source_receipt[objection]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f418a90>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f418a90>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

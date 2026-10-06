@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-06T09:11:44.116102+00:00",
+  "type": "OperationalError",
+  "detail": "private lost commit response",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 290,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 361,
+      "name": "_settle_outcome"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_runtime_settlement_recovery_pg.py",
+      "lineno": 129,
+      "name": "settle"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

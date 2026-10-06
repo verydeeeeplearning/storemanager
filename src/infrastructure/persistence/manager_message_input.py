@@ -132,9 +132,9 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
         *,
         processor_owner: str,
         now: datetime,
-    ) -> None:
+    ) -> datetime:
         with self._processing._session(access) as cur:
-            self.validate_interpretation_in_transaction(
+            return self.validate_interpretation_in_transaction(
                 cur,
                 value,
                 access,
@@ -150,7 +150,7 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
         *,
         processor_owner: str,
         now: datetime,
-    ) -> None:
+    ) -> datetime:
         current = self.load_claimed_in_transaction(
             cur,
             value.message_id,
@@ -170,3 +170,4 @@ class PostgresManagerMessageInputSource(ManagerMessageInputSourcePort):
         expected = replace(current, loaded_at=value.now, expires_at=value.expires_at)
         if value != expected.interpretation_input(scope=value.scope):
             raise PermissionDenied("interpretation input differs from its current source")
+        return current.loaded_at

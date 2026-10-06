@@ -1,6 +1,7 @@
 """PLAN68 K07 원천 사건 inbox 의 포트.
 
-tick 의 inbox 단계는 finance 저장과 같은 commit 에 남은 영수증을 claim 하고, 원천 행과 대조한 뒤
+tick 의 inbox 단계는 인간 finance 입력 또는 직원 회신과 같은 commit 에 남은 영수증을
+claim 하고, 원천 행과 대조한 뒤
 대상 업무마다 `source.fact_changed` 사건을 기록한다. 다음으로 업무의 다음 재확인을 앞당기거나
 '자료 대기 monitoring'으로 전환한다. 재확인 자체는 같은 tick 의 K06 단계가 실행한다.
 """
@@ -66,7 +67,7 @@ class SourceReceiptInboxPort(Protocol):
 
 class SourceEventTargetsPort(Protocol):
     def find(self, receipt: SourceEventReceipt) -> list[RoutedSourceTarget]:
-        """같은 매장·영업일의 F05 접수 업무를 찾는다. 다른 매장·영업일은 포함하지 않는다."""
+        """원천별 F05 매장·영업일 또는 F03 정확한 공석·검토된 수신자 업무를 찾는다."""
         ...
 
 

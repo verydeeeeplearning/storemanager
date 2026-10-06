@@ -1,0 +1,42 @@
+{
+  "started_at": "2026-10-06T07:31:45.542689+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "cwd": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "freeze_digest": "59aee08f28192468d2ef8acd38c7d3e4d0ff297d8b299a7bf376696f05e01ef1",
+  "frozen_files": 4272,
+  "root_sole_pg_owner": true,
+  "core_profile": "storeos_plan68_m3_20261005",
+  "kp_profile": "kp",
+  "report_only_plugin_sha256": "74f52a72322f2435f6163cc3fdbb7fe7ff6edeee21ab38b5aa4ecd21ff53bf96",
+  "selection_or_outcome_mutations": false,
+  "scope": "Current canonical local contract bundle through K07 staff source integration. Local full tests are distinct from whole PLAN68 user flow and actual external/model/pilot acceptance.",
+  "whole_plan68_complete": false,
+  "external_holds_preserved": true,
+  "finished_at": "2026-10-06T08:14:44.289548+00:00",
+  "exit_code": 2,
+  "source_changed": [],
+  "unexpected_changes": [],
+  "log_sha256": "e5f7620bd46e920dcf8bf428820d57f313dd27bbdedf6527b419e4d653701dbd",
+  "literal_local_verify_full_passed": false,
+  "metadata_reports": [
+    "backend-20261006T073147512962Z-39062.json",
+    "backend-20261006T073322999541Z-39147.json",
+    "backend-20261006T073323465685Z-39149.json",
+    "failure-20261006T073147512962Z-39062-01c2a0f173af8975.json",
+    "failure-20261006T073147512962Z-39062-18f9014eae5aca6c.json",
+    "failure-20261006T073147512962Z-39062-2836f70a13e205d9.json",
+    "failure-20261006T073147512962Z-39062-3b18ec73acf3e0a6.json",
+    "failure-20261006T073147512962Z-39062-416ff71b79ceab28.json",
+    "failure-20261006T073147512962Z-39062-450991e5b26c4d76.json",
+    "failure-20261006T073147512962Z-39062-60f8f7f083929641.json",
+    "failure-20261006T073147512962Z-39062-7dd85e8a71e0c23f.json",
+    "failure-20261006T073147512962Z-39062-8f26b8d4a0a41dcc.json",
+    "failure-20261006T073147512962Z-39062-c280fb33fde0dc6a.json",
+    "failure-20261006T073147512962Z-39062-edbf267be97da771.json"
+  ]
+}

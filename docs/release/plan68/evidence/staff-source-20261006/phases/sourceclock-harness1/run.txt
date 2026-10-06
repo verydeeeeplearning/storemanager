@@ -1,0 +1,29 @@
+........................................................................ [  9%]
+........................................................................ [ 19%]
+........................................................................ [ 29%]
+........................................................................ [ 39%]
+........................................................................ [ 48%]
+........................................................................ [ 58%]
+...........................................ss........................... [ 68%]
+........................................................................ [ 78%]
+........................................................................ [ 87%]
+........................................................................ [ 97%]
+..................                                                       [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.48s call     test/harness/test_manual_check_write_path_is_wired.py::test_the_write_path_has_real_callers
+2.04s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_the_port_scan_actually_finds_ports
+2.03s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_the_adapterless_port_register_does_not_outlive_the_problem
+2.02s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_no_new_port_is_declared_without_an_adapter
+2.02s call     test/harness/test_distribution_engine_gaps.py::test_receipt_ingress_keeps_the_production_reached_caller_and_shared_cursor
+1.93s call     test/harness/test_env_key_parity.py::test_writes_are_not_treated_as_reads
+1.85s call     test/harness/test_env_key_parity.py::test_src_env_reads_are_documented_in_env_example
+1.76s call     test/harness/test_env_key_parity.py::test_module_constant_env_reads_are_detected
+1.75s call     test/harness/test_env_key_parity.py::test_the_prod_fail_closed_ingest_key_is_seen
+1.66s call     test/harness/test_env_key_parity.py::test_known_wrapper_keys_present_in_src_reads
+736 passed, 2 skipped, 1 warning in 90.40s (0:01:30)

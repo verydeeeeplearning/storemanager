@@ -1,0 +1,37 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');p=r/'test/integration/test_schedule_reply_receipts_pg.py';b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/receipts-before-shapes.py.txt');assert not b.exists();b.write_bytes(p.read_bytes());s=p.read_text().replace('from dataclasses import replace','from dataclasses import replace\nfrom datetime import timedelta');s=s.replace('from src.infrastructure.persistence.tenant_scope import GucTenantScope','from src.infrastructure.persistence.manager_source_event_store import (\n    PostgresSourceReceiptInbox,\n    _decode,\n)\nfrom src.infrastructure.persistence.tenant_scope import GucTenantScope')
+s+='''
+
+@pytest.mark.parametrize("response", ["partially_available", "unavailable", "question"])
+def test_actual_other_reply_shapes_keep_their_minimal_source_hash(inquiry, response):
+    item = inquiry
+    detect(item)
+    windows = []
+    if response == "partially_available":
+        start = item.admin.execute(
+            "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+        ).fetchone()["shift_start_at"]
+        windows = [{"start_at": start, "end_at": start + timedelta(hours=1)}]
+    body = VacancyResponseBody(
+        response=response,
+        note=_PRIVATE,
+        available_windows=windows,
+        idempotency_key=f"staff-source:shape:{response}",
+    )
+    mine = replace(item.owner, actor_id=item.recipients[0], role="staff")
+    saved = item.service.submit_vacancy_response(mine, vacancy_id=item.vacancy, body=body)
+    expected = {
+        "vacancy_id": item.vacancy,
+        "artifact_kind": "candidate_response",
+        "response": response,
+    }
+    if response == "partially_available":
+        expected["available_windows"] = [window.model_dump(mode="json") for window in body.available_windows]
+    rows = item.admin.execute(
+        "SELECT * FROM agent_source_event_receipts WHERE source_row_id=%s", (saved.id,)
+    ).fetchall()
+    assert len(rows) == 1 and rows[0]["payload_hash"] == source_payload_hash(expected)
+    assert _PRIVATE not in str(rows)
+    assert PostgresSourceReceiptInbox(item.source.env["app"]).source_mismatch(_decode(dict(rows[0]))) is None
+'''
+p.write_text(s);print(p)

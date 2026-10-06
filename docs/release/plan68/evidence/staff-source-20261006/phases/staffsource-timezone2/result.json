@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T07:14:40.237343+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_schedule_reply_receipts_pg.py::test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight",
+    "-q"
+  ],
+  "freeze_digest": "32e7eacb5c6caf3f98743856d92fab9bec71e5c1c0daa4422dfdb73087ff5627",
+  "frozen_files": 4272,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T07:14:45.147364+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "c345d75589ed947ea8c5283d202f5f520c4b14dd329a47df034aab0fd162b5d9"
+}

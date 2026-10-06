@@ -1,0 +1,82 @@
+from pathlib import Path
+import json
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/producer-before');assert not b.exists();b.mkdir(parents=True)
+paths=['src/domain/entities/source_event_receipt.py','src/infrastructure/persistence/source_event_receipts.py','src/infrastructure/api/schedules.py']
+for p in paths:(b/Path(p).name).write_bytes((r/p).read_bytes())
+p=r/paths[0];s=p.read_text();old='''SUPPORTED_RECEIPT_SOURCES = frozenset({MENU_COSTS_SOURCE, SALES_SOURCE})
+"""첫 producer 범위다. POS·정산 판매 행은 영수증을 만들지 않는다."""''';new='''SCHEDULE_VACANCY_SOURCE = "schedule.vacancy_replies"
+SUPPORTED_RECEIPT_SOURCES = frozenset({MENU_COSTS_SOURCE, SALES_SOURCE, SCHEDULE_VACANCY_SOURCE})
+"""인간 finance 입력과 직원 본인 공석 회신이다. 미지원 공급자 원천은 발행하지 않는다."""''';assert old in s;p.write_text(s.replace(old,new))
+p=r/paths[1];s=p.read_text();marker='\ndef insert_source_receipt(';assert s.count(marker)==1
+new='''
+def vacancy_reply_receipt_payload(
+    *, vacancy_id: str, artifact_kind: str, payload: Mapping[str, object]
+) -> dict[str, object]:
+    """원천 회신의 판정 필드만 정규화한다. 개인 사유·직원 식별·순위는 포함하지 않는다."""
+
+    result: dict[str, object] = {"vacancy_id": str(vacancy_id), "artifact_kind": artifact_kind}
+    if artifact_kind == "candidate_response":
+        response = payload.get("response")
+        if response not in {"available", "partially_available", "unavailable", "question"}:
+            raise InvalidValue("staff source response is unsupported")
+        result["response"] = response
+        if response == "partially_available":
+            windows = payload.get("available_windows")
+            if not isinstance(windows, list) or not windows:
+                raise InvalidValue("partial staff source requires available windows")
+            normalized = []
+            for window in windows:
+                if not isinstance(window, Mapping) or set(window) != {"start_at", "end_at"}:
+                    raise InvalidValue("staff source window schema is unsupported")
+                if not all(isinstance(window[key], str) for key in ("start_at", "end_at")):
+                    raise InvalidValue("staff source window timestamps must be strings")
+                normalized.append({"start_at": window["start_at"], "end_at": window["end_at"]})
+            result["available_windows"] = normalized
+    elif artifact_kind == "withdrawal":
+        response_id = payload.get("withdrawn_response_id")
+        if not isinstance(response_id, str) or not response_id:
+            raise InvalidValue("staff source withdrawal requires its response")
+        result["withdrawn_response_id"] = response_id
+    elif artifact_kind == "employee_objection":
+        if payload.get("review_required") is not True:
+            raise InvalidValue("staff source objection must require review")
+        result["review_required"] = True
+    else:
+        raise InvalidValue("staff source artifact is unsupported")
+    return result
+
+'''
+s=s.replace(marker,'\n'+new+marker);p.write_text(s)
+p=r/paths[2];s=p.read_text();s=s.replace('from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile','from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile\nfrom src.domain.entities.source_event_receipt import SCHEDULE_VACANCY_SOURCE')
+s=s.replace('from src.infrastructure.persistence.tenant_scope import GucTenantScope','from src.infrastructure.persistence.source_event_receipts import (\n    insert_source_receipt,\n    vacancy_reply_receipt_payload,\n)\nfrom src.infrastructure.persistence.tenant_scope import GucTenantScope')
+marker='    def submit_vacancy_response(';assert s.count(marker)==1
+helper='''    @staticmethod
+    def _record_staff_reply_source(
+        cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any], row: Mapping[str, Any]
+    ) -> None:
+        # The receipt and immutable reply share the caller's transaction. Exact
+        # historical command replay returns earlier and never creates another receipt.
+        insert_source_receipt(
+            cur,
+            tenant_id=identity.tenant_id,
+            store_id=str(vacancy["store_id"]),
+            source=SCHEDULE_VACANCY_SOURCE,
+            source_row_id=str(row["id"]),
+            business_date=vacancy["shift_start_at"].astimezone(KST).date(),
+            actor_ref=identity.actor_id,
+            payload=vacancy_reply_receipt_payload(
+                vacancy_id=str(vacancy["id"]),
+                artifact_kind=str(row["artifact_kind"]),
+                payload=row["payload"],
+            ),
+        )
+
+''';s=s.replace(marker,helper+marker)
+for name,nextname in [('submit_vacancy_response','withdraw_vacancy_response'),('withdraw_vacancy_response','create_vacancy_objection'),('create_vacancy_objection','review_vacancy_fairness')]:
+ start=s.index('    def '+name+'(');end=s.index('    def '+nextname+'(',start);part=s[start:end]
+ # Insert before final authority fence; a denied check rolls back both rows.
+ marker='                self._self_access(\n';assert part.count(marker)==1
+ part=part.replace(marker,'                self._record_staff_reply_source(cur, identity, vacancy, row)\n'+marker)
+ s=s[:start]+part+s[end:]
+p.write_text(s)
+print(json.dumps({'changed':paths,'originals':str(b),'same_transaction':True}))

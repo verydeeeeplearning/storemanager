@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-06T09:22:04.784522+00:00",
+  "changes": [
+    {
+      "path": "test/unit/agents/test_manager_model_source_clock.py",
+      "before": null,
+      "after_sha256": "bef45bece546fe4fafba3e9411976c1e4aa1d8d54278bbd0bfd38f882647e9f9"
+    },
+    {
+      "path": "test/integration/test_manager_model_source_clock_pg.py",
+      "before": null,
+      "after_sha256": "0e9e459d6c2170aefe48bd7bda0da4ffc4c37c81dd8aa00f6cb8b0b583996fda"
+    }
+  ],
+  "implementation_changed": false,
+  "RED_or_GREEN_executed": false,
+  "original_eleven_failure_cause": "unresolved; independent Q03 candidates"
+}

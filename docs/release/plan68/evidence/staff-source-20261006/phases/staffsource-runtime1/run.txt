@@ -1,0 +1,30 @@
+..........                                                               [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.42s setup    test/integration/test_schedule_reply_source_events_pg.py::test_only_exact_prepared_vacancy_recipient_reaches_the_accepted_staffing_case
+2.74s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[actor]
+2.70s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[row]
+2.70s setup    test/integration/test_schedule_reply_source_events_pg.py::test_normal_tick_consumes_one_staff_event_and_rechecks_the_same_case_without_a_model_call
+2.69s setup    test/integration/test_schedule_reply_source_events_pg.py::test_a_candidate_outside_the_reviewed_recipient_list_does_not_wake_the_work
+2.66s setup    test/integration/test_schedule_reply_source_events_pg.py::test_staffing_reobservation_changes_its_minimal_watermark_after_a_reply
+2.63s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[store]
+2.60s setup    test/integration/test_schedule_reply_source_events_pg.py::test_preparation_cannot_route_a_reply_into_a_different_accepted_work_week[-14]
+2.60s setup    test/integration/test_schedule_reply_source_events_pg.py::test_actual_staff_source_validation_rejects_mismatched_receipt_binding[hash]
+2.58s setup    test/integration/test_schedule_reply_source_events_pg.py::test_three_reply_replays_publish_one_event_and_schedule_one_current_case_recheck
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10dcbd380>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10dcbd380>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

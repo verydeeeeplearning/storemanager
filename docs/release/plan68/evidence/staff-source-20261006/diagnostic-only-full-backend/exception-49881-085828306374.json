@@ -1,0 +1,44 @@
+{
+  "at": "2026-10-06T08:58:28.306015+00:00",
+  "type": "IllegalTransition",
+  "detail": "message processing claim is stale",
+  "frames": [
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/tick.py",
+      "lineno": 250,
+      "name": "run_tick"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/runtime.py",
+      "lineno": 1688,
+      "name": "driver"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/manager_interpretation_consumer.py",
+      "lineno": 49,
+      "name": "__call__"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/manager_run_producer.py",
+      "lineno": 186,
+      "name": "restore_interpretation"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_message_input.py",
+      "lineno": 46,
+      "name": "load_claimed"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_message_input.py",
+      "lineno": 111,
+      "name": "load_claimed_in_transaction"
+    },
+    {
+      "filename": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/entities/manager_conversation.py",
+      "lineno": 304,
+      "name": "_require_claim"
+    }
+  ],
+  "purpose": "Read-only local diagnostic metadata; original logging return and exception preserved",
+  "plugin_sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+}

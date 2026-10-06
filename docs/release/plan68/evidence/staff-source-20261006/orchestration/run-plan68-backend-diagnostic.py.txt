@@ -1,0 +1,57 @@
+"""Single-owner actual canonical tests, explicit approved synthetic DSNs and source proof."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+tag = sys.argv[1]
+assert tag.replace('-', '').isalnum()
+args = sys.argv[2:]
+assert args and args[0] in {'pytest', 'static'}
+root = base / 'plan68-canonical-phases' / tag
+assert not root.exists()
+processes = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line.split(None, 1)[0] for line in processes.splitlines()
+             if str(repo) in line and any(t in line for t in ('uvicorn', 'next dev', 'playwright test', 'pytest'))
+             and 'python3 -' not in line]
+assert not conflicts, conflicts
+root.mkdir(parents=True)
+paths = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=repo).decode().split('\0')
+paths = sorted({p for p in paths if p and (repo / p).is_file()
+                and not p.startswith('docs/release/plan68/evidence/')})
+rows = [[p, hashlib.sha256((repo / p).read_bytes()).hexdigest()] for p in paths]
+freeze = {'files': rows, 'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip(),
+          'digest': hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest()}
+(root / 'freeze.json').write_text(json.dumps(freeze, indent=2) + '\n')
+env = os.environ.copy()
+for key in ['PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGSYSCONFDIR', 'PYTEST_ADDOPTS',
+            'DATABASE_URL', 'STOREOS_APP_DSN', 'STOREOS_SERVICE_DSN', 'PYTEST_PLUGINS', 'PYTHONPATH']:
+    env.pop(key, None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1', PYTHONUTF8='1',
+           PYTHONDONTWRITEBYTECODE='1', STOREOS_REQUIRE_PG='1',
+           STOREOS_TEST_APP_DSN='postgresql://app:app@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           STOREOS_TEST_ADMIN_DSN='postgresql://postgres:postgres@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           STOREOS_TEST_SANDBOX_CONTROL_DSN='postgresql://sandbox_control:sandbox_control@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           KP_DATABASE_URL='postgresql://kp:kp@127.0.0.1:55469/kp',
+           KP_APP_DATABASE_URL='postgresql://kp_app:kp_app@127.0.0.1:55469/kp', PGHOSTADDR='127.0.0.1')
+env.update(PYTEST_PLUGINS='plan68_backend_reports,plan68_diagnostic_observer',PYTHONPATH=str(base/'plan68-staff-source-diagnostic/plugin')+os.pathsep+str(repo))
+command = ['uv', 'run', '--frozen', '--no-sync', 'pytest', *args[1:]] if args[0] == 'pytest' else ['pnpm', 'run', 'verify:static']
+v = {'started_at': datetime.now(timezone.utc).isoformat(), 'status': 'running', 'command': command,
+     'freeze_digest': freeze['digest'], 'frozen_files': len(rows), 'canonical_tests': True,
+     'sole_pg_owner': True, 'candidate_plugins': False, 'diagnostic_observer_only': True, 'final_acceptance_gate': False, 'scope': 'Owning/affected phase only; not full PLAN68/contact delivery acceptance'}
+(root / 'result.json').write_text(json.dumps(v, indent=2) + '\n')
+log = root / 'run.txt'
+with log.open('w') as stream:
+    r = subprocess.run(command, cwd=repo, env=env, stdout=stream, stderr=subprocess.STDOUT)
+changed = [p for p, h in rows if not (repo / p).is_file() or hashlib.sha256((repo / p).read_bytes()).hexdigest() != h]
+v.update(status='completed', finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_changed=changed, log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+(root / 'result.json').write_text(json.dumps(v, indent=2) + '\n')
+print(json.dumps(v), flush=True)
+print('\n'.join(log.read_text().splitlines()[-25:]), flush=True)
+raise SystemExit(r.returncode or bool(changed))

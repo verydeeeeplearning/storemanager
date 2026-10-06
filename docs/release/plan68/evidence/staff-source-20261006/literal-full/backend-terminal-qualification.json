@@ -1,0 +1,73 @@
+{
+  "at": "2026-10-06T10:25:16.310266+00:00",
+  "backend_report": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports/backend-20261006T093915371979Z-55557.json",
+  "report_sha256": "bee4df1854b1cb1c7327a1c351a7705aa735814b344ba8623371bcc19dd21854",
+  "backend_exit_code": 0,
+  "selected": 11322,
+  "passed": 11282,
+  "skipped": 40,
+  "failed": 0,
+  "original_eleven_actual_nodes": {
+    "test/integration/test_manager_wakeup_current_basis_pg.py::test_policy_revoked_while_sleeping_blocks_source_and_bounds_retries": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_current_basis_pg.py::test_source_that_expires_while_sleeping_is_not_a_fresh_completion": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_claim]": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_link_commit]": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[after_run_commit]": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_hard_exit_pg.py::test_a_real_dead_wakeup_worker_recovers_one_round_in_another_process[before_claim]": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_run_left_unlinked_after_the_owner_took_the_case_over_ends_without_effect": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_claiming_is_reclaimed_after_its_lease": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_a_worker_that_died_after_creating_the_run_links_that_same_run": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_an_occurrence_out_of_attempts_is_handed_to_a_person": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    },
+    "test/integration/test_manager_wakeup_recovery_pg.py::test_two_workers_racing_on_one_occurrence_create_one_run": {
+      "setup": "passed",
+      "call": "passed",
+      "teardown": "passed"
+    }
+  },
+  "original_cause": "unresolved; current source includes separately proven Q03 correction; current passes do not diagnose earlier failures",
+  "log_summaries": [
+    "11282 passed, 40 skipped, 10 warnings in 2725.22s (0:45:25)"
+  ],
+  "overall_literal_full_status": "running",
+  "whole_plan68_complete": false
+}

@@ -1,0 +1,33 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-before');assert not b.exists();b.mkdir()
+paths=['src/infrastructure/persistence/manager_source_event_store.py','src/infrastructure/persistence/source_event_receipts.py','test/integration/test_manager_contact_preparation_pg.py','test/integration/test_schedule_reply_receipts_pg.py']
+for rel in paths:
+ p=r/rel;(b/p.name).write_bytes(p.read_bytes())
+p=r/paths[0];s=p.read_text();s=s.replace('업무 조회는 0151 의 좁은 조회 함수만 쓴다.','업무 조회는 0151/0168 의 원천별 좁은 조회 함수만 쓴다.')
+needle='from src.domain.errors import InvalidValue, PermissionDenied\n';assert s.count(needle)==1;s=s.replace(needle,needle+'from src.domain.services.korea_time import KST\n')
+needle='"timezone(\'Asia/Seoul\',v.shift_start_at)::date AS business_date "';assert s.count(needle)==1;s=s.replace(needle,'"v.shift_start_at "')
+needle='                day = row["business_date"]\n            else:\n';assert s.count(needle)==1;s=s.replace(needle,'                day = row["shift_start_at"].astimezone(KST).date()\n            else:\n');p.write_text(s)
+p=r/paths[1];s=p.read_text().replace('finance 저장 트랜잭션 안에서','finance·직원 회신 저장 트랜잭션 안에서');p.write_text(s)
+p=r/paths[2];s=p.read_text();needle='from src.domain.errors import InvalidValue, PermissionDenied\n';assert s.count(needle)==1;s=s.replace(needle,needle+'from src.domain.services.korea_time import KST\n')
+s=s.replace('    start = (datetime.now(UTC) + timedelta(days=2)).replace(\n        hour=8, minute=0, second=0, microsecond=0\n    )','    params = getattr(request, "param", {})\n    hour = params.get("shift_hour", 8) if isinstance(params, dict) else 8\n    start = (datetime.now(UTC) + timedelta(days=2)).replace(\n        hour=hour, minute=0, second=0, microsecond=0\n    )')
+s=s.replace('    week = start.date() - timedelta(days=start.date().weekday())','    day = start.astimezone(KST).date()\n    week = day - timedelta(days=day.weekday())');p.write_text(s)
+p=r/paths[3];s=p.read_text();s+='''
+
+@pytest.mark.parametrize("inquiry", [{"shift_hour": 23}], indirect=True)
+def test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight(inquiry):
+    item = inquiry
+    ready(item, "response")
+    saved = command(item, "response", "staff-source:korea-midnight")
+    row = item.admin.execute(
+        "SELECT * FROM agent_source_event_receipts WHERE source_row_id=%s", (saved.id,)
+    ).fetchone()
+    start = item.admin.execute(
+        "SELECT shift_start_at FROM schedule_vacancies WHERE id=%s", (item.vacancy,)
+    ).fetchone()["shift_start_at"]
+    assert row["business_date"] == start.astimezone(KST).date()
+    assert row["business_date"] != start.date()
+    assert (
+        PostgresSourceReceiptInbox(item.source.env["app"]).source_mismatch(_decode(dict(row)))
+        is None
+    )
+''';p.write_text(s)

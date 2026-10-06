@@ -1,0 +1,7 @@
+{
+  "path": "TESTING.md",
+  "before": "fd87313e3d67901383380c5dd05f277a784a61af16b00ae129840b2ae007e22d",
+  "after": "72e8a33406cf63adea5e5033c456e0a603809598dddcf5d673b7468ba368c12c",
+  "green": "sourceclock-green1",
+  "passed": 53
+}

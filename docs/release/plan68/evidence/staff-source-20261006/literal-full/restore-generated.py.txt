@@ -1,0 +1,38 @@
+"""Restore only captured build-owned allowlisted bytes after the actual full ends."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+result = json.loads((root / 'result.json').read_text())
+assert result['status'] == 'completed'
+assert result['exit_code'] == 0 and result['unexpected_changes'] == []
+freeze = json.loads((root / 'freeze.json').read_text())
+assert freeze['generated_allowlist'] == ['web/next-env.d.ts']
+before = (root / 'next-env-before.txt').read_bytes()
+assert hashlib.sha256(before).hexdigest() == dict(freeze['files'])['web/next-env.d.ts']
+target = repo / 'web/next-env.d.ts'
+generated = target.read_bytes()
+record = root / 'next-env-restoration.json'
+assert not record.exists()
+if generated != before:
+    assert 'web/next-env.d.ts' in result['source_changed']
+    assert generated in {
+        before.replace(b'./.next/dev/types/routes.d.ts', b'./.next/types/routes.d.ts'),
+        before.replace(b'./.next/types/routes.d.ts', b'./.next/dev/types/routes.d.ts'),
+    }, 'Inspect any change beyond the known Next.js generated route import; preserve it'
+    (root / 'next-env-generated-after.txt').write_bytes(generated)
+    target.write_bytes(before)
+record.write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(),
+    'path': 'web/next-env.d.ts',
+    'before_sha256': hashlib.sha256(before).hexdigest(),
+    'generated_sha256': hashlib.sha256(generated).hexdigest(),
+    'restored_sha256': hashlib.sha256(target.read_bytes()).hexdigest(),
+    'build_owned_bytes_restored': generated != before,
+    'other_file_mutations': 0,
+    'after_actual_full_terminal': True,
+}, indent=2) + '\n')
+print(record.name)
