@@ -161,8 +161,8 @@
 Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와 커밋 1개를 둡니다.
 
 #### 4.1 접수 때 고정(0173)
-- [ ] RED: 반복 접수 PG 시험이 snapshot 의 `round_plan`(원본 plan 결정 payload)과 `business_date` 를 확인합니다. 서명이 유효해도 원본 결정과 다른 `round_plan`, 작업 증거와 다른 `business_date` 는 접수 함수가 거절합니다. 도메인 단위 시험은 두 값이 없는 snapshot(0173 이전 접수)을 허용하고 디코더가 왕복합니다.
-- [ ] GREEN: `0173_manager_responsibility_round_plan.sql`(`app.append_accepted_manager_responsibility` 를 0170 본문에서 시작해 두 값 확인만 추가). `ManagerAcceptedResponsibilitySnapshot` 의 선택 필드 2개, `accept_parent` 의 고정, `decode_parent_snapshot`.
+- [x] RED: 반복 접수 PG 시험이 snapshot 의 `round_plan`(원본 plan 결정 payload)과 `business_date` 를 확인합니다. 서명이 유효해도 원본 결정과 다른 `round_plan`, 작업 증거와 다른 `business_date` 는 접수 함수가 거절합니다. 도메인 단위 시험은 두 값이 없는 snapshot(0173 이전 접수)을 허용하고 디코더가 왕복합니다.
+- [x] GREEN: `0173_manager_responsibility_round_plan.sql`(`app.append_accepted_manager_responsibility` 를 0170 본문에서 시작해 두 값 확인만 추가). `ManagerAcceptedResponsibilitySnapshot` 의 선택 필드 2개, `accept_parent` 의 고정, `decode_parent_snapshot`.
 
 #### 4.2 회차 head 복사와 monitoring 진입(0174)
 - [ ] RED: 회차 트랜잭션이 자식 업무 주체의 복사 결정을 append·select 하고, 자식 업무를 monitoring 으로 옮기며, `case_monitoring_recheck` 약속을 등록합니다. DB 는 회차 기록·snapshot·고정 plan·producer run 이 일치하지 않는 회차 handoff 결정, app 직접 INSERT, 같은 회차의 두 번째 복사 결정, 약속 없는 자식 업무 monitoring 진입을 거절합니다. 정책·실행 artifact 가 바뀌어 head 를 선택할 수 없거나 고정 plan 이 없으면, 자식 업무를 만들지 않고 claim 을 사유 코드와 함께 attention 으로 넘깁니다. 재확인 행동 plan 은 D2 로 시각을 옮깁니다.
@@ -225,7 +225,8 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - Phase 1: 100%
 - Phase 2: 100%
 - Phase 3: 100%
-- Phase 4~7: 0%
+- Phase 4: 25%(4.1 완료)
+- Phase 5~7: 0%
 
 ## 9. Notes
 
@@ -235,3 +236,9 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - Phase 5 중지 구현 때 지킬 순서: 회차 트랜잭션은 부모를 `FOR SHARE` 로 먼저 잠그고, 그 다음 현재 약속을 `FOR UPDATE` 로 잠급니다(F3 수정 뒤). 중지 명령도 부모를 먼저 잠그고 갱신한 뒤 active 약속을 새 statement 로 취소해야 합니다. 그렇지 않으면 교착이 생기거나, 회차가 같은 순간에 만든 다음 약속을 중지가 놓칠 수 있습니다. Phase 5 의 경합 시험으로 확인합니다.
 - 독립 검증의 F1(0139 의 결정 proof 검증 함수 `search_path` 에 `pg_temp` 가 없음)은 이번 변경 전부터 있던 정의이며, 별도 작업으로 분리한 `pg_temp` 전수 점검의 범위입니다.
 - 회차 기록 함수는 `round_id` 를 다시 계산하지 않습니다. DB 에 uuid v5 함수가 없기 때문입니다. 회차의 중복은 회차 키 UNIQUE 와 `commitment_id` UNIQUE 가 막으므로, `round_id` 는 서명된 접수자 세션이 정하는 식별자로 둡니다.
+- 4.1 독립 검증에서 높음·중간 발견은 없었습니다. 낮음 발견 가운데 4.2 이후에 다룰 항목은 다음과 같습니다.
+  - 서명 접수 함수는 `initial_decision_id` 를 결정 행의 주체 필드(초안, 초안 버전, producer run, 매장)로 확인합니다. 그러나 `agent_intent_publication_items.initial_decision_id` 와 대조하지는 않습니다. 이 형태는 0140 의 일회 접수와 0170 에서 이어진 것입니다. Python 은 publication item 으로 원본 결정을 고르므로 정상 경로에서는 같은 결정이 고정됩니다. 서명 키를 가진 호출자가 같은 초안 버전의 다른 결정을 지정하는 경우만 남으며, 이를 막으려면 접수 함수를 다시 정의해야 합니다. 같은 초안 버전에 intent_draft 결정이 여러 개 생기는지 확인한 뒤, 접수 함수를 다시 정의하는 다음 기회에 함께 고칩니다.
+  - 고정 plan 은 비공개 결정의 메타데이터를 운영 보존 기간(최대 365일) 동안 snapshot 에 남깁니다. 이것은 D1 의 결정입니다. 다만 이 snapshot 표를 지우는 코드는 아직 없으므로, K15 삭제 범위에 넣을지 결정이 필요합니다.
+  - 고정 plan 의 디코드는 현재 코드의 `MANAGER_WORKLOAD_ROUTES` 를 따릅니다. 따라서 업무 경로를 목록에서 빼는 변경은 고정 plan 을 가진 부모를 함께 점검해야 합니다.
+  - `round_plan` 비교는 결정 저장소의 `_payload` 직렬화에 의존합니다. 이 함수는 이름이 private 이지만 이제 0173 의 jsonb 비교가 의존하는 계약입니다. 코덱 단위 시험이 두 직렬화의 일치를 고정합니다.
+- 4.1 단순화 검토를 반영해, 원본 결정 불일치 단위 시험이 plan 을 `pytest.raises` 밖에서 만들도록 고쳤습니다. 따라서 plan 생성 실패로 시험이 공허하게 통과하는 경우가 없습니다. 또한 작업 증거가 업무 날짜를 정하지 않는 접수(null 고정)의 PG 시험을 추가했습니다.

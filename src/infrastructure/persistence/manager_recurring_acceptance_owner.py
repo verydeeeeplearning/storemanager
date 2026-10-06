@@ -1,6 +1,6 @@
 """Actual finite parent acceptance, using the current private review and signed writer."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
@@ -9,7 +9,11 @@ from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     ManagerIntentItemOutcome,
 )
-from src.domain.entities.manager_next_action import ManagerActionBasis, NextActionKind
+from src.domain.entities.manager_next_action import (
+    ManagerActionBasis,
+    ManagerNextAction,
+    NextActionKind,
+)
 from src.domain.entities.manager_recurring_acceptance import (
     ManagerAcceptedResponsibilitySnapshot,
     ManagerRecurringItemOutcome,
@@ -25,8 +29,13 @@ from src.domain.entities.wakeup_commitment import (
     schedule_wakeup,
 )
 from src.domain.errors import InvalidValue
+from src.infrastructure.persistence.manager_decision_repository import _decode as decode_decision
+from src.infrastructure.persistence.manager_decision_repository import _payload as decision_payload
 from src.infrastructure.persistence.manager_decision_repository import decision_digest
-from src.infrastructure.persistence.manager_intent_repository import decode_intent_payload
+from src.infrastructure.persistence.manager_intent_repository import (
+    decode_intent_payload,
+    work_evidence_business_dates,
+)
 from src.infrastructure.persistence.manager_responsibility_repository import responsibility_digest
 
 
@@ -38,7 +47,24 @@ def decode_parent_snapshot(raw: dict[str, Any]) -> ManagerAcceptedResponsibility
     p["reviewed_payload"] = decode_intent_payload(p["reviewed_payload"])
     for name in ("accepted_at", "expires_at"):
         p[name] = datetime.fromisoformat(p[name])
+    # 0173 이전 접수에는 두 키가 없다. 디코더는 그 형태를 그대로 None 으로 읽는다.
+    if p.get("round_plan") is not None:
+        p["round_plan"] = decode_decision(p["round_plan"])
+    if p.get("business_date") is not None:
+        p["business_date"] = date.fromisoformat(p["business_date"])
     return ManagerAcceptedResponsibilitySnapshot(**p)
+
+
+def encode_parent_snapshot(snapshot: ManagerAcceptedResponsibilitySnapshot) -> dict[str, Any]:
+    """The signed acceptance payload. The frozen plan is the stored decision row's JSON."""
+    from src.infrastructure.persistence.manager_intent_acceptance_repository import _json
+
+    body = _json(snapshot)
+    if snapshot.round_plan is not None:
+        # 🔒 접수 함수(0173)가 원본 결정 행의 payload 와 jsonb 로 비교한다. 결정 저장소는 비어 있는
+        #    선택 키를 빼고 쓰므로, 같은 직렬화를 써야 같은 값이 된다.
+        body["round_plan"] = decision_payload(snapshot.round_plan)
+    return body
 
 
 def accept_parent(
@@ -49,7 +75,7 @@ def accept_parent(
     access: Any,
     actor: Any,
     receipt_id: str,
-    initial: Any,
+    initial: ManagerNextAction,
     now: datetime,
 ) -> ManagerIntentItemOutcome:
     """Called only after all existing source, family, producer and policy fences."""
@@ -83,6 +109,11 @@ def accept_parent(
             "responsibility_window_ended",
         )
     ref = f"accepted-responsibility:{snapshot_id}"
+    # PLAN68 D1: 회차는 비공개 대화 보존 기간보다 오래 가므로, 원본 plan 결정과 작업 증거가 정한
+    # 업무 날짜를 지금 고정한다. 접수 함수(0173)가 두 값을 원본 행으로 다시 확인한다.
+    business_date = work_evidence_business_dates(
+        cur, scope.tenant_id, {snapshot_id: payload.basis}
+    ).get(snapshot_id)
     snapshot = ManagerAcceptedResponsibilitySnapshot(
         snapshot_id,
         scope,
@@ -101,6 +132,8 @@ def accept_parent(
         expires,
         owner._retention_policy,
         payload,
+        round_plan=initial,
+        business_date=business_date,
     )
     parent = ManagerResponsibility(
         parent_id,
@@ -164,7 +197,7 @@ def accept_parent(
         cur,
         "accept_responsibility",
         {
-            "payload": _json(snapshot),
+            "payload": encode_parent_snapshot(snapshot),
             "responsibility": _json(parent),
             "wakeup": _json(wakeup),
             "event_id": stored_event.event_id,

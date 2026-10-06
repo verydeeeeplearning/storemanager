@@ -51,8 +51,9 @@ def explicit_recurring_message(monkeypatch):
     monkeypatch.setattr(processing_test, "append_text", append_declared)
 
 
-def begin(env, start_worker):
+def begin(env, start_worker, *, dated=True):
     terms = env["recurring_terms"]
+    starts = datetime.fromisoformat(terms["starts_at"])
     item = dict(
         kind="responsibility",
         workload="margin",
@@ -60,7 +61,7 @@ def begin(env, start_worker):
         target_tokens=["$store"],
         ambiguity_codes=[],
         due_at=None,
-        business_date=datetime.fromisoformat(terms["starts_at"]).astimezone(KST).date().isoformat(),
+        business_date=starts.astimezone(KST).date().isoformat() if dated else None,
         schedule=terms,
     )
     return start_worker(FixedModelGateway(extra_items=(item,), with_task=False))

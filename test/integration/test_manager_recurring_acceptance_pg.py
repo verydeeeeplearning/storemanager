@@ -1,12 +1,13 @@
 """Real finite recurring review -> atomic parent acceptance, never an umbrella Case."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.errors import CheckViolation, ForeignKeyViolation, InsufficientPrivilege
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_responsibility import ManagerWorkScope
+from src.domain.services.korea_time import KST
 from src.infrastructure.api.main import create_app
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
 
@@ -49,10 +50,11 @@ def declared_window(monkeypatch, request):
 
 
 @pytest.fixture
-def recurring_api(env, start_worker, monkeypatch):
+def recurring_api(env, start_worker, monkeypatch, request):
     monkeypatch.setenv("MANAGER_WAKEUPS_ENABLED", "1")
     monkeypatch.setenv("MANAGER_RESPONSIBILITIES_ENABLED", "1")
-    runner, gateway = begin(env, start_worker)
+    # An indirect False reviews a request that names no business date.
+    runner, gateway = begin(env, start_worker, dated=getattr(request, "param", True))
     _tick_until_completed(env, runner, attempts=4)
     assert _receipt(env)["status"] == "completed"
     _open_review_api(monkeypatch)
@@ -140,8 +142,6 @@ def test_current_window_accepts_one_real_parent_with_its_exact_registered_wakeup
 @pytest.mark.parametrize("declared_window", [1], indirect=True)
 def test_future_window_is_scheduled_until_its_original_start_not_claimed_active(recurring_api):
     _, _, wakeup, _ = accepted_parent(recurring_api, "SCHEDULED")
-    from datetime import datetime
-
     assert wakeup["due_at"] == datetime.fromisoformat(
         recurring_api["env"]["recurring_terms"]["starts_at"]
     )
@@ -278,5 +278,114 @@ def test_failure_after_real_parent_and_decision_writes_rolls_back_the_entire_acc
         "agent_responsibility_commands",
         "agent_intent_commands",
         "manager_cases",
+    ):
+        assert _count(value["env"], name) == 0
+
+
+def test_acceptance_freezes_the_original_plan_decision_and_its_business_date(recurring_api):
+    """PLAN68 D1: later rounds outlive the private plan decision and work evidence."""
+    _, _, _, snapshot = accepted_parent(recurring_api, "ACTIVE")
+    env = recurring_api["env"]
+    assert snapshot["payload"]["round_plan"] == _initial_decision(env, snapshot)
+    assert _work_evidence_dates(env, snapshot)
+    starts = datetime.fromisoformat(env["recurring_terms"]["starts_at"])
+    assert snapshot["payload"]["business_date"] == starts.astimezone(KST).date().isoformat()
+
+
+@pytest.mark.parametrize("recurring_api", [False], indirect=True)
+def test_an_undated_review_freezes_its_plan_with_an_explicit_null_business_date(recurring_api):
+    """Evidence that names no date freezes null; the signed writer accepts it, never a guess."""
+    _, _, _, snapshot = accepted_parent(recurring_api, "ACTIVE")
+    env = recurring_api["env"]
+    assert snapshot["payload"]["round_plan"] == _initial_decision(env, snapshot)
+    assert set(_work_evidence_dates(env, snapshot)) == {None}
+    assert "business_date" in snapshot["payload"]
+    assert snapshot["payload"]["business_date"] is None
+
+
+def _initial_decision(env, snapshot):
+    [initial] = (
+        env["admin"]
+        .execute(
+            "SELECT payload FROM agent_action_decisions WHERE decision_id=%s",
+            (snapshot["initial_decision_id"],),
+        )
+        .fetchall()
+    )
+    assert initial["payload"]["subject_kind"] == "intent_draft"
+    return initial["payload"]
+
+
+def _work_evidence_dates(env, snapshot):
+    """The dates named by the reviewed basis's work evidence, so the test sees the real source."""
+    prefix = "manager-work-evidence:"
+    refs = [
+        basis["evidence_ref"].removeprefix(prefix)
+        for basis in snapshot["payload"]["reviewed_payload"]["basis"]
+        if basis["evidence_ref"].startswith(prefix)
+    ]
+    assert refs, "the reviewed basis must cite its work evidence"
+    rows = (
+        env["admin"]
+        .execute(
+            "SELECT payload->>'business_date' business_date FROM agent_manager_work_evidence "
+            "WHERE evidence_id::text=ANY(%s)",
+            (refs,),
+        )
+        .fetchall()
+    )
+    assert rows
+    return [row["business_date"] for row in rows]
+
+
+def _without(name):
+    return lambda p: {key: value for key, value in p.items() if key != name}
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        pytest.param(
+            lambda p: {**p, "round_plan": {**p["round_plan"], "reason_code": "tampered"}},
+            id="other-plan",
+        ),
+        pytest.param(_without("round_plan"), id="unfrozen-plan"),
+        pytest.param(lambda p: {**p, "business_date": "2000-01-01"}, id="other-date"),
+        pytest.param(lambda p: {**p, "business_date": None}, id="dropped-date"),
+        pytest.param(_without("business_date"), id="unfrozen-date"),
+    ],
+)
+def test_the_signed_acceptance_rechecks_the_frozen_plan_and_business_date(recurring_api, tamper):
+    """A validly signed body cannot freeze a plan or a date the private review did not hold."""
+    from src.infrastructure.persistence.manager_decision_repository import (
+        PostgresManagerDecisionRepository,
+    )
+
+    value = recurring_api
+    signed = PostgresManagerDecisionRepository._commit
+    raised: list[Exception] = []
+
+    def tampered(owner, cur, operation, body):
+        if operation != "accept_responsibility":
+            return signed(owner, cur, operation, body)
+        try:
+            return signed(owner, cur, operation, {**body, "payload": tamper(body["payload"])})
+        except Exception as exc:
+            raised.append(exc)
+            raise
+
+    value["monkeypatch"].setattr(PostgresManagerDecisionRepository, "_commit", tampered)
+    response = value["client"].post(
+        "/v1/manager/intents/confirm", json=value["body"], headers=value["headers"]
+    )
+    # The API reports any database refusal as unavailable; the writer's own refusal is checked.
+    assert response.status_code == 503, response.text
+    assert [type(exc) for exc in raised] == [ForeignKeyViolation]
+    assert "must freeze its initial plan and business date" in str(raised[0])
+    for name in (
+        "agent_responsibilities",
+        "agent_accepted_responsibility_snapshots",
+        "agent_wakeup_commitments",
+        "agent_intent_commands",
     ):
         assert _count(value["env"], name) == 0

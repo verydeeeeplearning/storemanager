@@ -1,12 +1,13 @@
 """Typed parent acceptance provenance. Persistence owns every referenced authority."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     ManagerIntentItemOutcome,
 )
+from src.domain.entities.manager_next_action import ManagerNextAction, NextActionSubjectKind
 from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
 from src.domain.entities.manager_responsibility import (
     ManagerWorkScope,
@@ -69,6 +70,10 @@ class ManagerAcceptedResponsibilitySnapshot:
     expires_at: datetime
     retention_policy_ref: str
     reviewed_payload: ManagerRecurringIntentPayload
+    #: PLAN68 D1: 회차는 비공개 보존 기간보다 오래 가므로, 접수 때 원본 plan 결정과 작업 증거의
+    #: 업무 날짜를 고정한다. 0173 이전 접수는 두 값이 없으며, 그 회차는 사람 확인으로 넘긴다.
+    round_plan: ManagerNextAction | None = None
+    business_date: date | None = None
 
     def __post_init__(self) -> None:
         for label in (
@@ -100,3 +105,24 @@ class ManagerAcceptedResponsibilitySnapshot:
             or self.expires_at < self.reviewed_payload.schedule.ends_at
         ):
             raise InvalidValue("parent review requires scoped finite terms covered by retention")
+        self._validate_frozen_round_plan()
+
+    def _validate_frozen_round_plan(self) -> None:
+        plan = self.round_plan
+        if plan is None:
+            if self.business_date is not None:
+                raise InvalidValue("a frozen business date requires its frozen plan")
+            return
+        if (
+            not isinstance(plan, ManagerNextAction)
+            or plan.decision_id != self.initial_decision_id
+            or plan.subject_kind is not NextActionSubjectKind.INTENT_DRAFT
+            or plan.subject_id != self.intent_id
+            or plan.subject_version != self.draft_version
+            or plan.producer_run_id != self.producer_run_id
+            or plan.producer_run_version != self.producer_run_version
+            or plan.scope != self.scope
+        ):
+            raise InvalidValue("the frozen round plan must be the original initial decision")
+        if self.business_date is not None and type(self.business_date) is not date:
+            raise InvalidValue("a frozen business date must be a calendar date")

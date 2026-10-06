@@ -1,17 +1,20 @@
 """Scheduled is a real finite reservation; a parent receipt never invents a Case."""
 
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
 from src.domain.entities.manager_intent_acceptance import IntentAcceptanceStatus
+from src.domain.entities.manager_next_action import NextActionSubjectKind
 from src.domain.entities.manager_responsibility import (
+    ManagerWorkScope,
     ResponsibilityState,
     transition_manager_responsibility,
 )
 from src.domain.errors import IllegalTransition, InvalidValue
 
+from test.unit.domain.test_manager_next_action_contracts import _action
 from test.unit.domain.test_manager_recurring_review import recurring_payload
 from test.unit.domain.test_responsibility_contracts import NOW, POLICY, SCOPE, _responsibility
 
@@ -174,3 +177,61 @@ def test_operational_parent_snapshot_preserves_exact_terms_and_its_original_prov
 def test_parent_operational_snapshot_is_bounded_and_not_a_private_ttl_extension(changes):
     with pytest.raises(InvalidValue):
         snapshot(**changes)
+
+
+def round_plan(**changes):
+    """The original private plan decision that a 0173 acceptance freezes for its rounds."""
+    values = dict(
+        decision_id=str(UUID(int=6)),
+        scope=recurring_payload().scope,
+        subject_kind=NextActionSubjectKind.INTENT_DRAFT,
+        subject_id=str(UUID(int=4)),
+        subject_version=1,
+        stop_epoch=0,
+        producer_run_id=str(UUID(int=7)),
+        producer_run_version=1,
+    )
+    return _action(**(values | changes))
+
+
+def test_a_snapshot_accepted_before_0173_has_no_frozen_round_plan_or_business_date():
+    value = snapshot()
+    assert value.round_plan is None and value.business_date is None
+
+
+def test_the_frozen_round_plan_and_business_date_are_the_reviewed_acceptance_values():
+    value = snapshot(round_plan=round_plan(), business_date=date(2026, 10, 7))
+    assert value.round_plan == round_plan() and value.business_date == date(2026, 10, 7)
+    assert snapshot(round_plan=round_plan()).business_date is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"decision_id": str(UUID(int=9))},
+        {"subject_kind": NextActionSubjectKind.CASE},
+        {"subject_id": str(UUID(int=9))},
+        {"subject_version": 2},
+        {"producer_run_id": str(UUID(int=9))},
+        {"producer_run_version": 2},
+        {"scope": "another store"},
+    ],
+)
+def test_the_frozen_round_plan_must_be_the_original_initial_decision(changes):
+    if "scope" in changes:
+        changes = {
+            "scope": ManagerWorkScope(recurring_payload().scope.tenant_id, str(UUID(int=99)))
+        }
+    # The plan itself is valid, so only the snapshot's original-decision rule can refuse it.
+    plan = round_plan(**changes)
+    with pytest.raises(InvalidValue):
+        snapshot(round_plan=plan)
+
+
+def test_a_business_date_needs_its_frozen_plan_and_is_a_calendar_date():
+    with pytest.raises(InvalidValue):
+        snapshot(business_date=date(2026, 10, 7))
+    with pytest.raises(InvalidValue):
+        snapshot(round_plan=round_plan(), business_date=NOW)
+    with pytest.raises(InvalidValue):
+        snapshot(round_plan=round_plan(), business_date="2026-10-07")
