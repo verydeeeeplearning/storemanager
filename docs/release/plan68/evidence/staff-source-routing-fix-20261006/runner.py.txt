@@ -1,0 +1,52 @@
+"""Retain historical TESTING bytes as text artifacts, rather than active Markdown sources."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,runpy,subprocess
+
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+root=Path(__file__).parent
+assert subprocess.run(['git','diff','--cached','--quiet'],cwd=repo).returncode==0
+record=root/'result.json';assert not record.exists()
+head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()
+assert head=='d169b0499a04c32a695d1e51383704b3abbcf940'
+ns=runpy.run_path(str(repo/'test/harness/test_memory_citations_resolve.py'))
+before=dict(ns['_citations']())
+paths=[f'docs/release/plan68/evidence/staff-source-20261006/{part}/TESTING.md'
+       for part in ('final-source','post-gate-documentation')]
+mapping={p:p+'.txt' for p in paths}
+old_bytes={p:(repo/p).read_bytes() for p in paths}
+for p,raw in old_bytes.items():
+    assert subprocess.check_output(['git','show',f'HEAD:{p}'],cwd=repo)==raw
+    assert not (repo/mapping[p]).exists()
+manifest_path=repo/'docs/release/plan68/evidence/staff-source-20261006/retention-map.json'
+manifest_before=manifest_path.read_bytes()
+(root/'retention-map.before.json.txt').write_bytes(manifest_before)
+manifest=json.loads(manifest_before)
+assert {item['retained'] for item in manifest if item['retained'] in mapping}==set(paths)
+for p,new in mapping.items():
+    (repo/p).rename(repo/new)
+    assert (repo/new).read_bytes()==old_bytes[p]
+for item in manifest:
+    if item['retained'] in mapping:item['retained']=mapping[item['retained']]
+manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+proof=repo/'docs/release/plan68/evidence/staff-source-routing-fix-20261006'
+assert not proof.exists();proof.mkdir()
+(proof/'retention-map.before.json.txt').write_bytes(manifest_before)
+(proof/'runner.py.txt').write_bytes(Path(__file__).read_bytes())
+stage=[*paths,*mapping.values(),str(manifest_path.relative_to(repo)),str(proof.relative_to(repo))]
+subprocess.run(['git','add','--',*stage],cwd=repo,check=True)
+after=dict(ns['_citations']())
+assert after==ns['_index_counts'](), 'Do not weaken the active-source sensor or inflate the index'
+value={'at':datetime.now(timezone.utc).isoformat(),'head_before':head,
+       'routing':[{'old':p,'new':new,'sha256':hashlib.sha256(old_bytes[p]).hexdigest(),
+                   'bytes_unchanged':(repo/new).read_bytes()==old_bytes[p]}
+                  for p,new in mapping.items()],
+       'actual_active_citations_before':sum(before.values()),
+       'actual_active_citations_after':sum(after.values()),
+       'actual_active_counts_match_existing_index':True,
+       'sensor_or_index_changes':0,'product_or_test_code_changes':0,
+       'status':'repair_applied_actual_test_pending','local_only':True}
+record.write_text(json.dumps(value,indent=2)+'\n')
+(proof/'result.json').write_bytes(record.read_bytes())
+subprocess.run(['git','add','--',str(proof.relative_to(repo))],cwd=repo,check=True)
+print(json.dumps(value))

@@ -2192,7 +2192,7 @@
   },
   {
     "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/TESTING.md",
-    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/TESTING.md",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/TESTING.md.txt",
     "encoding": "identity",
     "bytes": 180312,
     "sha256": "72e8a33406cf63adea5e5033c456e0a603809598dddcf5d673b7468ba368c12c"
@@ -2325,7 +2325,7 @@
   },
   {
     "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/TESTING.md",
-    "retained": "docs/release/plan68/evidence/staff-source-20261006/post-gate-documentation/TESTING.md",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/post-gate-documentation/TESTING.md.txt",
     "encoding": "identity",
     "bytes": 180595,
     "sha256": "24668dcc61c514cd6899a26dfb1eaa86825e2510b31d95e3045e9214cc1d317d"

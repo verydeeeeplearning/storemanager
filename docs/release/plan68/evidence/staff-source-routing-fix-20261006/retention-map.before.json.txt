@@ -1,0 +1,2333 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636914,
+    "sha256": "05fff58c72dc7f8f6debc73a26e003b32ed68a74509055e1f92c64babf107690"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-green1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-green1/result.json",
+    "encoding": "identity",
+    "bytes": 796,
+    "sha256": "4030a8179cb695b1966ae0e9bb3730b686b6efd2207ff55390bc1b29081063b2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 2823,
+    "sha256": "49cf95097102b525bcc65d72f71d6fe227864f2aac0860dbd664b2c8e4200c6f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636914,
+    "sha256": "c8e11da6e23d84e03d684ef82bb4fda19a749640a4dec6972c2a855011ecfc43"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 645,
+    "sha256": "b192e299423e4f1c9d6b0434afef66343ac999b66187660b4bc59d66c4738965"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 2622,
+    "sha256": "afbdc37afc3ae8e7f18840f065cd97818a945717f2e6ebefc97faa10f5629b51"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636914,
+    "sha256": "4f6265a0d57cfdd8512a63e0b6b5dcb43ad25be887c18ed68c82404f9d7942c5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-red1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-red1/result.json",
+    "encoding": "identity",
+    "bytes": 746,
+    "sha256": "08387419381934ecdb91df25f8d9f340455be8357fd931e372f7d9d178161233"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 20854,
+    "sha256": "7e65d7a9388987c3c40686da138121eac5fdc4c0e250bba21a53beafe6f3f8ab"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636914,
+    "sha256": "c8e11da6e23d84e03d684ef82bb4fda19a749640a4dec6972c2a855011ecfc43"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-related1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1754,
+    "sha256": "c571c105e4a12749cfb5d525b48979b7933c6c3449a7d1cd30be82a5e48dac00"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-related1/run.txt",
+    "encoding": "identity",
+    "bytes": 3708,
+    "sha256": "fb3b537490f989cd8b0544380e0cdbd4a5d088e5f4e71140a945e1a6d2df5174"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636914,
+    "sha256": "c8e11da6e23d84e03d684ef82bb4fda19a749640a4dec6972c2a855011ecfc43"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-static1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "a8c111f8708f31ed1d0d584507149098056d110692d759a7e25995a731359bbb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/sourceclock-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/sourceclock-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "5cfc42431b415827e11d6afd37ff221c8dc66066af23caf853a21b61d57a943e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-backend-diagnostic1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-backend-diagnostic1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/result.json",
+    "encoding": "identity",
+    "bytes": 707,
+    "sha256": "bddaa12994ee1ea6f0b5a353e7bf6401652844af3ad23ffcfbd66b78d314d87e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-backend-diagnostic1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/run.txt",
+    "encoding": "identity",
+    "bytes": 20068,
+    "sha256": "d273e779f35e2c81a376eac8089ea28bfe881fd2bee851c5fb73c48f4254630b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "ef1d1cb15a7552624bed2b62b2c54e6bf5d1b1b781f0d1ccb3d1befc16a119c2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-green1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-green1/result.json",
+    "encoding": "identity",
+    "bytes": 814,
+    "sha256": "33f899a6a0774e4e04e05a74c799f1bc2c2148ab93a37031f6ae8ba8acfd058a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3402,
+    "sha256": "b20b99c755111a39cc83ba0684da9aaa0f24fbb9ad47ee1d8d69c0bd6089316f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636443,
+    "sha256": "b0978c5236dc9535c292060070a28249c65b610531da70052a6a6b9362a2c406"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-red1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-red1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "fde3da12e56a203d6ae63cb0b57973a9234d5c543975560898241457a9e28c96"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-consumer-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-consumer-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 11190,
+    "sha256": "307e76db274495d458a65d35ae4cc69cbaeebee5600e22f8bf4a6deb6ce2ae9e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-collection1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-collection1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-collection1/result.json",
+    "encoding": "identity",
+    "bytes": 790,
+    "sha256": "93da33db5adb388114c6a697e1bda8291e302ae9f1dc6eff3e65abf5a3582eb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-collection1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-collection1/run.txt",
+    "encoding": "identity",
+    "bytes": 2736,
+    "sha256": "2a0cbf19adbdd47fbab0ccc1e100e2de3cbb2a5458974087ae2e50e7dfe3a075"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-repro1/result.json",
+    "encoding": "identity",
+    "bytes": 756,
+    "sha256": "e725d73ff6d3c00b2380ac7a645b186abaefd6ee923d308b96c6f9338455aa8c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-repro1/run.txt",
+    "encoding": "identity",
+    "bytes": 2356,
+    "sha256": "0adb817e546adab2a6cd476bb0b16aaefde9a2b55d85c0e59fd673b9c7d388cf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-repro2/result.json",
+    "encoding": "identity",
+    "bytes": 802,
+    "sha256": "915f3d0bc3c0f2f7b42d8820c99126d1b24450e8c154c245eeb96eded363b752"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-repro2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-repro2/run.txt",
+    "encoding": "identity",
+    "bytes": 3306,
+    "sha256": "c995f8a4d2d7787768e1704679c3d61b8fd4e35365ac3a986210474a42aff359"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-sequence1/result.json",
+    "encoding": "identity",
+    "bytes": 1127,
+    "sha256": "c9e926536a2c7551349c46e23cff9e14dbdff280ad44774c13681c98af1a3be6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-sequence1/run.txt",
+    "encoding": "identity",
+    "bytes": 3359,
+    "sha256": "cde4dec238018962ed8c84699db2793b4263f015cf4e59c9d3a016510fc9e980"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-sequence2/result.json",
+    "encoding": "identity",
+    "bytes": 938,
+    "sha256": "c949fa3025e98c41d170b909afc2ea19051255697053dcb15afec577e462d096"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-full-sequence2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-full-sequence2/run.txt",
+    "encoding": "identity",
+    "bytes": 3370,
+    "sha256": "0c6bf8f382a7e00b657498943e9214212cbd58827a39dfa5ff9a995d7776ed28"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636291,
+    "sha256": "b128fdca72468d0abd1565a54b8bf855aa4da40f0063ae5788103bf146a66432"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green1/result.json",
+    "encoding": "identity",
+    "bytes": 694,
+    "sha256": "527be61360eb6b701681238a380471f199f87f30d1d69baf4c16868d087d570e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 17874,
+    "sha256": "2702ac7f3af67fd56d9bd152cabc6fba4f15f529556d4fbdc1b00f95033a6521"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636291,
+    "sha256": "c6c235d86e889a6dc2a82fb1ea61ba4eb328a46017f9dccc0f4201e3060a517b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green2/result.json",
+    "encoding": "identity",
+    "bytes": 694,
+    "sha256": "3675dbafa1cab8ace2a977e996ea2577d816d26deb22166ff62b22192d134dbc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-green2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-green2/run.txt",
+    "encoding": "identity",
+    "bytes": 3408,
+    "sha256": "64adc03a2de2283ad1da6a81afe6f98324ea067f518fb6270581f78b5c8f9c9c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3451e333190105918ad5f0a1731d806ef40e464cb5b12a098d5daa60bf3f425f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 655,
+    "sha256": "336b084d4800886c797cb62aab7bac5e2c3e30d14a604bceed81da3479d46c2f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 4041,
+    "sha256": "7569eb3350a2edcb0e94864a92cb5fde8e52c37226ed404aae45d0a1672e3d80"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness2/result.json",
+    "encoding": "identity",
+    "bytes": 655,
+    "sha256": "9112483432d4865e2055cb0f444db9373957fe996011e18eb62f892f9a8b59f5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-harness2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness2/run.txt",
+    "encoding": "identity",
+    "bytes": 2569,
+    "sha256": "4c435d0ebfb618060e275d8acdc7c7883e02ab929f0662b3447657ba8555db28"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "2d556bed9031561e7e3da7347d4f72d9f5fff60a57f19bb7a43fcb34ce50f918"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-green1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-green1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "f8ef23c4b9845e55b1d00ec21b763346c3549339745981f4fc50f14e97d84b8e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3485,
+    "sha256": "5dd0f0743a8f9d05281b31d4a5106e5e63afd0cffe6ffe3c0ddda95df3112342"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "a683b30f634534132295a1726a93241654fe698d9edda836e70928a08231c305"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-red1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-red1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "8880d2b9ec4b8da509870450dbacb27fa9b2f546cdcff58e7a9fd45fa952f53c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-period-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-period-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 6496,
+    "sha256": "306c49eafa154c337b7c0417aacfa7c0f9cc6f941c2198f678721bed3c0f4d2b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636291,
+    "sha256": "972df63dced1a60fa583cf8e5b745d1d0c51fa77cc9fd37a2eb38dad769fc0a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-red1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-red1/result.json",
+    "encoding": "identity",
+    "bytes": 694,
+    "sha256": "a28236bb1b2124072247f72b5fa58aba6b53805c9bdcabef8e656de5a84e0d7a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 21975,
+    "sha256": "31a63f855d207b87d020b00ade9ce8dbe50c10389f658cbb123be933bf331167"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3db0de5e5f7575772536b4a0fda2921bfd49daa530a90a806971b26294db3c5f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1906,
+    "sha256": "bc735cea5e60e39c9bb8f7b803857aa8e94eb02fe3efa3bd77b29177e8bded1f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related1/run.txt.gz",
+    "encoding": "gzip",
+    "bytes": 497691,
+    "sha256": "ca057f0cc785178974f1967a2a34c38628e711af0492e157c236ea7f33501485"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3451e333190105918ad5f0a1731d806ef40e464cb5b12a098d5daa60bf3f425f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related2/result.json",
+    "encoding": "identity",
+    "bytes": 1906,
+    "sha256": "2aeeb552109450abf9979991c686c3e16bd88247a3da946eca7196c953f62431"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related2/run.txt",
+    "encoding": "identity",
+    "bytes": 3862,
+    "sha256": "be412130f12ddbc6b9f8f52db1c64d118d89951c2f6bf47945d651aa84670ede"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related3/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related3/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related3/result.json",
+    "encoding": "identity",
+    "bytes": 1906,
+    "sha256": "00b2191d6a4202c5640bacb389ec7f9caef26942a66d83767afb5d2a5410fc3e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-related3/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related3/run.txt",
+    "encoding": "identity",
+    "bytes": 3862,
+    "sha256": "c2be61a5214db2fea7c600288e97bd54a5ce8ba45b9f4a841c798194c883859a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-runtime1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-runtime1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "64ecee48796c46e250888bd80dbd16475199793103c695a7d137c0bda023f733"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-runtime1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-runtime1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "1655ba3543bae0a151296ef48f36ce64694a117adbaf712255e00ab0c4bc8f9f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-runtime1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-runtime1/run.txt",
+    "encoding": "identity",
+    "bytes": 3498,
+    "sha256": "e6d7fe87cac00edf958d009c6660614f02f0333a63f2fb950c6e3461790045ec"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "f47bd455d013ea3caf7cce5779f0e116b156741add5bcd4a4139a0e469187c67"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "c8c485cfefd64865991a895dbcf67b00942932c2b9a8237f6f02609a45767398"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 2200,
+    "sha256": "7625ba53653622a0b8d7dfa044e1d09e061bf14b5cba06e42e0f0f7e1717368e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3db0de5e5f7575772536b4a0fda2921bfd49daa530a90a806971b26294db3c5f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static2/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "448d465d754fe15f509617ec8ec2b21543a5e7e9f0cf2ac16b96b9f9bd658d1e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "72c5c3dbc0141468a923a4cc515d9f995b1b760e888964ec0dd3b38bf3d56e62"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static3/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3451e333190105918ad5f0a1731d806ef40e464cb5b12a098d5daa60bf3f425f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static3/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static3/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "c30d694695e7a29bb7cce0ffba20132ef41e36b8d360de2bf822a85f0ef34f7f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static3/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static3/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "93cc19fac8b8a7d62c7abadaf460eff38446dd591a5a7b852eb0dc46aea0eca9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static4/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static4/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "cdb148369def2cb5d4ac4db39bac9f45ea25e2bdc489eeeca7568a9ba6322566"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static4/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static4/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "96f1a33761aa02ac72e6ca683ef78c5bb94fb8b4aa7241f93028ef9d22868d29"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static4/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static4/run.txt",
+    "encoding": "identity",
+    "bytes": 977,
+    "sha256": "16e3169bc8e37a33a602001b1c392c1c5916051534e2ec04b057befd9893a6d4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static5/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static5/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "67c0f3dbfcd76598b8dd40d21c9a621e69219042283f4f4e9822189ba5540d41"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static5/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static5/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "034036c27eb297404b8085021c31161fcfc048822eafa21e8ecd85efea8ce8ac"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static5/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static5/run.txt",
+    "encoding": "identity",
+    "bytes": 986,
+    "sha256": "bec77dede62a07e5491bb3c1e4a3316cffbbef210990faa0dc9aeedec3de64bb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static6/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-backend-diagnostic1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "724621ac24b4c85154498a4f7f093f566e8b457b9fb33a9aedb292fc355b9864"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static6/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static6/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "e16790d5055e166dee8262e9bd67f1aef589d2d54e74547b280906be793080e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-static6/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static3/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "93cc19fac8b8a7d62c7abadaf460eff38446dd591a5a7b852eb0dc46aea0eca9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone1/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "aedecf42d93da2fbe34db1ae014bf8bc1f0587f74b36dc4c5c256f3b4af96ade"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone1/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone1/result.json",
+    "encoding": "identity",
+    "bytes": 815,
+    "sha256": "6dcf66e41be25921bb92fb9e1a88a5a6eda2abac842708b9c6e3426f42bf066c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone1/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone1/run.txt",
+    "encoding": "identity",
+    "bytes": 10796,
+    "sha256": "fe515ac76adc62b29f5e4afc08704b4245106179102641f931f275ea87a2e3ab"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "718d1ce156055fe4e11aed0d5bf96557034e63cc754eb3028546ad99bae1059d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone2/result.json",
+    "encoding": "identity",
+    "bytes": 765,
+    "sha256": "b7abf1cf276724f5ea32bca802f30ce38a3e3b9163100428abb782ef888a9740"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone2/run.txt",
+    "encoding": "identity",
+    "bytes": 7227,
+    "sha256": "c345d75589ed947ea8c5283d202f5f520c4b14dd329a47df034aab0fd162b5d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone3/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "4bf1e01d1ceecd2b6bda3d78f5ec249316b5baad19421978b82cbdc4b84dec88"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone3/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone3/result.json",
+    "encoding": "identity",
+    "bytes": 765,
+    "sha256": "1f0dc859580ab71aae3a3e6d17266cbaf30fdb60118fcec01aedfca87669a7a8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone3/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone3/run.txt",
+    "encoding": "identity",
+    "bytes": 7227,
+    "sha256": "a4a2a0b9a74479d3591a476f947c9ef169b63fd0a09939bbdeef0b20eda42ba0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone4/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-static4/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "cdb148369def2cb5d4ac4db39bac9f45ea25e2bdc489eeeca7568a9ba6322566"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone4/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone4/result.json",
+    "encoding": "identity",
+    "bytes": 822,
+    "sha256": "36f1864107cd6c3bf508da10b966792663684bef0da9d40b3149e8fe77f80b37"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-timezone4/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-timezone4/run.txt",
+    "encoding": "identity",
+    "bytes": 2799,
+    "sha256": "ac264c9795bb4cefaba6d69d34957b5c4662d339b7ae769a8ae32bf654117796"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-unit2/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636617,
+    "sha256": "3451e333190105918ad5f0a1731d806ef40e464cb5b12a098d5daa60bf3f425f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-unit2/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-unit2/result.json",
+    "encoding": "identity",
+    "bytes": 862,
+    "sha256": "34b2e30f4f2ccd67c57b7a27872afc1b23f1d87d4f4f561cdb92a3c87492a0c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/staffsource-unit2/run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/phases/staffsource-unit2/run.txt",
+    "encoding": "identity",
+    "bytes": 3531,
+    "sha256": "a87fdba5d87f295a7d358d4e3289d1f3a309222014e18f6e11fdf4e40067fa45"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/__pycache__/consume-run.cpython-314.pyc",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/__pycache__/consume-run.cpython-314.pyc",
+    "encoding": "identity",
+    "bytes": 7946,
+    "sha256": "1678ede382555d590db0948a70e3b48f69de444ab85cbd4b76295c6d91ca1e0e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/__pycache__/run.cpython-314.pyc",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/__pycache__/run.cpython-314.pyc",
+    "encoding": "identity",
+    "bytes": 8784,
+    "sha256": "b32f3528c8ec27b485d0a89268a29571ca47c5aafe47aac44a2768ecc6f5236f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/receipt.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/receipt.json",
+    "encoding": "identity",
+    "bytes": 202,
+    "sha256": "ac367574d721fe0f5d95046ca7f09c9ad500a59e5f10eccb071340adb1d162db"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/report/index.html",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 530918,
+    "sha256": "6edaf464d72a2ac9c07e858651a31c3f0aca96348fac2ddbcfcac020bb49f5bb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 45,
+    "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/staff-source-320.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/staff-source-320.png",
+    "encoding": "identity",
+    "bytes": 67678,
+    "sha256": "5cabbf94d805554d6b5a76a0b0a069413d99947657f96b41464dee1deb512af9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/staff-source-375.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/staff-source-375.png",
+    "encoding": "identity",
+    "bytes": 67073,
+    "sha256": "6fabaeabc2ee23c7feb6211b00f86bb9efed27bbcf989bca1d6aee7827b08540"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/receipt/staff-source-390.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/staff-source-390.png",
+    "encoding": "identity",
+    "bytes": 67239,
+    "sha256": "78fb408f00ecb1d11193a514ab80f45304143a9107c8bb1c609ddbfb99b7f101"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/acceptance.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/acceptance.json",
+    "encoding": "identity",
+    "bytes": 518,
+    "sha256": "f1de8dceb12f7e00d70b7c3d0ed02d7ffbcf31e1a0dfa2f9bb9f57eebb2d78b8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/owner-recheck-375.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/owner-recheck-375.png",
+    "encoding": "identity",
+    "bytes": 142384,
+    "sha256": "74b0058ff3019beab0aa4fa588ea2b70ceb461fb412ed8e19cb152e139d91526"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/report/index.html",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 532286,
+    "sha256": "f92293d96b36c110858bd587878fb261ec9b44955ff0f21eac1132d366088754"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/receipt/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 45,
+    "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/staff-source-320.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/staff-source-320.png",
+    "encoding": "identity",
+    "bytes": 59999,
+    "sha256": "76ebc5ebdeca705c1295baa3408b468810a60c44ed85a7eb1b1494628b6f587d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/staff-source-375.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/staff-source-375.png",
+    "encoding": "identity",
+    "bytes": 59602,
+    "sha256": "228bccf72d0465d4e9c7a53c732922df89d13782202c93ec6de57525519fda15"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/artifacts/result/staff-source-390.png",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/artifacts/result/staff-source-390.png",
+    "encoding": "identity",
+    "bytes": 59801,
+    "sha256": "e504ffd818e506026fbc5a1a00c9eb74c419f0742298b5cf990437af93c443bc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/browser1-result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/browser1-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 399586,
+    "sha256": "03cddd335b020516fb58bf7859b52023e131390bd3d5b0a3c3c8dd598486e052"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/browser1.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/browser1.txt",
+    "encoding": "identity",
+    "bytes": 5957,
+    "sha256": "fa670ae6c844ed65e9f07650cbf08b8fe9d0fd4d79fd791fa7c5450449681c82"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/browser2-result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/browser2-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 399586,
+    "sha256": "d7ad9c799df75156c2f9d7d012de7605bd31eb9b93ca505c7e1c4a603f740be1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/browser2.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/browser2.txt",
+    "encoding": "identity",
+    "bytes": 6064,
+    "sha256": "c1af5d6b17a17416ceba2bf79bb948415a697047f6bc5f474fc858c7615a4165"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/consume-result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/consume-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 399776,
+    "sha256": "7899ccaed3cdbe7cafe841286edbcd204c57b37c22adbe4bbac5e7401d2b1802"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/consume-run.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/consume-run.py.txt",
+    "encoding": "identity",
+    "bytes": 3551,
+    "sha256": "cde14432e7c7edcdfbe3310b60cdd2d4bbafb858749d8331666168e4f1e1c909"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/consume-run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/consume-run.txt",
+    "encoding": "identity",
+    "bytes": 13263,
+    "sha256": "389bd897bcbd31aa209079d87342026f2d772e44fe822147f842e6a4894de242"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/consumption-receipt.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/consumption-receipt.json",
+    "encoding": "identity",
+    "bytes": 14767,
+    "sha256": "47f867474d8ff7a6685e4c038576cdf58b88389d7fe70c185f482ffd88724a83"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 8489,
+    "sha256": "92b614965a16d3c6359dc5d015d13a9d5a4a40e8f4666802b1e32ed2d0f84311"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/fixtures/__pycache__/source.cpython-314.pyc",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/fixtures/__pycache__/source.cpython-314.pyc",
+    "encoding": "identity",
+    "bytes": 11681,
+    "sha256": "9434970f5a8b2c5ebd8b88b61e8b847b57df740eaae233ccbad29b7b54b3fbf3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/fixtures/source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/fixtures/source.py.txt",
+    "encoding": "identity",
+    "bytes": 5917,
+    "sha256": "0861ea57e43126acd1b508194b09734ba6dbb7fdc6fc34a0575c372f5724d320"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/flow-state.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/flow-state.json",
+    "encoding": "identity",
+    "bytes": 6811,
+    "sha256": "0736b4bb6eb60e0d8e80a447f048d281756546688b708428364067dc20e931a6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/migration-receipt.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/migration-receipt.json",
+    "encoding": "identity",
+    "bytes": 6725,
+    "sha256": "f832e95d236d7c7217bc3edbb00b6cfae471bfc3d2f96f6c1ec06d2bcd3619fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 724,
+    "sha256": "f900142a1396c0422dc76bc3ecd78c4d575630e6fd8cb5370cd4c239777fbc5e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/run.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/run.py.txt",
+    "encoding": "identity",
+    "bytes": 4121,
+    "sha256": "da4c24a6189e050c466a13091d91fb324428e5d453fcdad163be0949daf1000a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser/tests/staff-source.spec.ts",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/tests/staff-source.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 6393,
+    "sha256": "db400ab25c5344de98bd2c004572997ae1695118802e1befbd5fa59d3ff7b007"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-due-state-before/run.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-due-state-before/run.py.txt",
+    "encoding": "identity",
+    "bytes": 4112,
+    "sha256": "906a7b851ebac2ee3f5b384990476fc9c63432fb7d9f951fdf8eab04bfeb611b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-due-state-before/staff-source.spec.ts",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-due-state-before/staff-source.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 5449,
+    "sha256": "76f4fc3d459be3a2edc04aeb49ada7901e681b57dc8984e458fb358d4cdaf2fe"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-final-gates-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-final-gates-before.txt",
+    "encoding": "identity",
+    "bytes": 4121,
+    "sha256": "846de24b527ad34519b7f822ed6f69ea3d949c87adfaceb4adc7b2aa295da1d8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-initial-state-draft/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 8489,
+    "sha256": "92b614965a16d3c6359dc5d015d13a9d5a4a40e8f4666802b1e32ed2d0f84311"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-initial-state-draft/fixtures/source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-initial-state-draft/fixtures/source.py.txt",
+    "encoding": "identity",
+    "bytes": 5820,
+    "sha256": "a1ed07808f7860943f0fce9685168454e377c03653a0a9b03d1ff67a348cf537"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-owner-ui-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-owner-ui-before.txt",
+    "encoding": "identity",
+    "bytes": 5534,
+    "sha256": "76702e78e14f87cc0142deaaa863870b2a87f141b637709892695232ceb937e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-static5-gate-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-static5-gate-before.txt",
+    "encoding": "identity",
+    "bytes": 4121,
+    "sha256": "38224240fa555d3292fd5bd44d01cb265f1caa6a75b0e22a613802c9aea11e4d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/browser-static6-gate-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/browser-static6-gate-before.txt",
+    "encoding": "identity",
+    "bytes": 4121,
+    "sha256": "399424232d4cee97ef60f63633fecdd10f2757d68b68aaa6a6143d5883f912f1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/consumer-before/consume_manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/consumer-before/consume_manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 6745,
+    "sha256": "ccc8ec0693c3c4b2920621b12f715fd014c0b70cbb9736fb2865e659db8cdbd1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/consumer-before/manager_event_mapping.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/consumer-before/manager_event_mapping.py.txt",
+    "encoding": "identity",
+    "bytes": 5484,
+    "sha256": "38cecef5de29acdef384b06303d4a52c356669c94635864c2d2805884635ec57"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/consumer-before/manager_source_event_store.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/consumer-before/manager_source_event_store.py.txt",
+    "encoding": "identity",
+    "bytes": 17935,
+    "sha256": "a3623ffc317d350adc470b79c1c51238f032d3aa7de2f8d25d3b6ea362be41d8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/consumer-before/manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/consumer-before/manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 3772,
+    "sha256": "652e4824e9af82b84009bad39c6af760660d56a54223a7ff4ad4d055420775c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/consumer-before/manager_work_sources.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/consumer-before/manager_work_sources.py.txt",
+    "encoding": "identity",
+    "bytes": 12910,
+    "sha256": "f297c753b36e2ec08e008a145f07f4cfbd92fee75608bcee3d22b1931ffb1718"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/docstyle-before/consume_manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/docstyle-before/consume_manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 6785,
+    "sha256": "12847d86b957a91eca32ff57c6ca7405d235e9c9ada2063bb5b7dc25dc5f9968"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/docstyle-before/manager_event_mapping.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/docstyle-before/manager_event_mapping.py.txt",
+    "encoding": "identity",
+    "bytes": 5516,
+    "sha256": "67f73cd6f924b0717259dbbe05351c9bf02ae58e654dcccd5728967dafa3926f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/docstyle-before/manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/docstyle-before/manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 3790,
+    "sha256": "e4a8dea3a333e6fae34ce4faa0b2269f6c234b454ea4bb860b420c52edbb9418"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-absence-date-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-absence-date-before.txt",
+    "encoding": "identity",
+    "bytes": 16789,
+    "sha256": "c7a1bf841c9532baf0050dd8e6c7db56164d7a0df93e14925c9a7abec313dc6e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-before/manager_source_event_store.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-day-before/manager_source_event_store.py.txt",
+    "encoding": "identity",
+    "bytes": 20061,
+    "sha256": "0122b3e12776e825c21212b6ffa4ffcbd1508af0d74445c2bfff475e4623f360"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-before/source_event_receipts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-day-before/source_event_receipts.py.txt",
+    "encoding": "identity",
+    "bytes": 4827,
+    "sha256": "9dab3376d971a5a045f49c1f0c6a84ff3c618b65d79ce5f26bb4dff2060450c2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-before/test_manager_contact_preparation_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-day-before/test_manager_contact_preparation_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 16601,
+    "sha256": "edb6e9b4e17882ac2915337167741e3709fbe4fd40261828aefe6a5103a4fa02"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-before/test_schedule_reply_receipts_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-day-before/test_schedule_reply_receipts_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 7728,
+    "sha256": "4f0cc29fc2de04ed241ffbc6cbdb914ae252dc0d5d4342a0cac591ff5082214b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-day-param-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-day-param-before.txt",
+    "encoding": "identity",
+    "bytes": 8532,
+    "sha256": "25291fe0259c5af3d01c413eedc58d99c79d6bc67b51990ecb1ec0e7e4699096"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-detect-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-detect-before.txt",
+    "encoding": "identity",
+    "bytes": 9227,
+    "sha256": "7248c7867e5f6dcd5ef6df50da3863b4ba5110933aa3d37019146e41cc6710d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-docstyle-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-docstyle-before.txt",
+    "encoding": "identity",
+    "bytes": 20101,
+    "sha256": "c027a3137de5fc2d56097217a1c4b656b372451749585ccbd150a7fe639fb02d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/korea-docstyle2-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/korea-docstyle2-before.txt",
+    "encoding": "identity",
+    "bytes": 20101,
+    "sha256": "f63449a44dc1f37e8c07884e45ea3fe779f7cf0588a1c62fbcb65ec8d4b5d1f9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/prepare-browser-before-state-fix.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/prepare-browser-before-state-fix.py.txt",
+    "encoding": "identity",
+    "bytes": 14008,
+    "sha256": "2a7348ef39a66d48fe9992c70788e1afabfafe8a5b5f21d4256c611d60b4b1af"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/producer-before/schedules.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/producer-before/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 219412,
+    "sha256": "78eeddf48b5e97e6229b76339376ba731ad720adb559d11d24609c49b17f23e6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/producer-before/source_event_receipt.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/producer-before/source_event_receipt.py.txt",
+    "encoding": "identity",
+    "bytes": 9681,
+    "sha256": "c3f95a4cf84c98249dec03e3be2cb0af9dcfb3b5a4a7a1d1bbf8035f502ad033"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/producer-before/source_event_receipts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/producer-before/source_event_receipts.py.txt",
+    "encoding": "identity",
+    "bytes": 2657,
+    "sha256": "90b938100a6d1548f98fc28f192d39ee1bd8ef67c26d3151e998e56abde0bf17"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/receipts-before-shapes.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/receipts-before-shapes.py.txt",
+    "encoding": "identity",
+    "bytes": 5943,
+    "sha256": "e351cd74006ed2c43eaea5df854ab947f5fb8541a19cdae61c93ec7b1a8c07b2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/source-events-before-date.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/source-events-before-date.py.txt",
+    "encoding": "identity",
+    "bytes": 5179,
+    "sha256": "f57cc9c0c2c10e1b49f8de3aeba2239e473d307239152aabf4c30ab20d4cf49d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/source-events-before-runtime.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/source-events-before-runtime.py.txt",
+    "encoding": "identity",
+    "bytes": 7415,
+    "sha256": "35dd71cfc3637c76ed9eac100684556491596e6f548bf465ca7626f087f77cbd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/target-before-period.sql.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/target-before-period.sql.txt",
+    "encoding": "identity",
+    "bytes": 3869,
+    "sha256": "0b79a37598a60f09413332f8d6032f80270bee53492b7ad905100af6df5a3084"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/unit-adapters-before/test_schedule_vacancy_self.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/unit-adapters-before/test_schedule_vacancy_self.py.txt",
+    "encoding": "identity",
+    "bytes": 45722,
+    "sha256": "fd4cf93c5662744c746a07e6d367aeb7df7b8a900a98f0eb8e5a73c8f3d9e36f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/unit-adapters-before/test_source_event_receipt.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/unit-adapters-before/test_source_event_receipt.py.txt",
+    "encoding": "identity",
+    "bytes": 7340,
+    "sha256": "b8831a3dda1b027985c6a846dff35f35bbc59708105cdbc5ba849bb0b9328771"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/value-types-before/source_event_receipts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/value-types-before/source_event_receipts.py.txt",
+    "encoding": "identity",
+    "bytes": 4736,
+    "sha256": "49b0df32ef03349f5f9b214605154c65cdd0252844557dc97f5e0cf2df2d687e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source/value-types-before/test_schedule_reply_receipts_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/external/value-types-before/test_schedule_reply_receipts_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 5938,
+    "sha256": "fa735c0a7c30d668606712bff6409cd0482ce8901b3728cdbdde77af444ac27a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/__pycache__/run.cpython-314.pyc",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/__pycache__/run.cpython-314.pyc",
+    "encoding": "identity",
+    "bytes": 8227,
+    "sha256": "96119903b2fd88471796ce005d537e54e390f98c752252a56268dca9ad80e9c5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636673,
+    "sha256": "194e5c1593089c74d6f892aadbc53211097f58f35722ab6b65b37200dec827c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/full-run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/full-run.txt",
+    "encoding": "identity",
+    "bytes": 85964,
+    "sha256": "e5f7620bd46e920dcf8bf428820d57f313dd27bbdedf6527b419e4d653701dbd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/backend-20261006T073147512962Z-39062.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/backend-20261006T073147512962Z-39062.json.gz",
+    "encoding": "gzip",
+    "bytes": 5732533,
+    "sha256": "6d611dc173ec4d62d5ef94134b1be9e6be0d22a3a8aaf88490cbdf9872145c35"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/backend-20261006T073322999541Z-39147.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/backend-20261006T073322999541Z-39147.json",
+    "encoding": "identity",
+    "bytes": 7864,
+    "sha256": "c7ff52fbaad7b6ea91e72edb14bf19d8180a74ee8abd16211d99ada72db0b767"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/backend-20261006T073323465685Z-39149.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/backend-20261006T073323465685Z-39149.json",
+    "encoding": "identity",
+    "bytes": 21880,
+    "sha256": "044eea164e212d871ec98d9bb61e30e4b1d6e0ffa0544ba77e337e73e2566347"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-01c2a0f173af8975.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-01c2a0f173af8975.json",
+    "encoding": "identity",
+    "bytes": 3392,
+    "sha256": "8d0c0a58a10071731bd5ea3f84a4e24f3ede61787804e9cbb89c4ef5fb41b3e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-18f9014eae5aca6c.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-18f9014eae5aca6c.json",
+    "encoding": "identity",
+    "bytes": 3405,
+    "sha256": "389464b06d4f39e712697958885cff4ed31d121be63dc9b9de13db676f2a3320"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-2836f70a13e205d9.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-2836f70a13e205d9.json",
+    "encoding": "identity",
+    "bytes": 3378,
+    "sha256": "c1c73354cbdef34a3ea7af7fd105872e8dd31a1208e64b8f57c7fc358785bdc4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-3b18ec73acf3e0a6.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-3b18ec73acf3e0a6.json",
+    "encoding": "identity",
+    "bytes": 3566,
+    "sha256": "b809594a628f1504dff3a0815bac8ee1df3ed4d51b97be103d71f7b6da1e5e4e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-416ff71b79ceab28.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-416ff71b79ceab28.json",
+    "encoding": "identity",
+    "bytes": 3464,
+    "sha256": "df5bc451e52dd038c7d4e7a843fabff753b77cc8c0c4fcd83070a06e3511defb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-450991e5b26c4d76.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-450991e5b26c4d76.json",
+    "encoding": "identity",
+    "bytes": 3380,
+    "sha256": "c91ff3591cdcbc89606eb9ec51b8f2467873188ad63ffd1919d90e0ef4fe2248"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-60f8f7f083929641.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-60f8f7f083929641.json",
+    "encoding": "identity",
+    "bytes": 3578,
+    "sha256": "8f7800324fea52b0a0c93b8e1d893eda18f409d4ef55d192de4d48148dae1cb0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-7dd85e8a71e0c23f.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-7dd85e8a71e0c23f.json",
+    "encoding": "identity",
+    "bytes": 3411,
+    "sha256": "d76a0c4692cddfcba58da0098f0896247ec7aba522f2554387aac68c33d82fd2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-8f26b8d4a0a41dcc.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-8f26b8d4a0a41dcc.json",
+    "encoding": "identity",
+    "bytes": 3347,
+    "sha256": "cfc878cc461afea65b936d52d79ce44f2efea3b4150657becfa7fc707d660e2a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-c280fb33fde0dc6a.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-c280fb33fde0dc6a.json",
+    "encoding": "identity",
+    "bytes": 3568,
+    "sha256": "2cc91b032e2a2ed0c51bb897894d0110dbbfe8eebfe0f17755bf618e63a6a7c6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/node-reports/failure-20261006T073147512962Z-39062-edbf267be97da771.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/node-reports/failure-20261006T073147512962Z-39062-edbf267be97da771.json",
+    "encoding": "identity",
+    "bytes": 3576,
+    "sha256": "4ad2e498a9a3c1ef4d2ae08d92c52bea9fb990e4e61dbf7f2caf18046bad7929"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/plugin/plan68_resume_reports.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/plugin/plan68_resume_reports.py.txt",
+    "encoding": "identity",
+    "bytes": 2192,
+    "sha256": "74f52a72322f2435f6163cc3fdbb7fe7ff6edeee21ab38b5aa4ecd21ff53bf96"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/result.json",
+    "encoding": "identity",
+    "bytes": 1990,
+    "sha256": "ffd14962e3964cc41a88e5a906b5a0441cf14fa41de6cdc816edb2fbbe190996"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/root-owned-failed-run-interruption.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/root-owned-failed-run-interruption.json",
+    "encoding": "identity",
+    "bytes": 646,
+    "sha256": "c8fa20bf480799ef7579dd9ca5c32aad17b7ac8bfdb8c8d6445d3bc29ab1b9a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/run.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/earlier-partial-failed-full/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3795,
+    "sha256": "1daf9fd43974ad66ad91870de430ca6cfc99832593e0093db6dfb240df2c58f3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/__pycache__/apply-clock-red.cpython-314.pyc",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/__pycache__/apply-clock-red.cpython-314.pyc",
+    "encoding": "identity",
+    "bytes": 4012,
+    "sha256": "57b65ce18a585f4a4cfc5dad2a9afdce011c91253cbd9581217daad497959901"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/applied-clock-red.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/applied-clock-red.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "525f9aaf98258d2dec0a0e592ca1b2395a5e65d8bc71ec6c5cfeef7ee17689ef"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/apply-clock-red.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/apply-clock-red.py.txt",
+    "encoding": "identity",
+    "bytes": 2032,
+    "sha256": "85e6da5a9b91745ff3d6649b175b3fcab3989a060bd3a084978c2f557332c345"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/backend-node-reports/backend-20261006T083603251148Z-49881.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/backend-node-reports/backend-20261006T083603251148Z-49881.json.gz",
+    "encoding": "gzip",
+    "bytes": 10532784,
+    "sha256": "6726c80bf713f936bea30589a2103e44975f931cd7309c413496574075f9424f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/backend-node-reports/backend-20261006T083738258398Z-50054.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/backend-node-reports/backend-20261006T083738258398Z-50054.json",
+    "encoding": "identity",
+    "bytes": 7864,
+    "sha256": "9a92048321a8e80bad6ab188bdd243ec2b77e42d229744496cebede9bee7507a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/backend-node-reports/backend-20261006T083738728169Z-50056.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/backend-node-reports/backend-20261006T083738728169Z-50056.json",
+    "encoding": "identity",
+    "bytes": 21880,
+    "sha256": "83e893a6aab67c19d1701df7b7429aa2045dbb39025f1a31ef82e6b4e9477943"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/clock-next-action.md",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/clock-next-action.md",
+    "encoding": "identity",
+    "bytes": 3149,
+    "sha256": "1e2d9205cdbfb8cd3f77d4fcdaf3805fe0d032672bc3630861448a8eaaf5757d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/clock-observation-20261006-0903.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/clock-observation-20261006-0903.json",
+    "encoding": "identity",
+    "bytes": 1527,
+    "sha256": "695a4c9bcad1c87d86a48a5df748489316fb51796700040310aca8488da490e9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/diagnostic-terminal-qualification.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/diagnostic-terminal-qualification.json",
+    "encoding": "identity",
+    "bytes": 7151,
+    "sha256": "6a72e05cead7577c035ecff212e60a5ba873fb1c7b858f2479bcfbb8cc10f6ca"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-43928-082229920830.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-43928-082229920830.json",
+    "encoding": "identity",
+    "bytes": 1748,
+    "sha256": "83245e2197f6c705855521850ffb24ab7c758cdd36a1fb076242ad784df80a93"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-43928-082341311558.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-43928-082341311558.json",
+    "encoding": "identity",
+    "bytes": 1298,
+    "sha256": "2ecc9ac3ec1015ce98d3624612de5d8e002dd8b4c5fac36d56e38f312ec93e1b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-43928-082403671751.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-43928-082403671751.json",
+    "encoding": "identity",
+    "bytes": 1303,
+    "sha256": "64629394817d3542fdae5fd353e86f7d90a971b8d906d27e2d396ba79aaf312b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-083838761674.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-083838761674.json",
+    "encoding": "identity",
+    "bytes": 918,
+    "sha256": "7546cbae47137dad125c71742023c02559891b8754fd9c60c6cb3ca11f17e6e0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-083839618361.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-083839618361.json",
+    "encoding": "identity",
+    "bytes": 918,
+    "sha256": "816163f50f0a4e87f39831032a834734136014db701fcda7b3958b7d3523805e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-083843134773.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-083843134773.json",
+    "encoding": "identity",
+    "bytes": 907,
+    "sha256": "3c4be7e60cb22405c87d26c1eb7da208892075f21ffa527cc535bcef47059a19"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-083843951292.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-083843951292.json",
+    "encoding": "identity",
+    "bytes": 907,
+    "sha256": "d55c91e976cfb89bf5e6f07c077ad47c42c86d1355457584341223559533c3ba"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-085612108351.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-085612108351.json",
+    "encoding": "identity",
+    "bytes": 1748,
+    "sha256": "e62c4f5fdbb830bd353aa650d3fde454f1aa986cddf0fe1969496b1b777ffc87"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-085724628764.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-085724628764.json",
+    "encoding": "identity",
+    "bytes": 2138,
+    "sha256": "36092ff685856084a3fcac56204a78162ecca5d0e54b59adaf8fd61e67a2006a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-085828306374.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-085828306374.json",
+    "encoding": "identity",
+    "bytes": 1748,
+    "sha256": "8db162a56ca9281bfb222764cfe3eba8f4f0c5a4c7ad5f6ca78b2886fd965570"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-090248482554.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-090248482554.json",
+    "encoding": "identity",
+    "bytes": 1298,
+    "sha256": "e7fdf4b0e4909774a0fcc67c82f5da35da2f032de6616e69930a001b4aeff737"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-090311417998.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-090311417998.json",
+    "encoding": "identity",
+    "bytes": 1303,
+    "sha256": "7e0c11af18986561e8543a066b13630388f08d26656cfe7f42b0f139f2c4cd20"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091007217239.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091007217239.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "9e3bc0fb921b53d82a5917b34ffa766e70c9f28f88412b6e2f8869baef51d225"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091007465611.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091007465611.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "0a6067cd9ff080e38ef00987e4d262d27f193fa8479550fbbf3ea94d1dfcf75d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091007626052.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091007626052.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "cd3b95ff7e2ef0e579426dea5da3bcc636145d674bd953a80773b7a51bc37630"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091007864405.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091007864405.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "a2e548705c88670dae8d7299f586be81e2f4a67efa5a027f33087b56b4fadabd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091008479683.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091008479683.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "380352b5bb084da9b59785a6400f74b6ed7c1945efb3565ba972c8cfcf5cdd3d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091008712193.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091008712193.json",
+    "encoding": "identity",
+    "bytes": 690,
+    "sha256": "7c4f1a764e622afc9b8aca1081c4d1b54937a404710e0aef475b78fd8094c45b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091011263227.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091011263227.json",
+    "encoding": "identity",
+    "bytes": 911,
+    "sha256": "25ba69b15b42d8b47b3e559acb005f6526777a00f93151c76adc3e778a3fb3e5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091012460626.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091012460626.json",
+    "encoding": "identity",
+    "bytes": 911,
+    "sha256": "2e6a8139fe15fc73d579da4c91b03dd30befcbb8ccf98ee048a3f3caaae51375"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091014671395.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091014671395.json",
+    "encoding": "identity",
+    "bytes": 911,
+    "sha256": "0ab2da92eb6f67b6ec2beacd596bf2631d12dd32ee0104ae5699178e7beb2b8a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091018830658.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091018830658.json",
+    "encoding": "identity",
+    "bytes": 911,
+    "sha256": "caa9c24f1cc4568ee4476468e2c2d4907792b90fd3cb659dd90ce288fbb086fb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091021309671.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091021309671.json",
+    "encoding": "identity",
+    "bytes": 682,
+    "sha256": "c998d68d63f267898b2ac1a7ecdc95c901016d2078648f2e96ff62ddbb091a60"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091024620000.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091024620000.json",
+    "encoding": "identity",
+    "bytes": 682,
+    "sha256": "4004a1587cfe756998def9c39cd9ac2d25bd93396cf95478a64e47368e429ca4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091142706718.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091142706718.json",
+    "encoding": "identity",
+    "bytes": 1082,
+    "sha256": "2075c707790bb4f4904ec557284c9dab6cc804179ba3c0d9c798ce84862c67bb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091143168305.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091143168305.json",
+    "encoding": "identity",
+    "bytes": 1082,
+    "sha256": "8bf8c0cb30a85078363dc56cbf0786ea2e92a1c17fd5b3d5c1778bf0f7825950"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091143637150.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091143637150.json",
+    "encoding": "identity",
+    "bytes": 1082,
+    "sha256": "6f222aa355a75abb3022e8f99df4d812ec790be9799f5180be38b26ef552cf43"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091144116195.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091144116195.json",
+    "encoding": "identity",
+    "bytes": 899,
+    "sha256": "1694cc1ac5387a2e182d8b4d8c45291f6e99e30c5824c8508c09ed1dc714255e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091826020893.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091826020893.json",
+    "encoding": "identity",
+    "bytes": 685,
+    "sha256": "ee414d4c17305afe97ee430ec94b7728fc02877cd2b6a3e437c825588a0aaddf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091827186742.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091827186742.json",
+    "encoding": "identity",
+    "bytes": 1126,
+    "sha256": "81d6ebb49758a8852635d13d9b9211cd159e326184b0c8e863e61dfd0e15abdd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091828070888.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091828070888.json",
+    "encoding": "identity",
+    "bytes": 804,
+    "sha256": "89118b0c69e2af89069317fce056d72a96c7a2e7970b61595f619a0f792ea863"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-091828679693.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-091828679693.json",
+    "encoding": "identity",
+    "bytes": 6189,
+    "sha256": "84c772df6bd9bc96a614f1f93dda10efa9562a438d711b861cf99d0161aa7b6a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054572683.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054572683.json",
+    "encoding": "identity",
+    "bytes": 695,
+    "sha256": "7abef81e30834d566a7eed5a3956ea0bd85de90d2b1205e2426945d9ca4af9fb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054573388.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054573388.json",
+    "encoding": "identity",
+    "bytes": 695,
+    "sha256": "bb97ed628adca11b2b459986d267d1470651e517849f489bf46edc3c98f4e3b7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054573933.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054573933.json",
+    "encoding": "identity",
+    "bytes": 688,
+    "sha256": "58231800016686199ea297bf5276c7a344f56f84c10d783b85fc98656eb88494"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054574586.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054574586.json",
+    "encoding": "identity",
+    "bytes": 695,
+    "sha256": "3c939aab5fb2c519464127c9559ea91ba45637e9a976d4a1dad4b3de162c1e83"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054575249.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054575249.json",
+    "encoding": "identity",
+    "bytes": 695,
+    "sha256": "82928ad86e7e56ba0302e0e52135b9f2bb94f81c1bbc46b7b3a6a083a887ea61"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054575805.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054575805.json",
+    "encoding": "identity",
+    "bytes": 695,
+    "sha256": "38cb9f9a06f5a0c7c262624a75a342041a488a7ba787f0a7fbf2dd5f06c340b6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054578407.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054578407.json",
+    "encoding": "identity",
+    "bytes": 687,
+    "sha256": "4fa57781b52ab7435548d1c1c31ba74192a07322d78bea88ee678c557a8de50e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054593977.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054593977.json",
+    "encoding": "identity",
+    "bytes": 687,
+    "sha256": "a5d4320df116f598eb6c151629c9281d946d9058b80274f645642d7437568739"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054635530.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054635530.json",
+    "encoding": "identity",
+    "bytes": 702,
+    "sha256": "609b62927183973d4c2dfa62a31a65d4fee9045588f02792bd11a762712300d2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054636308.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054636308.json",
+    "encoding": "identity",
+    "bytes": 891,
+    "sha256": "e7b97c258e341918aea70318d0aa2e3fc05249dc478e950c0ffb5fa2f2d9a17d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054637064.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054637064.json",
+    "encoding": "identity",
+    "bytes": 891,
+    "sha256": "1a1ef193744dcd8d71972d4b318ca59b0672e5132fb3c69e718e8d9906328ea9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054637778.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054637778.json",
+    "encoding": "identity",
+    "bytes": 891,
+    "sha256": "50ba68fb23b11d6a7b59d8a187c163a49af8bda59acf8093c210dbe374d75345"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/exception-49881-092054638440.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/exception-49881-092054638440.json",
+    "encoding": "identity",
+    "bytes": 887,
+    "sha256": "8df09697a392f9d800862503a35b944d26cc8e57b696b1efaee89e846d8f0e3c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/plugin/plan68_backend_reports.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/plugin/plan68_backend_reports.py.txt",
+    "encoding": "identity",
+    "bytes": 2206,
+    "sha256": "be98acbcaf0408c97f30a9407f8dc01e99c868f26258bc19a9a7ea6bb5995681"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/plugin/plan68_diagnostic_observer.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/plugin/plan68_diagnostic_observer.py.txt",
+    "encoding": "identity",
+    "bytes": 1436,
+    "sha256": "e2f62eb36a878fcf5390ffbda89370da57b4f5f58a86fce4c68e5d02288b0d52"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/source-clock-candidate-scope.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/source-clock-candidate-scope.json",
+    "encoding": "identity",
+    "bytes": 557,
+    "sha256": "d205e4142c848274dcc598f4e94189accdb589683c2c92d2dee8f7ffef9628fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/test_manager_model_source_clock.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/test_manager_model_source_clock.py.txt",
+    "encoding": "identity",
+    "bytes": 1788,
+    "sha256": "bef45bece546fe4fafba3e9411976c1e4aa1d8d54278bbd0bfd38f882647e9f9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-diagnostic/test_manager_model_source_clock_pg.py.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/diagnostic-only-full-backend/test_manager_model_source_clock_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 1659,
+    "sha256": "0e9e459d6c2170aefe48bd7bda0da4ffc4c37c81dd8aa00f6cb8b0b583996fda"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/applied-green.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/applied-green.json",
+    "encoding": "identity",
+    "bytes": 3717,
+    "sha256": "855c2f61aeae579d8c80194591faa7e0f1eb2e258588d031dfbc7b3656278d29"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/apply-green.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/apply-green.py.txt",
+    "encoding": "identity",
+    "bytes": 11341,
+    "sha256": "0ffab3338325b98c67490d17c677295035ddf19facfad3b87cdaa0303c59891a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/domain/interfaces/ports/manager_message_input.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/domain/interfaces/ports/manager_message_input.py.txt",
+    "encoding": "identity",
+    "bytes": 1531,
+    "sha256": "c49fffcf43144923c3d56108b70dad301540e03d03dd51e6db1aefb052281965"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/domain/interfaces/ports/manager_plan_source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/domain/interfaces/ports/manager_plan_source.py.txt",
+    "encoding": "identity",
+    "bytes": 898,
+    "sha256": "77fddad8500b6cdffd9ec51f3965fc9bc2175bb8920dbd3a724c82e8d0833acb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/infrastructure/agents/manager_intelligence.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/infrastructure/agents/manager_intelligence.py.txt",
+    "encoding": "identity",
+    "bytes": 18457,
+    "sha256": "d0af56604c424096b1ceb9098562ae7ac9c6dc6b7bfb975817cbcdd41a947793"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 160432,
+    "sha256": "2cd8cfe268a87484f20f15921e8b69264b09b907983530a21fcb4cec878875d4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/infrastructure/composition/runtime.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/infrastructure/composition/runtime.py.txt",
+    "encoding": "identity",
+    "bytes": 205093,
+    "sha256": "013e4b1b8044d59014eca97ef224c4d87efd5cdae660b0d7b1626aa66774f56f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/infrastructure/persistence/manager_message_input.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/infrastructure/persistence/manager_message_input.py.txt",
+    "encoding": "identity",
+    "bytes": 6462,
+    "sha256": "fa98d02466859e5c7d34e3fe3d0ca505d20208403f292a0aea5b859edffddde9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/src/infrastructure/persistence/manager_plan_source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/src/infrastructure/persistence/manager_plan_source.py.txt",
+    "encoding": "identity",
+    "bytes": 8019,
+    "sha256": "50fbb670deb9eaa544a8879702fe60a650dc86fdf6956306036fad9c6e9bbc22"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/test/integration/test_manager_message_input_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/test/integration/test_manager_message_input_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 9706,
+    "sha256": "6db9b262f7750326df948c4da1f14a8e288b053f0a47933223949fa8a620166e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/test/integration/test_manager_plan_source_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/test/integration/test_manager_plan_source_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 17867,
+    "sha256": "edb954cb54634838c224238f17427b28adf924931cac047e39a419484ab1a3b7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/test/integration/test_manager_work_evidence_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/test/integration/test_manager_work_evidence_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 17040,
+    "sha256": "5eb63c1bd62ea3535974c52264bb7bcc4d7f4c4a78fb907b3577696d3267d4b4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before/test/unit/domain/test_runtime_contracts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before/test/unit/domain/test_runtime_contracts.py.txt",
+    "encoding": "identity",
+    "bytes": 65590,
+    "sha256": "5234e0a76241fdda04f67f8b0cac536a0c69f8b2f64a54eedf8d190c72116bad"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/before-manifest.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/before-manifest.json",
+    "encoding": "identity",
+    "bytes": 2022,
+    "sha256": "b2a38d1c7820401feb961237e71bda47918077404ff7ff5d845b391c049130d5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock/inventory-green-update.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/source-clock-correction/inventory-green-update.json",
+    "encoding": "identity",
+    "bytes": 235,
+    "sha256": "c23a33cf82a8b3deffde8906f345a3d995752871f2f15977fce1060eaf0f5683"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/backend-terminal-qualification.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/backend-terminal-qualification.json",
+    "encoding": "identity",
+    "bytes": 3149,
+    "sha256": "14cf1d2d2f01131cb8e28255b7a2b63beb0cd264690825edbd9f693f12fc80a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/freeze.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 636970,
+    "sha256": "4be12ae09f82942b136c06a57f4364e848158669578bc7c3613db01c7a51fd43"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/full-run.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/full-run.txt",
+    "encoding": "identity",
+    "bytes": 94468,
+    "sha256": "0932163fe39d36c73e17db1fe55d270433363a569a9fd2fa38a027f7d669fbb3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/next-env-before-proof.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/next-env-before-proof.json",
+    "encoding": "identity",
+    "bytes": 328,
+    "sha256": "9b016d2ce9c55ee97376e10b46e37128c4a9ceb02bd3e3ddf5eaf53539fc1bf2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/next-env-before.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/next-env-before.txt",
+    "encoding": "identity",
+    "bytes": 251,
+    "sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/next-env-generated-after.txt",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/next-env-generated-after.txt",
+    "encoding": "identity",
+    "bytes": 247,
+    "sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/next-env-restoration.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/next-env-restoration.json",
+    "encoding": "identity",
+    "bytes": 449,
+    "sha256": "0a98062a7baf9a8c37997cfecd9695c182758af8f210ebc45914bc33a1c7bca4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports/backend-20261006T093915371979Z-55557.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/node-reports/backend-20261006T093915371979Z-55557.json.gz",
+    "encoding": "gzip",
+    "bytes": 10538655,
+    "sha256": "bee4df1854b1cb1c7327a1c351a7705aa735814b344ba8623371bcc19dd21854"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports/backend-20261006T094051371025Z-55706.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/node-reports/backend-20261006T094051371025Z-55706.json",
+    "encoding": "identity",
+    "bytes": 7864,
+    "sha256": "3192fd8f43ebc92e4f66d6aa1109ccd5f3583ce414f2422b0d336f0b32aef6fc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports/backend-20261006T094051841956Z-55708.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/node-reports/backend-20261006T094051841956Z-55708.json",
+    "encoding": "identity",
+    "bytes": 21880,
+    "sha256": "69c150dda758e2df4e770d8c3bcbbafee6ec4194e87509596b3673abb4c2172a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/node-reports/security-20261006T102528957039Z-60190.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/node-reports/security-20261006T102528957039Z-60190.json.gz",
+    "encoding": "gzip",
+    "bytes": 1408969,
+    "sha256": "aac1ae6546701787b79ee52b1c334e4e4f434a9799fcfcfd4ec4fd53505689f0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/plugin/plan68_clock_reports.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/plugin/plan68_clock_reports.py.txt",
+    "encoding": "identity",
+    "bytes": 2191,
+    "sha256": "9f107acee3740deac3ecf9184776c313af86742f5cca622302be6232d0f5781f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/prepared.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/prepared.json",
+    "encoding": "identity",
+    "bytes": 346,
+    "sha256": "fd875c5db379b6b372af6964dc80141b491edf3b916e2c7eb7bb3c61979b9476"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/progress.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/progress.py.txt",
+    "encoding": "identity",
+    "bytes": 892,
+    "sha256": "22a14b46f267d7363634c0b3b6527dc2c3e4e7633c45b91214b4c6bcf2c4a455"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/restore-generated.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/restore-generated.py.txt",
+    "encoding": "identity",
+    "bytes": 1798,
+    "sha256": "7ca422a3cc14d5f25d4f9ae9c86605b12ff524c18f1d31ad5c9f6ce972786779"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/result.json",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/result.json",
+    "encoding": "identity",
+    "bytes": 1497,
+    "sha256": "c7213d4ee0b4fba8733dd4c106101c0769f67d0c6298eb37eda45ea91aae0a04"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/run.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/literal-full/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3950,
+    "sha256": "96c9ef05173f0d43a9415d625f781a01d9ebae78d9a59f4c2f19e8ad9f7c5fd7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/application/use_cases/consume_manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/application/use_cases/consume_manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 6785,
+    "sha256": "063ef078b48906d93e73d687e57fee4ee41bbb6559f6ff8f3ba912e46c79b5e9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/entities/source_event_receipt.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/domain/entities/source_event_receipt.py.txt",
+    "encoding": "identity",
+    "bytes": 9789,
+    "sha256": "22eaf4ff20c7f24ab7618c374d5c509a4ac3794b992afde304980075fbfad7b7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/interfaces/ports/manager_source_events.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/domain/interfaces/ports/manager_source_events.py.txt",
+    "encoding": "identity",
+    "bytes": 3790,
+    "sha256": "98ed4e273f467779e10bc682906cdf33eef815d373921664bab580d6807c25f8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_event_mapping.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/domain/services/manager_event_mapping.py.txt",
+    "encoding": "identity",
+    "bytes": 5484,
+    "sha256": "97f430b299bed4fbefabc19f954595b9eb92cb850c90373217854de0adacb31b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/schedules.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/api/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 220744,
+    "sha256": "cc26eb85b824148c6d0a7677262e7e51d5cecc4279639f2039c8ccf206516102"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_source_event_store.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/persistence/manager_source_event_store.py.txt",
+    "encoding": "identity",
+    "bytes": 19926,
+    "sha256": "1e0ef0fafe7c1d2921e2254acb74cbdd964076c733c6d8b39df1f64ee58ac95b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/source_event_receipts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/persistence/source_event_receipts.py.txt",
+    "encoding": "identity",
+    "bytes": 4842,
+    "sha256": "01911faec6085f2fe1bad1aa394c3693909ac620da2cbf34be46ef5892fa1861"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/manager_work_sources.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/runtime/manager_work_sources.py.txt",
+    "encoding": "identity",
+    "bytes": 14143,
+    "sha256": "45490f2656b6513484918632b1b020fcd6690db9bcdaf36cdcb22f786fc77aeb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/persistence/migrations/0168_manager_staff_reply_targets.sql.txt",
+    "encoding": "identity",
+    "bytes": 4776,
+    "sha256": "9a7617f6d4ff839239712453d8af86553289ffb4fb59a8bca089f500e430647a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_reply_receipts_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_schedule_reply_receipts_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 8558,
+    "sha256": "5dd516339be0363e16c97dc5d14a20b49714aed3608b1ba29d75b63ac659f3f7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_reply_source_events_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_schedule_reply_source_events_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 11453,
+    "sha256": "d75f9556965da8a8fd88d87c77f5fd484a18c68787461758b76fad00c83d7feb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/api/test_schedule_vacancy_self.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/unit/api/test_schedule_vacancy_self.py.txt",
+    "encoding": "identity",
+    "bytes": 47389,
+    "sha256": "8c9d9860f5d449048f74f933507db8b5835126ff5263fc75a7f3f7d9fb0a5275"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_source_event_receipt.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/unit/domain/test_source_event_receipt.py.txt",
+    "encoding": "identity",
+    "bytes": 7496,
+    "sha256": "fb23c528ab28301c6ccee47257d3da27d59a72de7631e8c016946c5b88b70b92"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_preparation_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_manager_contact_preparation_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 16780,
+    "sha256": "7c8aefc2e84a663f0a74d4195aa4b527058e64d34d6d3e1f26db84950e8f025f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_schedule_artifact_privacy_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_schedule_artifact_privacy_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 9299,
+    "sha256": "dfbd1aff078da5f342a78414043631b57b6cd0dcf7841c2d0581ebed65922007"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/agents/manager_intelligence.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/agents/manager_intelligence.py.txt",
+    "encoding": "identity",
+    "bytes": 18766,
+    "sha256": "b11621dbe8705b3d83219303fcb112cdecdea5cf6eec7599d4c276c972b3b70e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 160436,
+    "sha256": "1adc2969d1d9ef17c1fdf3f69530dcb67cc0d4a657074e28554e903887ac0710"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/runtime.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/composition/runtime.py.txt",
+    "encoding": "identity",
+    "bytes": 205123,
+    "sha256": "d9c1aded9f91d965a05ece090036dda1ad4bc239d64f5141096f88b005b3034d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_message_input.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/persistence/manager_message_input.py.txt",
+    "encoding": "identity",
+    "bytes": 6510,
+    "sha256": "e157d7bddecf0fb209de32f27761aa958b577eae6cee658cd8dcc4efb2577054"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/interfaces/ports/manager_message_input.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/domain/interfaces/ports/manager_message_input.py.txt",
+    "encoding": "identity",
+    "bytes": 1691,
+    "sha256": "e5453612fac8f6e9f9363116fab54ad77c4e5d5f8d360a89cb2f56a4565b583e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/interfaces/ports/manager_plan_source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/domain/interfaces/ports/manager_plan_source.py.txt",
+    "encoding": "identity",
+    "bytes": 1425,
+    "sha256": "2d58697c0328455e7843ff3b69b5fd19cc079f45b3946132641cc2702c7af2aa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_plan_source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/src/infrastructure/persistence/manager_plan_source.py.txt",
+    "encoding": "identity",
+    "bytes": 8659,
+    "sha256": "96bd5f2d93a503fd3b9ce739efd9dcb136b917ebd5a2161c8706e963d9c80726"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/domain/test_runtime_contracts.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/unit/domain/test_runtime_contracts.py.txt",
+    "encoding": "identity",
+    "bytes": 65965,
+    "sha256": "1ead67f7d09b6ec50a12122cfa312ff7a26e0075f39fccc71561514e4b256db8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_message_input_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_manager_message_input_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 10017,
+    "sha256": "6ea6689c1c9ca0d492139b070892bf9802be9496cc21c3d2fe87fcbbc8a2af0b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_plan_source_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_manager_plan_source_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 17901,
+    "sha256": "ab4561315291da0fdacdf89a9972409375e3322fd1cda168abfd2017279006ef"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_work_evidence_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_manager_work_evidence_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 17211,
+    "sha256": "8edcfaa4c8fa1b413beeaf7b4e6507dfbc1e4ba4e32089c51b54fe42dd876153"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/agents/test_manager_model_source_clock.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/unit/agents/test_manager_model_source_clock.py.txt",
+    "encoding": "identity",
+    "bytes": 1818,
+    "sha256": "e2f25f5bd79c1e7b3eb6fdac96427eb3418506ee813e204e7ce76a0624c6b025"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_model_source_clock_pg.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/test/integration/test_manager_model_source_clock_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 1697,
+    "sha256": "c9a11e13102f8a9ee97b82a1374b9073725691e6a0f0c292e40fbd149a0812fe"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/TESTING.md",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/final-source/TESTING.md",
+    "encoding": "identity",
+    "bytes": 180312,
+    "sha256": "72e8a33406cf63adea5e5033c456e0a603809598dddcf5d673b7468ba368c12c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-staff-source-consumer.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/apply-staff-source-consumer.py.txt",
+    "encoding": "identity",
+    "bytes": 7085,
+    "sha256": "5f0d8030ab7b664a254c1033db92f740baf8c8177694e5e19187b37775b44d60"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-staff-source-clock.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/checkpoint-staff-source-clock.py.txt",
+    "encoding": "identity",
+    "bytes": 19074,
+    "sha256": "1c232cd11edf948bed2735d49309ab77af5192549d87e23e8096f52001b67915"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-staff-source.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/checkpoint-staff-source.py.txt",
+    "encoding": "identity",
+    "bytes": 14742,
+    "sha256": "7a76088e128eada322575acff067990b45b1f2eb24bd0d99c2ba6be0454f7d6e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-staff-source-date-tests.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/extend-staff-source-date-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 3036,
+    "sha256": "24f7419aa6323c128660234f0e671fa1bb5d651c1e626b1a9ec9eda68bb3744e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-staff-source-runtime-tests.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/extend-staff-source-runtime-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 4507,
+    "sha256": "15e29378ac56a141768358482c3dd52280301a6b6a2cfed86227cbcd9a65715d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-staff-source-docstyle.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/fix-staff-source-docstyle.py.txt",
+    "encoding": "identity",
+    "bytes": 1505,
+    "sha256": "84538c7cf9ed6f14a9c6104b6803fe4aeab8e4433c73fce926cac9d5f233d4dd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-staff-source-korea-day.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/fix-staff-source-korea-day.py.txt",
+    "encoding": "identity",
+    "bytes": 3038,
+    "sha256": "7b351a0de56221f3811c5a0ecc8d2c7f82f722db0ce864671837ee51cae0c80f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-staff-source-period.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/fix-staff-source-period.py.txt",
+    "encoding": "identity",
+    "bytes": 1456,
+    "sha256": "0cfbb645cb3f0154e5db11663c3268ce4736b36a796f86bd77c7cc43f9362f1d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-staff-source-unit-adapters.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/fix-staff-source-unit-adapters.py.txt",
+    "encoding": "identity",
+    "bytes": 4112,
+    "sha256": "2e22468d5df028c1378ba045f5c6c9b8e35d5cb9ac0f0b20ac2dcf7586ed99d4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/fix-staff-source-value-types.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/fix-staff-source-value-types.py.txt",
+    "encoding": "identity",
+    "bytes": 1029,
+    "sha256": "61a96816c2682415d414026549bef660090b2c3171e3e814b394253b40b39121"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/prepare-staff-source-browser.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/prepare-staff-source-browser.py.txt",
+    "encoding": "identity",
+    "bytes": 14090,
+    "sha256": "df75aa093082d787e11417c4fd65355b4cc7768d40e88d34e56b639ac23584d2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/prepare-staff-source-full.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/prepare-staff-source-full.py.txt",
+    "encoding": "identity",
+    "bytes": 4317,
+    "sha256": "32368c0e16378a76b013a9f94f61f129ead932793a3f278c7c4f5ef6e54996f3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/staff-source-consumer-red.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/staff-source-consumer-red.py.txt",
+    "encoding": "identity",
+    "bytes": 5396,
+    "sha256": "39d55dfacd364b51c64f519e8861662dea04b61730b1b9962a11ca74cba5764e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-staff-reply-producer.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/apply-staff-reply-producer.py.txt",
+    "encoding": "identity",
+    "bytes": 5496,
+    "sha256": "b82eb5f4f886a580e96c7e67a4716f415c6537337eea6360988f9ca0dc33e78b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-staff-reply-shapes.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/extend-staff-reply-shapes.py.txt",
+    "encoding": "identity",
+    "bytes": 2284,
+    "sha256": "81fd7d602e7510272fc9d512a9dd6d1aa3efed98a13bbf2fa6e1d42ce1aa12ce"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/staff-reply-receipt-red.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/staff-reply-receipt-red.py.txt",
+    "encoding": "identity",
+    "bytes": 6156,
+    "sha256": "53ab82cbb5c312f574426d4add88e59338851f4fe8125ddd27009db9a521c8ad"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/run-plan68-canonical-phase.py.txt",
+    "encoding": "identity",
+    "bytes": 3682,
+    "sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-backend-diagnostic.py",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/orchestration/run-plan68-backend-diagnostic.py.txt",
+    "encoding": "identity",
+    "bytes": 3909,
+    "sha256": "541915464b5631843d637adfa4ce43bb451ccdeb125862fbfe42eb994a429537"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/TESTING.md",
+    "retained": "docs/release/plan68/evidence/staff-source-20261006/post-gate-documentation/TESTING.md",
+    "encoding": "identity",
+    "bytes": 180595,
+    "sha256": "24668dcc61c514cd6899a26dfb1eaa86825e2510b31d95e3045e9214cc1d317d"
+  }
+]

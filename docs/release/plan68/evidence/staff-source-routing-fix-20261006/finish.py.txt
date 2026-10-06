@@ -1,0 +1,32 @@
+"""Commit only the tested archival routing fix; keep the live restoration changes unstaged."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,gzip,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+phase=root.parent/'plan68-canonical-phases/intentrestore-citations1'
+gate=json.loads((phase/'result.json').read_text())
+assert gate['status']=='completed' and gate['exit_code']==0 and gate['source_changed']==[]
+proof=repo/'docs/release/plan68/evidence/staff-source-routing-fix-20261006'
+value=json.loads((root/'result.json').read_text())
+assert value['status']=='repair_applied_actual_test_pending'
+for item in value['routing']:
+    assert hashlib.sha256((repo/item['new']).read_bytes()).hexdigest()==item['sha256']
+for name in ('result.json','run.txt','freeze.json'):
+    raw=(phase/name).read_bytes();dest=proof/f'citation-gate-{name}'
+    dest.write_bytes(gzip.compress(raw,mtime=0) if name=='freeze.json' else raw)
+    if name=='freeze.json':dest.rename(dest.with_name(dest.name+'.gz'))
+value.update(status='owning_sensor_passed_full_harness_pending',actual_citation_gate=gate,
+             actual_passed=8,full_harness_passed=False)
+(proof/'result.json').write_text(json.dumps(value,indent=2)+'\n')
+(proof/'finish.py.txt').write_bytes(Path(__file__).read_bytes())
+subprocess.run(['git','add','--',str(proof.relative_to(repo))],cwd=repo,check=True)
+allowed={x[k] for x in value['routing'] for k in ('old','new')}
+allowed.add('docs/release/plan68/evidence/staff-source-20261006/retention-map.json')
+paths=[p for p in subprocess.check_output(['git','diff','--cached','--name-only','--no-renames','-z'],cwd=repo).decode().split('\0') if p]
+assert all(p in allowed or p.startswith(str(proof.relative_to(repo))+'/') for p in paths),paths
+for p in paths:
+    if (repo/p).is_file():assert subprocess.check_output(['git','show',':'+p],cwd=repo)==(repo/p).read_bytes(),p
+subprocess.run(['git','commit','--quiet','-m','chore: archive preserved testing snapshots as text'],cwd=repo,check=True)
+out={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip(),'staged_paths_byte_verified':len(paths),'live_product_or_test_changes_committed':0,'local_only':True,'full_harness_pending':True}
+(root/'checkpoint.json').write_text(json.dumps(out,indent=2)+'\n');print(json.dumps(out))

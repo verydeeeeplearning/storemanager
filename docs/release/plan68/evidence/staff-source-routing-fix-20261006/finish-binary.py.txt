@@ -1,0 +1,38 @@
+"""Preserve exact gzip evidence bytes under this repository's forced text attributes."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,subprocess
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+proof=repo/'docs/release/plan68/evidence/staff-source-routing-fix-20261006'
+value=json.loads((proof/'result.json').read_text())
+assert value['status']=='owning_sensor_passed_full_harness_pending'
+attrs=repo/'.gitattributes';raw=attrs.read_bytes()
+line=b'docs/release/plan68/evidence/staff-source-routing-fix-20261006/** -text\n'
+assert line not in raw
+(root/'gitattributes.before.txt').write_bytes(raw)
+compressed=proof/'citation-gate-freeze.json.gz'
+index_before=subprocess.check_output(['git','show',':'+str(compressed.relative_to(repo))],cwd=repo)
+assert index_before!=compressed.read_bytes(), 'The first byte check must remain explainable'
+value['first_checkpoint_byte_check']={'exit_code':1,'committed':False,
+    'path':str(compressed.relative_to(repo)),
+    'working_sha256':hashlib.sha256(compressed.read_bytes()).hexdigest(),
+    'index_before_sha256':hashlib.sha256(index_before).hexdigest(),
+    'cause':'Inherited forced text attributes normalized CRLF bytes inside gzip; rejected before commit.'}
+attrs.write_bytes(raw+line)
+(proof/'finish-binary.py.txt').write_bytes(Path(__file__).read_bytes())
+value['binary_attributes']={'path':'.gitattributes','before_sha256':hashlib.sha256(raw).hexdigest(),
+    'after_sha256':hashlib.sha256(attrs.read_bytes()).hexdigest(),
+    'change':'Only the named local evidence folder is binary-preserving.',
+    'product_or_test_behavior_changes':0}
+(proof/'result.json').write_text(json.dumps(value,indent=2)+'\n')
+subprocess.run(['git','add','--','.gitattributes',str(proof.relative_to(repo))],cwd=repo,check=True)
+allowed={x[k] for x in value['routing'] for k in ('old','new')}
+allowed.update({'.gitattributes','docs/release/plan68/evidence/staff-source-20261006/retention-map.json'})
+paths=[p for p in subprocess.check_output(['git','diff','--cached','--name-only','--no-renames','-z'],cwd=repo).decode().split('\0') if p]
+assert all(p in allowed or p.startswith(str(proof.relative_to(repo))+'/') for p in paths),paths
+for p in paths:
+    if (repo/p).is_file():assert subprocess.check_output(['git','show',':'+p],cwd=repo)==(repo/p).read_bytes(),p
+subprocess.run(['git','commit','--quiet','-m','chore: preserve testing snapshots and evidence bytes'],cwd=repo,check=True)
+out={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip(),'staged_paths_byte_verified':len(paths),'live_product_or_test_changes_committed':0,'local_only':True,'full_harness_pending':True}
+(root/'checkpoint.json').write_text(json.dumps(out,indent=2)+'\n');print(json.dumps(out))
