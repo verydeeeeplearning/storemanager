@@ -146,22 +146,47 @@
 - [x] REFACTOR 3.3: K06 consumer 의 `_before_apply` 를 공용 함수로 추출하지 않았습니다. 재확인, 재판단, 회차의 claim 확인 단계는 닫는 방식이 서로 다릅니다(재확인 결과 표, 재판단 결과 표, 회차는 결과 표 없이 claim 만). 따라서 공용 함수로 묶으면 분기 인자가 늘어납니다. 단순화 하위 에이전트의 제안 14건 가운데 새 코드만 바꾸는 7건을 적용했습니다(P2 tick wakeup 단계 반복문, P5 포트의 PEP 695 문법, P6·P7 model-free 단계 표 `MODEL_FREE_STAGES` 1곳 관리와 위임 목적 변수 1개, P9 모듈 전용 함수 이름, P10 결과 값 분기, P12 K06 단계 조건 1번 검사). 기존 K06·K08-A 코드를 함께 바꾸는 4건(P1 조립 helper, P3·P4 claim 확인 공용화, P11 반환 타입 별칭)은 이 기능과 무관한 PG 시험을 다시 돌려야 하므로 별도 리팩터로 남깁니다. 나머지 3건(P8, P13, P14)은 효과가 작아 적용하지 않았습니다.
 - [x] 품질 게이트: 최종 코드 기준으로 영향 PG 22개 파일 227 passed(회차 PG 14건 포함), 관련 단위 시험과 Clean Architecture 센서 220 passed 입니다. `verify:static` 과 같은 명령(`uv lock --check`, 전체 ruff check·format, 전체 mypy 763 files)도 모두 통과했습니다. 처음 실행에서는 새 단위 시험 파일의 import 순서 1건이 걸려 고쳤습니다.
 
-### Phase 4: 자식 업무의 head 결정과 재확인·재판단(마이그레이션 0173)
-**Goal**: 자식 업무가 복사된 head 결정을 가지고 기존 K06 재확인과 K08-A 재판단 경로로 구동됩니다.
+### Phase 4: 자식 업무의 head 결정과 재확인·재판단(마이그레이션 0173~0176)
+**Goal**: 자식 업무가 복사된 head 결정을 가지고 기존 K06 재확인, K08-A 재판단, K07 원천 사건 경로로 구동됩니다.
 
-- [ ] RED 4.1(결정 handoff): 회차 트랜잭션이 자식 업무 주체의 복사 결정을 추가하고 head 로 선택함. DB 는 회차 기록·snapshot·초기 결정·producer run 이 일치하지 않는 회차 handoff 결정을 거절함. app 직접 INSERT 거절. 회차 사이에 정책이 바뀌어 head 를 선택할 수 없으면 자식 업무를 만들지 않고 claim 을 attention 으로 넘김(조용한 실패 없음).
-- [ ] RED 4.2(구동): 자식 업무가 다음 tick 에 재확인되어 완료 기준을 만족하면 resolved, 자료가 없으면 대기, 접수자 권한 상실이면 인계. 원천 자료가 바뀌면 K08-A 재판단이 자식 업무의 다음 행동을 다시 고름.
-- [ ] GREEN 4.3: `0173_manager_responsibility_round_decisions.sql`(회차 handoff FK·검증 트리거, `manager_decision_binding` WHEN 절, `app.manager_recheck_owner` 의 회차 자식 업무 분기. 모두 최신 본문에서 시작), 도메인 결정 하위 타입, `manager_decision_repository._producer` 의 회차 handoff 분기와 `_current_basis` 의 자식 업무 basis, `PostgresManagerRecheckTargets._accepted` 의 회차 자식 업무 분기, 회차 consumer 에 head 복사·monitoring 전환 추가.
-- [ ] REFACTOR 4.4: 일회 접수의 결정 복사 코드와 공용 부분 추출(실제 중복이 있는 경우만).
-- [ ] 품질 게이트: K06·K08-A·결정 저장·업무 binding 전체 PG 회귀(이 Phase 는 공유 함수와 consumer 를 바꿉니다), `verify:static`.
+**Phase 4 착수 조사와 사용자 결정(2026-10-07).** 착수 전 조사 3건(DB 방어, 결정 저장소 규칙, 접수 근거를 일회 업무로 가정하는 읽는 곳)에서 승인된 설계로는 동작하지 않는 지점이 나왔습니다. 핵심은 보존 기간의 차이입니다. 반복 접수 snapshot 은 반복 기간 끝까지 보존되지만, 복사할 원본 plan 결정(`intent_draft` 주체)과 작업 증거의 업무 날짜는 비공개 대화 보존 기간을 따릅니다(시험 환경 기준 비공개 1시간, 반복 7일). 따라서 뒤 회차에서는 원본을 읽을 수 없습니다. 사용자는 다음 4가지를 결정했습니다.
 
-### Phase 5: 부모 조회와 중지(마이그레이션 0174)
+| 번호 | 결정 | 내용 |
+|---|---|---|
+| D1 | 접수 때 고정 | 반복 접수 트랜잭션에서 원본 plan 결정 payload 전체와 업무 날짜를 접수 snapshot 에 함께 고정합니다. 서명 접수 함수가 원본 결정 행과 작업 증거로 두 값을 다시 확인합니다. 0173 이전에 접수된 부모는 고정 값이 없으므로, 그 회차는 자식 업무를 만들지 않고 사람 확인으로 넘깁니다. |
+| D2 | 회차 시각 기준 이동 | 원본 plan 이 재확인(recheck) 행동이면, 원본의 '만든 시각에서 다음 확인까지의 간격'을 회차 시각에 더해 새 `next_check_at` 으로 씁니다. 다른 필드는 원본 그대로 둡니다. |
+| D3 | 접수와 회차만 인용 | 자식 업무 결정의 basis 는 자식 업무, 반복 접수 snapshot, 회차 기록만 인용합니다. 원본 대화의 원천 자료는 인용하지 않습니다. |
+| D4 | K07 포함 | 원천 자료 수신이 자식 업무의 재확인을 앞당기는 K07 경로를 이 Phase 에 넣습니다. 같은 책임의 자식들이 사건 correlation 을 공유하지 않도록 자식별 correlation 을 씁니다. |
+
+Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와 커밋 1개를 둡니다.
+
+#### 4.1 접수 때 고정(0173)
+- [ ] RED: 반복 접수 PG 시험이 snapshot 의 `round_plan`(원본 plan 결정 payload)과 `business_date` 를 확인합니다. 서명이 유효해도 원본 결정과 다른 `round_plan`, 작업 증거와 다른 `business_date` 는 접수 함수가 거절합니다. 도메인 단위 시험은 두 값이 없는 snapshot(0173 이전 접수)을 허용하고 디코더가 왕복합니다.
+- [ ] GREEN: `0173_manager_responsibility_round_plan.sql`(`app.append_accepted_manager_responsibility` 를 0170 본문에서 시작해 두 값 확인만 추가). `ManagerAcceptedResponsibilitySnapshot` 의 선택 필드 2개, `accept_parent` 의 고정, `decode_parent_snapshot`.
+
+#### 4.2 회차 head 복사와 monitoring 진입(0174)
+- [ ] RED: 회차 트랜잭션이 자식 업무 주체의 복사 결정을 append·select 하고, 자식 업무를 monitoring 으로 옮기며, `case_monitoring_recheck` 약속을 등록합니다. DB 는 회차 기록·snapshot·고정 plan·producer run 이 일치하지 않는 회차 handoff 결정, app 직접 INSERT, 같은 회차의 두 번째 복사 결정, 약속 없는 자식 업무 monitoring 진입을 거절합니다. 정책·실행 artifact 가 바뀌어 head 를 선택할 수 없거나 고정 plan 이 없으면, 자식 업무를 만들지 않고 claim 을 사유 코드와 함께 attention 으로 넘깁니다. 재확인 행동 plan 은 D2 로 시각을 옮깁니다.
+- [ ] GREEN: `0174_manager_responsibility_round_head.sql`(`round_handoff_ref` 생성 열과 FK, 회차당 1개 UNIQUE, 검증 트리거, `manager_decision_binding` WHEN 절, 자식 업무 monitoring 진입의 약속 지연 확인. 공유 정의는 최신 본문에서 시작), 결정 하위 타입, `_decode`·`_producer`·`_current_basis` 의 회차 분기, 회차 저장소의 복사·전환·약속 등록.
+
+#### 4.3 자식 업무의 K06 재확인과 K08-A 재판단(0175)
+- [ ] RED: 자식 업무가 다음 tick 에 재확인되어 완료 기준을 만족하면 resolved, 자료가 없으면 대기, 접수자 권한 상실이면 인계됩니다. 원천 변화를 찾은 재확인이 K08-A 재판단을 예약하고, 재판단이 자식 업무의 다음 행동을 다시 고릅니다. 업무 날짜는 고정 값을 씁니다.
+- [ ] GREEN: `0175_manager_round_child_owner.sql`(자식 업무 소유자 조회. 반환 열을 바꾸면 기존 함수를 DROP 후 재생성해야 하므로 별도 함수로 둡니다), `PostgresManagerRecheckTargets` 와 재판단 저장소의 회차 자식 분기.
+
+#### 4.4 자식 업무의 K07 원천 사건(0176)
+- [ ] RED: 원천 자료 수신이 자식 업무의 재확인을 앞당기고, 같은 책임의 다른 자식 업무에는 영향을 주지 않습니다. 직원 답장 대상도 같은 규칙을 따릅니다.
+- [ ] GREEN: `0176_manager_round_child_source_events.sql`(0151·0168 대상 조회의 회차 자식 분기, 최신 본문에서 시작), 자식별 사건 correlation.
+
+#### 공통
+- [ ] REFACTOR: 일회 접수의 결정 복사 코드와 공용 부분 추출(실제 중복이 있는 경우만).
+- [ ] 품질 게이트(단계마다): 해당 PG, K06·K08-A·K07·결정 저장·업무 binding 영향 PG 회귀, `verify:static`. 공용 SQL 함수를 다시 정의한 단계는 그 함수의 기존 호출 시험을 모두 포함합니다.
+
+### Phase 5: 부모 조회와 중지(마이그레이션 0177)
 **Goal**: 점주가 부모 책임을 조회하고 중지할 수 있습니다.
 
 - [ ] RED 5.1: 조회 DTO 의 다음 확인은 원장 active 약속 기준, 회차와 자식 업무 목록, 고정 범위 안내 키, 준비 상태. 중지 CAS(버전 불일치 409), 중지 뒤 tick 에서 새 회차 없음, 중지와 회차 처리 경합에서 한쪽만 성공, 재개 요청 거절, 다른 매장·권한 없는 사용자 거절.
   - Phase 2·3 검증에서 넘어온 항목(F2): 회차 claim 이 attention 이 되면(접수자 권한 상실, 회차 run 실패) 부모의 약속은 active 로 남고 새 회차가 열리지 않습니다. 지금은 이 상태가 사용자에게 보이지 않습니다. 따라서 조회 DTO 와 화면은 현재 회차가 사람 확인 상태이고 그 사유가 무엇인지 보여 줘야 하며, 그 상태에서도 중지가 동작해야 합니다. 권한을 되찾은 뒤 자동으로 다시 시도할지, 사람이 다시 접수해야 하는지는 Phase 5 계획 때 사용자 결정을 받습니다.
   - Phase 2·3 검증에서 넘어온 항목(F5): app 역할은 0145 의 UPDATE 권한으로 부모의 active 회차 약속을 직접 닫을 수 있습니다. 이 경우 새 약속을 만들 수 없으므로 반복 책임이 멈추기만 합니다. 중지 명령을 설계할 때 부모 약속을 닫는 쓰기를 서명된 함수로만 허용할지 함께 정합니다.
-- [ ] GREEN 5.2: `0174_manager_responsibility_stop.sql`(fence·상태 CHECK·감사 트리거를 접수 부모의 중지에 한해 넓힘, 최신 본문에서 시작), 중지 use case, 조회·명령 API, OpenAPI 재생성.
+- [ ] GREEN 5.2: `0177_manager_responsibility_stop.sql`(fence·상태 CHECK·감사 트리거를 접수 부모의 중지에 한해 넓힘, 최신 본문에서 시작), 중지 use case, 조회·명령 API, OpenAPI 재생성.
 - [ ] 품질 게이트: API·PG 시험, 반복 접수 PG 회귀(같은 감사 트리거를 씁니다), `verify:static`.
 
 ### Phase 6: 접수 결합과 화면
