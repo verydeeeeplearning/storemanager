@@ -1,0 +1,17 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__ test_inquiry_parent_is_distinct_r3_peo01_with_exact_preparation_arguments ___
+
+    def test_inquiry_parent_is_distinct_r3_peo01_with_exact_preparation_arguments():
+        registry=StaticToolRegistry()
+        spec=registry.resolve("schedule_vacancy_inquire", "peo01")
+>       assert spec is not None
+E       assert None is not None
+
+test/unit/infrastructure/test_manager_contact_policy_tool.py:8: AssertionError
+============================= slowest 10 durations =============================
+
+(3 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/unit/infrastructure/test_manager_contact_policy_tool.py::test_inquiry_parent_is_distinct_r3_peo01_with_exact_preparation_arguments
+1 failed in 0.04s

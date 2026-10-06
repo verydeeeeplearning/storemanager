@@ -1,0 +1,103 @@
+{
+  "at": "2026-10-06T03:53:55.998977+00:00",
+  "head_before": "ce2ef01ae175042166a9962f8b0fb30468d925ab",
+  "frozen_files": 4257,
+  "freeze_digest": "53a97f59db907922fbb114279035cbe78028920696ebfb47d1d0f518d7e84a1a",
+  "scope": "Actual source -> immutable inquiry preparation -> normal frozen factory/link/queue -> default policy/stager; actual linked Case stop before effects",
+  "checks": {
+    "contactlinks-static4": {
+      "started_at": "2026-10-06T03:46:55.217885+00:00",
+      "status": "completed",
+      "command": [
+        "pnpm",
+        "run",
+        "verify:static"
+      ],
+      "freeze_digest": "53a97f59db907922fbb114279035cbe78028920696ebfb47d1d0f518d7e84a1a",
+      "frozen_files": 4257,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:46:57.078852+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "63ab3936bcd1196c9f7346c536e8605805fd6c8ea9db2cc0af3878cada4d1e91"
+    },
+    "contactlinks-related2": {
+      "started_at": "2026-10-06T03:49:55.493165+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/integration/test_manager_contact_prepared_stage_pg.py",
+        "test/integration/test_manager_contact_runtime_link_pg.py",
+        "test/integration/test_manager_contact_preparation_pg.py",
+        "test/integration/test_manager_contact_preparation_api_pg.py",
+        "test/integration/test_manager_contact_source_transaction_pg.py",
+        "test/integration/test_manager_contact_direct_approval_fence_pg.py",
+        "test/integration/test_manager_case_api_pg.py",
+        "test/integration/test_schedule_single_owner_approval_pg.py",
+        "test/integration/test_product_workflow_gateway_pg.py",
+        "test/integration/test_db_isolation_covers_every_table.py",
+        "test/unit/infrastructure/test_manager_contact_policy_tool.py",
+        "test/unit/infrastructure/test_manager_contact_approval_staging.py",
+        "test/unit/infrastructure/test_manager_contact_approval_time.py",
+        "test/unit/domain/test_capability_catalog.py"
+      ],
+      "freeze_digest": "53a97f59db907922fbb114279035cbe78028920696ebfb47d1d0f518d7e84a1a",
+      "frozen_files": 4257,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:52:44.131164+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "63b997249a4ce34a897c18261cb4d0602b4694973c2fa262cc846ebbd9643571"
+    },
+    "contactlinks-harness2": {
+      "started_at": "2026-10-06T03:47:13.625501+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/harness"
+      ],
+      "freeze_digest": "53a97f59db907922fbb114279035cbe78028920696ebfb47d1d0f518d7e84a1a",
+      "frozen_files": 4257,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T03:48:44.618980+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "16ac601f0631ce86225bfb2fd942e24c1b237ac24cd15c71bdd6592d76801a05"
+    }
+  },
+  "owning_red": "contactlink-red1 missing owner/link:9fail1pass. contactstage source diagnostic/setup errors and initial prerequisite spec failures retained separately. contacttool-red1 missing spec1fail. contactstage-red4 after normal registry/schema/capability prerequisites:actual driver/resolver3fail1pass. contactstop-stage-red1 actual linked pending approval was not cancelled:1fail.",
+  "results": "Current final related151pass0skip167.30s, log 63b997249a4ce34a897c18261cb4d0602b4694973c2fa262cc846ebbd9643571. Earlier related151pass0skip161.23s includes unit/fake staging and actual PG/API tests, not 151 PG claims. Earlier native/current Case API/generic fence/isolation44pass0skip58.24s; 17 owning/normal-resume tests include one policy unit. Final static1977formatted/mypy751. Counts overlap and are not added.",
+  "proof": "No handcrafted Case/head/run/completion. Source is real intake/tick/human confirm, normal run factory and real queue/default resolver/current-source owner/stager. Same prep recovers one run/link. Actual app rejects changed frozen context and append-only mutation. Native pg_blocking_pids proves staging-first source locks vs Case stop; pending staff authority change blocks staging. Stop in factory/link gap leaves one real unlinked/unclaimable orphan with approval/outbox0. Current linked stop discovers its own pending approvals/runs/outboxes from immutable links without changing Case refs.",
+  "metadata_repair": "Initial whole harness3fail732pass2skip was preserved. Existing durable quota/audit rationale citation restored with runtime AST identical. Exact owning scanner measured214files/846functions and raised floors201/769; all scanner/assertion functions and 10% tolerance unchanged. Corrected metadata owning13pass and fresh whole harness result retained.",
+  "fixture_limits": "Registered synthetic artifact/model pins, controlled fixed-model intake; not installed deployment artifact/real model quality. Preliminary setup errors were not counted as owning approval RED; diagnostic assertion strengthens actual-source receipt completion. Existing generic callback still cannot grant approve/dispatch authority.",
+  "authority": "New immutable storage has existing app-role tenant-RLS SELECT/INSERT only. Existing table grants, human/service principals and real policy/operator permissions unchanged; synthetic fixture policy includes the narrow new R3 peo01 parent before source creation. Existing schedule schema hash/roles/sensors/assertions/budgets unchanged.",
+  "not_proved": [
+    "trusted contact approval and real nonce resume",
+    "actual APP publication/self inbox/bounded delivery/followup counters",
+    "parent responsibility stop/completion",
+    "legacy accepted receipt compatibility",
+    "clean literal verify:full for this source",
+    "whole49/21/M3+/LOCAL/PILOT/EXPAND",
+    "real model/device/provider quality"
+  ],
+  "product_status": "Product preparation HTTP still returns runtime_linkage_status=unavailable and creates no run; no unapprovable intermediate workflow is presented as live.",
+  "no_external": "No production data/provider contact/voice egress/push/PR/merge/deploy. Original clone/unrelated processes preserved.",
+  "retained_files": 120
+}

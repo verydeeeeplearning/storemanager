@@ -1,0 +1,13 @@
+.............                                                            [100%]
+============================= slowest 10 durations =============================
+1.05s call     test/harness/test_security_gate_scope.py::test_the_baseline_has_not_drifted_far_behind_reality
+1.05s call     test/harness/test_security_gate_scope.py::test_no_file_silently_stops_contributing_to_the_security_gate
+1.04s call     test/harness/test_security_gate_scope.py::test_the_drift_reader_is_not_blind
+0.08s call     test/harness/test_memory_citations_resolve.py::test_the_index_counts_match_the_citations
+0.08s call     test/harness/test_memory_citations_resolve.py::test_both_sides_are_actually_read
+0.08s call     test/harness/test_memory_citations_resolve.py::test_the_header_totals_match_the_rows
+0.08s call     test/harness/test_memory_citations_resolve.py::test_the_index_does_not_outlive_the_citations
+0.08s call     test/harness/test_memory_citations_resolve.py::test_every_cited_slug_has_a_row_in_the_index
+0.05s call     test/harness/test_security_gate_scope.py::test_the_security_directory_is_fully_reachable_by_the_marker
+0.01s call     test/harness/test_memory_citations_resolve.py::test_the_index_is_not_its_own_source
+13 passed in 3.63s

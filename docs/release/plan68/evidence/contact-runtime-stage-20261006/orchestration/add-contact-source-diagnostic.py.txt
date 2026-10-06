@@ -1,0 +1,12 @@
+from pathlib import Path
+p=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_recheck_tick_e2e_pg.py')
+s=p.read_text().replace('import time\n', 'import json\nimport time\n').replace('    assert receipt["status"] == "completed", (receipt, report)\n    client = _api(env, monkeypatch)', '''    if receipt["status"] != "completed":
+        runs = env["admin"].execute(
+            "SELECT capability,status,termination_reason,retry_not_before,lease_owner,"
+            "lease_expires_at FROM graph_runs ORDER BY created_at"
+        ).fetchall()
+        print(json.dumps({"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str))
+    assert receipt["status"] == "completed", (receipt, report)
+    client = _api(env, monkeypatch)''')
+assert 'import json' in s
+p.write_text(s)

@@ -51,11 +51,11 @@ class StaffingGateway(FixedModelGateway):
 
 
 @pytest.fixture
-def contact_source(env, start_worker, monkeypatch):
+def contact_source(env, start_worker, monkeypatch, request):
     tenant = env["access"].tenant_id
     env["admin"].execute(
         "UPDATE tenant_policies SET allowed_tools=%s WHERE tenant_id=%s",
-        (Jsonb(["manager_schedule_context"]), tenant),
+        (Jsonb(getattr(request, "param", ["manager_schedule_context"])), tenant),
     )
     runner, gateway = start_worker(StaffingGateway())
     client, case_id = accepted_case(env, runner, monkeypatch)

@@ -1,0 +1,95 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_prepared_stage_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10f...-4b29-bf47-53acc60cf0f1', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x10f7ca400>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f0e7e10>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        report = _tick_until_completed(env, runner, attempts=4)
+        receipt = env["admin"].execute(
+            "SELECT * FROM agent_message_processing WHERE message_id=%s",
+            (env["message"].message_id,),
+        ).fetchone()
+>       assert receipt["status"] == "completed", (receipt, report)
+E       AssertionError: ({'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'conversation_id': UUID('b30967b6-ea0c-489e-8040-776f4ff6...94-deb976824f23'), 'status': 'processing', ...}, {'tenants': 1, 'advanced': [], 'completed': [], 'dispatched': 0, ...})
+E       assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:124: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.049991+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.134328+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.185167+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.262109+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.306064+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.391844+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.443641+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:25:38.527599+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.63s setup    test/integration/test_manager_contact_prepared_stage_pg.py::test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR test/integration/test_manager_contact_prepared_stage_pg.py::test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]
+1 warning, 1 error in 2.48s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f1a99b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f1a99b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

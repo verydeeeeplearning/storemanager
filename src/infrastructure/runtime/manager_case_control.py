@@ -23,6 +23,7 @@ from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
     PostgresManagerCaseRepository,
 )
+from src.infrastructure.persistence.manager_contact_links import read_contact_authorities
 
 ConnFactory = Callable[[], Connection]
 
@@ -85,7 +86,12 @@ class PostgresManagerCaseControlCoordinator:
                         return case
                     raise ManagerCaseConflict("manager case version conflict")
 
-                approved = self._cancel_pending_approvals(cur, case, scope, occurred_at)
+                # Case is already locked. Link creation holds the same prefix,
+                # so the discovered set cannot gain new executions after this scan.
+                contact = read_contact_authorities(cur, case)
+                approved = self._cancel_pending_approvals(
+                    cur, case, scope, occurred_at, linked_ids=contact.approval_ids
+                )
                 runs_stopped = self._stop_runs(
                     cur,
                     case,
@@ -93,12 +99,14 @@ class PostgresManagerCaseControlCoordinator:
                     command,
                     actor_ref,
                     occurred_at,
+                    linked_ids=contact.run_ids,
                 )
                 outbox_outcomes, outbox_approvals = self._cancel_outbox(
                     cur,
                     case,
                     scope,
                     occurred_at,
+                    linked_ids=contact.outbox_ids,
                 )
                 cancellation_confirmed = (
                     runs_stopped
@@ -138,8 +146,12 @@ class PostgresManagerCaseControlCoordinator:
         case: ManagerCase,
         scope: Any,
         now: datetime,
+        *,
+        linked_ids: tuple[str, ...] = (),
     ) -> set[str]:
-        approval_ids = _ref_ids(case.approval_refs, "approval")
+        approval_ids = tuple(
+            sorted(set(_ref_ids(case.approval_refs, "approval")) | set(linked_ids))
+        )
         if not approval_ids:
             return set()
         cur.execute(
@@ -171,8 +183,10 @@ class PostgresManagerCaseControlCoordinator:
         command: str,
         actor_ref: str,
         now: datetime,
+        *,
+        linked_ids: tuple[str, ...] = (),
     ) -> bool:
-        run_ids = _ref_ids(case.run_refs, "run")
+        run_ids = tuple(sorted(set(_ref_ids(case.run_refs, "run")) | set(linked_ids)))
         if not run_ids:
             return True
         cur.execute(
@@ -290,8 +304,10 @@ class PostgresManagerCaseControlCoordinator:
         case: ManagerCase,
         scope: Any,
         now: datetime,
+        *,
+        linked_ids: tuple[str, ...] = (),
     ) -> tuple[tuple[CancelOutcome, ...], set[str]]:
-        outbox_ids = _ref_ids(case.outbox_refs, "outbox")
+        outbox_ids = tuple(sorted(set(_ref_ids(case.outbox_refs, "outbox")) | set(linked_ids)))
         outcomes: list[CancelOutcome] = []
         approval_ids: set[str] = set()
         for outbox_id in outbox_ids:

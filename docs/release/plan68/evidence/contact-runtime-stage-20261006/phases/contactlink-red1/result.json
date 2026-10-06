@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-10-06T03:16:23.255117+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_contact_runtime_link_pg.py"
+  ],
+  "freeze_digest": "fc52084eace5c46d499331a868c3fddee006b259845439ef9ca1b36939d2665d",
+  "frozen_files": 4252,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T03:16:52.813782+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "a6d98e93da92ee284c460d229dea28ca2437959ec69d07a4cd02387c5f550d6e"
+}

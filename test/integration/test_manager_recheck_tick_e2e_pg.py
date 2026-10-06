@@ -10,6 +10,7 @@ build the accepted work. The recheck itself must not reach it; every test assert
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -116,7 +117,30 @@ def _api(env, monkeypatch) -> TestClient:
 
 def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
     """Accept the tick's draft through the product API. The case starts detected."""
-    _tick_until_completed(env, runner, attempts=4)
+    report = _tick_until_completed(env, runner, attempts=4)
+    receipt = (
+        env["admin"]
+        .execute(
+            "SELECT * FROM agent_message_processing WHERE message_id=%s",
+            (env["message"].message_id,),
+        )
+        .fetchone()
+    )
+    if receipt["status"] != "completed":
+        runs = (
+            env["admin"]
+            .execute(
+                "SELECT capability,status,termination_reason,retry_not_before,lease_owner,"
+                "lease_expires_at FROM graph_runs ORDER BY created_at"
+            )
+            .fetchall()
+        )
+        print(
+            json.dumps(
+                {"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str
+            )
+        )
+    assert receipt["status"] == "completed", (receipt, report)
     client = _api(env, monkeypatch)
     headers = {"Authorization": "Bearer owner", "Idempotency-Key": "synthetic:k06-confirm"}
     [draft] = client.get(

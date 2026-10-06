@@ -1,0 +1,62 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 3ms
+E501 Line too long (101 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:312:101
+    |
+310 |         """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+311 |         cur.execute(
+312 |             "SELECT p.*,r.runtime_identity,r.capability,r.execution_mode,r.store_id AS run_store_id "
+    |                                                                                                     ^
+313 |             "FROM manager_vacancy_contact_runtime_links link "
+314 |             "JOIN manager_vacancy_contact_preparations p ON p.tenant_id=link.tenant_id "
+    |
+
+E501 Line too long (117 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:93:101
+   |
+91 |             "outbox_idempotency_key": f"f03:vacancy-contact-aggregate:{preparation_id}",
+92 |             "payload_ref": f"aggregate-saga:sha256:{prepared['aggregate_payload_hash']}",
+93 |             "preview_ref": f"manager-contact:v{public.to_payload()['schema_version']}:sha256:{public.semantic_hash}",
+   |                                                                                                     ^^^^^^^^^^^^^^^^^
+94 |         }
+   |
+
+F401 [*] `psycopg.rows.dict_row` imported but unused
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:8:26
+   |
+ 7 | import pytest
+ 8 | from psycopg.rows import dict_row
+   |                          ^^^^^^^^
+ 9 | from src.application.run_context import RunContextResolver
+10 | from src.domain.entities.manager_responsibility import ManagerContractConflict
+   |
+help: Remove unused import: `psycopg.rows.dict_row`
+
+E501 Line too long (115 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:189:101
+    |
+187 |             while monotonic() < deadline:
+188 |                 if item.admin.execute(
+189 |                     "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE %s=ANY(pg_blocking_pids(pid))) AS blocked",
+    |                                                                                                     ^^^^^^^^^^^^^^^
+190 |                     (seen["pid"],),
+191 |                 ).fetchone()["blocked"]:
+    |
+
+E501 Line too long (101 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:204:101
+    |
+202 |     linked = attach(linked_inquiry)
+203 |     for sql in [
+204 |         "UPDATE manager_vacancy_contact_runtime_links SET aggregate_payload_hash=%s WHERE run_id=%s",
+    |                                                                                                     ^
+205 |         "DELETE FROM manager_vacancy_contact_runtime_links WHERE run_id=%s",
+206 |     ]:
+    |
+
+Found 5 errors.
+[*] 1 fixable with the `--fix` option.
+ ELIFECYCLE  Command failed with exit code 1.

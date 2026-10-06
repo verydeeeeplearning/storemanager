@@ -1,0 +1,795 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 3ms
+E501 Line too long (108 > 100)
+    --> src/infrastructure/composition/runtime.py:1697:101
+     |
+1695 |             if (
+1696 |                 ctx.capability != "peo01"
+1697 |                 or authority.get("preparation_kind") not in {"f03_schedule_approval", "f03_vacancy_contact"}
+     |                                                                                                     ^^^^^^^^
+1698 |             ):
+1699 |                 raise InvalidValue("prepared approval authority is inconsistent")
+     |
+
+I001 [*] Import block is un-sorted or un-formatted
+    --> src/infrastructure/composition/runtime.py:2033:5
+     |
+2031 |          게이트웨이가 검증하는 스펙이 달라지고, 그 어긋남은 인자 검증에서야 드러난다.
+2032 |       """
+2033 | /     from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
+2034 | |     from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+2035 | |     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
+2036 | |     from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+2037 | |     from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+2038 | |     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+2039 | |     from src.infrastructure.runtime.schedule_approval import (
+2040 | |         PostgresSchedulePreparedDecisionResolver,
+2041 | |     )
+2042 | |
+2043 | |     from src.infrastructure.api.schedules import PostgresScheduleService
+2044 | |     from src.infrastructure.runtime.contact_prepared import PostgresContactPreparedDecisionResolver
+     | |___________________________________________________________________________________________________^
+2045 |
+2046 |       registry = StaticToolRegistry()
+     |
+help: Organize imports
+
+E501 Line too long (105 > 100)
+    --> src/infrastructure/composition/runtime.py:2055:101
+     |
+2053 |         conn_factory=app_factory, schedules=PostgresScheduleService(app_factory), registry=registry,
+2054 |     )
+2055 |     schedule=PostgresSchedulePreparedDecisionResolver(app_factory, tool_policy=policy, registry=registry)
+     |                                                                                                     ^^^^^
+2056 |     contact=PostgresContactPreparedDecisionResolver(app_factory, owner=owner, tool_policy=policy, registry=registry)
+     |
+
+E501 Line too long (116 > 100)
+    --> src/infrastructure/composition/runtime.py:2056:101
+     |
+2054 |     )
+2055 |     schedule=PostgresSchedulePreparedDecisionResolver(app_factory, tool_policy=policy, registry=registry)
+2056 |     contact=PostgresContactPreparedDecisionResolver(app_factory, owner=owner, tool_policy=policy, registry=registry)
+     |                                                                                                     ^^^^^^^^^^^^^^^^
+2057 |
+2058 |     def resolve(ctx: Any, scope: Any) -> Any:
+     |
+
+E501 Line too long (105 > 100)
+   --> src/infrastructure/kernel/policy_hook.py:324:101
+    |
+322 |             _tool_spec("propose_schedule", "domain", ActionRiskTier.R2, capabilities=("peo01",)),
+323 |             _tool_spec("schedule_confirm", "commit", ActionRiskTier.R3),
+324 |             _tool_spec("schedule_vacancy_inquire", "notify", ActionRiskTier.R3, capabilities=("peo01",)),
+    |                                                                                                     ^^^^^
+325 |             _tool_spec("commit_grant", "commit", ActionRiskTier.R3),
+326 |             _tool_spec("notify_in_app", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> src/infrastructure/persistence/manager_contact_links.py:2:1
+  |
+1 |   """Discover contact authorities from exact immutable preparation links, not opaque refs."""
+2 | / from dataclasses import dataclass
+3 | | from typing import Any
+4 | | from src.domain.entities.manager_case import ManagerCase
+5 | | from src.infrastructure.persistence.manager_case_repository import ManagerCaseConflict
+  | |______________________________________________________________________________________^
+  |
+help: Organize imports
+
+E501 Line too long (107 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:298:101
+    |
+296 |         return dict(row)
+297 |
+298 |     def lock_case_for_run_in_transaction(self, cur: Any, *, tenant_id: str, run_id: str) -> dict[str, Any]:
+    |                                                                                                     ^^^^^^^
+299 |         """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+300 |         cur.execute(
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:301:101
+    |
+299 |         """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+300 |         cur.execute(
+301 |             "SELECT p.*,r.runtime_identity,r.capability,r.execution_mode,r.store_id AS run_store_id "
+    |                                                                                                     ^
+302 |             "FROM manager_vacancy_contact_runtime_links link "
+303 |             "JOIN manager_vacancy_contact_preparations p ON p.tenant_id=link.tenant_id "
+    |
+
+E501 Line too long (102 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:326:101
+    |
+324 |         return dict(prepared)
+325 |
+326 |     def validate_run_in_transaction(self, cur: Any, *, tenant_id: str, run_id: str) -> dict[str, Any]:
+    |                                                                                                     ^^
+327 |         prepared=self.lock_case_for_run_in_transaction(cur, tenant_id=tenant_id, run_id=run_id)
+328 |         frozen=prepared["runtime_identity"]
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:360:101
+    |
+358 |             scope.apply(conn)
+359 |             with conn.cursor(row_factory=dict_row) as cur:
+360 |                 prepared = self.validate_in_transaction(cur, identity, preparation_id=preparation_id)
+    |                                                                                                     ^
+361 |         # The normal factory owns a separate transaction. A crash or stop in this
+362 |         # gap may leave a run, but cannot leave a claimable execution without a link.
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:371:101
+    |
+369 |             scope.apply(conn)
+370 |             with conn.cursor(row_factory=dict_row) as cur:
+371 |                 prepared = self.validate_in_transaction(cur, identity, preparation_id=preparation_id)
+    |                                                                                                     ^
+372 |                 cur.execute(
+373 |                     "INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+    |
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/persistence/manager_contact_preparations.py:386:101
+    |
+384 |                 linked = cur.fetchone()
+385 |                 if linked is None or str(linked["run_id"]) != str(created["run_id"]):
+386 |                     raise ManagerContractConflict("contact runtime replay changed its exact binding")
+    |                                                                                                     ^
+387 |                 return dict(linked)
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/runtime/contact_prepared.py:2:1
+   |
+ 1 |   """Exact immutable F03 inquiry to shared tool-policy admission; no delivery."""
+ 2 | / from __future__ import annotations
+ 3 | | from collections.abc import Callable
+ 4 | | from typing import Any
+ 5 | | from uuid import NAMESPACE_URL, uuid5
+ 6 | | from psycopg.rows import dict_row
+ 7 | | from src.domain.errors import InvalidValue, PermissionDenied
+ 8 | | from src.domain.interfaces.ports import ActionRiskTier, DecideResult, TerminationReason, ToolCallEnvelope
+ 9 | | from src.domain.services.manager_contact_delivery import INQUIRY_POLICY_TOOL
+10 | | from src.domain.services.manager_contact_preview import parse_manager_contact_approval_payload
+   | |______________________________________________________________________________________________^
+   |
+help: Organize imports
+
+E501 Line too long (105 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:8:101
+   |
+ 6 | from psycopg.rows import dict_row
+ 7 | from src.domain.errors import InvalidValue, PermissionDenied
+ 8 | from src.domain.interfaces.ports import ActionRiskTier, DecideResult, TerminationReason, ToolCallEnvelope
+   |                                                                                                     ^^^^^
+ 9 | from src.domain.services.manager_contact_delivery import INQUIRY_POLICY_TOOL
+10 | from src.domain.services.manager_contact_preview import parse_manager_contact_approval_payload
+   |
+
+E501 Line too long (112 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:14:101
+   |
+13 | class PostgresContactPreparedDecisionResolver:
+14 |     def __init__(self, conn_factory: Callable[[], Any], *, owner: Any, tool_policy: Any, registry: Any) -> None:
+   |                                                                                                     ^^^^^^^^^^^^
+15 |         self._connect=conn_factory
+16 |         self._owner=owner
+   |
+
+E501 Line too long (124 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:28:101
+   |
+26 |             scope.apply(conn)
+27 |             with conn.cursor(row_factory=dict_row) as cur:
+28 |                 prepared=self._owner.validate_run_in_transaction(cur, tenant_id=scope.tenant_id, run_id=ctx.identity.run_id)
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+29 |         public=parse_manager_contact_approval_payload(prepared["manager_contact_preview"], prepared["manager_contact_semantic_hash"])
+30 |         spec=self._registry.resolve(INQUIRY_POLICY_TOOL, ctx.capability)
+   |
+
+E501 Line too long (133 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:29:101
+   |
+27 |             with conn.cursor(row_factory=dict_row) as cur:
+28 |                 prepared=self._owner.validate_run_in_transaction(cur, tenant_id=scope.tenant_id, run_id=ctx.identity.run_id)
+29 |         public=parse_manager_contact_approval_payload(prepared["manager_contact_preview"], prepared["manager_contact_semantic_hash"])
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+30 |         spec=self._registry.resolve(INQUIRY_POLICY_TOOL, ctx.capability)
+31 |         if spec is None:
+   |
+
+E501 Line too long (137 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:35:101
+   |
+33 | …
+34 | …
+35 | …store-os:contact-inquiry:{scope.tenant_id}:{ctx.identity.run_id}:{preparation_id}")),
+   |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+36 | …me, category=spec.category,
+37 | …_schema_ref=spec.args_schema_ref,
+   |
+
+E501 Line too long (139 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:38:101
+   |
+36 | …e, category=spec.category,
+37 | …schema_ref=spec.args_schema_ref,
+38 | …ntact:{preparation_id}", "aggregate_payload_hash":prepared["aggregate_payload_hash"]},
+   |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+39 | …eparation_id}", policy_version=ctx.policy.policy_version,
+40 | … evidence_refs=(f"manager-case:{prepared['case_id']}", f"vacancy:{prepared['vacancy_id']}"),
+   |
+
+E501 Line too long (110 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:39:101
+   |
+37 | …         action_risk_tier=ActionRiskTier.R3, args_schema_ref=spec.args_schema_ref,
+38 | …         arguments={"preparation_ref":f"manager-contact:{preparation_id}", "aggregate_payload_hash":prepared["aggregate_payload_hash"…
+39 | …         idempotency_key=f"f03:vacancy-contact:{preparation_id}", policy_version=ctx.policy.policy_version,
+   |                                                                                                   ^^^^^^^^^^
+40 | …         input_schema_hash=spec.input_schema_hash, evidence_refs=(f"manager-case:{prepared['case_id']}", f"vacancy:{prepared['vacancy…
+41 | …     )
+   |
+
+E501 Line too long (145 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:40:101
+   |
+38 | …ct:{preparation_id}", "aggregate_payload_hash":prepared["aggregate_payload_hash"]},
+39 | …ration_id}", policy_version=ctx.policy.policy_version,
+40 | …idence_refs=(f"manager-case:{prepared['case_id']}", f"vacancy:{prepared['vacancy_id']}"),
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+41 | …
+42 | …
+   |
+
+E501 Line too long (144 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:44:101
+   |
+42 | …
+43 | …
+44 | …tion_reason=TerminationReason.POLICY_DENIED if blocked else TerminationReason.COMPLETED,
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+45 | …ol_decision=admitted.decision)
+46 | …
+   |
+
+E501 Line too long (112 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:48:101
+   |
+46 |         return decision, {
+47 |             "action_preview":public.action_preview,
+48 |             "manager_contact_preview":public.to_payload(), "manager_contact_semantic_hash":public.semantic_hash,
+   |                                                                                                     ^^^^^^^^^^^^
+49 |             "aggregate_steps":prepared["aggregate_steps"], "execute_before":public.review_expires_at.isoformat(),
+50 |             "job_type":"aggregate_saga", "outbox_idempotency_key":f"f03:vacancy-contact-aggregate:{preparation_id}",
+   |
+
+E501 Line too long (113 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:49:101
+   |
+47 |             "action_preview":public.action_preview,
+48 |             "manager_contact_preview":public.to_payload(), "manager_contact_semantic_hash":public.semantic_hash,
+49 |             "aggregate_steps":prepared["aggregate_steps"], "execute_before":public.review_expires_at.isoformat(),
+   |                                                                                                     ^^^^^^^^^^^^^
+50 |             "job_type":"aggregate_saga", "outbox_idempotency_key":f"f03:vacancy-contact-aggregate:{preparation_id}",
+51 |             "payload_ref":f"aggregate-saga:sha256:{prepared['aggregate_payload_hash']}",
+   |
+
+E501 Line too long (116 > 100)
+  --> src/infrastructure/runtime/contact_prepared.py:50:101
+   |
+48 |             "manager_contact_preview":public.to_payload(), "manager_contact_semantic_hash":public.semantic_hash,
+49 |             "aggregate_steps":prepared["aggregate_steps"], "execute_before":public.review_expires_at.isoformat(),
+50 |             "job_type":"aggregate_saga", "outbox_idempotency_key":f"f03:vacancy-contact-aggregate:{preparation_id}",
+   |                                                                                                     ^^^^^^^^^^^^^^^^
+51 |             "payload_ref":f"aggregate-saga:sha256:{prepared['aggregate_payload_hash']}",
+52 |             "preview_ref":f"manager-contact:v{public.to_payload()['schema_version']}:sha256:{public.semantic_hash}",
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/infrastructure/runtime/manager_case_control.py:3:1
+   |
+ 1 |   """Atomic authority-first control for linked ManagerCase work."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | from collections.abc import Callable
+ 6 | | from datetime import datetime
+ 7 | | from typing import Any, Literal
+ 8 | | from uuid import UUID
+ 9 | |
+10 | | from psycopg import Connection
+11 | | from psycopg.rows import dict_row
+12 | |
+13 | | from src.domain.entities.manager_case import ManagerCase, transition_manager_case
+14 | | from src.domain.services.manager_authority import (
+15 | |     plan_run_cancellation,
+16 | |     select_case_control_target,
+17 | | )
+18 | | from src.domain.value_objects.manager import CancelOutcome
+19 | | from src.domain.value_objects.run_state import RunStatus
+20 | | from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
+21 | | from src.infrastructure.outbox.worker import OutboxService
+22 | | from src.infrastructure.persistence.manager_contact_links import read_contact_authorities
+23 | | from src.infrastructure.persistence.manager_case_repository import (
+24 | |     ManagerCaseConflict,
+25 | |     PostgresManagerCaseRepository,
+26 | | )
+   | |_^
+27 |
+28 |   ConnFactory = Callable[[], Connection]
+   |
+help: Organize imports
+
+E501 Line too long (101 > 100)
+   --> src/infrastructure/runtime/manager_case_control.py:150:101
+    |
+148 |         *, linked_ids: tuple[str, ...] = (),
+149 |     ) -> set[str]:
+150 |         approval_ids = tuple(sorted(set(_ref_ids(case.approval_refs, "approval")) | set(linked_ids)))
+    |                                                                                                     ^
+151 |         if not approval_ids:
+152 |             return set()
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:6:1
+   |
+ 4 |   artifact/model pins are synthetic. This is not approval, delivery or model quality.
+ 5 |   """
+ 6 | / import pytest
+ 7 | | from psycopg.rows import dict_row
+ 8 | | from src.application.run_context import RunContextResolver
+ 9 | | from src.domain.errors import PermissionDenied
+10 | | from src.domain.entities.manager_responsibility import ManagerContractConflict
+11 | | from src.infrastructure.composition import build_prepared_decision_driver
+12 | | from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+13 | | from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+14 | | from test.integration.test_manager_contact_runtime_link_pg import attach
+15 | | from test.integration.test_manager_contact_runtime_link_pg import linked_inquiry as linked_inquiry
+16 | | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+17 | | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source, _stop
+18 | | from test.integration.test_manager_message_processing_pg import env as env
+19 | | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+20 | | from test.integration.test_schedule_single_owner_approval_pg import _tick_driver, _settle
+   | |_________________________________________________________________________________________^
+21 |
+22 |   pytestmark = [pytest.mark.integration, pytest.mark.security,
+   |
+help: Organize imports
+
+F401 [*] `psycopg.rows.dict_row` imported but unused
+ --> test/integration/test_manager_contact_prepared_stage_pg.py:7:26
+  |
+5 | """
+6 | import pytest
+7 | from psycopg.rows import dict_row
+  |                          ^^^^^^^^
+8 | from src.application.run_context import RunContextResolver
+9 | from src.domain.errors import PermissionDenied
+  |
+help: Remove unused import: `psycopg.rows.dict_row`
+
+E501 Line too long (111 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:17:101
+   |
+15 | from test.integration.test_manager_contact_runtime_link_pg import linked_inquiry as linked_inquiry
+16 | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+17 | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source, _stop
+   |                                                                                                     ^^^^^^^^^^^
+18 | from test.integration.test_manager_message_processing_pg import env as env
+19 | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+   |
+
+E501 Line too long (121 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:23:101
+   |
+22 | pytestmark = [pytest.mark.integration, pytest.mark.security,
+23 |     pytest.mark.parametrize("contact_source", [["manager_schedule_context", "schedule_vacancy_inquire"]], indirect=True)]
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E501 Line too long (103 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:26:101
+   |
+26 | def test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect(linked_inquiry):
+   |                                                                                                     ^^^
+27 |     item=linked_inquiry
+28 |     link=attach(item)
+   |
+
+E501 Line too long (112 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:33:101
+   |
+31 |     assert outcome.termination_reason=="waiting_approval" and not outcome.done
+32 |     _settle(item.queue, claim, item.scope, outcome)
+33 |     approval=item.admin.execute("SELECT * FROM approval_requests WHERE run_id=%s", (link["run_id"],)).fetchone()
+   |                                                                                                     ^^^^^^^^^^^^
+34 |     assert approval["status"]=="pending"
+35 |     assert approval["target_kind"]=="schedule_vacancy_inquire"
+   |
+
+E501 Line too long (103 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:37:101
+   |
+35 |     assert approval["target_kind"]=="schedule_vacancy_inquire"
+36 |     assert approval["manager_contact_preview"]==item.preparation["manager_contact_preview"]
+37 |     assert approval["manager_contact_semantic_hash"]==item.preparation["manager_contact_semantic_hash"]
+   |                                                                                                     ^^^
+38 |     assert approval["aggregate_steps"]==item.preparation["aggregate_steps"]
+39 |     assert approval["aggregate_payload_hash"]==item.preparation["aggregate_payload_hash"]
+   |
+
+E501 Line too long (101 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:43:101
+   |
+41 |     assert str(approval["requester_actor_id"])!=item.owner.actor_id
+42 |     assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0
+43 |     assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==0
+   |                                                                                                     ^
+44 |     assert item.admin.execute("SELECT count(*) AS n FROM manager_cases WHERE lifecycle='detected'").fetchone()["n"]==1
+45 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+   |
+
+E501 Line too long (118 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:44:101
+   |
+42 |     assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0
+43 |     assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==0
+44 |     assert item.admin.execute("SELECT count(*) AS n FROM manager_cases WHERE lifecycle='detected'").fetchone()["n"]==1
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^
+45 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+46 |     replay=build_prepared_decision_driver(item.source.env["app"])(ctx, item.scope)
+   |
+
+E501 Line too long (124 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:45:101
+   |
+43 |     assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==0
+44 |     assert item.admin.execute("SELECT count(*) AS n FROM manager_cases WHERE lifecycle='detected'").fetchone()["n"]==1
+45 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+46 |     replay=build_prepared_decision_driver(item.source.env["app"])(ctx, item.scope)
+47 |     assert replay.payload_ref==outcome.payload_ref
+   |
+
+E501 Line too long (124 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:54:101
+   |
+52 |     item=linked_inquiry
+53 |     link=attach(item)
+54 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+55 |     driver=build_prepared_decision_driver(item.source.env["app"])
+56 |     decision,binding=driver.resolve(ctx, item.scope)
+   |
+
+E501 Line too long (101 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:65:101
+   |
+65 | def test_unconfigured_stager_does_not_gain_contact_authority_from_exact_public_shape(linked_inquiry):
+   |                                                                                                     ^
+66 |     item=linked_inquiry
+67 |     link=attach(item)
+   |
+
+E501 Line too long (124 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:68:101
+   |
+66 |     item=linked_inquiry
+67 |     link=attach(item)
+68 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+69 |     driver=build_prepared_decision_driver(item.source.env["app"])
+70 |     decision,binding=driver.resolve(ctx, item.scope)
+   |
+
+E501 Line too long (117 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:84:101
+   |
+82 |     response=_stop(item.source)
+83 |     assert response.status_code==200, response.text
+84 |     approval=item.admin.execute("SELECT status FROM approval_requests WHERE run_id=%s", (link["run_id"],)).fetchone()
+   |                                                                                                     ^^^^^^^^^^^^^^^^^
+85 |     run=item.admin.execute("SELECT status,stop_requested_at,stop_consumed_at FROM graph_runs WHERE run_id=%s", (link["run_id"],)).fetc…
+86 |     assert approval["status"]=="cancelled"
+   |
+
+E501 Line too long (140 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:85:101
+   |
+83 | …
+84 | …proval_requests WHERE run_id=%s", (link["run_id"],)).fetchone()
+85 | …ed_at,stop_consumed_at FROM graph_runs WHERE run_id=%s", (link["run_id"],)).fetchone()
+   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+86 | …
+87 | …quested_at"] is not None and run["stop_consumed_at"] is not None
+   |
+
+E501 Line too long (118 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:87:101
+   |
+85 |     run=item.admin.execute("SELECT status,stop_requested_at,stop_consumed_at FROM graph_runs WHERE run_id=%s", (link["run_id"],)).fetc…
+86 |     assert approval["status"]=="cancelled"
+87 |     assert run["status"]=="cancelled" and run["stop_requested_at"] is not None and run["stop_consumed_at"] is not None
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^
+88 |     assert not item.queue.claim_due("contact-stage:stopped", item.scope, limit=10)
+89 |     assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0
+   |
+
+E501 Line too long (102 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:92:101
+   |
+92 | def test_pending_recipient_authority_change_blocks_actual_staging(linked_inquiry, admin_conn_factory):
+   |                                                                                                     ^^
+93 |     item=linked_inquiry
+94 |     link=attach(item)
+   |
+
+E501 Line too long (124 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:95:101
+   |
+93 |     item=linked_inquiry
+94 |     link=attach(item)
+95 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+96 |     with admin_conn_factory() as writer:
+97 |         writer.execute("UPDATE staff SET employment_status='resigned' WHERE tenant_id=%s AND staff_id=%s", (item.owner.tenant_id, item…
+   |
+
+E501 Line too long (150 > 100)
+  --> test/integration/test_manager_contact_prepared_stage_pg.py:97:101
+   |
+95 | …item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+96 | …
+97 | …'resigned' WHERE tenant_id=%s AND staff_id=%s", (item.owner.tenant_id, item.recipients[0]))
+   |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+98 | …authority changed"):
+99 | …"app"])(ctx, item.scope)
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:105:5
+    |
+104 |   def test_actual_staging_transaction_holds_case_before_a_competing_stop(linked_inquiry, monkeypatch):
+105 | /     from concurrent.futures import ThreadPoolExecutor
+106 | |     from threading import Event
+107 | |     from time import monotonic, sleep
+108 | |     from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+    | |______________________________________________________________________________________________________________^
+109 |       item=linked_inquiry
+110 |       link=attach(item)
+    |
+help: Organize imports
+
+E501 Line too long (110 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:108:101
+    |
+106 |     from threading import Event
+107 |     from time import monotonic, sleep
+108 |     from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+    |                                                                                                     ^^^^^^^^^^
+109 |     item=linked_inquiry
+110 |     link=attach(item)
+    |
+
+E501 Line too long (124 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:111:101
+    |
+109 |     item=linked_inquiry
+110 |     link=attach(item)
+111 |     ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+112 |     entered,release=Event(),Event()
+113 |     seen={}
+    |
+
+E501 Line too long (171 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:130:101
+    |
+128 | …
+129 | …
+130 | …stat_activity WHERE %s=ANY(pg_blocking_pids(pid))) AS blocked",(seen["pid"],)).fetchone()["blocked"]:
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+131 | …
+132 | …
+    |
+
+E501 Line too long (103 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:136:101
+    |
+134 |             assert blocked, "the actual Case stop must wait for this source/staging transaction"
+135 |             assert not stopped.done()
+136 |             assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+    |                                                                                                     ^^^
+137 |         finally:
+138 |             release.set()
+    |
+
+E501 Line too long (137 > 100)
+   --> test/integration/test_manager_contact_prepared_stage_pg.py:142:101
+    |
+140 | …
+141 | …
+142 | …roval_requests WHERE run_id=%s",(link["run_id"],)).fetchone()["status"]=="cancelled"
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+143 | …ROM outbox").fetchone()["n"]==0
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> test/integration/test_manager_contact_runtime_link_pg.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from uuid import uuid4
+ 8 | |
+ 9 | | import pytest
+10 | | from psycopg.errors import CheckViolation, InsufficientPrivilege
+11 | | from psycopg.rows import dict_row
+12 | | from psycopg.types.json import Jsonb
+13 | | from src.domain.entities.manager_responsibility import ManagerContractConflict
+14 | | from src.infrastructure.kernel.policy_hook import StaticToolRegistry
+15 | | from src.infrastructure.kernel.run_queue import PostgresRunQueue
+16 | | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+17 | | from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+18 | | from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver, parse_runtime_artifact_manifest
+19 | | from src.infrastructure.runtime.product_workflow_gateway import PostgresProductWorkflowGateway
+20 | | from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+21 | |
+22 | | from test.integration.test_manager_contact_preparation_pg import effect_counts, prepare, repository
+23 | | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+24 | | from test.integration.test_manager_contact_source_transaction_pg import _stop
+25 | | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+26 | | from test.integration.test_manager_message_processing_pg import env as env
+27 | | from test.integration.test_manager_message_tick_e2e_pg import BUNDLE, MODEL
+28 | | from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+   | |__________________________________________________________________________________________^
+29 |
+30 |   pytestmark = [pytest.mark.integration, pytest.mark.security]
+   |
+help: Organize imports
+
+E501 Line too long (105 > 100)
+  --> test/integration/test_manager_contact_runtime_link_pg.py:18:101
+   |
+16 | from src.infrastructure.persistence.tenant_scope import GucTenantScope
+17 | from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+18 | from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver, parse_runtime_artifact_manifest
+   |                                                                                                     ^^^^^
+19 | from src.infrastructure.runtime.product_workflow_gateway import PostgresProductWorkflowGateway
+20 | from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+   |
+
+E501 Line too long (104 > 100)
+  --> test/integration/test_manager_contact_runtime_link_pg.py:25:101
+   |
+23 | from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+24 | from test.integration.test_manager_contact_source_transaction_pg import _stop
+25 | from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+   |                                                                                                     ^^^^
+26 | from test.integration.test_manager_message_processing_pg import env as env
+27 | from test.integration.test_manager_message_tick_e2e_pg import BUNDLE, MODEL
+   |
+
+E501 Line too long (102 > 100)
+  --> test/integration/test_manager_contact_runtime_link_pg.py:50:101
+   |
+48 |     item.gateway = PostgresProductWorkflowGateway(PostgresAgentRunFactory(
+49 |         item.source.env["app"],
+50 |         policy_provider=PostgresPolicyProvider(item.source.env["app"], registry=StaticToolRegistry()),
+   |                                                                                                     ^^
+51 |         artifact_resolver=artifacts,
+52 |     ), salt_version="synthetic-contact-link")
+   |
+
+E501 Line too long (101 > 100)
+  --> test/integration/test_manager_contact_runtime_link_pg.py:70:101
+   |
+68 |     context.update(changes or {})
+69 |     return item.gateway.create_product_workflow(item.owner, capability="peo01",
+70 |         store_id=item.owner.store_id, session_id=key, idempotency_key=key, authority_context=context)
+   |                                                                                                     ^
+   |
+
+E501 Line too long (102 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:104:101
+    |
+102 |     created = create_run(linked_inquiry)
+103 |     assert created["created"]
+104 |     assert linked_inquiry.queue.claim_due("contact-link:orphan", linked_inquiry.scope, limit=10) == ()
+    |                                                                                                     ^^
+    |
+
+E501 Line too long (104 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:116:101
+    |
+114 |     item = linked_inquiry
+115 |     created = create_run(item, changes=changes)
+116 |     with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |                                                                                                     ^^^^
+117 |         item.scope.apply(conn)
+118 |         with pytest.raises(CheckViolation):
+    |
+
+E501 Line too long (103 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:139:101
+    |
+137 |     attach(linked_inquiry)
+138 |     assert _stop(linked_inquiry.source).status_code == 200
+139 |     assert linked_inquiry.queue.claim_due("contact-link:stopped", linked_inquiry.scope, limit=10) == ()
+    |                                                                                                     ^^^
+    |
+
+E501 Line too long (109 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:144:101
+    |
+142 | def test_exact_runtime_link_is_append_only_under_actual_app_role(linked_inquiry):
+143 |     linked = attach(linked_inquiry)
+144 |     for sql in ["UPDATE manager_vacancy_contact_runtime_links SET aggregate_payload_hash=%s WHERE run_id=%s",
+    |                                                                                                     ^^^^^^^^^
+145 |                 "DELETE FROM manager_vacancy_contact_runtime_links WHERE run_id=%s"]:
+146 |         with linked_inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |
+
+E501 Line too long (118 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:146:101
+    |
+144 |     for sql in ["UPDATE manager_vacancy_contact_runtime_links SET aggregate_payload_hash=%s WHERE run_id=%s",
+145 |                 "DELETE FROM manager_vacancy_contact_runtime_links WHERE run_id=%s"]:
+146 |         with linked_inquiry.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^
+147 |             linked_inquiry.scope.apply(conn)
+148 |             with pytest.raises((CheckViolation, InsufficientPrivilege)):
+    |
+
+E501 Line too long (115 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:149:101
+    |
+147 |             linked_inquiry.scope.apply(conn)
+148 |             with pytest.raises((CheckViolation, InsufficientPrivilege)):
+149 |                 cur.execute(sql, ("b" * 64, linked["run_id"]) if sql.startswith("UPDATE") else (linked["run_id"],))
+    |                                                                                                     ^^^^^^^^^^^^^^^
+    |
+
+E501 Line too long (115 > 100)
+   --> test/integration/test_manager_contact_runtime_link_pg.py:165:101
+    |
+163 |         repository(item).attach_runtime(item.owner,preparation_id=str(item.preparation["id"]),runtime_gateway=StopInGap())
+164 |     assert len(created)==1 and created[0]["created"]
+165 |     assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_runtime_links").fetchone()["n"]==0
+    |                                                                                                     ^^^^^^^^^^^^^^^
+166 |     assert item.queue.claim_due("contact-link:stop-gap",item.scope,limit=10)==()
+167 |     assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+    |
+
+E501 Line too long (105 > 100)
+   --> test/integration/test_manager_recheck_tick_e2e_pg.py:130:101
+    |
+128 |             "lease_expires_at FROM graph_runs ORDER BY created_at"
+129 |         ).fetchall()
+130 |         print(json.dumps({"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str))
+    |                                                                                                     ^^^^^
+131 |     assert receipt["status"] == "completed", (receipt, report)
+132 |     client = _api(env, monkeypatch)
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> test/unit/infrastructure/test_manager_contact_policy_tool.py:2:1
+  |
+1 | """The bounded inquiry parent uses the shared static tool-policy contract."""
+2 | from src.infrastructure.kernel.policy_hook import StaticToolRegistry, TOOL_SCHEMAS
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+help: Organize imports
+
+Found 66 errors.
+[*] 9 fixable with the `--fix` option.
+ ELIFECYCLE  Command failed with exit code 1.

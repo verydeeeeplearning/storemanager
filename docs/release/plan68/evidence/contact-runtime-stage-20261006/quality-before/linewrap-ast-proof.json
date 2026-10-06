@@ -1,0 +1,18 @@
+[
+  {
+    "path": "src/infrastructure/persistence/manager_contact_preparations.py",
+    "ast_identical": true
+  },
+  {
+    "path": "src/infrastructure/runtime/contact_prepared.py",
+    "ast_identical": true
+  },
+  {
+    "path": "test/integration/test_manager_contact_prepared_stage_pg.py",
+    "ast_identical": true
+  },
+  {
+    "path": "test/integration/test_manager_contact_runtime_link_pg.py",
+    "ast_identical": true
+  }
+]

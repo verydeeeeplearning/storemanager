@@ -1,7 +1,8 @@
 """Current selected Case and schedule inputs to an immutable APP inquiry.
 
-This owner does not approve, link a runtime, send, or treat a client hash as a
-source. Later effect owners must validate the same source in their transaction.
+This owner does not approve, send, or treat a client hash as a source. Runtime
+linking validates the current source before and after the normal run factory;
+unlinked runs cannot be claimed. Effect owners validate in their own transaction.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_next_action import ManagerActionAdmission, NextActionSubjectKind
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import ManagerRepositoryActor
 from src.domain.services.manager_contact_delivery import inquiry_steps
 from src.domain.services.manager_contact_preview import (
     ContactScope,
@@ -253,6 +255,184 @@ class PostgresManagerContactPreparations:
                 if result is None:
                     raise ManagerContractConflict("contact preparation was not recorded")
                 return dict(result)
+
+    def validate_in_transaction(
+        self, cur: Any, identity: ProductIdentity, *, preparation_id: str
+    ) -> dict[str, Any]:
+        """Current source in the caller's transaction; no nested connection/commit."""
+        self._schedules._require_write(identity)
+        if identity.store_id is None:
+            raise PermissionDenied("contact requires the verified current store")
+        scope = ManagerWorkScope(identity.tenant_id, identity.store_id)
+        cur.execute(
+            "SELECT * FROM manager_vacancy_contact_preparations "
+            "WHERE tenant_id=%s AND store_id=%s AND id=%s",
+            (scope.tenant_id, scope.store_id, preparation_id),
+        )
+        row = cur.fetchone()
+        if row is None or str(row["prepared_by"]) != identity.actor_id:
+            raise PermissionDenied("contact preparation differs from the current caller")
+        cur.execute(
+            "SELECT id,statement_timestamp() AS authenticated_at FROM tenant_memberships "
+            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
+            "ORDER BY id LIMIT 1 FOR SHARE",
+            (scope.tenant_id, identity.actor_id, identity.role),
+        )
+        member = cur.fetchone()
+        if member is None:
+            raise PermissionDenied("contact caller's current membership is unavailable")
+        actor = ManagerRepositoryActor(
+            scope.tenant_id,
+            identity.actor_id,
+            "human",
+            f"membership:{member['id']}",
+            member["authenticated_at"],
+            0,
+        )
+        public = parse_manager_contact_approval_payload(
+            row["manager_contact_preview"], row["manager_contact_semantic_hash"]
+        )
+        source, vacancy, cycle, watermark = self._current(
+            cur,
+            identity,
+            actor=actor,
+            scope=scope,
+            case_id=str(row["case_id"]),
+            vacancy_id=str(row["vacancy_id"]),
+            contact=public.contact,
+        )
+        self._validate_row(row, source, vacancy, cycle, watermark, db_now(cur))
+        return dict(row)
+
+    def lock_case_for_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+        cur.execute(
+            "SELECT p.*,r.runtime_identity,r.capability,r.execution_mode,"
+            "r.store_id AS run_store_id "
+            "FROM manager_vacancy_contact_runtime_links link "
+            "JOIN manager_vacancy_contact_preparations p ON p.tenant_id=link.tenant_id "
+            "AND p.id=link.preparation_id JOIN graph_runs r ON r.tenant_id=link.tenant_id "
+            "AND r.run_id=link.run_id WHERE link.tenant_id=%s AND link.run_id=%s",
+            (tenant_id, run_id),
+        )
+        prepared = cur.fetchone()
+        if prepared is None:
+            raise PermissionDenied("contact run has no exact immutable preparation link")
+        frozen = prepared["runtime_identity"]
+        if (
+            prepared["capability"] != "peo01"
+            or prepared["execution_mode"] != "live"
+            or str(prepared["run_store_id"]) != str(prepared["store_id"])
+            or frozen.get("authority_context") != self.runtime_authority(prepared)
+            or frozen.get("actor_id") != str(prepared["prepared_by"])
+        ):
+            raise PermissionDenied("contact run frozen authority differs")
+        cur.execute(
+            "SELECT case_id FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
+            "AND case_id=%s FOR UPDATE",
+            (tenant_id, prepared["store_id"], prepared["case_id"]),
+        )
+        if cur.fetchone() is None:
+            raise ManagerContractConflict("contact source Case is unavailable")
+        return dict(prepared)
+
+    def validate_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        prepared = self.lock_case_for_run_in_transaction(cur, tenant_id=tenant_id, run_id=run_id)
+        frozen = prepared["runtime_identity"]
+        return self.validate_in_transaction(
+            cur,
+            ProductIdentity(
+                tenant_id,
+                str(prepared["prepared_by"]),
+                frozen["actor_role"],
+                str(prepared["store_id"]),
+            ),
+            preparation_id=str(prepared["id"]),
+        )
+
+    def validate_staging_in_transaction(
+        self,
+        cur: Any,
+        run_id: str,
+        scope: Any,
+        public: ManagerContactApprovalPreview,
+        intent: dict[str, Any],
+    ) -> None:
+        prepared = self.validate_run_in_transaction(cur, tenant_id=scope.tenant_id, run_id=run_id)
+        if (
+            public.to_payload() != prepared["manager_contact_preview"]
+            or public.semantic_hash != prepared["manager_contact_semantic_hash"]
+            or intent.get("tool_name") != "schedule_vacancy_inquire"
+            or intent.get("aggregate_steps") != prepared["aggregate_steps"]
+        ):
+            raise ManagerContractConflict("contact staging changed its exact preparation")
+
+    @staticmethod
+    def runtime_authority(row: Any) -> dict[str, str]:
+        return {
+            "authority_kind": "product_preparation",
+            "preparation_kind": "f03_vacancy_contact",
+            "preparation_id": str(row["id"]),
+            "aggregate_payload_hash": row["aggregate_payload_hash"],
+            "manager_contact_semantic_hash": row["manager_contact_semantic_hash"],
+            "case_id": str(row["case_id"]),
+        }
+
+    def attach_runtime(
+        self, identity: ProductIdentity, *, preparation_id: str, runtime_gateway: Any
+    ) -> dict[str, Any]:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                prepared = self.validate_in_transaction(
+                    cur, identity, preparation_id=preparation_id
+                )
+        # The normal factory owns a separate transaction. A crash or stop in this
+        # gap may leave a run, but cannot leave a claimable execution without a link.
+        key = f"f03:vacancy-contact:{preparation_id}"
+        created = runtime_gateway.create_product_workflow(
+            identity,
+            capability="peo01",
+            store_id=str(prepared["store_id"]),
+            session_id=key,
+            idempotency_key=key,
+            authority_context=self.runtime_authority(prepared),
+        )
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                prepared = self.validate_in_transaction(
+                    cur, identity, preparation_id=preparation_id
+                )
+                cur.execute(
+                    "INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (tenant_id,preparation_id) DO NOTHING",
+                    (
+                        identity.tenant_id,
+                        prepared["store_id"],
+                        preparation_id,
+                        created["run_id"],
+                        prepared["aggregate_payload_hash"],
+                        prepared["manager_contact_semantic_hash"],
+                    ),
+                )
+                cur.execute(
+                    "SELECT * FROM manager_vacancy_contact_runtime_links "
+                    "WHERE tenant_id=%s AND preparation_id=%s",
+                    (identity.tenant_id, preparation_id),
+                )
+                linked = cur.fetchone()
+                if linked is None or str(linked["run_id"]) != str(created["run_id"]):
+                    raise ManagerContractConflict(
+                        "contact runtime replay changed its exact binding"
+                    )
+                return dict(linked)
 
     @staticmethod
     def _validate_row(

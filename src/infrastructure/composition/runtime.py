@@ -1692,10 +1692,10 @@ def build_agent_tick_driver(
         #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
         authority = ctx.identity.authority_context
         if authority.get("authority_kind") == "product_preparation":
-            if (
-                ctx.capability != "peo01"
-                or authority.get("preparation_kind") != "f03_schedule_approval"
-            ):
+            if ctx.capability != "peo01" or authority.get("preparation_kind") not in {
+                "f03_schedule_approval",
+                "f03_vacancy_contact",
+            }:
                 raise InvalidValue("prepared approval authority is inconsistent")
             if approval_resume is None:
                 raise InvalidValue("prepared approval requires an acknowledgement bridge")
@@ -2031,33 +2031,53 @@ def build_prepared_decision_driver(app_factory: Callable[[], Any]) -> Callable[[
        게이트웨이가 검증하는 스펙이 달라지고, 그 어긋남은 인자 검증에서야 드러난다.
     """
     from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
+    from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
     from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
     from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.runtime.contact_prepared import PostgresContactPreparedDecisionResolver
     from src.infrastructure.runtime.schedule_approval import (
         PostgresSchedulePreparedDecisionResolver,
     )
 
     registry = StaticToolRegistry()
+    # R3 still requires durable quota and audit before staging.
+    # Missing suppliers deny it ([[hard-fail-default-needs-a-supplier]]).
+    policy = StaticToolPolicyGateway(
+        registry=registry,
+        quota=PostgresToolQuotaEnforcer(app_factory),
+        audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
+        receipt_key=parts._tool_receipt_key(),
+    )
+    owner = parts.build_manager_contact_preparations(
+        conn_factory=app_factory,
+        schedules=PostgresScheduleService(app_factory),
+        registry=registry,
+    )
+    schedule = PostgresSchedulePreparedDecisionResolver(
+        app_factory, tool_policy=policy, registry=registry
+    )
+    contact = PostgresContactPreparedDecisionResolver(
+        app_factory, owner=owner, tool_policy=policy, registry=registry
+    )
+
+    def resolve(ctx: Any, scope: Any) -> Any:
+        authority = ctx.identity.authority_context
+        if (
+            authority.get("authority_kind") == "product_preparation"
+            and authority.get("preparation_kind") == "f03_vacancy_contact"
+        ):
+            return contact(ctx, scope)
+        return schedule(ctx, scope)
+
     return PreparedDecisionDriver(
-        resolve=PostgresSchedulePreparedDecisionResolver(
+        resolve=resolve,
+        stage_approval=PostgresApprovalStager(
             app_factory,
-            # 🔴 **quota·audit 를 빼면 R3 는 영구 거부된다** (실측 2026-08-24). 게이트웨이가
-            #    "durable quota enforcer unavailable" 로 fail-close 하는데, 그 거부는 정책이
-            #    막은 것과 모양이 같아 바깥에서는 그냥 *"검토함이 비어 있다"* 로 보인다.
-            #    단위 테스트는 게이트웨이를 통째로 대역으로 바꾸므로 이 자리를 못 본다 —
-            #    실 PG 통합 테스트가 유일한 증인이다([[hard-fail-default-needs-a-supplier]]).
-            tool_policy=StaticToolPolicyGateway(
-                registry=registry,
-                quota=PostgresToolQuotaEnforcer(app_factory),
-                audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
-                receipt_key=parts._tool_receipt_key(),
-            ),
-            registry=registry,
+            manager_contact_owner=owner,
         ),
-        stage_approval=PostgresApprovalStager(app_factory),
     )
 
 

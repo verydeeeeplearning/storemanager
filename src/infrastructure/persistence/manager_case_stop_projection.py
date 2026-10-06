@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 from src.domain.entities.manager_case import CaseEvent, ManagerCase
 from src.domain.services.manager_case_stop_progress import StopProgress, project_stop_progress
 from src.domain.value_objects.manager import CaseLifecycle
+from src.infrastructure.persistence.manager_contact_links import read_contact_authorities
 
 
 def _ids(refs: tuple[str, ...]) -> list[str]:
@@ -39,6 +40,13 @@ def read_case_stop_progress(
     with connect() as conn, conn.transaction():
         scope.apply(conn)
         with conn.cursor(row_factory=dict_row) as cur:
+            contact = read_contact_authorities(cur, case)
+            expected_runs = len(case.run_refs) + len(set(contact.run_ids) - set(run_ids))
+            expected_outboxes = len(case.outbox_refs) + len(
+                set(contact.outbox_ids) - set(outbox_ids)
+            )
+            run_ids = sorted(set(run_ids) | set(contact.run_ids))
+            outbox_ids = sorted(set(outbox_ids) | set(contact.outbox_ids))
             cur.execute(
                 "SELECT status,stop_requested_at,stop_reason FROM graph_runs "
                 "WHERE tenant_id=%s AND store_id IS NOT DISTINCT FROM %s "
@@ -93,8 +101,8 @@ def read_case_stop_progress(
         ),
         has_receipts=bool(case.receipt_refs)
         or any(row["status"] == "completed" and row["receipt_ref"] for row in steps),
-        authority_missing=len(runs) != len(case.run_refs)
-        or len(outboxes) != len(case.outbox_refs)
+        authority_missing=len(runs) != expected_runs
+        or len(outboxes) != expected_outboxes
         or any(row["status"] == "authority_missing" for row in steps),
     )
 

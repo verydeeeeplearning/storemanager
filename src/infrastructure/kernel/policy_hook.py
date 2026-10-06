@@ -60,6 +60,7 @@ _RESERVED_AUTHORITY_ARGUMENTS = frozenset(
 )
 _STORE_MANAGER_APPROVAL_TOOLS = {
     "schedule_confirm",
+    "schedule_vacancy_inquire",
     "schedule_draft_generate",
     "notify_attendance",
     "notify_send_staff",
@@ -170,6 +171,10 @@ _SCHEDULE_CONFIRM_SCHEMA = _schema(
         "aggregate_payload_hash": "string",
     }
 )
+_VACANCY_INQUIRY_SCHEMA = _schema(
+    {"preparation_ref": "string", "aggregate_payload_hash": "string"},
+    required=("preparation_ref", "aggregate_payload_hash"),
+)
 _ATTENDANCE_NOTIFY_SCHEMA = _schema({"session_id": "string"}, required=("session_id",))
 _LABOR_REVIEW_SCHEMA = _schema({"calculation_id": "string"}, required=("calculation_id",))
 _SANDBOX_EXECUTE_SCHEMA = _schema(
@@ -227,6 +232,7 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:propose_x": _EMPTY_SCHEMA,
         "schema:propose_schedule": _SCHEDULE_PROPOSAL_SCHEMA,
         "schema:schedule_confirm": _SCHEDULE_CONFIRM_SCHEMA,
+        "schema:schedule_vacancy_inquire": _VACANCY_INQUIRY_SCHEMA,
         "schema:commit_grant": _EMPTY_SCHEMA,
         "schema:notify_in_app": _NOTIFY_SCHEMA,
         "schema:notify_send": _NOTIFY_SCHEMA,
@@ -315,6 +321,9 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             _tool_spec("propose_x", "propose", ActionRiskTier.R2),
             _tool_spec("propose_schedule", "domain", ActionRiskTier.R2, capabilities=("peo01",)),
             _tool_spec("schedule_confirm", "commit", ActionRiskTier.R3),
+            _tool_spec(
+                "schedule_vacancy_inquire", "notify", ActionRiskTier.R3, capabilities=("peo01",)
+            ),
             _tool_spec("commit_grant", "commit", ActionRiskTier.R3),
             _tool_spec("notify_in_app", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
             _tool_spec("notify_send", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"),

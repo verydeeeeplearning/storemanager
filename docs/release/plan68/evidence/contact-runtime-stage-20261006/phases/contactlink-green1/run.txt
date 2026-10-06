@@ -1,0 +1,141 @@
+.......EE........................                                        [100%]
+==================================== ERRORS ====================================
+_______ ERROR at setup of test_stop_before_link_blocks_new_run_creation ________
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_runtime_link_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_stop_before_link_blocks_new_run_creation>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10d...-467b-b141-e7ca8d02ca6b', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x1105d2ae0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10ed1d400>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        _tick_until_completed(env, runner, attempts=4)
+        client = _api(env, monkeypatch)
+        headers = {"Authorization": "Bearer owner", "Idempotency-Key": "synthetic:k06-confirm"}
+>       [draft] = client.get(
+        ^^^^^^^
+            "/v1/manager/intents", params={"message_id": env["message"].message_id}, headers=headers
+        ).json()["items"]
+E       ValueError: not enough values to unpack (expected 1, got 0)
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:122: ValueError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:22:19.975141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 107, "event": "http_access", "method": "GET", "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T03:22:19.975740+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=1568291b-9e8b-4c15-a2fe-17e8e6e4c976 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=1568291b-9e8b-4c15-a2fe-17e8e6e4c976 "HTTP/1.1 200 OK"
+_ ERROR at setup of test_stop_after_link_makes_the_old_preparation_unclaimable _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_runtime_link_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_stop_after_link_makes_the_old_preparation_unclaimable>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10e...-47c0-8357-07538a98a396', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x1101c7480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f54b980>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        _tick_until_completed(env, runner, attempts=4)
+        client = _api(env, monkeypatch)
+        headers = {"Authorization": "Bearer owner", "Idempotency-Key": "synthetic:k06-confirm"}
+>       [draft] = client.get(
+        ^^^^^^^
+            "/v1/manager/intents", params={"message_id": env["message"].message_id}, headers=headers
+        ).json()["items"]
+E       ValueError: not enough values to unpack (expected 1, got 0)
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:122: ValueError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:22:21.340650+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "duration_ms": 83, "event": "http_access", "method": "GET", "status": 200, "path": "/v1/manager/intents"}
+{"severity": "INFO", "time": "2026-10-06T03:22:21.341258+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=79af3fcd-d11d-472e-9175-97f8a61a9311 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=79af3fcd-d11d-472e-9175-97f8a61a9311 "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.38s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_normal_factory_link_is_claimed_by_actual_queue_without_creating_an_effect
+2.90s setup    test/integration/test_manager_contact_preparation_pg.py::test_preparation_first_holds_current_source_and_recipient_authority_until_actual_commit[case_stop]
+2.63s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_restart_and_same_preparation_recover_one_normal_run_and_link
+2.58s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[withdrawal]
+2.56s setup    test/integration/test_manager_contact_preparation_pg.py::test_preparation_first_holds_current_source_and_recipient_authority_until_actual_commit[staff_authority]
+2.56s setup    test/integration/test_manager_contact_preparation_pg.py::test_any_current_terminal_own_reply_excludes_fresh_inquiry[unavailable]
+2.52s setup    test/integration/test_manager_contact_preparation_pg.py::test_persisted_forged_step_does_not_become_valid_by_replaying_its_request_key
+2.51s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_a_real_prepared_run_without_immutable_link_is_not_claimable
+2.51s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes1]
+2.50s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes3]
+=========================== short test summary info ============================
+ERROR test/integration/test_manager_contact_runtime_link_pg.py::test_stop_before_link_blocks_new_run_creation
+ERROR test/integration/test_manager_contact_runtime_link_pg.py::test_stop_after_link_makes_the_old_preparation_unclaimable
+31 passed, 1 warning, 2 errors in 75.08s (0:01:15)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10de2df30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10de2df30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

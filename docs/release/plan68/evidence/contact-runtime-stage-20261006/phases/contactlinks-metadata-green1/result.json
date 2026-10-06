@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T03:46:03.877382+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/harness/test_memory_citations_resolve.py",
+    "test/harness/test_security_gate_scope.py"
+  ],
+  "freeze_digest": "4a9371629482b6322f6d31816b2fd126c85b516c93b1ef1c4288e363d5b4abe6",
+  "frozen_files": 4257,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T03:46:08.002281+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "9b6816758bcc6d01f26306dd7261164a0288f5b9b0144822fbc4cc8e1f51f6b7"
+}

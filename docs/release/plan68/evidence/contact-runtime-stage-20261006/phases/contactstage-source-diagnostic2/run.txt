@@ -1,0 +1,103 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_prepared_stage_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x111...-4582-be39-548a30ca9459', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+runner = <function build_tick_runtime.<locals>.runner at 0x111fce400>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1118a3e10>
+
+    def accepted_case(env, runner, monkeypatch) -> tuple[TestClient, str]:
+        """Accept the tick's draft through the product API. The case starts detected."""
+        report = _tick_until_completed(env, runner, attempts=4)
+        receipt = env["admin"].execute(
+            "SELECT * FROM agent_message_processing WHERE message_id=%s",
+            (env["message"].message_id,),
+        ).fetchone()
+        if receipt["status"] != "completed":
+            runs = env["admin"].execute(
+                "SELECT capability,status,termination_reason,retry_not_before,lease_owner,"
+                "lease_expires_at FROM graph_runs ORDER BY created_at"
+            ).fetchall()
+            print(json.dumps({"source_receipt": dict(receipt), "report": report, "runs": runs}, default=str))
+>       assert receipt["status"] == "completed", (receipt, report)
+E       AssertionError: ({'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'conversation_id': UUID('ca5d6045-bc04-4ca7-8488-9dce3700...c8-686fc957a042'), 'status': 'processing', ...}, {'tenants': 1, 'advanced': [], 'completed': [], 'dispatched': 0, ...})
+E       assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recheck_tick_e2e_pg.py:131: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"source_receipt": {"tenant_id": "11111111-1111-1111-1111-111111111111", "conversation_id": "ca5d6045-bc04-4ca7-8488-9dce3700555c", "message_id": "2df9ea4b-2340-41a8-b1c8-686fc957a042", "status": "processing", "available_at": "2026-10-06 03:26:00.093437+00:00", "claim_generation": 1, "attempts": 1, "lease_owner": "tick-e2e:f64cc3abaf08", "lease_until": "2026-10-06 03:28:00.642517+00:00", "result_message_id": null, "error_code": null}, "report": {"tenants": 1, "advanced": [], "completed": [], "dispatched": 0, "quota_denied": [], "outer_claimed": [], "outer_driven": [], "outer_lease_lost": [], "outer_retry_scheduled": [], "outer_failed": [], "outer_failure_recording_errors": [], "outer_deadline_exhausted": false, "outer_run_lease_seconds": 600, "outer_run_heartbeat_seconds": 60, "outer_run_window_seconds": 480.8, "live_runs_per_request": 1, "deep_agent_advanced": [], "deep_agent_completed": [], "deep_agent_failed": [], "deep_agent_configured": false, "deep_agent_global_limit": 1, "deep_agent_drain_seconds": 300, "golden_eval_outcomes": [], "golden_eval_errors": [], "golden_eval_attempts": 0, "golden_eval_configured": false, "golden_eval_per_tenant_limit": 1, "golden_eval_global_limit": 1, "golden_eval_drain_seconds": 300, "golden_eval_max_cases": 5, "soft_memory_retention_configured": false, "soft_memory_expired": 0, "soft_memory_errors": [], "checkpoint_retention_configured": false, "checkpoint_threads_pruned": 0, "checkpoint_retention_errors": [], "checkpoint_retention_backlog_tenants": [], "hitl_expiry_configured": false, "hitl_approvals_timed_out": 0, "hitl_expiry_invalid_policy_runs": 0, "hitl_orphan_runs_requeued": 0, "hitl_expiry_errors": [], "hitl_expiry_backlog_tenants": [], "incident_signal_worker_configured": false, "incident_signals_scanned": 0, "incidents_created": 0, "incident_signals_deduplicated": 0, "incident_signal_observations": 0, "incident_signal_errors": [], "manager_messages_configured": true, "manager_message_outcomes": [], "manager_message_errors": [["11111111-1111-1111-1111-111111111111", "2df9ea4b-2340-41a8-b1c8-686fc957a042", "InvalidValue"], ["11111111-1111-1111-1111-111111111111", "2df9ea4b-2340-41a8-b1c8-686fc957a042", "InvalidValue"]], "manager_wakeups_configured": false, "manager_reassessments_configured": false, "manager_wakeup_outcomes": [], "manager_wakeup_errors": [], "manager_source_events_configured": false, "manager_source_event_outcomes": [], "manager_source_event_errors": [], "manager_heartbeat": {"success": false, "in_flight_leases": 1, "oldest_due_wait_seconds": 0}, "canary_outcomes": [], "canary_errors": [], "canary_reconciliation_configured": false, "errors": ["manager-messages:11111111-1111-1111-1111-111111111111"], "driver_kind": "injected", "model_configured": false}, "runs": []}
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.196172+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.279858+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.331637+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.413544+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.458163+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.542023+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.590178+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+{"severity": "WARNING", "time": "2026-10-06T03:26:00.671894+00:00", "message": "manager message step failed (InvalidValue)", "logger": "storeos.manager.messages", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+WARNING  storeos.manager.messages:run_manager_messages.py:67 manager message step failed (InvalidValue)
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.64s setup    test/integration/test_manager_contact_prepared_stage_pg.py::test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR test/integration/test_manager_contact_prepared_stage_pg.py::test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect[contact_source0]
+1 warning, 1 error in 2.45s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111ab59b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111ab59b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

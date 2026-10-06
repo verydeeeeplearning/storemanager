@@ -1,0 +1,107 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=r/'src/infrastructure/persistence/manager_contact_preparations.py'
+s=p.read_text()
+new='''    def lock_case_for_run_in_transaction(self, cur: Any, *, tenant_id: str, run_id: str) -> dict[str, Any]:
+        """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+        cur.execute(
+            "SELECT p.*,r.runtime_identity,r.capability,r.execution_mode,r.store_id AS run_store_id "
+            "FROM manager_vacancy_contact_runtime_links link "
+            "JOIN manager_vacancy_contact_preparations p ON p.tenant_id=link.tenant_id "
+            "AND p.id=link.preparation_id JOIN graph_runs r ON r.tenant_id=link.tenant_id "
+            "AND r.run_id=link.run_id WHERE link.tenant_id=%s AND link.run_id=%s",
+            (tenant_id, run_id),
+        )
+        prepared=cur.fetchone()
+        if prepared is None:
+            raise PermissionDenied("contact run has no exact immutable preparation link")
+        frozen=prepared["runtime_identity"]
+        if (prepared["capability"]!="peo01" or prepared["execution_mode"]!="live"
+            or str(prepared["run_store_id"])!=str(prepared["store_id"])
+            or frozen.get("authority_context")!=self.runtime_authority(prepared)
+            or frozen.get("actor_id")!=str(prepared["prepared_by"])):
+            raise PermissionDenied("contact run frozen authority differs")
+        cur.execute(
+            "SELECT case_id FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
+            "AND case_id=%s FOR UPDATE",
+            (tenant_id, prepared["store_id"], prepared["case_id"]),
+        )
+        if cur.fetchone() is None:
+            raise ManagerContractConflict("contact source Case is unavailable")
+        return dict(prepared)
+
+    def validate_run_in_transaction(self, cur: Any, *, tenant_id: str, run_id: str) -> dict[str, Any]:
+        prepared=self.lock_case_for_run_in_transaction(cur, tenant_id=tenant_id, run_id=run_id)
+        frozen=prepared["runtime_identity"]
+        return self.validate_in_transaction(cur, ProductIdentity(
+            tenant_id, str(prepared["prepared_by"]), frozen["actor_role"], str(prepared["store_id"])
+        ), preparation_id=str(prepared["id"]))
+
+    def validate_staging_in_transaction(self, cur: Any, run_id: str, scope: Any,
+        public: ManagerContactApprovalPreview, intent: dict[str, Any]) -> None:
+        prepared=self.validate_run_in_transaction(cur, tenant_id=scope.tenant_id, run_id=run_id)
+        if (public.to_payload()!=prepared["manager_contact_preview"]
+            or public.semantic_hash!=prepared["manager_contact_semantic_hash"]
+            or intent.get("tool_name")!="schedule_vacancy_inquire"
+            or intent.get("aggregate_steps")!=prepared["aggregate_steps"]):
+            raise ManagerContractConflict("contact staging changed its exact preparation")
+
+'''
+assert 'def validate_run_in_transaction(' not in s
+p.write_text(s.replace('    @staticmethod\n    def runtime_authority(',new+'    @staticmethod\n    def runtime_authority('))
+(r/'src/infrastructure/runtime/contact_prepared.py').write_text(Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact_prepared_resolver.py').read_text())
+p=r/'src/infrastructure/kernel/approval_reader.py'
+s=p.read_text()
+s=s.replace('        manager_contact_source_guard: Callable[', '        manager_contact_owner: Any | None = None,\n        manager_contact_source_guard: Callable[',1)
+s=s.replace('        self._manager_contact_source_guard = manager_contact_source_guard','        self._manager_contact_source_guard = manager_contact_source_guard\n        self._manager_contact_owner = manager_contact_owner',1)
+s=s.replace('if contact_preview is not None and self._manager_contact_source_guard is None:', 'if (contact_preview is not None and self._manager_contact_source_guard is None\n            and self._manager_contact_owner is None):',1)
+s=s.replace('''                if contact_preview is not None:
+                    cur.execute(
+                        "SELECT * FROM approval_requests''','''                if contact_preview is not None:
+                    if self._manager_contact_owner is not None:
+                        self._manager_contact_owner.lock_case_for_run_in_transaction(
+                            cur, tenant_id=scope.tenant_id, run_id=run_id)
+                    cur.execute(
+                        "SELECT * FROM approval_requests''',1)
+s=s.replace('''                        assert self._manager_contact_source_guard is not None
+                        self._manager_contact_source_guard(
+                            cur, run_id, scope, contact_preview, intent
+                        )''','''                        if self._manager_contact_owner is not None:
+                            self._manager_contact_owner.validate_staging_in_transaction(
+                                cur, run_id, scope, contact_preview, intent)
+                        else:
+                            assert self._manager_contact_source_guard is not None
+                            self._manager_contact_source_guard(
+                                cur, run_id, scope, contact_preview, intent
+                            )''',1)
+p.write_text(s)
+p=r/'src/infrastructure/composition/runtime.py'
+s=p.read_text()
+start=s.index('    registry = StaticToolRegistry()\n    return PreparedDecisionDriver(',s.index('def build_prepared_decision_driver('))
+end=s.index('\n\n\ndef build_automation_scheduler(',start)
+replacement='''    from src.infrastructure.api.schedules import PostgresScheduleService
+    from src.infrastructure.runtime.contact_prepared import PostgresContactPreparedDecisionResolver
+
+    registry = StaticToolRegistry()
+    policy = StaticToolPolicyGateway(
+        registry=registry, quota=PostgresToolQuotaEnforcer(app_factory),
+        audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
+        receipt_key=parts._tool_receipt_key(),
+    )
+    owner=parts.build_manager_contact_preparations(
+        conn_factory=app_factory, schedules=PostgresScheduleService(app_factory), registry=registry,
+    )
+    schedule=PostgresSchedulePreparedDecisionResolver(app_factory, tool_policy=policy, registry=registry)
+    contact=PostgresContactPreparedDecisionResolver(app_factory, owner=owner, tool_policy=policy, registry=registry)
+
+    def resolve(ctx: Any, scope: Any) -> Any:
+        authority=ctx.identity.authority_context
+        if (authority.get("authority_kind")=="product_preparation"
+            and authority.get("preparation_kind")=="f03_vacancy_contact"):
+            return contact(ctx, scope)
+        return schedule(ctx, scope)
+
+    return PreparedDecisionDriver(resolve=resolve, stage_approval=PostgresApprovalStager(
+        app_factory, manager_contact_owner=owner,
+    ))'''
+p.write_text(s[:start]+replacement+s[end:])

@@ -1,0 +1,54 @@
+
+
+def test_pending_recipient_authority_change_blocks_actual_staging(linked_inquiry, admin_conn_factory):
+    item=linked_inquiry
+    link=attach(item)
+    ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    with admin_conn_factory() as writer:
+        writer.execute("UPDATE staff SET employment_status='resigned' WHERE tenant_id=%s AND staff_id=%s", (item.owner.tenant_id, item.recipients[0]))
+        with pytest.raises(ManagerContractConflict, match="authority changed"):
+            build_prepared_decision_driver(item.source.env["app"])(ctx, item.scope)
+        writer.rollback()
+    assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+
+
+def test_actual_staging_transaction_holds_case_before_a_competing_stop(linked_inquiry, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from time import monotonic, sleep
+    from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+    item=linked_inquiry
+    link=attach(item)
+    ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    entered,release=Event(),Event()
+    seen={}
+    original=PostgresManagerContactPreparations.validate_staging_in_transaction
+    def hold(self, cur, *args, **kwargs):
+        result=original(self,cur,*args,**kwargs)
+        cur.execute("SELECT pg_backend_pid() AS pid")
+        seen["pid"]=cur.fetchone()["pid"]
+        entered.set()
+        assert release.wait(10)
+        return result
+    monkeypatch.setattr(PostgresManagerContactPreparations,"validate_staging_in_transaction",hold)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        staging=pool.submit(build_prepared_decision_driver(item.source.env["app"]),ctx,item.scope)
+        assert entered.wait(10)
+        stopped=pool.submit(_stop,item.source)
+        try:
+            deadline,blocked=monotonic()+5,False
+            while monotonic()<deadline:
+                if item.admin.execute("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE %s=ANY(pg_blocking_pids(pid))) AS blocked",(seen["pid"],)).fetchone()["blocked"]:
+                    blocked=True
+                    break
+                sleep(.01)
+            assert blocked, "the actual Case stop must wait for this source/staging transaction"
+            assert not stopped.done()
+            assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+        finally:
+            release.set()
+        assert staging.result(timeout=10).termination_reason=="waiting_approval"
+        response=stopped.result(timeout=10)
+    assert response.status_code==200,response.text
+    assert item.admin.execute("SELECT status FROM approval_requests WHERE run_id=%s",(link["run_id"],)).fetchone()["status"]=="cancelled"
+    assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0

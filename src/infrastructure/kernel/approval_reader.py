@@ -204,6 +204,7 @@ class PostgresApprovalStager:
         self,
         conn_factory: ConnFactory,
         *,
+        manager_contact_owner: Any | None = None,
         manager_contact_source_guard: Callable[
             [Any, str, Any, ManagerContactApprovalPreview, dict[str, Any]], None
         ]
@@ -211,11 +212,16 @@ class PostgresApprovalStager:
     ) -> None:
         self._connect = conn_factory
         self._manager_contact_source_guard = manager_contact_source_guard
+        self._manager_contact_owner = manager_contact_owner
 
     def __call__(self, run_id: str, scope: Any, tool_intent: dict[str, Any] | None) -> str:
         intent = tool_intent or {}
         contact_preview = manager_contact_preview_from_approval(intent, tenant_id=scope.tenant_id)
-        if contact_preview is not None and self._manager_contact_source_guard is None:
+        if (
+            contact_preview is not None
+            and self._manager_contact_source_guard is None
+            and self._manager_contact_owner is None
+        ):
             raise PermissionDenied(
                 "manager contact staging requires a configured current source guard"
             )
@@ -363,6 +369,10 @@ class PostgresApprovalStager:
                 row = None
                 inserted = False
                 if contact_preview is not None:
+                    if self._manager_contact_owner is not None:
+                        self._manager_contact_owner.lock_case_for_run_in_transaction(
+                            cur, tenant_id=scope.tenant_id, run_id=run_id
+                        )
                     cur.execute(
                         "SELECT * FROM approval_requests WHERE tenant_id=%s "
                         "AND idempotency_key=%s FOR UPDATE",
@@ -379,10 +389,15 @@ class PostgresApprovalStager:
                         row = existing
                 if row is None:
                     if contact_preview is not None:
-                        assert self._manager_contact_source_guard is not None
-                        self._manager_contact_source_guard(
-                            cur, run_id, scope, contact_preview, intent
-                        )
+                        if self._manager_contact_owner is not None:
+                            self._manager_contact_owner.validate_staging_in_transaction(
+                                cur, run_id, scope, contact_preview, intent
+                            )
+                        else:
+                            assert self._manager_contact_source_guard is not None
+                            self._manager_contact_source_guard(
+                                cur, run_id, scope, contact_preview, intent
+                            )
                     cur.execute(
                         "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, "
                         "tool_call_id, "

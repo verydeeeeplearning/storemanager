@@ -1,0 +1,21 @@
+from pathlib import Path
+import ast,hashlib,json,re
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contactlinks-metadata-repair')
+assert not b.exists();b.mkdir()
+p=r/'src/infrastructure/composition/runtime.py';before=p.read_text();(b/'runtime-before.py.txt').write_text(before)
+after=before.replace('    registry = StaticToolRegistry()\n    policy = StaticToolPolicyGateway(', '    registry = StaticToolRegistry()\n    # R3 still requires durable quota and audit before staging.\n    # Missing suppliers deny it ([[hard-fail-default-needs-a-supplier]]).\n    policy = StaticToolPolicyGateway(',1)
+assert ast.dump(ast.parse(before))==ast.dump(ast.parse(after));p.write_text(after)
+p=r/'test/harness/test_security_gate_scope.py';before=p.read_text();(b/'security-scope-before.py.txt').write_text(before)
+tree=ast.parse(before);names={'_pytest_marks','_security_test_count','_contributors'}
+functions=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in names];assert len(functions)==3
+space={'ast':ast,'Path':Path,'_ROOT':r/'test'}
+exec(compile(ast.fix_missing_locations(ast.Module(body=functions,type_ignores=[])),str(p),'exec'),space)
+counts=space['_contributors']();files=len(counts);tests=sum(counts.values());assert files>=201 and tests>=846
+measurement={'source_sha256':hashlib.sha256(before.encode()).hexdigest(),'scanner_functions':sorted(names),'scanner_ast_sha256':hashlib.sha256(ast.dump(ast.Module(body=functions,type_ignores=[])).encode()).hexdigest(),'file_count':files,'function_count':tests,'contributors':counts,'pytest_case_count_claim':False,'scope':'Exact owning AST scanner, no imports/collection/execution. Marked function definitions, not parametrized cases.','previous_file_floor':201,'previous_function_floor':769,'max_drift_unchanged':0.1}
+(b/'security-scope-measurement.json').write_text(json.dumps(measurement,indent=2)+'\n')
+after=before.replace('_BASELINE_FILE_COUNT: Final = 201',f'# 2026-10-06: exact owning AST scanner measured {files}files/{tests}functions.\n# Count evidence: docs/release/plan68/evidence/contact-runtime-stage-20261006/metadata-repair/security-scope-measurement.json\n_BASELINE_FILE_COUNT: Final = {files}').replace('_BASELINE_TEST_COUNT: Final = 769',f'_BASELINE_TEST_COUNT: Final = {tests}')
+assert '_MAX_BASELINE_DRIFT: Final = 0.10' in after
+assert all(ast.dump(node)==ast.dump(next(n for n in ast.parse(after).body if isinstance(n,ast.FunctionDef) and n.name==node.name)) for node in tree.body if isinstance(node,ast.FunctionDef))
+p.write_text(after)
+(b/'qualification.json').write_text(json.dumps({'runtime_comment_ast_identical':True,'security_scanner_and_all_assertion_functions_ast_identical':True,'only_floors_increased':True,'files':files,'functions':tests,'max_drift':.10},indent=2)+'\n')
+print(json.dumps({'files':files,'functions':tests,'assertions_unchanged':True}),flush=True)

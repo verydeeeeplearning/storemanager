@@ -239,6 +239,7 @@ _DEFINITIONS = (
             "schedule_validate",
             "propose_schedule",
             "schedule_confirm",
+            "schedule_vacancy_inquire",
             # 🔴 `execute` 를 **의도적으로 넣지 않는다**. F03 확정 집행은 결정론 경로가
             #    소유한다(`PostgresSchedulePreparedDecisionResolver`, 2026-08-24 배선).
             #    판단이 preparation 에 얼려 `aggregate_payload_hash` 로 결속돼 있어서

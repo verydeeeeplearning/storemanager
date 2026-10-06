@@ -377,6 +377,7 @@ def build_runtime_tool_registry(
         *LOCAL_SYNC_TOOL_NAMES,
         *CONTEXT_SENSOR_TOOL_NAMES,
         "schedule_confirm",
+        "schedule_vacancy_inquire",
     ]
     if manager_sources is _AUTO_MANAGER_SOURCES:
         manager_sources = build_manager_work_sources()

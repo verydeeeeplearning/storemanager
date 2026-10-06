@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-10-06T03:25:35.688742+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_contact_prepared_stage_pg.py::test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect"
+  ],
+  "freeze_digest": "373875d21806a2cb7cf12078eee420e47dc7896667f222f207fce20a69ad43cf",
+  "frozen_files": 4254,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T03:25:39.092057+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "316be0ebc857641c5c8e7fc29a222498eb1fce66f08a23a91b221b91d5762a96"
+}

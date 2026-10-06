@@ -1,0 +1,19 @@
+
+
+def test_stop_in_factory_link_gap_keeps_the_actual_orphan_unclaimable(linked_inquiry):
+    item=linked_inquiry
+    created=[]
+    class StopInGap:
+        def create_product_workflow(self, *args, **kwargs):
+            result=item.gateway.create_product_workflow(*args,**kwargs)
+            created.append(result)
+            response=_stop(item.source)
+            assert response.status_code==200,response.text
+            return result
+    with pytest.raises(ManagerContractConflict):
+        repository(item).attach_runtime(item.owner,preparation_id=str(item.preparation["id"]),runtime_gateway=StopInGap())
+    assert len(created)==1 and created[0]["created"]
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_runtime_links").fetchone()["n"]==0
+    assert item.queue.claim_due("contact-link:stop-gap",item.scope,limit=10)==()
+    assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+    assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0

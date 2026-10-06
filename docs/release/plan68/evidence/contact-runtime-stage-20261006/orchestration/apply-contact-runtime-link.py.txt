@@ -1,0 +1,175 @@
+from pathlib import Path
+root=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=root/'src/infrastructure/persistence/manager_contact_preparations.py'
+s=p.read_text().replace('This owner does not approve, link a runtime, send, or treat a client hash as a\nsource. Later effect owners must validate the same source in their transaction.', 'This owner does not approve, send, or treat a client hash as a source. Runtime\nlinking validates the current source before and after the normal run factory;\nunlinked runs cannot be claimed. Effect owners validate in their own transaction.')
+s=s.replace('from src.domain.errors import InvalidValue, PermissionDenied', 'from src.domain.errors import InvalidValue, PermissionDenied\nfrom src.domain.interfaces.ports import ManagerRepositoryActor')
+insert='''    def validate_in_transaction(
+        self, cur: Any, identity: ProductIdentity, *, preparation_id: str
+    ) -> dict[str, Any]:
+        """Current source in the caller's transaction; no nested connection/commit."""
+        self._schedules._require_write(identity)
+        if identity.store_id is None:
+            raise PermissionDenied("contact requires the verified current store")
+        scope = ManagerWorkScope(identity.tenant_id, identity.store_id)
+        cur.execute(
+            "SELECT * FROM manager_vacancy_contact_preparations "
+            "WHERE tenant_id=%s AND store_id=%s AND id=%s",
+            (scope.tenant_id, scope.store_id, preparation_id),
+        )
+        row = cur.fetchone()
+        if row is None or str(row["prepared_by"]) != identity.actor_id:
+            raise PermissionDenied("contact preparation differs from the current caller")
+        cur.execute(
+            "SELECT id,statement_timestamp() AS authenticated_at FROM tenant_memberships "
+            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
+            "ORDER BY id LIMIT 1 FOR SHARE",
+            (scope.tenant_id, identity.actor_id, identity.role),
+        )
+        member = cur.fetchone()
+        if member is None:
+            raise PermissionDenied("contact caller's current membership is unavailable")
+        actor = ManagerRepositoryActor(
+            scope.tenant_id, identity.actor_id, "human", f"membership:{member['id']}",
+            member["authenticated_at"], 0,
+        )
+        public = parse_manager_contact_approval_payload(
+            row["manager_contact_preview"], row["manager_contact_semantic_hash"]
+        )
+        source, vacancy, cycle, watermark = self._current(
+            cur, identity, actor=actor, scope=scope, case_id=str(row["case_id"]),
+            vacancy_id=str(row["vacancy_id"]), contact=public.contact,
+        )
+        self._validate_row(row, source, vacancy, cycle, watermark, db_now(cur))
+        return dict(row)
+
+    @staticmethod
+    def runtime_authority(row: Any) -> dict[str, str]:
+        return {
+            "authority_kind": "product_preparation",
+            "preparation_kind": "f03_vacancy_contact",
+            "preparation_id": str(row["id"]),
+            "aggregate_payload_hash": row["aggregate_payload_hash"],
+            "manager_contact_semantic_hash": row["manager_contact_semantic_hash"],
+            "case_id": str(row["case_id"]),
+        }
+
+    def attach_runtime(
+        self, identity: ProductIdentity, *, preparation_id: str, runtime_gateway: Any
+    ) -> dict[str, Any]:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                prepared = self.validate_in_transaction(cur, identity, preparation_id=preparation_id)
+        # The normal factory owns a separate transaction. A crash or stop in this
+        # gap may leave a run, but cannot leave a claimable execution without a link.
+        key = f"f03:vacancy-contact:{preparation_id}"
+        created = runtime_gateway.create_product_workflow(
+            identity, capability="peo01", store_id=str(prepared["store_id"]),
+            session_id=key, idempotency_key=key, authority_context=self.runtime_authority(prepared),
+        )
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                prepared = self.validate_in_transaction(cur, identity, preparation_id=preparation_id)
+                cur.execute(
+                    "INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (tenant_id,preparation_id) DO NOTHING",
+                    (identity.tenant_id, prepared["store_id"], preparation_id, created["run_id"],
+                     prepared["aggregate_payload_hash"], prepared["manager_contact_semantic_hash"]),
+                )
+                cur.execute(
+                    "SELECT * FROM manager_vacancy_contact_runtime_links "
+                    "WHERE tenant_id=%s AND preparation_id=%s",
+                    (identity.tenant_id, preparation_id),
+                )
+                linked = cur.fetchone()
+                if linked is None or str(linked["run_id"]) != str(created["run_id"]):
+                    raise ManagerContractConflict("contact runtime replay changed its exact binding")
+                return dict(linked)
+
+'''
+assert 'def attach_runtime(' not in s
+s=s.replace('    @staticmethod\n    def _validate_row(',insert+'    @staticmethod\n    def _validate_row(')
+p.write_text(s)
+p=root/'test/conftest.py'
+s=p.read_text().replace('    "manager_vacancy_contact_preparations",','    "manager_vacancy_contact_runtime_links",\n    "manager_vacancy_contact_preparations",')
+p.write_text(s)
+p=root/'src/infrastructure/kernel/run_queue.py'
+s=p.read_text()
+old='''            "      SELECT 1 FROM schedule_approval_runtime_links link "
+            "      WHERE link.tenant_id=candidate.tenant_id "
+            "      AND link.run_id=candidate.run_id))"'''
+new='''            "      SELECT 1 FROM schedule_approval_runtime_links link "
+            "      WHERE link.tenant_id=candidate.tenant_id "
+            "      AND link.run_id=candidate.run_id "
+            "      AND candidate.runtime_identity->'authority_context'->>'preparation_kind' "
+            "        = 'f03_schedule_approval') OR EXISTS ("
+            "      SELECT 1 FROM manager_vacancy_contact_runtime_links link "
+            "      JOIN manager_vacancy_contact_preparations prep "
+            "        ON prep.tenant_id=link.tenant_id AND prep.id=link.preparation_id "
+            "      JOIN manager_cases source "
+            "        ON source.tenant_id=prep.tenant_id AND source.case_id=prep.case_id "
+            "      WHERE link.tenant_id=candidate.tenant_id AND link.run_id=candidate.run_id "
+            "        AND source.store_id=link.store_id "
+            "        AND source.lifecycle IN ('detected','assessing','planned','monitoring') "
+            "        AND source.version::text=prep.manager_contact_preview "
+            "          ->'manager_binding'->>'subject_version' "
+            "        AND prep.execute_before>statement_timestamp() "
+            "        AND candidate.runtime_identity->'authority_context'->>'preparation_kind' "
+            "          = 'f03_vacancy_contact'))"'''
+assert old in s
+p.write_text(s.replace(old,new))
+(root/'src/infrastructure/persistence/migrations/0165_manager_vacancy_contact_runtime_links.sql').write_text('''-- PLAN68 K09: exact immutable preparation -> normal frozen run linkage.
+-- Storage access only; this grants no approval, dispatch or human privilege.
+CREATE TABLE manager_vacancy_contact_runtime_links (
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  store_id uuid NOT NULL,
+  preparation_id uuid NOT NULL,
+  run_id uuid NOT NULL,
+  aggregate_payload_hash text NOT NULL CHECK (aggregate_payload_hash ~ '^[0-9a-f]{64}$'),
+  manager_contact_semantic_hash text NOT NULL CHECK (manager_contact_semantic_hash ~ '^[0-9a-f]{64}$'),
+  linked_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+  PRIMARY KEY (tenant_id,preparation_id),
+  UNIQUE (tenant_id,run_id),
+  FOREIGN KEY (tenant_id,store_id) REFERENCES stores(tenant_id,id),
+  FOREIGN KEY (tenant_id,preparation_id) REFERENCES manager_vacancy_contact_preparations(tenant_id,id),
+  FOREIGN KEY (tenant_id,run_id) REFERENCES graph_runs(tenant_id,run_id)
+);
+CREATE OR REPLACE FUNCTION app.validate_manager_contact_runtime_link()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
+SET search_path = pg_catalog,public,app AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM manager_vacancy_contact_preparations p JOIN graph_runs r
+      ON r.tenant_id=p.tenant_id AND r.run_id=NEW.run_id
+    WHERE p.tenant_id=NEW.tenant_id AND p.id=NEW.preparation_id
+      AND p.store_id=NEW.store_id AND r.store_id=p.store_id AND r.capability='peo01'
+      AND r.execution_mode='live' AND r.stop_requested_at IS NULL
+      AND p.aggregate_payload_hash=NEW.aggregate_payload_hash
+      AND p.manager_contact_semantic_hash=NEW.manager_contact_semantic_hash
+      AND r.runtime_identity->>'actor_id'=p.prepared_by::text
+      AND r.runtime_identity->'authority_context'=jsonb_build_object(
+        'authority_kind','product_preparation','preparation_kind','f03_vacancy_contact',
+        'preparation_id',p.id::text,'aggregate_payload_hash',p.aggregate_payload_hash,
+        'manager_contact_semantic_hash',p.manager_contact_semantic_hash,'case_id',p.case_id::text)
+  ) THEN
+    RAISE EXCEPTION 'contact runtime linkage differs from the exact frozen authority'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER manager_vacancy_contact_runtime_links_exact_binding BEFORE INSERT
+  ON manager_vacancy_contact_runtime_links FOR EACH ROW
+  EXECUTE FUNCTION app.validate_manager_contact_runtime_link();
+CREATE TRIGGER manager_vacancy_contact_runtime_links_append_only BEFORE UPDATE OR DELETE
+  ON manager_vacancy_contact_runtime_links FOR EACH ROW
+  EXECUTE FUNCTION app.reject_schedule_proposal_mutation();
+ALTER TABLE manager_vacancy_contact_runtime_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE manager_vacancy_contact_runtime_links FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_app_access ON manager_vacancy_contact_runtime_links FOR ALL TO app
+  USING (tenant_id=app.current_tenant_id()) WITH CHECK (tenant_id=app.current_tenant_id());
+GRANT SELECT,INSERT ON manager_vacancy_contact_runtime_links TO app;
+REVOKE UPDATE,DELETE,TRUNCATE ON manager_vacancy_contact_runtime_links FROM app,authenticated;
+''')

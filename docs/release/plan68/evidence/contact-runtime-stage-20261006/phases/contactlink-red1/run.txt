@@ -1,0 +1,462 @@
+FF.FFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_ test_normal_factory_link_is_claimed_by_actual_queue_without_creating_an_effect _
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10e1842d0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_normal_factory_link_is_claimed_by_actual_queue_without_creating_an_effect(linked_inquiry):
+        item = linked_inquiry
+        before = effect_counts(item)
+>       linked = attach(item)
+                 ^^^^^^^^^^^^
+
+test/integration/test_manager_contact_runtime_link_pg.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10e1842d0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def attach(item):
+>       return repository(item).attach_runtime(item.owner, preparation_id=str(item.preparation["id"]),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                               runtime_gateway=item.gateway)
+E       AttributeError: 'PostgresManagerContactPreparations' object has no attribute 'attach_runtime'
+
+test/integration/test_manager_contact_runtime_link_pg.py:74: AttributeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:27.612269+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 87, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:27.613027+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=b8af50f2-33a4-438e-8558-f3627f0b9be4 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:27.698115+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 84, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:27.698771+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=b8af50f2-33a4-438e-8558-f3627f0b9be4 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+______ test_restart_and_same_preparation_recover_one_normal_run_and_link _______
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10ef6cdd0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_restart_and_same_preparation_recover_one_normal_run_and_link(linked_inquiry):
+>       first = attach(linked_inquiry)
+                ^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_runtime_link_pg.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10ef6cdd0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def attach(item):
+>       return repository(item).attach_runtime(item.owner, preparation_id=str(item.preparation["id"]),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                               runtime_gateway=item.gateway)
+E       AttributeError: 'PostgresManagerContactPreparations' object has no attribute 'attach_runtime'
+
+test/integration/test_manager_contact_runtime_link_pg.py:74: AttributeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:30.267855+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 75, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:30.268390+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=5ec86665-ad9e-4573-bc63-a96cf4bdf8cb \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:30.344708+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 75, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:30.345326+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=5ec86665-ad9e-4573-bc63-a96cf4bdf8cb "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes0] ___
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10f3ab980>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+changes = {'preparation_kind': 'f03_schedule_approval'}
+
+    @pytest.mark.parametrize("changes", [
+        {"preparation_kind": "f03_schedule_approval"},
+        {"aggregate_payload_hash": "b" * 64},
+        {"manager_contact_semantic_hash": "b" * 64},
+        {"case_id": "99999999-9999-4999-8999-999999999999"},
+    ])
+    def test_app_cannot_link_a_normal_run_with_changed_frozen_authority(linked_inquiry, changes):
+        item = linked_inquiry
+        created = create_run(item, changes=changes)
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            item.scope.apply(conn)
+            with pytest.raises(CheckViolation):
+>               cur.execute("INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s)",
+                    (item.owner.tenant_id,item.owner.store_id,item.preparation["id"],created["run_id"],
+                     item.preparation["aggregate_payload_hash"],item.preparation["manager_contact_semantic_hash"]))
+
+test/integration/test_manager_contact_runtime_link_pg.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x10eeb1310>
+query = 'INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) VALUES (%s,%s,%s,%s,%s,%s)'
+params = ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-1111-1111-1111-111111111111', UUID('8e37eef1-e3c7-48a2-a500-6de916a...84b8984fc4eb57bbe71a02417280e75b351bc175c2ca10e0d', '22d939aeafa8a9ab570761777ee535ec3c12bb2e17cbd132197beba87e4b7ace')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "manager_vacancy_contact_runtime_links" does not exist
+E           LINE 1: INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,...
+E                               ^
+
+.venv/lib/python3.14/site-packages/psycopg/cursor.py:117: UndefinedTable
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:35.728772+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 85, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:35.729371+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=abd63084-3a36-45cf-8cd2-ba3ceaba86d2 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:35.797953+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 68, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:35.798556+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=abd63084-3a36-45cf-8cd2-ba3ceaba86d2 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes1] ___
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x11097cae0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+changes = {'aggregate_payload_hash': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+
+    @pytest.mark.parametrize("changes", [
+        {"preparation_kind": "f03_schedule_approval"},
+        {"aggregate_payload_hash": "b" * 64},
+        {"manager_contact_semantic_hash": "b" * 64},
+        {"case_id": "99999999-9999-4999-8999-999999999999"},
+    ])
+    def test_app_cannot_link_a_normal_run_with_changed_frozen_authority(linked_inquiry, changes):
+        item = linked_inquiry
+        created = create_run(item, changes=changes)
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            item.scope.apply(conn)
+            with pytest.raises(CheckViolation):
+>               cur.execute("INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s)",
+                    (item.owner.tenant_id,item.owner.store_id,item.preparation["id"],created["run_id"],
+                     item.preparation["aggregate_payload_hash"],item.preparation["manager_contact_semantic_hash"]))
+
+test/integration/test_manager_contact_runtime_link_pg.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x10ef26c90>
+query = 'INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) VALUES (%s,%s,%s,%s,%s,%s)'
+params = ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-1111-1111-1111-111111111111', UUID('9481552d-0eac-48f7-81b7-854376d...8acc934e9efa41bc782f38bc8a8553a81c2f1ae94083e0e9c', '3d59b456661eecb39506ca4d7dfb9003c24705f71a26295c5470cdf13e1426c8')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "manager_vacancy_contact_runtime_links" does not exist
+E           LINE 1: INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,...
+E                               ^
+
+.venv/lib/python3.14/site-packages/psycopg/cursor.py:117: UndefinedTable
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:38.412570+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 84, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:38.413148+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=d02c7f28-5b4c-48a1-9c7e-97a1a2bc42d0 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:38.485184+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 71, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:38.485805+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=d02c7f28-5b4c-48a1-9c7e-97a1a2bc42d0 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes2] ___
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x1106fac50>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+changes = {'manager_contact_semantic_hash': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+
+    @pytest.mark.parametrize("changes", [
+        {"preparation_kind": "f03_schedule_approval"},
+        {"aggregate_payload_hash": "b" * 64},
+        {"manager_contact_semantic_hash": "b" * 64},
+        {"case_id": "99999999-9999-4999-8999-999999999999"},
+    ])
+    def test_app_cannot_link_a_normal_run_with_changed_frozen_authority(linked_inquiry, changes):
+        item = linked_inquiry
+        created = create_run(item, changes=changes)
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            item.scope.apply(conn)
+            with pytest.raises(CheckViolation):
+>               cur.execute("INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s)",
+                    (item.owner.tenant_id,item.owner.store_id,item.preparation["id"],created["run_id"],
+                     item.preparation["aggregate_payload_hash"],item.preparation["manager_contact_semantic_hash"]))
+
+test/integration/test_manager_contact_runtime_link_pg.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x10eeb16d0>
+query = 'INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) VALUES (%s,%s,%s,%s,%s,%s)'
+params = ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-1111-1111-1111-111111111111', UUID('a22fdbad-1b5a-4325-aa01-a801052...8bffcfda1a9f7d6c74957c02bddad7506cc493eb63f80c0f8', '028636ea44a86d252cfad957f83d388a4b9c5d8c1b1f8051f2b6432cadca5924')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "manager_vacancy_contact_runtime_links" does not exist
+E           LINE 1: INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,...
+E                               ^
+
+.venv/lib/python3.14/site-packages/psycopg/cursor.py:117: UndefinedTable
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:41.049856+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 86, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:41.050453+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=e6426e2a-d33b-47d0-8ba3-8e4dadb3e2a5 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:41.123390+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 72, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:41.124008+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=e6426e2a-d33b-47d0-8ba3-8e4dadb3e2a5 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+__ test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes3] ___
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x1119259f0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+changes = {'case_id': '99999999-9999-4999-8999-999999999999'}
+
+    @pytest.mark.parametrize("changes", [
+        {"preparation_kind": "f03_schedule_approval"},
+        {"aggregate_payload_hash": "b" * 64},
+        {"manager_contact_semantic_hash": "b" * 64},
+        {"case_id": "99999999-9999-4999-8999-999999999999"},
+    ])
+    def test_app_cannot_link_a_normal_run_with_changed_frozen_authority(linked_inquiry, changes):
+        item = linked_inquiry
+        created = create_run(item, changes=changes)
+        with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            item.scope.apply(conn)
+            with pytest.raises(CheckViolation):
+>               cur.execute("INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,"
+                    "preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s)",
+                    (item.owner.tenant_id,item.owner.store_id,item.preparation["id"],created["run_id"],
+                     item.preparation["aggregate_payload_hash"],item.preparation["manager_contact_semantic_hash"]))
+
+test/integration/test_manager_contact_runtime_link_pg.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x10e5ef950>
+query = 'INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,store_id,preparation_id,run_id,aggregate_payload_hash,manager_contact_semantic_hash) VALUES (%s,%s,%s,%s,%s,%s)'
+params = ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-1111-1111-1111-111111111111', UUID('8a71a5f2-2b65-42f0-8db8-24149c8...49799122577c8b54987fed4ca90d18696519f8f991f36021e', '872f810f67114b770559b410fd94cf937ae5fb1d7c95931527c4fbb399b0a02c')
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedTable: relation "manager_vacancy_contact_runtime_links" does not exist
+E           LINE 1: INSERT INTO manager_vacancy_contact_runtime_links(tenant_id,...
+E                               ^
+
+.venv/lib/python3.14/site-packages/psycopg/cursor.py:117: UndefinedTable
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:43.808642+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 81, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:43.809214+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=a1501048-1a22-4465-b2ba-73d34cf7c544 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:43.880274+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 70, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:43.880913+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=a1501048-1a22-4465-b2ba-73d34cf7c544 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+________________ test_stop_before_link_blocks_new_run_creation _________________
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x111674950>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_stop_before_link_blocks_new_run_creation(linked_inquiry):
+        item = linked_inquiry
+        assert _stop(item.source).status_code == 200
+        before = item.admin.execute("SELECT count(*) AS n FROM graph_runs").fetchone()["n"]
+        with pytest.raises(ManagerContractConflict):
+>           attach(item)
+
+test/integration/test_manager_contact_runtime_link_pg.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x111674950>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def attach(item):
+>       return repository(item).attach_runtime(item.owner, preparation_id=str(item.preparation["id"]),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                               runtime_gateway=item.gateway)
+E       AttributeError: 'PostgresManagerContactPreparations' object has no attribute 'attach_runtime'
+
+test/integration/test_manager_contact_runtime_link_pg.py:74: AttributeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:46.511495+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 86, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.512076+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=87a44363-32ef-4117-88fd-6a7db87db958 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.584850+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 72, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.585459+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=87a44363-32ef-4117-88fd-6a7db87db958 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:46.704677+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46", "method": "GET", "status": 200, "duration_ms": 27, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.705351+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.726677+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46/stop", "method": "POST", "status": 200, "duration_ms": 20, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:46.727252+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46/stop \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/81f9a697-1ded-55b5-b97d-02b57535aa46/stop "HTTP/1.1 200 OK"
+__________ test_stop_after_link_makes_the_old_preparation_unclaimable __________
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x111d031d0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_stop_after_link_makes_the_old_preparation_unclaimable(linked_inquiry):
+>       attach(linked_inquiry)
+
+test/integration/test_manager_contact_runtime_link_pg.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x111d031d0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def attach(item):
+>       return repository(item).attach_runtime(item.owner, preparation_id=str(item.preparation["id"]),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                               runtime_gateway=item.gateway)
+E       AttributeError: 'PostgresManagerContactPreparations' object has no attribute 'attach_runtime'
+
+test/integration/test_manager_contact_runtime_link_pg.py:74: AttributeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:49.219705+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 85, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:49.220305+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=5c43e257-2648-43a3-875f-6bc626cadf9c \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:49.296012+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 75, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:49.296645+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=5c43e257-2648-43a3-875f-6bc626cadf9c "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+_________ test_exact_runtime_link_is_append_only_under_actual_app_role _________
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x1109cf8f0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_exact_runtime_link_is_append_only_under_actual_app_role(linked_inquiry):
+>       linked = attach(linked_inquiry)
+                 ^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_manager_contact_runtime_link_pg.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+item = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x1109cf8f0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def attach(item):
+>       return repository(item).attach_runtime(item.owner, preparation_id=str(item.preparation["id"]),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                               runtime_gateway=item.gateway)
+E       AttributeError: 'PostgresManagerContactPreparations' object has no attribute 'attach_runtime'
+
+test/integration/test_manager_contact_runtime_link_pg.py:74: AttributeError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T03:16:51.901048+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "status": 200, "duration_ms": 85, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:51.901623+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=4af847bd-a2c2-4f96-840f-88aa78ed0a92 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T03:16:51.973523+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "duration_ms": 71, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T03:16:51.974158+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=4af847bd-a2c2-4f96-840f-88aa78ed0a92 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.62s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_normal_factory_link_is_claimed_by_actual_queue_without_creating_an_effect
+2.74s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes3]
+2.72s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_a_real_prepared_run_without_immutable_link_is_not_claimable
+2.70s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes0]
+2.68s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_stop_before_link_blocks_new_run_creation
+2.67s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes1]
+2.67s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_exact_runtime_link_is_append_only_under_actual_app_role
+2.64s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_stop_after_link_makes_the_old_preparation_unclaimable
+2.61s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes2]
+2.59s setup    test/integration/test_manager_contact_runtime_link_pg.py::test_restart_and_same_preparation_recover_one_normal_run_and_link
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_normal_factory_link_is_claimed_by_actual_queue_without_creating_an_effect
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_restart_and_same_preparation_recover_one_normal_run_and_link
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes0]
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes1]
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes2]
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_app_cannot_link_a_normal_run_with_changed_frozen_authority[changes3]
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_stop_before_link_blocks_new_run_creation
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_stop_after_link_makes_the_old_preparation_unclaimable
+FAILED test/integration/test_manager_contact_runtime_link_pg.py::test_exact_runtime_link_is_append_only_under_actual_app_role
+9 failed, 1 passed, 1 warning in 28.48s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e0ba4b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e0ba4b0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

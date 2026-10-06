@@ -1,0 +1,82 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=r/'test/integration/test_manager_contact_source_transaction_pg.py'
+s=p.read_text().replace('def contact_source(env, start_worker, monkeypatch):','def contact_source(env, start_worker, monkeypatch, request):').replace('(Jsonb(["manager_schedule_context"]), tenant),','(Jsonb(getattr(request, "param", ["manager_schedule_context"])), tenant),')
+p.write_text(s)
+p=r/'test/integration/test_manager_recheck_tick_e2e_pg.py'
+s=p.read_text().replace('    _tick_until_completed(env, runner, attempts=4)\n    client = _api(env, monkeypatch)','    report = _tick_until_completed(env, runner, attempts=4)\n    receipt = env["admin"].execute(\n        "SELECT * FROM agent_message_processing WHERE message_id=%s",\n        (env["message"].message_id,),\n    ).fetchone()\n    assert receipt["status"] == "completed", (receipt, report)\n    client = _api(env, monkeypatch)')
+p.write_text(s)
+(r/'test/integration/test_manager_contact_prepared_stage_pg.py').write_text('''"""Current selected source -> normal queue/default prepared driver -> approval only.
+
+The real current source and frozen run come from their normal owners. Registered
+artifact/model pins are synthetic. This is not approval, delivery or model quality.
+"""
+import pytest
+from psycopg.rows import dict_row
+from src.application.run_context import RunContextResolver
+from src.domain.errors import PermissionDenied
+from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.infrastructure.composition import build_prepared_decision_driver
+from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from test.integration.test_manager_contact_runtime_link_pg import attach
+from test.integration.test_manager_contact_runtime_link_pg import linked_inquiry as linked_inquiry
+from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source, _stop
+from test.integration.test_manager_message_processing_pg import env as env
+from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+from test.integration.test_schedule_single_owner_approval_pg import _tick_driver, _settle
+
+pytestmark = [pytest.mark.integration, pytest.mark.security,
+    pytest.mark.parametrize("contact_source", [["manager_schedule_context", "schedule_vacancy_inquire"]], indirect=True)]
+
+
+def test_actual_queue_default_driver_stages_one_exact_public_inquiry_without_an_effect(linked_inquiry):
+    item=linked_inquiry
+    link=attach(item)
+    (claim,)=item.queue.claim_due("contact-stage:normal", item.scope, limit=1)
+    outcome=_tick_driver(item.source.env["app"])(claim, item.scope)
+    assert outcome.termination_reason=="waiting_approval" and not outcome.done
+    _settle(item.queue, claim, item.scope, outcome)
+    approval=item.admin.execute("SELECT * FROM approval_requests WHERE run_id=%s", (link["run_id"],)).fetchone()
+    assert approval["status"]=="pending"
+    assert approval["target_kind"]=="schedule_vacancy_inquire"
+    assert approval["manager_contact_preview"]==item.preparation["manager_contact_preview"]
+    assert approval["manager_contact_semantic_hash"]==item.preparation["manager_contact_semantic_hash"]
+    assert approval["aggregate_steps"]==item.preparation["aggregate_steps"]
+    assert approval["aggregate_payload_hash"]==item.preparation["aggregate_payload_hash"]
+    assert str(approval["caller_actor_id"])==item.owner.actor_id
+    assert str(approval["requester_actor_id"])!=item.owner.actor_id
+    assert item.admin.execute("SELECT count(*) AS n FROM outbox").fetchone()["n"]==0
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==0
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_cases WHERE lifecycle='detected'").fetchone()["n"]==1
+    ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    replay=build_prepared_decision_driver(item.source.env["app"])(ctx, item.scope)
+    assert replay.payload_ref==outcome.payload_ref
+    assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==1
+
+
+def test_stop_after_policy_resolution_before_stage_refuses_pending_insert(linked_inquiry):
+    item=linked_inquiry
+    link=attach(item)
+    ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    driver=build_prepared_decision_driver(item.source.env["app"])
+    decision,binding=driver.resolve(ctx, item.scope)
+    assert not decision.blocked
+    intent=driver._intent(ctx, decision.tool_call, binding, decision.tool_decision)
+    assert _stop(item.source).status_code==200
+    with pytest.raises(ManagerContractConflict):
+        driver.stage_approval(str(link["run_id"]), item.scope, intent)
+    assert item.admin.execute("SELECT count(*) AS n FROM approval_requests").fetchone()["n"]==0
+
+
+def test_unconfigured_stager_does_not_gain_contact_authority_from_exact_public_shape(linked_inquiry):
+    item=linked_inquiry
+    link=attach(item)
+    ctx=RunContextResolver(run_store=PostgresRunStateStore(item.source.env["app"])).resolve(str(link["run_id"]), item.scope)
+    driver=build_prepared_decision_driver(item.source.env["app"])
+    decision,binding=driver.resolve(ctx, item.scope)
+    intent=driver._intent(ctx, decision.tool_call, binding, decision.tool_decision)
+    with pytest.raises(PermissionDenied):
+        PostgresApprovalStager(item.source.env["app"])(str(link["run_id"]), item.scope, intent)
+''')
