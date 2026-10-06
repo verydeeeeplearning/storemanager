@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { featureMutation } from './manager-bff';
 import type { ScheduleCycleView } from './ops-deep';
 import {
   assignmentIssues,
@@ -148,5 +149,20 @@ describe('authoringOutcome', () => {
   it('권한 없음과 장애를 가른다', () => {
     expect(authoringOutcome(403, 'draft').kind).toBe('denied');
     expect(authoringOutcome(500, 'draft').kind).toBe('failed');
+  });
+});
+
+
+describe('published assignment proposal at the actual BFF body boundary', () => {
+  it.each([null, 'front', undefined])('retains optional job role %s through the exact draft mutation', (role) => {
+    const body = draftBody({
+      rows: [{ key: 'published-assignment', staffId: 'staff-a', date: '2026-10-09', from: '09:30', to: '13:00', breakMinutes: '0', role }],
+      expectedVersion: 6,
+      idempotencyKey: 'revision-body-boundary',
+    });
+    expect(body).not.toBeNull();
+    expect(featureMutation('schedule-draft', body)).toEqual(body);
+    expect(featureMutation('schedule-draft', { ...body, actor_id: 'forged' })).toBeNull();
+    expect(featureMutation('schedule-draft', { ...body, role: 'owner' })).toBeNull();
   });
 });

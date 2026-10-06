@@ -1,0 +1,180 @@
+
+> naega-store-manager-e2e@0.1.0 verify:full /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify && pnpm --dir web build && uv run pytest -m security
+
+
+> naega-store-manager-e2e@0.1.0 verify /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web
+
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 3ms
+All checks passed!
+1957 files already formatted
+Success: no issues found in 746 source files
+
+> naega-store-manager-e2e@0.1.0 verify:sensors /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv run pytest test
+
+sssssssss...........sssss..........sss...sss..................sssss..... [  0%]
+.....ss................................................................. [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+...............................ss....................................... [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+................................ss...................................... [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+.........................................ss............................. [ 11%]
+....................................................s................... [ 12%]
+..................sF.F.................................................. [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+................................................................
+=================================== FAILURES ===================================
+___________ test_every_table_is_either_isolated_or_explicitly_exempt ___________
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x12745d040>
+
+    def test_every_table_is_either_isolated_or_explicitly_exempt(pg_admin: Any) -> None:
+        real = _real_tables(pg_admin)
+        # 🥇 양성 대조 — 카탈로그가 비면 아래 차집합은 전부 공허하다.
+        assert len(real) > 50, f"스키마에서 표를 {len(real)}개밖에 못 찾았다 — 질의가 빗나갔다"
+    
+        missing = real - set(_DB_TABLES) - set(_RUNTIME_DB_TABLES) - set(_INTENTIONALLY_NOT_TRUNCATED)
+>       assert missing == set(), (
+            f"테스트 격리 목록에 없는 표: {sorted(missing)}\n"
+            "  → `_DB_TABLES`(필수) 또는 `_RUNTIME_DB_TABLES`(런타임 생성)에 더하거나,\n"
+            "     비우면 안 되는 표라면\n"
+            "     `_INTENTIONALLY_NOT_TRUNCATED` 에 **이유와 함께** 등재하라.\n"
+            "  ⚠️ 빠뜨리면 그 표의 행이 다음 테스트로 새고, 실패는 무관한 곳에서 난다."
+        )
+E       AssertionError: 테스트 격리 목록에 없는 표: ['schedule_participant_acknowledgements']
+E           → `_DB_TABLES`(필수) 또는 `_RUNTIME_DB_TABLES`(런타임 생성)에 더하거나,
+E              비우면 안 되는 표라면
+E              `_INTENTIONALLY_NOT_TRUNCATED` 에 **이유와 함께** 등재하라.
+E           ⚠️ 빠뜨리면 그 표의 행이 다음 테스트로 새고, 실패는 무관한 곳에서 난다.
+E       assert {'schedule_pa...owledgements'} == set()
+E         
+E         Extra items in the left set:
+E         'schedule_participant_acknowledgements'
+E         Use -v to get more diff
+
+test/integration/test_db_isolation_covers_every_table.py:66: AssertionError
+______ test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives ______
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x121663f20>
+pg_migrated = True
+
+    def test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives(
+        pg_admin: Any, pg_migrated: bool
+    ) -> None:
+        """setup() 전에는 없어도 되고, 생성된 뒤에는 실제 사용자 데이터를 비워야 한다."""
+        saver = PostgresSaver(pg_admin)
+        saver.setup()
+        checkpoint = empty_checkpoint()
+        # 복합 값은 checkpoint_blobs에 저장된다. 원시 값은 checkpoints에 인라인된다.
+        checkpoint["channel_values"] = {"messages": ["persisted checkpoint"]}
+        checkpoint["channel_versions"] = {"messages": "1"}
+        config = saver.put(
+            {"configurable": {"thread_id": "isolation-regression", "checkpoint_ns": ""}},
+            checkpoint,
+            {"source": "input", "step": -1, "parents": {}},
+            {"messages": "1"},
+        )
+        saver.put_writes(config, [("messages", "pending write")], "isolation-task")
+        tables = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
+        for table in tables:
+            assert pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] > 0
+        ledger = pg_admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall()
+        assert ledger, "프레임워크 setup()이 실제 마이그레이션 원장을 만들어야 한다"
+>       test_every_table_is_either_isolated_or_explicitly_exempt(pg_admin)
+
+test/integration/test_db_isolation_covers_every_table.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg_admin = <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x121663f20>
+
+    def test_every_table_is_either_isolated_or_explicitly_exempt(pg_admin: Any) -> None:
+        real = _real_tables(pg_admin)
+        # 🥇 양성 대조 — 카탈로그가 비면 아래 차집합은 전부 공허하다.
+        assert len(real) > 50, f"스키마에서 표를 {len(real)}개밖에 못 찾았다 — 질의가 빗나갔다"
+    
+        missing = real - set(_DB_TABLES) - set(_RUNTIME_DB_TABLES) - set(_INTENTIONALLY_NOT_TRUNCATED)
+>       assert missing == set(), (
+            f"테스트 격리 목록에 없는 표: {sorted(missing)}\n"
+            "  → `_DB_TABLES`(필수) 또는 `_RUNTIME_DB_TABLES`(런타임 생성)에 더하거나,\n"
+            "     비우면 안 되는 표라면\n"
+            "     `_INTENTIONALLY_NOT_TRUNCATED` 에 **이유와 함께** 등재하라.\n"
+            "  ⚠️ 빠뜨리면 그 표의 행이 다음 테스트로 새고, 실패는 무관한 곳에서 난다."
+        )
+E       AssertionError: 테스트 격리 목록에 없는 표: ['schedule_participant_acknowledgements']
+E           → `_DB_TABLES`(필수) 또는 `_RUNTIME_DB_TABLES`(런타임 생성)에 더하거나,
+E              비우면 안 되는 표라면
+E              `_INTENTIONALLY_NOT_TRUNCATED` 에 **이유와 함께** 등재하라.
+E           ⚠️ 빠뜨리면 그 표의 행이 다음 테스트로 새고, 실패는 무관한 곳에서 난다.
+E       assert {'schedule_pa...owledgements'} == set()
+E         
+E         Extra items in the left set:
+E         'schedule_participant_acknowledgements'
+E         Use -v to get more diff
+
+test/integration/test_db_isolation_covers_every_table.py:66: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+test/integration/test_consent_bff_pg.py::test_consent_commands_cross_real_bff_http_and_pg
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+10.72s call     test/integration/test_declaration_seal_upgrade_pg.py::test_legacy_restore_then_upgrade_records_observed_snapshot_without_rewriting_history
+10.01s call     test/harness/test_manual_check_write_path_is_wired.py::test_the_write_path_has_real_callers
+8.86s teardown test/integration/test_consent_upgrade_consumers_pg.py::test_pre119_event_is_visible_and_revocable_without_inventing_its_digest[None]
+6.30s call     test/integration/test_approval_staging_recovery_pg.py::test_approved_result_with_old_interrupt_marker_runs_successor_before_ack
+3.28s call     test/harness/test_manual_check_write_path_is_wired.py::test_the_caller_probe_can_actually_find_nothing
+2.77s call     test/harness/test_feature_screen_param_parity.py::test_every_detail_screen_sends_the_store_query_its_upstream_requires[page.tsx-opportunities]
+2.65s call     test/harness/test_feature_screen_param_parity.py::test_every_detail_screen_sends_the_store_query_its_upstream_requires[page.tsx-order-proposals]
+2.59s call     test/harness/test_env_key_parity.py::test_module_constant_env_reads_are_detected
+2.54s call     test/harness/test_env_key_parity.py::test_the_prod_fail_closed_ingest_key_is_seen
+2.52s call     test/integration/test_approval_staging_recovery_pg.py::test_failed_staging_reclaims_then_parks_one_approval_and_dispatches_once[crash_after_commit]
+=========================== short test summary info ============================
+FAILED test/integration/test_db_isolation_covers_every_table.py::test_every_table_is_either_isolated_or_explicitly_exempt
+FAILED test/integration/test_db_isolation_covers_every_table.py::test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg/connection.py:300: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+2 failed, 1827 passed, 35 skipped, 4 warnings in 697.34s (0:11:37)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x116166770>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.

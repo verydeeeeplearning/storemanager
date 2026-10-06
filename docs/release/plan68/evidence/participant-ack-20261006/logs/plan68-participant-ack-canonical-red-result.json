@@ -1,0 +1,24 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T23:52:34.338434+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/StaffSchedule.acknowledgement.test.tsx",
+    "app/api/schedules/[[...operation]]/acknowledgement.test.ts"
+  ],
+  "source_before": {
+    "components/StaffSchedule.acknowledgement.test.tsx": "51be08b3d4c78234b65fabac1c8adfdf07f289ccc07fed3b3d6a1baf1fd7a91d",
+    "app/api/schedules/[[...operation]]/acknowledgement.test.ts": "c54f968483882ec2b7ef68ef1f4a8d20e00c58fb60a8275325d11979ce4c4aa3"
+  },
+  "log": "/tmp/plan68-participant-ack-canonical-red.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T23:52:43.541854+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "2519033d1acdf7c74246e647ff86051ab4b4e33b3d68b8d8640591b502508af3"
+}

@@ -31,7 +31,7 @@ export default async function StaffSchedulePage() {
   return (
     <StaffShell
       title="근무표"
-      subtitle="이번 주 내 근무와 관련 공석"
+      subtitle="달력으로 보는 내 근무와 관련 공석"
       identity={shellIdentity}
       active="more"
     >

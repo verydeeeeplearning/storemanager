@@ -668,6 +668,35 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             raise ManagerContractConflict("selected decision is expired or unavailable")
         return head["head_version"], _decode(row["payload"])
 
+    def selected_in_transaction(
+        self,
+        cur: Any,
+        *,
+        scope: ManagerWorkScope,
+        actor: ManagerRepositoryActor,
+        subject_kind: NextActionSubjectKind,
+        subject_id: str,
+    ) -> tuple[int, ManagerNextAction] | None:
+        """Validate the selected head in an effect owner's existing app transaction.
+
+        Rebind current principal authority, verify the stored decision digest and
+        use the same subject/policy/runtime/basis validation as ordinary selection.
+        The Case row and correlation locks remain held until the caller commits.
+        This establishes current source metadata only, never contact authority.
+        """
+        _uuid(subject_id, "subject_id")
+        self._access.bind_in_transaction(cur, scope, actor)
+        subject = self._subject(cur, scope, subject_kind, subject_id)
+        head = self._head(cur, scope, subject_kind, subject_id)
+        if head is None:
+            return None
+        row = self._load(cur, scope, str(head["decision_id"]))
+        if row is None:
+            raise ManagerContractConflict("selected decision is expired or unavailable")
+        action = _decode(row["payload"])
+        self._current(cur, action, subject)
+        return head["head_version"], action
+
     def selected(
         self,
         *,
@@ -678,16 +707,13 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
     ) -> tuple[int, ManagerNextAction] | None:
         _uuid(subject_id, "subject_id")
         with self._access.session(scope, actor) as cur:
-            subject = self._subject(cur, scope, subject_kind, subject_id)
-            head = self._head(cur, scope, subject_kind, subject_id)
-            if head is None:
-                return None
-            row = self._load(cur, scope, str(head["decision_id"]))
-            if row is None:
-                raise ManagerContractConflict("selected decision is expired or unavailable")
-            action = _decode(row["payload"])
-            self._current(cur, action, subject)
-            return head["head_version"], action
+            return self.selected_in_transaction(
+                cur,
+                scope=scope,
+                actor=actor,
+                subject_kind=subject_kind,
+                subject_id=subject_id,
+            )
 
     def select(
         self,

@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T23:47:31.900517+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "lib/schedule-authoring.test.ts"
+  ],
+  "source_before": {
+    "lib/schedule-authoring.test.ts": "c23237dcb81073eca4f069273d47803b5d6281f54829b946e892578fd17a4880"
+  },
+  "log": "/tmp/plan68-confirmed-revision-boundary-red.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T23:47:32.663559+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "0f403c2dee97d579ed11c50b48314e8c3a61de96cfc40f14c81e5686acae4bfe"
+}

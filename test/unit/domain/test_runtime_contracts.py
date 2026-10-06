@@ -49,6 +49,7 @@ def test_runtime_contract_names_exist():
         # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
         "WorkPlanWriterPort",
         "AuthoringIdentity",
+        "ScheduleAcknowledgementPort",
         "WorkPlanAuthoringPort",
         "DocumentRevisionPort",
         "ManagerConversationRepositoryPort",

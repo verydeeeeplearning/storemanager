@@ -1,0 +1,19 @@
+................................                                         [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.32s setup    test/integration/test_schedule_confirmed_revision_pg.py::test_revision_requires_new_schema_and_preserves_old_publication_until_approved
+1.05s call     test/integration/test_schedule_confirmed_revision_pg.py::test_two_approvals_for_one_revision_cannot_materialize_two_publications
+0.96s call     test/integration/test_schedule_confirmed_revision_pg.py::test_changed_time_with_same_assignment_id_atomically_replaces_owned_rows_and_retains_receipts
+0.86s call     test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[shift_id='manual:changed-reference']
+0.84s call     test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[end_at=end_at+interval '5 minutes']
+0.83s call     test/integration/test_schedule_confirmed_revision_pg.py::test_new_source_after_revision_approval_preserves_prior_publication
+0.79s call     test/integration/test_schedule_confirmed_revision_pg.py::test_revision_requires_new_schema_and_preserves_old_publication_until_approved
+0.78s call     test/integration/test_schedule_confirmed_revision_pg.py::test_two_initial_approvals_use_distinct_receipts_and_publish_only_once
+0.65s call     test/integration/test_schedule_confirmed_revision_pg.py::test_published_draft_is_history_not_another_pending_approval_card
+0.64s call     test/integration/test_schedule_confirmation_visibility_pg.py::test_lost_child_receipt_retry_returns_same_committed_receipt_without_new_effect[True]
+32 passed, 1 warning in 24.93s

@@ -13,6 +13,11 @@ export async function GET(request: Request, { params }: Context) {
     if (!query) return managerError(400, 'invalid_schedule_query', '근무표 조회 범위가 올바르지 않습니다.', false, '매장과 42일 이내 기간을 다시 선택해 주세요.');
     return proxyManagerGet({ ...context, path: '/v1/schedules', requestSignal: request.signal, query });
   }
+  if (parts.length === 2 && parts[0] === 'confirmations' && parts[1] === 'me') {
+    const query = storeRangeQuery(new URL(request.url).searchParams);
+    if (!query) return managerError(400, 'invalid_schedule_query', '근무표 조회 범위가 올바르지 않습니다.', false, '매장과 기간을 다시 선택해 주세요.');
+    return proxyManagerGet({ ...context, path: '/v1/schedules/confirmations/me', requestSignal: request.signal, query });
+  }
   const id = parts.length === 2 ? managerCaseId(parts[1]) : null;
   const resource = parts[0] === 'cycles' ? 'cycles' : parts[0] === 'drafts' ? 'drafts' : null;
   if (!id || !resource) return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 조회입니다.', false, '근무표 목록에서 다시 선택해 주세요.');
@@ -43,6 +48,13 @@ export async function POST(request: Request, { params }: Context) {
       path: `/v1/schedules/drafts/${draftId}/approval-request`,
       kind: 'schedule-approval-request',
     });
+  }
+  const confirmationId = parts.length === 4 && parts[0] === 'confirmations'
+    && parts[2] === 'acknowledgements' && parts[3] === 'me' ? managerCaseId(parts[1]) : null;
+  if (confirmationId) {
+    return proxyFeaturePostAt({ request,
+      path: `/v1/schedules/confirmations/${confirmationId}/acknowledgements/me`,
+      kind: 'schedule-acknowledgement' });
   }
   return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 변경입니다.', false, '근무표에서 다시 선택해 주세요.');
 }

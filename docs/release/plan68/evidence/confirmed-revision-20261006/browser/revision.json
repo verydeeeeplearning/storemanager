@@ -1,0 +1,866 @@
+{
+  "fixture": {
+    "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "date": "2026-10-09",
+    "end_time": "13:00",
+    "expected_version": 7,
+    "new_start_at": "2026-10-09T00:30:00+00:00",
+    "old_end_at": "2026-10-09T04:00:00+00:00",
+    "old_start_at": "2026-10-09T00:00:00+00:00",
+    "previous_version": 6,
+    "read_only": true,
+    "snapshot": {
+      "assignment": {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      },
+      "confirmations": [
+        {
+          "aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571",
+          "approval_request_id": "06259640-9e57-45ce-af9a-8b65968fa341",
+          "confirmed_at": "2026-10-05T21:35:06.877315+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+          "draft_version": 6,
+          "id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+          "preparation_id": "ea1d48f2-f247-4307-b091-4d11f733770b",
+          "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        }
+      ],
+      "cycle": {
+        "confirmed_version": 6,
+        "created_at": "2026-10-05T12:08:02.053636+00:00",
+        "created_by": "00000000-0000-4000-8000-0000000000a1",
+        "current_draft_version": 7,
+        "id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "idempotency_key": "m3-browser:cycle:83159bde-f915-4adc-a70e-349ca318536c",
+        "input_deadline": null,
+        "planning_deadline": null,
+        "status": "draft_ready",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "timezone": "Asia/Seoul",
+        "updated_at": "2026-10-05T23:48:44.320528+00:00",
+        "week_start": "2026-10-05"
+      },
+      "notices": [
+        {
+          "body": null,
+          "channel": "app",
+          "created_at": "2026-10-05T21:35:06.920959+00:00",
+          "id": "6fc37385-b714-5435-b09f-92dd981cda21",
+          "idempotency_key": "f03:notify:afa65cb4-8b78-445a-a491-e4293309b2c5:v6:00000000-0000-4000-8000-0000000000b1:app",
+          "provider_message_ref": null,
+          "run_id": null,
+          "status": "cancelled",
+          "target_ref": "00000000-0000-4000-8000-0000000000b1",
+          "template_id": "schedule_confirmed:v1",
+          "tenant_id": "11111111-1111-1111-1111-111111111111",
+          "title": null
+        }
+      ],
+      "shift": {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    },
+    "staff_id": "00000000-0000-4000-8000-0000000000b1",
+    "start_time": "09:30",
+    "store_id": "22222222-2222-4222-8222-222222222222"
+  },
+  "draft": {
+    "approval_ready": true,
+    "assignments": [
+      {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:30:00+09:00"
+      }
+    ],
+    "id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+    "version": 8
+  },
+  "preparation": {
+    "id": "aa72bf41-552b-43ca-8f50-8d64dabcc998",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+    "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+    "draft_version": 8,
+    "draft_payload_hash": "82cfe8206b5a40b7191134c1e6335a30ececc72d46c4bae47307634be6f52bdf",
+    "input_watermark": "37e59e02ff579fac5f8e8bbfe39e53fe1ec69e0c651d5153ac397f9898a6ba9e",
+    "recipient_ids": [
+      "00000000-0000-4000-8000-0000000000b1"
+    ],
+    "channel": "app",
+    "expected_cost_krw": 0,
+    "execute_before": "2026-10-12T23:51:31.443000Z",
+    "step_payloads": [
+      {
+        "kind": "schedule_shift_version_commit",
+        "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "assignments": [
+          {
+            "role": null,
+            "end_at": "2026-10-09T13:00:00+09:00",
+            "is_minor": null,
+            "staff_id": "00000000-0000-4000-8000-0000000000b1",
+            "start_at": "2026-10-09T09:30:00+09:00",
+            "staff_name": null,
+            "staff_role": null,
+            "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+            "break_minutes": 30,
+            "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+            "availability_basis": "employee_submission"
+          }
+        ],
+        "draft_version": 8,
+        "input_watermark": "37e59e02ff579fac5f8e8bbfe39e53fe1ec69e0c651d5153ac397f9898a6ba9e",
+        "draft_payload_hash": "82cfe8206b5a40b7191134c1e6335a30ececc72d46c4bae47307634be6f52bdf",
+        "previous_draft_version": 6,
+        "previous_confirmation_id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+        "expected_current_draft_version": 8,
+        "previous_aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571"
+      },
+      {
+        "kind": "schedule_staff_notification",
+        "channel": "app",
+        "message": "근무표가 변경되었습니다. 바뀐 근무를 앱에서 확인해 주세요.",
+        "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "recipient_id": "00000000-0000-4000-8000-0000000000b1",
+        "draft_version": 8,
+        "execute_before": "2026-10-12T23:51:31.443000+00:00",
+        "expected_cost_krw": 0,
+        "draft_payload_hash": "82cfe8206b5a40b7191134c1e6335a30ececc72d46c4bae47307634be6f52bdf"
+      }
+    ],
+    "aggregate_steps": [
+      {
+        "step_id": "81b7d7e6-8a99-52f3-ab6c-bb488e03ae2f",
+        "risk_tier": "R3",
+        "step_kind": "commit",
+        "tool_name": "schedule_shift_version_commit",
+        "step_index": 0,
+        "target_ref": "schedule-draft:bc209be4-2248-49c9-b19c-01ca9d8f4848:v8",
+        "payload_ref": "state:schedule_approval_preparations:aa72bf41-552b-43ca-8f50-8d64dabcc998:step:0",
+        "max_attempts": 1,
+        "payload_hash": "dde44f8a2a6672d6d88d40f73c0f7254528502f13b7638422bd39ec1d4259d42",
+        "execute_before": "2026-10-12T23:51:31.443000+00:00",
+        "idempotency_key": "f03:aa72bf41-552b-43ca-8f50-8d64dabcc998:step:0",
+        "timeout_seconds": 300,
+        "compensation_ref": null,
+        "tool_schema_hash": "schema:schedule-shift-version-commit:v2",
+        "precondition_step_ids": []
+      },
+      {
+        "step_id": "beb7fed2-d91e-5278-963d-a55caec7493d",
+        "risk_tier": "R3",
+        "step_kind": "notify",
+        "tool_name": "schedule_staff_notify",
+        "step_index": 1,
+        "target_ref": "staff:00000000-0000-4000-8000-0000000000b1",
+        "payload_ref": "state:schedule_approval_preparations:aa72bf41-552b-43ca-8f50-8d64dabcc998:step:1",
+        "max_attempts": 1,
+        "payload_hash": "dea055481452b695a34d6e94e5c8dae29518ba73e4cfc5cc6b2aac1411a25868",
+        "execute_before": "2026-10-12T23:51:31.443000+00:00",
+        "idempotency_key": "f03:aa72bf41-552b-43ca-8f50-8d64dabcc998:step:1",
+        "timeout_seconds": 300,
+        "compensation_ref": null,
+        "tool_schema_hash": "schema:schedule-staff-notification:v1",
+        "precondition_step_ids": [
+          "81b7d7e6-8a99-52f3-ab6c-bb488e03ae2f"
+        ]
+      }
+    ],
+    "aggregate_payload_hash": "9ac9bc1b68fedfc0591a5533191fc3c7872fa3c832329a0c1ff38abe146d2810",
+    "risk_tier": "R3",
+    "approval_contract": "A1",
+    "runtime_linkage_status": "queued",
+    "runtime_linkage_reason": "frozen LangGraph run is queued; approval and outbox do not exist yet",
+    "usable": true,
+    "approval_executable": false,
+    "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+    "approval_request_id": null,
+    "outbox_id": null,
+    "effect_capability": "PROPOSAL_ONLY",
+    "created_at": "2026-10-05T23:51:31.478416Z",
+    "external_effect_count": 0
+  },
+  "before": {
+    "approval": null,
+    "consumed_resumes": 0,
+    "outbox": 0,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+      "draft_version": 8,
+      "id": "aa72bf41-552b-43ca-8f50-8d64dabcc998"
+    },
+    "publication": {
+      "assignment": {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      },
+      "confirmations": [
+        {
+          "aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571",
+          "approval_request_id": "06259640-9e57-45ce-af9a-8b65968fa341",
+          "confirmed_at": "2026-10-05T21:35:06.877315+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+          "draft_version": 6,
+          "id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+          "preparation_id": "ea1d48f2-f247-4307-b091-4d11f733770b",
+          "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        }
+      ],
+      "cycle": {
+        "confirmed_version": 6,
+        "created_at": "2026-10-05T12:08:02.053636+00:00",
+        "created_by": "00000000-0000-4000-8000-0000000000a1",
+        "current_draft_version": 8,
+        "id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "idempotency_key": "m3-browser:cycle:83159bde-f915-4adc-a70e-349ca318536c",
+        "input_deadline": null,
+        "planning_deadline": null,
+        "status": "draft_ready",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "timezone": "Asia/Seoul",
+        "updated_at": "2026-10-05T23:51:30.948465+00:00",
+        "week_start": "2026-10-05"
+      },
+      "notices": [
+        {
+          "body": null,
+          "channel": "app",
+          "created_at": "2026-10-05T21:35:06.920959+00:00",
+          "id": "6fc37385-b714-5435-b09f-92dd981cda21",
+          "idempotency_key": "f03:notify:afa65cb4-8b78-445a-a491-e4293309b2c5:v6:00000000-0000-4000-8000-0000000000b1:app",
+          "provider_message_ref": null,
+          "run_id": null,
+          "status": "cancelled",
+          "target_ref": "00000000-0000-4000-8000-0000000000b1",
+          "template_id": "schedule_confirmed:v1",
+          "tenant_id": "11111111-1111-1111-1111-111111111111",
+          "title": null
+        }
+      ],
+      "shift": {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    },
+    "queued_app_notifications": 0,
+    "retained_prior_shifts": [
+      {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    ],
+    "run": {
+      "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+      "status": "created",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "staged": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": null,
+      "id": "5f71f246-d498-47e4-8d4a-6421a275d3c8",
+      "preview_hash": "adf881d6cf6b8b7bbeaafbadab039bac8e61f8caceaea6192b4eb22e94c49521",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "pending"
+    },
+    "consumed_resumes": 0,
+    "default_composition_used": true,
+    "other_runs_unchanged": true,
+    "outbox": 0,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+      "draft_version": 8,
+      "id": "aa72bf41-552b-43ca-8f50-8d64dabcc998"
+    },
+    "publication": {
+      "assignment": {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      },
+      "confirmations": [
+        {
+          "aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571",
+          "approval_request_id": "06259640-9e57-45ce-af9a-8b65968fa341",
+          "confirmed_at": "2026-10-05T21:35:06.877315+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+          "draft_version": 6,
+          "id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+          "preparation_id": "ea1d48f2-f247-4307-b091-4d11f733770b",
+          "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        }
+      ],
+      "cycle": {
+        "confirmed_version": 6,
+        "created_at": "2026-10-05T12:08:02.053636+00:00",
+        "created_by": "00000000-0000-4000-8000-0000000000a1",
+        "current_draft_version": 8,
+        "id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "idempotency_key": "m3-browser:cycle:83159bde-f915-4adc-a70e-349ca318536c",
+        "input_deadline": null,
+        "planning_deadline": null,
+        "status": "draft_ready",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "timezone": "Asia/Seoul",
+        "updated_at": "2026-10-05T23:51:30.948465+00:00",
+        "week_start": "2026-10-05"
+      },
+      "notices": [
+        {
+          "body": null,
+          "channel": "app",
+          "created_at": "2026-10-05T21:35:06.920959+00:00",
+          "id": "6fc37385-b714-5435-b09f-92dd981cda21",
+          "idempotency_key": "f03:notify:afa65cb4-8b78-445a-a491-e4293309b2c5:v6:00000000-0000-4000-8000-0000000000b1:app",
+          "provider_message_ref": null,
+          "run_id": null,
+          "status": "cancelled",
+          "target_ref": "00000000-0000-4000-8000-0000000000b1",
+          "template_id": "schedule_confirmed:v1",
+          "tenant_id": "11111111-1111-1111-1111-111111111111",
+          "title": null
+        }
+      ],
+      "shift": {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    },
+    "queued_app_notifications": 0,
+    "retained_prior_shifts": [
+      {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    ],
+    "run": {
+      "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+      "status": "waiting_approval",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "afterDecision": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": "00000000-0000-4000-8000-0000000000a1",
+      "id": "5f71f246-d498-47e4-8d4a-6421a275d3c8",
+      "preview_hash": "adf881d6cf6b8b7bbeaafbadab039bac8e61f8caceaea6192b4eb22e94c49521",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "approved"
+    },
+    "consumed_resumes": 0,
+    "outbox": 1,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+      "draft_version": 8,
+      "id": "aa72bf41-552b-43ca-8f50-8d64dabcc998"
+    },
+    "publication": {
+      "assignment": {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:00:00+09:00"
+      },
+      "confirmations": [
+        {
+          "aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571",
+          "approval_request_id": "06259640-9e57-45ce-af9a-8b65968fa341",
+          "confirmed_at": "2026-10-05T21:35:06.877315+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+          "draft_version": 6,
+          "id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+          "preparation_id": "ea1d48f2-f247-4307-b091-4d11f733770b",
+          "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        }
+      ],
+      "cycle": {
+        "confirmed_version": 6,
+        "created_at": "2026-10-05T12:08:02.053636+00:00",
+        "created_by": "00000000-0000-4000-8000-0000000000a1",
+        "current_draft_version": 8,
+        "id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "idempotency_key": "m3-browser:cycle:83159bde-f915-4adc-a70e-349ca318536c",
+        "input_deadline": null,
+        "planning_deadline": null,
+        "status": "draft_ready",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "timezone": "Asia/Seoul",
+        "updated_at": "2026-10-05T23:51:30.948465+00:00",
+        "week_start": "2026-10-05"
+      },
+      "notices": [
+        {
+          "body": null,
+          "channel": "app",
+          "created_at": "2026-10-05T21:35:06.920959+00:00",
+          "id": "6fc37385-b714-5435-b09f-92dd981cda21",
+          "idempotency_key": "f03:notify:afa65cb4-8b78-445a-a491-e4293309b2c5:v6:00000000-0000-4000-8000-0000000000b1:app",
+          "provider_message_ref": null,
+          "run_id": null,
+          "status": "cancelled",
+          "target_ref": "00000000-0000-4000-8000-0000000000b1",
+          "template_id": "schedule_confirmed:v1",
+          "tenant_id": "11111111-1111-1111-1111-111111111111",
+          "title": null
+        }
+      ],
+      "shift": {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    },
+    "queued_app_notifications": 0,
+    "retained_prior_shifts": [
+      {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    ],
+    "run": {
+      "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+      "status": "resuming",
+      "termination_reason": null
+    },
+    "shifts": []
+  },
+  "after": {
+    "approval": {
+      "auth_type": "on_behalf_of",
+      "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+      "decided_by": "00000000-0000-4000-8000-0000000000a1",
+      "id": "5f71f246-d498-47e4-8d4a-6421a275d3c8",
+      "preview_hash": "adf881d6cf6b8b7bbeaafbadab039bac8e61f8caceaea6192b4eb22e94c49521",
+      "requester_actor_id": "b6d8da0e-6bea-533c-a9d9-65b19d2fd797",
+      "status": "approved"
+    },
+    "consumed_resumes": 1,
+    "default_composition_used": true,
+    "other_runs_unchanged": true,
+    "outbox": 1,
+    "preparation": {
+      "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+      "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+      "draft_version": 8,
+      "id": "aa72bf41-552b-43ca-8f50-8d64dabcc998"
+    },
+    "publication": {
+      "assignment": {
+        "assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "availability_basis": "employee_submission",
+        "availability_ref": "state:schedule_availability_versions:a3029e10-f7bc-445d-9a83-de0e3fabddb5:v23",
+        "break_minutes": 30,
+        "end_at": "2026-10-09T13:00:00+09:00",
+        "is_minor": null,
+        "role": null,
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "staff_name": null,
+        "staff_role": null,
+        "start_at": "2026-10-09T09:30:00+09:00"
+      },
+      "confirmations": [
+        {
+          "aggregate_payload_hash": "602217978815139fc113b7ce3d1960108029d256ebd30e155befc40ade96e571",
+          "approval_request_id": "06259640-9e57-45ce-af9a-8b65968fa341",
+          "confirmed_at": "2026-10-05T21:35:06.877315+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "afa65cb4-8b78-445a-a491-e4293309b2c5",
+          "draft_version": 6,
+          "id": "e2512d66-0ed4-59be-be4d-5b3aa9293dfa",
+          "preparation_id": "ea1d48f2-f247-4307-b091-4d11f733770b",
+          "run_id": "6d414665-0f81-5bb3-9714-59cbf6ad416f",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        },
+        {
+          "aggregate_payload_hash": "9ac9bc1b68fedfc0591a5533191fc3c7872fa3c832329a0c1ff38abe146d2810",
+          "approval_request_id": "5f71f246-d498-47e4-8d4a-6421a275d3c8",
+          "confirmed_at": "2026-10-05T23:51:39.468025+00:00",
+          "cycle_id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+          "draft_id": "bc209be4-2248-49c9-b19c-01ca9d8f4848",
+          "draft_version": 8,
+          "id": "aa26b2a5-e19a-595b-8b43-6de8cd502641",
+          "preparation_id": "aa72bf41-552b-43ca-8f50-8d64dabcc998",
+          "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+          "store_id": "22222222-2222-4222-8222-222222222222",
+          "tenant_id": "11111111-1111-1111-1111-111111111111"
+        }
+      ],
+      "cycle": {
+        "confirmed_version": 8,
+        "created_at": "2026-10-05T12:08:02.053636+00:00",
+        "created_by": "00000000-0000-4000-8000-0000000000a1",
+        "current_draft_version": 8,
+        "id": "79ecede5-0a09-4f79-b3b0-dcc0bc4b2668",
+        "idempotency_key": "m3-browser:cycle:83159bde-f915-4adc-a70e-349ca318536c",
+        "input_deadline": null,
+        "planning_deadline": null,
+        "status": "confirmed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "timezone": "Asia/Seoul",
+        "updated_at": "2026-10-05T23:51:39.468025+00:00",
+        "week_start": "2026-10-05"
+      },
+      "notices": [
+        {
+          "body": null,
+          "channel": "app",
+          "created_at": "2026-10-05T23:51:39.510154+00:00",
+          "id": "1cbe3172-2037-5661-b446-3d32f3a12377",
+          "idempotency_key": "f03:aa72bf41-552b-43ca-8f50-8d64dabcc998:step:1",
+          "provider_message_ref": null,
+          "run_id": null,
+          "status": "queued",
+          "target_ref": "00000000-0000-4000-8000-0000000000b1",
+          "template_id": "schedule_confirmed:v1",
+          "tenant_id": "11111111-1111-1111-1111-111111111111",
+          "title": null
+        }
+      ],
+      "shift": {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "5df72fdd-7eb2-577d-914f-7119ee367c69",
+        "role": null,
+        "schedule_assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "schedule_confirmation_id": "aa26b2a5-e19a-595b-8b43-6de8cd502641",
+        "shift_id": "f03:79ecede5-0a09-4f79-b3b0-dcc0bc4b2668:v8:assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:30:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    },
+    "queued_app_notifications": 1,
+    "retained_prior_shifts": [
+      {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "ee8dc1e7-becd-5b15-92b2-a8d313887d41",
+        "role": null,
+        "schedule_assignment_id": null,
+        "schedule_confirmation_id": null,
+        "shift_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:00:00+00:00",
+        "status": "superseded",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    ],
+    "run": {
+      "run_id": "3db0eaf0-07ed-5981-a09d-8ab54cb5b03e",
+      "status": "completed",
+      "termination_reason": "completed"
+    },
+    "shifts": [
+      {
+        "break_minutes": 30,
+        "end_at": "2026-10-09T04:00:00+00:00",
+        "id": "5df72fdd-7eb2-577d-914f-7119ee367c69",
+        "role": null,
+        "schedule_assignment_id": "assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "schedule_confirmation_id": "aa26b2a5-e19a-595b-8b43-6de8cd502641",
+        "shift_id": "f03:79ecede5-0a09-4f79-b3b0-dcc0bc4b2668:v8:assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+        "staff_id": "00000000-0000-4000-8000-0000000000b1",
+        "start_at": "2026-10-09T00:30:00+00:00",
+        "status": "committed",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "user_id": null
+      }
+    ]
+  },
+  "currentOwn": {
+    "data": {
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "date_from": "2026-10-05",
+      "date_to": "2026-10-11",
+      "cycle_state": "published",
+      "shifts": [
+        {
+          "shift_id": "f03:79ecede5-0a09-4f79-b3b0-dcc0bc4b2668:v8:assign-1-10aa3d97-524f-4ca6-8e67-9d3462f0cb58",
+          "start_at": "2026-10-09T00:30:00Z",
+          "end_at": "2026-10-09T04:00:00Z",
+          "break_minutes": 30,
+          "role": null
+        }
+      ],
+      "vacancies": [
+        {
+          "vacancy_id": "1cf6ee67-be4f-4ac4-8606-d82e3db76dfc",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "252ca56a-4edb-451b-8308-39a4492df0c0",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "28171da0-3fe6-42b1-a03f-aa193619d257",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "6f9332c2-9fd6-4915-ac46-ece47e3f6dc4",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "773f9766-b911-46e7-93d7-5b952bf84dd1",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "77aeea19-a5e4-4edc-9965-4b6de5d8c606",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "96e6ec65-5c29-46f6-a76b-96876eccb764",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "a8dba147-57e4-43bc-984d-6b718b8bf624",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "b6da7c7e-4f48-4c31-88df-c94e61a35939",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "b78475fb-ed5e-42a8-8477-962eb0db3645",
+          "shift_start_at": "2026-10-05T08:00:00Z",
+          "shift_end_at": "2026-10-05T12:00:00Z"
+        },
+        {
+          "vacancy_id": "03ac9e97-49ca-45df-aa28-c90542943d68",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "24875be8-9544-4c37-87f3-60d129585744",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "3dd77b97-beb3-487b-b0bc-4355cf457b5c",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "551b8afd-6ec3-4986-a16a-8818e88e6fa8",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "5ef204c0-49e4-4a47-bf73-919819a07df3",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "b02c6cd4-73e7-41fd-aa73-c87abd82a51c",
+          "shift_start_at": "2026-10-06T08:00:00Z",
+          "shift_end_at": "2026-10-06T12:00:00Z"
+        },
+        {
+          "vacancy_id": "4688d2d0-5cd4-4398-acdb-52ac16db2d7b",
+          "shift_start_at": "2026-10-08T08:00:00Z",
+          "shift_end_at": "2026-10-08T12:00:00Z"
+        },
+        {
+          "vacancy_id": "5034e45b-54e3-403e-a940-dfab6e6fe3fa",
+          "shift_start_at": "2026-10-08T08:00:00Z",
+          "shift_end_at": "2026-10-08T12:00:00Z"
+        },
+        {
+          "vacancy_id": "71cc9dbb-4465-4b75-8b1e-807305001289",
+          "shift_start_at": "2026-10-08T08:00:00Z",
+          "shift_end_at": "2026-10-08T12:00:00Z"
+        },
+        {
+          "vacancy_id": "b70b52fc-b7a6-48c9-95cc-7fd271745994",
+          "shift_start_at": "2026-10-08T08:00:00Z",
+          "shift_end_at": "2026-10-08T12:00:00Z"
+        }
+      ],
+      "availability": []
+    },
+    "primary_capability_id": "peo01",
+    "contributing_capability_refs": [],
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "source_evidence": [],
+    "effect_capability": "PROPOSAL_ONLY",
+    "available_actions": [],
+    "projection_as_of": "2026-10-05T23:51:39.771689Z"
+  },
+  "actual_bff_api_pg": true,
+  "default_driver": true,
+  "browser_fixture_auth": true,
+  "live_auth": false,
+  "physical_device": false,
+  "model_called": false,
+  "external_delivery": false,
+  "participant_acknowledged": false,
+  "no_seed_reset": true
+}

@@ -1,0 +1,7 @@
+{
+  "nodeid": "test/harness/test_db_test_dsn_always_has_a_default.py::test_no_test_reads_a_database_dsn_without_a_default",
+  "when": "call",
+  "longrepr": "def test_no_test_reads_a_database_dsn_without_a_default() -> None:\n        \"\"\"⚠️ 기본값이 없으면 그 파일이 전체 스위트의 재현 조건을 혼자 바꾼다.\"\"\"\n        offenders = _reads(with_default=False)\n    \n>       assert not offenders, (\n            \"테스트 DSN 을 기본값 없이 읽는 자리가 있다. `os.environ.get(이름, 기본값)` 으로 \"\n            \"바꿔 conftest 와 같은 로컬 기본값(127.0.0.1:5433)을 쓰게 하라. DB 가 없으면 \"\n            \"KeyError 로 죽는 대신 기존 규약대로 skip 돼야 한다:\\n  \"\n            + \"\\n  \".join(f\"{name}:{sorted(lines)}\" for name, lines in sorted(offenders.items()))\n        )\nE       AssertionError: 테스트 DSN 을 기본값 없이 읽는 자리가 있다. `os.environ.get(이름, 기본값)` 으로 바꿔 conftest 와 같은 로컬 기본값(127.0.0.1:5433)을 쓰게 하라. DB 가 없으면 KeyError 로 죽는 대신 기존 규약대로 skip 돼야 한다:\nE           test/integration/test_schedule_participant_acknowledgement_pg.py:[46]\nE       assert not {'test/integration/test_schedule_participant_acknowledgement_pg.py': [46]}\n\ntest/harness/test_db_test_dsn_always_has_a_default.py:119: AssertionError",
+  "observed_at": "2026-10-06T00:16:48.907230+00:00",
+  "purpose": "Immediate observation of the existing pytest failure; no outcome mutation"
+}

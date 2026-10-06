@@ -1,0 +1,17 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,subprocess
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');root=Path(__file__).parent
+assert not (root/'freeze.json').exists() and not (root/'result.json').exists()
+paths=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=repo).decode().split('\0')
+files=sorted({p for p in paths if p and (repo/p).is_file() and not p.startswith('docs/release/plan68/evidence/')})
+rows=[[p,hashlib.sha256((repo/p).read_bytes()).hexdigest()] for p in files]
+(root/'next-env-before.d.ts.txt').write_bytes((repo/'web/next-env.d.ts').read_bytes())
+frozen={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip(),'branch':subprocess.check_output(['git','branch','--show-current'],cwd=repo,text=True).strip(),'file_count':len(rows),'digest':hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),'files':rows,'generated_allowlist':['web/next-env.d.ts'],'scope':'canonical caller plus published revision/explicit participant receipt/user-requested staff month calendar; local gates only','excluded':'retained evidence payloads only; all nonignored product/test/contracts/docs included','status':'frozen for sole literal verify:full runner'}
+(root/'freeze.json').write_text(json.dumps(frozen,indent=2)+'\n')
+p=root/'run.py';s=p.read_text();s=s.replace('explicit participant-receipt contract bundle','explicit participant-receipt and user-requested month calendar contract bundle')
+s=s.replace("'prior_full': str(ROOT / 'evidence/plan68-integrated-full-after-citation-repair-result.json'), 'owning6': str(ROOT / 'evidence/plan68-unconfigured-owning-after-env-correction-result.json')", "'qualification': 'DSN alias sanitation only; not the count of caller/revision/receipt/calendar product or test changes', 'prior_caller_full': str(root_parent / 'plan68-single-owner-repaired-full/result.json')")
+# Keep script fully self-contained and avoid an undeclared orchestration variable.
+s=s.replace("str(root_parent / 'plan68-single-owner-repaired-full/result.json')", "'/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json'")
+p.write_text(s)
+print(json.dumps({k:v for k,v in frozen.items() if k!='files'}))

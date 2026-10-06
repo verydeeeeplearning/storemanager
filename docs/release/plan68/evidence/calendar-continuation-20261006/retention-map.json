@@ -1,0 +1,243 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/build.txt",
+      "retained": "build.txt",
+      "source_sha256": "f3cafe7e543929a6ad4a181ef2951a9ab64ca449342b787f7b8684be50108ef0",
+      "retained_sha256": "f3cafe7e543929a6ad4a181ef2951a9ab64ca449342b787f7b8684be50108ef0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/freeze.json",
+      "retained": "freeze.json.gz",
+      "source_sha256": "799b5e38f068d100d453a994b6bd930717585557563fcbf5bba47b213d1c4c9c",
+      "retained_sha256": "126c6602665f0bc40081a3d7bc5d8e66c5cf9b8934d248855f707644bd15c534",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/generated-restoration.json",
+      "retained": "generated-restoration.json",
+      "source_sha256": "5a2f59b493384a3122b7a50dae625d7e80abcdf78db084c8fcbfe3b7d8350120",
+      "retained_sha256": "5a2f59b493384a3122b7a50dae625d7e80abcdf78db084c8fcbfe3b7d8350120",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/harness.txt",
+      "retained": "harness.txt",
+      "source_sha256": "34a7c630c6cf7972c18a5e5f53de665602321e978e3fe6fac070e968efee03a0",
+      "retained_sha256": "34a7c630c6cf7972c18a5e5f53de665602321e978e3fe6fac070e968efee03a0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/next-env-before.d.ts.txt",
+      "retained": "next-env-before.d.ts.txt",
+      "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/node-reports/backend-20261006T015141366103Z-20543.json",
+      "retained": "node-reports/backend-20261006T015141366103Z-20543.json.gz",
+      "source_sha256": "841e3267e66861d1f798293dc329aeb816cd9f65c19f2363037290562e2ac126",
+      "retained_sha256": "363fc78e99cb1afb54ee758ec0cd02a5b7e5393a76ca1c9acbcda943a603c960",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/node-reports/backend-20261006T015314817967Z-21776.json",
+      "retained": "node-reports/backend-20261006T015314817967Z-21776.json",
+      "source_sha256": "37ae065f558ce42850243c6db78b190c0ad7c6fbd47fdd8b73d29e093b7c9a13",
+      "retained_sha256": "37ae065f558ce42850243c6db78b190c0ad7c6fbd47fdd8b73d29e093b7c9a13",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/node-reports/backend-20261006T015315449576Z-21788.json",
+      "retained": "node-reports/backend-20261006T015315449576Z-21788.json",
+      "source_sha256": "66834e1f14859200cd39bfaee77bfdefabf14b53600242e35a8027a2478d8826",
+      "retained_sha256": "66834e1f14859200cd39bfaee77bfdefabf14b53600242e35a8027a2478d8826",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/node-reports/security-20261006T015418405404Z-22874.json",
+      "retained": "node-reports/security-20261006T015418405404Z-22874.json.gz",
+      "source_sha256": "a00238d3725a17a08a7c961e613abcabd349b74d3454595b2f85840d62b0fcb9",
+      "retained_sha256": "1d08755b7a956a91d338efeca43c8f13a9eaec0e2653536017d7a8de0da024cf",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/owning.txt",
+      "retained": "owning.txt",
+      "source_sha256": "d50f791aa00e690f2034244148145a79e23300f82ee4329202dce810b8cae853",
+      "retained_sha256": "d50f791aa00e690f2034244148145a79e23300f82ee4329202dce810b8cae853",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/plugin/plan68_resume_reports.py",
+      "retained": "plugin/plan68_resume_reports.py.txt",
+      "source_sha256": "84946b6b46a21c4539d68c63146ea17a3c71b76b6f58fad73a2b531a49806269",
+      "retained_sha256": "84946b6b46a21c4539d68c63146ea17a3c71b76b6f58fad73a2b531a49806269",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/repair.json",
+      "retained": "repair.json",
+      "source_sha256": "3074f27a092ccc79b5915273965a5fe4e0f8244189da5b64182ffbb3cc46e8d2",
+      "retained_sha256": "3074f27a092ccc79b5915273965a5fe4e0f8244189da5b64182ffbb3cc46e8d2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/result.json",
+      "retained": "result.json",
+      "source_sha256": "eca02444bb9749cb3b29d18ea2f2c315e924a76577f0d0d46b5b4e989d0ed7b3",
+      "retained_sha256": "eca02444bb9749cb3b29d18ea2f2c315e924a76577f0d0d46b5b4e989d0ed7b3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/run.py",
+      "retained": "run.py.txt",
+      "source_sha256": "d0cfa3fb2a4d63cb8311f3aa19a30ad68e04ef8936947f4dd2b2f895d945a3c3",
+      "retained_sha256": "d0cfa3fb2a4d63cb8311f3aa19a30ad68e04ef8936947f4dd2b2f895d945a3c3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/security.txt",
+      "retained": "security.txt",
+      "source_sha256": "cba9528f6c8bb0cc0ad96c58dcb12da5dfb35851717390dc25c8e34eb7c18f4c",
+      "retained_sha256": "cba9528f6c8bb0cc0ad96c58dcb12da5dfb35851717390dc25c8e34eb7c18f4c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/static.txt",
+      "retained": "static.txt",
+      "source_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265",
+      "retained_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-web-repair/web.txt",
+      "retained": "web.txt",
+      "source_sha256": "7e5aad1ea985a36fd0d9473ebb952f994778874878be81a5f661f146a0c3a997",
+      "retained_sha256": "7e5aad1ea985a36fd0d9473ebb952f994778874878be81a5f661f146a0c3a997",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/calendar.json",
+      "retained": "browser4/artifacts/calendar.json",
+      "source_sha256": "dc8ddccc0119a8a26f03029cc265dd93303d99d675908b54fdea296a636ea258",
+      "retained_sha256": "dc8ddccc0119a8a26f03029cc265dd93303d99d675908b54fdea296a636ea258",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/report/index.html",
+      "retained": "browser4/artifacts/report/index.html.gz",
+      "source_sha256": "68b5aeb0daf33b28bc2894eb2a01d4ccfbfdd09251ff7dc3b5ece6316f34e0d9",
+      "retained_sha256": "d8aec1042036f9445ac4482e0e4292f41b28041feba8962938b73d94ca3e7e13",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/results/.last-run.json",
+      "retained": "browser4/artifacts/results/.last-run.json",
+      "source_sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "retained_sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/staff-calendar-320.png",
+      "retained": "browser4/artifacts/staff-calendar-320.png",
+      "source_sha256": "9200cfc4107fbc434ae865f553fe68db7b4f254fd86175103ff7ad01d78243eb",
+      "retained_sha256": "9200cfc4107fbc434ae865f553fe68db7b4f254fd86175103ff7ad01d78243eb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/staff-calendar-375.png",
+      "retained": "browser4/artifacts/staff-calendar-375.png",
+      "source_sha256": "44ea2b7f4eca045b2e87b38d49138a0750023379056a5f256bb59e891ae9d5e4",
+      "retained_sha256": "44ea2b7f4eca045b2e87b38d49138a0750023379056a5f256bb59e891ae9d5e4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/staff-calendar-390.png",
+      "retained": "browser4/artifacts/staff-calendar-390.png",
+      "source_sha256": "1e734f9c6a8bb2388ce5f68683994fd467cb6c7511e4801f2101894b574ffcf6",
+      "retained_sha256": "1e734f9c6a8bb2388ce5f68683994fd467cb6c7511e4801f2101894b574ffcf6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/staff-calendar-768.png",
+      "retained": "browser4/artifacts/staff-calendar-768.png",
+      "source_sha256": "ba0cb9fedef329be531086b8e44e235be45a82b7eef45779c3dc87061d15083b",
+      "retained_sha256": "ba0cb9fedef329be531086b8e44e235be45a82b7eef45779c3dc87061d15083b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/artifacts/staff-calendar-requests.png",
+      "retained": "browser4/artifacts/staff-calendar-requests.png",
+      "source_sha256": "59efdf124ddc227cb79d6cd049b9bc123611c4e40039a1d24d7a8d5be3b49156",
+      "retained_sha256": "59efdf124ddc227cb79d6cd049b9bc123611c4e40039a1d24d7a8d5be3b49156",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/browser4-result.json",
+      "retained": "browser4/browser4-result.json.gz",
+      "source_sha256": "b17faa5a45a525ca333979a1c9bfc8f0bc4f47117465f25054dd176dd836d660",
+      "retained_sha256": "b28670737d1c109dc729e3605b3a9b1e4ae13306e5fe7304fbe1167c5c12ad9f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/browser4-selector-qualification.json",
+      "retained": "browser4/browser4-selector-qualification.json",
+      "source_sha256": "1718f280fe72fed0dfbc15445363b07a6b6468078902575dceec3cada5150475",
+      "retained_sha256": "1718f280fe72fed0dfbc15445363b07a6b6468078902575dceec3cada5150475",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/browser4.txt",
+      "retained": "browser4/browser4.txt",
+      "source_sha256": "a4353b7bb969e5d86305375034aca2d06908445eb0c4e06812315cb76e7f4ba1",
+      "retained_sha256": "a4353b7bb969e5d86305375034aca2d06908445eb0c4e06812315cb76e7f4ba1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/playwright.config.ts",
+      "retained": "browser4/playwright.config.ts.txt",
+      "source_sha256": "12478afd229ff9c587eb238557aadd027e69316a6033fd61462c334995fd3029",
+      "retained_sha256": "12478afd229ff9c587eb238557aadd027e69316a6033fd61462c334995fd3029",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/run.py",
+      "retained": "browser4/run.py.txt",
+      "source_sha256": "3a3be86095c5b9395f08ab05e1610b4e7fd11e10e770affd0a5e756c38ef5a3e",
+      "retained_sha256": "3a3be86095c5b9395f08ab05e1610b4e7fd11e10e770affd0a5e756c38ef5a3e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/tests/calendar.spec.ts",
+      "retained": "browser4/tests/calendar.spec.ts.txt",
+      "source_sha256": "dfb466ed0c67e5fd2f4ce97215585d868afcdaf61e689f669653e65d77f32acf",
+      "retained_sha256": "dfb466ed0c67e5fd2f4ce97215585d868afcdaf61e689f669653e65d77f32acf",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/globals.css",
+      "retained": "source/web/app/globals.css",
+      "source_sha256": "e1450445005bf158c670f702080213cf9d0c0616d080fdf9845bc694647188d2",
+      "retained_sha256": "e1450445005bf158c670f702080213cf9d0c0616d080fdf9845bc694647188d2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffSchedule.tsx",
+      "retained": "source/web/components/StaffSchedule.tsx.txt",
+      "source_sha256": "be9dccf5de2aed2661f016b38b5440e007c3119806b3759dee9ccab4adedb589",
+      "retained_sha256": "be9dccf5de2aed2661f016b38b5440e007c3119806b3759dee9ccab4adedb589",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleParticipantAcknowledgement.tsx",
+      "retained": "source/web/components/ScheduleParticipantAcknowledgement.tsx.txt",
+      "source_sha256": "fa19f7a29cf36623286a44e6c7f9d8f56ae58059ad995e6ce3f0447f6d1d9910",
+      "retained_sha256": "fa19f7a29cf36623286a44e6c7f9d8f56ae58059ad995e6ce3f0447f6d1d9910",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Local calendar/revision/receipt/current-source WIP checkpoint. Continuation is never literal verify:full exit0. Clean literal full due at next contact contract/cohort completion. Actual contact/default dispatch/parent stop/legacy rollout/model quality and external gates remain open."
+}

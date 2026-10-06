@@ -1,0 +1,81 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+import { MANAGER_ADMIN_DSN, MANAGER_APP_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser';
+const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+function observe(): any {
+  const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python', '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/fixtures/participant_ack.py', 'observe', MANAGER_APP_DSN, MANAGER_ADMIN_DSN],
+    { cwd: repo, encoding: 'utf8', shell: false, timeout: 60_000, env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), PYTHONDONTWRITEBYTECODE: '1' } });
+  expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout);
+}
+test('월별 직원 달력 → 날짜별 근무·공석 → 월 이동, 조회와 탐색은 확인 기록을 쓰지 않음', async ({ browser }) => {
+  const before = observe(); mkdirSync(join(root, 'artifacts'), { recursive: true });
+  const staff = await identity(browser, 'staffA', true); const reads: any[] = []; const writes: string[] = [];
+  try {
+    await staff.page.setViewportSize({ width: 375, height: 812 });
+    staff.page.on('request', (request) => { if (!['GET', 'HEAD'].includes(request.method())) writes.push(new URL(request.url()).pathname); });
+    const response = staff.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/schedules/me');
+    await staff.page.goto('/work/schedule'); const initial = await response; expect(initial.status()).toBe(200);
+    const initialBody = await initial.json(); reads.push({ url: initial.url(), body: initialBody });
+    expect(new URL(initial.url()).searchParams.get('dateFrom')).toBe('2026-10-01');
+    expect(new URL(initial.url()).searchParams.get('dateTo')).toBe('2026-10-31');
+    const calendar = staff.page.getByRole('region', { name: '근무 달력', exact: true });
+    await expect(calendar.getByRole('heading', { name: '2026년 10월' })).toBeVisible();
+    await expect(calendar.getByRole('button', { name: /10월 9일.*근무 1건/ })).toBeEnabled();
+    const detail = staff.page.getByRole('region', { name: '선택한 날짜 상세', exact: true });
+    await calendar.getByRole('button', { name: /10월 9일.*근무 1건/ }).click();
+    await expect(detail.getByText('09:30 – 13:00 · 휴게 30분', { exact: true })).toBeVisible();
+    const receipts = staff.page.getByRole('region', { name: '확정 근무표 내용 확인', exact: true });
+    await expect(receipts.getByText('이 버전의 근무 내용을 확인했습니다.', { exact: true })).toBeVisible();
+    await calendar.getByRole('button', { name: '오늘', exact: true }).click();
+    const today = calendar.getByRole('button', { name: /10월 6일/ });
+    await expect(today).toBeEnabled(); await expect(today).toHaveAttribute('aria-pressed', 'true');
+    await expect(staff.page.getByText('근무표를 불러오는 중입니다.', { exact: true })).toHaveCount(0);
+    await calendar.getByRole('button', { name: '오늘', exact: true }).click();
+    await expect(today).toBeEnabled();
+    await calendar.getByRole('button', { name: /10월 9일.*근무 1건/ }).click();
+    await expect(detail.getByText('09:30 – 13:00 · 휴게 30분', { exact: true })).toBeVisible();
+    const widths: any[] = [];
+    for (const width of [320, 375, 390, 768]) {
+      await staff.page.setViewportSize({ width, height: 812 });
+      const bounds = await staff.page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth,
+        calendar: document.querySelector('.staff-schedule-calendar')!.getBoundingClientRect().toJSON(),
+        days: Array.from(document.querySelectorAll('.staff-calendar-day')).map((node) => node.getBoundingClientRect().toJSON()) }));
+      expect(bounds.page).toBeLessThanOrEqual(width);
+      expect(bounds.calendar.x).toBeGreaterThanOrEqual(0); expect(bounds.calendar.right).toBeLessThanOrEqual(width);
+      for (const day of bounds.days) { expect(day.width).toBeGreaterThanOrEqual(24); expect(day.height).toBeGreaterThanOrEqual(48); expect(day.right).toBeLessThanOrEqual(width); }
+      widths.push({ width, bounds });
+      await staff.page.screenshot({ path: join(root, `artifacts/staff-calendar-${width}.png`), fullPage: true });
+    }
+    await staff.page.setViewportSize({ width: 375, height: 812 });
+    const day5 = initialBody.data.vacancies.filter((v: any) => v.shift_start_at.startsWith('2026-10-05'));
+    expect(day5.length).toBeGreaterThan(3);
+    await calendar.getByRole('button', { name: new RegExp(`10월 5일.*공석 ${day5.length}건`) }).click();
+    await expect(detail.getByRole('link', { name: '내 응답 확인', exact: true })).toHaveCount(3);
+    await staff.page.screenshot({ path: join(root, 'artifacts/staff-calendar-requests.png'), fullPage: true });
+    await detail.getByRole('button', { name: `이 날짜 공석 ${day5.length}건 모두 보기`, exact: true }).click();
+    await expect(detail.getByRole('link', { name: '내 응답 확인', exact: true })).toHaveCount(day5.length);
+    const links = await detail.getByRole('link', { name: '내 응답 확인', exact: true }).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+    expect(new Set(links)).toEqual(new Set(day5.map((v: any) => `/work/vacancies/${v.vacancy_id}`)));
+    await detail.getByRole('button', { name: '공석 목록 접기', exact: true }).click();
+    const nextRead = staff.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/schedules/me' && new URL(r.url()).searchParams.get('dateFrom') === '2026-11-01');
+    await calendar.getByRole('button', { name: '다음 달', exact: true }).click();
+    const november = await nextRead; expect(november.status()).toBe(200); reads.push({ url: november.url(), body: await november.json() });
+    await expect(calendar.getByRole('heading', { name: '2026년 11월' })).toBeVisible();
+    await expect(calendar.getByRole('button', { name: /11월 1일/ })).toBeEnabled();
+    await expect(staff.page.getByText('09:30 – 13:00 · 휴게 30분', { exact: true })).toHaveCount(0);
+    await calendar.getByRole('button', { name: '오늘', exact: true }).click();
+    await expect(calendar.getByRole('button', { name: /10월 9일.*근무 1건/ })).toBeEnabled();
+    await calendar.getByRole('button', { name: /10월 9일.*근무 1건/ }).focus();
+    await staff.page.keyboard.press('Enter');
+    await expect(detail.getByText('09:30 – 13:00 · 휴게 30분', { exact: true })).toBeVisible();
+    const after = observe(); expect(after).toEqual(before); expect(writes).toEqual([]);
+    writeFileSync(join(root, 'artifacts/calendar.json'), JSON.stringify({ reads, widths, before, after, links, writes,
+      same_month_today_twice: true, actual_bff_api_pg: true, browser_fixture_auth: true, live_auth: false, physical_device: false,
+      external_delivery: false, historical_rows_preserved: true }, null, 2));
+  } finally { await staff.context.close(); }
+});

@@ -1,0 +1,103 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/diagnostic-interruption.json",
+      "retained": "diagnostic-interruption.json",
+      "source_sha256": "ab09e2225767e720e4610b13e693c7bd5a7a4e0096b41113a8252feaf694eb4e",
+      "retained_sha256": "ab09e2225767e720e4610b13e693c7bd5a7a4e0096b41113a8252feaf694eb4e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/freeze.json",
+      "retained": "freeze.json.gz",
+      "source_sha256": "01e115535864ed83fc06892ab986a43c493068869ec177daf6955456a87478f4",
+      "retained_sha256": "114de76906382c8fb062cd0d4f2c4e9c6c8281bf0598497905c846aa5825b218",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/freeze_source.py",
+      "retained": "freeze_source.py.txt",
+      "source_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "retained_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/full-run.txt",
+      "retained": "full-run.txt",
+      "source_sha256": "d180c58b604c790d59f9e5bbe21d6904255ebc91c461e0f9c37be831de9f0bb4",
+      "retained_sha256": "d180c58b604c790d59f9e5bbe21d6904255ebc91c461e0f9c37be831de9f0bb4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/next-env-before.d.ts.txt",
+      "retained": "next-env-before.d.ts.txt",
+      "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/backend-20261006T001620184840Z-31802.json",
+      "retained": "node-reports/backend-20261006T001620184840Z-31802.json.gz",
+      "source_sha256": "e7b21db58703a32c7e5d07b44dffe3fcde8767ffd3a484c2fb7d2767403cd53d",
+      "retained_sha256": "51adb8e800e3529304de61b0c36321ca0d788a50cf39e62b090d9dde021850d1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/backend-20261006T001757287334Z-33050.json",
+      "retained": "node-reports/backend-20261006T001757287334Z-33050.json",
+      "source_sha256": "1c35549d10b7cce66f688b50a3ce83f820f455b56fa6fd381c1f0c48d237e1f4",
+      "retained_sha256": "1c35549d10b7cce66f688b50a3ce83f820f455b56fa6fd381c1f0c48d237e1f4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/backend-20261006T001757754737Z-33052.json",
+      "retained": "node-reports/backend-20261006T001757754737Z-33052.json",
+      "source_sha256": "50e253e23929a3a99bb838c9129b7d828de7f442190ffd4899b593755dacefc8",
+      "retained_sha256": "50e253e23929a3a99bb838c9129b7d828de7f442190ffd4899b593755dacefc8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/failure-20261006T001620184840Z-31802-0b148dd1961a9779.json",
+      "retained": "node-reports/failure-20261006T001620184840Z-31802-0b148dd1961a9779.json",
+      "source_sha256": "676c8ae1249d3e4a8372ff97dcddae9352f5a3529a7146672ab4f0c888a560dc",
+      "retained_sha256": "676c8ae1249d3e4a8372ff97dcddae9352f5a3529a7146672ab4f0c888a560dc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/failure-20261006T001620184840Z-31802-df5239e4e507f9be.json",
+      "retained": "node-reports/failure-20261006T001620184840Z-31802-df5239e4e507f9be.json",
+      "source_sha256": "bc0f4c2bd73d0312cddc189d91352ea071a03d8534b79fb1a01d817a4df6b9fb",
+      "retained_sha256": "bc0f4c2bd73d0312cddc189d91352ea071a03d8534b79fb1a01d817a4df6b9fb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/node-reports/failure-20261006T001620184840Z-31802-eef520e985acdb45.json",
+      "retained": "node-reports/failure-20261006T001620184840Z-31802-eef520e985acdb45.json",
+      "source_sha256": "75b71e2e9f0cfd990f0b2f500c5485056994e474fff74c264d9a727dc9de17c2",
+      "retained_sha256": "75b71e2e9f0cfd990f0b2f500c5485056994e474fff74c264d9a727dc9de17c2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/plugin/plan68_resume_reports.py",
+      "retained": "plugin/plan68_resume_reports.py.txt",
+      "source_sha256": "48d0bcab23825d92168e305529a3d27c94c842d657e4e9c19b4131778645fbf3",
+      "retained_sha256": "48d0bcab23825d92168e305529a3d27c94c842d657e4e9c19b4131778645fbf3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/result.json",
+      "retained": "result.json",
+      "source_sha256": "9a82a515f0b1552c490cd6dc8f127b5af48ed14c5ad6572e0600b7b9f8bc64b6",
+      "retained_sha256": "9a82a515f0b1552c490cd6dc8f127b5af48ed14c5ad6572e0600b7b9f8bc64b6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/run.py",
+      "retained": "run.py.txt",
+      "source_sha256": "b8d82ab4c7ed2e7a61bf40ea82982c8c141661ecf74fa558627b14e601849dae",
+      "retained_sha256": "b8d82ab4c7ed2e7a61bf40ea82982c8c141661ecf74fa558627b14e601849dae",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Actual literal full gracefully interrupted after three observed harness failures; exit2/1199passed/3failed/31skipped, not complete gate. Source unchanged. Other processes untouched."
+}

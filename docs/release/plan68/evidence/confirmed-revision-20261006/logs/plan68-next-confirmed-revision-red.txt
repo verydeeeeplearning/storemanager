@@ -1,0 +1,973 @@
+FFFFFFF..FFFF                                                            [100%]
+=================================== FAILURES ===================================
+_ test_revision_requires_new_schema_and_preserves_old_publication_until_approved _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11204c590>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x111bf1a70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111b454e0>
+
+    def test_revision_requires_new_schema_and_preserves_old_publication_until_approved(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+        before = _publication(state)
+        old = state.admin.execute("SELECT * FROM schedule_confirmations").fetchone()
+        draft = _draft(state)
+>       revision = _prepare(state, draft)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x112d5e990>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = '210836a1-e0ad-54fb-a884-792cad7370fd'
+approval = {'aggregate_steps': [{'step_id': 'c6fceb71-3e2a-53ef-9a5f-39c0fc730940', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '04bf5f0f39d10849040e8af5e96fe89498602f1e0e6b0333054540013dba01d5'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:14.082677+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 96, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.083409+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.097038+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/availability/me", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.097594+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.110927+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.111430+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.353470+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/5f781a28-0352-4073-b4de-573f54ad59e6/approval-request", "duration_ms": 145, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.354142+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/5f781a28-0352-4073-b4de-573f54ad59e6/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.478311+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:4107926d-b46b-4b38-9efa-791b64f7995c/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.478935+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:4107926d-b46b-4b38-9efa-791b64f7995c/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.612911+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 8, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.613536+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.627621+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.628114+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.672214+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/85787c4f-3313-4691-b727-a3a994827f1a/approval-request", "duration_ms": 43, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:14.672812+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/85787c4f-3313-4691-b727-a3a994827f1a/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/5f781a28-0352-4073-b4de-573f54ad59e6/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:4107926d-b46b-4b38-9efa-791b64f7995c/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/de74e89d-ddff-4381-b806-1d6803bd54e0/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/85787c4f-3313-4691-b727-a3a994827f1a/approval-request "HTTP/1.1 201 Created"
+_ test_changed_time_with_same_assignment_id_atomically_replaces_owned_rows_and_retains_receipts _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1131de350>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112da37a0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111b46820>
+
+    def test_changed_time_with_same_assignment_id_atomically_replaces_owned_rows_and_retains_receipts(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+        old_confirmation = state.admin.execute("SELECT * FROM schedule_confirmations").fetchone()
+        old_shift = _publication(state)[0]
+        manual_id = str(uuid4())
+        state.admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,shift_id,staff_id,start_at,end_at,status) "
+            "VALUES "
+            "(%s,%s,%s,'manual:other','staff-b','2026-07-14T00:00:00Z','2026-07-14T01:00:00Z','committed')",
+            (manual_id, DB_TENANT_A, DB_STORE_A),
+        )
+        manual = state.admin.execute("SELECT * FROM shifts WHERE id=%s", (manual_id,)).fetchone()
+>       revision = _prepare(state, _draft(state))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x112f1b650>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = '5e2b62a5-0ae9-5437-9208-6ee2bfe7d786'
+approval = {'aggregate_steps': [{'step_id': '7fbd2e19-7ac0-5ec1-854d-25c95944b66f', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '91d9999b2e63b9843174dbdc0527d06ad1399d3cc230a674d7d13f3e7660ec53'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:15.360266+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 95, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.360866+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.371223+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/availability/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.371742+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.386578+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts", "duration_ms": 14, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.387163+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.652052+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/e2261c82-5d25-403a-ab7c-491e0cdc882d/approval-request", "duration_ms": 161, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.652687+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/e2261c82-5d25-403a-ab7c-491e0cdc882d/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.732683+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:c1118de1-b087-428e-8362-c344ae5b10b5/decision", "duration_ms": 17, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.733249+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:c1118de1-b087-428e-8362-c344ae5b10b5/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.865018+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.865612+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.880121+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts", "duration_ms": 11, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.880820+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.927060+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/568640a4-485b-4768-89dc-97dbe7abbe2d/approval-request", "duration_ms": 45, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:15.928210+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/568640a4-485b-4768-89dc-97dbe7abbe2d/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/e2261c82-5d25-403a-ab7c-491e0cdc882d/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:c1118de1-b087-428e-8362-c344ae5b10b5/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/721e4eb1-5a84-4bca-8453-1680665c3e97/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/568640a4-485b-4768-89dc-97dbe7abbe2d/approval-request "HTTP/1.1 201 Created"
+_________ test_assignment_collision_rolls_back_entire_new_confirmation _________
+
+schedule_client = (<starlette.testclient.TestClient object at 0x111bf3950>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112da3e30>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x113cc49e0>
+
+    def test_assignment_collision_rolls_back_entire_new_confirmation(schedule_client, app_conn_factory):
+        state = _staged(schedule_client, app_conn_factory)
+        manual_id = str(uuid4())
+        state.admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,shift_id,staff_id,start_at,end_at,status) "
+            "VALUES "
+            "(%s,%s,%s,'assignment-a','staff-b','2026-07-14T00:00:00Z','2026-07-14T01:00:00Z','committed')",
+            (manual_id, DB_TENANT_A, DB_STORE_A),
+        )
+        manual = _publication(state)
+        _approve_revision(state)
+>       assert _worker(app_conn_factory).dispatch(state.scope, worker_id="collision-rejected") == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = dispatch(GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None), worker_id='collision-rejected')
+E        +    where dispatch = <src.infrastructure.outbox.aggregate_dispatch.AggregateSagaWorker object at 0x114b9fed0>.dispatch
+E        +      where <src.infrastructure.outbox.aggregate_dispatch.AggregateSagaWorker object at 0x114b9fed0> = _worker(<function app_conn_factory.<locals>._factory at 0x113cc49e0>)
+E        +    and   GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None) = namespace(client=<starlette.testclient.TestClient object at 0x111bf3950>, runtime=<starlette.testclient.TestClient obj...Y', 'created_at': '2026-07-14T12:00:00Z', 'external_effect_count': 0}, approver='33333333-3333-3333-3333-333333333333').scope
+
+test/integration/test_schedule_confirmed_revision_pg.py:204: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:16.555545+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 94, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.556115+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.566886+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/availability/me", "duration_ms": 10, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.567428+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.581292+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.581793+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.820003+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/fa47191c-d006-48fd-b59d-866410cf804e/approval-request", "duration_ms": 138, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.820664+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/fa47191c-d006-48fd-b59d-866410cf804e/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.906163+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:d4b951f3-9b15-4be7-a2ac-d5e4435fd3c3/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:16.906811+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:d4b951f3-9b15-4be7-a2ac-d5e4435fd3c3/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/26695ad1-073c-4f97-b6a8-36650e1b0c2f/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/fa47191c-d006-48fd-b59d-866410cf804e/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:d4b951f3-9b15-4be7-a2ac-d5e4435fd3c3/decision "HTTP/1.1 200 OK"
+_ test_altered_prior_row_refuses_revision_without_overwriting_manual_change[end_at=end_at+interval '5 minutes'] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11501b8a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x114bf14f0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1148cf5e0>
+alteration = "end_at=end_at+interval '5 minutes'"
+
+    @pytest.mark.parametrize(
+        "alteration",
+        ["end_at=end_at+interval '5 minutes'", "shift_id='manual:changed-reference'"],
+    )
+    def test_altered_prior_row_refuses_revision_without_overwriting_manual_change(
+        schedule_client, app_conn_factory, alteration
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+>       revision = _prepare(state, _draft(state))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x1140113d0>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = 'dc761965-c1a9-5b25-81ae-4c047222b02e'
+approval = {'aggregate_steps': [{'step_id': '3c138b90-95ed-5103-ad0c-6b93900115fe', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': 'b554d62ac8e8c989d599daf628ac3c348d6cdc402f49c6061dc8ae19eaa9c594'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:17.571392+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 94, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.571956+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.584444+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/availability/me", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.585016+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.597743+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.598246+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.835418+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/95356714-c188-449d-bdf5-c67708d01f61/approval-request", "duration_ms": 139, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.836051+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/95356714-c188-449d-bdf5-c67708d01f61/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.944927+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:81c806b6-e121-43c5-b204-32f6b7f6d574/decision", "duration_ms": 44, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:17.945610+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:81c806b6-e121-43c5-b204-32f6b7f6d574/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.082029+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 7, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.082655+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.096964+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.097498+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.140192+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/7d13fca2-55b2-4ad0-a3e8-0ba94a68c743/approval-request", "duration_ms": 42, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.140795+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/7d13fca2-55b2-4ad0-a3e8-0ba94a68c743/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/95356714-c188-449d-bdf5-c67708d01f61/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:81c806b6-e121-43c5-b204-32f6b7f6d574/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/dc0a21bd-0a5a-456b-a47d-17819c3852d7/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/7d13fca2-55b2-4ad0-a3e8-0ba94a68c743/approval-request "HTTP/1.1 201 Created"
+_ test_altered_prior_row_refuses_revision_without_overwriting_manual_change[shift_id='manual:changed-reference'] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114811d00>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x114483b60>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11505dd20>
+alteration = "shift_id='manual:changed-reference'"
+
+    @pytest.mark.parametrize(
+        "alteration",
+        ["end_at=end_at+interval '5 minutes'", "shift_id='manual:changed-reference'"],
+    )
+    def test_altered_prior_row_refuses_revision_without_overwriting_manual_change(
+        schedule_client, app_conn_factory, alteration
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+>       revision = _prepare(state, _draft(state))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x111b72f90>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = '2ad9158a-3c10-581f-b573-dc21456547f3'
+approval = {'aggregate_steps': [{'step_id': 'dfe12614-f065-5748-bbae-26b93552da78', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '96fcbc9bdca0e3c895562059dd96681b9ec20a1a5897846030848b6e36c67308'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:18.743995+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 97, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.744567+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.758333+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/availability/me", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.758851+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.771532+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:18.772041+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.030258+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/fcd0f860-226d-4d0d-8066-0114fc5f3ffa/approval-request", "duration_ms": 137, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.030906+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/fcd0f860-226d-4d0d-8066-0114fc5f3ffa/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.109176+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:e1757113-1909-4754-aa06-c769f1e5218d/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.109813+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:e1757113-1909-4754-aa06-c769f1e5218d/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.236509+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.237107+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.250461+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.251020+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.296581+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/a5e85174-becf-4fcb-b5a4-932cb4a3fd33/approval-request", "duration_ms": 45, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.297181+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/a5e85174-becf-4fcb-b5a4-932cb4a3fd33/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/fcd0f860-226d-4d0d-8066-0114fc5f3ffa/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:e1757113-1909-4754-aa06-c769f1e5218d/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/ce32b2fc-f764-4de7-b808-fa54b1f87d95/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/a5e85174-becf-4fcb-b5a4-932cb4a3fd33/approval-request "HTTP/1.1 201 Created"
+_____ test_new_source_after_revision_approval_preserves_prior_publication ______
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1120f0160>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1144814f0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1127a5bc0>
+
+    def test_new_source_after_revision_approval_preserves_prior_publication(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+>       revision = _prepare(state, _draft(state))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:251: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x114ceaf90>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = '425d131b-0571-5e87-9c32-f5f6dbe561ff'
+approval = {'aggregate_steps': [{'step_id': '33c978cf-c77d-5306-b1f6-b260d0c7b69d', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': '8d7080a7a7a027fd9ab46e89d9c9cda04677783dfb31f4921002c4ed9a63a5ea'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:19.936095+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 95, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.936689+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.947148+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/availability/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.947664+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.962097+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:19.962607+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.203944+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/2e6d84b1-f3f1-43a6-a8d3-e2be95044b49/approval-request", "duration_ms": 142, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.204596+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/2e6d84b1-f3f1-43a6-a8d3-e2be95044b49/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.286667+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:248bc987-b37e-4fa6-84b7-920c0077c5b5/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.287300+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:248bc987-b37e-4fa6-84b7-920c0077c5b5/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.412581+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 7, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.413189+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.426735+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.427263+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.474397+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/47d40be5-550a-419f-9f27-75314fe5ad6b/approval-request", "duration_ms": 46, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:20.474978+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/47d40be5-550a-419f-9f27-75314fe5ad6b/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/2e6d84b1-f3f1-43a6-a8d3-e2be95044b49/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:248bc987-b37e-4fa6-84b7-920c0077c5b5/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/e294ecd7-84e1-4267-841a-c635e84325a1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/47d40be5-550a-419f-9f27-75314fe5ad6b/approval-request "HTTP/1.1 201 Created"
+_________ test_new_draft_cancels_only_its_prior_queued_schedule_notice _________
+
+schedule_client = (<starlette.testclient.TestClient object at 0x116479e10>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x111bad130>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1160dbe20>
+
+    def test_new_draft_cancels_only_its_prior_queued_schedule_notice(schedule_client, app_conn_factory):
+        state = _initial(schedule_client, app_conn_factory)
+        old = state.admin.execute("SELECT * FROM notification_deliveries").fetchone()
+        assert old["status"] == "queued"
+        unrelated_id = str(uuid4())
+        state.admin.execute(
+            "INSERT INTO "
+            "notification_deliveries(id,tenant_id,channel,template_id,"
+            "target_ref,idempotency_key,status) "
+            "VALUES (%s,%s,'app','other:v1','staff-a','unrelated-notice','queued')",
+            (unrelated_id, DB_TENANT_A),
+        )
+        _draft(state)
+>       assert (
+            state.admin.execute(
+                "SELECT status FROM notification_deliveries WHERE id=%s", (old["id"],)
+            ).fetchone()["status"]
+            == "cancelled"
+        )
+E       AssertionError: assert 'queued' == 'cancelled'
+E         
+E         - cancelled
+E         + queued
+
+test/integration/test_schedule_confirmed_revision_pg.py:289: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:21.092611+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 95, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.093235+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.104281+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/availability/me", "duration_ms": 10, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.104790+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.118424+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.118985+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.356176+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/d785e814-ed0a-4837-b7a0-d0cbba645452/approval-request", "duration_ms": 139, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.356806+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/d785e814-ed0a-4837-b7a0-d0cbba645452/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.441483+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:bd574af3-5e5d-4db9-be67-b7a0bcedb184/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.442060+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:bd574af3-5e5d-4db9-be67-b7a0bcedb184/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.569536+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 8, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.570143+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.584201+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:21.584724+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/d785e814-ed0a-4837-b7a0-d0cbba645452/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:bd574af3-5e5d-4db9-be67-b7a0bcedb184/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/1aff2a40-8f06-4ad9-b4a5-b440f524ec2e/drafts "HTTP/1.1 201 Created"
+___ test_two_approvals_for_one_revision_cannot_materialize_two_publications ____
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1152ef570>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112d787d0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1150268d0>
+
+    def test_two_approvals_for_one_revision_cannot_materialize_two_publications(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+        draft = _draft(state)
+>       one = _prepare(state, draft, key="revision:first")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/integration/test_schedule_confirmed_revision_pg.py:321: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_schedule_confirmed_revision_pg.py:85: in _prepare
+    outcome = state.driver(claim, state.scope)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/composition/runtime.py:1720: in driver
+    staged = prepared_decision_for(ctx, scope)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/prepared_decision_seam.py:88: in __call__
+    prepared = self.resolve(ctx, scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/runtime/schedule_approval.py:248: in __call__
+    preparation = validate_schedule_approval_from_cursor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cur = <psycopg.Cursor [closed] [BAD] at 0x112bf6bd0>
+tenant_id = '11111111-1111-1111-1111-111111111111'
+run_id = 'd61858ee-a251-5ea9-93c7-38d0b19db724'
+approval = {'aggregate_steps': [{'step_id': 'a02ad537-5c0f-5812-8386-0d5b7221d434', 'risk_tier': 'R3', 'step_kind': 'commit', 'to...ule_staff_notify', ...}], 'aggregate_payload_hash': 'eb347657a091ab9d12deb7821f641bb5bc9e0c48daff63d833b728e0f9b92c5f'}
+lock_cycle = False
+
+    def validate_schedule_approval_from_cursor(
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        approval: Mapping[str, Any],
+        lock_cycle: bool,
+    ) -> dict[str, Any] | None:
+        """Validate an F03 aggregate without widening generic approval behavior."""
+    
+        steps = approval.get("aggregate_steps")
+        if not _schedule_aggregate(steps):
+            return None
+        lock = " FOR UPDATE OF cycle" if lock_cycle else " FOR SHARE OF cycle"
+        cur.execute(
+            "SELECT preparation.*,cycle.current_draft_version,cycle.confirmed_version,"
+            "cycle.status AS cycle_status,draft.payload_hash AS current_draft_payload_hash "
+            "FROM schedule_approval_runtime_links link "
+            "JOIN schedule_approval_preparations preparation "
+            "ON preparation.tenant_id=link.tenant_id "
+            "AND preparation.id=link.preparation_id "
+            "JOIN schedule_cycles cycle ON cycle.tenant_id=preparation.tenant_id "
+            "AND cycle.id=preparation.cycle_id "
+            "JOIN schedule_draft_versions draft ON draft.tenant_id=preparation.tenant_id "
+            "AND draft.id=preparation.draft_id "
+            "WHERE link.tenant_id=%s AND link.run_id=%s" + lock,
+            (tenant_id, run_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ScheduleApprovalStale("schedule approval run has no immutable preparation link")
+        preparation = dict(row)
+        if (
+            int(preparation["current_draft_version"]) != int(preparation["draft_version"])
+            or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
+            or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
+            or preparation["confirmed_version"] is not None
+        ):
+>           raise ScheduleApprovalStale("schedule draft version changed before approval")
+E           src.infrastructure.runtime.schedule_approval.ScheduleApprovalStale: schedule draft version changed before approval
+
+src/infrastructure/runtime/schedule_approval.py:183: ScheduleApprovalStale
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:24.306208+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 96, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.306809+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.316416+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/availability/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.316999+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.331655+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts", "duration_ms": 14, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.332173+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.588276+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/9dc96d2b-8522-4b9b-b932-4205764b0a43/approval-request", "duration_ms": 139, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.588857+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/9dc96d2b-8522-4b9b-b932-4205764b0a43/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.668262+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:3f6047de-34ba-46ad-bfad-104d38ac2284/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.668843+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:3f6047de-34ba-46ad-bfad-104d38ac2284/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.797811+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 7, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.798401+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.811140+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.811643+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.858766+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/1da5bd0a-fa92-4cbb-8d7c-51b3cd4c087f/approval-request", "duration_ms": 46, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:24.859365+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/1da5bd0a-fa92-4cbb-8d7c-51b3cd4c087f/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/9dc96d2b-8522-4b9b-b932-4205764b0a43/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:3f6047de-34ba-46ad-bfad-104d38ac2284/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/0265082b-5ebf-42c8-8e2b-9b80b573ac43/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/1da5bd0a-fa92-4cbb-8d7c-51b3cd4c087f/approval-request "HTTP/1.1 201 Created"
+_____________ test_revision_provenance_is_paired_and_tenant_bound ______________
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11817c5a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x113d16c60>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x115306c40>
+
+    def test_revision_provenance_is_paired_and_tenant_bound(schedule_client, app_conn_factory):
+        state = _initial(schedule_client, app_conn_factory)
+        row = _publication(state)[0]
+        assert (
+>           row["schedule_confirmation_id"] is not None
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and row["schedule_assignment_id"] == "assignment-a"
+        )
+E       KeyError: 'schedule_confirmation_id'
+
+test/integration/test_schedule_confirmed_revision_pg.py:348: KeyError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:25.460605+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 96, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.461190+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.471659+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/availability/me", "duration_ms": 10, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.472190+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.484690+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.485191+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.726691+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/ce2042d3-1720-4d18-859d-a141722d78bb/approval-request", "duration_ms": 141, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.727316+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/ce2042d3-1720-4d18-859d-a141722d78bb/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.808599+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:9abe2349-77ba-4236-a1ec-cd61e1363825/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.809202+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:9abe2349-77ba-4236-a1ec-cd61e1363825/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.940013+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 8, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:25.940625+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/ef13d625-f9b3-4ab2-84f7-e317e77faebd/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/ce2042d3-1720-4d18-859d-a141722d78bb/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:9abe2349-77ba-4236-a1ec-cd61e1363825/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+______ test_published_draft_is_history_not_another_pending_approval_card _______
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1143c7240>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x118ce7e30>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1189d5170>
+
+    def test_published_draft_is_history_not_another_pending_approval_card(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+        result = state.runtime.get(
+            "/v1/schedules",
+            headers=_auth("requester"),
+            params={"store_id": DB_STORE_A, "date_from": "2026-07-13", "date_to": "2026-07-19"},
+        )
+        assert result.status_code == 200, result.text
+>       assert result.json()["data"]["current_drafts"] == []
+E       AssertionError: assert [{'id': '3463...ion': 1, ...}] == []
+E         
+E         Left contains one more item: {'id': '3463a743-0cdb-4e12-a141-0a2dd71fbbe0', 'cycle_id': 'c34dbc6b-d841-4a86-88e5-ee7b1fce8703', 'store_id': 'aaaaaaaa-1111-1111-1111-111111111111', 'version': 1, ...}
+E         Use -v to get more diff
+
+test/integration/test_schedule_confirmed_revision_pg.py:368: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:26.503999+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 95, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.504606+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.516442+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/availability/me", "duration_ms": 11, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.516999+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.529658+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/drafts", "duration_ms": 12, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.530181+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.768430+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/3463a743-0cdb-4e12-a141-0a2dd71fbbe0/approval-request", "duration_ms": 140, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.769101+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/3463a743-0cdb-4e12-a141-0a2dd71fbbe0/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.848614+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:465608aa-1337-4357-9f22-21a746b970a7/decision", "duration_ms": 16, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.849202+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:465608aa-1337-4357-9f22-21a746b970a7/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.975364+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 9, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.975960+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.987028+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules", "duration_ms": 10, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:26.987586+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/c34dbc6b-d841-4a86-88e5-ee7b1fce8703/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/3463a743-0cdb-4e12-a141-0a2dd71fbbe0/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:465608aa-1337-4357-9f22-21a746b970a7/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+_ test_new_weekly_source_cancels_queued_notice_without_rewriting_published_shift _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x112749e10>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112da3890>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1197d1640>
+
+    def test_new_weekly_source_cancels_queued_notice_without_rewriting_published_shift(
+        schedule_client, app_conn_factory
+    ):
+        state = _initial(schedule_client, app_conn_factory)
+        before = _publication(state)
+        result = state.client.put(
+            f"/v1/schedules/cycles/{state.prepared['cycle_id']}/availability/me",
+            headers=_auth("staff-a"),
+            json={
+                "expected_version": 1,
+                "available_windows": [
+                    {"start_at": "2026-07-13T00:00:00Z", "end_at": "2026-07-13T06:00:00Z"}
+                ],
+                "idempotency_key": "revision:new-availability",
+            },
+        )
+        assert result.status_code == 200, result.text
+        assert _publication(state) == before
+>       assert (
+            state.admin.execute("SELECT status FROM notification_deliveries").fetchone()["status"]
+            == "cancelled"
+        )
+E       AssertionError: assert 'queued' == 'cancelled'
+E         
+E         - cancelled
+E         + queued
+
+test/integration/test_schedule_confirmed_revision_pg.py:399: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:27:27.563833+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles", "duration_ms": 100, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.564405+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.575060+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me", "duration_ms": 10, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.575605+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.589646+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/drafts", "duration_ms": 13, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.590166+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.841765+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "method": "POST", "path": "/v1/schedules/drafts/c81ba04d-41a2-4273-aaeb-708e25bbf6d1/approval-request", "duration_ms": 141, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.842435+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/c81ba04d-41a2-4273-aaeb-708e25bbf6d1/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.931211+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:71180951-4586-4c4e-8034-02d75f890cda/decision", "duration_ms": 18, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:27.931829+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:71180951-4586-4c4e-8034-02d75f890cda/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:28.058858+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/schedules/me", "duration_ms": 8, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:28.059477+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:27:28.068686+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "PUT", "path": "/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me", "duration_ms": 8, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:27:28.069209+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/c81ba04d-41a2-4273-aaeb-708e25bbf6d1/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:71180951-4586-4c4e-8034-02d75f890cda/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/13893d2e-62cf-4db5-8618-a1ee0dfb6317/availability/me "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.31s setup    test/integration/test_schedule_confirmed_revision_pg.py::test_revision_requires_new_schema_and_preserves_old_publication_until_approved
+0.71s call     test/integration/test_schedule_confirmed_revision_pg.py::test_revision_requires_new_schema_and_preserves_old_publication_until_approved
+0.69s call     test/integration/test_schedule_confirmed_revision_pg.py::test_changed_time_with_same_assignment_id_atomically_replaces_owned_rows_and_retains_receipts
+0.69s call     test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[end_at=end_at+interval '5 minutes']
+0.68s call     test/integration/test_schedule_confirmed_revision_pg.py::test_two_approvals_for_one_revision_cannot_materialize_two_publications
+0.68s call     test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[shift_id='manual:changed-reference']
+0.67s call     test/integration/test_schedule_confirmed_revision_pg.py::test_new_source_after_revision_approval_preserves_prior_publication
+0.61s call     test/integration/test_schedule_confirmed_revision_pg.py::test_new_draft_does_not_recall_sent_or_delivered_evidence[delivered]
+0.61s call     test/integration/test_schedule_confirmed_revision_pg.py::test_new_weekly_source_cancels_queued_notice_without_rewriting_published_shift
+0.60s call     test/integration/test_schedule_confirmed_revision_pg.py::test_new_draft_does_not_recall_sent_or_delivered_evidence[sent]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_revision_requires_new_schema_and_preserves_old_publication_until_approved
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_changed_time_with_same_assignment_id_atomically_replaces_owned_rows_and_retains_receipts
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_assignment_collision_rolls_back_entire_new_confirmation
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[end_at=end_at+interval '5 minutes']
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_altered_prior_row_refuses_revision_without_overwriting_manual_change[shift_id='manual:changed-reference']
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_new_source_after_revision_approval_preserves_prior_publication
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_new_draft_cancels_only_its_prior_queued_schedule_notice
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_two_approvals_for_one_revision_cannot_materialize_two_publications
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_revision_provenance_is_paired_and_tenant_bound
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_published_draft_is_history_not_another_pending_approval_card
+FAILED test/integration/test_schedule_confirmed_revision_pg.py::test_new_weekly_source_cancels_queued_notice_without_rewriting_published_shift
+11 failed, 2 passed, 1 warning in 16.15s

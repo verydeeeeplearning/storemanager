@@ -1338,6 +1338,31 @@ input[type="checkbox"], input[type="radio"] {
 .staff-card { display: grid; gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .staff-card-title { margin: 0; font-size: 14px; font-weight: var(--w-title); }
 
+/* Staff schedule: compact month overview; exact self-scoped detail stays below the calendar. */
+.staff-calendar-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.staff-calendar-heading h2 { font-size: var(--t-lead); font-variant-numeric: tabular-nums; }
+.staff-calendar-navigation { display: flex; align-items: center; gap: var(--s-1); }
+.staff-calendar-nav, .staff-calendar-today { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); cursor: pointer; }
+.staff-calendar-nav { width: 40px; font-size: var(--t-h2); }
+.staff-calendar-today { padding: 0 var(--s-3); font-size: var(--t-sm); font-weight: var(--w-strong); }
+.staff-calendar-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); margin: 0; color: var(--sub); font-size: var(--t-caption); }
+.staff-calendar-legend span:first-child { color: var(--brand-dark); }
+.staff-calendar-legend span:nth-child(2) { color: var(--ink); }
+.staff-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+.staff-calendar-weekday { padding: var(--s-2) 0; text-align: center; color: var(--sub); font-size: var(--t-caption); }
+.staff-calendar-day { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); min-width: 0; min-height: 76px; padding: var(--s-1) 0; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--panel); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.staff-calendar-date { font-size: var(--t-sm); font-weight: var(--w-strong); }
+.staff-calendar-day[aria-current='date'] .staff-calendar-date { text-decoration: underline; text-underline-offset: 4px; }
+.staff-calendar-day[aria-pressed='true'] { border-color: var(--brand-dark); background: var(--brand-bg); }
+.staff-calendar-day:disabled { cursor: default; color: var(--sub); }
+.staff-calendar-events { display: grid; gap: var(--s-1); font-size: var(--t-caption); line-height: 1.3; white-space: nowrap; }
+.staff-calendar-shift { color: var(--brand-dark); font-weight: var(--w-strong); }
+.staff-calendar-vacancy { color: var(--ink); }
+.staff-calendar-request { flex-wrap: wrap; gap: var(--s-2); }
+.staff-calendar-request > span { font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.staff-calendar-request .button { padding: var(--s-2) var(--s-3); }
+
+
 /*
   절 제목 — `h1` 바로 아래 층 (PLAN_59 Phase 9 · 리뷰 D-09).
 

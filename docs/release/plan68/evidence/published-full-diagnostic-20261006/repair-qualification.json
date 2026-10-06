@@ -1,0 +1,6 @@
+{
+  "checks": "163passed/0skip/40.49s; actual sensors and ACK database lifecycle",
+  "source_unchanged": true,
+  "log_sha256": "495c57d1970a56bc709bd8848fb64d656a75173f3000de0eed9558c8f05f7591",
+  "qualification": "Includes ACK26 tests already present in earlier253 scope; no overlapping total addition. All original binary25MB/4MB assertions unchanged; literal/phantom route check added. No product authorization guard weakened."
+}

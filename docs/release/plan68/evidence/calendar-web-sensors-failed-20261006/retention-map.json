@@ -1,0 +1,93 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/freeze.json",
+    "retained": "freeze.json.gz",
+    "source_sha256": "fc219c1bc16daff059a9b0499c2843a23d09c83def494a0a2abd45965e19cf2d",
+    "retained_sha256": "6dfc8cab4dd5ef3906396c58fb613a31ed956e5e3c6083f76d6113a97f255237",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/freeze_source.py",
+    "retained": "freeze_source.py.txt",
+    "source_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+    "retained_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/full-run.txt",
+    "retained": "full-run.txt",
+    "source_sha256": "f7e4383098b7270a00cde916409de0708b5748e78980619f78ad17ff150eb08f",
+    "retained_sha256": "f7e4383098b7270a00cde916409de0708b5748e78980619f78ad17ff150eb08f",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/next-env-before.d.ts.txt",
+    "retained": "next-env-before.d.ts.txt",
+    "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+    "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/node-reports/backend-20261006T010750655401Z-54692.json",
+    "retained": "node-reports/backend-20261006T010750655401Z-54692.json.gz",
+    "source_sha256": "19371ac820f87818fc1684ff9fdb30c726575eb75ea107f7e39634ea4bd4a608",
+    "retained_sha256": "970a60d3e9db20098b8606253ac79f92bd5c32670d92e574bed62278b94a7e98",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/node-reports/backend-20261006T010926710010Z-55655.json",
+    "retained": "node-reports/backend-20261006T010926710010Z-55655.json",
+    "source_sha256": "0f7c8df6ae7e402661b5c70a1f5e7e0751acb2e6cc26e27a7eb90f7bfcf229c9",
+    "retained_sha256": "0f7c8df6ae7e402661b5c70a1f5e7e0751acb2e6cc26e27a7eb90f7bfcf229c9",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/node-reports/backend-20261006T010927187763Z-55657.json",
+    "retained": "node-reports/backend-20261006T010927187763Z-55657.json",
+    "source_sha256": "b360b2518878bc775f951c7b2af6b7d14d3ccff4b0fc044eba3647de5c12e77e",
+    "retained_sha256": "b360b2518878bc775f951c7b2af6b7d14d3ccff4b0fc044eba3647de5c12e77e",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/plugin/plan68_resume_reports.py",
+    "retained": "plugin/plan68_resume_reports.py.txt",
+    "source_sha256": "6dbeb2a3d9f4d3a34d51373e3002efddc57e9aa4f3ba1b2e48b8a757df1327a1",
+    "retained_sha256": "6dbeb2a3d9f4d3a34d51373e3002efddc57e9aa4f3ba1b2e48b8a757df1327a1",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/result.json",
+    "retained": "result.json",
+    "source_sha256": "177109fb80b8e9717558deb9f41f65f4137e8b7b7318a11a2caf1a0ab50d96d3",
+    "retained_sha256": "177109fb80b8e9717558deb9f41f65f4137e8b7b7318a11a2caf1a0ab50d96d3",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/run.py",
+    "retained": "run.py.txt",
+    "source_sha256": "b47e5f2bc70d9aea65ba690500c8adf73d7233a91405ffcaf85b089423b077f5",
+    "retained_sha256": "b47e5f2bc70d9aea65ba690500c8adf73d7233a91405ffcaf85b089423b077f5",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/globals.css",
+    "retained": "source-before/web/app/globals.css.txt",
+    "source_sha256": "1c5f2e0473c915db6b9e102f51b1ba4e22d09dd9d1857e2106f34837050492cd",
+    "retained_sha256": "1c5f2e0473c915db6b9e102f51b1ba4e22d09dd9d1857e2106f34837050492cd",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffSchedule.tsx",
+    "retained": "source-before/web/components/StaffSchedule.tsx.txt",
+    "source_sha256": "1ad18d1dd764775bb8ea6e569bdba62dc35370fa3f279e45061d94eee02120f3",
+    "retained_sha256": "1ad18d1dd764775bb8ea6e569bdba62dc35370fa3f279e45061d94eee02120f3",
+    "lossless_verified": true
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/ScheduleParticipantAcknowledgement.tsx",
+    "retained": "source-before/web/components/ScheduleParticipantAcknowledgement.tsx.txt",
+    "source_sha256": "fff3b2fff09c9c0eb4206fa3d7d074f7e2f0d39705aeabbffce59cc014f2710d",
+    "retained_sha256": "fff3b2fff09c9c0eb4206fa3d7d074f7e2f0d39705aeabbffce59cc014f2710d",
+    "lossless_verified": true
+  }
+]

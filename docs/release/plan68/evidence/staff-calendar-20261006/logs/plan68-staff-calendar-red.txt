@@ -1,0 +1,761 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| components/StaffSchedule.calendar.test.tsx (5 tests | 5 failed) 4073ms
+     × requests the complete month and groups the UTC-night shift on its KST day 1015ms
+     × shows only the selected date requests, preserving each self response address 1004ms
+     × hides stale October rows immediately and ignores a late November read after returning to today 1003ms
+     × marks a failed month as unconfirmed data, with disabled dates and explicit retry 46ms
+     × moves correctly across year and leap-February without querying padded adjacent dates 1004ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| components/StaffSchedule.calendar.test.tsx > staff month calendar and exact selected-day detail > requests the complete month and groups the UTC-night shift on its KST day
+TestingLibraryElementError: Unable to find role="button" and name `/10월 9일.*근무 1건/`
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.calendar.test.tsx:33:30
+     31|   it('requests the complete month and groups the UTC-night shift on it…
+     32|     const fn = stub(); render(<StaffSchedule />);
+     33|     const day = await screen.findByRole('button', { name: /10월 9일.*근무 …
+       |                              ^
+     34|     expect(within(calendar()).getAllByRole('button', { name: /10월 .*일/…
+     35|     expect(fn.mock.calls.some(([url]) => String(url).includes('dateFro…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |components| components/StaffSchedule.calendar.test.tsx > staff month calendar and exact selected-day detail > shows only the selected date requests, preserving each self response address
+TestingLibraryElementError: Unable to find role="button" and name `/10월 5일.*공석 1건/`
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.calendar.test.tsx:44:34
+     42|   it('shows only the selected date requests, preserving each self resp…
+     43|     stub(); render(<StaffSchedule />);
+     44|     fireEvent.click(await screen.findByRole('button', { name: /10월 5일.…
+       |                                  ^
+     45|     expect((await screen.findByRole('link', { name: '내 응답 확인' })).getA…
+     46|     fireEvent.click(screen.getByRole('button', { name: /10월 8일.*공석 1건/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |components| components/StaffSchedule.calendar.test.tsx > staff month calendar and exact selected-day detail > hides stale October rows immediately and ignores a late November read after returning to today
+TestingLibraryElementError: Unable to find role="button" and name `/10월 9일.*근무 1건/`
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 9일 (금)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m01:30 – 05:00[0m
+              [0m · 휴게 30분[0m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 관련 공석[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"gate-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 5일 (월)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"gate-row"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"support-thread"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0m10월 8일 (목)[0m
+            [36m</b>[39m
+            [36m<span>[39m
+              [0m17:00 – 21:00[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"button secondary"[39m
+            [33mhref[39m=[32m"/work/vacancies/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"[39m
+          [36m>[39m
+            [0m내 응답 확인[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m요청마다 본인에게 허용된 응답과 최신 상태를 확인할 수 있습니다. 응답은 근무표 확정과 별개입니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.calendar.test.tsx:55:18
+     53|     stub(async (url) => url.includes('dateFrom=2026-11-01') ? late : j…
+     54|     render(<StaffSchedule />);
+     55|     await screen.findByRole('button', { name: /10월 9일.*근무 1건/ });
+       |                  ^
+     56|     fireEvent.click(screen.getByRole('button', { name: '다음 달' }));
+     57|     expect(screen.queryByRole('button', { name: /10월 9일/ })).toBeNull(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |components| components/StaffSchedule.calendar.test.tsx > staff month calendar and exact selected-day detail > marks a failed month as unconfirmed data, with disabled dates and explicit retry
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name `/10월 9일/`
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "이번 주 근무 (10월 5일 (월) – 10월 11일 (일))":
+  [36m<h2[39m
+    [33mclass[39m=[32m"staff-card-title"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"shell-warn"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"shell-warn"[39m
+      [36m>[39m
+        [0m근무표를 불러오지 못했습니다. [0m
+        [36m<b>[39m
+          [0m근무가 없는 것이 아니라 확인하지 못한 것[0m
+        [36m</b>[39m
+        [0m입니다. 잠시 후 다시 열어 주세요.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/StaffSchedule.calendar.test.tsx:70:20
+     68|     render(<StaffSchedule />);
+     69|     await screen.findByText(/근무가 없는 것이 아니라 확인하지 못한 것/);
+     70|     expect((screen.getByRole('button', { name: /10월 9일/ }) as HTMLButt…
+       |                    ^
+     71|     expect(screen.queryByText('이 날짜에 표시할 확정 근무가 없습니다.')).toBeNull();
+     72|     fails = false;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |components| components/StaffSchedule.calendar.test.tsx > staff month calendar and exact selected-day detail > moves correctly across year and leap-February without querying padded adjacent dates
+TestingLibraryElementError: Unable to find an element with the text: 2028년 2월. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m1월 31일 (월)[0m
+        [0m – [0m
+        [0m2월 6일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간의 근무표가 아직 시작되지 않았습니다. 점주나 매장 관리자에게 확인해 주세요.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m1월 31일 (월)[0m
+        [0m – [0m
+        [0m2월 6일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간의 근무표가 아직 시작되지 않았습니다. 점주나 매장 관리자에게 확인해 주세요.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.calendar.test.tsx:79:18
+     77|     vi.setSystemTime(new Date('2028-01-31T16:00:00Z'));
+     78|     const fn = stub(); render(<StaffSchedule />);
+     79|     await screen.findByText('2028년 2월');
+       |                  ^
+     80|     await waitFor(() => expect((screen.getByRole('button', { name: /2월…
+     81|     expect(within(calendar()).getAllByRole('button', { name: /2월 .*일/ …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  09:07:26
+   Duration  4.86s (transform 69ms, setup 94ms, import 99ms, tests 4.07s, environment 479ms)
+

@@ -1,5 +1,6 @@
 import { koreaTimestamp } from '@/lib/attendance-history';
-import { seoulToday } from '@/lib/business-date';
+import { seoulDate, seoulToday } from '@/lib/business-date';
+import { displayTime } from '@/lib/display-date';
 import type { ScheduleCycleView } from '@/lib/ops-deep';
 
 /**
@@ -85,7 +86,8 @@ export type AssignmentDraft = {
   readonly from: string;
   readonly to: string;
   readonly breakMinutes: string;
-};
+
+  readonly role?: string | null;};
 
 export function emptyAssignment(key: string, date: string): AssignmentDraft {
   return { key, staffId: '', date, from: '09:00', to: '18:00', breakMinutes: '60' };
@@ -135,6 +137,7 @@ export type DraftBody = {
   readonly assignments: readonly {
     assignment_id: string;
     staff_id: string;
+    role?: string | null;
     start_at: string;
     end_at: string;
     break_minutes: number;
@@ -168,6 +171,7 @@ export function draftBody(input: {
     assignments.push({
       assignment_id: row.key,
       staff_id: row.staffId,
+      ...(row.role !== undefined ? { role: row.role } : {}),
       start_at: start,
       end_at: end,
       break_minutes: Number(row.breakMinutes),
@@ -220,4 +224,40 @@ export function authoringOutcome(
     return { kind: 'denied', message: '근무표를 만들 권한이 없습니다.' };
   }
   return { kind: 'failed', message: '보내지 못했습니다. 입력을 확인한 뒤 다시 시도해 주세요.' };
+}
+
+
+/** Strictly load this store/cycle/version; malformed history cannot become an empty replacement. */
+export function revisionAssignments(payload: unknown, cycle: ScheduleCycleView, storeId: string): readonly AssignmentDraft[] | null {
+  const object = (v: unknown): Record<string, unknown> | null => typeof v === 'object' && v !== null && !Array.isArray(v)
+    ? v as Record<string, unknown> : null;
+  const data = object(object(payload)?.data), head = object(data?.cycle);
+  if (!head || head.id !== cycle.id || head.store_id !== storeId || head.current_draft_version !== cycle.currentDraftVersion
+    || (cycle.confirmedVersion !== undefined && head.confirmed_version !== cycle.confirmedVersion)
+    || cycle.status === 'confirmed' && head.confirmed_version !== cycle.currentDraftVersion
+    || !Array.isArray(data?.versions)) return null;
+  const candidates = data.versions.map(object).filter((version) => version?.version === cycle.currentDraftVersion);
+  if (candidates.length !== 1 || !candidates[0] || !Array.isArray(candidates[0].assignments)
+    || !Array.isArray(candidates[0].uncovered_slots) || candidates[0].uncovered_slots.length !== 0) return null;
+  const weekEnd = new Date(`${cycle.weekStart}T12:00:00Z`);
+  if (!Number.isFinite(weekEnd.valueOf())) return null;
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
+  const rows: AssignmentDraft[] = [], keys = new Set<string>();
+  for (const raw of candidates[0].assignments) {
+    const assignment = object(raw);
+    if (!assignment || typeof assignment.assignment_id !== 'string' || !assignment.assignment_id
+      || keys.has(assignment.assignment_id) || typeof assignment.staff_id !== 'string' || !assignment.staff_id
+      || typeof assignment.start_at !== 'string' || typeof assignment.end_at !== 'string'
+      || typeof assignment.break_minutes !== 'number' || !Number.isInteger(assignment.break_minutes)
+      || assignment.break_minutes < 0 || assignment.role !== undefined && assignment.role !== null && typeof assignment.role !== 'string') return null;
+    const start = new Date(assignment.start_at), end = new Date(assignment.end_at);
+    if (!Number.isFinite(start.valueOf()) || !Number.isFinite(end.valueOf()) || start >= end || seoulDate(start) !== seoulDate(end)) return null;
+    const day = seoulDate(start);
+    if (day < cycle.weekStart || day >= seoulDate(weekEnd)) return null;
+    const from = displayTime(start), to = displayTime(end); if (!from || !to) return null;
+    keys.add(assignment.assignment_id);
+    rows.push({key:assignment.assignment_id,staffId:assignment.staff_id,date:seoulDate(start),from,to,
+      breakMinutes:String(assignment.break_minutes), ...(assignment.role !== undefined ? { role: assignment.role as string | null } : {})});
+  }
+  return rows.length > 0 && assignmentIssues(rows).length === 0 ? rows : null;
 }

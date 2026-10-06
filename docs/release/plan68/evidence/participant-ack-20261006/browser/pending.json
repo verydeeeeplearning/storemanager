@@ -1,0 +1,12 @@
+{
+  "execution": "not_run",
+  "requirements": [
+    "caller full completed exit0",
+    "canonical revision accepted",
+    "canonical ACK actual PG related completed exit0",
+    "0161 applied only to named synthetic browser DB"
+  ],
+  "no_seed_reset": true,
+  "ledger_writes": "explicit actual browser POST only",
+  "external_delivery": false
+}

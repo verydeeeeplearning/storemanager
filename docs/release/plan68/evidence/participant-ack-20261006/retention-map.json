@@ -1,0 +1,799 @@
+{
+  "at": "2026-10-06T00:14:17.999845+00:00",
+  "external_archive": "external-history.tar.gz",
+  "external_archive_sha256": "c1def0435bd7692f78678f204b3d53ee804604e91df433c8813ac64760d9c687",
+  "external_archive_lossless_verified": true,
+  "external_members": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/.gitignore",
+      "archive_member": ".ruff_cache/.gitignore",
+      "bytes": 35,
+      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/0.15.20/10287034330176747424",
+      "archive_member": ".ruff_cache/0.15.20/10287034330176747424",
+      "bytes": 162,
+      "sha256": "1122f4eb992d26348990d34a48ef2f47286433f3d884954497a4ab74d03375ed"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/0.15.20/16964273904524885987",
+      "archive_member": ".ruff_cache/0.15.20/16964273904524885987",
+      "bytes": 203,
+      "sha256": "c4d2e4e4c745822fa3932109db14cce1a94a5ad9db68158bcc6a40bd8fe733d7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/0.15.20/3335648356304472941",
+      "archive_member": ".ruff_cache/0.15.20/3335648356304472941",
+      "bytes": 174,
+      "sha256": "5db36e4cf137974a0c35d6e26ee0c988c9b6ef090022820d1c0073ad19f5a153"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/0.15.20/7976382096679473664",
+      "archive_member": ".ruff_cache/0.15.20/7976382096679473664",
+      "bytes": 154,
+      "sha256": "2df9e0eb728dc1a4ff8aa3a934477431406e7b54fc1cc72e40e9ec746cd9cd19"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/0.15.20/8412078907961620728",
+      "archive_member": ".ruff_cache/0.15.20/8412078907961620728",
+      "bytes": 150,
+      "sha256": "5835d30d14f8c3fbe0bb59de1106ab348c8d0a82051f700f01b8bf39370b2424"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.ruff_cache/CACHEDIR.TAG",
+      "archive_member": ".ruff_cache/CACHEDIR.TAG",
+      "bytes": 43,
+      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.vite-baseline/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "archive_member": ".vite-baseline/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "bytes": 330,
+      "sha256": "fa0edb2c6edfc37c1ebbbffedc844a27799bb4f7247dfb4e0baaf51097120392"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/.vite-candidate/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "archive_member": ".vite-candidate/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "bytes": 900,
+      "sha256": "7524d445e0be52d2ad613c9bcdd0e05c3b9485ecdfa3264a4214ea3b301fe089"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/add_ack_races.py",
+      "archive_member": "add_ack_races.py",
+      "bytes": 7375,
+      "sha256": "c77a2756ee5e7637db601995402b32db64e09b4456805dc2d4202c3b29c8d3ad"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/api-baseline.json",
+      "archive_member": "api-baseline.json",
+      "bytes": 956,
+      "sha256": "7c9a060a6308086ff2454c205c2da873fea71c04f4be214949a1b9ea5f8c9516"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/apply-browser-migration.py",
+      "archive_member": "apply-browser-migration.py",
+      "bytes": 2132,
+      "sha256": "84ed108a336236299197b07795c205725dc8d4f9d36fd8d212900c46f213e938"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/apply.py",
+      "archive_member": "apply.py",
+      "bytes": 3917,
+      "sha256": "e42e1bbef19648cf1d0919095051c90170a97dbed18dacb1c599eb217b48a0c9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/bff-revision-rebase-20261005.json",
+      "archive_member": "bff-revision-rebase-20261005.json",
+      "bytes": 345,
+      "sha256": "65301faba05ca408afbbbf7892ab9809e0aa1c83ab7f8b7ee4e36ee0d0390319"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/participant-ack.json",
+      "archive_member": "browser/artifacts/participant-ack.json",
+      "bytes": 21762,
+      "sha256": "9998cb620fe4688c2de1942b20c3378f139b05c71252d1f27d8cc72f8ced8835"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/report/index.html",
+      "archive_member": "browser/artifacts/report/index.html",
+      "bytes": 531018,
+      "sha256": "0e5da38907308aa7a6909e1f684e4732a3bd589434b839db9a250a0899b5b528"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/results/.last-run.json",
+      "archive_member": "browser/artifacts/results/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/staff-explicit-ack.png",
+      "archive_member": "browser/artifacts/staff-explicit-ack.png",
+      "bytes": 160266,
+      "sha256": "63d63cdd646808421e5bba1c4d6d098ee917251babe6ba52f8793dc050df660c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/browser1-result.json",
+      "archive_member": "browser/browser1-result.json",
+      "bytes": 388668,
+      "sha256": "7572c598dfe600b24f07257a1d8e279cab5ac480323891c0153b20cd7a70a33a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/browser1.txt",
+      "archive_member": "browser/browser1.txt",
+      "bytes": 6729,
+      "sha256": "8bf8d32c764056ba2b0c0c0c6d5a157001de6decaff95c04d2ba1a1778192216"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/fixtures/participant_ack.py",
+      "archive_member": "browser/fixtures/participant_ack.py",
+      "bytes": 1427,
+      "sha256": "9e1868477b18496e7edde174ebe37df356f8bf521e4acd3ef360cfdfc070c98e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/pending.json",
+      "archive_member": "browser/pending.json",
+      "bytes": 344,
+      "sha256": "3623269dcab6d2b0e7c17227099997de290f1450342c52eb3899197a76450a64"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/playwright.config.ts",
+      "archive_member": "browser/playwright.config.ts",
+      "bytes": 624,
+      "sha256": "0368e4a17e83ad5ae5e4bd558129582d9a4884eee3e0216c782bc5c392d29314"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/run.py",
+      "archive_member": "browser/run.py",
+      "bytes": 3497,
+      "sha256": "76a5f05fb79594ed59a19558331a6b26ffc06d3ddf2b4fc4bf91a73211a85d96"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/tests/participant-ack.spec.ts",
+      "archive_member": "browser/tests/participant-ack.spec.ts",
+      "bytes": 6294,
+      "sha256": "a8dcb5cb72c54ae322de1354881d281ed82d52e8f21ca49daddee8a09a43c073"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser-migration-result.json",
+      "archive_member": "browser-migration-result.json",
+      "bytes": 437,
+      "sha256": "e110dd94d52f792905471d0b2e85739a0b64a28cf6aaac80d998afa1b84cd087"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/build_api.py",
+      "archive_member": "build_api.py",
+      "bytes": 7106,
+      "sha256": "347e338553fedf430f2caa87658b194c790451b00aecee78df031ccec5150717"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/build_web.py",
+      "archive_member": "build_web.py",
+      "bytes": 5216,
+      "sha256": "e72f6c2ab7354b08263473a9291ffc18a15a177c441c50da87a7052208df657b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/candidate-files.json",
+      "archive_member": "candidate-files.json",
+      "bytes": 461,
+      "sha256": "dec12c24d092f7cf13fe8e6dbf3fbc4e33263afff12baf0223766f1b192397bd"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/candidate-readiness.json",
+      "archive_member": "candidate-readiness.json",
+      "bytes": 525,
+      "sha256": "7cc0b3d96d50999325135a7c61b90891fcb4ad68228dfea9ea1882b16d5355db"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/canonical-green-applied.json",
+      "archive_member": "canonical-green-applied.json",
+      "bytes": 3369,
+      "sha256": "cfce5739c2f413d384d633dff3e2f3e239e689f243f4261dca51e717db1edbf9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/canonical-red-applied.json",
+      "archive_member": "canonical-red-applied.json",
+      "bytes": 981,
+      "sha256": "3a2af44dc3350d459e69e074256c6b9184bddeb09ecb6f98f74631dd8ee932da"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/canonical-related-result.json",
+      "archive_member": "canonical-related-result.json",
+      "bytes": 7941,
+      "sha256": "aeff667d7cd38ac1dbaef77f8ce064860f8980d265039e0165b29c1df810fb0e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/design.md",
+      "archive_member": "design.md",
+      "bytes": 2146,
+      "sha256": "76e51f6c0f4c977d8971aac89a8c2266e1455a3f0c11338fdea1b4d47496c27d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/early-run-qualification.json",
+      "archive_member": "early-run-qualification.json",
+      "bytes": 629,
+      "sha256": "0b8178d0f1775fcf216a8e4f834b390f8b36e291cd56bfc6deb05f70eee5b4cf"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/domain/entities/schedule_acknowledgement.py",
+      "archive_member": "implementation/src/domain/entities/schedule_acknowledgement.py",
+      "bytes": 2326,
+      "sha256": "50f665d769d3f99a7032ba79f9ebd800ffbc8d3f9258df5805ade8025346f76a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/domain/interfaces/ports/__init__.py",
+      "archive_member": "implementation/src/domain/interfaces/ports/__init__.py",
+      "bytes": 13081,
+      "sha256": "96c9c4f3254b2dcaebc38fe5ee0a52197a87fda470211d815821c3905987c047"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/domain/interfaces/ports/schedule_acknowledgements.py",
+      "archive_member": "implementation/src/domain/interfaces/ports/schedule_acknowledgements.py",
+      "bytes": 906,
+      "sha256": "acd993cfde073aee4725b7667fb3dd7b05757aa2d4d0af38f27c0135f15a35bc"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/infrastructure/api/schedules.py",
+      "archive_member": "implementation/src/infrastructure/api/schedules.py",
+      "bytes": 211427,
+      "sha256": "9e96dffb79167fe136e54a799f2344ea6d1d1814f1238495bc742066145ea294"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/infrastructure/composition/parts.py",
+      "archive_member": "implementation/src/infrastructure/composition/parts.py",
+      "bytes": 157521,
+      "sha256": "89134ec407ca6c372c176efc68a76e59c8f2dc05f1713fb91ed644d51abcc77a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/infrastructure/persistence/migrations/0161_schedule_participant_acknowledgements.sql",
+      "archive_member": "implementation/src/infrastructure/persistence/migrations/0161_schedule_participant_acknowledgements.sql",
+      "bytes": 3898,
+      "sha256": "8d676dc54600cb25a5325228395fab379586bd3c926ab88c849d2ac76c1590ac"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/src/infrastructure/persistence/schedule_acknowledgements.py",
+      "archive_member": "implementation/src/infrastructure/persistence/schedule_acknowledgements.py",
+      "bytes": 14895,
+      "sha256": "6e0732796708266a5449bbaf2dbf7ba356364b902e22f1bec89b57899fe0199c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/test/unit/domain/test_runtime_contracts.py",
+      "archive_member": "implementation/test/unit/domain/test_runtime_contracts.py",
+      "bytes": 65590,
+      "sha256": "5234e0a76241fdda04f67f8b0cac536a0c69f8b2f64a54eedf8d190c72116bad"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/web/app/api/schedules/[[...operation]]/route.ts",
+      "archive_member": "implementation/web/app/api/schedules/[[...operation]]/route.ts",
+      "bytes": 4764,
+      "sha256": "9b35d76ed97f80b915e28b988304968980a8271c32c585700381fd445e40bd6b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/web/components/ScheduleParticipantAcknowledgement.tsx",
+      "archive_member": "implementation/web/components/ScheduleParticipantAcknowledgement.tsx",
+      "bytes": 6761,
+      "sha256": "fff3b2fff09c9c0eb4206fa3d7d074f7e2f0d39705aeabbffce59cc014f2710d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/web/components/StaffSchedule.tsx",
+      "archive_member": "implementation/web/components/StaffSchedule.tsx",
+      "bytes": 7606,
+      "sha256": "6bd95d5f32d499c0ae80da9082cbfb95ab6f744436191f58cd139e04f72b57be"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/web/lib/manager-bff.ts",
+      "archive_member": "implementation/web/lib/manager-bff.ts",
+      "bytes": 64856,
+      "sha256": "21bbfd7578a652deef6168299b62fefbc02c4f5bae34a81709e9f45acf141b4b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/implementation/web/lib/schedule-acknowledgement.ts",
+      "archive_member": "implementation/web/lib/schedule-acknowledgement.ts",
+      "bytes": 4513,
+      "sha256": "7603e8901e3738d893cd85c1629f405ef97162c1a601650cb323daf5d065c246"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/prepare_apply.py",
+      "archive_member": "prepare_apply.py",
+      "bytes": 5619,
+      "sha256": "57f2ff54bc7b813384fdbd9bfb68c86339adb9a54a92b805550dd109eedbd291"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/prepare_browser.py",
+      "archive_member": "prepare_browser.py",
+      "bytes": 2616,
+      "sha256": "3ba0ae637243f35d6c3c34e270cf238aa532b33a800c1ecc4a189c8fb6181b4e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/prepare_related_ui.py",
+      "archive_member": "prepare_related_ui.py",
+      "bytes": 1643,
+      "sha256": "89bd577953b14b0a76abd16eab29ab25ad00fb84b92dcfb5658e44e5003b4142"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/related-import-map.json",
+      "archive_member": "related-import-map.json",
+      "bytes": 1235,
+      "sha256": "b4fd37bf8603e9ddb0f3e16393fa496a656dea7961c41d48f30fea113657be33"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/revision-api-predecessor.py.txt",
+      "archive_member": "revision-api-predecessor.py.txt",
+      "bytes": 206406,
+      "sha256": "7b6a07bc32ed1d3b4442d2cf12e77f0706f3bb88f683e1dcd22f442c3ab76f8d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/revision-rebase-20261005.json",
+      "archive_member": "revision-rebase-20261005.json",
+      "bytes": 719,
+      "sha256": "c3cdd495c4a781acdfab15ef643373f6f0f895adfc3d49599fa1a10f14698a2d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/run_pg.py",
+      "archive_member": "run_pg.py",
+      "bytes": 3947,
+      "sha256": "258dc4de2a1d29991be3db9fdad95943fbb8c38d57745c243b80149284cac725"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/run_related_ui.py",
+      "archive_member": "run_related_ui.py",
+      "bytes": 1828,
+      "sha256": "466aa6c122c050ce786b45b6f332ff8a21d2887c4d3f7fdc55c7753053b7ef68"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/run_ui.py",
+      "archive_member": "run_ui.py",
+      "bytes": 1808,
+      "sha256": "193a8d2018462e9277eef9e7aa62d410a376659c3a36a026f2be694a6d17c30f"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/static3.txt",
+      "archive_member": "static3.txt",
+      "bytes": 45,
+      "sha256": "b2a588b384f6be753eae1fb893b49b0d33c4931e8a39c6576453bcf908d6e1ed"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/ScheduleParticipantAcknowledgement.context.test.tsx",
+      "archive_member": "tests/ScheduleParticipantAcknowledgement.context.test.tsx",
+      "bytes": 3630,
+      "sha256": "e519119f8f5a3ae62242e88613d0a0a5f0de3e79266143317e4012e573437be2"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/StaffSchedule.acknowledgement.test.tsx",
+      "archive_member": "tests/StaffSchedule.acknowledgement.test.tsx",
+      "bytes": 7408,
+      "sha256": "bead3a6fcebeb418099eef6101988bcc2c4be2b11d0726ac8f516b74574dd43e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/copied-related-0.test.tsx",
+      "archive_member": "tests/copied-related-0.test.tsx",
+      "bytes": 1967,
+      "sha256": "c9874bc52f87c1f8763e4e6ecf3b488de9857fb1a912c8043f11b4d441cf3ee2"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/copied-related-1.test.ts",
+      "archive_member": "tests/copied-related-1.test.ts",
+      "bytes": 7249,
+      "sha256": "af1a62b743e48d667060d01f77ed390b6c8c8a1aaa1c13de8807944f2a56d899"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/copied-related-2.test.ts",
+      "archive_member": "tests/copied-related-2.test.ts",
+      "bytes": 28199,
+      "sha256": "e842e76ae639750a9c6ce3b178332aa28336aeea2a70ca9e373b5ec2f55ed7b6"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/schedule-acknowledgement-route.test.ts",
+      "archive_member": "tests/schedule-acknowledgement-route.test.ts",
+      "bytes": 3428,
+      "sha256": "6d73d6519d60c7bcda7ceb2a44089b25c440890347dfc6097ed8445690730e54"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/test_schedule_participant_acknowledgement_pg.py",
+      "archive_member": "tests/test_schedule_participant_acknowledgement_pg.py",
+      "bytes": 16317,
+      "sha256": "10bb59b1851e40df975fc95fa3dee7f2df9804a425f152df76dfb1e8ba08eef0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tests/test_schedule_participant_acknowledgement_revision_pg.py",
+      "archive_member": "tests/test_schedule_participant_acknowledgement_revision_pg.py",
+      "bytes": 2305,
+      "sha256": "bcacec60edd162e86b40c7e84d202fda69375cf6971954f59a19a2fd0febb329"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/tsconfig.json",
+      "archive_member": "tsconfig.json",
+      "bytes": 1728,
+      "sha256": "e9c2ac635c0fed3b98c7616bb24b98ddee92d925a1ddbcf56f9a9539a80acab1"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/typecheck1.txt",
+      "archive_member": "typecheck1.txt",
+      "bytes": 865,
+      "sha256": "10febf4ed2928f7c64c8ad1836503c34a63d263dcc944b3be98c5bb93136fc67"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/typecheck2.txt",
+      "archive_member": "typecheck2.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/typecheck3.txt",
+      "archive_member": "typecheck3.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red1-qualification.json",
+      "archive_member": "ui-baseline-red1-qualification.json",
+      "bytes": 248,
+      "sha256": "b3c35a63538248763698b32d31923493247b67ae93a0da4380b1ea30b3d2cac5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red1.json",
+      "archive_member": "ui-baseline-red1.json",
+      "bytes": 2231,
+      "sha256": "d1cd08dd1feed6f1292fed033ae851f25cff77962b6c9bb216296f6cd948ba7b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red1.txt",
+      "archive_member": "ui-baseline-red1.txt",
+      "bytes": 757,
+      "sha256": "ae6c51ec9c6530d5a88eff71f68062bcb23761d159d41fd22e9aa1e81ec7bbd9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red2-qualification.json",
+      "archive_member": "ui-baseline-red2-qualification.json",
+      "bytes": 257,
+      "sha256": "faed1095bea26f18f6568ef286539c733ad1e78cbd443c37321780511f957323"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red2.json",
+      "archive_member": "ui-baseline-red2.json",
+      "bytes": 2231,
+      "sha256": "d1e76ae2ce8eada09c611ca3cd7a6510e8f6fa10e9bd0cb6e19b4a82d97bc91f"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red2.txt",
+      "archive_member": "ui-baseline-red2.txt",
+      "bytes": 757,
+      "sha256": "cbc4f8bb3708157306a6c0a68a46cc753cafa8d44cf44cf5c26c94d137746a83"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red3.json",
+      "archive_member": "ui-baseline-red3.json",
+      "bytes": 2231,
+      "sha256": "4c39af0135e5f22ae496ebd41aa9b99abcc29f0e03f72f5850690ca725f93e85"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-baseline-red3.txt",
+      "archive_member": "ui-baseline-red3.txt",
+      "bytes": 21610,
+      "sha256": "67805c2650c5ce268ec205af05a29a374f6ae92dad501cff4497937d33144dbc"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-baseline-red1.json",
+      "archive_member": "ui-bff-baseline-red1.json",
+      "bytes": 2231,
+      "sha256": "666fbbbb3af6a1f4949c6b78c10999622e760297b15d2dbb16af06ddd6286757"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-baseline-red1.txt",
+      "archive_member": "ui-bff-baseline-red1.txt",
+      "bytes": 26274,
+      "sha256": "dd0fdf30c3b6c2f0d46092bf424560e3f669e480fb6d962235d7eb846fd778b6"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-candidate-green1.json",
+      "archive_member": "ui-bff-candidate-green1.json",
+      "bytes": 2234,
+      "sha256": "c8d926aeb87bac55eefba0cfbd9cae82677cf428203489d790fabe8e1f93ad07"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-candidate-green1.txt",
+      "archive_member": "ui-bff-candidate-green1.txt",
+      "bytes": 1445,
+      "sha256": "e01da62f89ebaebe0aa1a96a499e06912d7f43c2dcfaa527ecba3133b2e2af36"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-candidate-green2.json",
+      "archive_member": "ui-bff-candidate-green2.json",
+      "bytes": 2234,
+      "sha256": "a52a02ed0c51f8676be26cbf05397fb3c62fd2fac4336a07458733fda0978fd4"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-candidate-green2.txt",
+      "archive_member": "ui-bff-candidate-green2.txt",
+      "bytes": 261,
+      "sha256": "b1e996d1e527bb62834df2c801c64c7274b4bd5a6480a1663ce0296018907f9c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-context-candidate-green1.json",
+      "archive_member": "ui-bff-context-candidate-green1.json",
+      "bytes": 2234,
+      "sha256": "276513144af7950b34a695d830b1bf3e361bff108ad70f6a771c5987a4aa8cc5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-bff-context-candidate-green1.txt",
+      "archive_member": "ui-bff-context-candidate-green1.txt",
+      "bytes": 261,
+      "sha256": "37fbc2bca02e4b53ae80ca5d39fe710267092756459a4375dae8cd5c33a96a7d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-candidate-green1.json",
+      "archive_member": "ui-candidate-green1.json",
+      "bytes": 2234,
+      "sha256": "aa18fe83ca0ecb621e556ea8b5b6cc81d3a4137751da158af82f9d4c201df52a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-candidate-green1.txt",
+      "archive_member": "ui-candidate-green1.txt",
+      "bytes": 1512,
+      "sha256": "42a8c95c0a9d7ceec2e0ac2fb0f7b0c29ed29ab0bd8ff74b2f8c0a9c3d8743ee"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-candidate-green2.json",
+      "archive_member": "ui-candidate-green2.json",
+      "bytes": 2234,
+      "sha256": "4673805788c84e8851ac3bbd30f7df76472f89faff9dcb4b3cf75f6a9d86b8ae"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-candidate-green2.txt",
+      "archive_member": "ui-candidate-green2.txt",
+      "bytes": 256,
+      "sha256": "346c7014ba8db6d470f5bc9b6b95a150e406139130e48c2e371b0e1271d75035"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-related-candidate-final1.json",
+      "archive_member": "ui-related-candidate-final1.json",
+      "bytes": 3220,
+      "sha256": "dcbb50b436b8d3f90e05a85f53d5876f6e24eed4a85ca50bd1d87b07dd36efe7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-related-candidate-final1.txt",
+      "archive_member": "ui-related-candidate-final1.txt",
+      "bytes": 261,
+      "sha256": "9c3241e7d20ea58ece21448231b8c074ea2cd5e54ae43125ba90b079d3a525cf"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-related-candidate-green1.json",
+      "archive_member": "ui-related-candidate-green1.json",
+      "bytes": 2258,
+      "sha256": "c79399fb6714ed2b6dbb9d4dcc76bedf7afa1a05e8d3873d64b3fa468b8cb6ae"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/ui-related-candidate-green1.txt",
+      "archive_member": "ui-related-candidate-green1.txt",
+      "bytes": 261,
+      "sha256": "b8aadc86c25dbdbe844393d6babb0db85597f57e5a6452b5abd6464f94a2d393"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/vitest-baseline.config.ts",
+      "archive_member": "vitest-baseline.config.ts",
+      "bytes": 954,
+      "sha256": "cced824b4fe0febd268440a16ad831a651aed4f442a7d0dc91775eca302c86a8"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/vitest-candidate.config.ts",
+      "archive_member": "vitest-candidate.config.ts",
+      "bytes": 2369,
+      "sha256": "f16546f11de172437523f7a4606606064a1d1f36b071d43e767a8c5e2310e9b6"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/vitest-related-candidate.config.ts",
+      "archive_member": "vitest-related-candidate.config.ts",
+      "bytes": 2988,
+      "sha256": "6a6256cdfb233253b763fdbb9ae5cd35fd3b85ae29ceaf45931860f1baf89346"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/web-baseline.json",
+      "archive_member": "web-baseline.json",
+      "bytes": 422,
+      "sha256": "b573c3d3e13e0e1402c36bcc6bbc7713bad3b85998cd2f5f263aa32ba5520fdd"
+    }
+  ],
+  "copies": [
+    {
+      "source": "/tmp/plan68-next-participant-ack-green1-result.json",
+      "retained": "logs/plan68-next-participant-ack-green1-result.json",
+      "source_bytes": 6270,
+      "source_sha256": "367c0caed08969c681be538914a39e67b66ae835446e0f594dd1a1c8e0494685",
+      "retained_sha256": "367c0caed08969c681be538914a39e67b66ae835446e0f594dd1a1c8e0494685",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-green1.log",
+      "retained": "logs/plan68-next-participant-ack-green1.txt",
+      "source_bytes": 5270,
+      "source_sha256": "11f84535443effe18a8c618af97dd02bda030655d10247d8167330d5d7f917c1",
+      "retained_sha256": "11f84535443effe18a8c618af97dd02bda030655d10247d8167330d5d7f917c1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-green2-result.json",
+      "retained": "logs/plan68-next-participant-ack-green2-result.json",
+      "source_bytes": 6270,
+      "source_sha256": "bd4d03ceb8a9aa2c837b3fb7b3810985bef9a44588cca4d81d3f5b7c40b1c818",
+      "retained_sha256": "bd4d03ceb8a9aa2c837b3fb7b3810985bef9a44588cca4d81d3f5b7c40b1c818",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-green2.log",
+      "retained": "logs/plan68-next-participant-ack-green2.txt",
+      "source_bytes": 3363,
+      "source_sha256": "400619afe67b9c0c864a4eb528c1514583dfebe786992456f001c69ae194f014",
+      "retained_sha256": "400619afe67b9c0c864a4eb528c1514583dfebe786992456f001c69ae194f014",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-red-result.json",
+      "retained": "logs/plan68-next-participant-ack-red-result.json",
+      "source_bytes": 4494,
+      "source_sha256": "43b0037ad03534655161896a25dfe6d7db11dabc6c38bdf69a3f5801f60cc9a8",
+      "retained_sha256": "43b0037ad03534655161896a25dfe6d7db11dabc6c38bdf69a3f5801f60cc9a8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-red.log",
+      "retained": "logs/plan68-next-participant-ack-red.txt",
+      "source_bytes": 195072,
+      "source_sha256": "05325825c37ebf4311e1bd7137287e26163ebcf44f58c5ffbfa64bd904302011",
+      "retained_sha256": "05325825c37ebf4311e1bd7137287e26163ebcf44f58c5ffbfa64bd904302011",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-related1-result.json",
+      "retained": "logs/plan68-next-participant-ack-related1-result.json",
+      "source_bytes": 7711,
+      "source_sha256": "679c523a0e00f6cd8ae8e9a99fa5fd44be9c92cbf31d7929bc6030026892f215",
+      "retained_sha256": "679c523a0e00f6cd8ae8e9a99fa5fd44be9c92cbf31d7929bc6030026892f215",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-participant-ack-related1.log",
+      "retained": "logs/plan68-next-participant-ack-related1.txt",
+      "source_bytes": 3402,
+      "source_sha256": "2e5faa5e9d98b733275a1b89636d25c0e5e622e077453b7ab22ecdc52f023782",
+      "retained_sha256": "2e5faa5e9d98b733275a1b89636d25c0e5e622e077453b7ab22ecdc52f023782",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-canonical-green1-result.json",
+      "retained": "logs/plan68-participant-ack-canonical-green1-result.json",
+      "source_bytes": 1526,
+      "source_sha256": "5171572f92769ea7703f11fc70e4ef3c9cfca0324489e0899703f868170dc3ed",
+      "retained_sha256": "5171572f92769ea7703f11fc70e4ef3c9cfca0324489e0899703f868170dc3ed",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-canonical-green1.log",
+      "retained": "logs/plan68-participant-ack-canonical-green1.txt",
+      "source_bytes": 261,
+      "source_sha256": "36491c588e4ed8654f79b33b11e1a8726cefc773d4d3c86e56ba4873f2dc4fb1",
+      "retained_sha256": "36491c588e4ed8654f79b33b11e1a8726cefc773d4d3c86e56ba4873f2dc4fb1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-canonical-red-result.json",
+      "retained": "logs/plan68-participant-ack-canonical-red-result.json",
+      "source_bytes": 839,
+      "source_sha256": "5525d42d9fdef168065d1a1884105bfcf6ce51ee088f3bcd68d6fe57a8f9a457",
+      "retained_sha256": "5525d42d9fdef168065d1a1884105bfcf6ce51ee088f3bcd68d6fe57a8f9a457",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-canonical-red.log",
+      "retained": "logs/plan68-participant-ack-canonical-red.txt",
+      "source_bytes": 25130,
+      "source_sha256": "2519033d1acdf7c74246e647ff86051ab4b4e33b3d68b8d8640591b502508af3",
+      "retained_sha256": "2519033d1acdf7c74246e647ff86051ab4b4e33b3d68b8d8640591b502508af3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-static1.log",
+      "retained": "logs/plan68-participant-ack-static1.txt",
+      "source_bytes": 325,
+      "source_sha256": "932aeae904fa1cdbadbeb408a044eff74c93ca6448fac6d7cac9c045661db5f8",
+      "retained_sha256": "932aeae904fa1cdbadbeb408a044eff74c93ca6448fac6d7cac9c045661db5f8",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-participant-ack-type1.log",
+      "retained": "logs/plan68-participant-ack-type1.txt",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-published-receipt-lint.log",
+      "retained": "logs/plan68-published-receipt-lint.txt",
+      "source_bytes": 38175,
+      "source_sha256": "927737ddbe998f390b977691071bb24ca3b67be6b98d8b22a43a95229b56bc49",
+      "retained_sha256": "927737ddbe998f390b977691071bb24ca3b67be6b98d8b22a43a95229b56bc49",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-published-receipt-types.log",
+      "retained": "logs/plan68-published-receipt-types.txt",
+      "source_bytes": 755,
+      "source_sha256": "0e224c06e0df9324cf9c71e1b8bfd0fb1050ad9a31b29037b32d66db5ace2574",
+      "retained_sha256": "0e224c06e0df9324cf9c71e1b8bfd0fb1050ad9a31b29037b32d66db5ace2574",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/browser1-result.json",
+      "retained": "browser/browser1-result.json.gz",
+      "source_bytes": 388668,
+      "source_sha256": "7572c598dfe600b24f07257a1d8e279cab5ac480323891c0153b20cd7a70a33a",
+      "retained_sha256": "8e4df7217f896f31344aaa1fe95f2d6151c9b57637034aec2017eb64776c7880",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/browser1.txt",
+      "retained": "browser/browser1.txt",
+      "source_bytes": 6729,
+      "source_sha256": "8bf8d32c764056ba2b0c0c0c6d5a157001de6decaff95c04d2ba1a1778192216",
+      "retained_sha256": "8bf8d32c764056ba2b0c0c0c6d5a157001de6decaff95c04d2ba1a1778192216",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/pending.json",
+      "retained": "browser/pending.json",
+      "source_bytes": 344,
+      "source_sha256": "3623269dcab6d2b0e7c17227099997de290f1450342c52eb3899197a76450a64",
+      "retained_sha256": "3623269dcab6d2b0e7c17227099997de290f1450342c52eb3899197a76450a64",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/playwright.config.ts",
+      "retained": "browser/playwright.config.ts.txt",
+      "source_bytes": 624,
+      "source_sha256": "0368e4a17e83ad5ae5e4bd558129582d9a4884eee3e0216c782bc5c392d29314",
+      "retained_sha256": "0368e4a17e83ad5ae5e4bd558129582d9a4884eee3e0216c782bc5c392d29314",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/run.py",
+      "retained": "browser/run.py.txt",
+      "source_bytes": 3497,
+      "source_sha256": "76a5f05fb79594ed59a19558331a6b26ffc06d3ddf2b4fc4bf91a73211a85d96",
+      "retained_sha256": "76a5f05fb79594ed59a19558331a6b26ffc06d3ddf2b4fc4bf91a73211a85d96",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/participant-ack.json",
+      "retained": "browser/participant-ack.json",
+      "source_bytes": 21762,
+      "source_sha256": "9998cb620fe4688c2de1942b20c3378f139b05c71252d1f27d8cc72f8ced8835",
+      "retained_sha256": "9998cb620fe4688c2de1942b20c3378f139b05c71252d1f27d8cc72f8ced8835",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/artifacts/staff-explicit-ack.png",
+      "retained": "browser/staff-explicit-ack.png",
+      "source_bytes": 160266,
+      "source_sha256": "63d63cdd646808421e5bba1c4d6d098ee917251babe6ba52f8793dc050df660c",
+      "retained_sha256": "63d63cdd646808421e5bba1c4d6d098ee917251babe6ba52f8793dc050df660c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/canonical-related-result.json",
+      "retained": "canonical-related-result.json",
+      "source_bytes": 7941,
+      "source_sha256": "aeff667d7cd38ac1dbaef77f8ce064860f8980d265039e0165b29c1df810fb0e",
+      "retained_sha256": "aeff667d7cd38ac1dbaef77f8ce064860f8980d265039e0165b29c1df810fb0e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser-migration-result.json",
+      "retained": "browser-migration-result.json",
+      "source_bytes": 437,
+      "source_sha256": "e110dd94d52f792905471d0b2e85739a0b64a28cf6aaac80d998afa1b84cd087",
+      "retained_sha256": "e110dd94d52f792905471d0b2e85739a0b64a28cf6aaac80d998afa1b84cd087",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "External baseline/candidate/RED/failures/fixtures/accepted artifacts preserved. Candidate-only results do not promote canonical acceptance. Actual run records and documented qualifications determine scope."
+}

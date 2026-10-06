@@ -1,0 +1,70 @@
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 27%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+........................................................................ [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 71%]
+........................................................................ [ 76%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/google/genai/types.py:42
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/google/genai/types.py:42: DeprecationWarning: '_UnionGenericAlias' is deprecated and slated for removal in Python 3.17
+    VersionedUnionType = Union[builtin_types.UnionType, _UnionGenericAlias]
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_two_tenants_calling_the_same_store_id_do_not_see_each_other
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+test/integration/test_mcp_tenant_scope_pg.py::test_an_unauthenticated_caller_gets_nothing
+  /opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py:109: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+10.67s call     test/integration/test_manager_reassessment_tick_e2e_pg.py::test_a_tool_outside_the_catalog_is_rejected_and_recorded
+6.98s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_human_acceptance_is_internal_evidence_not_provider_delivery
+6.39s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_new_correlated_fact_invalidates_the_old_head_for_contact_read
+5.48s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_actual_case_stop_first_blocks_old_selected_source
+4.80s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_source_guard_first_holds_case_and_correlation_until_caller_commit[stop]
+4.72s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_source_guard_first_holds_case_and_correlation_until_caller_commit[source_fact]
+4.37s setup    test/integration/test_manager_message_settlement_pg.py::test_settlement_rejects_incomplete_or_rebound_child_manifest_without_publication[missing-True]
+4.08s setup    test/integration/test_manager_contact_source_transaction_pg.py::test_previously_resolved_owner_cannot_read_after_membership_is_revoked
+3.99s setup    test/integration/test_manager_message_settlement_pg.py::test_change_at_publication_boundary_rolls_back_answer_content_and_all_effects[policy-True]
+3.98s setup    test/integration/test_manager_message_settlement_pg.py::test_change_at_publication_boundary_rolls_back_answer_content_and_all_effects[source-True]
+1311 passed, 9784 deselected, 10 warnings in 515.31s (0:08:35)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x115422a30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x115422a30>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

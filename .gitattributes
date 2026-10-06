@@ -73,3 +73,15 @@ docs/release/plan68/evidence/binding-full-20261005/** -text
 docs/release/plan68/evidence/single-owner-20261005/** -text
 docs/release/plan68/evidence/single-owner-full-failed-20261005/** -text
 docs/release/plan68/evidence/single-owner-repaired-full-20261005/** -text
+
+# Lossless current confirmed publication, explicit receipt and calendar evidence.
+docs/release/plan68/evidence/confirmed-revision-20261006/** -text
+docs/release/plan68/evidence/participant-ack-20261006/** -text
+docs/release/plan68/evidence/staff-calendar-20261006/** -text
+docs/release/plan68/evidence/published-full-diagnostic-20261006/** -text
+docs/release/plan68/evidence/published-isolation-diagnostic-20261006/** -text
+docs/release/plan68/evidence/published-today-diagnostic-20261006/** -text
+docs/release/plan68/evidence/staff-calendar-today-20261006/** -text
+docs/release/plan68/evidence/contact-source-prerequisite-20261006/** -text
+docs/release/plan68/evidence/calendar-web-sensors-failed-20261006/** -text
+docs/release/plan68/evidence/calendar-continuation-20261006/** -text

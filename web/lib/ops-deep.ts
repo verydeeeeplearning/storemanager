@@ -157,6 +157,8 @@ export type ScheduleCycleView = {
   status: string;
   /** 다음 초안의 `expected_version` 에 **그대로** 넣는 값이다. */
   currentDraftVersion: number;
+  /** Last published version stays visible while a later draft awaits new approval. */
+  confirmedVersion?: number | null;
   inputDeadline: string | null;
 };
 
@@ -386,11 +388,15 @@ export function parseScheduleBoard(value: unknown): ScheduleBoardView | null {
     // 🔒 버전이 숫자가 아니면 **그 주기를 버린다.** 0 으로 접으면 다음 초안이 남의
     //    버전을 덮어쓰고, CAS 가 지키려는 것이 사라진다.
     if (!id || !weekStart || !status || currentDraftVersion === null) return null;
+    const confirmedVersion = cycle.confirmed_version === null ? null : integer(cycle.confirmed_version);
+    if (cycle.confirmed_version !== undefined && (confirmedVersion === null && cycle.confirmed_version !== null
+      || confirmedVersion !== null && (confirmedVersion <= 0 || confirmedVersion > currentDraftVersion))) return null;
     projectedCycles.push({
       id,
       weekStart,
       status,
       currentDraftVersion,
+      ...(cycle.confirmed_version !== undefined ? { confirmedVersion } : {}),
       inputDeadline: string(cycle.input_deadline),
     });
   }

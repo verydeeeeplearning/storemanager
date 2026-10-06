@@ -1,0 +1,7 @@
+{
+  "nodeid": "test/harness/test_bff_backend_path_parity.py::test_every_bff_upstream_path_exists_on_the_backend[/v1/schedules/${resource}/${id}]",
+  "when": "call",
+  "longrepr": "path = '/v1/schedules/${resource}/${id}'\n\n    @pytest.mark.parametrize(\"path\", sorted(_bff_paths()))\n    def test_every_bff_upstream_path_exists_on_the_backend(path: str) -> None:\n        backend = _backend_segments()\n        expansions = _dynamic_expansions().get(path)\n    \n        if expansions:\n            variable, values = expansions\n            missing = sorted(\n                value for value in values if _expanded(path, variable, value) not in backend\n            )\n>           assert not missing, (\n                f\"BFF가 `{path}`로 프록시하는데 백엔드에 없는 값이 있다: {missing}\\n\"\n                \"백엔드는 404를 주고 BFF는 그걸 일반 오류로 감싸므로 화면에서 원인이 안 보인다.\"\n            )\nE           AssertionError: BFF가 `/v1/schedules/${resource}/${id}`로 프록시하는데 백엔드에 없는 값이 있다: ['confirmations']\nE             백엔드는 404를 주고 BFF는 그걸 일반 오류로 감싸므로 화면에서 원인이 안 보인다.\nE           assert not ['confirmations']\n\ntest/harness/test_bff_backend_path_parity.py:311: AssertionError",
+  "observed_at": "2026-10-06T00:16:36.358772+00:00",
+  "purpose": "Immediate observation of the existing pytest failure; no outcome mutation"
+}

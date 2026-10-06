@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-06T00:44:51.580521+00:00",
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/selector.py": "3a8e0d32f6dca738befa9563545515bd35ad13a1315ddedffef4d2b84abde5b3",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/test_selector.py": "ab49151f3a2dfacf75dc4f0b3182aa7bfae450c5d2d6b842c6ff91c511ae553b",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/run_candidate2.py": "3cbc585c5ebeb6ec8f03b7df4bd2c8a523adf809a0efce8f15ba521f563b582f"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/test_selector.py",
+    "--confcutdir=/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft"
+  ],
+  "candidate_only": true,
+  "canonical_applied": false,
+  "db_or_effect_executed": false,
+  "whole_plan68_passed": false,
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "cb9b69763735aff05f75d48bdefadbd2d169af25bc228cd354eab564588b1519"
+}

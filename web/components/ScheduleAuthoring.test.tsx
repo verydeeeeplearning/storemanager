@@ -121,7 +121,7 @@ describe('ScheduleAuthoring — 초안 만들기', () => {
   it('입력을 받는 주기가 없으면 초안 자리를 열지 않는다', () => {
     vi.useFakeTimers();
     stubFetch();
-    renderAt('2026-07-15T03:00:00Z', [cycle({ status: 'confirmed' })]);
+    renderAt('2026-07-15T03:00:00Z', [cycle({ status: 'cancelled' })]);
     expect(screen.getByText(/입력을 받는 중인 주기가 없습니다/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '초안 만들기' })).toBeNull();
   });

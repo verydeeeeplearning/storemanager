@@ -1,0 +1,66 @@
+{
+  "reason": "Actual frozen harness failures prevent success. Interrupt only owned pytest gracefully, preserve all actual failures and partial metadata, repair before fresh full.",
+  "observed_nodes": [
+    "test/harness/test_db_test_dsn_always_has_a_default.py::test_no_test_reads_a_database_dsn_without_a_default",
+    "test/harness/test_bff_backend_path_parity.py::test_every_bff_upstream_path_exists_on_the_backend[/v1/schedules/${resource}/${id}]",
+    "test/harness/test_tracked_binary_assets_stay_bounded.py::test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling"
+  ],
+  "target": 31802,
+  "verified_owned_ancestry": [
+    {
+      "pid": 31802,
+      "parent": 31801,
+      "owned_pytest": true,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31801,
+      "parent": 31785,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31785,
+      "parent": 31745,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31745,
+      "parent": 31732,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31732,
+      "parent": 31731,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31731,
+      "parent": 31721,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31721,
+      "parent": 31706,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31706,
+      "parent": 31682,
+      "owned_pytest": false,
+      "owned_full_runner": false
+    },
+    {
+      "pid": 31682,
+      "parent": 91944,
+      "owned_pytest": false,
+      "owned_full_runner": true
+    }
+  ],
+  "unrelated_processes_untouched": true
+}

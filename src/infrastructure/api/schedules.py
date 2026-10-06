@@ -19,13 +19,24 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
+from src.domain.entities.schedule_acknowledgement import (
+    ScheduleAcknowledgementCommand,
+    ScheduleAcknowledgementConflict,
+)
 from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import ScheduleAcknowledgementPort
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.korea_time import KST
-from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
-from src.domain.services.manager_case_projection import FeatureCaseProjection, project_feature_case
+from src.domain.services.labor_constraints import (
+    check_labor_constraints,
+    detect_conflicts,
+)
+from src.domain.services.manager_case_projection import (
+    FeatureCaseProjection,
+    project_feature_case,
+)
 from src.domain.services.vacancy_candidates import (
     RankedVacancyCandidate,
     VacancyCandidateInput,
@@ -53,9 +64,12 @@ from src.infrastructure.api.manager_contracts import (
     FreshnessDTO,
     SourceEvidenceDTO,
 )
-from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
+from src.infrastructure.persistence.manager_case_projector import (
+    PostgresFeatureCaseProjector,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.schedule_approval import (
+    cancel_schedule_queued_notifications,
     current_schedule_input_watermark,
     current_schedule_vacancy_replies,
 )
@@ -424,7 +438,12 @@ class VacancyCoordinationResponseDTO(_ScheduleModel):
     staff_id: str
     display_name: str
     response_state: Literal[
-        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+        "not_responded",
+        "available",
+        "partially_available",
+        "unavailable",
+        "question",
+        "withdrawn",
     ]
     available_windows: tuple[AvailabilityWindowDTO, ...] = ()
     response_ref: str | None = None
@@ -453,7 +472,12 @@ class VacancySelfStatusDTO(_ScheduleModel):
     candidate_eligible: bool | None = None
     candidate_snapshot_ref: str | None = None
     response_state: Literal[
-        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+        "not_responded",
+        "available",
+        "partially_available",
+        "unavailable",
+        "question",
+        "withdrawn",
     ]
     latest_response_ref: str | None = None
     available_windows: tuple[AvailabilityWindowDTO, ...] = ()
@@ -469,6 +493,45 @@ class VacancySelfStatusDTO(_ScheduleModel):
 
 class VacancySelfEnvelopeDTO(FeatureEnvelopeDTO):
     data: VacancySelfStatusDTO  # type: ignore[assignment]
+
+
+class ScheduleParticipantShiftDTO(_ScheduleModel):
+    assignment_id: str
+    start_at: datetime
+    end_at: datetime
+    break_minutes: int = Field(ge=0)
+    role: str | None = None
+
+
+class ScheduleAcknowledgementReceiptDTO(_ScheduleModel):
+    receipt_id: str
+    confirmation_id: str
+    cycle_id: str
+    store_id: str
+    draft_version: int = Field(ge=1)
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    acknowledged_at: datetime
+
+
+class ScheduleParticipantPublicationDTO(_ScheduleModel):
+    confirmation_id: str
+    cycle_id: str
+    store_id: str
+    week_start: date
+    draft_version: int = Field(ge=1)
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    own_shifts: tuple[ScheduleParticipantShiftDTO, ...]
+    acknowledgement: ScheduleAcknowledgementReceiptDTO | None = None
+
+
+class ScheduleParticipantPublicationsDTO(_ScheduleModel):
+    items: tuple[ScheduleParticipantPublicationDTO, ...]
+
+
+class ScheduleAcknowledgeBody(_ScheduleModel):
+    expected_draft_version: int = Field(strict=True, ge=1)
+    expected_content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    idempotency_key: str = Field(min_length=1, max_length=200)
 
 
 class SelfShiftDTO(_ScheduleModel):
@@ -1014,7 +1077,9 @@ def _vacancy_case_projection(
 
 
 def _self_vacancy_command_target(
-    lifecycle: CaseLifecycle | None, *, operation: Literal["withdrawal", "objection", "response"]
+    lifecycle: CaseLifecycle | None,
+    *,
+    operation: Literal["withdrawal", "objection", "response"],
 ) -> CaseLifecycle | None:
     """New self commands use existing legal states; terminal work needs a correction route."""
     if lifecycle in {CaseLifecycle.RESOLVED, CaseLifecycle.CANCELLED}:
@@ -1032,14 +1097,24 @@ def _self_vacancy_response_state(
     artifacts: Sequence[Mapping[str, Any]],
 ) -> tuple[
     Literal[
-        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+        "not_responded",
+        "available",
+        "partially_available",
+        "unavailable",
+        "question",
+        "withdrawn",
     ],
     str | None,
     Mapping[str, Any] | None,
 ]:
     """Fold ordered own history for both the self read model and new withdrawal admission."""
     response_state: Literal[
-        "not_responded", "available", "partially_available", "unavailable", "question", "withdrawn"
+        "not_responded",
+        "available",
+        "partially_available",
+        "unavailable",
+        "question",
+        "withdrawn",
     ] = "not_responded"
     latest_response_ref: str | None = None
     latest_candidate_response: Mapping[str, Any] | None = None
@@ -1070,10 +1145,12 @@ class PostgresScheduleService:
         *,
         clock: Clock | None = None,
         runtime_gateway: ScheduleApprovalRuntimeGateway | None = None,
+        participant_receipts: ScheduleAcknowledgementPort | None = None,
     ) -> None:
         self._connect = conn_factory
         self._clock = clock or (lambda: datetime.now(UTC))
         self._runtime = runtime_gateway
+        self.participant_receipts = participant_receipts
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
 
     @staticmethod
@@ -1175,7 +1252,12 @@ class PostgresScheduleService:
             "AND vacancy_id=%s AND subject_staff_id=%s "
             "AND artifact_kind IN ('candidate_response','withdrawal') "
             "ORDER BY created_at,id",
-            (identity.tenant_id, str(vacancy["store_id"]), str(vacancy["id"]), identity.actor_id),
+            (
+                identity.tenant_id,
+                str(vacancy["store_id"]),
+                str(vacancy["id"]),
+                identity.actor_id,
+            ),
         )
         history = [dict(row) for row in cur.fetchall() if str(row["id"]) != withdrawal_id]
         state, _ref, current = _self_vacancy_response_state(history)
@@ -1315,7 +1397,9 @@ class PostgresScheduleService:
         )
 
     @staticmethod
-    def _window_items(raw: Sequence[Mapping[str, Any]]) -> tuple[AvailabilityWindowDTO, ...]:
+    def _window_items(
+        raw: Sequence[Mapping[str, Any]],
+    ) -> tuple[AvailabilityWindowDTO, ...]:
         return tuple(AvailabilityWindowDTO.model_validate(item) for item in raw)
 
     @staticmethod
@@ -1536,6 +1620,12 @@ class PostgresScheduleService:
                 )
                 row = cur.fetchone()
                 assert row is not None
+                cancel_schedule_queued_notifications(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    cycle_id=cycle_id,
+                )
                 return _availability_from_row(row)
 
     def create_cycle(
@@ -1624,10 +1714,17 @@ class PostgresScheduleService:
                 availability_violations: list[dict[str, Any]] = []
                 histories: dict[tuple[str, str], list[dict[str, Any]]] = {}
                 for reply_row in current_schedule_vacancy_replies(
-                    cur, tenant_id=identity.tenant_id, cycle_id=cycle_id, store_id=store_id
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    cycle_id=cycle_id,
+                    store_id=store_id,
                 ):
                     histories.setdefault(
-                        (str(reply_row["vacancy_id"]), str(reply_row["subject_staff_id"])), []
+                        (
+                            str(reply_row["vacancy_id"]),
+                            str(reply_row["subject_staff_id"]),
+                        ),
+                        [],
                     ).append(reply_row)
                 for item in body.assignments:
                     related = [
@@ -1697,7 +1794,10 @@ class PostgresScheduleService:
                             raise InvalidValue("employee availability reference does not exist")
                         normalized.append(
                             item.model_copy(
-                                update={"availability_basis": "missing", "availability_ref": None}
+                                update={
+                                    "availability_basis": "missing",
+                                    "availability_ref": None,
+                                }
                             )
                         )
                         continue
@@ -1847,6 +1947,12 @@ class PostgresScheduleService:
                 )
                 if cur.rowcount != 1:
                     raise ScheduleVersionConflict("schedule draft CAS failed")
+                cancel_schedule_queued_notifications(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    cycle_id=cycle_id,
+                )
                 row = dict(row)
                 row["current_input_watermark"] = input_watermark
                 return _draft_from_row(row)
@@ -1982,6 +2088,8 @@ class PostgresScheduleService:
                         "AND cycle.id=draft.cycle_id "
                         "WHERE draft.tenant_id=%s AND draft.cycle_id=ANY(%s::uuid[]) "
                         "AND draft.version=cycle.current_draft_version "
+                        "AND (cycle.confirmed_version IS NULL "
+                        "OR draft.version>cycle.confirmed_version) "
                         "ORDER BY cycle.week_start,draft.id",
                         (identity.tenant_id, cycle_ids),
                     )
@@ -2294,7 +2402,8 @@ class PostgresScheduleService:
                         *(
                             item.code.value
                             for item in check_labor_constraints(
-                                candidate_shifts, profiles={staff_id: profiles[staff_id]}
+                                candidate_shifts,
+                                profiles={staff_id: profiles[staff_id]},
                             )
                         ),
                         *(item.code.value for item in detect_conflicts(candidate_shifts)),
@@ -2575,7 +2684,7 @@ class PostgresScheduleService:
     @staticmethod
     def _lock_vacancy_cycle(
         cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
-    ) -> None:
+    ) -> tuple[str, ...]:
         # All new response/withdrawal writers acquire the same cycle prefix
         # before the common Case. This is also the draft/approved-effect fence.
         cur.execute(
@@ -2589,7 +2698,7 @@ class PostgresScheduleService:
                 vacancy["shift_start_at"],
             ),
         )
-        cur.fetchall()
+        return tuple(str(row["id"]) for row in cur.fetchall())
 
     def submit_vacancy_response(
         self,
@@ -2626,7 +2735,7 @@ class PostgresScheduleService:
                         command=command,
                     )
                     return _artifact_from_row(replay)
-                self._lock_vacancy_cycle(cur, identity, vacancy)
+                locked_cycles = self._lock_vacancy_cycle(cur, identity, vacancy)
                 if body.response == "partially_available":
                     requested_start, requested_end = (
                         vacancy["shift_start_at"],
@@ -2662,7 +2771,8 @@ class PostgresScheduleService:
                     )
                 ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
                 candidate = next(
-                    (item for item in ranked if item.staff_id == identity.actor_id), None
+                    (item for item in ranked if item.staff_id == identity.actor_id),
+                    None,
                 )
                 if body.response == "available" and (candidate is None or not candidate.eligible):
                     raise InvalidValue("candidate failed full constraint revalidation")
@@ -2691,6 +2801,13 @@ class PostgresScheduleService:
                     approval_contract="NONE",
                     idempotency_key=body.idempotency_key,
                 )
+                for locked_cycle in locked_cycles:
+                    cancel_schedule_queued_notifications(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        store_id=str(vacancy["store_id"]),
+                        cycle_id=locked_cycle,
+                    )
                 # A new reply retains the same current positive authority rows
                 # until its immutable receipt commits. Replay remains read-only.
                 self._self_access(
@@ -2704,7 +2821,9 @@ class PostgresScheduleService:
                     self._case_projector.transition_in_transaction(
                         cur,
                         _vacancy_case_projection(
-                            identity, vacancy, transition_ref=f"vacancy-artifact:{result.id}"
+                            identity,
+                            vacancy,
+                            transition_ref=f"vacancy-artifact:{result.id}",
                         ),
                         scope,
                         target=(
@@ -2747,7 +2866,7 @@ class PostgresScheduleService:
                         command={"reason": body.reason},
                     )
                     return _artifact_from_row(replay)
-                self._lock_vacancy_cycle(cur, identity, vacancy)
+                locked_cycles = self._lock_vacancy_cycle(cur, identity, vacancy)
                 lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
                 target = _self_vacancy_command_target(lifecycle, operation="withdrawal")
                 if target is None:
@@ -2788,6 +2907,13 @@ class PostgresScheduleService:
                     approval_contract="NONE",
                     idempotency_key=body.idempotency_key,
                 )
+                for locked_cycle in locked_cycles:
+                    cancel_schedule_queued_notifications(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        store_id=str(vacancy["store_id"]),
+                        cycle_id=locked_cycle,
+                    )
                 result = _artifact_from_row(row)
                 self._case_projector.transition_in_transaction(
                     cur,
@@ -2844,7 +2970,10 @@ class PostgresScheduleService:
                         identity,
                         vacancy=vacancy,
                         artifact_kind="employee_objection",
-                        command={"reason": body.reason, "evidence_refs": list(body.evidence_refs)},
+                        command={
+                            "reason": body.reason,
+                            "evidence_refs": list(body.evidence_refs),
+                        },
                     )
                     return _artifact_from_row(replay)
                 lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
@@ -2976,7 +3105,11 @@ class PostgresScheduleService:
                     "AND vacancy_id=%s AND subject_staff_id=%s "
                     "AND artifact_kind='employee_objection' "
                     "ORDER BY created_at DESC,id DESC LIMIT 1",
-                    (identity.tenant_id, vacancy_id, str(objection["subject_staff_id"])),
+                    (
+                        identity.tenant_id,
+                        vacancy_id,
+                        str(objection["subject_staff_id"]),
+                    ),
                 )
                 latest = cur.fetchone()
                 if latest is None or str(latest["id"]) != str(body.objection_id):
@@ -2994,7 +3127,9 @@ class PostgresScheduleService:
                 self._case_projector.transition_in_transaction(
                     cur,
                     _vacancy_case_projection(
-                        identity, vacancy, transition_ref=f"vacancy-artifact:{result.id}"
+                        identity,
+                        vacancy,
+                        transition_ref=f"vacancy-artifact:{result.id}",
                     ),
                     scope,
                     target=(
@@ -3052,7 +3187,8 @@ class PostgresScheduleService:
                     raise InvalidValue("candidate withdrew and the vacancy is reopened")
                 ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
                 candidate = next(
-                    (item for item in ranked if item.staff_id == body.candidate_id), None
+                    (item for item in ranked if item.staff_id == body.candidate_id),
+                    None,
                 )
                 if candidate is None or not candidate.eligible:
                     raise InvalidValue("candidate failed full constraint revalidation")
@@ -3182,7 +3318,8 @@ class PostgresScheduleService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT draft.*,cycle.current_draft_version FROM schedule_draft_versions draft "
+                    "SELECT draft.*,cycle.current_draft_version,cycle.confirmed_version "
+                    "FROM schedule_draft_versions draft "
                     "JOIN schedule_cycles cycle ON cycle.tenant_id=draft.tenant_id "
                     "AND cycle.id=draft.cycle_id WHERE draft.tenant_id=%s AND draft.id=%s "
                     "FOR UPDATE OF cycle",
@@ -3225,7 +3362,34 @@ class PostgresScheduleService:
                     raise ScheduleVersionConflict("draft inputs changed after generation")
                 if not draft["approval_ready"] or draft["blocking_inputs"]:
                     raise InvalidValue("draft has unresolved approval blockers")
-                recipients = tuple(sorted({str(item["staff_id"]) for item in draft["assignments"]}))
+                previous = None
+                affected_staff = {str(item["staff_id"]) for item in draft["assignments"]}
+                if draft["confirmed_version"] is not None:
+                    if int(draft["version"]) <= int(draft["confirmed_version"]):
+                        raise ScheduleVersionConflict("draft is already published")
+                    cur.execute(
+                        "SELECT confirmation.*,old_draft.assignments AS previous_assignments "
+                        "FROM schedule_confirmations confirmation JOIN "
+                        "schedule_draft_versions old_draft "
+                        "ON old_draft.tenant_id=confirmation.tenant_id AND "
+                        "old_draft.id=confirmation.draft_id "
+                        "WHERE confirmation.tenant_id=%s AND confirmation.store_id=%s "
+                        "AND confirmation.cycle_id=%s AND "
+                        "confirmation.draft_version=%s",
+                        (
+                            identity.tenant_id,
+                            store_id,
+                            cycle_id,
+                            draft["confirmed_version"],
+                        ),
+                    )
+                    previous = cur.fetchone()
+                    if previous is None:
+                        raise ScheduleVersionConflict("prior published schedule receipt is missing")
+                    affected_staff.update(
+                        str(item["staff_id"]) for item in previous["previous_assignments"]
+                    )
+                recipients = tuple(sorted(affected_staff))
                 if not recipients or len(recipients) > 49:
                     raise InvalidValue("approval preparation requires 1 to 49 recipients")
                 preparation_id = str(uuid4())
@@ -3244,6 +3408,12 @@ class PostgresScheduleService:
                         "expected_current_draft_version": current_version,
                     }
                 ]
+                if previous is not None:
+                    step_payloads[0].update(
+                        previous_confirmation_id=str(previous["id"]),
+                        previous_draft_version=int(previous["draft_version"]),
+                        previous_aggregate_payload_hash=str(previous["aggregate_payload_hash"]),
+                    )
                 for staff_id in recipients:
                     step_payloads.append(
                         {
@@ -3255,7 +3425,11 @@ class PostgresScheduleService:
                             "draft_payload_hash": str(draft["payload_hash"]),
                             "recipient_id": staff_id,
                             "channel": body.channel,
-                            "message": "근무표가 확정되었습니다. 앱에서 확인해 주세요.",
+                            "message": (
+                                "근무표가 변경되었습니다. 바뀐 근무를 앱에서 확인해 주세요."
+                                if previous is not None
+                                else "근무표가 확정되었습니다. 앱에서 확인해 주세요."
+                            ),
                             "expected_cost_krw": body.expected_cost_per_recipient_krw,
                             "execute_before": deadline,
                         }
@@ -3272,7 +3446,11 @@ class PostgresScheduleService:
                                 else "schedule_staff_notify"
                             ),
                             "tool_schema_hash": (
-                                "schema:schedule-shift-version-commit:v1"
+                                (
+                                    "schema:schedule-shift-version-commit:v2"
+                                    if previous is not None
+                                    else "schema:schedule-shift-version-commit:v1"
+                                )
                                 if is_commit
                                 else "schema:schedule-staff-notification:v1"
                             ),
@@ -3287,14 +3465,9 @@ class PostgresScheduleService:
                                 f"step:{index}"
                             ),
                             "payload_hash": canonical_payload_hash(payload),
-                            "idempotency_key": (
-                                f"f03:commit:{draft_id}:v{draft['version']}"
-                                if is_commit
-                                else (
-                                    f"f03:notify:{draft_id}:v{draft['version']}:"
-                                    f"{payload['recipient_id']}:{body.channel}"
-                                )
-                            ),
+                            # Each immutable preparation owns its execution receipt.
+                            # The cycle/version CAS still admits only one publication.
+                            "idempotency_key": f"f03:{preparation_id}:step:{index}",
                             "execute_before": deadline,
                         }
                     )
@@ -3469,7 +3642,11 @@ class PostgresScheduleService:
         elif approval_status == "approved" and run_status == "resuming":
             linkage_status = "approved"
             reason = "approval and aggregate outbox were created atomically; resume is pending"
-        elif run_status == "completed" and outbox_status in {"pending", "leased", "failed"}:
+        elif run_status == "completed" and outbox_status in {
+            "pending",
+            "leased",
+            "failed",
+        }:
             linkage_status = "executing"
             reason = "approved aggregate saga is executing its immutable child steps"
         elif run_status == "completed" and outbox_status == "dispatched":
@@ -4203,7 +4380,9 @@ class PostgresScheduleService:
 
 
 def create_schedule_router(
-    *, identity_resolver: IdentityResolver | None, service: PostgresScheduleService | None
+    *,
+    identity_resolver: IdentityResolver | None,
+    service: PostgresScheduleService | None,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -4223,6 +4402,10 @@ def create_schedule_router(
         return service
 
     def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, ScheduleAcknowledgementConflict):
+            raise HTTPException(
+                status_code=409, detail="schedule_acknowledgement_conflict"
+            ) from exc
         if isinstance(exc, ScheduleVersionConflict):
             raise HTTPException(status_code=409, detail="schedule_version_conflict") from exc
         if isinstance(exc, PermissionDenied):
@@ -4286,6 +4469,56 @@ def create_schedule_router(
                 date_from=date_from,
                 date_to=date_to,
             )
+        except Exception as exc:
+            translate(exc)
+
+    def participant_receipts() -> ScheduleAcknowledgementPort:
+        receipts = configured().participant_receipts
+        if receipts is None:
+            raise HTTPException(status_code=503, detail="schedule_acknowledgement_not_configured")
+        return receipts
+
+    @router.get(
+        "/v1/schedules/confirmations/me",
+        response_model=ScheduleParticipantPublicationsDTO,
+    )
+    def participant_publications(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        date_from: Annotated[date, Query()],
+        date_to: Annotated[date, Query()],
+    ) -> ScheduleParticipantPublicationsDTO:
+        try:
+            actor = identity(request)
+            _validate_range(date_from, date_to)
+            targets = participant_receipts().current_for_participant(
+                actor, store_id=str(store_id), date_from=date_from, date_to=date_to
+            )
+            return ScheduleParticipantPublicationsDTO(
+                items=tuple(ScheduleParticipantPublicationDTO(**asdict(row)) for row in targets)
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/schedules/confirmations/{confirmation_id}/acknowledgements/me",
+        response_model=ScheduleAcknowledgementReceiptDTO,
+    )
+    def acknowledge_participant_schedule(
+        confirmation_id: UUID, request: Request, body: ScheduleAcknowledgeBody
+    ) -> ScheduleAcknowledgementReceiptDTO:
+        try:
+            actor = identity(request)
+            receipt = participant_receipts().acknowledge(
+                actor,
+                ScheduleAcknowledgementCommand(
+                    confirmation_id=str(confirmation_id),
+                    expected_draft_version=body.expected_draft_version,
+                    expected_content_sha256=body.expected_content_sha256,
+                    idempotency_key=body.idempotency_key,
+                ),
+            )
+            return ScheduleAcknowledgementReceiptDTO(**asdict(receipt))
         except Exception as exc:
             translate(exc)
 
@@ -4373,7 +4606,8 @@ def create_schedule_router(
             translate(exc)
 
     @router.get(
-        "/v1/vacancies/{vacancy_id}/coordination", response_model=VacancyCoordinationEnvelopeDTO
+        "/v1/vacancies/{vacancy_id}/coordination",
+        response_model=VacancyCoordinationEnvelopeDTO,
     )
     def vacancy_coordination(vacancy_id: UUID, request: Request) -> VacancyCoordinationEnvelopeDTO:
         try:
@@ -4442,7 +4676,8 @@ def create_schedule_router(
             translate(exc)
 
     @router.get(
-        "/v1/vacancies/{vacancy_id}/fairness-reviews", response_model=VacancyReviewEnvelopeDTO
+        "/v1/vacancies/{vacancy_id}/fairness-reviews",
+        response_model=VacancyReviewEnvelopeDTO,
     )
     def vacancy_review_status(vacancy_id: UUID, request: Request) -> VacancyReviewEnvelopeDTO:
         try:

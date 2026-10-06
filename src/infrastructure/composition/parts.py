@@ -66,14 +66,22 @@ if TYPE_CHECKING:
     from src.infrastructure.api.grants import PostgresGrantService
     from src.infrastructure.api.growth import PostgresGrowthService
     from src.infrastructure.api.incidents import PostgresIncidentService
-    from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
+    from src.infrastructure.api.internal_operations import (
+        PostgresInternalOperationsService,
+    )
     from src.infrastructure.api.manager import PostgresManagerService
-    from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
-    from src.infrastructure.api.pos_reconciliation import PostgresPosReconciliationService
+    from src.infrastructure.api.operation_sessions import (
+        PostgresOperationSessionService,
+    )
+    from src.infrastructure.api.pos_reconciliation import (
+        PostgresPosReconciliationService,
+    )
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
     from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.governance.store import PostgresGovernanceService
-    from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
     from src.infrastructure.persistence.manager_decision_repository import (
         PostgresManagerDecisionRepository,
     )
@@ -171,7 +179,9 @@ def _auth_token_verifier() -> Any | None:
     """
     project_id = os.environ.get(IDENTITY_PLATFORM_PROJECT_ENV, "").strip()
     if project_id:
-        from src.infrastructure.auth.identity_platform_jwt import IdentityPlatformJWTVerifier
+        from src.infrastructure.auth.identity_platform_jwt import (
+            IdentityPlatformJWTVerifier,
+        )
 
         return IdentityPlatformJWTVerifier(project_id=project_id)
 
@@ -455,7 +465,9 @@ def build_declaration_inbox_service() -> DeclarationInboxPort | None:
         return None
     import psycopg
 
-    from src.infrastructure.persistence.declaration_inbox import PostgresDeclarationInboxService
+    from src.infrastructure.persistence.declaration_inbox import (
+        PostgresDeclarationInboxService,
+    )
 
     return PostgresDeclarationInboxService(lambda: psycopg.connect(dsn))
 
@@ -467,7 +479,9 @@ def build_work_plan_authoring_service() -> WorkPlanAuthoringPort | None:
         return None
     import psycopg
 
-    from src.infrastructure.persistence.work_plan_authoring import PostgresWorkPlanAuthoringService
+    from src.infrastructure.persistence.work_plan_authoring import (
+        PostgresWorkPlanAuthoringService,
+    )
 
     return PostgresWorkPlanAuthoringService(lambda: psycopg.connect(dsn))
 
@@ -479,7 +493,9 @@ def build_document_revision_service():
         return None
     import psycopg
 
-    from src.infrastructure.persistence.document_revisions import PostgresDocumentRevisions
+    from src.infrastructure.persistence.document_revisions import (
+        PostgresDocumentRevisions,
+    )
 
     return PostgresDocumentRevisions(lambda: psycopg.connect(dsn))
 
@@ -565,7 +581,9 @@ def build_pos_reconciliation_service() -> PostgresPosReconciliationService | Non
         return None
     import psycopg
 
-    from src.infrastructure.api.pos_reconciliation import PostgresPosReconciliationService
+    from src.infrastructure.api.pos_reconciliation import (
+        PostgresPosReconciliationService,
+    )
 
     return PostgresPosReconciliationService(lambda: psycopg.connect(dsn))
 
@@ -659,7 +677,11 @@ def build_manager_service() -> PostgresManagerService | None:
 
 def build_manager_conversations_service() -> ManagerConversations | None:
     """Opt-in durable storage. A flag never claims that a processor is running."""
-    if os.environ.get("MANAGER_CONVERSATIONS_ENABLED", "").lower() not in {"1", "true", "on"}:
+    if os.environ.get("MANAGER_CONVERSATIONS_ENABLED", "").lower() not in {
+        "1",
+        "true",
+        "on",
+    }:
         return None
     dsn = config.state_db_dsn()
     if not dsn:
@@ -676,7 +698,9 @@ def build_manager_conversations_service() -> ManagerConversations | None:
 
     from src.application.use_cases.manager_conversations import ManagerConversations
     from src.domain.services.conversation_cursor import ConversationCursorCodec
-    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.conversation_access import (
+        PostgresManagerConversationAccess,
+    )
     from src.infrastructure.persistence.conversation_repository import (
         PostgresManagerConversationRepository,
     )
@@ -768,7 +792,11 @@ def build_manager_decision_repository(
     *, runtime_artifacts: RuntimeArtifactResolver, registry: ToolRegistryPort
 ) -> ManagerDecisionRepositoryPort | None:
     """Validated decision storage; the runtime supplies its actual artifact/registry owners."""
-    if os.environ.get("MANAGER_DECISIONS_ENABLED", "").lower() not in {"1", "true", "on"}:
+    if os.environ.get("MANAGER_DECISIONS_ENABLED", "").lower() not in {
+        "1",
+        "true",
+        "on",
+    }:
         return None
     settings = _manager_metadata_settings()
     if settings is None:
@@ -792,8 +820,12 @@ def build_manager_decision_repository(
     from src.infrastructure.persistence.manager_repository_access import (
         PostgresManagerRepositoryAccess,
     )
-    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
-    from src.infrastructure.runtime.manager_decision_runtime import ManagerDecisionRuntimeResolver
+    from src.infrastructure.policy.postgres_policy_provider import (
+        PostgresPolicyProvider,
+    )
+    from src.infrastructure.runtime.manager_decision_runtime import (
+        ManagerDecisionRuntimeResolver,
+    )
 
     connect = config._conn_factory(dsn)
     access = PostgresManagerRepositoryAccess(connect)
@@ -923,7 +955,9 @@ def build_manager_work_sources(*, conn_factory: Callable[[], Any] | None = None)
         if not dsn:
             return None
         conn_factory = config._conn_factory(dsn)
-    from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
+    from src.infrastructure.runtime.manager_work_sources import (
+        PostgresManagerWorkSources,
+    )
 
     return PostgresManagerWorkSources(
         conn_factory,
@@ -963,7 +997,9 @@ def build_manager_intelligence(
         raise InvalidValue("manager intelligence requires its actual runtime/privacy profile")
     if not callable(source_validator):
         raise InvalidValue("manager intelligence requires a current source validator")
-    from src.infrastructure.agents.manager_intelligence import GatewayManagerIntelligence
+    from src.infrastructure.agents.manager_intelligence import (
+        GatewayManagerIntelligence,
+    )
 
     return GatewayManagerIntelligence(context, gateway, source_validator=source_validator)
 
@@ -972,7 +1008,9 @@ def build_manager_run_producer(*, inputs: ManagerMessageInputSourcePort, runs: A
     """Use the supplied canonical run factory; never override staged admission."""
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
-    from src.infrastructure.runtime.manager_run_producer import PostgresManagerRunProducer
+    from src.infrastructure.runtime.manager_run_producer import (
+        PostgresManagerRunProducer,
+    )
 
     return PostgresManagerRunProducer(inputs, runs)
 
@@ -1055,7 +1093,9 @@ def build_manager_work_evidence(
 ) -> ManagerWorkEvidencePort | None:
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
-    from src.infrastructure.persistence.manager_work_evidence import PostgresManagerWorkEvidence
+    from src.infrastructure.persistence.manager_work_evidence import (
+        PostgresManagerWorkEvidence,
+    )
 
     return PostgresManagerWorkEvidence(interpretations, sources)
 
@@ -1063,7 +1103,9 @@ def build_manager_work_evidence(
 def build_manager_plan_preparer(*, work: Any) -> Any | None:
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
-    from src.infrastructure.persistence.manager_plan_preparation import PostgresManagerPlanPreparer
+    from src.infrastructure.persistence.manager_plan_preparation import (
+        PostgresManagerPlanPreparer,
+    )
 
     return PostgresManagerPlanPreparer(work)
 
@@ -1071,7 +1113,9 @@ def build_manager_plan_preparer(*, work: Any) -> Any | None:
 def build_manager_plan_source(*, preparer: Any, producer: Any, references: Any) -> Any | None:
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
-    from src.infrastructure.persistence.manager_plan_source import PostgresManagerPlanSource
+    from src.infrastructure.persistence.manager_plan_source import (
+        PostgresManagerPlanSource,
+    )
 
     return PostgresManagerPlanSource(preparer, producer, references)
 
@@ -1079,7 +1123,9 @@ def build_manager_plan_source(*, preparer: Any, producer: Any, references: Any) 
 def build_manager_plan_results(*, source: Any) -> Any | None:
     if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
         return None
-    from src.infrastructure.persistence.manager_plan_results import PostgresManagerPlanResults
+    from src.infrastructure.persistence.manager_plan_results import (
+        PostgresManagerPlanResults,
+    )
 
     return PostgresManagerPlanResults(source)
 
@@ -1183,7 +1229,9 @@ def build_manager_intents_service(
         return None
     from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
     from src.application.use_cases.manager_intents import ManagerIntents
-    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.conversation_access import (
+        PostgresManagerConversationAccess,
+    )
 
     access = PostgresManagerConversationAccess(config._conn_factory(dsn))
     families = ManagerIntentFamilies(families_repository, access) if families_repository else None
@@ -1192,7 +1240,11 @@ def build_manager_intents_service(
 
 def build_manager_message_processing_repository() -> ManagerMessageProcessingPort | None:
     """Build storage only; this does not start a worker or open message intake."""
-    if os.environ.get("MANAGER_MESSAGE_PROCESSING_ENABLED", "").lower() not in {"1", "true", "on"}:
+    if os.environ.get("MANAGER_MESSAGE_PROCESSING_ENABLED", "").lower() not in {
+        "1",
+        "true",
+        "on",
+    }:
         return None
     dsn = config.state_db_dsn()
     if not dsn:
@@ -1202,7 +1254,8 @@ def build_manager_message_processing_repository() -> ManagerMessageProcessingPor
     )
 
     return PostgresManagerMessageProcessingRepository(
-        config._conn_factory(dsn), maintenance_conn_factory=manager_maintenance_connector()
+        config._conn_factory(dsn),
+        maintenance_conn_factory=manager_maintenance_connector(),
     )
 
 
@@ -1378,7 +1431,10 @@ def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
     if canonical_is_prod(env):
         missing = [
             name
-            for name, value in ((PAYMENT_VENDOR_ENV, vendor), (PAYMENT_API_KEY_ENV, api_key))
+            for name, value in (
+                (PAYMENT_VENDOR_ENV, vendor),
+                (PAYMENT_API_KEY_ENV, api_key),
+            )
             if not value
         ]
         raise RuntimeError(
@@ -1407,7 +1463,9 @@ def build_map_search_adapter(env: Mapping[str, str] | None = None) -> Any:
     client_secret = (values.get("NAVER_CLIENT_SECRET") or "").strip()
 
     if client_id and client_secret:
-        from src.infrastructure.drivers.naver_local_search import NaverLocalSearchAdapter
+        from src.infrastructure.drivers.naver_local_search import (
+            NaverLocalSearchAdapter,
+        )
 
         return NaverLocalSearchAdapter(client_id=client_id, client_secret=client_secret)
 
@@ -1432,10 +1490,17 @@ def build_schedule_service(*, runtime_gateway: Any | None = None) -> PostgresSch
     import psycopg
 
     from src.infrastructure.api.schedules import PostgresScheduleService
+    from src.infrastructure.persistence.schedule_acknowledgements import (
+        PostgresScheduleAcknowledgements,
+    )
+
+    def factory() -> Any:
+        return psycopg.connect(dsn)
 
     return PostgresScheduleService(
-        lambda: psycopg.connect(dsn),
+        factory,
         runtime_gateway=runtime_gateway,
+        participant_receipts=PostgresScheduleAcknowledgements(factory),
     )
 
 
@@ -1446,7 +1511,9 @@ def build_operation_session_service() -> PostgresOperationSessionService | None:
         return None
     import psycopg
 
-    from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
+    from src.infrastructure.api.operation_sessions import (
+        PostgresOperationSessionService,
+    )
 
     return PostgresOperationSessionService(lambda: psycopg.connect(dsn))
 
@@ -1629,7 +1696,9 @@ def run_source_health_check(
     읽기만 하므로 app role 팩토리로도 충분하다. 알림 발화는 호출자의 몫이다
     (유스케이스는 "무엇이 멈췄나"만 결정론으로 판정한다).
     """
-    from src.application.agents.use_cases.check_source_health import CheckSourceHealthUseCase
+    from src.application.agents.use_cases.check_source_health import (
+        CheckSourceHealthUseCase,
+    )
     from src.infrastructure.agents.batch.source_health_runner import check_source_health
     from src.infrastructure.agents.external.clock import SystemClock
     from src.infrastructure.agents.persistence.watch_repo import PostgresSourceHealth
@@ -1743,7 +1812,11 @@ def build_okf_openai_vision(
     gateway 뒤). 공개/합성 문서 기본(data_class=public·transfer=True) — 실 PII는 게이트 후. 키
     미설정 시 None. 워커가 build_rag_anything(vision_model_func=…)로 주입한다.
     """
-    from src.domain.interfaces.ports import UNPINNED_NO_GRAPH, PolicySnapshot, TokenBudget
+    from src.domain.interfaces.ports import (
+        UNPINNED_NO_GRAPH,
+        PolicySnapshot,
+        TokenBudget,
+    )
     from src.infrastructure.model.gateway import StaticModelGateway
     from src.infrastructure.model.openai_provider import make_openai_vision_provider
 
@@ -2548,7 +2621,9 @@ def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) ->
         tracer.check_terminal_coverage(ctx, terminal_status=outcome.termination_reason)
 
 
-def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any], tuple[str, ...]]:
+def build_dossier_research(
+    app_factory: Callable[[], Any],
+) -> Callable[[Any, Any], tuple[str, ...]]:
     """tick 안의 조사 착수 스텝을 조립한다 (PLAN_46 Phase 5.2).
 
     선택자·생산자·링크를 한자리에서 묶는다. 세 조각 모두 **tick 스코프**를 받아야 하므로
@@ -2738,8 +2813,12 @@ def build_observation_projection_worker(
     `build_dossier_worker` 와 같은 규칙이다. 개발에서는 없는 것이 정상이고, prod 에서
     조용히 `None` 이 되면 관측이 영원히 비는데 아무도 모른다.
     """
-    from src.infrastructure.agents.persistence.observation_refresh import refresh_observations
-    from src.infrastructure.agents.persistence.observation_worker import ObservationWorker
+    from src.infrastructure.agents.persistence.observation_refresh import (
+        refresh_observations,
+    )
+    from src.infrastructure.agents.persistence.observation_worker import (
+        ObservationWorker,
+    )
     from src.infrastructure.agents.store_seam import PostgresTenantStore
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -2792,10 +2871,14 @@ def build_standard_observation_worker(
     ⚠️ DSN 이 없으면 `None`, prod 에서는 **조립 실패**다. 조용히 꺼지면 기준이 영원히
     안 자라는데 화면은 *"아직 기준이 없어요"* 를 그려 정상 저하처럼 보인다.
     """
-    from src.infrastructure.persistence.observation_series import PostgresObservationSeries
+    from src.infrastructure.persistence.observation_series import (
+        PostgresObservationSeries,
+    )
     from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
-    from src.infrastructure.runtime.standard_observations import StandardObservationWorker
+    from src.infrastructure.runtime.standard_observations import (
+        StandardObservationWorker,
+    )
 
     prod = config._is_prod()
     if app_factory is None:
@@ -3097,7 +3180,12 @@ def _default_agent_container(
 
 
 def _default_agent_graph(
-    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None, executor: Any = None
+    *,
+    container: Any,
+    model: Any,
+    checkpointer: Any,
+    subagents: Any = None,
+    executor: Any = None,
 ) -> Any:
     """capability 에 집행 권한이 있으면 concierge, 아니면 patrol (PLAN_54 C3 Phase 3·4).
 
@@ -3339,7 +3427,9 @@ def build_trace_exporter(*, tracer: Any | None = None) -> object:
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     from src.infrastructure.observability.pinned_ids import PinnedIdGenerator
-    from src.infrastructure.observability.span_export_metrics import CountingSpanExporter
+    from src.infrastructure.observability.span_export_metrics import (
+        CountingSpanExporter,
+    )
 
     # 🔑 결정론 span/trace id를 SDK에 강제한다(PLAN_51 Phase 3). `start_span`은 span_id를
     #    인자로 받지 않으므로 `IdGenerator`를 갈아야 한다. **우리 provider에만** 붙는다 —
@@ -3360,7 +3450,10 @@ def build_trace_exporter(*, tracer: Any | None = None) -> object:
     provider.add_span_processor(BatchSpanProcessor(metrics))
     # provider 전달 — SIGTERM drain 시 force_flush/shutdown으로 버퍼 비움(감사 otel-flush).
     return OtelTraceExporter(
-        tracer=provider.get_tracer("store-os"), provider=provider, metrics=metrics, ids=ids
+        tracer=provider.get_tracer("store-os"),
+        provider=provider,
+        metrics=metrics,
+        ids=ids,
     )
 
 
@@ -3373,7 +3466,9 @@ def _validated_otlp_endpoint(endpoint: str) -> str:
     규칙 본문을 여기 두지 않는 이유: hosted 도메인 문자열이 `src/` 에 흩어지면 P0.4 센서의
     면제 목록이 늘어나고, 늘어난 만큼 센서가 약해진다.
     """
-    from src.infrastructure.observability.trace_destination import validated_otlp_endpoint
+    from src.infrastructure.observability.trace_destination import (
+        validated_otlp_endpoint,
+    )
 
     return validated_otlp_endpoint(endpoint)
 

@@ -1,0 +1,588 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts (9 tests | 8 failed) 9ms
+     × uses verified token, exact self path and bounded store query 4ms
+     × sends exactly the explicit receipt command and preserves backend conflict 1ms
+     × rejects forged or malformed content before upstream: {"actor_id":"other"} 1ms
+     × rejects forged or malformed content before upstream: {"store_id":"other"} 1ms
+     × rejects forged or malformed content before upstream: {"acknowledged_at":"2026-10-05T00:00:00Z"} 1ms
+     × rejects forged or malformed content before upstream: {"expected_draft_version":true} 0ms
+     × rejects forged or malformed content before upstream: {"expected_content_sha256":"invalid"} 0ms
+     × rejects forged or malformed content before upstream: {"idempotency_key":" "} 1ms
+ ❯ |components| components/StaffSchedule.acknowledgement.test.tsx (8 tests | 8 failed) 8045ms
+     × reads exact participant times and never writes ACK by GET or visibility 1013ms
+     × writes only after explicit click and accepts the exact bound immutable receipt 1005ms
+     × keeps the same exact command after response loss and does not automatically resubmit 1005ms
+     × requires refreshed content and another explicit action after version conflict 1004ms
+     × does not claim success for an unbound server receipt 1004ms
+     × does not show a confirmation action when the companion read is denied 1006ms
+     × refuses cross-store targets instead of converting them into empty confirmed work 1004ms
+     × restores an existing receipt on a fresh read without another POST 1001ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > uses verified token, exact self path and bounded store query
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ app/api/schedules/[[...operation]]/acknowledgement.test.ts:21:29
+     19|     const response = await GET(new Request('http://localhost/api/sched…
+     20|       { params: Promise.resolve({ operation: ['confirmations', 'me'] }…
+     21|     expect(response.status).toBe(200);
+       |                             ^
+     22|     const [url, init] = fetcher.mock.calls[0];
+     23|     expect(String(url)).toBe('https://api.example.com/v1/schedules/con…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > sends exactly the explicit receipt command and preserves backend conflict
+AssertionError: expected 404 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 404
+
+ ❯ app/api/schedules/[[...operation]]/acknowledgement.test.ts:30:29
+     28|     vi.stubGlobal('fetch', fetcher);
+     29|     const response = await post();
+     30|     expect(response.status).toBe(409);
+       |                             ^
+     31|     const [url, init] = fetcher.mock.calls[0];
+     32|     expect(String(url)).toBe(`https://api.example.com/v1/schedules/con…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"actor_id":"other"}
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"store_id":"other"}
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"acknowledged_at":"2026-10-05T00:00:00Z"}
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"expected_draft_version":true}
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"expected_content_sha256":"invalid"}
+ FAIL  |lib| app/api/schedules/[[...operation]]/acknowledgement.test.ts > U08 exact self schedule acknowledgement BFF > rejects forged or malformed content before upstream: {"idempotency_key":" "}
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ app/api/schedules/[[...operation]]/acknowledgement.test.ts:46:59
+     44|     'rejects forged or malformed content before upstream: %j', async (…
+     45|       const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher);
+     46|       expect((await post({ ...body, ...change })).status).toBe(400);
+       |                                                           ^
+     47|       expect(fetcher).not.toHaveBeenCalled();
+     48|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > reads exact participant times and never writes ACK by GET or visibility
+TestingLibraryElementError: Unable to find role="button" and name "이 근무표 내용 확인"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:41:18
+     39|   it('reads exact participant times and never writes ACK by GET or vis…
+     40|     const state = stub(); render(<StaffSchedule />);
+     41|     await screen.findByRole('button', { name: '이 근무표 내용 확인' });
+       |                  ^
+     42|     expect(within(area()).getByText(/확정 버전 6/)).toBeTruthy();
+     43|     expect(within(area()).getByText(/09:00 – 13:00/)).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > writes only after explicit click and accepts the exact bound immutable receipt
+TestingLibraryElementError: Unable to find role="button" and name "이 근무표 내용 확인"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:49:34
+     47|   it('writes only after explicit click and accepts the exact bound imm…
+     48|     const state = stub(); render(<StaffSchedule />);
+     49|     fireEvent.click(await screen.findByRole('button', { name: '이 근무표 내…
+       |                                  ^
+     50|     await screen.findByText('이 버전의 근무 내용을 확인했습니다.');
+     51|     expect(state.posts()).toBe(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > keeps the same exact command after response loss and does not automatically resubmit
+TestingLibraryElementError: Unable to find role="button" and name "이 근무표 내용 확인"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:58:34
+     56|     const state = stub({ post: async (call) => { if (call === 1) throw…
+     57|     render(<StaffSchedule />);
+     58|     fireEvent.click(await screen.findByRole('button', { name: '이 근무표 내…
+       |                                  ^
+     59|     await screen.findByText(/확인 결과를 받지 못했습니다/);
+     60|     expect(state.posts()).toBe(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > requires refreshed content and another explicit action after version conflict
+TestingLibraryElementError: Unable to find role="button" and name "이 근무표 내용 확인"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:71:34
+     69|       post: async (call) => call === 1 ? json({ detail: 'schedule_ackn…
+     70|     render(<StaffSchedule />);
+     71|     fireEvent.click(await screen.findByRole('button', { name: '이 근무표 내…
+       |                                  ^
+     72|     await screen.findByText(/근무표나 확인 권한이 바뀌었습니다/);
+     73|     expect((screen.getByRole('button', { name: '이 근무표 내용 확인' }) as HTM…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > does not claim success for an unbound server receipt
+TestingLibraryElementError: Unable to find role="button" and name "이 근무표 내용 확인"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:86:34
+     84|     const state = stub({ post: async () => json(receipt({ content_sha2…
+     85|     render(<StaffSchedule />);
+     86|     fireEvent.click(await screen.findByRole('button', { name: '이 근무표 내…
+       |                                  ^
+     87|     await screen.findByText(/확인 결과를 검증하지 못했습니다/);
+     88|     expect(screen.queryByText('이 버전의 근무 내용을 확인했습니다.')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > does not show a confirmation action when the companion read is denied
+TestingLibraryElementError: Unable to find an element with the text: 현재 계정으로 근무표 내용을 확인할 수 없습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:93:18
+     91|   it('does not show a confirmation action when the companion read is d…
+     92|     const state = stub({ page: () => json({ detail: 'forbidden' }, 403…
+     93|     await screen.findByText('현재 계정으로 근무표 내용을 확인할 수 없습니다.');
+       |                  ^
+     94|     expect(screen.queryByRole('button', { name: '이 근무표 내용 확인' })).toBe…
+     95|     expect(state.posts()).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > refuses cross-store targets instead of converting them into empty confirmed work
+TestingLibraryElementError: Unable to find an element with the text: 근무표 확인 상태를 불러오지 못했습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:99:18
+     97|   it('refuses cross-store targets instead of converting them into empt…
+     98|     stub({ page: () => json({ items: [target({ store_id: 'ffffffff-fff…
+     99|     await screen.findByText('근무표 확인 상태를 불러오지 못했습니다.');
+       |                  ^
+    100|     expect(screen.queryByRole('button', { name: '이 근무표 내용 확인' })).toBe…
+    101|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  |components| components/StaffSchedule.acknowledgement.test.tsx > U08 explicit own published schedule acknowledgement > restores an existing receipt on a fresh read without another POST
+TestingLibraryElementError: Unable to find an element with the text: 이 버전의 근무 내용을 확인했습니다.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m이번 주 근무 ([0m
+        [0m10월 5일 (월)[0m
+        [0m – [0m
+        [0m10월 11일 (일)[0m
+        [0m)[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m이 기간에 배정된 근무가 없습니다.[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffSchedule.acknowledgement.test.tsx:104:18
+    102|   it('restores an existing receipt on a fresh read without another POS…
+    103|     const state = stub({ page: () => json({ items: [target({ acknowled…
+    104|     await screen.findByText('이 버전의 근무 내용을 확인했습니다.');
+       |                  ^
+    105|     expect(screen.queryByRole('button', { name: '이 근무표 내용 확인' })).toBe…
+    106|     expect(state.posts()).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  16 failed | 1 passed (17)
+   Start at  08:52:34
+   Duration  8.66s (transform 77ms, setup 64ms, import 140ms, tests 8.05s, environment 414ms)
+

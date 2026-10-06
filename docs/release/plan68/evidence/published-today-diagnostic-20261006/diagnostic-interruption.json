@@ -1,0 +1,57 @@
+{
+  "at": "2026-10-06T00:51:51.890855+00:00",
+  "signal": "SIGINT",
+  "pid": 41463,
+  "verified_ancestry": [
+    {
+      "pid": 41463,
+      "ppid": 41462,
+      "command": "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/bin/pytest test"
+    },
+    {
+      "pid": 41462,
+      "ppid": 41446,
+      "command": "uv run pytest test"
+    },
+    {
+      "pid": 41446,
+      "ppid": 41420,
+      "command": "node /Users/second_brain/Library/pnpm/.tools/pnpm/10.29.2/bin/pnpm run verify:sensors"
+    },
+    {
+      "pid": 41420,
+      "ppid": 41407,
+      "command": "sh -c pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web"
+    },
+    {
+      "pid": 41407,
+      "ppid": 41406,
+      "command": "node /Users/second_brain/Library/pnpm/.tools/pnpm/10.29.2/bin/pnpm run verify"
+    },
+    {
+      "pid": 41406,
+      "ppid": 41394,
+      "command": "sh -c pnpm run verify && pnpm --dir web build && uv run pytest -m security"
+    },
+    {
+      "pid": 41394,
+      "ppid": 41393,
+      "command": "node /Users/second_brain/Library/pnpm/.tools/pnpm/10.29.2/bin/pnpm run verify:full"
+    },
+    {
+      "pid": 41393,
+      "ppid": 41230,
+      "command": "node /opt/homebrew/bin/pnpm run verify:full"
+    },
+    {
+      "pid": 41230,
+      "ppid": 91944,
+      "command": "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/run.py"
+    }
+  ],
+  "reason": "Independent actual canonical component UI RED: same-month Today permanently disables calendar in loading. Stop before source mutation, fix and re-freeze. Backend immediate failure count zero; this is not a backend test failure.",
+  "external_ui_red": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/red1.json",
+  "external_ui_red_sha256": "35c392b3e7d0a81ec0259eaae6f33bdae6a4e087c2739be70c1f36d6a413ddbf",
+  "frozen_source_verified_unchanged": true,
+  "other_processes_terminated": false
+}

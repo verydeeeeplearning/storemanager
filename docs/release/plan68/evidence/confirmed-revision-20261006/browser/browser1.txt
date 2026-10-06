@@ -1,0 +1,58 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:44:20.185291+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "duration_ms": 2, "method": "GET", "event": "http_access", "path": "/healthz"}
+[WebServer] (node:12741) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:12754) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12761) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 272ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 161ms (next.js: 37ms, proxy.ts: 2ms, application-code: 121ms)
+(node:12778) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 (386ms)
+
+
+  1) [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 
+
+    Error: baseline: {"fixture_error": "TypeError", "sqlstate": null}
+
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      12 |     command, MANAGER_APP_DSN, MANAGER_ADMIN_DSN, ...args], { cwd: repo, encoding: 'utf8', shell: false, timeout: 60_000,
+      13 |     env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+    > 14 |   expect(result.status, `${command}: ${result.stderr || result.error?.name || 'guarded synthetic observation failed'}`).toBe(0);
+         |                                                                                                                         ^
+      15 |   return JSON.parse(result.stdout);
+      16 | }
+      17 | function staffRead(page: any) {
+        at oracle (/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:14:121)
+        at /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:22:19
+
+    Error Context: ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 

@@ -1,0 +1,52 @@
+{
+  "started_at": "2026-10-06T00:24:21.893929+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "cwd": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "exit_code": 2,
+  "freeze": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/freeze.json",
+  "freeze_digest": "fd7c84740e57ee8c37c6928b908fda0c43e328678d9e1a8146b2374bac2b4822",
+  "frozen_files": 4227,
+  "log": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/full-run.txt",
+  "metadata_plugin_sha256": "277beb6f32522bb016955adad4d5e49e2898758beb514bd788ff9504545b30eb",
+  "metadata_reports_before": [],
+  "root_sole_pg_owner": true,
+  "storeos_require_pg": true,
+  "core_profile": "storeos_plan68_m3_20261005",
+  "core_port": 55468,
+  "kp_profile": "kp",
+  "kp_port": 55469,
+  "selection_or_outcome_mutations": false,
+  "scope": "Caller baseline plus canonical confirmed-revision and explicit participant-receipt and user-requested month calendar contract bundle; local synthetic verification only; whole49/milestones/external/model quality not promoted",
+  "whole_plan68_passed": false,
+  "bounded_m2_gate": "not_promoted",
+  "external_holds_preserved": true,
+  "environment_correction": {
+    "production_aliases_removed": [
+      "DATABASE_URL",
+      "STOREOS_APP_DSN",
+      "STOREOS_SERVICE_DSN"
+    ],
+    "synthetic_test_profiles_preserved": true,
+    "product_test_changes": 0,
+    "qualification": "DSN alias sanitation only; not the count of caller/revision/receipt/calendar product or test changes",
+    "prior_caller_full": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json"
+  },
+  "finished_at": "2026-10-06T00:36:04.677220+00:00",
+  "log_sha256": "a39a5b2e5698e0ad54f1f14eebfd55c3bc1060049edf23e0b870ea3933d6747e",
+  "source_changed_after_full": [],
+  "source_missing_after_full": [],
+  "unexpected_changes": [],
+  "metadata_reports_added": [
+    "backend-20261006T002424086107Z-37487.json",
+    "backend-20261006T002702063264Z-38884.json",
+    "backend-20261006T002702666839Z-38888.json",
+    "failure-20261006T002424086107Z-37487-0cc90eeac37271f2.json",
+    "failure-20261006T002424086107Z-37487-2850d478c904e34e.json"
+  ],
+  "local_verify_full_passed": false
+}

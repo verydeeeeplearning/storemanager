@@ -41,6 +41,7 @@ from test.integration.test_schedule_api_pg import (
 from test.integration.test_schedule_api_pg import (
     schedule_client as schedule_client,
 )
+from test.integration.test_schedule_vacancy_response_authority_pg import _BeforeCommitConnection
 
 pytestmark = pytest.mark.integration
 
@@ -264,29 +265,27 @@ def test_parallel_exact_handler_calls_commit_one_shift_and_restore_one_receipt(
 
 
 def test_failure_after_actual_shift_and_cycle_writes_rolls_back_confirmation_bundle(
-    schedule_client, app_conn_factory, monkeypatch
+    schedule_client, app_conn_factory
 ):
-    _client, admin, scope, _saga, claim, spec, _preparation, _draft = _approved_commit(
+    _client, admin, scope, _saga, claim, _spec, _preparation, _draft = _approved_commit(
         schedule_client, app_conn_factory
     )
     before = _snapshot(admin)
-    handler_class = type(spec.handler.__self__)
-    original = handler_class._run_id
-    calls = []
+    observed = []
 
-    def fail_after_write(cur, current_claim):
-        result = original(cur, current_claim)
-        calls.append(result)
-        if len(calls) == 2:
-            cur.execute("SELECT count(*) AS n FROM shifts")
-            assert cur.fetchone()["n"] == 1
-            cur.execute("SELECT status FROM schedule_cycles")
-            assert cur.fetchone()["status"] == "confirmed"
-            raise AggregatePermanentDispatchError("synthetic failure after actual schedule writes")
-        return result
+    def fail_before_commit(conn):
+        # Delegate every real SQL statement, then fail after all actual writes.
+        assert conn.execute("SELECT count(*) FROM shifts").fetchone()[0] == 1
+        assert conn.execute("SELECT status FROM schedule_cycles").fetchone()[0] == "confirmed"
+        assert conn.execute("SELECT count(*) FROM schedule_confirmations").fetchone()[0] == 1
+        observed.append(conn.info.backend_pid)
+        raise AggregatePermanentDispatchError("synthetic failure after actual schedule writes")
 
-    monkeypatch.setattr(handler_class, "_run_id", staticmethod(fail_after_write))
+    spec = build_schedule_aggregate_registry(
+        lambda: _BeforeCommitConnection(app_conn_factory(), fail_before_commit)
+    ).resolve(claim)
+    assert spec is not None
     with pytest.raises(AggregatePermanentDispatchError, match="after actual schedule writes"):
         spec.handler(claim, scope)
-    assert len(calls) == 2
+    assert len(observed) == 1
     assert _snapshot(admin) == before

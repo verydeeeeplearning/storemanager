@@ -1,0 +1,34 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T23:36:26.967261+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ScheduleAuthoring.revision.test.tsx",
+    "components/ScheduleAuthoring.test.tsx",
+    "components/ScheduleApprovalRequest.test.tsx",
+    "lib/schedule-authoring.test.ts",
+    "lib/ops-deep.test.ts",
+    "lib/schedule-approval.test.ts",
+    "app/api/schedules/[[...operation]]/route.test.ts"
+  ],
+  "source_before": {
+    "components/ScheduleAuthoring.revision.test.tsx": "8b6aaa1f0294d12d11642ce6f6217b8fc7743bacbbb90e27b2ff7ee7958bc6ff",
+    "components/ScheduleAuthoring.test.tsx": "7e2d5213f684c48230a8dcbad1f974f69d1d212633344e6d6daf9c618ec83f45",
+    "components/ScheduleApprovalRequest.test.tsx": "65d5fd365d065d4d3b29d0daf70effdaf2e25de987468c5fb352cf4be8f041e2",
+    "lib/schedule-authoring.test.ts": "457e3c904546659b04bc57773463cf1a8a5afdce2ece8663dd4def891a890282",
+    "lib/ops-deep.test.ts": "412abe1250f30c7bad2551a1a6d0360002b18c3d485b627b1050db405bd090a2",
+    "lib/schedule-approval.test.ts": "e13f93b445b3556baa07ef509ac3a74e19f799ee9f22b3947ea2405e4acdfe77",
+    "app/api/schedules/[[...operation]]/route.test.ts": "1e2bd4cb01fd71ac4af0e4f8b4b4caeaf465b5d28fc4f17a73337d414b403dab"
+  },
+  "log": "/tmp/plan68-confirmed-revision-web1.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T23:36:28.639654+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "39a7f0af73c7b630822fd8f28c92f18801d924b82027f77f35ebb35554fc4e5e"
+}

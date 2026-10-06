@@ -1,0 +1,11 @@
+{
+  "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_decision_repository.py",
+  "baseline_sha256": "31e1c36e3d4c3171ec0f5c315ef21a2662f3d5ea61018bb0fde27a809a023b76",
+  "candidate": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/manager_decision_repository.candidate.py",
+  "candidate_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+  "prepared_only": true,
+  "canonical_applied": false,
+  "pg_executed": false,
+  "guard_scope": "same-transaction current metadata/Case/source fence only; no contact effect/parent stop acceptance",
+  "full_running": "plan68-published-receipt-isolated-full"
+}

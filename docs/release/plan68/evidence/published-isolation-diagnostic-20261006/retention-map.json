@@ -1,0 +1,117 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/connection-check-20261006.json",
+      "retained": "connection-check-20261006.json",
+      "source_sha256": "a1dda4f53a126948d3b7e1efd854bc20344f5f3c4e04c97056fa048a0577e123",
+      "retained_sha256": "a1dda4f53a126948d3b7e1efd854bc20344f5f3c4e04c97056fa048a0577e123",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/diagnostic-interruption.json",
+      "retained": "diagnostic-interruption.json",
+      "source_sha256": "221a96a205b82307ca7579cf236393a2b762c5815a7257bbe948d4ba3ecbf4f1",
+      "retained_sha256": "221a96a205b82307ca7579cf236393a2b762c5815a7257bbe948d4ba3ecbf4f1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/freeze.json",
+      "retained": "freeze.json.gz",
+      "source_sha256": "72a3ac732f67e6e17789d4eb6745c8dc3dac64af79b3aa401765c999d24f5825",
+      "retained_sha256": "94333ae7a3da1ad4f699af211d914d03dd921d9ded7fd90e1c8644a6d21245f1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/freeze_source.py",
+      "retained": "freeze_source.py.txt",
+      "source_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "retained_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/full-run.txt",
+      "retained": "full-run.txt",
+      "source_sha256": "a39a5b2e5698e0ad54f1f14eebfd55c3bc1060049edf23e0b870ea3933d6747e",
+      "retained_sha256": "a39a5b2e5698e0ad54f1f14eebfd55c3bc1060049edf23e0b870ea3933d6747e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/next-env-before.d.ts.txt",
+      "retained": "next-env-before.d.ts.txt",
+      "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports/backend-20261006T002424086107Z-37487.json",
+      "retained": "node-reports/backend-20261006T002424086107Z-37487.json.gz",
+      "source_sha256": "4cc3a3f007e6484792d75d8dd2fa62b278b3d8174380d402d040dbe4c5770227",
+      "retained_sha256": "1022a03906af96ea433330fa2d7a4dd27e5fe1d600bba20ccd728076dfc2b97a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports/backend-20261006T002702063264Z-38884.json",
+      "retained": "node-reports/backend-20261006T002702063264Z-38884.json",
+      "source_sha256": "83d9653493fc4a31a5ca3535743aec787873067a43f5616bf06a3fec91ace0ba",
+      "retained_sha256": "83d9653493fc4a31a5ca3535743aec787873067a43f5616bf06a3fec91ace0ba",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports/backend-20261006T002702666839Z-38888.json",
+      "retained": "node-reports/backend-20261006T002702666839Z-38888.json",
+      "source_sha256": "b512bdd47726e66e5f6ec012713174b41c57f6ef776848b8dcee746141250366",
+      "retained_sha256": "b512bdd47726e66e5f6ec012713174b41c57f6ef776848b8dcee746141250366",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports/failure-20261006T002424086107Z-37487-0cc90eeac37271f2.json",
+      "retained": "node-reports/failure-20261006T002424086107Z-37487-0cc90eeac37271f2.json",
+      "source_sha256": "3a8d9c575a973acd64c8b140a4da156d859bfb5dd5a5fc87073848798dcdf023",
+      "retained_sha256": "3a8d9c575a973acd64c8b140a4da156d859bfb5dd5a5fc87073848798dcdf023",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports/failure-20261006T002424086107Z-37487-2850d478c904e34e.json",
+      "retained": "node-reports/failure-20261006T002424086107Z-37487-2850d478c904e34e.json",
+      "source_sha256": "398790200c466a3d39422eab459bd9ad00e516e096631c9b0c5ac693a22ad472",
+      "retained_sha256": "398790200c466a3d39422eab459bd9ad00e516e096631c9b0c5ac693a22ad472",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/plugin/plan68_resume_reports.py",
+      "retained": "plugin/plan68_resume_reports.py.txt",
+      "source_sha256": "277beb6f32522bb016955adad4d5e49e2898758beb514bd788ff9504545b30eb",
+      "retained_sha256": "277beb6f32522bb016955adad4d5e49e2898758beb514bd788ff9504545b30eb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/result.json",
+      "retained": "result.json",
+      "source_sha256": "ec0a60459bf49d84576d147ef1c2e4e9138f288052a098d425782bab4dc3f79a",
+      "retained_sha256": "ec0a60459bf49d84576d147ef1c2e4e9138f288052a098d425782bab4dc3f79a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/run.py",
+      "retained": "run.py.txt",
+      "source_sha256": "90e633bb46e01065b738074957006402e6d275a84d135c75d963760e6ec6613e",
+      "retained_sha256": "90e633bb46e01065b738074957006402e6d275a84d135c75d963760e6ec6613e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-isolation-repaired1-result.json",
+      "retained": "repair-result.json",
+      "source_sha256": "994ecebc1e04773617e458f5307de75014a128fdf53673370b079c9e891a8ebc",
+      "retained_sha256": "994ecebc1e04773617e458f5307de75014a128fdf53673370b079c9e891a8ebc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-isolation-repaired1.log",
+      "retained": "repair.txt",
+      "source_sha256": "e1422f4175c2d8e2df3754705ea31c70aba09a5750b5ee57f2ac1a3d9397bf04",
+      "retained_sha256": "e1422f4175c2d8e2df3754705ea31c70aba09a5750b5ee57f2ac1a3d9397bf04",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Actual literal full interrupted only after two observed missing-table isolation assertions. Exit2/1827passed/2failed/35skipped/697.34s, source unchanged. Existing cleanup inventory repaired, actual isolation and participant publication/receipt lifecycle29pass/0skip/36.67s; not whole full pass. Earlier receipt cases overlap and are not added."
+}

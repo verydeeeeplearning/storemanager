@@ -1,0 +1,81 @@
+"""Complete affected gates explicitly; never recast the failed literal full as exit0."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib,json,os,subprocess,sys
+
+root=Path(__file__).parent
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+old=root.parent/'plan68-calendar-source-full'
+out=root/'result.json'
+assert not out.exists()
+old_result=json.loads((old/'result.json').read_text())
+assert old_result['status']=='completed' and old_result['exit_code']==1
+old_freeze=json.loads((old/'freeze.json').read_text())
+known={'.gitattributes','web/app/globals.css','web/components/StaffSchedule.tsx',
+       'web/components/ScheduleParticipantAcknowledgement.tsx'}
+delta=[p for p,h in old_freeze['files'] if hashlib.sha256((repo/p).read_bytes()).hexdigest()!=h]
+assert set(delta)==known,delta
+processes=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+conflicts=[line.split(None,1)[0] for line in processes.splitlines()
+    if str(repo) in line and any(t in line for t in ['uvicorn','next dev','playwright test','pytest'])
+    and 'python3 -' not in line]
+assert not conflicts,conflicts
+rows=[[p,hashlib.sha256((repo/p).read_bytes()).hexdigest()] for p,_ in old_freeze['files']]
+freeze={'at':datetime.now(timezone.utc).isoformat(),'head':old_freeze['head'],'files':rows,
+    'file_count':len(rows),'digest':hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),
+    'allowed_delta_from_failed_full':delta,'backend_source_unchanged':True,'generated_allowlist':['web/next-env.d.ts']}
+(root/'freeze.json').write_text(json.dumps(freeze,indent=2)+'\n')
+(root/'next-env-before.d.ts.txt').write_bytes((repo/'web/next-env.d.ts').read_bytes())
+plugin=root/'plugin'
+plugin.mkdir()
+(root/'node-reports').mkdir()
+source=(old/'plugin/plan68_resume_reports.py').read_text()
+assert source.count(str(old/'node-reports'))==1
+(plugin/'plan68_resume_reports.py').write_text(source.replace(str(old/'node-reports'),str(root/'node-reports')))
+env=os.environ.copy()
+for key in ['PGSERVICE','PGSERVICEFILE','PGOPTIONS','PGSYSCONFDIR','PYTEST_ADDOPTS',
+            'DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_PLUGINS']:
+    env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',
+    STOREOS_REQUIRE_PG='1',STOREOS_TEST_APP_DSN='postgresql://app:app@127.0.0.1:55468/storeos_plan68_m3_20261005',
+    STOREOS_TEST_ADMIN_DSN='postgresql://postgres:postgres@127.0.0.1:55468/storeos_plan68_m3_20261005',
+    STOREOS_TEST_SANDBOX_CONTROL_DSN='postgresql://sandbox_control:sandbox_control@127.0.0.1:55468/storeos_plan68_m3_20261005',
+    KP_DATABASE_URL='postgresql://kp:kp@127.0.0.1:55469/kp',KP_APP_DATABASE_URL='postgresql://kp_app:kp_app@127.0.0.1:55469/kp',
+    PGHOSTADDR='127.0.0.1',PYTEST_PLUGINS='plan68_resume_reports',PYTHONPATH=str(plugin)+os.pathsep+str(repo))
+commands=[
+    ('owning',['pnpm','--dir','web','exec','vitest','run','lib/design-tokens.test.ts','lib/style-classes.test.ts','lib/live-region.test.ts',
+       'components/StaffSchedule.calendar.test.tsx','components/StaffSchedule.vacancy.test.tsx','components/StaffSchedule.acknowledgement.test.tsx',
+       'components/ScheduleParticipantAcknowledgement.context.test.tsx','components/AvailabilityForm.test.tsx']),
+    ('harness',['uv','run','--frozen','--no-sync','pytest','test/harness']),
+    ('static',['pnpm','run','verify:static']),
+    ('web',['pnpm','run','verify:web']),
+    ('build',['pnpm','--dir','web','build']),
+    ('security',['uv','run','--frozen','--no-sync','pytest','-m','security']),
+]
+v={'started_at':datetime.now(timezone.utc).isoformat(),'status':'running','results':[],
+   'freeze_digest':freeze['digest'],'frozen_files':len(rows),'source_delta_from_failed_full':delta,
+   'backend_source_unchanged':True,'prior_backend':'11055 passed/40 skipped on exact unchanged backend source',
+   'prior_literal_full_exit_code':1,'literal_verify_full_passed':False,'whole_plan68_promoted':False,
+   'sole_pg_owner':True,'qualifications':'Explicit owning/harness/static/web/build/security continuation. Prior full failure4 retained; no backend full re-run or literal exit0 claimed. Clean literal full remains due at next contract/cohort completion.'}
+out.write_text(json.dumps(v,indent=2)+'\n')
+for name,command in commands:
+    p=root/(name+'.txt')
+    assert not p.exists()
+    entry={'name':name,'started_at':datetime.now(timezone.utc).isoformat(),'command':command}
+    with p.open('w') as stream:
+        r=subprocess.run(command,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    entry.update(finished_at=datetime.now(timezone.utc).isoformat(),exit_code=r.returncode,
+                 log_sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+    v['results'].append(entry)
+    out.write_text(json.dumps(v,indent=2)+'\n')
+    print(json.dumps(entry),flush=True)
+    print('\n'.join(p.read_text().splitlines()[-5:]),flush=True)
+    if r.returncode:
+        break
+changed=[p for p,h in rows if not (repo/p).exists() or hashlib.sha256((repo/p).read_bytes()).hexdigest()!=h]
+v.update(status='completed',finished_at=datetime.now(timezone.utc).isoformat(),
+    all_continuation_gates_passed=len(v['results'])==len(commands) and all(x['exit_code']==0 for x in v['results']),
+    source_changed_after=changed,unexpected_changes=[p for p in changed if p not in freeze['generated_allowlist']])
+out.write_text(json.dumps(v,indent=2)+'\n')
+print(json.dumps({k:x for k,x in v.items() if k!='results'}),flush=True)
+raise SystemExit(0 if v['all_continuation_gates_passed'] and not v['unexpected_changes'] else 1)

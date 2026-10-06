@@ -1,0 +1,15 @@
+{
+  "at": "2026-10-06T01:50:39.880300+00:00",
+  "literal_full_exit_code": 1,
+  "backend": "11055 passed/40 skipped/10 warnings/2329.80s",
+  "web": "3280 passed/4 failed/6 skipped/20.20s",
+  "failures": "Design token raw font/spacing budget2, unused undefined class tokens1, missing loading aria-busy1",
+  "subsequent_mock_mobile_api_build_security": "not run in the literal failed full",
+  "frozen_files": 4228,
+  "freeze_digest": "cbd42d5af03d1419505355112437e6935c8f40a52c818e96b6d870afb114c9a1",
+  "source_changed": [],
+  "repair": "Own calendar token use/compact count glyphs, remove unused class tokens, add actual busy state; no sensor/limit/assertion relaxation",
+  "literal_full_passed": false,
+  "whole_plan68_promoted": false,
+  "qualification": "Backend proof is for exact frozen source. A separately frozen static/harness/web/build/security continuation will be recorded as continuation, never literal verify:full exit0. A clean literal full remains required at the next contract/cohort completion."
+}

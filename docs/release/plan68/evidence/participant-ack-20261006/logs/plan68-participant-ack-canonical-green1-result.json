@@ -1,0 +1,32 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T23:54:19.154930+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/StaffSchedule.acknowledgement.test.tsx",
+    "components/ScheduleParticipantAcknowledgement.context.test.tsx",
+    "components/StaffSchedule.vacancy.test.tsx",
+    "lib/manager-bff.test.ts",
+    "app/api/schedules/[[...operation]]/acknowledgement.test.ts",
+    "app/api/schedules/[[...operation]]/route.test.ts"
+  ],
+  "source_before": {
+    "components/StaffSchedule.acknowledgement.test.tsx": "51be08b3d4c78234b65fabac1c8adfdf07f289ccc07fed3b3d6a1baf1fd7a91d",
+    "components/ScheduleParticipantAcknowledgement.context.test.tsx": "08389d8188a5ac78b6c8089232aa7d0524cbd8e8ff1ee36c7986a9ad524ddcb5",
+    "components/StaffSchedule.vacancy.test.tsx": "13a07b5f79ef6d4c0316ba949be3c2dbb747ef7abce60eb27bdc7e210a800313",
+    "lib/manager-bff.test.ts": "0ecbb1e10758adc0514d5d6c634c43440b67b175204c7af8dae1767c6441b882",
+    "app/api/schedules/[[...operation]]/acknowledgement.test.ts": "c54f968483882ec2b7ef68ef1f4a8d20e00c58fb60a8275325d11979ce4c4aa3",
+    "app/api/schedules/[[...operation]]/route.test.ts": "1e2bd4cb01fd71ac4af0e4f8b4b4caeaf465b5d28fc4f17a73337d414b403dab"
+  },
+  "log": "/tmp/plan68-participant-ack-canonical-green1.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T23:54:20.978269+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "36491c588e4ed8654f79b33b11e1a8726cefc773d4d3c86e56ba4873f2dc4fb1"
+}

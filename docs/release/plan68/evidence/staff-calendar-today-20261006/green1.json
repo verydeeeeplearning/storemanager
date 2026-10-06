@@ -1,0 +1,38 @@
+{
+  "started_at": "2026-10-06T00:52:29.362543+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "--config",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/vitest.config.mts"
+  ],
+  "source_before": {
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffSchedule.tsx": "1ad18d1dd764775bb8ea6e569bdba62dc35370fa3f279e45061d94eee02120f3",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/staff-schedule-calendar.ts": "c57a12724858bc440537e5f9afbaa429ad342fc0f88e9b8516f47d55938fced0",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/vitest.config.ts": "cb3066091de180bd6081c7462f7037a0494aa6d27638fc29da7600f724038306",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/test/setup-dom.ts": "aba46114555911a2cf733e83137578382d93f232e9e646a4bf078a565f895975",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/today.test.tsx": "4beeb96b436fa1c32d126025f2fd64c97828a38e246777570c3a12200f1f5456",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/vitest.config.mts": "98cb42bb312263476922bfe469341a3c7e5c0858813fce8e42b6b4443ea6071d",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/run.py": "fd2cf6db319df182f49e6a9b56e355b8be9c7bb81dc83a48d0376d3478f7078e"
+  },
+  "configuration": "External single test, actual canonical component and existing DOM setup; no DB/browser server/production source mutation.",
+  "canonical_test_applied": false,
+  "db_or_effect_executed": false,
+  "finished_at": "2026-10-06T00:52:30.639236+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "source_after": {
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffSchedule.tsx": "1ad18d1dd764775bb8ea6e569bdba62dc35370fa3f279e45061d94eee02120f3",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/staff-schedule-calendar.ts": "c57a12724858bc440537e5f9afbaa429ad342fc0f88e9b8516f47d55938fced0",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/vitest.config.ts": "cb3066091de180bd6081c7462f7037a0494aa6d27638fc29da7600f724038306",
+    "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/test/setup-dom.ts": "aba46114555911a2cf733e83137578382d93f232e9e646a4bf078a565f895975",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/today.test.tsx": "4beeb96b436fa1c32d126025f2fd64c97828a38e246777570c3a12200f1f5456",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/vitest.config.mts": "98cb42bb312263476922bfe469341a3c7e5c0858813fce8e42b6b4443ea6071d",
+    "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today/run.py": "fd2cf6db319df182f49e6a9b56e355b8be9c7bb81dc83a48d0376d3478f7078e"
+  },
+  "log_sha256": "cb52776be76d366a40b604a7f83b354233c945b7d35e09e4dcdb318d60b96855"
+}

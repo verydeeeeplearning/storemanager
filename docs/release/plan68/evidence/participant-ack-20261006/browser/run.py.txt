@@ -1,0 +1,32 @@
+"""One cold browser, preserve every invocation and exact source manifest."""
+from pathlib import Path
+from datetime import datetime,timezone
+import os,json,subprocess,hashlib,sys
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager');root=Path(__file__).parent
+tag=sys.argv[1];assert tag.replace('-','').isalnum()
+log=root/f'{tag}.txt';result_file=root/f'{tag}-result.json';assert not log.exists() and not result_file.exists()
+full=json.loads(Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json').read_text());assert full['status']=='completed' and full['exit_code']==0
+pg_path=root.parent/'canonical-related-result.json'
+assert pg_path.exists(), 'Actual canonical ACK PG owning/related proof required before browser'
+pg=json.loads(pg_path.read_text());assert pg['status']=='completed' and pg['exit_code']==0
+processes=subprocess.check_output(['ps','-axo','pid=,command='],text=True)
+conflicts=[]
+for line in processes.splitlines():
+ if str(repo) in line and any(word in line for word in ('uvicorn','next dev','playwright test','pytest')) and 'python3 -' not in line:
+  conflicts.append(line.split(None,1)[0])
+assert not conflicts, f'Existing task workers/servers must be inspected, not killed: {conflicts}'
+paths=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=repo).decode().split('\0')
+paths=sorted({p for p in paths if p and (repo/p).is_file() and Path(p).suffix in {'.py','.ts','.tsx','.sql','.toml','.yaml','.yml'}})
+before={p:hashlib.sha256((repo/p).read_bytes()).hexdigest() for p in paths}
+fixture_paths=[*root.glob('fixtures/*.py'),*root.glob('tests/*.ts'),root/'playwright.config.ts',root/'run.py',root.parent.parent/'plan68-confirmed-revision-draft/browser/fixtures/revision.py']
+fixture_before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in fixture_paths}
+env=os.environ.copy()
+for key in ('PGSERVICE','PGSERVICEFILE','PGOPTIONS','PGSYSCONFDIR','DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','PYTEST_ADDOPTS','PYTEST_PLUGINS'):
+ env.pop(key,None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PGHOSTADDR='127.0.0.1')
+cmd=['pnpm','exec','playwright','test',f'--config={root}/playwright.config.ts']
+v={'started_at':datetime.now(timezone.utc).isoformat(),'status':'running','command':cmd,'source_before':before,'external_fixture_before':fixture_before,'retries':0,'sole_pg_browser_runner':True,'scope':'Actual own BFF/API/PG receipt on the prior accepted normal-driver publication; exact named loopback synthetic profile; no model/live auth/physical device/external delivery'}
+result_file.write_text(json.dumps(v,indent=2)+'\n')
+with log.open('w') as stream:r=subprocess.run(cmd,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+after={p:hashlib.sha256((repo/p).read_bytes()).hexdigest() for p in paths}
+v.update(status='completed',finished_at=datetime.now(timezone.utc).isoformat(),exit_code=r.returncode,source_unchanged=before==after,external_fixture_unchanged=fixture_before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in fixture_paths},changed=[p for p in before if before[p]!=after[p]],log_sha256=hashlib.sha256(log.read_bytes()).hexdigest());result_file.write_text(json.dumps(v,indent=2)+'\n');print(json.dumps({k:x for k,x in v.items() if k!='source_before'}));print('\n'.join(log.read_text().splitlines()[-35:]));raise SystemExit(r.returncode)

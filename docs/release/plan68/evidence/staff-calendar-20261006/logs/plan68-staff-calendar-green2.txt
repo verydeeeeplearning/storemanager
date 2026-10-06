@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+
+ Test Files  8 passed (8)
+      Tests  76 passed (76)
+   Start at  09:11:59
+   Duration  1.14s (transform 295ms, setup 344ms, import 492ms, tests 1.57s, environment 2.25s)
+

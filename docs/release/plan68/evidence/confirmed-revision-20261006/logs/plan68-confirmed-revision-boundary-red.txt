@@ -1,0 +1,50 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/schedule-authoring.test.ts (22 tests | 1 failed) 6ms
+     × retains optional job role null through the exact draft mutation 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/schedule-authoring.test.ts > published assignment proposal at the actual BFF body boundary > retains optional job role null through the exact draft mutation
+AssertionError: expected null to deeply equal { expected_version: 6, …(5) }
+
+- Expected:
+{
+  "assignments": [
+    {
+      "assignment_id": "published-assignment",
+      "availability_basis": "missing",
+      "break_minutes": 0,
+      "end_at": "2026-10-09T13:00:00+09:00",
+      "role": null,
+      "staff_id": "staff-a",
+      "start_at": "2026-10-09T09:30:00+09:00",
+    },
+  ],
+  "expected_version": 6,
+  "idempotency_key": "revision-body-boundary",
+  "ruleset_version": "f03.labor-constraints.v1",
+  "soft_tradeoffs": [],
+  "uncovered_slots": [],
+}
+
++ Received:
+null
+
+ ❯ lib/schedule-authoring.test.ts:164:53
+    162|     });
+    163|     expect(body).not.toBeNull();
+    164|     expect(featureMutation('schedule-draft', body)).toEqual(body);
+       |                                                     ^
+    165|     expect(featureMutation('schedule-draft', { ...body, actor_id: 'for…
+    166|     expect(featureMutation('schedule-draft', { ...body, role: 'owner' …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:47:32
+   Duration  201ms (transform 55ms, setup 0ms, import 107ms, tests 6ms, environment 0ms)
+

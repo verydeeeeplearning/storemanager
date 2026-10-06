@@ -1,0 +1,99 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:38.536386+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 2, "path": "/healthz", "event": "http_access"}
+[WebServer] (node:14874) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:14886) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:14892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 235ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 158ms (next.js: 34ms, proxy.ts: 2ms, application-code: 122ms)
+(node:14895) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 36ms (next.js: 26ms, proxy.ts: 1941µs, application-code: 8ms)
+[WebServer]  POST /api/test/session 200 in 5ms (next.js: 1469µs, proxy.ts: 1796µs, application-code: 1903µs)
+[WebServer]  GET /work/schedule 200 in 253ms (next.js: 202ms, proxy.ts: 1680µs, application-code: 49ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:42.277106+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 23, "path": "/v1/stores", "event": "http_access"}
+[WebServer]  GET /api/stores 200 in 104ms (next.js: 72ms, proxy.ts: 1553µs, application-code: 30ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:42.446747+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 116, "path": "/v1/schedules/me", "event": "http_access"}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-05&dateTo=2026-10-11 200 in 168ms (next.js: 43ms, proxy.ts: 1360µs, application-code: 123ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:42.528856+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 24, "path": "/v1/onboarding/status", "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:42.550079+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 18, "path": "/v1/schedules", "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:42.755770+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 50, "path": "/v1/manager/briefings/today", "event": "http_access"}
+[WebServer]  GET /ops/schedule 200 in 784ms (next.js: 14ms, proxy.ts: 1871µs, application-code: 768ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:43.449019+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 18, "path": "/v1/control/assignable-members", "event": "http_access"}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 48ms (next.js: 20ms, proxy.ts: 3ms, application-code: 26ms)
+[WebServer] (node:14957) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:43.905987+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 27, "path": "/v1/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668", "event": "http_access"}
+[WebServer]  GET /api/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668 200 in 505ms (next.js: 468ms, proxy.ts: 2ms, application-code: 36ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.328737+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 201, "method": "POST", "duration_ms": 36, "path": "/v1/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts", "event": "http_access"}
+[WebServer]  POST /api/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668/drafts 201 in 50ms (next.js: 5ms, proxy.ts: 1458µs, application-code: 44ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.362481+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 6, "path": "/v1/onboarding/status", "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.387870+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 20, "path": "/v1/schedules", "event": "http_access"}
+[WebServer] (node:14958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.436393+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 41, "path": "/v1/manager/briefings/today", "event": "http_access"}
+[WebServer]  GET /ops/schedule 200 in 431ms (next.js: 3ms, proxy.ts: 1836µs, application-code: 427ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.874150+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 17, "path": "/v1/control/assignable-members", "event": "http_access"}
+[WebServer]  GET /api/assignable-members?storeId=22222222-2222-4222-8222-222222222222 200 in 29ms (next.js: 1224µs, proxy.ts: 1551µs, application-code: 27ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.883786+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 200, "method": "GET", "duration_ms": 25, "path": "/v1/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668", "event": "http_access"}
+[WebServer]  GET /api/schedules/cycles/79ecede5-0a09-4f79-b3b0-dcc0bc4b2668 200 in 40ms (next.js: 5ms, proxy.ts: 1435µs, application-code: 34ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-05T23:48:44.912887+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "status": 201, "method": "POST", "duration_ms": 35, "path": "/v1/schedules/drafts/162dece2-a822-4a89-9f49-e25ca60c8bc3/approval-request", "event": "http_access"}
+[WebServer]  POST /api/schedules/drafts/162dece2-a822-4a89-9f49-e25ca60c8bc3/approval-request 201 in 46ms (next.js: 1490µs, proxy.ts: 1676µs, application-code: 43ms)
+[WebServer] (node:14980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 (4.3s)
+
+
+  1) [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 
+
+    Error: probe: {"fixture_error": "ValueError", "sqlstate": null}
+
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      12 |     command, MANAGER_APP_DSN, MANAGER_ADMIN_DSN, ...args], { cwd: repo, encoding: 'utf8', shell: false, timeout: 60_000,
+      13 |     env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+    > 14 |   expect(result.status, `${command}: ${result.stderr || result.error?.name || 'guarded synthetic observation failed'}`).toBe(0);
+         |                                                                                                                         ^
+      15 |   return JSON.parse(result.stdout);
+      16 | }
+      17 | function staffRead(page: any) {
+        at oracle (/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:14:121)
+        at /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:56:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/confirmed-revision-확정-배정-불-c8b83--기존-게시-원자적-교체-→-직원-변경-내용-조회-confirmed-revision-actual/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [confirmed-revision-actual] › ../../../2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts:21:5 › 확정 배정 불러오기 → 시간 변경과 새 승인 → 기존 게시 원자적 교체 → 직원 변경 내용 조회 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { SCHEDULE_CYCLE_STATUS_LABEL, type ScheduleCycleView } from '@/lib/ops-deep';
 import {
@@ -11,6 +11,7 @@ import {
   draftBody,
   emptyAssignment,
   selectableWeeks,
+  revisionAssignments,
   weeksWithoutCycle,
   type AssignmentDraft,
   type AuthoringOutcome,
@@ -49,12 +50,34 @@ export function ScheduleAuthoring({
   const [rows, setRows] = useState<readonly AssignmentDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Outcome>(null);
+  const [revisionLoad, setRevisionLoad] = useState<'none' | 'loading' | 'ready' | 'failed'>('none');
+  const [revisionReloads, setRevisionReloads] = useState(0);
+  const pendingDraft = useRef<{ signature: string; key: string } | null>(null);
 
   const open = weeksWithoutCycle(weeks, cycles);
   const planning = cycles.filter((cycle) =>
-    ['planning', 'draft_ready', 'approval_required'].includes(cycle.status),
+    ['planning', 'draft_ready', 'approval_required', 'confirmed'].includes(cycle.status),
   );
   const selected = planning.find((cycle) => cycle.id === cycleId) ?? planning[0] ?? null;
+  const revision = selected !== null && (selected.status === 'confirmed' || (selected.confirmedVersion ?? 0) > 0);
+  const revisionUnavailable = revision && revisionLoad !== 'ready';
+  useEffect(() => {
+    const controller = new AbortController();
+    setRows([]); setResult(null); pendingDraft.current = null;
+    if (!revision || !selected) { setRevisionLoad('none'); return () => controller.abort(); }
+    setRevisionLoad('loading');
+    void (async () => {
+      try {
+        const response = await fetch(`/api/schedules/cycles/${selected.id}`, { cache: 'no-store', signal: controller.signal });
+        const payload = response.ok ? await response.json().catch(() => null) : null;
+        if (controller.signal.aborted) return;
+        const existing = revisionAssignments(payload, selected, storeId);
+        if (existing === null) { setRevisionLoad('failed'); return; }
+        setRows(existing); setRevisionLoad('ready');
+      } catch { if (!controller.signal.aborted) setRevisionLoad('failed'); }
+    })();
+    return () => controller.abort();
+  }, [storeId, selected, revision, revisionReloads]);
 
   useEffect(() => {
     // 🔒 배정 대상은 **상류가 준 사람만**이다. 이름을 손으로 적게 하면 사용자는 100%
@@ -198,6 +221,10 @@ export function ScheduleAuthoring({
             </div>
           ) : null}
 
+          {revision ? <p className="reg-hint">새 승인이 집행될 때까지 기존 확정 근무는 유지됩니다. 기존 배정을 고쳐 변경 초안을 만드세요.</p> : null}
+          {revisionLoad === 'loading' ? <p role="status" aria-busy="true">기존 배정을 불러오는 중입니다.</p> : null}
+          {revisionLoad === 'failed' ? <div className="shell-warn" role="status">기존 배정을 불러오지 못했습니다. 변경 초안을 만들기 전에 다시 확인해 주세요.
+            <button className="button secondary" type="button" onClick={() => setRevisionReloads((count) => count + 1)}>기존 배정 다시 불러오기</button></div> : null}
           {members.length === 0 ? (
             <p className="reg-hint">
               아직 이 매장에 배정할 사람이 없습니다. 구성원을 먼저 초대해 주세요.{' '}
@@ -275,7 +302,7 @@ export function ScheduleAuthoring({
               </ul>
 
               <div className="actions">
-                <button
+                <button disabled={busy || revisionUnavailable}
                   className="button secondary"
                   onClick={() =>
                     setRows((current) => [
@@ -289,12 +316,16 @@ export function ScheduleAuthoring({
                 </button>
                 <button
                   className="button"
-                  disabled={busy || issues.length > 0}
+                  disabled={busy || revisionUnavailable || issues.length > 0}
                   onClick={() => {
                     const body = draftBody({
                       rows,
                       expectedVersion: selected.currentDraftVersion,
-                      idempotencyKey: `draft:${selected.id}:${crypto.randomUUID()}`,
+                      idempotencyKey: (() => {
+                        const signature = JSON.stringify({ storeId, cycleId: selected.id, version: selected.currentDraftVersion, rows });
+                        if (pendingDraft.current?.signature !== signature) pendingDraft.current = { signature, key: `draft:${selected.id}:${crypto.randomUUID()}` };
+                        return pendingDraft.current.key;
+                      })(),
                     });
                     if (body) {
                       void send('draft', `/api/schedules/cycles/${selected.id}/drafts`, body);

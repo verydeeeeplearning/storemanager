@@ -1,0 +1,31 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { StaffSchedule } from '@/components/StaffSchedule';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it('returns to today within the already loaded month without trapping the calendar in loading', async () => {
+  vi.setSystemTime(new Date('2026-10-06T00:00:00Z'));
+  const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+  const fetcher = vi.fn(async (url: RequestInfo | URL, _init?: RequestInit) => {
+    const path = String(url);
+    if (path === '/api/stores') return json({ items: [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: '본인 매장' }] });
+    if (path.includes('/confirmations/me?')) return json({ items: [] });
+    return json({ data: { cycle_state: 'published', shifts: [{ shift_id: 'own', start_at: '2026-10-09T00:30:00Z', end_at: '2026-10-09T04:00:00Z', break_minutes: 30, role: null }], vacancies: [], availability: [] } });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  render(<StaffSchedule />);
+  fireEvent.click(await screen.findByRole('button', { name: /10월 9일.*근무 1건/ }));
+  await screen.findByText('09:30 – 13:00 · 휴게 30분');
+  fireEvent.click(screen.getByRole('button', { name: '오늘' }));
+  await waitFor(() => {
+    const today = screen.getByRole('button', { name: /10월 6일/ }) as HTMLButtonElement;
+    expect(today.disabled).toBe(false);
+    expect(today.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('근무표를 불러오는 중입니다.')).toBeNull();
+  });
+  fireEvent.click(screen.getByRole('button', { name: '오늘' }));
+  expect((screen.getByRole('button', { name: /10월 6일/ }) as HTMLButtonElement).disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
+});

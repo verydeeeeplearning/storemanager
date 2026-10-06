@@ -1,0 +1,50 @@
+{
+  "started_at": "2026-10-06T01:07:48.599565+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "cwd": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "exit_code": 1,
+  "freeze": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/freeze.json",
+  "freeze_digest": "cbd42d5af03d1419505355112437e6935c8f40a52c818e96b6d870afb114c9a1",
+  "frozen_files": 4228,
+  "log": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/full-run.txt",
+  "metadata_plugin_sha256": "6dbeb2a3d9f4d3a34d51373e3002efddc57e9aa4f3ba1b2e48b8a757df1327a1",
+  "metadata_reports_before": [],
+  "root_sole_pg_owner": true,
+  "storeos_require_pg": true,
+  "core_profile": "storeos_plan68_m3_20261005",
+  "core_port": 55468,
+  "kp_profile": "kp",
+  "kp_port": 55469,
+  "selection_or_outcome_mutations": false,
+  "scope": "Caller baseline plus canonical confirmed-revision and explicit participant-receipt and user-requested month calendar contract bundle; local synthetic verification only; whole49/milestones/external/model quality not promoted",
+  "whole_plan68_passed": false,
+  "bounded_m2_gate": "not_promoted",
+  "external_holds_preserved": true,
+  "environment_correction": {
+    "production_aliases_removed": [
+      "DATABASE_URL",
+      "STOREOS_APP_DSN",
+      "STOREOS_SERVICE_DSN"
+    ],
+    "synthetic_test_profiles_preserved": true,
+    "product_test_changes": 0,
+    "qualification": "DSN alias sanitation only; not the count of caller/revision/receipt/calendar product or test changes",
+    "prior_caller_full": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json"
+  },
+  "finished_at": "2026-10-06T01:47:16.703057+00:00",
+  "log_sha256": "f7e4383098b7270a00cde916409de0708b5748e78980619f78ad17ff150eb08f",
+  "source_changed_after_full": [],
+  "source_missing_after_full": [],
+  "unexpected_changes": [],
+  "metadata_reports_added": [
+    "backend-20261006T010750655401Z-54692.json",
+    "backend-20261006T010926710010Z-55655.json",
+    "backend-20261006T010927187763Z-55657.json"
+  ],
+  "local_verify_full_passed": false
+}

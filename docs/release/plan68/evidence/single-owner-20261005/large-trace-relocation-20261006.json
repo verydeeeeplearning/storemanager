@@ -1,0 +1,38 @@
+{
+  "at": "2026-10-06T00:21:22.259893+00:00",
+  "reason": "The four generated copies exceed the existing tracked binary25MB budget. Exact payloads remain in the approved local workspace and prior checkpoint; duplicate identical trace copies share one external payload. Original retention receipts describe the historical checkpoint. No product/design assets or binary ceiling changed.",
+  "files": [
+    {
+      "previous_relative": "docs/release/plan68/evidence/single-owner-20261005/browser-1-artifacts/report/data/ae58fe19cb49cd1e6a434d2fd1239af38a9de04e.zip",
+      "source_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "bytes": 4034161,
+      "preserved_external": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-large-browser-traces/a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9.zip",
+      "recoverable_commit": "075dc6e8535702856789818d17ca37acaac26d78",
+      "external_copy_lossless_verified": true
+    },
+    {
+      "previous_relative": "docs/release/plan68/evidence/single-owner-20261005/browser-1-artifacts/results/single-owner-\ub2e8\uc77c-\uc810\uc8fc-\ucd08\uc548-\uc791\uc131-\u2192-\uc2e4\uc81c-\uc2b9\uc778-\u2192-\uc815\uc0c1-\uc7ac\uac1c\uc640-\uc800\uc7a5-\u2192-\uc9c1\uc6d0-\ubcf8\uc778-\uadfc\ubb34-\ud655\uc778-single-owner-actual/trace.zip",
+      "source_sha256": "a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9",
+      "bytes": 4034161,
+      "preserved_external": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-large-browser-traces/a72a856821d6af7480267134efa6205421e1be2baff40335793b9e4f35d95ce9.zip",
+      "recoverable_commit": "075dc6e8535702856789818d17ca37acaac26d78",
+      "external_copy_lossless_verified": true
+    },
+    {
+      "previous_relative": "docs/release/plan68/evidence/single-owner-20261005/browser-2-artifacts/report/data/eb36215ab3a8570e1ee8c10a9895dad82d21d3fa.zip",
+      "source_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "bytes": 4125816,
+      "preserved_external": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-large-browser-traces/5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98.zip",
+      "recoverable_commit": "075dc6e8535702856789818d17ca37acaac26d78",
+      "external_copy_lossless_verified": true
+    },
+    {
+      "previous_relative": "docs/release/plan68/evidence/single-owner-20261005/browser-2-artifacts/results/single-owner-\ub2e8\uc77c-\uc810\uc8fc-\ucd08\uc548-\uc791\uc131-\u2192-\uc2e4\uc81c-\uc2b9\uc778-\u2192-\uc815\uc0c1-\uc7ac\uac1c\uc640-\uc800\uc7a5-\u2192-\uc9c1\uc6d0-\ubcf8\uc778-\uadfc\ubb34-\ud655\uc778-single-owner-actual/trace.zip",
+      "source_sha256": "5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98",
+      "bytes": 4125816,
+      "preserved_external": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-large-browser-traces/5c2442d3e80525d9ca8f1e60343ae41c4f54d6cd97304381be4b71a9e2e01a98.zip",
+      "recoverable_commit": "075dc6e8535702856789818d17ca37acaac26d78",
+      "external_copy_lossless_verified": true
+    }
+  ]
+}

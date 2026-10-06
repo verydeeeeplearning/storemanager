@@ -621,8 +621,9 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
             run_refs=(),
             approval_refs=(),
             outbox_refs=(),
-            receipt_refs=(f"intent-command:{receipt_id}",),
-            evidence_refs=(ref,),
+            # Human acceptance is an internal command receipt, never provider delivery.
+            receipt_refs=(),
+            evidence_refs=(ref, f"intent-command:{receipt_id}"),
             opened_at=now,
             event_id=str(uuid5(UUID(case_id), "opened")),
             idempotency_key=ref,

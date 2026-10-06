@@ -1,0 +1,15 @@
+{
+  "finished_at": "2026-10-05T23:51:02.662499+00:00",
+  "database": "storeos_dev_plan68_e2e",
+  "port": 55468,
+  "row_id": "72977171-003b-4b14-8d5a-5b6dce8b341c",
+  "capability": "peo01",
+  "version": "local-v1",
+  "before_digest": "sha256:e4b4addc93006f94d6cabf369d214a4bf1bdf3b9dbb9a673460329c5ad2c2a68",
+  "after_digest": "sha256:7b752592fe3949fa7eb2cb9a9208b3cb2cd273ebd376919bd2a6adfc17ef1a38",
+  "changed_rows": 1,
+  "other_bundle_fields_unchanged": true,
+  "seed_reset": false,
+  "roles_grants_changed": false,
+  "qualification": "same local refresh_runtime_routes executable-pin alignment, narrowed to the exact existing peo01 synthetic model row; all prior preparations/runs preserved"
+}

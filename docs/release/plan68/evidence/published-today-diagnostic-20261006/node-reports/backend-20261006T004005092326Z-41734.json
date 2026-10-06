@@ -1,0 +1,687 @@
+{
+  "started_utc": "20261006T004005092326Z",
+  "finished_utc": "2026-10-06T00:40:05.404225+00:00",
+  "phase": "backend",
+  "exit_code": 0,
+  "selected": 111,
+  "collection": [
+    {
+      "nodeid": "test/integration/test_connection_pool_pg.py::test_factory_yields_a_working_connection",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_connection_pool_pg.py::test_connections_are_returned_and_reused",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_connection_pool_pg.py::test_one_pool_per_dsn",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_connection_pool_pg.py::test_tenant_guc_does_not_leak_to_the_next_borrower",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_worker_waits_then_requests_each_task_and_keeps_unhandled_item_visible",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_unsuccessful_linked_interpretation_never_allocates_item_plans[failed]",
+      "markers": [
+        "integration",
+        "parametrize"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_unsuccessful_linked_interpretation_never_allocates_item_plans[policy_denied]",
+      "markers": [
+        "integration",
+        "parametrize"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_unsuccessful_linked_interpretation_never_allocates_item_plans[cancelled]",
+      "markers": [
+        "integration",
+        "parametrize"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_stale_private_source_or_link_never_allocates_item_plans[membership]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_stale_private_source_or_link_never_allocates_item_plans[alias]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_stale_private_source_or_link_never_allocates_item_plans[generation]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_stale_private_source_or_link_never_allocates_item_plans[link]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_completed_continuation_requires_explicit_dependencies",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_lost_first_plan_response_reuses_item_key_and_evidence_after_restart",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_revocation_during_last_allocation_prevents_returning_a_successful_batch",
+      "markers": [
+        "integration",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_manager_message_continuation_pg.py::test_actual_plan_factory_keeps_mgr01_admission_closed",
+      "markers": [
+        "integration"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_db_rejects_original_text_shaped_as_a_ref[compact-json]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_db_rejects_original_text_shaped_as_a_ref[contact-pair]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_db_rejects_original_text_shaped_as_a_ref[korean-prose]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_db_rejects_original_text_shaped_as_a_ref[uppercase-namespace]",
+      "markers": [
+        "integration",
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_db_accepts_production_ref_shapes",
+      "markers": [
+        "integration",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_trace_ref_opacity_pg.py::test_narrowed_constraints_are_present_by_name",
+      "markers": [
+        "integration",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[compact-json]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[contact-pair]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[korean-prose-no-space]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[compact-json-rrn]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[credential-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_original_text_never_survives_as_a_payload_ref[email-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[compact-json]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[contact-pair]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[korean-prose-no-space]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[compact-json-rrn]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[credential-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_leaking_shapes_are_not_opaque_refs[email-in-body]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[payload:notify:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[case-event:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[outbox:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[okf-search:sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[state:manual_checks:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[state:labor_calcs:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[agent-execute:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[agent-notify:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[aggregate-saga:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[summary:dossier:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[dossier-input:sha256:1111111111111111111111111111111111111111111111111111111111111111]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[sensor:mon03:run-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[artifact:mcp:projection-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[redacted:dedupe-key-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[menu_cost:12]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[trace-baseline:runtime-v3]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[tenant:read]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_production_ref_shapes_survive_unhashed[model-budget:model-request:dossier:case-1]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_whitespace_and_bare_text_still_hash",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_hashed_form_is_itself_a_valid_ref",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_ref_opacity.py::test_python_and_db_enforce_the_same_ref_shape",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[hosted-langfuse]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[hosted-langfuse-us]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[hosted-langfuse-eu]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[plaintext-remote]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[non-http-scheme]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[embedded-credentials]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[query-string]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_refused_destinations_fail_assembly[malformed]",
+      "markers": [
+        "parametrize",
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_hosted_langfuse_is_refused_even_when_allowlisted",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_build_trace_exporter_refuses_before_attaching_credentials",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_prod_requires_an_explicit_host_allowlist",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_local_plaintext_is_allowed_outside_prod",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_readiness_does_not_claim_a_refused_sink",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_sink_destination.py::test_no_hosted_langfuse_domain_is_hardcoded_outside_the_denylist",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_tenant_optout.py::test_opted_out_tenant_span_never_leaves_the_country",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_tenant_optout.py::test_default_tenant_still_exports",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_tenant_optout.py::test_retention_class_comes_from_policy_not_a_constant",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/security/test_trace_tenant_optout.py::test_opt_out_predicate_is_explicit_and_case_insensitive",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/agents/test_seam_span_ownership.py::test_the_seam_inventory_is_not_empty",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/agents/test_seam_span_ownership.py::test_only_the_policy_bound_seam_touches_the_tool_policy_gateway",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/agents/test_seam_span_ownership.py::test_seams_do_not_emit_spans_they_do_not_own",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_baseline_ref_cache.py::test_baseline_is_looked_up_once_per_run",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_baseline_ref_cache.py::test_absent_baseline_is_not_cached",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_baseline_ref_cache.py::test_cache_key_includes_the_tenant",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_baseline_ref_cache.py::test_cache_is_bounded",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_trace_hex_is_always_32_hex_regardless_of_input_shape",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_span_hex_is_always_16_hex",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_derivation_is_deterministic",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_all_zero_ids_are_never_produced",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_traceparent_is_well_formed_and_accepted_by_the_propagator",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_otel_id_derivation.py::test_the_naive_header_our_ids_would_produce_is_rejected",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_span_export_visibility.py::test_batched_failure_is_counted_even_though_export_returned_true",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_span_export_visibility.py::test_raising_exporter_is_contained_and_never_logs_the_exception_text",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_span_export_visibility.py::test_success_is_counted_and_delegated",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_span_export_visibility.py::test_counts_are_readable_for_readiness",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_hierarchy.py::test_one_run_becomes_one_trace_with_a_single_root",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_hierarchy.py::test_ids_are_our_deterministic_values_not_random",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_hierarchy.py::test_without_a_generator_export_still_works",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_record_still_raises_so_tests_and_gates_can_see_failures",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_record_guarded_contains_the_failure",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_record_guarded_counts_losses_for_readiness",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_record_guarded_passes_through_on_success",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_tick_driver_never_calls_bare_record",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_trace_record_is_not_fatal.py::test_every_tracer_double_implements_what_production_calls",
+      "markers": []
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_model_gateway.py::test_the_model_boundary_emits_the_required_order",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_model_gateway.py::test_model_turn_carries_a_durable_cost_ref",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_model_gateway.py::test_missing_cost_ref_does_not_kill_the_call",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_model_gateway.py::test_provider_failure_still_propagates",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_model_gateway.py::test_no_raw_content_reaches_the_span_refs",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_a_successful_tool_call_leaves_a_span",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_a_policy_denial_never_claims_the_tool_ran",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_an_execution_failure_records_both",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_free_text_never_reaches_the_span_ref",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_tool_failure_does_not_swallow_the_product_error",
+      "markers": [
+        "security"
+      ]
+    },
+    {
+      "nodeid": "test/unit/observability/test_tracing_tool_executor.py::test_the_tool_boundary_is_actually_wired",
+      "markers": [
+        "security"
+      ]
+    }
+  ],
+  "reports": [],
+  "purpose": "Outcome metadata only; no fixture, selection, result or longrepr mutation",
+  "plugin_sha256": "90820987a893f805bc1ac0979beab204437bbd6b8740906cda346c649754e6f2"
+}

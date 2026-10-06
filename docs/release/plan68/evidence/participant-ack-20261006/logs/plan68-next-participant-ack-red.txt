@@ -1,0 +1,1830 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFF.............................................. [100%]
+=================================== FAILURES ===================================
+_ test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10f940ad0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f582650>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10fbc9fe0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f582ea0>
+
+    def test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x10f940ad0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x110c72990>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:38.977632+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 95, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:38.978396+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:38.995669+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 16, "path": "/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:38.996281+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.014861+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 18, "path": "/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.015463+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.260745+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 143, "path": "/v1/schedules/drafts/98682a1b-268e-489f-ace1-6e6a06de2cfe/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.261470+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/98682a1b-268e-489f-ace1-6e6a06de2cfe/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.372211+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:71bc4585-4df6-42bd-9c7f-6a98c39744d2/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.372825+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:71bc4585-4df6-42bd-9c7f-6a98c39744d2/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.519772+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 9, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.520453+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.732557+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 94, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:39.733206+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/456f42cd-69fc-41c6-9ab1-634d6e7a591c/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/98682a1b-268e-489f-ace1-6e6a06de2cfe/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:71bc4585-4df6-42bd-9c7f-6a98c39744d2/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_response_loss_retry_restores_one_immutable_receipt_and_changed_command_is_denied _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10fef2060>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11078fe30>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10fbca350>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fef1480>
+
+    def test_response_loss_retry_restores_one_immutable_receipt_and_changed_command_is_denied(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x10fef2060>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x10fde4ef0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:40.508446+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 96, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.509052+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.525192+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.525784+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.541116+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.541680+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.783762+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 140, "path": "/v1/schedules/drafts/1e6bfae9-4a07-4cb1-93e3-652acd891417/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.784386+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/1e6bfae9-4a07-4cb1-93e3-652acd891417/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.871502+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 18, "path": "/v1/approvals/approval:ccb28877-e9c2-4620-86b7-97ef7b6ffdf2/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:40.872091+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:ccb28877-e9c2-4620-86b7-97ef7b6ffdf2/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.000652+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.001239+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.193966+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.194542+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/e468591e-8247-426c-8c1c-8e450c5d3a13/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/1e6bfae9-4a07-4cb1-93e3-652acd891417/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:ccb28877-e9c2-4620-86b7-97ef7b6ffdf2/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-store-aaaaaaaa-1111-1111-1111-111111111111] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x112ae3ce0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1108b7f20>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x112368f60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11087dc70>
+token = 'wrong-store', store_id = 'aaaaaaaa-1111-1111-1111-111111111111'
+
+    @pytest.mark.parametrize(
+        "token,store_id",
+        [
+            ("wrong-store", DB_STORE_A),
+            ("wrong-tenant", DB_STORE_A),
+            ("wrong-role", DB_STORE_A),
+        ],
+    )
+    def test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication(
+        schedule_client, app_conn_factory, monkeypatch, token, store_id
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x112ae3ce0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11355e360>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:41.860329+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 97, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.860895+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.876670+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.877221+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.893306+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:41.893859+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.132195+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 138, "path": "/v1/schedules/drafts/86a64161-60e2-465a-b41d-bd5689eeb846/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.132818+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/86a64161-60e2-465a-b41d-bd5689eeb846/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.214091+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:94bb0b53-0f9f-47e2-b743-f43940c4037d/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.214711+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:94bb0b53-0f9f-47e2-b743-f43940c4037d/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.344908+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.345499+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.575769+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:42.576351+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/c5f10cb6-5526-476a-9e57-907ecb89068b/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/86a64161-60e2-465a-b41d-bd5689eeb846/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:94bb0b53-0f9f-47e2-b743-f43940c4037d/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-tenant-aaaaaaaa-1111-1111-1111-111111111111] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1118667a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112b22a80>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x113574250>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1118668b0>
+token = 'wrong-tenant', store_id = 'aaaaaaaa-1111-1111-1111-111111111111'
+
+    @pytest.mark.parametrize(
+        "token,store_id",
+        [
+            ("wrong-store", DB_STORE_A),
+            ("wrong-tenant", DB_STORE_A),
+            ("wrong-role", DB_STORE_A),
+        ],
+    )
+    def test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication(
+        schedule_client, app_conn_factory, monkeypatch, token, store_id
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x1118667a0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x113fd5f20>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:43.216008+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 99, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.216615+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.231585+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.232107+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.250420+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.250966+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.505297+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 145, "path": "/v1/schedules/drafts/bc067bb1-f27a-41c2-ace2-2dd2abd28d51/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.505963+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/bc067bb1-f27a-41c2-ace2-2dd2abd28d51/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.587578+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:1149ae50-29df-484c-8121-89e4e76d2708/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.588156+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:1149ae50-29df-484c-8121-89e4e76d2708/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.715623+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.716226+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.930804+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:43.931373+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/88ff596d-4058-4076-96b9-0677416dd28a/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/bc067bb1-f27a-41c2-ace2-2dd2abd28d51/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:1149ae50-29df-484c-8121-89e4e76d2708/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-role-aaaaaaaa-1111-1111-1111-111111111111] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114766be0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1108b7d40>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x113575220>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114766cf0>
+token = 'wrong-role', store_id = 'aaaaaaaa-1111-1111-1111-111111111111'
+
+    @pytest.mark.parametrize(
+        "token,store_id",
+        [
+            ("wrong-store", DB_STORE_A),
+            ("wrong-tenant", DB_STORE_A),
+            ("wrong-role", DB_STORE_A),
+        ],
+    )
+    def test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication(
+        schedule_client, app_conn_factory, monkeypatch, token, store_id
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x114766be0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x115633ce0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:44.539556+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 98, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.540144+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.555236+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.555751+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.571145+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.571661+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.818248+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 143, "path": "/v1/schedules/drafts/7a0067bb-2d5e-4ad9-8f7d-086d89106ef7/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.818922+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/7a0067bb-2d5e-4ad9-8f7d-086d89106ef7/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.907696+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:c0b4998c-418b-431e-aac2-79307a6dd4d8/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:44.908325+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:c0b4998c-418b-431e-aac2-79307a6dd4d8/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.035227+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.035901+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.232741+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.233305+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/0089406f-46ec-4173-8e8d-8191d46df411/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/7a0067bb-2d5e-4ad9-8f7d-086d89106ef7/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:c0b4998c-418b-431e-aac2-79307a6dd4d8/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+___ test_other_active_employee_does_not_gain_an_assignment_or_receipt_target ___
+
+schedule_client = (<starlette.testclient.TestClient object at 0x115e0c6b0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11078eb70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11476efb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x112e25450>
+
+    def test_other_active_employee_does_not_gain_an_assignment_or_receipt_target(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x115e0c6b0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x114f8d260>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:45.867493+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 123, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.868116+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.883024+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.883604+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.899527+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:45.900084+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.145569+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 145, "path": "/v1/schedules/drafts/a1f5d6c1-90a1-43cf-ab50-376f9559b1a7/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.146212+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/a1f5d6c1-90a1-43cf-ab50-376f9559b1a7/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.227548+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:a647d7d7-1720-4422-8d8d-f24243ca08a4/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.228138+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:a647d7d7-1720-4422-8d8d-f24243ca08a4/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.356318+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 9, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.356909+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.593415+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 124, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:46.594028+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/5b13b967-395d-4e0a-839e-82466e139305/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/a1f5d6c1-90a1-43cf-ab50-376f9559b1a7/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:a647d7d7-1720-4422-8d8d-f24243ca08a4/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes0] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x110585150>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1108275c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11082c510>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1108abb50>
+changes = {'actor_id': 'other'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x110585150>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x112d23790>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:47.200714+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 100, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.201280+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.216263+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.216796+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.233384+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.233913+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.486317+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 146, "path": "/v1/schedules/drafts/72302261-626b-436b-9739-632db2510f81/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.486961+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/72302261-626b-436b-9739-632db2510f81/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.574791+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:146b49d3-8606-41cf-85a5-0244b3326a97/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.575365+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:146b49d3-8606-41cf-85a5-0244b3326a97/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.703139+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.703742+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.921797+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 96, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:47.922404+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/b6861ffa-55e9-4034-8e2a-9f8f337e5a51/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/72302261-626b-436b-9739-632db2510f81/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:146b49d3-8606-41cf-85a5-0244b3326a97/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes1] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1129b0050>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10fca0140>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1104fc250>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fca1f40>
+changes = {'staff_id': 'other'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x1129b0050>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x1165508d0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:48.527813+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 98, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.528388+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.543207+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.543773+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.559177+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.559748+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.799329+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 139, "path": "/v1/schedules/drafts/917f9903-9845-43f8-b113-20eb8a871b51/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.800010+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/917f9903-9845-43f8-b113-20eb8a871b51/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.879715+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:ff319902-8ce4-4fbf-9d45-7f33a4be29a3/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:48.880305+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:ff319902-8ce4-4fbf-9d45-7f33a4be29a3/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.009093+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.009719+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.202839+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.203399+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/32f0b605-892f-4f6d-9332-424b14478358/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/917f9903-9845-43f8-b113-20eb8a871b51/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:ff319902-8ce4-4fbf-9d45-7f33a4be29a3/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes2] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x116cf1590>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1135797c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x112d333d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x113579220>
+changes = {'acknowledged_at': '2026-01-01T00:00:00Z'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x116cf1590>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x113357020>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:49.784378+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 97, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.784981+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.800664+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.801215+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.817986+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:49.818514+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.063544+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 142, "path": "/v1/schedules/drafts/922743db-db87-4a5a-929a-e08accb6ed36/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.064172+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/922743db-db87-4a5a-929a-e08accb6ed36/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.142386+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:d7549d0a-ccdf-4967-a745-5295537dea33/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.142989+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:d7549d0a-ccdf-4967-a745-5295537dea33/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.269460+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.270052+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.503565+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 87, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:50.504128+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/b21e72b8-3fc2-4dd0-bf16-44eaab73bb51/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/922743db-db87-4a5a-929a-e08accb6ed36/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:d7549d0a-ccdf-4967-a745-5295537dea33/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes3] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x117a7b9b0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1135c3d40>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11654d2d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117a94590>
+changes = {'expected_draft_version': True}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x117a7b9b0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11208f240>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:51.093648+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 103, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.094214+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.109424+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.109994+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.125062+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.125587+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.370855+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 145, "path": "/v1/schedules/drafts/ed8f0dcb-8758-49c1-afc5-b15c7cf1f648/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.371521+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/ed8f0dcb-8758-49c1-afc5-b15c7cf1f648/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.452874+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:ca02693f-05be-47ed-bbde-20e67a1cadec/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.453502+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:ca02693f-05be-47ed-bbde-20e67a1cadec/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.584149+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.584785+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.796036+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 94, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:51.796619+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/9616921f-105f-482a-9af9-d8b7dabfc94a/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/ed8f0dcb-8758-49c1-afc5-b15c7cf1f648/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:ca02693f-05be-47ed-bbde-20e67a1cadec/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes4] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x111e1c5a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x113579a90>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x117a77e20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111e0e7b0>
+changes = {'expected_draft_version': 0}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x111e1c5a0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x1135cfbd0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:52.399876+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 97, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.400422+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.416229+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.416785+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.433328+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.434045+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.697921+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 150, "path": "/v1/schedules/drafts/81ca8d29-6e51-458b-804a-c8c2f7e076e4/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.698594+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/81ca8d29-6e51-458b-804a-c8c2f7e076e4/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.791018+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:fce1c15f-88dc-40bc-a98f-1b900ea876e8/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.791614+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:fce1c15f-88dc-40bc-a98f-1b900ea876e8/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.925034+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:52.927147+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.132235+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 90, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.132858+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/407ef825-af62-4962-b661-55ee0a69028f/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/81ca8d29-6e51-458b-804a-c8c2f7e076e4/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:fce1c15f-88dc-40bc-a98f-1b900ea876e8/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes5] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11360c5a0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1135794f0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x111e03ab0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111471300>
+changes = {'expected_content_sha256': 'wrong'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x11360c5a0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x118341590>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:53.747086+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 95, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.747676+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.764961+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 16, "path": "/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.765497+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.780384+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:53.780952+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.030666+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 148, "path": "/v1/schedules/drafts/d84b2d37-950f-453d-9c52-04eec8dd2f11/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.031333+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/d84b2d37-950f-453d-9c52-04eec8dd2f11/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.113920+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:42c5dd56-260b-44e0-993d-6d278146b6a6/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.114511+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:42c5dd56-260b-44e0-993d-6d278146b6a6/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.239879+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.240538+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.433792+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 86, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:54.434365+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/1c8a14b2-a2b1-4119-9077-823dcbd7de50/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/d84b2d37-950f-453d-9c52-04eec8dd2f11/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:42c5dd56-260b-44e0-993d-6d278146b6a6/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes6] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x118addf20>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1177935c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x114df6da0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117601610>
+changes = {'idempotency_key': ' '}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"actor_id": "other"},
+            {"staff_id": "other"},
+            {"acknowledged_at": "2026-01-01T00:00:00Z"},
+            {"expected_draft_version": True},
+            {"expected_draft_version": 0},
+            {"expected_content_sha256": "wrong"},
+            {"idempotency_key": " "},
+        ],
+    )
+    def test_request_cannot_forge_actor_timestamp_or_invalid_version_fields(
+        schedule_client, app_conn_factory, monkeypatch, changes
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x118addf20>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x113bdf350>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:55.011100+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 98, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.011707+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.025632+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.026160+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.042469+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.043036+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.289725+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 144, "path": "/v1/schedules/drafts/4a3d49db-8e69-4513-930d-5ac09d836725/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.290420+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/4a3d49db-8e69-4513-930d-5ac09d836725/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.367777+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:4930ce4e-2e3a-4c8a-b622-c903d9239c36/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.368338+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:4930ce4e-2e3a-4c8a-b622-c903d9239c36/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.496366+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.496949+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.718112+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 88, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:55.718666+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/6d0c0ea8-6a55-4903-b0af-9392a1b709d2/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/4a3d49db-8e69-4513-930d-5ac09d836725/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:4930ce4e-2e3a-4c8a-b622-c903d9239c36/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-False] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x117e9fce0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x118b07c50>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x118ae54e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117603050>
+change = "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'"
+stored = False
+
+    @pytest.mark.parametrize("stored", [False, True])
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'",
+            "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'",
+        ],
+    )
+    def test_revoked_employee_cannot_create_or_replay_acknowledgement(
+        schedule_client, app_conn_factory, monkeypatch, change, stored
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x117e9fce0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x10f713570>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:56.294645+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 104, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.295240+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.309899+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.310430+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.326083+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.326658+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.614680+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 144, "path": "/v1/schedules/drafts/654dec88-3e80-4cb3-8a05-790659bdc38c/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.615363+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/654dec88-3e80-4cb3-8a05-790659bdc38c/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.694291+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:d01e84f6-7c6a-47a9-855c-3f355b122832/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.694864+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:d01e84f6-7c6a-47a9-855c-3f355b122832/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.820789+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:56.821440+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.025226+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 92, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.025829+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/9b07ee2f-baeb-4229-8387-664782c5a3fb/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/654dec88-3e80-4cb3-8a05-790659bdc38c/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:d01e84f6-7c6a-47a9-855c-3f355b122832/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-True] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x10fac0160>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1108255e0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x117eb3110>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fa131d0>
+change = "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'"
+stored = True
+
+    @pytest.mark.parametrize("stored", [False, True])
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'",
+            "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'",
+        ],
+    )
+    def test_revoked_employee_cannot_create_or_replay_acknowledgement(
+        schedule_client, app_conn_factory, monkeypatch, change, stored
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x10fac0160>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x117670380>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:57.616436+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 102, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.617034+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.632945+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.633553+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.650951+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.651537+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.918191+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 143, "path": "/v1/schedules/drafts/c8cfcfe8-39ea-402b-a922-7c2a6b42ac9a/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.918843+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/c8cfcfe8-39ea-402b-a922-7c2a6b42ac9a/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:57.999775+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:436e14e2-a026-430b-9d59-4b638d9f8833/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.000393+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:436e14e2-a026-430b-9d59-4b638d9f8833/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.132229+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 9, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.132829+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.340971+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 97, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.341576+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/0ff384cb-d649-4ced-b28a-49911b7f9915/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/c8cfcfe8-39ea-402b-a922-7c2a6b42ac9a/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:436e14e2-a026-430b-9d59-4b638d9f8833/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'-False] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x114ad86b0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1177917c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x10fa13270>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114ae3cd0>
+change = "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'"
+stored = False
+
+    @pytest.mark.parametrize("stored", [False, True])
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'",
+            "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'",
+        ],
+    )
+    def test_revoked_employee_cannot_create_or_replay_acknowledgement(
+        schedule_client, app_conn_factory, monkeypatch, change, stored
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x114ad86b0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x115c598c0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:52:58.955489+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 108, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.956067+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.970450+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.971008+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.986687+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:58.987243+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.260047+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 147, "path": "/v1/schedules/drafts/b1b326a1-f5b9-41cb-976b-7f785de330cf/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.260726+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/b1b326a1-f5b9-41cb-976b-7f785de330cf/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.343713+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:3a9a3e91-241c-43d5-a4a3-5d881337b4f5/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.344324+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:3a9a3e91-241c-43d5-a4a3-5d881337b4f5/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.468488+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.469119+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.665751+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 88, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:52:59.666355+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/d5ff5479-c5ef-4ff6-a8f8-e45b1e2902a9/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/b1b326a1-f5b9-41cb-976b-7f785de330cf/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:3a9a3e91-241c-43d5-a4a3-5d881337b4f5/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'-True] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x1199be250>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10fca34d0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x114ae3d70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b1a5270>
+change = "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'"
+stored = True
+
+    @pytest.mark.parametrize("stored", [False, True])
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'",
+            "UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'",
+        ],
+    )
+    def test_revoked_employee_cannot_create_or_replay_acknowledgement(
+        schedule_client, app_conn_factory, monkeypatch, change, stored
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x1199be250>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11a87f240>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:00.256776+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 100, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.257373+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.271698+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.272232+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.287867+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.288431+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.532162+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 141, "path": "/v1/schedules/drafts/114fcc36-f215-4a30-b2a5-51138de50188/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.532844+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/114fcc36-f215-4a30-b2a5-51138de50188/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.612141+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:9f8b028c-5753-44b2-8500-2174329fbd77/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.612773+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:9f8b028c-5753-44b2-8500-2174329fbd77/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.740863+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.741459+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.954952+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 106, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:00.955535+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/d3c147d5-77b0-4633-9b24-5515929d47d1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/114fcc36-f215-4a30-b2a5-51138de50188/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:9f8b028c-5753-44b2-8500-2174329fbd77/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+___ test_tampered_published_own_row_is_not_acknowledged_as_approved_content ____
+
+schedule_client = (<starlette.testclient.TestClient object at 0x113dd88d0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x1108b5c70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11a12b480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x113593610>
+
+    def test_tampered_published_own_row_is_not_acknowledged_as_approved_content(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x113dd88d0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x1153cfce0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:01.543711+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 103, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.544312+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.558520+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.559043+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.574444+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 14, "path": "/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.575010+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.859092+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 142, "path": "/v1/schedules/drafts/c349ed63-4f63-45da-a795-f143988e822d/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.859726+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/c349ed63-4f63-45da-a795-f143988e822d/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.943122+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:b0e49979-67bc-452d-a5a8-58a36b79cd59/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:01.943729+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:b0e49979-67bc-452d-a5a8-58a36b79cd59/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.070383+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.071008+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.279169+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 96, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.279777+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/92962b74-8c9f-4b39-97a8-77903d629ace/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/c349ed63-4f63-45da-a795-f143988e822d/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:b0e49979-67bc-452d-a5a8-58a36b79cd59/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_______ test_receipt_is_self_only_rls_and_cannot_be_rewritten_or_deleted _______
+
+schedule_client = (<starlette.testclient.TestClient object at 0x111fa86b0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10f561c70>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x115372400>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111fc12e0>
+
+    def test_receipt_is_self_only_rls_and_cannot_be_rewritten_or_deleted(
+        schedule_client, app_conn_factory, monkeypatch
+    ):
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x111fa86b0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x1192e85a0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:02.855606+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 101, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.856147+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.870247+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.870784+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.888001+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:02.888558+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.146182+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 140, "path": "/v1/schedules/drafts/13c61f83-039b-42b0-b236-1263d2bb6fca/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.146810+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/13c61f83-039b-42b0-b236-1263d2bb6fca/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.226884+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:999c7135-daa0-404f-bf18-809c7c00f1cb/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.227477+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:999c7135-daa0-404f-bf18-809c7c00f1cb/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.356967+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 10, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.357596+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.568948+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 88, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:03.569541+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/e9da5d96-d161-4d87-9eb6-6d57182bcfeb/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/13c61f83-039b-42b0-b236-1263d2bb6fca/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:999c7135-daa0-404f-bf18-809c7c00f1cb/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_commits_first-membership] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x110025480>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10fca36b0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x115372610>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f8a1c50>
+authority = 'membership', order = 'revocation_commits_first'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x110025480>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11643c7c0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:04.176869+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 105, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.177460+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.190662+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 12, "path": "/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.191211+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.207531+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.208077+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.469478+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 150, "path": "/v1/schedules/drafts/f61eeb1c-d957-42c3-901f-ee6469281512/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.470093+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/f61eeb1c-d957-42c3-901f-ee6469281512/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.543558+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:51ff60ea-58de-4b61-9405-c23d5a2ba9d9/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.544190+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:51ff60ea-58de-4b61-9405-c23d5a2ba9d9/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.682045+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.682686+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.881055+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 93, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:04.881645+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/2611eefa-3914-4fc1-8f45-139bda25c465/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/f61eeb1c-d957-42c3-901f-ee6469281512/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:51ff60ea-58de-4b61-9405-c23d5a2ba9d9/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_commits_first-employment] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x118bb9040>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x10fca23f0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x1100dc720>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x118b93dd0>
+authority = 'employment', order = 'revocation_commits_first'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x118bb9040>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11be2c380>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:05.488536+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 119, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.489123+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.502983+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.503596+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.520539+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.521083+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.770870+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 148, "path": "/v1/schedules/drafts/de7aebc1-f500-439b-86dd-e23f18bc5694/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.771520+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/de7aebc1-f500-439b-86dd-e23f18bc5694/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.850819+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:8cdc4bd8-ea82-43fd-bd41-901fead160de/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.851458+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:8cdc4bd8-ea82-43fd-bd41-901fead160de/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.981388+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 9, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:05.982413+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.173572+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 87, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.174164+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/04d667a5-2d6d-4e31-920c-c3bc08b15ee0/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/de7aebc1-f500-439b-86dd-e23f18bc5694/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:8cdc4bd8-ea82-43fd-bd41-901fead160de/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-membership] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11c5dcd10>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x117793c50>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x118bb5380>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11c5d4a60>
+authority = 'membership', order = 'revocation_holds_row'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x11c5dcd10>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11bb9acf0>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:06.733215+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 97, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.733800+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.748459+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 14, "path": "/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.748982+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.764641+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:06.765207+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.032535+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 165, "path": "/v1/schedules/drafts/aa39f217-0273-4c04-a952-32622a43354a/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.033175+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/aa39f217-0273-4c04-a952-32622a43354a/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.113517+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:5f3ed880-8cec-4531-be91-390041298432/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.114118+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:5f3ed880-8cec-4531-be91-390041298432/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.242852+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 9, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.243439+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.440800+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 90, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:07.441378+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/8d18d1d4-3d7e-410b-9c7e-71320dd1dea1/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/aa39f217-0273-4c04-a952-32622a43354a/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:5f3ed880-8cec-4531-be91-390041298432/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-employment] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x11bf8ead0>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x112b217c0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11bba5f30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11bfa0ad0>
+authority = 'employment', order = 'revocation_holds_row'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x11bf8ead0>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x11758f130>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:08.037899+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 95, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.038632+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.051151+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 11, "path": "/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.051754+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.069117+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.069725+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.329402+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 149, "path": "/v1/schedules/drafts/9a92edc1-763f-4377-acba-0fb736962bdb/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.330048+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/9a92edc1-763f-4377-acba-0fb736962bdb/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.411855+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 16, "path": "/v1/approvals/approval:982015fd-a403-4337-97aa-c329ad46a8c4/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.412455+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:982015fd-a403-4337-97aa-c329ad46a8c4/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.543995+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.544600+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.763646+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 91, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:08.764222+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/587f8458-73e0-4d68-8a45-2a1b6bc87907/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/9a92edc1-763f-4377-acba-0fb736962bdb/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:982015fd-a403-4337-97aa-c329ad46a8c4/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[receipt_locks_first-membership] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x119988270>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11357b890>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11bf83480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x119ddb850>
+authority = 'membership', order = 'receipt_locks_first'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x119988270>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x10fa88160>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:09.365939+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 104, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.366523+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.380594+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 13, "path": "/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.381155+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.397360+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.397903+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.662403+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 156, "path": "/v1/schedules/drafts/516f8f34-e5d1-47be-b175-c3528613610d/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.663038+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/516f8f34-e5d1-47be-b175-c3528613610d/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.741217+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/approvals/approval:e4aae374-7138-421a-bd2a-1ca2e300c895/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.741813+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:e4aae374-7138-421a-bd2a-1ca2e300c895/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.865553+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 7, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:09.866169+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.079594+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 97, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.080182+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/ad98a37f-d5fc-4f51-ae45-2713e12f5334/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/516f8f34-e5d1-47be-b175-c3528613610d/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:e4aae374-7138-421a-bd2a-1ca2e300c895/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+_ test_actual_receipt_insert_and_authority_commit_orders_are_serialized[receipt_locks_first-employment] _
+
+schedule_client = (<starlette.testclient.TestClient object at 0x111121260>, <psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan68_m3_20261005) at 0x11078f3e0>)
+app_conn_factory = <function app_conn_factory.<locals>._factory at 0x11bf82a30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114be95c0>
+authority = 'employment', order = 'receipt_locks_first'
+
+    @pytest.mark.parametrize("authority", ["membership", "employment"])
+    @pytest.mark.parametrize(
+        "order", ["revocation_commits_first", "revocation_holds_row", "receipt_locks_first"]
+    )
+    def test_actual_receipt_insert_and_authority_commit_orders_are_serialized(
+        schedule_client,
+        app_conn_factory,
+        monkeypatch,
+        authority,
+        order,
+    ):
+        # The hook delegates every actual query and only pauses at the final authority
+        # fence after the real uncommitted INSERT; no fabricated success or SQL errors.
+        state = _published(schedule_client, app_conn_factory, monkeypatch)
+>       target = _target(state)
+                 ^^^^^^^^^^^^^^
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(client=<starlette.testclient.TestClient object at 0x111121260>, runtime=<starlette.testclient.TestClient obj...er='33333333-3333-3333-3333-333333333333', receipts=None, acks=<starlette.testclient.TestClient object at 0x10fc8b350>)
+
+    def _target(state):
+        response = _read(state)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+test/integration/test_schedule_participant_acknowledgement_pg.py:74: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-05T23:53:10.671441+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 106, "path": "/v1/schedules/cycles", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.672037+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.687687+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "PUT", "duration_ms": 15, "path": "/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/availability/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.688232+00:00", "message": "HTTP Request: PUT http://testserver/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/availability/me \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.703983+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 15, "path": "/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/drafts", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.704535+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/drafts \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.957949+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 140, "path": "/v1/schedules/drafts/805df213-9551-42ef-a900-c098e14dae7e/approval-request", "status": 201, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:10.958609+00:00", "message": "HTTP Request: POST http://testserver/v1/schedules/drafts/805df213-9551-42ef-a900-c098e14dae7e/approval-request \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.041842+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "POST", "duration_ms": 17, "path": "/v1/approvals/approval:ee29078c-7e00-413a-a5bd-2e7a86e49267/decision", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.042432+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:ee29078c-7e00-413a-a5bd-2e7a86e49267/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.169793+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 8, "path": "/v1/schedules/me", "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.170404+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.386940+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "method": "GET", "duration_ms": 88, "path": "/v1/schedules/confirmations/me", "status": 404, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-05T23:53:11.387527+00:00", "message": "HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 \"HTTP/1.1 404 Not Found\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/availability/me "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/cycles/8484573e-ee53-43ce-bbfd-dc9f53d01bdb/drafts "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/schedules/drafts/805df213-9551-42ef-a900-c098e14dae7e/approval-request "HTTP/1.1 201 Created"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:ee29078c-7e00-413a-a5bd-2e7a86e49267/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/schedules/confirmations/me?store_id=aaaaaaaa-1111-1111-1111-111111111111&date_from=2026-07-13&date_to=2026-07-19 "HTTP/1.1 404 Not Found"
+______________________ test_runtime_contract_names_exist _______________________
+
+    def test_runtime_contract_names_exist():
+        """PLAN_27 runtime contracts are part of the contract-first domain surface."""
+        for name in (
+            "RuntimeIdentity",
+            # PLAN_46 Phase 7.1 (H-5=D): 신원 3축. `RuntimeIdentity`의 저장 형태는 평평한
+            # 채로 두고 축은 뷰로 준다 — 세 조각을 따로 들고 다니는 실수 모드를 만들지 않는다.
+            "CallerIdentity",
+            "ExecutionPin",
+            "InvocationRef",
+            "RuntimeControlKnobs",
+            "ActionRiskTier",
+            "TerminationReason",
+            "PolicySnapshot",
+            "PrivacyDecision",
+            "AgentDecision",
+            "AgentContextProjection",
+            "ContextFact",
+            "OKFSearchResult",
+            "KnowledgeContext",
+            "ToolCallEnvelope",
+            "ToolDecision",
+            "ToolDecisionKind",
+            "SideEffectJob",
+            "ReviewJob",
+            "RunStateStore",
+            # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
+            # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
+            "WorkPlanRepositoryPort",
+            # PLAN_61 Phase 6.8: 업종 기본값 카탈로그. 🔒 값이 어디에 있는지는 어댑터가 알고
+            # 도메인은 이 포트만 안다 — 값이 코드에 박히면 업종을 늘릴 때 개발자가 필요해진다.
+            "IndustryDefaultsPort",
+            # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
+            # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
+            "WorkPlanWriterPort",
+            "AuthoringIdentity",
+            "ScheduleAcknowledgementPort",
+            "WorkPlanAuthoringPort",
+            "DocumentRevisionPort",
+            "ManagerConversationRepositoryPort",
+            "ManagerConversationAccessPort",
+            "ManagerConversationStorePort",
+            "ManagerMessageProcessingPort",
+            "ManagerResponsibilityRepositoryPort",
+            "ManagerDecisionRepositoryPort",
+            "ManagerIntentRepositoryPort",
+            "ManagerIntentAcceptancePort",
+            "ManagerIntentFamilyRepositoryPort",
+            "ManagerInstructionConflictPort",
+            "CaseReassignCommand",
+            "CaseReassignRequest",
+            "ReassignHead",
+            "ReassignHeadState",
+            "REASSIGN_ACTION",
+            "ManagerIntelligencePort",
+            "ManagerMessageInputSourcePort",
+            "ManagerEventRepositoryPort",
+            "ManagerRepositoryActor",
+            # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
+            # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
+            "ObservationSeriesPort",
+            "GroundingWriterPort",
+            "WorkItemRef",
+            # PLAN_61 Phase 6.11: 사람의 확인·철회. 🔴 **M2 를 만드는 유일한 문**이라
+            # 자동 경로가 쥐는 `GroundingWriterPort` 와 갈라 둔다 — 한 포트에 두면
+            # 사람 없이 도는 Job 이 차단 권한을 발급할 수 있다.
+            "StandardConfirmationPort",
+            # PLAN_61 Phase 6.4: 확인 카드의 재료. 🔒 **고르는 것은 도메인의 일**이라
+            # 이 포트는 "물어볼 만한 것 전부" 만 준다 — 정렬이 SQL 에 숨으면 "왜 이
+            # 카드가 먼저 나왔나" 를 DB 없이 물을 수 없다.
+            "ConfirmationCandidatesPort",
+            # PLAN_61 Phase 7: 본사 배포. 🔴 `WorkPlanWriterPort` 와 갈라 둔다 — 부트스트랩
+            # (사람 없이 도는 프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻으면 안 된다.
+            "DeclarationDistributionPort",
+            "DeclarationInboxPort",
+            # PLAN_61 Phase 7.2: 진행 중 세션. 🔴 전환은 고쳐 쓰기가 아니라 **취소**다 —
+            # `operation_sessions` 가 자기가 든 판을 트리거로 동결한다(`0062`).
+            "InFlightSessionPort",
+            # PLAN_61 Phase 7.3: 문서 개정이 만드는 재승인. 🥇 **지목하지 않는 쪽**이 더
+            # 중요하다 — 전 항목을 올리면 목록이 소음이 되고 아무도 안 본다.
+            "DocumentGroundingReaderPort",
+            "StandardRevisionReviewPort",
+            "Checkpointer",
+            "ModelGatewayPort",
+            "ModelBudgetLedger",
+            "ModelBudgetReservation",
+            "EmbeddingResult",
+            "AuditSink",
+            "ToolPolicyGateway",
+            "PolicyProviderPort",
+            "ApprovalDecisionReader",
+            "SensorPort",
+            "RunContext",
+            "Observation",
+            "PolicySnapshotRef",
+            "SubagentRuntimeManifest",
+            "BudgetLedger",
+            "FailureEnvelope",
+            "ObservabilityEnvelope",
+            "EvaluatorVersion",
+            "HoldoutDatasetRef",
+            "JudgeCalibrationReport",
+            "EvalBacktestRun",
+            "PromotionProposal",
+            "EvalRubricRegistry",
+            "RetryPolicy",
+            "TimeoutPolicy",
+            "RunTransition",
+            # PLAN_33 EDD×Loop 합성 계약
+            "GateType",
+            "EnforcementMode",
+            "JudgeVerdict",
+            "FeedbackFlywheelEntry",
+            "EvalLayerSpec",
+            "EvaluationContract",
+            "TriggerKind",
+            "TriggerSpec",
+            "Automation",
+            "AutomationInbox",
+            # PLAN_36 LAB-01 노무 아웃소싱 경계
+            "LaborerOutsourcingPort",
+            # PLAN_37 §2 문의하기(역할 escalation) 경계
+            "InquiryPort",
+            # PLAN_32 OKF 지식 인입 경계
+            "DocumentRef",
+            "IngestStatus",
+            "KnowledgeIngestionPort",
+            # PLAN_38 9A sec-vision: 이미지 정화 경계
+            "ImageSanitizerPort",
+            "SanitizedImage",
+            # PLAN_02 §5.3 POS/매출 수집 경계(seam, 실 POS는 Phase 2)
+            "SalesSourcePort",
+            # PLAN_47 1.3 온보딩 외부 경계 [D10] — 인증 포트 3종이 소멸하고 둘만 남았다
+            "MapSearchPort",
+            "MapCandidate",
+            "PaymentGatewayPort",
+            "PaymentRegistration",
+            "PaymentOutcome",
+            # 토스 연동(2026-09-04) — 결제창을 열기 전에 클라이언트가 받는 것(벤더·customer key)
+            "PaymentSetup",
+            "RecurringChargeGatewayPort",
+            "PaymentChargeResult",
+            "ChargeOutcome",
+            # PLAN_49 M1.1 — 인증 디렉터리(가입 직후 tenant 부여). 벤더는 어댑터에 갇힌다.
+            "AuthDirectoryPort",
+        ):
+>           assert hasattr(ports, name), f"runtime contract missing: {name}"
+E           AssertionError: runtime contract missing: ScheduleAcknowledgementPort
+E           assert False
+E            +  where False = hasattr(ports, 'ScheduleAcknowledgementPort')
+
+test/unit/domain/test_runtime_contracts.py:162: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.41s setup    test/integration/test_schedule_participant_acknowledgement_pg.py::test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt
+0.85s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt
+0.85s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_other_active_employee_does_not_gain_an_assignment_or_receipt_target
+0.84s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_tampered_published_own_row_is_not_acknowledged_as_approved_content
+0.84s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-False]
+0.83s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes4]
+0.83s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-True]
+0.82s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes0]
+0.82s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-employment]
+0.82s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[receipt_locks_first-employment]
+=========================== short test summary info ============================
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_response_loss_retry_restores_one_immutable_receipt_and_changed_command_is_denied
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-store-aaaaaaaa-1111-1111-1111-111111111111]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-tenant-aaaaaaaa-1111-1111-1111-111111111111]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-role-aaaaaaaa-1111-1111-1111-111111111111]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_other_active_employee_does_not_gain_an_assignment_or_receipt_target
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes0]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes1]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes2]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes3]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes4]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes5]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_request_cannot_forge_actor_timestamp_or_invalid_version_fields[changes6]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-False]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-True]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'-False]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE staff SET employment_status='terminated' WHERE staff_id='staff-a'-True]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_tampered_published_own_row_is_not_acknowledged_as_approved_content
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_receipt_is_self_only_rls_and_cannot_be_rewritten_or_deleted
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_commits_first-membership]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_commits_first-employment]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-membership]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-employment]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[receipt_locks_first-membership]
+FAILED test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[receipt_locks_first-employment]
+FAILED test/unit/domain/test_runtime_contracts.py::test_runtime_contract_names_exist
+26 failed, 46 passed, 1 warning in 34.73s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11085d0c0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

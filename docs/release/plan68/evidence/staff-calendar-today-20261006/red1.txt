@@ -1,0 +1,230 @@
+Both esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored. The following esbuild options were set: `{ jsx: 'automatic' }`
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ ../../../../2026-10-06/task/plan68-staff-calendar-today/today.test.tsx (1 test | 1 failed) 1124ms
+   × returns to today within the already loaded month without trapping the calendar in loading 1123ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../2026-10-06/task/plan68-staff-calendar-today/today.test.tsx > returns to today within the already loaded month without trapping the calendar in loading
+AssertionError: expected true to be false // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"근무 달력"[39m
+        [33mclass[39m=[32m"staff-card staff-schedule-calendar"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"staff-calendar-heading"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"staff-card-title"[39m
+          [36m>[39m
+            [0m2026년 10월[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"staff-calendar-navigation"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"이전 달"[39m
+              [33mclass[39m=[32m"staff-calendar-nav"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0m‹[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"staff-calendar-today"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0m오늘[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"다음 달"[39m
+              [33mclass[39m=[32m"staff-calendar-nav"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0m›[0m
+            [36m</button>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"staff-calendar-legend"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0m● 내 근무[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m○ 관련 공석[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0m날짜를 눌러 상세 보기[0m
+          [36m</span>[39m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"staff-calendar-grid"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m월[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m화[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m수[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m목[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m금[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m토[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"staff-calendar-weekday"[39m
+          [36m>[39m
+            [0m일[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"staff-calendar-blank"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"staff-calendar-blank"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"staff-calendar-blank"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"10월 1일 (목) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-date"[39m
+            [36m>[39m
+              [0m1[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-events"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"10월 2일 (금) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-date"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-events"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"10월 3일 (토) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-date"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-events"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"10월 4일 (일) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-date"[39m
+            [36m>[39m
+              [0m4[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-events"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"10월 5일 (월) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-date"[39m
+            [36m>[39m
+              [0m5[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"staff-calendar-events"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-current[39m=[32m"date"[39m
+            [33maria-label[39m=[32m"10월 6일 (화) · 조회 대기"[39m
+            [33maria-pressed[39m=[32m"true"[39m
+            [33mclass[39m=[32m"staff-calendar-day"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=...
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ ../../../../2026-10-06/task/plan68-staff-calendar-today/today.test.tsx:24:28
+     22|   await waitFor(() => {
+     23|     const today = screen.getByRole('button', { name: /10월 6일/ }) as HT…
+     24|     expect(today.disabled).toBe(false);
+       |                            ^
+     25|     expect(today.getAttribute('aria-pressed')).toBe('true');
+     26|     expect(screen.queryByText('근무표를 불러오는 중입니다.')).toBeNull();
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  09:50:48
+   Duration  2.02s (transform 65ms, setup 126ms, import 96ms, tests 1.12s, environment 573ms)
+

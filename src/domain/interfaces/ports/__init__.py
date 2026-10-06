@@ -106,14 +106,28 @@ from src.domain.interfaces.ports.manager_instruction_conflicts import (
     ReassignHeadState,
 )
 from src.domain.interfaces.ports.manager_intelligence import ManagerIntelligencePort
-from src.domain.interfaces.ports.manager_intent_acceptance import ManagerIntentAcceptancePort
-from src.domain.interfaces.ports.manager_intent_families import ManagerIntentFamilyRepositoryPort
+from src.domain.interfaces.ports.manager_intent_acceptance import (
+    ManagerIntentAcceptancePort,
+)
+from src.domain.interfaces.ports.manager_intent_families import (
+    ManagerIntentFamilyRepositoryPort,
+)
 from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryPort
-from src.domain.interfaces.ports.manager_interpretations import ManagerInterpretationRepositoryPort
-from src.domain.interfaces.ports.manager_message_input import ManagerMessageInputSourcePort
-from src.domain.interfaces.ports.manager_message_item_results import ManagerMessageItemResultsPort
-from src.domain.interfaces.ports.manager_message_run_handoff import ManagerMessageRunHandoffPort
-from src.domain.interfaces.ports.manager_message_settlement import ManagerMessageSettlementPort
+from src.domain.interfaces.ports.manager_interpretations import (
+    ManagerInterpretationRepositoryPort,
+)
+from src.domain.interfaces.ports.manager_message_input import (
+    ManagerMessageInputSourcePort,
+)
+from src.domain.interfaces.ports.manager_message_item_results import (
+    ManagerMessageItemResultsPort,
+)
+from src.domain.interfaces.ports.manager_message_run_handoff import (
+    ManagerMessageRunHandoffPort,
+)
+from src.domain.interfaces.ports.manager_message_settlement import (
+    ManagerMessageSettlementPort,
+)
 from src.domain.interfaces.ports.manager_plan_results import ManagerPlanResultsPort
 from src.domain.interfaces.ports.manager_plan_source import ManagerPlanSourcePort
 from src.domain.interfaces.ports.manager_responsibilities import (
@@ -179,6 +193,9 @@ from src.domain.interfaces.ports.runtime_control import (
     TerminationReason,
     TimeoutPolicy,
     TokenBudget,
+)
+from src.domain.interfaces.ports.schedule_acknowledgements import (
+    ScheduleAcknowledgementPort,
 )
 from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
 from src.domain.interfaces.ports.state_runtime import (
@@ -394,6 +411,7 @@ __all__ = [
     "ConfirmationCandidatesPort",
     "DeclarationDistributionPort",
     "DeclarationInboxPort",
+    "ScheduleAcknowledgementPort",
     "DocumentGroundingReaderPort",
     "GroundingRepositoryPort",
     "GroundingWriterPort",

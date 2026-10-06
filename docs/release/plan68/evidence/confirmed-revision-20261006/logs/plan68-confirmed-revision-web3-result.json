@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-05T23:39:24.779477+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ScheduleAuthoring.revision.test.tsx"
+  ],
+  "source_before": {
+    "components/ScheduleAuthoring.revision.test.tsx": "17a35966980713b78755aefceadea0c6c1e34e9cd22864e64e4edafd3f02dcc0"
+  },
+  "log": "/tmp/plan68-confirmed-revision-web3.log",
+  "db_use": false,
+  "finished_at": "2026-10-05T23:39:26.250867+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "35450b247dbd38b307c885329b276387822f67e1d226cf0eb6ca70307a139c84"
+}

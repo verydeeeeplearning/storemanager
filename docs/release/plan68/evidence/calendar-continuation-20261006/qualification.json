@@ -1,0 +1,153 @@
+{
+  "at": "2026-10-06T02:04:32.965188+00:00",
+  "literal_full_exit_code": 1,
+  "literal_full_passed": false,
+  "unchanged_backend": "11055 passed/40 skipped/10 warnings/2329.80s on failed full frozen backend source",
+  "continuation": {
+    "started_at": "2026-10-06T01:51:39.019753+00:00",
+    "status": "completed",
+    "results": [
+      {
+        "name": "owning",
+        "started_at": "2026-10-06T01:51:39.019850+00:00",
+        "command": [
+          "pnpm",
+          "--dir",
+          "web",
+          "exec",
+          "vitest",
+          "run",
+          "lib/design-tokens.test.ts",
+          "lib/style-classes.test.ts",
+          "lib/live-region.test.ts",
+          "components/StaffSchedule.calendar.test.tsx",
+          "components/StaffSchedule.vacancy.test.tsx",
+          "components/StaffSchedule.acknowledgement.test.tsx",
+          "components/ScheduleParticipantAcknowledgement.context.test.tsx",
+          "components/AvailabilityForm.test.tsx"
+        ],
+        "finished_at": "2026-10-06T01:51:40.960903+00:00",
+        "exit_code": 0,
+        "log_sha256": "d50f791aa00e690f2034244148145a79e23300f82ee4329202dce810b8cae853"
+      },
+      {
+        "name": "harness",
+        "started_at": "2026-10-06T01:51:40.961290+00:00",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "pytest",
+          "test/harness"
+        ],
+        "finished_at": "2026-10-06T01:53:20.486752+00:00",
+        "exit_code": 0,
+        "log_sha256": "34a7c630c6cf7972c18a5e5f53de665602321e978e3fe6fac070e968efee03a0"
+      },
+      {
+        "name": "static",
+        "started_at": "2026-10-06T01:53:20.487468+00:00",
+        "command": [
+          "pnpm",
+          "run",
+          "verify:static"
+        ],
+        "finished_at": "2026-10-06T01:53:22.075106+00:00",
+        "exit_code": 0,
+        "log_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265"
+      },
+      {
+        "name": "web",
+        "started_at": "2026-10-06T01:53:22.075533+00:00",
+        "command": [
+          "pnpm",
+          "run",
+          "verify:web"
+        ],
+        "finished_at": "2026-10-06T01:54:08.602109+00:00",
+        "exit_code": 0,
+        "log_sha256": "7e5aad1ea985a36fd0d9473ebb952f994778874878be81a5f661f146a0c3a997"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-10-06T01:54:08.603006+00:00",
+        "command": [
+          "pnpm",
+          "--dir",
+          "web",
+          "build"
+        ],
+        "finished_at": "2026-10-06T01:54:18.089427+00:00",
+        "exit_code": 0,
+        "log_sha256": "f3cafe7e543929a6ad4a181ef2951a9ab64ca449342b787f7b8684be50108ef0"
+      },
+      {
+        "name": "security",
+        "started_at": "2026-10-06T01:54:18.089857+00:00",
+        "command": [
+          "uv",
+          "run",
+          "--frozen",
+          "--no-sync",
+          "pytest",
+          "-m",
+          "security"
+        ],
+        "finished_at": "2026-10-06T02:02:55.428050+00:00",
+        "exit_code": 0,
+        "log_sha256": "cba9528f6c8bb0cc0ad96c58dcb12da5dfb35851717390dc25c8e34eb7c18f4c"
+      }
+    ],
+    "freeze_digest": "9db7eae52ada535618cf9618c2b0251f6cedeb5abc55fb42d4c87cb5f428e956",
+    "frozen_files": 4228,
+    "source_delta_from_failed_full": [
+      ".gitattributes",
+      "web/app/globals.css",
+      "web/components/ScheduleParticipantAcknowledgement.tsx",
+      "web/components/StaffSchedule.tsx"
+    ],
+    "backend_source_unchanged": true,
+    "prior_backend": "11055 passed/40 skipped on exact unchanged backend source",
+    "prior_literal_full_exit_code": 1,
+    "literal_verify_full_passed": false,
+    "whole_plan68_promoted": false,
+    "sole_pg_owner": true,
+    "qualifications": "Explicit owning/harness/static/web/build/security continuation. Prior full failure4 retained; no backend full re-run or literal exit0 claimed. Clean literal full remains due at next contract/cohort completion.",
+    "finished_at": "2026-10-06T02:02:55.810705+00:00",
+    "all_continuation_gates_passed": true,
+    "source_changed_after": [
+      "web/next-env.d.ts"
+    ],
+    "unexpected_changes": []
+  },
+  "browser4": {
+    "started_at": "2026-10-06T02:03:50.563575+00:00",
+    "status": "completed",
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--config=/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/playwright.config.ts"
+    ],
+    "external_fixture_before": {
+      "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/tests/calendar.spec.ts": "dfb466ed0c67e5fd2f4ce97215585d868afcdaf61e689f669653e65d77f32acf",
+      "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/playwright.config.ts": "12478afd229ff9c587eb238557aadd027e69316a6033fd61462c334995fd3029",
+      "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar/browser/run.py": "3a3be86095c5b9395f08ab05e1610b4e7fd11e10e770affd0a5e756c38ef5a3e",
+      "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/fixtures/revision.py": "26bed816bfa789a2d87ef6d03e80c3dbfda9c21268e594b55285cc5fa3d6c201",
+      "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-schedule-ack-draft/browser/fixtures/participant_ack.py": "9e1868477b18496e7edde174ebe37df356f8bf521e4acd3ef360cfdfc070c98e"
+    },
+    "retries": 0,
+    "sole_pg_browser_runner": true,
+    "scope": "Actual month calendar/read-only browsing on the prior accepted normal-driver publication and preserved explicit receipt; exact named loopback synthetic profile; no model/live auth/physical device/external delivery",
+    "finished_at": "2026-10-06T02:03:59.455394+00:00",
+    "exit_code": 0,
+    "source_unchanged": true,
+    "external_fixture_unchanged": true,
+    "changed": [],
+    "log_sha256": "a4353b7bb969e5d86305375034aca2d06908445eb0c4e06812315cb76e7f4ba1"
+  },
+  "all49_21_or_milestone_promotion": false,
+  "scope": "Local calendar/revision/receipt/current-source WIP checkpoint. Continuation is never literal verify:full exit0. Clean literal full due at next contact contract/cohort completion. Actual contact/default dispatch/parent stop/legacy rollout/model quality and external gates remain open."
+}

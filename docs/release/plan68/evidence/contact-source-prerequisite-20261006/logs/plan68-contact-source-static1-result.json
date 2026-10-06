@@ -1,0 +1,11 @@
+{
+  "started_at": "2026-10-06T01:05:25.333639+00:00",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:static"
+  ],
+  "finished_at": "2026-10-06T01:05:27.398564+00:00",
+  "exit_code": 0,
+  "log_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265"
+}

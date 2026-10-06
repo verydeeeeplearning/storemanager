@@ -295,6 +295,11 @@ def test_composition_default_registry_enables_only_local_schedule_effects() -> N
             "R3",
         ),
         (
+            "schedule_shift_version_commit",
+            "schema:schedule-shift-version-commit:v2",
+            "R3",
+        ),
+        (
             "schedule_staff_notify",
             "schema:schedule-staff-notification:v1",
             "R3",

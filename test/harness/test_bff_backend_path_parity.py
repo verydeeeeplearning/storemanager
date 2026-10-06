@@ -93,8 +93,37 @@ def _case_commands() -> frozenset[str]:
     return frozenset(_QUOTED.findall(match.group("body"))) if match else frozenset()
 
 
+def _schedule_resources_from_source(source: str) -> frozenset[str]:
+    assignment = re.search(r"const resource\s*=\s*(?P<body>[^;]+);", source)
+    return (
+        frozenset(_SCHEDULE_RESOURCES.findall(assignment.group("body")))
+        if assignment
+        else frozenset()
+    )
+
+
 def _schedule_resources() -> frozenset[str]:
-    return frozenset(_SCHEDULE_RESOURCES.findall(_SCHEDULE_ROUTE.read_text(encoding="utf-8")))
+    return _schedule_resources_from_source(_SCHEDULE_ROUTE.read_text(encoding="utf-8"))
+
+
+def test_literal_self_confirmation_branch_is_not_a_dynamic_resource_value() -> None:
+    source = "if (parts[0] === 'confirmations') return '/v1/schedules/confirmations/me'; "
+    source += (
+        "const resource = parts[0] === 'cycles' ? 'cycles' : "
+        "parts[0] === 'drafts' ? 'drafts' : null;"
+    )
+    assert _schedule_resources_from_source(source) == frozenset({"cycles", "drafts"})
+    assert "/v1/schedules/confirmations/me" in _bff_paths()
+    assert _segments("/v1/schedules/confirmations/me") in _backend_segments()
+    # A newly interpolated resource is still discovered, and cannot match an absent backend route.
+    absent = _schedule_resources_from_source(
+        "const resource = parts[0] === 'absent' ? 'absent' : null;"
+    )
+    assert absent == frozenset({"absent"})
+    assert (
+        _expanded("/v1/schedules/${resource}/${id}", "resource", "absent")
+        not in _backend_segments()
+    )
 
 
 def _dynamic_expansions() -> dict[str, tuple[str, frozenset[str]]]:

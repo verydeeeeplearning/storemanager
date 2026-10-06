@@ -43,6 +43,7 @@ SCHEDULE_COMMIT_TOOL = "schedule_shift_version_commit"
 SCHEDULE_NOTIFY_TOOL = "schedule_staff_notify"
 SCHEDULE_COMMIT_SCHEMA = "schema:schedule-shift-version-commit:v1"
 SCHEDULE_NOTIFY_SCHEMA = "schema:schedule-staff-notification:v1"
+SCHEDULE_REVISION_SCHEMA = "schema:schedule-shift-version-commit:v2"
 
 _PAYLOAD_REF = re.compile(
     r"^state:schedule_approval_preparations:"
@@ -134,6 +135,27 @@ def current_schedule_input_watermark(
     return canonical_payload_hash(payload)
 
 
+def cancel_schedule_queued_notifications(
+    cur: Any, *, tenant_id: str, store_id: str, cycle_id: str
+) -> None:
+    """Cancel only unsent F03 notices under the caller's already held cycle lock."""
+    cur.execute(
+        "UPDATE notification_deliveries delivery SET status='cancelled' "
+        "FROM approved_action_steps step JOIN outbox envelope "
+        "ON envelope.tenant_id=step.tenant_id AND envelope.id=step.aggregate_outbox_id "
+        "JOIN approval_requests approval ON approval.tenant_id=envelope.tenant_id "
+        "AND approval.id=envelope.approval_request_id "
+        "JOIN schedule_approval_runtime_links link ON link.tenant_id=approval.tenant_id "
+        "AND link.run_id=approval.run_id JOIN schedule_approval_preparations preparation "
+        "ON preparation.tenant_id=link.tenant_id AND preparation.id=link.preparation_id "
+        "WHERE delivery.tenant_id=%s AND delivery.tenant_id=step.tenant_id "
+        "AND delivery.idempotency_key=step.idempotency_key AND delivery.status='queued' "
+        "AND delivery.channel='app' AND step.tool_name='schedule_staff_notify' "
+        "AND preparation.store_id=%s AND preparation.cycle_id=%s",
+        (tenant_id, store_id, cycle_id),
+    )
+
+
 def _schedule_aggregate(steps: Any) -> bool:
     return isinstance(steps, list) and any(
         isinstance(step, Mapping)
@@ -178,9 +200,41 @@ def validate_schedule_approval_from_cursor(
         int(preparation["current_draft_version"]) != int(preparation["draft_version"])
         or preparation["current_draft_payload_hash"] != preparation["draft_payload_hash"]
         or preparation["cycle_status"] not in {"draft_ready", "approval_required"}
-        or preparation["confirmed_version"] is not None
+        or (
+            preparation["confirmed_version"] is not None
+            and preparation["confirmed_version"] >= preparation["draft_version"]
+        )
     ):
         raise ScheduleApprovalStale("schedule draft version changed before approval")
+    if preparation["confirmed_version"] is not None:
+        payloads = preparation.get("step_payloads")
+        payload = payloads[0] if isinstance(payloads, list) and payloads else None
+        commit = steps[0] if isinstance(steps, list) and steps else None
+        if (
+            not isinstance(payload, Mapping)
+            or not isinstance(commit, Mapping)
+            or commit.get("tool_schema_hash") != SCHEDULE_REVISION_SCHEMA
+            or payload.get("previous_draft_version") != preparation["confirmed_version"]
+        ):
+            raise ScheduleApprovalStale("schedule revision has no exact prior publication")
+        cur.execute(
+            "SELECT * FROM schedule_confirmations WHERE tenant_id=%s AND store_id=%s "
+            "AND cycle_id=%s AND draft_version=%s",
+            (
+                tenant_id,
+                preparation["store_id"],
+                preparation["cycle_id"],
+                preparation["confirmed_version"],
+            ),
+        )
+        previous = cur.fetchone()
+        if (
+            previous is None
+            or str(previous["id"]) != payload.get("previous_confirmation_id")
+            or previous["aggregate_payload_hash"] != payload.get("previous_aggregate_payload_hash")
+        ):
+            raise ScheduleApprovalStale("schedule revision prior publication changed")
+        preparation["_previous_confirmation"] = dict(previous)
     watermark = current_schedule_input_watermark(
         cur,
         tenant_id=tenant_id,
@@ -390,7 +444,7 @@ class _ScheduleAggregateHandlers:
                 if existing is not None:
                     return existing
                 try:
-                    validate_schedule_approval_from_cursor(
+                    validated = validate_schedule_approval_from_cursor(
                         cur,
                         tenant_id=claim.tenant_id,
                         run_id=self._run_id(cur, claim),
@@ -413,52 +467,6 @@ class _ScheduleAggregateHandlers:
                         f"store-os:f03-confirmation:{claim.tenant_id}:{preparation['id']}",
                     )
                 )
-                for assignment in payload.get("assignments", []):
-                    if not isinstance(assignment, dict):
-                        raise AggregatePermanentDispatchError(
-                            "schedule assignment payload is invalid"
-                        )
-                    assignment_id = str(assignment.get("assignment_id") or "")
-                    shift_id = str(
-                        uuid5(
-                            NAMESPACE_URL,
-                            "store-os:f03-shift:"
-                            f"{claim.tenant_id}:{preparation['cycle_id']}:"
-                            f"{preparation['draft_version']}:{assignment_id}",
-                        )
-                    )
-                    cur.execute(
-                        "INSERT INTO shifts(id,tenant_id,store_id,user_id,start_at,end_at,role,"
-                        "shift_id,staff_id,break_minutes,status) "
-                        "VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,'committed') "
-                        "ON CONFLICT (tenant_id,store_id,shift_id) WHERE shift_id IS NOT NULL "
-                        "DO NOTHING",
-                        (
-                            shift_id,
-                            claim.tenant_id,
-                            preparation["store_id"],
-                            assignment.get("start_at"),
-                            assignment.get("end_at"),
-                            assignment.get("role"),
-                            assignment_id,
-                            assignment.get("staff_id"),
-                            int(assignment.get("break_minutes") or 0),
-                        ),
-                    )
-                cur.execute(
-                    "UPDATE schedule_cycles SET status='confirmed',confirmed_version=%s,"
-                    "updated_at=GREATEST(updated_at,now()) WHERE tenant_id=%s AND id=%s "
-                    "AND current_draft_version=%s AND confirmed_version IS NULL "
-                    "AND status IN ('draft_ready','approval_required')",
-                    (
-                        preparation["draft_version"],
-                        claim.tenant_id,
-                        preparation["cycle_id"],
-                        preparation["draft_version"],
-                    ),
-                )
-                if cur.rowcount != 1:
-                    raise AggregatePermanentDispatchError("schedule confirmation CAS failed")
                 cur.execute(
                     "INSERT INTO schedule_confirmations(id,tenant_id,store_id,preparation_id,"
                     "run_id,approval_request_id,cycle_id,draft_id,draft_version,"
@@ -476,7 +484,145 @@ class _ScheduleAggregateHandlers:
                         preparation["aggregate_payload_hash"],
                     ),
                 )
+                previous = validated.get("_previous_confirmation") if validated else None
+                if previous is not None:
+                    self._supersede_prior_shifts(cur, claim, preparation, previous)
+                for assignment in payload.get("assignments", []):
+                    if not isinstance(assignment, dict):
+                        raise AggregatePermanentDispatchError(
+                            "schedule assignment payload is invalid"
+                        )
+                    assignment_id = str(assignment.get("assignment_id") or "")
+                    shift_id = str(
+                        uuid5(
+                            NAMESPACE_URL,
+                            "store-os:f03-shift:"
+                            f"{claim.tenant_id}:{preparation['cycle_id']}:"
+                            f"{preparation['draft_version']}:{assignment_id}",
+                        )
+                    )
+                    cur.execute(
+                        "INSERT INTO shifts(id,tenant_id,store_id,user_id,start_at,end_at,role,"
+                        "shift_id,staff_id,break_minutes,status,schedule_confirmation_id,"
+                        "schedule_assignment_id) "
+                        "VALUES (%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s,'committed',%s,%s) "
+                        "ON CONFLICT (tenant_id,store_id,shift_id) WHERE shift_id IS NOT NULL "
+                        "DO NOTHING RETURNING id",
+                        (
+                            shift_id,
+                            claim.tenant_id,
+                            preparation["store_id"],
+                            assignment.get("start_at"),
+                            assignment.get("end_at"),
+                            assignment.get("role"),
+                            (
+                                f"f03:{preparation['cycle_id']}:v{preparation['draft_version']}:"
+                                f"{assignment_id}"
+                                if previous is not None
+                                else assignment_id
+                            ),
+                            assignment.get("staff_id"),
+                            int(assignment.get("break_minutes") or 0),
+                            confirmation_id,
+                            assignment_id,
+                        ),
+                    )
+                    if cur.fetchone() is None:
+                        raise AggregatePermanentDispatchError(
+                            "schedule assignment id already exists"
+                        )
+                cur.execute(
+                    "UPDATE schedule_cycles SET status='confirmed',confirmed_version=%s,"
+                    "updated_at=GREATEST(updated_at,now()) WHERE tenant_id=%s AND id=%s "
+                    "AND current_draft_version=%s AND confirmed_version IS NOT DISTINCT FROM %s "
+                    "AND status IN ('draft_ready','approval_required')",
+                    (
+                        preparation["draft_version"],
+                        claim.tenant_id,
+                        preparation["cycle_id"],
+                        preparation["draft_version"],
+                        previous["draft_version"] if previous is not None else None,
+                    ),
+                )
+                if cur.rowcount != 1:
+                    raise AggregatePermanentDispatchError("schedule confirmation CAS failed")
                 return f"state:schedule_confirmations:{confirmation_id}"
+
+    @staticmethod
+    def _supersede_prior_shifts(
+        cur: Any, claim: Any, preparation: dict[str, Any], previous: dict[str, Any]
+    ) -> None:
+        """Retire only exact F03-owned rows; preserve manual work and receipt history."""
+        cur.execute(
+            "SELECT assignments FROM schedule_draft_versions WHERE tenant_id=%s AND id=%s "
+            "AND cycle_id=%s AND version=%s",
+            (
+                claim.tenant_id,
+                previous["draft_id"],
+                preparation["cycle_id"],
+                previous["draft_version"],
+            ),
+        )
+        draft = cur.fetchone()
+        if draft is None:
+            raise AggregatePermanentDispatchError("prior schedule draft is missing")
+        cur.execute(
+            "SELECT aggregate_steps FROM schedule_approval_preparations "
+            "WHERE tenant_id=%s AND store_id=%s AND id=%s",
+            (claim.tenant_id, preparation["store_id"], previous["preparation_id"]),
+        )
+        prior_preparation = cur.fetchone()
+        if prior_preparation is None or not prior_preparation["aggregate_steps"]:
+            raise AggregatePermanentDispatchError("prior schedule preparation is missing")
+        prior_schema = prior_preparation["aggregate_steps"][0].get("tool_schema_hash")
+        if prior_schema not in {SCHEDULE_COMMIT_SCHEMA, SCHEDULE_REVISION_SCHEMA}:
+            raise AggregatePermanentDispatchError("prior schedule schema is unsupported")
+        for assignment in sorted(draft["assignments"], key=lambda row: row["assignment_id"]):
+            assignment_id = assignment["assignment_id"]
+            physical_id = str(
+                uuid5(
+                    NAMESPACE_URL,
+                    "store-os:f03-shift:"
+                    f"{claim.tenant_id}:{preparation['cycle_id']}:"
+                    f"{previous['draft_version']}:{assignment_id}",
+                )
+            )
+            cur.execute(
+                "SELECT * FROM shifts WHERE tenant_id=%s AND store_id=%s AND id=%s FOR UPDATE",
+                (claim.tenant_id, preparation["store_id"], physical_id),
+            )
+            old = cur.fetchone()
+            if (
+                old is None
+                or old["status"] != "committed"
+                or old["shift_id"]
+                != (
+                    f"f03:{preparation['cycle_id']}:v{previous['draft_version']}:{assignment_id}"
+                    if prior_schema == SCHEDULE_REVISION_SCHEMA
+                    else assignment_id
+                )
+                or old["staff_id"] != assignment["staff_id"]
+                or old["start_at"] != datetime.fromisoformat(assignment["start_at"])
+                or old["end_at"] != datetime.fromisoformat(assignment["end_at"])
+                or int(old["break_minutes"] or 0) != int(assignment["break_minutes"] or 0)
+                or old["role"] != assignment.get("role")
+                or (
+                    old["schedule_confirmation_id"] is not None
+                    and str(old["schedule_confirmation_id"]) != str(previous["id"])
+                )
+                or (
+                    old["schedule_assignment_id"] is not None
+                    and old["schedule_assignment_id"] != assignment_id
+                )
+            ):
+                raise AggregatePermanentDispatchError("prior published schedule changed")
+            cur.execute(
+                "UPDATE shifts SET status='superseded' WHERE tenant_id=%s AND store_id=%s "
+                "AND id=%s AND status='committed'",
+                (claim.tenant_id, preparation["store_id"], physical_id),
+            )
+            if cur.rowcount != 1:
+                raise AggregatePermanentDispatchError("prior published schedule CAS failed")
 
     @staticmethod
     def _confirmation_receipt(cur: Any, claim: Any, preparation: dict[str, Any]) -> str | None:
@@ -611,6 +757,13 @@ def build_schedule_aggregate_registry(conn_factory: ConnFactory) -> AggregateSag
                 policy_tool_name="schedule_confirm",
             ),
             AggregateSagaToolSpec(
+                SCHEDULE_COMMIT_TOOL,
+                SCHEDULE_REVISION_SCHEMA,
+                "R3",
+                handlers.commit,
+                policy_tool_name="schedule_confirm",
+            ),
+            AggregateSagaToolSpec(
                 SCHEDULE_NOTIFY_TOOL,
                 SCHEDULE_NOTIFY_SCHEMA,
                 "R3",
@@ -625,10 +778,12 @@ __all__ = [
     "PostgresSchedulePreparedDecisionResolver",
     "SCHEDULE_COMMIT_SCHEMA",
     "SCHEDULE_COMMIT_TOOL",
+    "SCHEDULE_REVISION_SCHEMA",
     "SCHEDULE_NOTIFY_SCHEMA",
     "SCHEDULE_NOTIFY_TOOL",
     "ScheduleApprovalStale",
     "build_schedule_aggregate_registry",
+    "cancel_schedule_queued_notifications",
     "current_schedule_input_watermark",
     "validate_schedule_approval_from_cursor",
 ]

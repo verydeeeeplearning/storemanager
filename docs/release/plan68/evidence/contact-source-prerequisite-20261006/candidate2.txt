@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/second_brain/Documents/Codex
+plugins: cov-7.1.0, anyio-4.14.1, asyncio-1.4.0, langsmith-0.10.18
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 12 items
+
+../../../2026-10-06/task/plan68-vacancy-contact-draft/test_selector.py . [  8%]
+...........                                                              [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:469
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:469: PytestCacheWarning: cache could not write path /Users/second_brain/Documents/Codex/.pytest_cache/v/cache/nodeids: [Errno 1] Operation not permitted: '/Users/second_brain/Documents/Codex/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 12 passed, 1 warning in 0.06s =========================

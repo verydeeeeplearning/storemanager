@@ -502,7 +502,7 @@ export type FeatureMutationKind =
   | 'schedule-availability'
   // 🔴 C6 Phase 5 — 확정 승인 요청. 초안을 승인 검토함으로 올리는 **유일한** 문인데
   //    웹 소비자가 0건이라, 만든 초안이 어디로도 가지 못했다.
-  | 'schedule-approval-request'
+  | 'schedule-approval-request' | 'schedule-acknowledgement'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
   | 'dossier-create' | 'dossier-answers'
@@ -564,7 +564,7 @@ export function featureMutation(
     assignment_id: text(1, 120), staff_id: text(1, 120), start_at: isoTime,
     end_at: isoTime, break_minutes: integer(0, 1440),
     availability_basis: literal('manager_attestation', 'missing'),
-  }, { role: text(1, 120), availability_ref: text(1, 300) });
+  }, { role: (value) => value === null || text(1, 120)(value), availability_ref: text(1, 300) });
   const uncoveredSlot: Check = (item) => shape(item, {
     start_at: isoTime, end_at: isoTime, shortfall: integer(1, 100),
   }, { role: text(1, 120) });
@@ -790,6 +790,10 @@ export function featureMutation(
       // 🔒 `channel` 을 받지 않는다 — `kakao_alimtalk` 은 커넥터가 묶여 있지 않아
       //    상류가 `runtime_linkage_status: blocked` 로 돌려준다. 고를 수 있게 두면
       //    "보냈는데 아무 일도 안 일어나는" 갈래를 화면이 스스로 만든다.
+      case 'schedule-acknowledgement': return shape(value, {
+        expected_draft_version: integer(1),
+        expected_content_sha256: text(64, 64, /^[0-9a-f]{64}$/), idempotency_key: idempotency,
+      });
       case 'schedule-approval-request': return shape(value, {
         execute_before: isoTime, idempotency_key: idempotency,
       }, { expected_cost_per_recipient_krw: integer(0, 100_000) });

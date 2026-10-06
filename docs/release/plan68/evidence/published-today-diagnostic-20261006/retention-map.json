@@ -1,0 +1,89 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/diagnostic-interruption.json",
+      "retained": "diagnostic-interruption.json",
+      "source_sha256": "f1350bbd777482e9a6291699de40510ce286a8aa5a0401062b050c673860c744",
+      "retained_sha256": "f1350bbd777482e9a6291699de40510ce286a8aa5a0401062b050c673860c744",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/freeze.json",
+      "retained": "freeze.json.gz",
+      "source_sha256": "56ff6ef6f986afffd1879294d9b1050155d4b5df121056849bf0664a1c45e26e",
+      "retained_sha256": "4bf297c09d1c0ddcb1a3cef137c0cff4c8b3634237bf5d4940db47e96f2f63c0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/freeze_source.py",
+      "retained": "freeze_source.py.txt",
+      "source_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "retained_sha256": "fdfffe3d4080512f55ccabc35b26e5cfb32e88d22160a8af65b69b014746bbda",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/full-run.txt",
+      "retained": "full-run.txt",
+      "source_sha256": "f1fd936e4b351e70272f4142e0c9b5f230886027c6dfe209a88561e0b66a16d4",
+      "retained_sha256": "f1fd936e4b351e70272f4142e0c9b5f230886027c6dfe209a88561e0b66a16d4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/next-env-before.d.ts.txt",
+      "retained": "next-env-before.d.ts.txt",
+      "source_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "retained_sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/node-reports/backend-20261006T003830024482Z-41463.json",
+      "retained": "node-reports/backend-20261006T003830024482Z-41463.json.gz",
+      "source_sha256": "1a654d46b622e1bc8ca0bb26d81dfbd78b690868446bcc204310551a26ae95d8",
+      "retained_sha256": "7f32db0b6780e0e58d814f005d3ff87e823b0cd627b5258d000191775e4a90c2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/node-reports/backend-20261006T004004620472Z-41732.json",
+      "retained": "node-reports/backend-20261006T004004620472Z-41732.json",
+      "source_sha256": "22371f730283f42cef47d2021cf943a411a3d621e30ed6ac1314625ea337a681",
+      "retained_sha256": "22371f730283f42cef47d2021cf943a411a3d621e30ed6ac1314625ea337a681",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/node-reports/backend-20261006T004005092326Z-41734.json",
+      "retained": "node-reports/backend-20261006T004005092326Z-41734.json",
+      "source_sha256": "7728fec2c31cd8cf7270da331862e22c59f984f6478b050b9f3606dd67fff6f7",
+      "retained_sha256": "7728fec2c31cd8cf7270da331862e22c59f984f6478b050b9f3606dd67fff6f7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/plugin/plan68_resume_reports.py",
+      "retained": "plugin/plan68_resume_reports.py.txt",
+      "source_sha256": "90820987a893f805bc1ac0979beab204437bbd6b8740906cda346c649754e6f2",
+      "retained_sha256": "90820987a893f805bc1ac0979beab204437bbd6b8740906cda346c649754e6f2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/result.json",
+      "retained": "result.json",
+      "source_sha256": "c62c006d57543067ebf7a407114e64f35ab81c19fee811cd8f57ac0600159281",
+      "retained_sha256": "c62c006d57543067ebf7a407114e64f35ab81c19fee811cd8f57ac0600159281",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/run.py",
+      "retained": "run.py.txt",
+      "source_sha256": "d33c7f5f6221d61480f1ab951ac0dd3e06bc2e91280d2defb40713c722ccb188",
+      "retained_sha256": "d33c7f5f6221d61480f1ab951ac0dd3e06bc2e91280d2defb40713c722ccb188",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/today-fix-ancestry-read.json",
+      "retained": "today-fix-ancestry-read.json",
+      "source_sha256": "1fb7dc3f9e67afbe3d05c4df7ef85891952a7a926613dae39f9b1a44ff4b59a8",
+      "retained_sha256": "1fb7dc3f9e67afbe3d05c4df7ef85891952a7a926613dae39f9b1a44ff4b59a8",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Actual literal full interrupted before applying independently reproduced same-month Today UI fix; exit2/2293pass36skip/0 backend failure/802.16s. Frozen4227 source unchanged. Never whole full pass; exact owned pytest ancestry only, no unrelated process stopped."
+}

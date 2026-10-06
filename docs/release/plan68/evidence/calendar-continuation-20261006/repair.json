@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-06T01:50:39.882279+00:00",
+  "baseline_full": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/result.json",
+  "baseline_digest": "cbd42d5af03d1419505355112437e6935c8f40a52c818e96b6d870afb114c9a1",
+  "changed_source_files": [
+    "web/app/globals.css",
+    "web/components/StaffSchedule.tsx",
+    "web/components/ScheduleParticipantAcknowledgement.tsx"
+  ],
+  "tests_sensors_limits_changed": false,
+  "retained": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/docs/release/plan68/evidence/calendar-web-sensors-failed-20261006",
+  "canonical_source_after": {
+    "web/app/globals.css": "e1450445005bf158c670f702080213cf9d0c0616d080fdf9845bc694647188d2",
+    "web/components/StaffSchedule.tsx": "be9dccf5de2aed2661f016b38b5440e007c3119806b3759dee9ccab4adedb589",
+    "web/components/ScheduleParticipantAcknowledgement.tsx": "fa19f7a29cf36623286a44e6c7f9d8f56ae58059ad995e6ce3f0447f6d1d9910"
+  }
+}

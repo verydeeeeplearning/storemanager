@@ -1,0 +1,3 @@
+{
+  "qualification": "Six fixture errors before owning method assertion: candidate incorrectly listed unregistered manager_schedule_compute. Registry remains unchanged; fixture uses actual existing F03 manager_schedule_context only. This invocation is not owning implementation RED."
+}

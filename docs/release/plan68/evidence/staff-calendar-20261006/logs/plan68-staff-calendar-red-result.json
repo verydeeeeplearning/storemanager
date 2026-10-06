@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-06T00:07:25.357161+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/StaffSchedule.calendar.test.tsx"
+  ],
+  "source_before": {
+    "components/StaffSchedule.calendar.test.tsx": "163139e5123aa199dbd03ba04927f34b787bc00ed0b7dfe55c92c1798c06df22"
+  },
+  "log": "/tmp/plan68-staff-calendar-red.log",
+  "db_use": false,
+  "finished_at": "2026-10-06T00:07:30.926709+00:00",
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_sha256": "7e00f024c8c4a6b816bf721d1788962462ff9f8429736bde279503ef3783d747"
+}

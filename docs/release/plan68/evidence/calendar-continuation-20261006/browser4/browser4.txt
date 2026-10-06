@@ -1,0 +1,50 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:53.060548+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/healthz", "duration_ms": 0, "method": "GET", "status": 200}
+[WebServer] (node:29968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:29980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29986) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 323ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 210ms (next.js: 44ms, proxy.ts: 18ms, application-code: 148ms)
+(node:30000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 39ms (next.js: 30ms, proxy.ts: 2ms, application-code: 7ms)
+[WebServer]  GET /work/schedule 200 in 88ms (next.js: 25ms, proxy.ts: 3ms, application-code: 60ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:57.086943+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/stores", "duration_ms": 24, "method": "GET", "status": 200}
+[WebServer]  GET /api/stores 200 in 77ms (next.js: 44ms, proxy.ts: 2ms, application-code: 31ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:57.258758+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/me", "duration_ms": 148, "method": "GET", "status": 200}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-01&dateTo=2026-10-31 200 in 169ms (next.js: 13ms, proxy.ts: 1570µs, application-code: 155ms)
+[WebServer] (node:30056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:57.755944+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/confirmations/me", "duration_ms": 24, "method": "GET", "status": 200}
+[WebServer]  GET /api/schedules/confirmations/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-05&dateTo=2026-10-11 200 in 485ms (next.js: 449ms, proxy.ts: 3ms, application-code: 33ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.680455+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/stores", "duration_ms": 14, "method": "GET", "status": 200}
+[WebServer]  GET /api/stores 200 in 24ms (next.js: 1460µs, proxy.ts: 3ms, application-code: 20ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.704571+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/me", "duration_ms": 14, "method": "GET", "status": 200}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-11-01&dateTo=2026-11-30 200 in 23ms (next.js: 824µs, proxy.ts: 1576µs, application-code: 21ms)
+[WebServer]  GET /api/schedules/confirmations/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-26&dateTo=2026-11-01 200 in 29ms (next.js: 6ms, proxy.ts: 3ms, application-code: 20ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.745857+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/confirmations/me", "duration_ms": 18, "method": "GET", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.754496+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/stores", "duration_ms": 10, "method": "GET", "status": 200}
+[WebServer]  GET /api/stores 200 in 20ms (next.js: 1661µs, proxy.ts: 1980µs, application-code: 17ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.779164+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/me", "duration_ms": 16, "method": "GET", "status": 200}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-01&dateTo=2026-10-31 200 in 24ms (next.js: 902µs, proxy.ts: 1180µs, application-code: 21ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T02:03:58.815348+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "event": "http_access", "path": "/v1/schedules/confirmations/me", "duration_ms": 14, "method": "GET", "status": 200}
+[WebServer]  GET /api/schedules/confirmations/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-05&dateTo=2026-10-11 200 in 27ms (next.js: 2ms, proxy.ts: 4ms, application-code: 21ms)
+[WebServer] (node:30077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [staff-calendar-actual] › ../../../2026-10-06/task/plan68-staff-calendar/browser/tests/calendar.spec.ts:15:5 › 월별 직원 달력 → 날짜별 근무·공석 → 월 이동, 조회와 탐색은 확인 기록을 쓰지 않음 (3.4s)
+
+  1 passed (8.2s)

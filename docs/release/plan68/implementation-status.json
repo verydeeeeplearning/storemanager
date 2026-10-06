@@ -1231,9 +1231,10 @@
           "scope": "New candidate response current membership/employment held through same transaction commit",
           "checks": "actualRED18→GREEN209/0skip; native55P03 and actual pg_blocking_pids in both commit orders; static1939/mypy742",
           "limitations": "Current full re-run/confirmed schedule/participant acknowledgement/partial coordination/HQ-owner/privacy/whole U08 remain"
-        }
+        },
+        "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md"
       ],
-      "remaining_acceptance": "Atomic owner review and own latest outcome local vertical slice verified; current full pending. Confirmed schedule/participant acknowledgement, real approved contact producer, HQ-owner conflict and raw artifact privacy criteria remain."
+      "remaining_acceptance": "Atomic owner review/result, normal default approval/resume confirmed schedule revision, explicit self participant acknowledgement including lost response and current authority races, user-requested month calendar locally verified in qualified slices. Current full pending. Actual approved initial/followup contact producer, partial 17–18 coverage decision, parent responsibility stop, HQ-owner conflict and raw artifact privacy criteria remain; no whole U08/M3/PLAN68 promotion."
     },
     {
       "id": "P68-U09",
@@ -2654,6 +2655,37 @@
       "artifact": "u08-reply-source-binding-20261005-macmini.md",
       "checks": "Actual sourceRED6f/1p+receiptclockRED1f -> current181p; separate actual last-check/commit-order16p; authoringRED2f/11p->74p; browser2p/retry0/15.8s. Numbers not added across runs.",
       "limitations": "Already queued notifications, single-owner/graph resume/confirmed revision/participant ACK remain; full pending; all tasks/gates not promoted."
+    },
+    {
+      "at": "2026-10-06T00:15:39.612134+00:00",
+      "scope": "Local confirmed publication revision, explicit participant acknowledgement and user-requested monthly staff calendar",
+      "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
+      "checks": "Actual PG253pass0skip, affected revision32pass; web130/63/calendar76 in overlapping scopes; distinct accepted normal revision/ACK/calendar browsers1pass each; static/type/generatedAPI/lint passed. Current literal full pending; prior caller full11005/web3251/security1278 does not cover new changes.",
+      "limitations": "Whole U08/M3/M4/M5/M6/all49/21 requirements/LOCAL/PILOT/EXPAND not promoted. Actual contact producer/followup/stop/owner intervention/HQ/privacy remain. Fixed local wiring is not model quality/live authentication/physical-device/rollout evidence."
+    },
+    {
+      "at": "2026-10-06T00:23:58.182796+00:00",
+      "scope": "Published/receipt/calendar first-full diagnostic and narrow three-harness repair",
+      "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
+      "checks": "Actual interrupted full exit2/1199pass3fail31skip/sourceunchanged; all3 actual harness sensors plusACK PG163pass0skip40.49s. Literal/phantom extraction improved, shared conftest DSN, lossless generated-trace relocation; cap/assertions unchanged. Fresh full pending; no task/gate/requirement promotion."
+    },
+    {
+      "at": "2026-10-06T00:38:26.300440+00:00",
+      "scope": "Actual new-table isolation inventory repair after second diagnostic full",
+      "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
+      "checks": "Interrupted full exit2/1827pass2fail35skip/sourceunchanged; actual isolation and participant lifecycle29pass0skip36.67s. Append-only table now included in mandatory admin cleanup. All catalogue assertions retained. Fresh literal full pending; no task status or gate promotion."
+    },
+    {
+      "at": "2026-10-06T01:07:45.763507+00:00",
+      "scope": "Calendar same-month Today and K09 current-source transaction prerequisite",
+      "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
+      "checks": "Actual Today1fail->1pass+related40pass+browser3retry0/DB unchanged; source acceptance/stop96pass0skip. Last diagnostic literalfull exit2/2293pass36skip/backendfail0/source unchanged. Static1958/mypy7460, web types0/lint0errors35warnings. Fresh literalfull pending; no status/gate promotion. Legacy accepted Case rollout compatibility and actual contact/parent stop remain."
+    },
+    {
+      "at": "2026-10-06T02:04:32.966300+00:00",
+      "scope": "Calendar full-web sensor repair and explicit continuation/browser4",
+      "evidence": "docs/release/plan68/u08-published-revision-receipt-calendar-20261006-macmini.md",
+      "checks": "Failed literal full exit1 retained, unchanged backend11055pass40skip. Explicit owning92/harness735pass2skip/static/web3284pass6skip/build/security each0. Actual browser4 widths320/375/390/768 retry0/noPOST/DB unchanged. No literal full or whole-plan promotion; clean full due next contract/cohort."
     }
   ]
 }

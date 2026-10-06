@@ -1,0 +1,31 @@
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+tag = sys.argv[1]
+log, result = root / (tag + '.txt'), root / (tag + '.json')
+assert not log.exists() and not result.exists()
+paths = [repo / 'web/components/StaffSchedule.tsx', repo / 'web/lib/staff-schedule-calendar.ts',
+         repo / 'web/vitest.config.ts', repo / 'web/test/setup-dom.ts',
+         root / 'today.test.tsx', root / 'vitest.config.mts', root / 'run.py']
+before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+command = ['pnpm', '--dir', 'web', 'exec', 'vitest', 'run', '--config', str(root / 'vitest.config.mts')]
+record = {'started_at': datetime.now(timezone.utc).isoformat(), 'command': command,
+          'source_before': before, 'configuration': 'External single test, actual canonical component and existing DOM setup; no DB/browser server/production source mutation.',
+          'canonical_test_applied': False, 'db_or_effect_executed': False}
+with log.open('w') as stream:
+    completed = subprocess.run(command, cwd=repo, env=os.environ.copy(), stdout=stream, stderr=subprocess.STDOUT)
+after = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+record.update(finished_at=datetime.now(timezone.utc).isoformat(), exit_code=completed.returncode,
+              source_unchanged=before == after, source_after=after,
+              log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result.write_text(json.dumps(record, indent=2) + '\n')
+print(json.dumps({k: v for k, v in record.items() if k not in ('source_before', 'source_after')}))
+print('\n'.join(log.read_text().splitlines()[-25:]))
+raise SystemExit(completed.returncode)

@@ -1,0 +1,49 @@
+{
+  "at": "2026-10-06T00:26:44.612964+00:00",
+  "result_status": "running",
+  "result_exit": null,
+  "log_bytes": 1674,
+  "log_modified_at": "2026-10-06T00:26:44.428500+00:00",
+  "tail": [
+    "........................................................................ [  4%]",
+    "........................................................................ [  5%]",
+    "...............................ss....................................... [  5%]",
+    "........................................................................ [  6%]",
+    "............................................."
+  ],
+  "owned_processes": [
+    {
+      "pid": 37397,
+      "parent": 91944,
+      "elapsed": "02:23",
+      "cpu": "0.0",
+      "purpose": "owned full runner"
+    },
+    {
+      "pid": 37422,
+      "parent": 37412,
+      "elapsed": "02:22",
+      "cpu": "0.0",
+      "purpose": "verified owned pytest child"
+    },
+    {
+      "pid": 37486,
+      "parent": 37469,
+      "elapsed": "02:21",
+      "cpu": "0.0",
+      "purpose": "verified owned pytest child"
+    },
+    {
+      "pid": 37487,
+      "parent": 37486,
+      "elapsed": "02:21",
+      "cpu": "4.2",
+      "purpose": "verified owned pytest child"
+    }
+  ],
+  "immediate_failures": [],
+  "frozen_source_changed": [],
+  "connected_file_and_process_read": true,
+  "duplicate_started": false,
+  "other_processes_untouched": true
+}

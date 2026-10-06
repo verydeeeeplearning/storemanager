@@ -150,6 +150,8 @@ _DB_TABLES = (
     "schedule_approval_preparations",
     "schedule_approval_runtime_links",
     "schedule_availability_versions",
+    # Append-only participant receipts are still cleaned through the test admin.
+    "schedule_participant_acknowledgements",
     "schedule_confirmations",
     "schedule_cycles",
     "schedule_draft_versions",

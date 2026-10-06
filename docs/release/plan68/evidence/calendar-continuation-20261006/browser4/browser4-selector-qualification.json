@@ -1,0 +1,7 @@
+{
+  "before_sha256": "01511c4df748d8999547541dd21aac4669efb6d518a51e656a93931b3f61eeb9",
+  "after_sha256": "dfb466ed0c67e5fd2f4ce97215585d868afcdaf61e689f669653e65d77f32acf",
+  "old_source_retained": "history/browser3/tests/calendar.spec.ts",
+  "change": "Same labelled region geometry query; unused CSS class removed in product. All read/width/time/navigation/DB/no-write assertions retained.",
+  "canonical_product_change": false
+}

@@ -1,0 +1,195 @@
+
+> @store-os/web@0.1.0 build /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+> next build
+
+▲ Next.js 16.2.10 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.8s
+  Running TypeScript ...
+  Finished TypeScript in 4.7s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/71) ...
+  Generating static pages using 9 workers (17/71) 
+  Generating static pages using 9 workers (35/71) 
+  Generating static pages using 9 workers (53/71) 
+✓ Generating static pages using 9 workers (71/71) in 76ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /[surface]
+├ ƒ /api/actions
+├ ƒ /api/approvals
+├ ƒ /api/assignable-members
+├ ƒ /api/assistant/conversation
+├ ƒ /api/attendance
+├ ƒ /api/attendance/clock-in
+├ ƒ /api/attendance/clock-out
+├ ƒ /api/attendance/corrections/[[...operation]]
+├ ƒ /api/attendance/exceptions
+├ ƒ /api/attendance/today
+├ ƒ /api/billing/[[...operation]]
+├ ƒ /api/consents
+├ ƒ /api/customer-cases
+├ ƒ /api/customer-cases/[caseId]
+├ ƒ /api/customer-cases/[caseId]/[action]
+├ ƒ /api/dashboard
+├ ƒ /api/data-return/[...operation]
+├ ƒ /api/finance/margin-observations
+├ ƒ /api/finance/margin-trend
+├ ƒ /api/finance/margins
+├ ƒ /api/finance/menu-costs
+├ ƒ /api/finance/menu-variable-costs
+├ ƒ /api/finance/sales-entries
+├ ƒ /api/finance/store-fixed-costs
+├ ƒ /api/grants/[opportunityId]/dossiers
+├ ƒ /api/grants/dossiers/[...operation]
+├ ƒ /api/grants/matches
+├ ƒ /api/grants/opportunities/[opportunityId]
+├ ƒ /api/growth/campaign-opportunities
+├ ƒ /api/growth/campaign-opportunities/[opportunityId]/plans
+├ ƒ /api/growth/campaigns
+├ ƒ /api/growth/campaigns/[campaignId]/[action]
+├ ƒ /api/growth/campaigns/[campaignId]/dispatch-preview
+├ ƒ /api/growth/customer-segments
+├ ƒ /api/growth/location-briefs
+├ ƒ /api/growth/social-posts
+├ ƒ /api/incidents
+├ ƒ /api/incidents/[incidentId]
+├ ƒ /api/incidents/[incidentId]/[...action]
+├ ƒ /api/inquiries
+├ ƒ /api/inquiries/[caseId]
+├ ƒ /api/inquiries/[caseId]/[action]
+├ ƒ /api/inventory/policies/[sku]
+├ ƒ /api/inventory/snapshots
+├ ƒ /api/inventory/status
+├ ƒ /api/invitations
+├ ƒ /api/invitations/[id]/revoke
+├ ƒ /api/invitations/accept
+├ ƒ /api/invitations/start
+├ ƒ /api/labor/close
+├ ƒ /api/manager/action-receipts/[receiptId]
+├ ƒ /api/manager/briefing
+├ ƒ /api/manager/cases
+├ ƒ /api/manager/cases/[caseId]
+├ ƒ /api/manager/cases/[caseId]/[command]
+├ ƒ /api/manager/cases/[caseId]/events
+├ ƒ /api/manager/connections
+├ ƒ /api/manager/conversations
+├ ƒ /api/manager/conversations/[conversationId]
+├ ƒ /api/manager/conversations/[conversationId]/messages
+├ ƒ /api/manager/intents
+├ ƒ /api/manager/intents/confirm
+├ ƒ /api/manager/intents/dismiss
+├ ƒ /api/manager/policies
+├ ƒ /api/manager/policies/[featureId]/activate
+├ ƒ /api/manager/policies/[featureId]/versions
+├ ƒ /api/manual-checks
+├ ƒ /api/manual-checks/[checkId]/judge
+├ ƒ /api/members
+├ ƒ /api/members/[membershipId]/end
+├ ƒ /api/members/[membershipId]/role
+├ ƒ /api/memberships
+├ ƒ /api/notification-preferences
+├ ƒ /api/onboarding
+├ ƒ /api/onboarding/stores/[[...operation]]
+├ ƒ /api/onboarding/workspaces/provisional
+├ ƒ /api/operation-distributions/[[...operation]]
+├ ƒ /api/operation-standards/[[...operation]]
+├ ƒ /api/operations/[...operation]
+├ ƒ /api/operations/daily-status
+├ ƒ /api/ops/demand-forecasts
+├ ƒ /api/ops/franchise-roadmaps
+├ ƒ /api/ops/monitor
+├ ƒ /api/order-proposals/[...operation]
+├ ƒ /api/orders
+├ ƒ /api/promotions
+├ ƒ /api/promotions/[proposalId]/decision
+├ ƒ /api/redacted-summaries
+├ ƒ /api/redacted-summaries/[summaryId]
+├ ƒ /api/schedules/[[...operation]]
+├ ƒ /api/schedules/me
+├ ƒ /api/staff-tasks
+├ ƒ /api/staff-tasks/[taskId]
+├ ƒ /api/staff-tasks/auto-assign
+├ ƒ /api/standard-revisions/[...operation]
+├ ƒ /api/standards
+├ ƒ /api/standards/[decision]
+├ ƒ /api/stores
+├ ƒ /api/stores/select
+├ ƒ /api/test/seed
+├ ƒ /api/test/session
+├ ƒ /api/vacancies/[[...operation]]
+├ ƒ /auth/callback
+├ ƒ /auth/confirm
+├ ƒ /auth/signout
+├ ƒ /cases/[caseId]
+├ ƒ /consent-terms
+├ ƒ /invite/[token]
+├ ƒ /login
+├ ƒ /manager
+├ ƒ /manager/context
+├ ƒ /manager/work
+├ ○ /manifest.webmanifest
+├ ƒ /notifications
+├ ƒ /notifications/approvals
+├ ƒ /notifications/standards
+├ ƒ /onboarding
+├ ƒ /onboarding/dday
+├ ○ /onboarding/intro
+├ ƒ /onboarding/stores/[storeId]
+├ ƒ /ops
+├ ƒ /ops/attendance
+├ ƒ /ops/checklist-status
+├ ƒ /ops/distributions
+├ ƒ /ops/schedule
+├ ƒ /ops/schedule/vacancies/[vacancyId]
+├ ƒ /ops/sessions/[sessionId]
+├ ƒ /ops/standards
+├ ƒ /ops/standards/rechecks
+├ ƒ /ops/tasks
+├ ƒ /promotions
+├ ƒ /settings
+├ ƒ /settings/account
+├ ƒ /settings/billing
+├ ƒ /settings/billing/toss-return
+├ ƒ /settings/consents
+├ ƒ /settings/data-return
+├ ƒ /settings/members
+├ ƒ /settings/notifications
+├ ƒ /settings/policy
+├ ƒ /settings/stores
+├ ƒ /standards
+├ ƒ /store
+├ ƒ /store/campaigns
+├ ƒ /store/grants
+├ ƒ /store/grants/[opportunityId]
+├ ƒ /store/grants/dossiers/[caseId]
+├ ƒ /store/incidents
+├ ƒ /store/incidents/[incidentId]
+├ ƒ /store/inquiries
+├ ƒ /store/inquiries/[caseId]
+├ ƒ /store/inventory
+├ ƒ /store/margin
+├ ƒ /store/orders/[proposalId]
+├ ƒ /support
+├ ƒ /today
+├ ƒ /work
+├ ƒ /work/account
+├ ƒ /work/attendance
+├ ƒ /work/incident
+├ ƒ /work/inspections/[sessionId]
+├ ƒ /work/more
+├ ƒ /work/schedule
+├ ƒ /work/standards
+├ ƒ /work/support
+└ ƒ /work/vacancies/[vacancyId]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

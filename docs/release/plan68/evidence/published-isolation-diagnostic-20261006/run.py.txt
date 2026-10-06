@@ -1,0 +1,91 @@
+"""Run the literal local gate against the frozen, isolated synthetic profile."""
+
+from datetime import datetime, timezone
+from pathlib import Path
+import hashlib
+import json
+import os
+import subprocess
+
+ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4')
+REPO = ROOT / 'storemanager'
+FREEZE = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/freeze.json')
+RESULT = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/result.json')
+LOG = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/full-run.txt')
+PLUGIN = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/plugin/plan68_resume_reports.py')
+REPORTS = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/node-reports')
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+processes = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line.split(None, 1)[0] for line in processes.splitlines() if str(REPO) in line and any(token in line for token in ('uvicorn', 'next dev', 'playwright test', 'pytest')) and 'python3 -' not in line]
+assert not conflicts, f'Inspect existing task processes first: {conflicts}'
+
+frozen = json.loads(FREEZE.read_text())
+assert not RESULT.exists() and not LOG.exists()
+assert PLUGIN.exists()
+for relative, expected in frozen['files']:
+    assert sha(REPO / relative) == expected, relative
+
+env = os.environ.copy()
+for key in ('PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGSYSCONFDIR', 'PYTEST_ADDOPTS', 'DATABASE_URL', 'STOREOS_APP_DSN', 'STOREOS_SERVICE_DSN'):
+    env.pop(key, None)
+core = 'postgresql://app:app@127.0.0.1:55468/storeos_plan68_m3_20261005'
+admin = 'postgresql://postgres:postgres@127.0.0.1:55468/storeos_plan68_m3_20261005'
+env.update(
+    UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1',
+    PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1',
+    STOREOS_REQUIRE_PG='1',
+    STOREOS_TEST_APP_DSN=core, STOREOS_TEST_ADMIN_DSN=admin,
+    STOREOS_TEST_SANDBOX_CONTROL_DSN='postgresql://sandbox_control:sandbox_control@127.0.0.1:55468/storeos_plan68_m3_20261005',
+    KP_DATABASE_URL='postgresql://kp:kp@127.0.0.1:55469/kp',
+    KP_APP_DATABASE_URL='postgresql://kp_app:kp_app@127.0.0.1:55469/kp',
+    PGHOSTADDR='127.0.0.1',
+    PYTEST_PLUGINS='plan68_resume_reports',
+    PYTHONPATH='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/plugin' + os.pathsep + str(REPO),
+)
+record = {
+    'started_at': datetime.now(timezone.utc).isoformat(),
+    'status': 'running', 'command': ['pnpm', 'run', 'verify:full'],
+    'cwd': str(REPO), 'exit_code': None,
+    'freeze': str(FREEZE), 'freeze_digest': frozen['digest'],
+    'frozen_files': frozen['file_count'], 'log': str(LOG),
+    'metadata_plugin_sha256': sha(PLUGIN),
+    'metadata_reports_before': sorted(p.name for p in REPORTS.glob('*.json')),
+    'root_sole_pg_owner': True, 'storeos_require_pg': True,
+    'core_profile': 'storeos_plan68_m3_20261005', 'core_port': 55468,
+    'kp_profile': 'kp', 'kp_port': 55469,
+    'selection_or_outcome_mutations': False,
+    'scope': 'Caller baseline plus canonical confirmed-revision and explicit participant-receipt and user-requested month calendar contract bundle; local synthetic verification only; whole49/milestones/external/model quality not promoted',
+    'whole_plan68_passed': False, 'bounded_m2_gate': 'not_promoted',
+    'external_holds_preserved': True,
+    'environment_correction': {'production_aliases_removed': ['DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN'], 'synthetic_test_profiles_preserved': True, 'product_test_changes': 0, 'qualification': 'DSN alias sanitation only; not the count of caller/revision/receipt/calendar product or test changes', 'prior_caller_full': '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json'},
+}
+RESULT.write_text(json.dumps(record, indent=2) + '\n')
+with LOG.open('w') as stream:
+    process = subprocess.run(record['command'], cwd=REPO, env=env,
+                             stdout=stream, stderr=subprocess.STDOUT)
+changed, missing = [], []
+for relative, expected in frozen['files']:
+    path = REPO / relative
+    if not path.exists():
+        missing.append(relative)
+    elif sha(path) != expected:
+        changed.append(relative)
+record.update(
+    finished_at=datetime.now(timezone.utc).isoformat(),
+    status='completed', exit_code=process.returncode,
+    log_sha256=sha(LOG), source_changed_after_full=changed,
+    source_missing_after_full=missing,
+    unexpected_changes=[p for p in changed if p not in frozen['generated_allowlist']],
+    metadata_reports_added=sorted(p.name for p in REPORTS.glob('*.json')
+                                 if p.name not in record['metadata_reports_before']),
+    local_verify_full_passed=process.returncode == 0,
+)
+RESULT.write_text(json.dumps(record, indent=2) + '\n')
+print(json.dumps({k: v for k, v in record.items() if k != 'metadata_reports_before'}))
+print('\n'.join(LOG.read_text().splitlines()[-24:]))
+raise SystemExit(process.returncode)

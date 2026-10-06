@@ -1,0 +1,12 @@
+{
+  "execution": "not_run",
+  "requirements": [
+    "current full complete exit0",
+    "canonical revision PG related exit0",
+    "0160 applied only to existing synthetic browser DB"
+  ],
+  "fixture_auth": true,
+  "no_seed_reset": true,
+  "external_delivery": false,
+  "physical_device": false
+}

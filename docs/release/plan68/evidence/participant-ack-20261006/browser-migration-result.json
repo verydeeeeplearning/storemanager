@@ -1,0 +1,15 @@
+{
+  "status": "completed",
+  "exit_code": 0,
+  "finished_at": "2026-10-05T23:59:10.957303+00:00",
+  "database": "storeos_dev_plan68_e2e",
+  "loopback_port": 55468,
+  "applied": [
+    "0161_schedule_participant_acknowledgements.sql"
+  ],
+  "skipped": [],
+  "sha256": "8d676dc54600cb25a5325228395fab379586bd3c926ab88c849d2ac76c1590ac",
+  "confirmation_count_unchanged": true,
+  "seed_reset": false,
+  "human_roles_grants_changed": false
+}

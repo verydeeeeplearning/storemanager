@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_source_transaction_pg.py",
+      "copy": "test_manager_contact_source_transaction_pg.py",
+      "sha256": "c2b09e6f7c48a1244a031bb421b44294d06931a3c55a010328f9ecf61bbb65be"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_decision_repository.py",
+      "copy": "manager_decision_repository.py",
+      "sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+      "copy": "manager_intent_acceptance_repository.py",
+      "sha256": "caac0eba8d41d6049a0d7ee48899ee4ddd2debc534043c163542f870ec2d4f25"
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green1.log",
+      "copy": "plan68-next-contact-source-green1.log",
+      "sha256": "1ac74146e65d893e636aa804d1a66e5be596b313b4f4d24955f8413989ccad8c"
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green1-result.json",
+      "copy": "plan68-next-contact-source-green1-result.json",
+      "sha256": "645830a97177a4579db4c575bb8c93bb09d3562606d30f7ae132805250ed7f0d"
+    }
+  ],
+  "qualification": "Actual37pass2fail. Both stop failures are product behavior: internal accepted-intent receipt is treated as external delivery and prevents stopping a detected Case. No stop assertion relaxed."
+}

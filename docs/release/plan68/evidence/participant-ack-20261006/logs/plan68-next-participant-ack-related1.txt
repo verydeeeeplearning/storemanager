@@ -1,0 +1,28 @@
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 85%]
+.....................................                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.33s setup    test/integration/test_schedule_participant_acknowledgement_pg.py::test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt
+1.23s call     test/integration/test_schedule_participant_acknowledgement_revision_pg.py::test_revision_pending_keeps_old_receipt_then_new_publication_requires_new_explicit_ack
+1.09s call     test/integration/test_schedule_confirmed_revision_pg.py::test_two_approvals_for_one_revision_cannot_materialize_two_publications
+0.98s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_commits_first-employment]
+0.97s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_actual_receipt_insert_and_authority_commit_orders_are_serialized[revocation_holds_row-membership]
+0.97s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_revoked_employee_cannot_create_or_replay_acknowledgement[UPDATE tenant_memberships SET status='revoked' WHERE user_id='staff-a'-True]
+0.97s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_response_loss_retry_restores_one_immutable_receipt_and_changed_command_is_denied
+0.97s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_current_wrong_scope_cannot_read_or_acknowledge_other_participant_publication[wrong-role-aaaaaaaa-1111-1111-1111-111111111111]
+0.94s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_other_active_employee_does_not_gain_an_assignment_or_receipt_target
+0.93s call     test/integration/test_schedule_participant_acknowledgement_pg.py::test_get_never_acknowledges_and_explicit_current_self_post_returns_durable_exact_receipt
+253 passed, 1 warning in 95.94s (0:01:35)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10ec4fc10>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

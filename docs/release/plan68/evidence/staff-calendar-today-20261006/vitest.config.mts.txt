@@ -1,0 +1,19 @@
+const web = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web';
+const task = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-calendar-today';
+
+export default {
+  resolve: { alias: {
+    '@': web,
+    'vitest': `${web}/node_modules/vitest`,
+    '@testing-library/react': `${web}/node_modules/@testing-library/react`,
+    'react': `${web}/node_modules/react`,
+    'react-dom': `${web}/node_modules/react-dom`,
+  } },
+  esbuild: { jsx: 'automatic' },
+  test: {
+    environment: 'jsdom',
+    include: [`${task}/today.test.tsx`],
+    setupFiles: [`${web}/test/setup-dom.ts`],
+    restoreMocks: true,
+  },
+};

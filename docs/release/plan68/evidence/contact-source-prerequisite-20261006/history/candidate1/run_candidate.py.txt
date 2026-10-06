@@ -1,0 +1,12 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,os,subprocess
+root=Path(__file__).parent;repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+log=root/'candidate1.txt';result=root/'candidate1.json';assert not log.exists() and not result.exists()
+paths=[root/'selector.py',root/'test_selector.py',root/'run_candidate.py'];before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+env=os.environ.copy();env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',UV_NO_SYNC='1',PYTHONDONTWRITEBYTECODE='1',PYTHONPATH=str(root)+os.pathsep+str(repo))
+for key in ('DATABASE_URL','STOREOS_APP_DSN','STOREOS_SERVICE_DSN','STOREOS_TEST_APP_DSN','STOREOS_TEST_ADMIN_DSN','PYTEST_PLUGINS','PYTEST_ADDOPTS'):env.pop(key,None)
+cmd=['uv','run','--frozen','--no-sync','pytest',str(root/'test_selector.py'),'--confcutdir='+str(root)]
+v={'at':datetime.now(timezone.utc).isoformat(),'source_before':before,'command':cmd,'candidate_only':True,'canonical_applied':False,'db_or_effect_executed':False,'whole_plan68_passed':False}
+with log.open('w') as stream:r=subprocess.run(cmd,cwd=repo,env=env,stdout=stream,stderr=subprocess.STDOUT)
+v.update(exit_code=r.returncode,source_unchanged=before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},log_sha256=hashlib.sha256(log.read_bytes()).hexdigest());result.write_text(json.dumps(v,indent=2)+'\n');print(json.dumps(v));print(log.read_text());raise SystemExit(r.returncode)

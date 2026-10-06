@@ -1,0 +1,1225 @@
+{
+  "at": "2026-10-06T00:14:17.775741+00:00",
+  "external_archive": "external-history.tar.gz",
+  "external_archive_sha256": "c0b208922a847c14755b94216d034b389951b660960b655cb0ca65180b42e36a",
+  "external_archive_lossless_verified": true,
+  "external_members": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/.vite-baseline/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "archive_member": ".vite-baseline/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "bytes": 184,
+      "sha256": "a706bc8848565084543b4c580928aff506388b0450213d770a9025af9b23e3cf"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/.vite-candidate/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "archive_member": ".vite-candidate/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "bytes": 346,
+      "sha256": "d8dc3649d5cafd7172a3c108f3a942bd00bbe415fd8b38b7d9f8be1e6587af89"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/apply.py",
+      "archive_member": "apply.py",
+      "bytes": 2402,
+      "sha256": "1cb8ba534f81a770d9c9ccca10f1115bff6f8658fda908b0ae8d5b65ddfdaf8e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/baseline.json",
+      "archive_member": "baseline.json",
+      "bytes": 1645,
+      "sha256": "490fa6014262eed3673c790acf966e5239b352edca1a859f9e6e390256a6dac0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/report/index.html",
+      "archive_member": "browser/artifacts/report/index.html",
+      "bytes": 533850,
+      "sha256": "bcffe26e5bbf12c6442abc81a912221d3d47a4dd09b2952c5a3bb0d21a4bd651"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/results/.last-run.json",
+      "archive_member": "browser/artifacts/results/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/revision.json",
+      "archive_member": "browser/artifacts/revision.json",
+      "bytes": 35001,
+      "sha256": "0c0689fd7ac67716795598621b0bcf8cd8425c3e06df59f1cbef2aa06d12a22a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/staff-revised.png",
+      "archive_member": "browser/artifacts/staff-revised.png",
+      "bytes": 145549,
+      "sha256": "af31929cfdec536c01483921a52dd97480165083cb0deafc9482b5dfedbcbae4"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser1-result.json",
+      "archive_member": "browser/browser1-result.json",
+      "bytes": 386155,
+      "sha256": "3b6573e399269be92fa0ba7664f7056acce47cc0de8a268afdbfe29fecf9de4c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser1.txt",
+      "archive_member": "browser/browser1.txt",
+      "bytes": 4883,
+      "sha256": "e782887e7b111d9b21828f8319cb5e71056f69ff81b2751ae2c47d57ff3fbec1"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser2-result.json",
+      "archive_member": "browser/browser2-result.json",
+      "bytes": 386978,
+      "sha256": "41814c9da2bd3f1a0c6367f00d55ef7c4f67fbfd428ae62d746f1895c98c5e9c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser2.txt",
+      "archive_member": "browser/browser2.txt",
+      "bytes": 9691,
+      "sha256": "a7472eeabc94a9e49cc9c422ad3bcb26fcb3e444aee1604402fc628633fb95c7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser3-result.json",
+      "archive_member": "browser/browser3-result.json",
+      "bytes": 386978,
+      "sha256": "ddb3315b950d0eeb97db8af45dbc1afec190850983cd0a26b9a229d243891cf3"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser3.txt",
+      "archive_member": "browser/browser3.txt",
+      "bytes": 12806,
+      "sha256": "d8c659aae3a74107303dcfbdd665cd238343cbb86f369101fe8797c96045e39b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser4-result.json",
+      "archive_member": "browser/browser4-result.json",
+      "bytes": 386978,
+      "sha256": "7af21ba811f40b410c933c2e981ef9d214356bbcba5ca09aede38051708c6ec4"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser4.txt",
+      "archive_member": "browser/browser4.txt",
+      "bytes": 11759,
+      "sha256": "df6f2b41d873402cd3b72aa889c6bb281551af97818ff2de2b8a30b01d4de344"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/fixtures/revision.py",
+      "archive_member": "browser/fixtures/revision.py",
+      "bytes": 7554,
+      "sha256": "26bed816bfa789a2d87ef6d03e80c3dbfda9c21268e594b55285cc5fa3d6c201"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/data/097f86078565c021a199a3fd19b208b4d402510c.md",
+      "archive_member": "browser/history/browser1/artifacts/report/data/097f86078565c021a199a3fd19b208b4d402510c.md",
+      "bytes": 10679,
+      "sha256": "1b098d9e0ccf280fb47580855b1c1183aa881dcfd6bcd67700eb7f41aa2a3fda"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/data/7809a75b589275ef814bc87eb3ff5018e01d6988.zip",
+      "archive_member": "browser/history/browser1/artifacts/report/data/7809a75b589275ef814bc87eb3ff5018e01d6988.zip",
+      "bytes": 8431,
+      "sha256": "ce58574363ef3787d25d67903f96aaad75e762e94abedcf223f19527faba9389"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/index.html",
+      "archive_member": "browser/history/browser1/artifacts/report/index.html",
+      "bytes": 531558,
+      "sha256": "18890aced563e6c67d133b1a6b6845c2f05464054feb213d8aa9514d5f976743"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "bytes": 313054,
+      "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "bytes": 658064,
+      "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "bytes": 819,
+      "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "bytes": 6421,
+      "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "bytes": 80340,
+      "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "bytes": 112258,
+      "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+      "bytes": 2111,
+      "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+      "bytes": 6547,
+      "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/index.html",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/index.html",
+      "bytes": 2363,
+      "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+      "bytes": 429,
+      "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+      "bytes": 5033,
+      "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/snapshot.html",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/snapshot.html",
+      "bytes": 389,
+      "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "bytes": 660,
+      "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+      "bytes": 95855,
+      "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "bytes": 60311,
+      "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "bytes": 38514,
+      "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/uiMode.html",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/uiMode.html",
+      "bytes": 727,
+      "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "archive_member": "browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "bytes": 4150,
+      "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/results/.last-run.json",
+      "archive_member": "browser/history/browser1/artifacts/results/.last-run.json",
+      "bytes": 96,
+      "sha256": "80ea83b77933bf6ed68debd78137fcb45b0799a5c3332e37e332ce430e5b7434"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "archive_member": "browser/history/browser1/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "bytes": 10679,
+      "sha256": "1b098d9e0ccf280fb47580855b1c1183aa881dcfd6bcd67700eb7f41aa2a3fda"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "archive_member": "browser/history/browser1/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "bytes": 8431,
+      "sha256": "ce58574363ef3787d25d67903f96aaad75e762e94abedcf223f19527faba9389"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser1/qualification.json",
+      "archive_member": "browser/history/browser1/qualification.json",
+      "bytes": 258,
+      "sha256": "2ee555bfd54539ed90cdf88bd9150f6568d8bf39b2d4c978152e567e5173d3aa"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/data/3cbe0bbb6f42c28703259be1fd16210bc37aeb19.zip",
+      "archive_member": "browser/history/browser2/artifacts/report/data/3cbe0bbb6f42c28703259be1fd16210bc37aeb19.zip",
+      "bytes": 3144923,
+      "sha256": "491f3bcb6e0ec2476ac721bd2be62375a70f8b0b98da5d7bed02e7e151859a82"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/data/4b4a2771f21cc9b30d3ae25ac47478c0eb5d9728.png",
+      "archive_member": "browser/history/browser2/artifacts/report/data/4b4a2771f21cc9b30d3ae25ac47478c0eb5d9728.png",
+      "bytes": 54886,
+      "sha256": "5f1534ba274399f1c4817af052e09b3192551e1e68792704af2c5b992aa68c12"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/data/5174d5215dbe2720f7a06ee97730e0088a2a2f96.md",
+      "archive_member": "browser/history/browser2/artifacts/report/data/5174d5215dbe2720f7a06ee97730e0088a2a2f96.md",
+      "bytes": 10556,
+      "sha256": "524538155df9ad13b1e7e71da41975901c16d17c0aea73c50e79b2158a5488f7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/data/7dffbd9227947ed6cf717e1c8511a139503fb0c6.png",
+      "archive_member": "browser/history/browser2/artifacts/report/data/7dffbd9227947ed6cf717e1c8511a139503fb0c6.png",
+      "bytes": 85279,
+      "sha256": "6759bc350f4de495f4ac31aaa4887baf755543134fe2397d429a0dce0ce21e73"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/index.html",
+      "archive_member": "browser/history/browser2/artifacts/report/index.html",
+      "bytes": 533326,
+      "sha256": "a864ec99344de4e000a021a2f2f18ba334d3e4650959fc1742dd2913734475c7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "bytes": 313054,
+      "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "bytes": 658064,
+      "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "bytes": 819,
+      "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "bytes": 6421,
+      "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "bytes": 80340,
+      "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "bytes": 112258,
+      "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/index.CzXZzn5A.css",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/index.CzXZzn5A.css",
+      "bytes": 2111,
+      "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/index.DEBl1tfz.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/index.DEBl1tfz.js",
+      "bytes": 6547,
+      "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/index.html",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/index.html",
+      "bytes": 2363,
+      "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/manifest.webmanifest",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/manifest.webmanifest",
+      "bytes": 429,
+      "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/playwright-logo.svg",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/playwright-logo.svg",
+      "bytes": 5033,
+      "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/snapshot.html",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/snapshot.html",
+      "bytes": 389,
+      "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "bytes": 660,
+      "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/sw.bundle.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/sw.bundle.js",
+      "bytes": 95855,
+      "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "bytes": 60311,
+      "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "bytes": 38514,
+      "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/uiMode.html",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/uiMode.html",
+      "bytes": 727,
+      "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "archive_member": "browser/history/browser2/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "bytes": 4150,
+      "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/results/.last-run.json",
+      "archive_member": "browser/history/browser2/artifacts/results/.last-run.json",
+      "bytes": 96,
+      "sha256": "80ea83b77933bf6ed68debd78137fcb45b0799a5c3332e37e332ce430e5b7434"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "archive_member": "browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "bytes": 10556,
+      "sha256": "524538155df9ad13b1e7e71da41975901c16d17c0aea73c50e79b2158a5488f7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-1.png",
+      "archive_member": "browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-1.png",
+      "bytes": 85279,
+      "sha256": "6759bc350f4de495f4ac31aaa4887baf755543134fe2397d429a0dce0ce21e73"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-2.png",
+      "archive_member": "browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-2.png",
+      "bytes": 54886,
+      "sha256": "5f1534ba274399f1c4817af052e09b3192551e1e68792704af2c5b992aa68c12"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "archive_member": "browser/history/browser2/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "bytes": 3144923,
+      "sha256": "491f3bcb6e0ec2476ac721bd2be62375a70f8b0b98da5d7bed02e7e151859a82"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser2/qualification.json",
+      "archive_member": "browser/history/browser2/qualification.json",
+      "bytes": 212,
+      "sha256": "89b5df64a10ad31c37f26a00df4229fdf66d6be28f470c1d0809790edbe472e2"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/data/4b4a2771f21cc9b30d3ae25ac47478c0eb5d9728.png",
+      "archive_member": "browser/history/browser3/artifacts/report/data/4b4a2771f21cc9b30d3ae25ac47478c0eb5d9728.png",
+      "bytes": 54886,
+      "sha256": "5f1534ba274399f1c4817af052e09b3192551e1e68792704af2c5b992aa68c12"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/data/71555c43bae69d9eb7463ac3617b72a0f7535a20.png",
+      "archive_member": "browser/history/browser3/artifacts/report/data/71555c43bae69d9eb7463ac3617b72a0f7535a20.png",
+      "bytes": 113429,
+      "sha256": "96858db42d54e7e8b8c6050dc203a2225dafec0826b6bbfb3686866f42dee92f"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/data/d3c443c08fb6e10799b88cfa7ef08864ca26b7f4.md",
+      "archive_member": "browser/history/browser3/artifacts/report/data/d3c443c08fb6e10799b88cfa7ef08864ca26b7f4.md",
+      "bytes": 10675,
+      "sha256": "249ed6815ec579128ff6e45d9e33ffc1f38392da0521c770002a84b11a79f297"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/data/fa73534900e31db79b98a48268682a0a1543186b.zip",
+      "archive_member": "browser/history/browser3/artifacts/report/data/fa73534900e31db79b98a48268682a0a1543186b.zip",
+      "bytes": 3690636,
+      "sha256": "1d77b8cc6c27af45ad4e9f7ac3123897ef98224e30cfce450a79c3e938ab282b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/index.html",
+      "archive_member": "browser/history/browser3/artifacts/report/index.html",
+      "bytes": 533850,
+      "sha256": "cf67a4eebc54a8a51e72aa1df0568e61b0c3b7686512c475501d734a739947bc"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+      "bytes": 313054,
+      "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+      "bytes": 658064,
+      "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+      "bytes": 819,
+      "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+      "bytes": 6421,
+      "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+      "bytes": 80340,
+      "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+      "bytes": 112258,
+      "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/index.CzXZzn5A.css",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/index.CzXZzn5A.css",
+      "bytes": 2111,
+      "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/index.DEBl1tfz.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/index.DEBl1tfz.js",
+      "bytes": 6547,
+      "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/index.html",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/index.html",
+      "bytes": 2363,
+      "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/manifest.webmanifest",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/manifest.webmanifest",
+      "bytes": 429,
+      "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/playwright-logo.svg",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/playwright-logo.svg",
+      "bytes": 5033,
+      "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/snapshot.html",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/snapshot.html",
+      "bytes": 389,
+      "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/snapshot.v8KI4P3m.js",
+      "bytes": 660,
+      "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/sw.bundle.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/sw.bundle.js",
+      "bytes": 95855,
+      "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+      "bytes": 60311,
+      "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+      "bytes": 38514,
+      "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/uiMode.html",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/uiMode.html",
+      "bytes": 727,
+      "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "archive_member": "browser/history/browser3/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+      "bytes": 4150,
+      "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/results/.last-run.json",
+      "archive_member": "browser/history/browser3/artifacts/results/.last-run.json",
+      "bytes": 96,
+      "sha256": "80ea83b77933bf6ed68debd78137fcb45b0799a5c3332e37e332ce430e5b7434"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "archive_member": "browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/error-context.md",
+      "bytes": 10675,
+      "sha256": "249ed6815ec579128ff6e45d9e33ffc1f38392da0521c770002a84b11a79f297"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-1.png",
+      "archive_member": "browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-1.png",
+      "bytes": 113429,
+      "sha256": "96858db42d54e7e8b8c6050dc203a2225dafec0826b6bbfb3686866f42dee92f"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-2.png",
+      "archive_member": "browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/test-failed-2.png",
+      "bytes": 54886,
+      "sha256": "5f1534ba274399f1c4817af052e09b3192551e1e68792704af2c5b992aa68c12"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "archive_member": "browser/history/browser3/artifacts/results/confirmed-revision-\ud655\uc815-\ubc30\uc815-\ubd88-c8b83--\uae30\uc874-\uac8c\uc2dc-\uc6d0\uc790\uc801-\uad50\uccb4-\u2192-\uc9c1\uc6d0-\ubcc0\uacbd-\ub0b4\uc6a9-\uc870\ud68c-confirmed-revision-actual/trace.zip",
+      "bytes": 3690636,
+      "sha256": "1d77b8cc6c27af45ad4e9f7ac3123897ef98224e30cfce450a79c3e938ab282b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/history/browser3/qualification.json",
+      "archive_member": "browser/history/browser3/qualification.json",
+      "bytes": 396,
+      "sha256": "a7f2c8db898ad8c26a1e94b2744d1b844fb960284e8a6b4af5aa82c9adcdf1e2"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/pending.json",
+      "archive_member": "browser/pending.json",
+      "bytes": 296,
+      "sha256": "177fd095d3f131874249a8934b77449f61f14c1ab28adde155589b12929c8cc4"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/playwright.config.ts",
+      "archive_member": "browser/playwright.config.ts",
+      "bytes": 636,
+      "sha256": "eeaa7bfdc7dee909541c1a239cfbfc005fc076b6c075a471a4a8822e84227340"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/run.py",
+      "archive_member": "browser/run.py",
+      "bytes": 3384,
+      "sha256": "153f349fa7dbe39c93859abeeef52463d2bc555589d60aac9efe1ec7cac4339b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/tests/confirmed-revision.spec.ts",
+      "archive_member": "browser/tests/confirmed-revision.spec.ts",
+      "bytes": 9084,
+      "sha256": "6d3b7cb94ebc6995da6ede6f92fe2659754a3a15f895ace570f2f04f78dd9c1d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser-migration-result.json",
+      "archive_member": "browser-migration-result.json",
+      "bytes": 431,
+      "sha256": "67509762f07bf1c2df760a43a41ff45849fc979f9a26f9b7fda185bdd54fc361"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser-route-digest-refresh.json",
+      "archive_member": "browser-route-digest-refresh.json",
+      "bytes": 698,
+      "sha256": "8e8d6f2c64f4c3ef279e975af849a402d8b465df9dbbe651d92756bff52be77c"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/build_api.py",
+      "archive_member": "build_api.py",
+      "bytes": 3646,
+      "sha256": "918e29970384f2c06ddc5bc1543b06793d60dd25dca5ce407537909b774f0325"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/build_cancel.py",
+      "archive_member": "build_cancel.py",
+      "bytes": 4243,
+      "sha256": "71fcd585f8b1ae52a3c97356d2836d136fe6cd9b1e6c70697b0146133025d5c4"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/build_runtime.py",
+      "archive_member": "build_runtime.py",
+      "bytes": 10487,
+      "sha256": "559594ae2bed7f0e0e33d56fe831c37a1da3909cc61639d3bbcf3b05ca1d7e57"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/build_ui.py",
+      "archive_member": "build_ui.py",
+      "bytes": 7387,
+      "sha256": "2f580ced09cea2546bbe89efafe9c11ecf22d73459b7bd838ba6df3b5d0ea433"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/canonical-green-applied.json",
+      "archive_member": "canonical-green-applied.json",
+      "bytes": 1790,
+      "sha256": "6dc9ae258c998364c9c94912b8a2189d54ccd4c22a8626e21c3383e6cd61cfa5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/canonical-red-applied.json",
+      "archive_member": "canonical-red-applied.json",
+      "bytes": 598,
+      "sha256": "dc8e1c415306fbf14833206194c726a27da5ce4b699de8afd8d0a099bf7febd8"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/canonical-related-result.json",
+      "archive_member": "canonical-related-result.json",
+      "bytes": 4984,
+      "sha256": "88fac88af264e3c9fda0b7aadc94319f2e17c7c772c2126deb1faf08300ab8fa"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/design.md",
+      "archive_member": "design.md",
+      "bytes": 3649,
+      "sha256": "c8ed02494653c83ed61a93d7e53704e5a5a809cc41a3608dff8240abc681fb16"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/src/infrastructure/api/schedules.py",
+      "archive_member": "implementation/src/infrastructure/api/schedules.py",
+      "bytes": 206406,
+      "sha256": "7b6a07bc32ed1d3b4442d2cf12e77f0706f3bb88f683e1dcd22f442c3ab76f8d"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/src/infrastructure/persistence/migrations/0160_schedule_confirmation_revisions.sql",
+      "archive_member": "implementation/src/infrastructure/persistence/migrations/0160_schedule_confirmation_revisions.sql",
+      "bytes": 2891,
+      "sha256": "674d12f68f7bd9c2d79bc908efb743339a2df9072ab393dea6d8f8743ae812dd"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/src/infrastructure/runtime/schedule_approval.py",
+      "archive_member": "implementation/src/infrastructure/runtime/schedule_approval.py",
+      "bytes": 37067,
+      "sha256": "6a9645ef3c37a5837477939942dbc2082752c796adaecaea189b0efa45224aff"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/web/components/ScheduleAuthoring.test.tsx",
+      "archive_member": "implementation/web/components/ScheduleAuthoring.test.tsx",
+      "bytes": 8616,
+      "sha256": "7e2d5213f684c48230a8dcbad1f974f69d1d212633344e6d6daf9c618ec83f45"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/web/components/ScheduleAuthoring.tsx",
+      "archive_member": "implementation/web/components/ScheduleAuthoring.tsx",
+      "bytes": 15347,
+      "sha256": "e16b4ed051a2f7d2a96f71209728b2bd9a332d849d42a867a9e6e1319d69eeed"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/web/lib/ops-deep.ts",
+      "archive_member": "implementation/web/lib/ops-deep.ts",
+      "bytes": 26285,
+      "sha256": "5275eb87548fea9359638d4f0517a33801c8997b1b0c4487863943e5e213193a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/implementation/web/lib/schedule-authoring.ts",
+      "archive_member": "implementation/web/lib/schedule-authoring.ts",
+      "bytes": 12574,
+      "sha256": "3c3467c4f8588db927ff52314cd0ed840e13ae1f5f7bcdaf8533fe5386621db6"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/lint-2.json",
+      "archive_member": "lint-2.json",
+      "bytes": 3161,
+      "sha256": "e2c010c77501d191aeba484f55818ccfbed3b0a70e1233f925c70409ae71c9c0"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/lint-3.txt",
+      "archive_member": "lint-3.txt",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/lint-4.json",
+      "archive_member": "lint-4.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/prepare_apply.py",
+      "archive_member": "prepare_apply.py",
+      "bytes": 3483,
+      "sha256": "5c0591fe74b72b13047acd1ee8cd017ed161e161c5aef3f733c85650aa394ed3"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/prepare_browser.py",
+      "archive_member": "prepare_browser.py",
+      "bytes": 7572,
+      "sha256": "73d0cd4ddef412f7d92bfe85154c6647c992e72154d1b6cb5a9ab07280556394"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/run_pg.py",
+      "archive_member": "run_pg.py",
+      "bytes": 3648,
+      "sha256": "823f749f9ccf66d76bd2882929b39ba96f74a461f237616675f106579af33869"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/tests/ScheduleAuthoring.revision.test.tsx",
+      "archive_member": "tests/ScheduleAuthoring.revision.test.tsx",
+      "bytes": 7592,
+      "sha256": "4840c084217ab62e8b72ffb894ef660e5919dfe6f7b3d5430ccc68a7c887ce9f"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/tests/test_schedule_confirmed_revision_pg.py",
+      "archive_member": "tests/test_schedule_confirmed_revision_pg.py",
+      "bytes": 15860,
+      "sha256": "9fa6a575684ff189ef3af04e684fbeaf1aac346bf6a43f2564ef6afb2d13fa16"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/tsconfig.json",
+      "archive_member": "tsconfig.json",
+      "bytes": 1116,
+      "sha256": "aa02ed615b0de462c6ddcfc1dd0e1190feed0d6f0cbacced723f7cbf4378054a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/typecheck-2.txt",
+      "archive_member": "typecheck-2.txt",
+      "bytes": 300,
+      "sha256": "2a256b48dc3f782576ab1b011d36bfd0c6434ac44712930484ed6f8ea8448c4b"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/typecheck-3.txt",
+      "archive_member": "typecheck-3.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/typecheck-4.txt",
+      "archive_member": "typecheck-4.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/typecheck.txt",
+      "archive_member": "typecheck.txt",
+      "bytes": 75,
+      "sha256": "30a422db13ebc9f19deda7a2b6655cfd58e822bc0e2401a1c6be7bb4d0fbedb5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/ui-baseline-red.txt",
+      "archive_member": "ui-baseline-red.txt",
+      "bytes": 35646,
+      "sha256": "d353875d868f7240cf85248c47e5b8c25b21421886105e8a7799e7fb8b017c0a"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/ui-candidate-green-1.txt",
+      "archive_member": "ui-candidate-green-1.txt",
+      "bytes": 256,
+      "sha256": "3fab7b4ed9e59ae979a7df8454364181d19c117c824a7fc9d2432f972efb7232"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/ui-candidate-related-1.txt",
+      "archive_member": "ui-candidate-related-1.txt",
+      "bytes": 6120,
+      "sha256": "f432a3def4cd7e0c7555c1cbcf32f2a5f5228d3bce37c750e4a3e697aa170153"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/ui-candidate-related-2.txt",
+      "archive_member": "ui-candidate-related-2.txt",
+      "bytes": 261,
+      "sha256": "797f873e8d875c04cc85c3753bbc681c3de7b3cddf719ea08794b5a3e1718775"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/vitest-baseline.config.ts",
+      "archive_member": "vitest-baseline.config.ts",
+      "bytes": 747,
+      "sha256": "9405a15c921b5575727d3c059b93a35754fee6b87919582318946a6a5b70c6ca"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/vitest-candidate-related.config.ts",
+      "archive_member": "vitest-candidate-related.config.ts",
+      "bytes": 1605,
+      "sha256": "17c8fb36f6d9d72d6f08b4ce58d7a6c8ae95382d09334580ad3a1d26a7cc72d5"
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/vitest-candidate.config.ts",
+      "archive_member": "vitest-candidate.config.ts",
+      "bytes": 1455,
+      "sha256": "4d54e498643fa5c08a3bb8359b6534ef5ce1acf37b266306d0ae36a7d6cc2686"
+    }
+  ],
+  "copies": [
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green1-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-green1-result.json",
+      "source_bytes": 3957,
+      "source_sha256": "133508fd5d73578242fef1b1f9479d33a58e6d23b74f159da1aebb6c5e61747f",
+      "retained_sha256": "133508fd5d73578242fef1b1f9479d33a58e6d23b74f159da1aebb6c5e61747f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green1.log",
+      "retained": "logs/plan68-next-confirmed-revision-green1.txt.gz",
+      "source_bytes": 535397,
+      "source_sha256": "e70e6debd2739e2020226567c757cb7ccb25a48b679fa164681f56a1314cde53",
+      "retained_sha256": "075e5271a55bae7e59065ada83d36fab43b40b6b3796c42b0a91b534a8ab3ffb",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green2-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-green2-result.json",
+      "source_bytes": 3957,
+      "source_sha256": "3ed97ee81b7cf8b42f0b5028e8cf740d75c86bb5b71023578885d9e8c9125953",
+      "retained_sha256": "3ed97ee81b7cf8b42f0b5028e8cf740d75c86bb5b71023578885d9e8c9125953",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green2.log",
+      "retained": "logs/plan68-next-confirmed-revision-green2.txt",
+      "source_bytes": 90609,
+      "source_sha256": "5b9332c487179a31ad9642f9e6a31c1a57831e958654bc2433b0fbd10b0e99c9",
+      "retained_sha256": "5b9332c487179a31ad9642f9e6a31c1a57831e958654bc2433b0fbd10b0e99c9",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green3-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-green3-result.json",
+      "source_bytes": 3957,
+      "source_sha256": "c113c3d97051131f79be83d9b754c26c00c8e6c008149e77c0b8b4ed0dcdee8b",
+      "retained_sha256": "c113c3d97051131f79be83d9b754c26c00c8e6c008149e77c0b8b4ed0dcdee8b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-green3.log",
+      "retained": "logs/plan68-next-confirmed-revision-green3.txt",
+      "source_bytes": 2255,
+      "source_sha256": "bba7b85229478f2d04b37e26f0b324cf07316cbad9473398406500a787b4bcb2",
+      "retained_sha256": "bba7b85229478f2d04b37e26f0b324cf07316cbad9473398406500a787b4bcb2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-red-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-red-result.json",
+      "source_bytes": 3638,
+      "source_sha256": "924ebfb7f50a6aa4a244e53ea20f8a6f717db005b5ccf19488fa6b6481468e68",
+      "retained_sha256": "924ebfb7f50a6aa4a244e53ea20f8a6f717db005b5ccf19488fa6b6481468e68",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-red.log",
+      "retained": "logs/plan68-next-confirmed-revision-red.txt",
+      "source_bytes": 97396,
+      "source_sha256": "86affe8db07579c33061315610fadb7f29332c52dfc64651687f5b683f349a20",
+      "retained_sha256": "86affe8db07579c33061315610fadb7f29332c52dfc64651687f5b683f349a20",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related1-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-related1-result.json",
+      "source_bytes": 7941,
+      "source_sha256": "14aad1d506378200fd23dee3b28eb7f8066bcae50a14fa89458bb7fc945f50aa",
+      "retained_sha256": "14aad1d506378200fd23dee3b28eb7f8066bcae50a14fa89458bb7fc945f50aa",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related1.log",
+      "retained": "logs/plan68-next-confirmed-revision-related1.txt",
+      "source_bytes": 9800,
+      "source_sha256": "ae91ffbaf50a761ff09cbda6131b12f4d8615c8bcada0cbfd851c59939be2aa1",
+      "retained_sha256": "ae91ffbaf50a761ff09cbda6131b12f4d8615c8bcada0cbfd851c59939be2aa1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related2-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-related2-result.json",
+      "source_bytes": 7941,
+      "source_sha256": "a0404a5b3894c2c880dfcd71c9b97f2719358d990df4fe6c155eb438b6d5fae4",
+      "retained_sha256": "a0404a5b3894c2c880dfcd71c9b97f2719358d990df4fe6c155eb438b6d5fae4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related2.log",
+      "retained": "logs/plan68-next-confirmed-revision-related2.txt",
+      "source_bytes": 8568,
+      "source_sha256": "626056189ca4091a36312554d839e388dac401216609de0f17ec14700cd0b8f5",
+      "retained_sha256": "626056189ca4091a36312554d839e388dac401216609de0f17ec14700cd0b8f5",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related3-result.json",
+      "retained": "logs/plan68-next-confirmed-revision-related3-result.json",
+      "source_bytes": 4588,
+      "source_sha256": "08215e5176d5a116f1dd81c05d6cf4d20168f9bddb4800d900b10453f8cab169",
+      "retained_sha256": "08215e5176d5a116f1dd81c05d6cf4d20168f9bddb4800d900b10453f8cab169",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-confirmed-revision-related3.log",
+      "retained": "logs/plan68-next-confirmed-revision-related3.txt",
+      "source_bytes": 2277,
+      "source_sha256": "5e755868cc87aeeed81864372a485f642e3087cdb7de5e930fb67786e7e22cde",
+      "retained_sha256": "5e755868cc87aeeed81864372a485f642e3087cdb7de5e930fb67786e7e22cde",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-boundary-green-result.json",
+      "retained": "logs/plan68-confirmed-revision-boundary-green-result.json",
+      "source_bytes": 1685,
+      "source_sha256": "a03676ac0dd4fe9598748761221863a69b6864a8f5781faa6beb76e4004fbd1a",
+      "retained_sha256": "a03676ac0dd4fe9598748761221863a69b6864a8f5781faa6beb76e4004fbd1a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-boundary-green.log",
+      "retained": "logs/plan68-confirmed-revision-boundary-green.txt",
+      "source_bytes": 263,
+      "source_sha256": "74d04335aa5215f12c2b4570a6818a33dc59d616163e720935cca53c87f477a2",
+      "retained_sha256": "74d04335aa5215f12c2b4570a6818a33dc59d616163e720935cca53c87f477a2",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-boundary-red-result.json",
+      "retained": "logs/plan68-confirmed-revision-boundary-red-result.json",
+      "source_bytes": 603,
+      "source_sha256": "8fe4d4f29b1e9bfc4f01b00efb5ff5831eda8404c5fa8569ccdb038b59f4a06f",
+      "retained_sha256": "8fe4d4f29b1e9bfc4f01b00efb5ff5831eda8404c5fa8569ccdb038b59f4a06f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-boundary-red.log",
+      "retained": "logs/plan68-confirmed-revision-boundary-red.txt",
+      "source_bytes": 1708,
+      "source_sha256": "0f403c2dee97d579ed11c50b48314e8c3a61de96cfc40f14c81e5686acae4bfe",
+      "retained_sha256": "0f403c2dee97d579ed11c50b48314e8c3a61de96cfc40f14c81e5686acae4bfe",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-static1.log",
+      "retained": "logs/plan68-confirmed-revision-static1.txt",
+      "source_bytes": 325,
+      "source_sha256": "8c22f7dc57cbac68de0dc345f30755aef4f67fe23cfcad405bbe59e8ab3d4883",
+      "retained_sha256": "8c22f7dc57cbac68de0dc345f30755aef4f67fe23cfcad405bbe59e8ab3d4883",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-static2.log",
+      "retained": "logs/plan68-confirmed-revision-static2.txt",
+      "source_bytes": 325,
+      "source_sha256": "d65bfc48606bb40dd53173dc21746902d87feae703357a34564dc96b4cc81175",
+      "retained_sha256": "d65bfc48606bb40dd53173dc21746902d87feae703357a34564dc96b4cc81175",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-type1.log",
+      "retained": "logs/plan68-confirmed-revision-type1.txt",
+      "source_bytes": 3888,
+      "source_sha256": "79c159d5b59a19e484d028dad02f0076ffc4a598518698c294daf0f68d0566ae",
+      "retained_sha256": "79c159d5b59a19e484d028dad02f0076ffc4a598518698c294daf0f68d0566ae",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-type2.log",
+      "retained": "logs/plan68-confirmed-revision-type2.txt",
+      "source_bytes": 3888,
+      "source_sha256": "79c159d5b59a19e484d028dad02f0076ffc4a598518698c294daf0f68d0566ae",
+      "retained_sha256": "79c159d5b59a19e484d028dad02f0076ffc4a598518698c294daf0f68d0566ae",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-type3.log",
+      "retained": "logs/plan68-confirmed-revision-type3.txt",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-type4.log",
+      "retained": "logs/plan68-confirmed-revision-type4.txt",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web1-result.json",
+      "retained": "logs/plan68-confirmed-revision-web1-result.json",
+      "source_bytes": 1545,
+      "source_sha256": "b719e487984b7e2c8fb12f06bbafdcc02c9cdedc80fa1c258e1a9ef49d58c059",
+      "retained_sha256": "b719e487984b7e2c8fb12f06bbafdcc02c9cdedc80fa1c258e1a9ef49d58c059",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web1.log",
+      "retained": "logs/plan68-confirmed-revision-web1.txt",
+      "source_bytes": 261,
+      "source_sha256": "39a7f0af73c7b630822fd8f28c92f18801d924b82027f77f35ebb35554fc4e5e",
+      "retained_sha256": "39a7f0af73c7b630822fd8f28c92f18801d924b82027f77f35ebb35554fc4e5e",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web2-result.json",
+      "retained": "logs/plan68-confirmed-revision-web2-result.json",
+      "source_bytes": 627,
+      "source_sha256": "9df8956cc9d9479a59db4bb65d6bdc1e8d3e2171ab47b1cf96f88347284e1c46",
+      "retained_sha256": "9df8956cc9d9479a59db4bb65d6bdc1e8d3e2171ab47b1cf96f88347284e1c46",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web2.log",
+      "retained": "logs/plan68-confirmed-revision-web2.txt",
+      "source_bytes": 256,
+      "source_sha256": "090b1b7540584ae3aade61a91a184076cdc20f85c238d2cb03bd97b378cfac00",
+      "retained_sha256": "090b1b7540584ae3aade61a91a184076cdc20f85c238d2cb03bd97b378cfac00",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web3-result.json",
+      "retained": "logs/plan68-confirmed-revision-web3-result.json",
+      "source_bytes": 627,
+      "source_sha256": "5e6d1f7ee596ad71acbdcb54516ab8ed7addf5a19dede36b16f41502981dd9ad",
+      "retained_sha256": "5e6d1f7ee596ad71acbdcb54516ab8ed7addf5a19dede36b16f41502981dd9ad",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-confirmed-revision-web3.log",
+      "retained": "logs/plan68-confirmed-revision-web3.txt",
+      "source_bytes": 256,
+      "source_sha256": "35450b247dbd38b307c885329b276387822f67e1d226cf0eb6ca70307a139c84",
+      "retained_sha256": "35450b247dbd38b307c885329b276387822f67e1d226cf0eb6ca70307a139c84",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser1-result.json",
+      "retained": "browser/browser1-result.json.gz",
+      "source_bytes": 386155,
+      "source_sha256": "3b6573e399269be92fa0ba7664f7056acce47cc0de8a268afdbfe29fecf9de4c",
+      "retained_sha256": "95d3fa9d256b9eb75a6af23011ef499d7d7aec35436ce6c0ad5de140e15830e9",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser1.txt",
+      "retained": "browser/browser1.txt",
+      "source_bytes": 4883,
+      "source_sha256": "e782887e7b111d9b21828f8319cb5e71056f69ff81b2751ae2c47d57ff3fbec1",
+      "retained_sha256": "e782887e7b111d9b21828f8319cb5e71056f69ff81b2751ae2c47d57ff3fbec1",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser2-result.json",
+      "retained": "browser/browser2-result.json.gz",
+      "source_bytes": 386978,
+      "source_sha256": "41814c9da2bd3f1a0c6367f00d55ef7c4f67fbfd428ae62d746f1895c98c5e9c",
+      "retained_sha256": "854cbd70a8c7c28373716b637df1fdaa0fbd97888804a24de12db89277d05dd4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser2.txt",
+      "retained": "browser/browser2.txt",
+      "source_bytes": 9691,
+      "source_sha256": "a7472eeabc94a9e49cc9c422ad3bcb26fcb3e444aee1604402fc628633fb95c7",
+      "retained_sha256": "a7472eeabc94a9e49cc9c422ad3bcb26fcb3e444aee1604402fc628633fb95c7",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser3-result.json",
+      "retained": "browser/browser3-result.json.gz",
+      "source_bytes": 386978,
+      "source_sha256": "ddb3315b950d0eeb97db8af45dbc1afec190850983cd0a26b9a229d243891cf3",
+      "retained_sha256": "a415e41304ac4a38d17ff3895ed1a00b0d3a3fb33050517d7e98ad4f38909e67",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser3.txt",
+      "retained": "browser/browser3.txt",
+      "source_bytes": 12806,
+      "source_sha256": "d8c659aae3a74107303dcfbdd665cd238343cbb86f369101fe8797c96045e39b",
+      "retained_sha256": "d8c659aae3a74107303dcfbdd665cd238343cbb86f369101fe8797c96045e39b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser4-result.json",
+      "retained": "browser/browser4-result.json.gz",
+      "source_bytes": 386978,
+      "source_sha256": "7af21ba811f40b410c933c2e981ef9d214356bbcba5ca09aede38051708c6ec4",
+      "retained_sha256": "b610571b9bf840940f0e07c0838786c974a895388c7b0ec096c7b325382df796",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/browser4.txt",
+      "retained": "browser/browser4.txt",
+      "source_bytes": 11759,
+      "source_sha256": "df6f2b41d873402cd3b72aa889c6bb281551af97818ff2de2b8a30b01d4de344",
+      "retained_sha256": "df6f2b41d873402cd3b72aa889c6bb281551af97818ff2de2b8a30b01d4de344",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/pending.json",
+      "retained": "browser/pending.json",
+      "source_bytes": 296,
+      "source_sha256": "177fd095d3f131874249a8934b77449f61f14c1ab28adde155589b12929c8cc4",
+      "retained_sha256": "177fd095d3f131874249a8934b77449f61f14c1ab28adde155589b12929c8cc4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/playwright.config.ts",
+      "retained": "browser/playwright.config.ts.txt",
+      "source_bytes": 636,
+      "source_sha256": "eeaa7bfdc7dee909541c1a239cfbfc005fc076b6c075a471a4a8822e84227340",
+      "retained_sha256": "eeaa7bfdc7dee909541c1a239cfbfc005fc076b6c075a471a4a8822e84227340",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/run.py",
+      "retained": "browser/run.py.txt",
+      "source_bytes": 3384,
+      "source_sha256": "153f349fa7dbe39c93859abeeef52463d2bc555589d60aac9efe1ec7cac4339b",
+      "retained_sha256": "153f349fa7dbe39c93859abeeef52463d2bc555589d60aac9efe1ec7cac4339b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/revision.json",
+      "retained": "browser/revision.json",
+      "source_bytes": 35001,
+      "source_sha256": "0c0689fd7ac67716795598621b0bcf8cd8425c3e06df59f1cbef2aa06d12a22a",
+      "retained_sha256": "0c0689fd7ac67716795598621b0bcf8cd8425c3e06df59f1cbef2aa06d12a22a",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser/artifacts/staff-revised.png",
+      "retained": "browser/staff-revised.png",
+      "source_bytes": 145549,
+      "source_sha256": "af31929cfdec536c01483921a52dd97480165083cb0deafc9482b5dfedbcbae4",
+      "retained_sha256": "af31929cfdec536c01483921a52dd97480165083cb0deafc9482b5dfedbcbae4",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/canonical-related-result.json",
+      "retained": "canonical-related-result.json",
+      "source_bytes": 4984,
+      "source_sha256": "88fac88af264e3c9fda0b7aadc94319f2e17c7c772c2126deb1faf08300ab8fa",
+      "retained_sha256": "88fac88af264e3c9fda0b7aadc94319f2e17c7c772c2126deb1faf08300ab8fa",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser-migration-result.json",
+      "retained": "browser-migration-result.json",
+      "source_bytes": 431,
+      "source_sha256": "67509762f07bf1c2df760a43a41ff45849fc979f9a26f9b7fda185bdd54fc361",
+      "retained_sha256": "67509762f07bf1c2df760a43a41ff45849fc979f9a26f9b7fda185bdd54fc361",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-confirmed-revision-draft/browser-route-digest-refresh.json",
+      "retained": "browser-route-digest-refresh.json",
+      "source_bytes": 698,
+      "source_sha256": "8e8d6f2c64f4c3ef279e975af849a402d8b465df9dbbe651d92756bff52be77c",
+      "retained_sha256": "8e8d6f2c64f4c3ef279e975af849a402d8b465df9dbbe651d92756bff52be77c",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "External baseline/candidate/RED/failures/fixtures/accepted artifacts preserved. Candidate-only results do not promote canonical acceptance. Actual run records and documented qualifications determine scope."
+}

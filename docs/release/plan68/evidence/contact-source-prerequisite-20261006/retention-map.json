@@ -1,0 +1,306 @@
+{
+  "copies": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/candidate1.json",
+      "retained": "candidate1.json",
+      "source_sha256": "e6e32eb5546d8053353e6ffce04999617f6e593451a7e08319995ee717380478",
+      "retained_sha256": "e6e32eb5546d8053353e6ffce04999617f6e593451a7e08319995ee717380478",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/candidate1.txt",
+      "retained": "candidate1.txt",
+      "source_sha256": "b7e9f1dca9f473e2c11e8a50704dbde97ad2ddcba44c77dbdea640bcd1425452",
+      "retained_sha256": "b7e9f1dca9f473e2c11e8a50704dbde97ad2ddcba44c77dbdea640bcd1425452",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/candidate2.json",
+      "retained": "candidate2.json",
+      "source_sha256": "a82efbd0fe594f55d51a8c71e06a4a3fd7b585db0f7da4accd8d847946b5c21b",
+      "retained_sha256": "a82efbd0fe594f55d51a8c71e06a4a3fd7b585db0f7da4accd8d847946b5c21b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/candidate2.txt",
+      "retained": "candidate2.txt",
+      "source_sha256": "cb9b69763735aff05f75d48bdefadbd2d169af25bc228cd354eab564588b1519",
+      "retained_sha256": "cb9b69763735aff05f75d48bdefadbd2d169af25bc228cd354eab564588b1519",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/candidate1/candidate1.json",
+      "retained": "history/candidate1/candidate1.json",
+      "source_sha256": "e6e32eb5546d8053353e6ffce04999617f6e593451a7e08319995ee717380478",
+      "retained_sha256": "e6e32eb5546d8053353e6ffce04999617f6e593451a7e08319995ee717380478",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/candidate1/candidate1.txt",
+      "retained": "history/candidate1/candidate1.txt",
+      "source_sha256": "b7e9f1dca9f473e2c11e8a50704dbde97ad2ddcba44c77dbdea640bcd1425452",
+      "retained_sha256": "b7e9f1dca9f473e2c11e8a50704dbde97ad2ddcba44c77dbdea640bcd1425452",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/candidate1/run_candidate.py",
+      "retained": "history/candidate1/run_candidate.py.txt",
+      "source_sha256": "b39e57b9c4e0eafd84799b016dc8b8140090407f07a993bb5cc79113b3e15049",
+      "retained_sha256": "b39e57b9c4e0eafd84799b016dc8b8140090407f07a993bb5cc79113b3e15049",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/candidate1/selector.py",
+      "retained": "history/candidate1/selector.py.txt",
+      "source_sha256": "153085e28dbfb342995a56beaa2b61fc2fc1e6b9484e46cf18cebd1ed3bd2f45",
+      "retained_sha256": "153085e28dbfb342995a56beaa2b61fc2fc1e6b9484e46cf18cebd1ed3bd2f45",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/candidate1/test_selector.py",
+      "retained": "history/candidate1/test_selector.py.txt",
+      "source_sha256": "c890852ea922868b79732f0b4701bb788b8e0dbbaffbf79d21efcc6001ebf611",
+      "retained_sha256": "c890852ea922868b79732f0b4701bb788b8e0dbbaffbf79d21efcc6001ebf611",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/manager_decision_repository.py",
+      "retained": "history/source-green1/manager_decision_repository.py.txt",
+      "source_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "retained_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/manager_intent_acceptance_repository.py",
+      "retained": "history/source-green1/manager_intent_acceptance_repository.py.txt",
+      "source_sha256": "caac0eba8d41d6049a0d7ee48899ee4ddd2debc534043c163542f870ec2d4f25",
+      "retained_sha256": "caac0eba8d41d6049a0d7ee48899ee4ddd2debc534043c163542f870ec2d4f25",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/plan68-next-contact-source-green1-result.json",
+      "retained": "history/source-green1/plan68-next-contact-source-green1-result.json",
+      "source_sha256": "645830a97177a4579db4c575bb8c93bb09d3562606d30f7ae132805250ed7f0d",
+      "retained_sha256": "645830a97177a4579db4c575bb8c93bb09d3562606d30f7ae132805250ed7f0d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/plan68-next-contact-source-green1.log",
+      "retained": "history/source-green1/plan68-next-contact-source-green1.log",
+      "source_sha256": "1ac74146e65d893e636aa804d1a66e5be596b313b4f4d24955f8413989ccad8c",
+      "retained_sha256": "1ac74146e65d893e636aa804d1a66e5be596b313b4f4d24955f8413989ccad8c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/preservation.json",
+      "retained": "history/source-green1/preservation.json",
+      "source_sha256": "7e1adb49f85a5af9c3727a8ad7adfedec187bab292ed8ca48584cf95c7f0c827",
+      "retained_sha256": "7e1adb49f85a5af9c3727a8ad7adfedec187bab292ed8ca48584cf95c7f0c827",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-green1/test_manager_contact_source_transaction_pg.py",
+      "retained": "history/source-green1/test_manager_contact_source_transaction_pg.py.txt",
+      "source_sha256": "c2b09e6f7c48a1244a031bb421b44294d06931a3c55a010328f9ecf61bbb65be",
+      "retained_sha256": "c2b09e6f7c48a1244a031bb421b44294d06931a3c55a010328f9ecf61bbb65be",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-red1/fixture-qualification.json",
+      "retained": "history/source-red1/fixture-qualification.json",
+      "source_sha256": "c19327cadbff3d5e9da00eb8ca7b76577864696782146db65eaa93e98f5a6b00",
+      "retained_sha256": "c19327cadbff3d5e9da00eb8ca7b76577864696782146db65eaa93e98f5a6b00",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-red1/test_manager_contact_source_transaction_pg.py",
+      "retained": "history/source-red1/test_manager_contact_source_transaction_pg.py.txt",
+      "source_sha256": "79f0443ca5c0a10f10c05468ac2df35dbf2cd8317c3f7488a7b99fb78972a6ac",
+      "retained_sha256": "79f0443ca5c0a10f10c05468ac2df35dbf2cd8317c3f7488a7b99fb78972a6ac",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-red2/canonical-test.py.txt",
+      "retained": "history/source-red2/canonical-test.py.txt",
+      "source_sha256": "59afeb0fef82328cd18a282d91b1a19cd1d22a0b24e013dc299ae326fa17112b",
+      "retained_sha256": "59afeb0fef82328cd18a282d91b1a19cd1d22a0b24e013dc299ae326fa17112b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/history/source-red3/canonical-test.py.txt",
+      "retained": "history/source-red3/canonical-test.py.txt",
+      "source_sha256": "c07b078f28437c98b1eadf21943945ac72c24cd485a1cac3b570d0fce7c2ed13",
+      "retained_sha256": "c07b078f28437c98b1eadf21943945ac72c24cd485a1cac3b570d0fce7c2ed13",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/manager_decision_repository.before.py.txt",
+      "retained": "manager_decision_repository.before.py.txt",
+      "source_sha256": "31e1c36e3d4c3171ec0f5c315ef21a2662f3d5ea61018bb0fde27a809a023b76",
+      "retained_sha256": "31e1c36e3d4c3171ec0f5c315ef21a2662f3d5ea61018bb0fde27a809a023b76",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/manager_decision_repository.candidate.py",
+      "retained": "manager_decision_repository.candidate.py.txt",
+      "source_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "retained_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/next-slice.md",
+      "retained": "next-slice.md",
+      "source_sha256": "de49bc1562ff2137fc7f8be0b840a233fc69565549e44e46252da034a9a057b6",
+      "retained_sha256": "de49bc1562ff2137fc7f8be0b840a233fc69565549e44e46252da034a9a057b6",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/run_candidate.py",
+      "retained": "run_candidate.py.txt",
+      "source_sha256": "b39e57b9c4e0eafd84799b016dc8b8140090407f07a993bb5cc79113b3e15049",
+      "retained_sha256": "b39e57b9c4e0eafd84799b016dc8b8140090407f07a993bb5cc79113b3e15049",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/run_candidate2.py",
+      "retained": "run_candidate2.py.txt",
+      "source_sha256": "3cbc585c5ebeb6ec8f03b7df4bd2c8a523adf809a0efce8f15ba521f563b582f",
+      "retained_sha256": "3cbc585c5ebeb6ec8f03b7df4bd2c8a523adf809a0efce8f15ba521f563b582f",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/selector.py",
+      "retained": "selector.py.txt",
+      "source_sha256": "3a8e0d32f6dca738befa9563545515bd35ad13a1315ddedffef4d2b84abde5b3",
+      "retained_sha256": "3a8e0d32f6dca738befa9563545515bd35ad13a1315ddedffef4d2b84abde5b3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/source-transaction-candidate.json",
+      "retained": "source-transaction-candidate.json",
+      "source_sha256": "4942de0171a50e9d726fa15c542ba503a2d792fcd6b205c2f53d5ce64cf6ddc3",
+      "retained_sha256": "4942de0171a50e9d726fa15c542ba503a2d792fcd6b205c2f53d5ce64cf6ddc3",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/test_selector.py",
+      "retained": "test_selector.py.txt",
+      "source_sha256": "ab49151f3a2dfacf75dc4f0b3182aa7bfae450c5d2d6b842c6ff91c511ae553b",
+      "retained_sha256": "ab49151f3a2dfacf75dc4f0b3182aa7bfae450c5d2d6b842c6ff91c511ae553b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-vacancy-contact-draft/test_source_transaction.py",
+      "retained": "test_source_transaction.py.txt",
+      "source_sha256": "59afeb0fef82328cd18a282d91b1a19cd1d22a0b24e013dc299ae326fa17112b",
+      "retained_sha256": "59afeb0fef82328cd18a282d91b1a19cd1d22a0b24e013dc299ae326fa17112b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red1-result.json",
+      "retained": "logs/plan68-next-contact-source-red1-result.json",
+      "source_sha256": "e31a64e0602ec6bb7e541828aaecc02d58cc760fc99d52ee7b3c4642170765bd",
+      "retained_sha256": "e31a64e0602ec6bb7e541828aaecc02d58cc760fc99d52ee7b3c4642170765bd",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red1.log",
+      "retained": "logs/plan68-next-contact-source-red1.log",
+      "source_sha256": "4da333177dc05d667251e87e1ae42dfdc3f932f2dd84511542a3fd2a381f78fc",
+      "retained_sha256": "4da333177dc05d667251e87e1ae42dfdc3f932f2dd84511542a3fd2a381f78fc",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red2-result.json",
+      "retained": "logs/plan68-next-contact-source-red2-result.json",
+      "source_sha256": "5e652eec3c8aff190d1ddfe207ff6f2b227568521034b48a25a83d648246c96b",
+      "retained_sha256": "5e652eec3c8aff190d1ddfe207ff6f2b227568521034b48a25a83d648246c96b",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red2.log",
+      "retained": "logs/plan68-next-contact-source-red2.log",
+      "source_sha256": "7ba4409584deed8e3ac429812bef0e1729086859ad5e8692008292fb1a7a6fad",
+      "retained_sha256": "7ba4409584deed8e3ac429812bef0e1729086859ad5e8692008292fb1a7a6fad",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green1-result.json",
+      "retained": "logs/plan68-next-contact-source-green1-result.json",
+      "source_sha256": "645830a97177a4579db4c575bb8c93bb09d3562606d30f7ae132805250ed7f0d",
+      "retained_sha256": "645830a97177a4579db4c575bb8c93bb09d3562606d30f7ae132805250ed7f0d",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green1.log",
+      "retained": "logs/plan68-next-contact-source-green1.log",
+      "source_sha256": "1ac74146e65d893e636aa804d1a66e5be596b313b4f4d24955f8413989ccad8c",
+      "retained_sha256": "1ac74146e65d893e636aa804d1a66e5be596b313b4f4d24955f8413989ccad8c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red3-result.json",
+      "retained": "logs/plan68-next-contact-source-red3-result.json",
+      "source_sha256": "f3474d2167e5ef485928d7142f8ba2f5002dac59902e351b54ca70fd62a43184",
+      "retained_sha256": "f3474d2167e5ef485928d7142f8ba2f5002dac59902e351b54ca70fd62a43184",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-red3.log",
+      "retained": "logs/plan68-next-contact-source-red3.log",
+      "source_sha256": "fb01bd1187e506a6af2c56c6c95699d0df01e3edd5d14c1177959b0e2a4b96de",
+      "retained_sha256": "fb01bd1187e506a6af2c56c6c95699d0df01e3edd5d14c1177959b0e2a4b96de",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green2-result.json",
+      "retained": "logs/plan68-next-contact-source-green2-result.json",
+      "source_sha256": "7be5b76924bc6e696cad48724ee2b4109bc8b93271f5d95b43fdc8d0a50faf7c",
+      "retained_sha256": "7be5b76924bc6e696cad48724ee2b4109bc8b93271f5d95b43fdc8d0a50faf7c",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-next-contact-source-green2.log",
+      "retained": "logs/plan68-next-contact-source-green2.log",
+      "source_sha256": "7b7fef0a270e1e35d4a7676635524bc1699194344b05071bfdc39060e02b9f02",
+      "retained_sha256": "7b7fef0a270e1e35d4a7676635524bc1699194344b05071bfdc39060e02b9f02",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-contact-source-static1-result.json",
+      "retained": "logs/plan68-contact-source-static1-result.json",
+      "source_sha256": "a7864144ccb8467d8d6ea046af4d027fbe69dac289ccb317f33a3b4b7e47e340",
+      "retained_sha256": "a7864144ccb8467d8d6ea046af4d027fbe69dac289ccb317f33a3b4b7e47e340",
+      "lossless_verified": true
+    },
+    {
+      "source": "/tmp/plan68-contact-source-static1.txt",
+      "retained": "logs/plan68-contact-source-static1.txt",
+      "source_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265",
+      "retained_sha256": "352e3a41d9ea1c9b5006f746b2efccc2f3a2cc6a8fe30786a2fac1e001f31265",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_source_transaction_pg.py",
+      "retained": "canonical-test.py.txt",
+      "source_sha256": "1f520c1d117739b33c9c51ac5e0df90525fc532a26e84cfde034101a0cf024c5",
+      "retained_sha256": "1f520c1d117739b33c9c51ac5e0df90525fc532a26e84cfde034101a0cf024c5",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_decision_repository.py",
+      "retained": "canonical-selected-reader.py.txt",
+      "source_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "retained_sha256": "d581ffdd2d25f7ecdfec7de53fcfe9cc2c9fdf9eb49aef6cfaf8fecd6ae0f7b0",
+      "lossless_verified": true
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+      "retained": "canonical-acceptance.py.txt",
+      "source_sha256": "83213232a9f5edc5421e62ff7b6765dcc9992d692f9ee2c733482f2a246353d7",
+      "retained_sha256": "83213232a9f5edc5421e62ff7b6765dcc9992d692f9ee2c733482f2a246353d7",
+      "lossless_verified": true
+    }
+  ],
+  "qualification": "Actual mgr01F03 intake/tick/human confirm creates selected head, controlled model only. RED1 six fixture errors from nonexistent tool, not owning RED; corrected fixture permits only registered manager_schedule_context. RED2 sixfail missing helper; same-transaction reader applied. GREEN1 actual37pass2fail: accepted-intent internal receipt misclassified as external delivery stops detected Case422. RED3 actual4pass3fail confirms API false provider claim. Canonical producer puts receipt in internal evidence. GREEN2 actual96pass0skip56.59s including current human authority/source fact/stop-first and actual pg_blocking_pids both commit orders, replay and prior external receipt guards; overlaps not summed. Static1958/mypy746exit0. Source reader grants no contact authority. Existing legacy Case rows not rewritten; live rollout migration/compatibility still requires assessment. Candidate selector local12pass is not API/DB/delivery/parent-stop proof. Prepared-only metadata/history preserved unchanged."
+}

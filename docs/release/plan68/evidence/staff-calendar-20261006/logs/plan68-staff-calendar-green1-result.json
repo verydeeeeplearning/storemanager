@@ -1,0 +1,30 @@
+{
+  "status": "completed",
+  "started_at": "2026-10-06T00:09:13.333686+00:00",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/StaffSchedule.calendar.test.tsx",
+    "components/StaffSchedule.vacancy.test.tsx",
+    "components/StaffSchedule.acknowledgement.test.tsx",
+    "components/ScheduleParticipantAcknowledgement.context.test.tsx",
+    "lib/staff-schedule.test.ts"
+  ],
+  "source_before": {
+    "components/StaffSchedule.calendar.test.tsx": "163139e5123aa199dbd03ba04927f34b787bc00ed0b7dfe55c92c1798c06df22",
+    "components/StaffSchedule.vacancy.test.tsx": "c1e416e8e7adbc4bac67173adf09cd36cd02ba2109847c51f5da59d065165cb4",
+    "components/StaffSchedule.acknowledgement.test.tsx": "51be08b3d4c78234b65fabac1c8adfdf07f289ccc07fed3b3d6a1baf1fd7a91d",
+    "components/ScheduleParticipantAcknowledgement.context.test.tsx": "08389d8188a5ac78b6c8089232aa7d0524cbd8e8ff1ee36c7986a9ad524ddcb5",
+    "lib/staff-schedule.test.ts": "ed343dc1d54b3842c26b6c2833b44a154e36b8f549339135fd8d8678843feae3"
+  },
+  "log": "/tmp/plan68-staff-calendar-green1.log",
+  "db_use": false,
+  "finished_at": "2026-10-06T00:09:15.438043+00:00",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "log_sha256": "5f83460f866a2925aff415b6cae47abd22d683c7fbc5f97ad69fa4e82e996167"
+}
