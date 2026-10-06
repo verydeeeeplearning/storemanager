@@ -1,0 +1,19 @@
+{
+  "started_at": "2026-10-06T05:00:59.967498+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:static"
+  ],
+  "freeze_digest": "c9d07e05d91e3c0098fca36100ac89fd018cdcf19c824b3af5d0b7747e6ff3fd",
+  "frozen_files": 4265,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T05:01:02.140187+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "6ab501ee8bef3d79f0d13e9a5c263526f2ccc06f60626ac4f06a4b01fef7b4fd"
+}

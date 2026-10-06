@@ -1,0 +1,55 @@
+import { test,expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { readFileSync,mkdirSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { openConversation,sendMessage,answerRow } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/flow';
+import { MANAGER_APP_DSN,MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+const root='/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser';
+const repo='/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+function fixture(kind:string,args:string[]=[]):any {
+ const result=spawnSync('uv',['run','--frozen','--no-sync','python',join(root,'fixtures/contact_app.py'),kind,MANAGER_APP_DSN,MANAGER_ADMIN_DSN,...args],{cwd:repo,encoding:'utf8',shell:false,timeout:90000,env:{...managerTestChildEnv(process.env,MANAGER_APP_DSN,MANAGER_ADMIN_DSN),UV_CACHE_DIR:'/tmp/storemanager-m3-uv-cache',UV_NO_SYNC:'1',PYTHONDONTWRITEBYTECODE:'1'}});
+ expect(result.status,result.stderr||result.error?.name||'fixture failed').toBe(0);
+ const value=JSON.parse(result.stdout);writeFileSync(join(root,`artifacts/${kind}-${args[0]??'baseline'}.json`),JSON.stringify(value,null,2));return value;
+}
+test('실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다',async({browser})=>{
+ mkdirSync(join(root,'artifacts'),{recursive:true});
+ const state=JSON.parse(readFileSync(join(root,'fixture-state.json'),'utf8'));
+ const owner=await identity(browser,'owner');const staff=await identity(browser,'staffA',true);const other=await identity(browser,'staffB',true);
+ const text=`대체근무 가능한 시간을 직원에게 문의해 주세요. [APP 합성 인수 ${state.tag}]`;
+ try {
+  await openConversation(owner.page);
+  const accepted=owner.page.waitForResponse(r=>r.request().method()==='POST'&&/\/api\/manager\/conversations\/[^/]+\/messages$/.test(new URL(r.url()).pathname));
+  await sendMessage(owner.page,text);const acceptance=await (await accepted).json();expect(acceptance.message_id).toBeTruthy();
+  fixture('process',[acceptance.message_id]);await owner.page.reload();
+  const answer=answerRow(owner.page,text);await answer.getByRole('button',{name:'맡길 내용 확인하기'}).click();
+  const card=answer.locator('li.mgr-intent').first();await expect(card).toContainText('고정 모델 시연:');
+  await card.getByRole('button',{name:'이 업무 맡기기'}).click();await expect(card).toContainText('업무가 접수됐어요.');
+  const href=await card.getByRole('link',{name:'업무 보기'}).getAttribute('href');expect(href).toMatch(/^\/cases\/[0-9a-f-]{36}$/);const caseId=href!.split('/').pop()!;
+  const now=Date.now();const message=`대체근무가 가능한 시간을 응답해 주세요. APP 합성 요청 ${state.tag}`;
+  const body={case_id:caseId,recipient_ids:[state.recipient_id],message,window_start:new Date(now-1000).toISOString(),window_end:new Date(now+1800000).toISOString(),followup_count:0,idempotency_key:`contact-browser:${state.tag}`};
+  const prepared=await owner.context.request.post(`/api/vacancies/${state.vacancy_id}/contact-preparations`,{data:body});expect(prepared.status()).toBe(201);const prep=await prepared.json();expect(prep.runtime_linkage_status).toBe('linked');expect(prep.run_id).toBeTruthy();
+  const retry=await owner.context.request.post(`/api/vacancies/${state.vacancy_id}/contact-preparations`,{data:body});expect(retry.status()).toBe(201);expect((await retry.json()).run_id).toBe(prep.run_id);
+  const staged=fixture('stage',[prep.run_id]);expect(staged.run.status).toBe('waiting_approval');expect(staged.receipts).toHaveLength(0);expect(staged.deliveries).toHaveLength(0);
+  const queue=owner.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/approvals'&&r.request().method()==='GET');await owner.page.goto('/approvals');expect((await queue).status()).toBe(200);
+  const row=owner.page.getByRole('row').filter({hasText:message});await expect(row).toBeVisible();await expect(row).toContainText('앱');
+  const decided=owner.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/approvals'&&r.request().method()==='POST');await row.getByRole('button',{name:/이 연락 범위 승인$/}).click();expect((await decided).status()).toBe(200);
+  const published=fixture('resume',[prep.run_id]);expect(published.run.status).toBe('completed');expect(published.approval.status).toBe('approved');expect(published.receipts).toHaveLength(1);expect(published.receipts[0].result).toBe('app_available');expect(published.availability_observations).toHaveLength(1);expect(published.deliveries).toHaveLength(1);expect(published.deliveries[0]).toMatchObject({body:message,channel:'app',status:'app_available'});
+  await staff.page.goto('/work/schedule');const calendar=staff.page.getByRole('region',{name:'근무 달력',exact:true});await expect(calendar.getByRole('button',{name:/10월 20일.*공석 1건/})).toBeVisible();await calendar.getByRole('button',{name:/10월 20일.*공석 1건/}).click();
+  await staff.page.locator(`a[href="/work/vacancies/${state.vacancy_id}"]`).click();
+  await expect(staff.page.getByRole('heading',{name:'점주 요청',exact:true})).toBeVisible();await expect(staff.page.locator('.staff-contact-body')).toHaveText(message);
+  const own=await staff.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect(own.status()).toBe(200);const projection=await own.json();expect(projection.data.contact_messages).toHaveLength(1);expect(Object.keys(projection.data.contact_messages[0]).sort()).toEqual(['availability_state','channel','id','message','phase','published_at','sender_label'].sort());
+  expect(JSON.stringify(projection)).not.toContain('canonical_decision_hash');expect(JSON.stringify(projection)).not.toContain('private_snapshot_hash');
+  const denied=await other.context.request.get(`/api/vacancies/${state.vacancy_id}/me`);expect([403,404]).toContain(denied.status());expect(await denied.text()).not.toContain(message);
+  for(const width of [320,375,390]){
+   await staff.page.setViewportSize({width,height:844});const dimensions=await staff.page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
+   await staff.page.screenshot({path:join(root,`artifacts/staff-app-request-${width}.png`),fullPage:true});
+  }
+  const response=staff.page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===`/api/vacancies/${state.vacancy_id}/responses/me`);
+  await staff.page.getByRole('button',{name:'가능',exact:true}).click();expect((await response).status()).toBe(201);await expect(staff.page.getByRole('status').filter({hasText:'응답이 기록되었습니다.'})).toBeVisible();await staff.page.reload();await expect(staff.page.locator('.staff-contact-body')).toHaveText(message);
+  const latest=fixture('probe',[prep.run_id]);expect(latest.deliveries).toHaveLength(1);expect(latest.receipts).toHaveLength(1);
+  const preserved=fixture('baseline');expect(preserved.published_v8_hash).toBe(state.prior_v8_hash);
+  writeFileSync(join(root,'artifacts/acceptance.json'),JSON.stringify({message_id:acceptance.message_id,case_id:caseId,preparation_id:prep.id,run_id:prep.run_id,vacancy_id:state.vacancy_id,recipient:state.recipient_id,prior_v8_ack_preserved:true,app_publication_and_staff_response:true,fixed_model_only:true,real_provider_quality:false},null,2));
+ } finally {await owner.context.close();await staff.context.close();await other.context.close();}
+});

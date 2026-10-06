@@ -9,16 +9,26 @@ from typing import Any, Protocol
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.domain.services.approval_proposal_identity import (
     AGENT_PROPOSER_ACTOR_ID,
     is_agent_proposer_actor,
+)
+from src.domain.services.manager_contact_delivery import (
+    CONTACT_DELIVERY_SCHEMA,
+    CONTACT_DELIVERY_TOOL,
+    INQUIRY_POLICY_TOOL,
 )
 from src.infrastructure.governance.consent import lock_consent_subject
 from src.infrastructure.outbox.aggregate_saga import (
     AggregateSagaConflict,
     ClaimedApprovedActionStep,
     PostgresAggregateSagaService,
+)
+from src.infrastructure.persistence.manager_contact_preparations import (
+    PostgresManagerContactPreparations,
 )
 
 ConnFactory = Callable[[], Connection]
@@ -88,6 +98,9 @@ class AggregateSagaToolRegistry:
     def resolve(self, claim: ClaimedApprovedActionStep) -> AggregateSagaToolSpec | None:
         return self._bindings.get((claim.tool_name, claim.tool_schema_hash, claim.risk_tier))
 
+    def extended(self, specs: Iterable[AggregateSagaToolSpec]) -> AggregateSagaToolRegistry:
+        return AggregateSagaToolRegistry((*self._bindings.values(), *specs))
+
     @property
     def registered_keys(self) -> tuple[tuple[str, str, str], ...]:
         return tuple(sorted(self._bindings))
@@ -119,6 +132,11 @@ class _BoundAuthorizationGuard:
             step_row=step_row,
         )
 
+    def lock_prefix_in_transaction(self, cur: Any) -> None:
+        lock_prefix = getattr(self.authorizer, "lock_prefix_from_cursor", None)
+        if callable(lock_prefix):
+            lock_prefix(cur, self.claim, self.spec)
+
     def authorize_in_transaction(self, cur: Any, step_row: dict[str, Any]) -> None:
         authorize_from_cursor = getattr(self.authorizer, "authorize_from_cursor", None)
         if callable(authorize_from_cursor):
@@ -136,8 +154,31 @@ class _BoundAuthorizationGuard:
 class PostgresAggregateDispatchAuthorizer:
     """Recheck frozen authority and current safety immediately before dispatch."""
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+    ) -> None:
+        if manager_contact_owner is not None and not isinstance(
+            manager_contact_owner, PostgresManagerContactPreparations
+        ):
+            raise TypeError("contact dispatch requires its concrete current source owner")
         self._connect = conn_factory
+        self._contact_owner = manager_contact_owner
+
+    def lock_prefix_from_cursor(
+        self, cur: Any, claim: ClaimedApprovedActionStep, spec: AggregateSagaToolSpec
+    ) -> None:
+        if spec.tool_name == CONTACT_DELIVERY_TOOL and self._contact_owner is not None:
+            try:
+                self._contact_owner.lock_case_for_dispatch_in_transaction(
+                    cur, tenant_id=claim.tenant_id, approval_id=claim.approval_request_id
+                )
+            except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
+                raise AggregateDispatchAuthorizationDenied(
+                    "aggregate_contact_source_unavailable"
+                ) from exc
 
     def authorize(
         self,
@@ -159,6 +200,7 @@ class PostgresAggregateDispatchAuthorizer:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                self.lock_prefix_from_cursor(cur, claim, spec)
                 self.authorize_from_cursor(
                     cur,
                     claim,
@@ -194,7 +236,9 @@ class PostgresAggregateDispatchAuthorizer:
             "run.capability,policy.allowed_tools,policy.effect_kill_switch,"
             "(approval.manager_contact_preview IS NOT NULL "
             "OR approval.manager_contact_semantic_hash IS NOT NULL "
-            "OR COALESCE(approval.preview_ref,'') LIKE 'manager-contact:%%') "
+            "OR COALESCE(approval.preview_ref,'') LIKE 'manager-contact:%%' "
+            "OR approval.target_kind='schedule_vacancy_inquire' "
+            "OR step.tool_name='manager_vacancy_contact') "
             "AS manager_contact_marked "
             "FROM approval_requests approval JOIN approved_action_steps step "
             "ON step.tenant_id=approval.tenant_id AND step.approval_request_id=approval.id "
@@ -219,12 +263,24 @@ class PostgresAggregateDispatchAuthorizer:
         row = cur.fetchone()
         if row is None:
             raise AggregateDispatchAuthorizationDenied("aggregate_execution_authority_unavailable")
-        # Generic dispatch cannot supply contact authority; only explicit legacy
-        # absence may continue through every existing current-authority check.
         if row.get("manager_contact_marked") is not False:
-            raise AggregateDispatchAuthorizationDenied(
-                "aggregate_manager_contact_dispatch_not_enabled"
-            )
+            if (
+                self._contact_owner is None
+                or row.get("manager_contact_marked") is not True
+                or spec.tool_name != CONTACT_DELIVERY_TOOL
+                or spec.tool_schema_hash != CONTACT_DELIVERY_SCHEMA
+                or spec.risk_tier != "R3"
+                or spec.policy_tool_name != INQUIRY_POLICY_TOOL
+            ):
+                raise AggregateDispatchAuthorizationDenied(
+                    "aggregate_manager_contact_dispatch_not_enabled"
+                )
+            try:
+                self._contact_owner.validate_dispatch_in_transaction(cur, claim)
+            except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
+                raise AggregateDispatchAuthorizationDenied(
+                    "aggregate_contact_source_unavailable"
+                ) from exc
         self._validate_frozen_and_current_tool(row, claim, spec)
         self._validate_safety_overlay(cur, row, claim, spec)
         self._validate_current_approver(cur, row)

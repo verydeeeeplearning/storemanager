@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-06T04:58:35.455189+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "lib/staff-vacancy.test.ts",
+    "components/StaffAvailabilityReply.test.tsx"
+  ],
+  "freeze_digest": "e1ca3525fd2cdb5fdbfe1bb2927e58af842516d60ee86326c66660fc2a02bc96",
+  "frozen_files": 4265,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T04:58:36.985391+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "0fdf748fd8849bf4410fffb78ce2c54e42b147bce952142d1c3530e758a9f74a"
+}

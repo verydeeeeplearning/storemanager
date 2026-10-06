@@ -1,0 +1,45 @@
+
+
+@pytest.mark.parametrize("inquiry", [{"followup_seconds": 12}], indirect=True)
+def test_followup_never_uses_precommit_publication_time(staged_contact):
+    item = staged_contact
+    resume(item)
+    # Actual DB INSERT is stamped first; commit happens after the reviewed due instant.
+    item.admin.execute(
+        "CREATE OR REPLACE FUNCTION app.synthetic_delay_contact_commit() RETURNS trigger "
+        "LANGUAGE plpgsql AS $$ BEGIN IF NEW.phase='initial' THEN PERFORM pg_sleep(13); "
+        "END IF; RETURN NEW; END $$"
+    )
+    item.admin.execute(
+        "CREATE TRIGGER zz_synthetic_delay_contact_commit BEFORE INSERT ON "
+        "manager_vacancy_contact_receipts FOR EACH ROW "
+        "EXECUTE FUNCTION app.synthetic_delay_contact_commit()"
+    )
+    default = parts.build_aggregate_saga_worker(item.source.env["app"])
+    initial_only = AggregateSagaWorker(
+        default._service, default._registry, default._authorizer, max_steps_per_tick=2
+    )
+    try:
+        assert initial_only.dispatch(item.scope, worker_id="contact-app:delayed-commit") == 2
+    finally:
+        item.admin.execute(
+            "DROP TRIGGER zz_synthetic_delay_contact_commit ON manager_vacancy_contact_receipts"
+        )
+        item.admin.execute("DROP FUNCTION app.synthetic_delay_contact_commit()")
+    rows = item.admin.execute(
+        "SELECT recipient_id,published_at FROM manager_vacancy_contact_receipts "
+        "WHERE phase='initial' ORDER BY published_at"
+    ).fetchall()
+    assert len(rows) == 2 and rows[0]["published_at"] < item.contact.followup_at
+    assert item.admin.execute("SELECT clock_timestamp() AS now").fetchone()["now"] > (
+        item.contact.followup_at
+    )
+    restarted = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert restarted.dispatch(item.scope, worker_id="contact-app:after-delayed-commit") == 2
+    followups = item.admin.execute(
+        "SELECT result,skip_reason FROM manager_vacancy_contact_receipts WHERE phase='followup'"
+    ).fetchall()
+    assert len(followups) == 2
+    assert all(row["result"] == "skipped" and row["skip_reason"] == "initial_too_late"
+               for row in followups)
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 2

@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-10-06T05:01:41.380319+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_contact_app_delivery_pg.py",
+    "test/integration/test_manager_contact_preparation_pg.py",
+    "test/integration/test_manager_contact_preparation_api_pg.py",
+    "test/integration/test_manager_contact_runtime_link_pg.py",
+    "test/integration/test_manager_contact_product_approval_pg.py",
+    "test/integration/test_manager_contact_aggregate_dispatch_fence_pg.py",
+    "test/unit/outbox/test_aggregate_dispatch.py",
+    "test/unit/outbox/test_manager_contact_aggregate_dispatch_fence.py",
+    "test/unit/api/test_schedule_api.py",
+    "test/unit/api/test_schedule_vacancy_self.py",
+    "test/unit/domain/test_manager_contact_selection.py",
+    "-q"
+  ],
+  "freeze_digest": "c9d07e05d91e3c0098fca36100ac89fd018cdcf19c824b3af5d0b7747e6ff3fd",
+  "frozen_files": 4265,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T05:05:59.398556+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "8b0eab51f5a79ccdec8a1fbc3b267e3f1ca6173aef793c5c5be1a76e64b79a44"
+}

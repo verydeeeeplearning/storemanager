@@ -72,6 +72,7 @@ class PostgresManagerContactPreparations:
         case_id: str,
         vacancy_id: str,
         contact: ContactScope,
+        allow_completed_replies: bool = False,
     ) -> tuple[SelectedContactDecision, dict[str, Any], dict[str, Any], str]:
         # Current principal and selected source hold Case/correlation locks before
         # every cycle lock, matching the existing Case control lock prefix.
@@ -148,7 +149,7 @@ class PostgresManagerContactPreparations:
             "ORDER BY subject_staff_id,created_at DESC,id DESC",
             (scope.tenant_id, scope.store_id, vacancy_id, list(recipients)),
         )
-        if any(
+        if not allow_completed_replies and any(
             row["artifact_kind"] == "withdrawal"
             or row["payload"].get("response") in {"available", "partially_available", "unavailable"}
             for row in cur.fetchall()
@@ -271,7 +272,17 @@ class PostgresManagerContactPreparations:
     def validate_in_transaction(
         self, cur: Any, identity: ProductIdentity, *, preparation_id: str
     ) -> dict[str, Any]:
-        """Current source in the caller's transaction; no nested connection/commit."""
+        return self._validate_preparation(cur, identity, preparation_id=preparation_id)
+
+    def _validate_preparation(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        preparation_id: str,
+        allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
+        """Replies can only be skipped by the exact already-approved effect owner."""
         self._schedules._require_write(identity)
         if identity.store_id is None:
             raise PermissionDenied("contact requires the verified current store")
@@ -312,6 +323,7 @@ class PostgresManagerContactPreparations:
             case_id=str(row["case_id"]),
             vacancy_id=str(row["vacancy_id"]),
             contact=public.contact,
+            allow_completed_replies=allow_completed_replies,
         )
         self._validate_row(row, source, vacancy, cycle, watermark, db_now(cur))
         return dict(row)
@@ -360,9 +372,19 @@ class PostgresManagerContactPreparations:
     def validate_run_in_transaction(
         self, cur: Any, *, tenant_id: str, run_id: str
     ) -> dict[str, Any]:
+        return self._validate_run(cur, tenant_id=tenant_id, run_id=run_id)
+
+    def _validate_run(
+        self,
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
         prepared = self.lock_case_for_run_in_transaction(cur, tenant_id=tenant_id, run_id=run_id)
         frozen = prepared["runtime_identity"]
-        return self.validate_in_transaction(
+        return self._validate_preparation(
             cur,
             ProductIdentity(
                 tenant_id,
@@ -371,6 +393,7 @@ class PostgresManagerContactPreparations:
                 str(prepared["store_id"]),
             ),
             preparation_id=str(prepared["id"]),
+            allow_completed_replies=allow_completed_replies,
         )
 
     def _reviewer_actor(
@@ -424,12 +447,28 @@ class PostgresManagerContactPreparations:
     def validate_approval_in_transaction(
         self, cur: Any, *, tenant_id: str, approval: Any, reviewer: ProductIdentity
     ) -> dict[str, Any]:
+        return self._validate_approval(
+            cur, tenant_id=tenant_id, approval=approval, reviewer=reviewer
+        )
+
+    def _validate_approval(
+        self,
+        cur: Any,
+        *,
+        tenant_id: str,
+        approval: Any,
+        reviewer: ProductIdentity,
+        allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
         prepared = self._linked_preparation_for_run(
             cur, tenant_id=tenant_id, run_id=str(approval["run_id"])
         )
         actor = self._reviewer_actor(cur, reviewer, prepared)
-        prepared = self.validate_run_in_transaction(
-            cur, tenant_id=tenant_id, run_id=str(approval["run_id"])
+        prepared = self._validate_run(
+            cur,
+            tenant_id=tenant_id,
+            run_id=str(approval["run_id"]),
+            allow_completed_replies=allow_completed_replies,
         )
         public = parse_manager_contact_approval_payload(
             prepared["manager_contact_preview"], prepared["manager_contact_semantic_hash"]
@@ -468,6 +507,77 @@ class PostgresManagerContactPreparations:
         self._access.bind_in_transaction(
             cur, ManagerWorkScope(reviewer.tenant_id, str(prepared["store_id"])), actor
         )
+        return prepared
+
+    def lock_case_for_dispatch_in_transaction(
+        self, cur: Any, *, tenant_id: str, approval_id: str
+    ) -> dict[str, Any]:
+        cur.execute(
+            "SELECT * FROM approval_requests WHERE tenant_id=%s AND id=%s", (tenant_id, approval_id)
+        )
+        approval = cur.fetchone()
+        if approval is None or not is_manager_contact_approval(approval):
+            raise PermissionDenied("contact dispatch has no exact inquiry approval")
+        self.lock_case_for_run_in_transaction(
+            cur, tenant_id=tenant_id, run_id=str(approval["run_id"])
+        )
+        return dict(approval)
+
+    def validate_dispatch_in_transaction(self, cur: Any, claim: Any) -> dict[str, Any]:
+        approval = self.lock_case_for_dispatch_in_transaction(
+            cur, tenant_id=claim.tenant_id, approval_id=claim.approval_request_id
+        )
+        if approval["status"] != "approved" or approval["decided_by"] is None:
+            raise PermissionDenied("contact dispatch requires the actual human approval")
+        cur.execute(
+            "SELECT role FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+            "AND role IN ('owner','hq_admin','store_manager') AND status='active' "
+            "ORDER BY id LIMIT 1 FOR SHARE",
+            (claim.tenant_id, str(approval["decided_by"])),
+        )
+        member = cur.fetchone()
+        if member is None:
+            raise PermissionDenied("contact approver's current authority is unavailable")
+        prepared = self._validate_approval(
+            cur,
+            tenant_id=claim.tenant_id,
+            allow_completed_replies=True,
+            approval=approval,
+            reviewer=ProductIdentity(
+                claim.tenant_id,
+                str(approval["decided_by"]),
+                member["role"],
+                str(approval["store_id"]),
+            ),
+        )
+        if type(claim.step_index) is not int or not 0 <= claim.step_index < len(
+            prepared["aggregate_steps"]
+        ):
+            raise ManagerContractConflict(
+                "contact child index differs from its approved preparation"
+            )
+        frozen = prepared["aggregate_steps"][claim.step_index]
+        if (
+            any(
+                str(getattr(claim, key)) != str(frozen[key])
+                for key in (
+                    "step_id",
+                    "step_index",
+                    "step_kind",
+                    "tool_name",
+                    "tool_schema_hash",
+                    "risk_tier",
+                    "target_ref",
+                    "payload_ref",
+                    "payload_hash",
+                    "idempotency_key",
+                )
+            )
+            or claim.execute_before != prepared["execute_before"]
+        ):
+            raise ManagerContractConflict(
+                "contact child differs from its exact approved preparation"
+            )
         return prepared
 
     def validate_review_in_transaction(

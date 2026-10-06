@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |components| components/StaffAvailabilityReply.test.tsx (22 tests | 1 failed) 213ms
+   × shows the own approved APP body with publication time and keeps response controls 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.test.tsx > shows the own approved APP body with publication time and keeps response controls
+Error: Invalid Chai property: toBeVisible
+ ❯ components/StaffAvailabilityReply.test.tsx:306:47
+    304|   render(<StaffAvailabilityReply vacancyId={id} />);
+    305|   await screen.findByRole('heading', { name: '점주 요청' });
+    306|   expect(screen.getByText('가능한 시간을 응답해 주세요.')).toBeVisible();
+       |                                               ^
+    307|   expect(screen.getByText(/게시:/)).toBeVisible();
+    308|   expect(screen.getByRole('button', { name: '가능' })).toBeEnabled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 99 passed (100)
+   Start at  13:58:36
+   Duration  828ms (transform 56ms, setup 68ms, import 75ms, tests 220ms, environment 415ms)
+

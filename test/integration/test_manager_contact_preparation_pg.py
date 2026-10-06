@@ -40,7 +40,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.security]
 
 
 @pytest.fixture
-def inquiry(contact_source):
+def inquiry(contact_source, request):
     source = contact_source
     admin = source.env["admin"]
     tenant, store = source.scope.tenant_id, source.scope.store_id
@@ -108,7 +108,9 @@ def inquiry(contact_source):
         1,
         1,
         ContactSender(ContactSenderKind.HUMAN, owner.actor_id),
-        now + timedelta(minutes=30),
+        now + timedelta(seconds=request.param["followup_seconds"])
+        if isinstance(getattr(request, "param", None), dict)
+        else now + timedelta(minutes=30),
     )
     return SimpleNamespace(
         source=source,

@@ -1,0 +1,33 @@
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+12.17s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[question-inquiry0-contact_source0]
+12.16s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[None-inquiry0-contact_source0]
+12.12s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[available-inquiry0-contact_source0]
+3.83s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_default_effect_owner_publishes_exact_app_content_and_only_own_reader[contact_source0]
+3.18s setup    test/integration/test_manager_contact_product_approval_pg.py::test_real_stop_after_approval_cancels_unstarted_linked_saga_and_resume[contact_source0]
+3.13s setup    test/integration/test_manager_contact_product_approval_pg.py::test_new_current_source_fact_redacts_the_review_and_blocks_atomic_approval[contact_source0]
+3.11s setup    test/integration/test_manager_contact_product_approval_pg.py::test_default_reviewer_lists_only_exact_current_public_inquiry[contact_source0]
+3.11s setup    test/integration/test_manager_contact_product_approval_pg.py::test_stop_winning_first_blocks_the_same_actual_approval[contact_source0]
+3.07s setup    test/integration/test_manager_contact_product_approval_pg.py::test_current_peer_owner_can_review_without_changing_the_original_sender[contact_source0]
+3.06s setup    test/integration/test_manager_contact_product_approval_pg.py::test_current_authority_revocation_refuses_atomic_contact_approval[recipient_membership-contact_source0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e32b950>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e32b950>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

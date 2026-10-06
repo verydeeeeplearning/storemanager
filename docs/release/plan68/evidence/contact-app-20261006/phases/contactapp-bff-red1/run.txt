@@ -1,0 +1,89 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| app/api/vacancies/[[...operation]]/route.test.ts (62 tests | 11 failed) 19ms
+     × forwards only the exact reviewed body and verified human token without rounding its times 2ms
+     × refuses a staff sender before transport 0ms
+     × refuses changed authority or invalid bounds {"sender":{"kind":"human","principal_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}} 0ms
+     × refuses changed authority or invalid bounds {"actor_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"} 0ms
+     × refuses changed authority or invalid bounds {"tenant_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"} 0ms
+     × refuses changed authority or invalid bounds {"recipient_ids":["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]} 0ms
+     × refuses changed authority or invalid bounds {"recipient_ids":[]} 0ms
+     × refuses changed authority or invalid bounds {"recipient_ids":["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]} 0ms
+     × refuses changed authority or invalid bounds {"followup_at":null} 0ms
+     × refuses changed authority or invalid bounds {"followup_count":0} 0ms
+     × refuses changed authority or invalid bounds {"window_start":"2026-10-06T08:00:00"} 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > forwards only the exact reviewed body and verified human token without rounding its times
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:223:77
+    221|   it('forwards only the exact reviewed body and verified human token w…
+    222|     asOwner(); const fetch = upstream(); vi.stubGlobal('fetch', fetch);
+    223|     expect((await write([vacancyId, 'contact-preparations'], body)).st…
+       |                                                                             ^
+    224|     expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v…
+    225|     expect(fetch.mock.calls[0][1].headers.authorization).toBe('Bearer …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses a staff sender before transport
+AssertionError: expected 404 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:230:77
+    228|   it('refuses a staff sender before transport', async () => {
+    229|     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    230|     expect((await write([vacancyId, 'contact-preparations'], body)).st…
+       |                                                                             ^
+    231|     expect(fetch).not.toHaveBeenCalled();
+    232|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"sender":{"kind":"human","principal_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"actor_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"tenant_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"recipient_ids":["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"recipient_ids":[]}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"recipient_ids":["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"followup_at":null}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"followup_count":0}
+ FAIL  |lib| app/api/vacancies/[[...operation]]/route.test.ts > approved APP contact preparation BFF > refuses changed authority or invalid bounds {"window_start":"2026-10-06T08:00:00"}
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ app/api/vacancies/[[...operation]]/route.test.ts:237:96
+    235|     { followup_at: null }, { followup_count: 0 }, { window_start: '202…
+    236|     asOwner(); const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    237|     expect((await write([vacancyId, 'contact-preparations'], { ...body…
+       |                                                                                                ^
+    238|     expect(fetch).not.toHaveBeenCalled();
+    239|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 51 passed (62)
+   Start at  14:10:00
+   Duration  200ms (transform 59ms, setup 0ms, import 97ms, tests 19ms, environment 0ms)
+

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Protocol
 from uuid import UUID, uuid4
@@ -481,6 +481,16 @@ class VacancyCoordinationEnvelopeDTO(FeatureEnvelopeDTO):
     data: VacancyCoordinationStatusDTO  # type: ignore[assignment]
 
 
+class VacancyContactMessageDTO(_ScheduleModel):
+    id: str
+    phase: Literal["initial", "followup"]
+    message: str
+    channel: Literal["app"] = "app"
+    sender_label: Literal["점주 요청"] = "점주 요청"
+    published_at: datetime
+    availability_state: Literal["available"] = "available"
+
+
 class VacancySelfStatusDTO(_ScheduleModel):
     id: str
     vacancy_ref: str
@@ -499,6 +509,7 @@ class VacancySelfStatusDTO(_ScheduleModel):
         "withdrawn",
     ]
     latest_response_ref: str | None = None
+    contact_messages: tuple[VacancyContactMessageDTO, ...] = Field(default=(), max_length=2)
     available_windows: tuple[AvailabilityWindowDTO, ...] = ()
     objection_state: Literal["none", "pending", "reviewed"] = "none"
     latest_objection_ref: str | None = None
@@ -846,7 +857,8 @@ class VacancyContactPreparationDTO(_ScheduleModel):
     review_expires_at: datetime
     action_preview: str
     manager_contact_preview: dict[str, Any]
-    runtime_linkage_status: Literal["unavailable"] = "unavailable"
+    runtime_linkage_status: Literal["unavailable", "linked"] = "unavailable"
+    run_id: str | None = None
 
 
 class ScheduleApprovalPreparationBody(_ScheduleModel):
@@ -3296,6 +3308,25 @@ class PostgresScheduleService:
         self._require_write(identity)
         if self.contact_preparations is None:
             raise ContactPreparationUnavailable("manager contact source is not configured")
+        # Existing tenant-wide owner identities intentionally carry no store.
+        # Derive the target only from the actual vacancy, then apply the existing
+        # current store-access owner before the source owner rechecks everything.
+        if identity.store_id is None:
+            if identity.role not in {"owner", "hq_admin"}:
+                raise PermissionDenied("contact requires its verified current store")
+            with self._connect() as conn, conn.transaction():
+                GucTenantScope(identity.tenant_id).apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT store_id FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                        (identity.tenant_id, vacancy_id),
+                    )
+                    vacancy = cur.fetchone()
+                    if vacancy is None:
+                        raise InvalidValue("schedule vacancy not found")
+                    store_id = str(vacancy["store_id"])
+                    self._access(cur, identity, store_id)
+            identity = replace(identity, store_id=store_id)
         contact = ContactScope(
             ContactPurpose.TRANSACTIONAL_INFORMATION,
             tuple(str(recipient) for recipient in body.recipient_ids),
@@ -3318,7 +3349,14 @@ class PostgresScheduleService:
         public = parse_manager_contact_approval_payload(
             row["manager_contact_preview"], row["manager_contact_semantic_hash"]
         )
+        linked = None
+        if self._runtime is not None:
+            linked = self.contact_preparations.attach_runtime(
+                identity, preparation_id=str(row["id"]), runtime_gateway=self._runtime
+            )
         return VacancyContactPreparationDTO(
+            runtime_linkage_status="linked" if linked is not None else "unavailable",
+            run_id=str(linked["run_id"]) if linked is not None else None,
             id=str(row["id"]),
             store_id=str(row["store_id"]),
             case_id=str(row["case_id"]),
@@ -4370,6 +4408,28 @@ class PostgresScheduleService:
                 )
                 own_artifacts = [dict(row) for row in cur.fetchall()]
                 lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
+                GucTenantScope(identity.tenant_id, identity.actor_id, "staff").apply(conn)
+                cur.execute(
+                    "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at "
+                    "FROM manager_vacancy_contact_receipts receipt JOIN "
+                    "notification_deliveries delivery "
+                    "ON delivery.tenant_id=receipt.tenant_id AND "
+                    "delivery.id=receipt.notification_id "
+                    "WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s "
+                    "AND receipt.recipient_id=%s AND receipt.result='app_available' "
+                    "AND delivery.channel='app' AND delivery.status='app_available' "
+                    "ORDER BY receipt.published_at,receipt.id",
+                    (identity.tenant_id, identity.store_id, vacancy_id, identity.actor_id),
+                )
+                contact_messages = tuple(
+                    VacancyContactMessageDTO(
+                        id=str(row["id"]),
+                        phase=row["phase"],
+                        message=row["message"],
+                        published_at=row["published_at"],
+                    )
+                    for row in cur.fetchall()
+                )
 
         response_state, latest_response_ref, _response = _self_vacancy_response_state(own_artifacts)
         latest_objection: dict[str, Any] | None = None
@@ -4450,6 +4510,7 @@ class PostgresScheduleService:
                 else ()
             ),
             latest_response_ref=latest_response_ref,
+            contact_messages=contact_messages,
             objection_state=objection_state,
             latest_objection_ref=latest_objection_ref,
             latest_review_outcome=latest_review_outcome,

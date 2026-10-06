@@ -1,0 +1,259 @@
+
+ RUN  v4.1.10 /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+
+ ❯ |lib| lib/staff-vacancy.test.ts (78 tests | 9 failed) 11ms
+     × extracts actual published content and discards unknown private fields 3ms
+     × refuses unavailable or malformed contact {"availability_state":"queued"} 1ms
+     × refuses unavailable or malformed contact {"channel":"sms"} 0ms
+     × refuses unavailable or malformed contact {"published_at":null} 0ms
+     × refuses unavailable or malformed contact {"published_at":"2026-10-05T13:00:00+09:00"} 0ms
+     × refuses unavailable or malformed contact {"phase":"third"} 0ms
+     × refuses unavailable or malformed contact {"message":""} 0ms
+     × refuses unavailable or malformed contact {"sender_label":"타인"} 0ms
+     × refuses duplicate phases or more than the bounded initial and followup messages 0ms
+ ❯ |components| components/StaffAvailabilityReply.test.tsx (22 tests | 1 failed) 1211ms
+   × shows the own approved APP body with publication time and keeps response controls 1010ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > extracts actual published content and discards unknown private fields
+AssertionError: expected undefined to deeply equal [ { …(5) } ]
+
+- Expected:
+[
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "message": "가능한 시간을 응답해 주세요.",
+    "phase": "initial",
+    "publishedAt": "2026-10-05T11:00:00+09:00",
+    "senderLabel": "점주 요청",
+  },
+]
+
++ Received:
+undefined
+
+ ❯ lib/staff-vacancy.test.ts:133:37
+    131|   it('extracts actual published content and discards unknown private f…
+    132|     const result = parseStaffVacancy(envelope({ contact_messages: [{ .…
+    133|     expect(result?.contactMessages).toEqual([{ id, phase: 'initial', m…
+       |                                     ^
+    134|       senderLabel: '점주 요청', publishedAt: message.published_at }]);
+    135|     expect(JSON.stringify(result)).not.toContain('hidden');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"availability_state":"queued"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"channel":"sms"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"published_at":null}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"published_at":"2026-10-05T13:00:00+09:00"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"phase":"third"}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"message":""}
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses unavailable or malformed contact {"sender_label":"타인"}
+AssertionError: expected { availableWindows: [], …(10) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "actions": [
+    "submit_response",
+    "submit_objection",
+  ],
+  "asOf": "2026-10-05T12:00:00+09:00",
+  "availableWindows": [],
+  "endAt": "2026-10-05T21:00:00+09:00",
+  "objectionState": "none",
+  "options": [
+    "available",
+    "unavailable",
+    "question",
+  ],
+  "responseState": "not_responded",
+  "reviewOutcome": null,
+  "reviewRef": null,
+  "startAt": "2026-10-05T17:00:00+09:00",
+  "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+}
+
+ ❯ lib/staff-vacancy.test.ts:139:97
+    137|   it.each([{ availability_state: 'queued' }, { channel: 'sms' }, { pub…
+    138|     { published_at: '2026-10-05T13:00:00+09:00' }, { phase: 'third' },…
+    139|     expect(parseStaffVacancy(envelope({ contact_messages: [{ ...messag…
+       |                                                                                                 ^
+    140|   });
+    141|   it('refuses duplicate phases or more than the bounded initial and fo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  |lib| lib/staff-vacancy.test.ts > own APP contact content > refuses duplicate phases or more than the bounded initial and followup messages
+AssertionError: expected { availableWindows: [], …(10) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "actions": [
+    "submit_response",
+    "submit_objection",
+  ],
+  "asOf": "2026-10-05T12:00:00+09:00",
+  "availableWindows": [],
+  "endAt": "2026-10-05T21:00:00+09:00",
+  "objectionState": "none",
+  "options": [
+    "available",
+    "unavailable",
+    "question",
+  ],
+  "responseState": "not_responded",
+  "reviewOutcome": null,
+  "reviewRef": null,
+  "startAt": "2026-10-05T17:00:00+09:00",
+  "vacancyId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+}
+
+ ❯ lib/staff-vacancy.test.ts:142:86
+    140|   });
+    141|   it('refuses duplicate phases or more than the bounded initial and fo…
+    142|     expect(parseStaffVacancy(envelope({ contact_messages: [message,mes…
+       |                                                                                      ^
+    143|     expect(parseStaffVacancy(envelope({ contact_messages: [message,mes…
+    144|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  |components| components/StaffAvailabilityReply.test.tsx > shows the own approved APP body with publication time and keeps response controls
+TestingLibraryElementError: Unable to find role="heading" and name "점주 요청"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 요청 기록이 없습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"내 대체근무 응답"[39m
+      [33mclass[39m=[32m"staff-card"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"staff-card-title"[39m
+      [36m>[39m
+        [0m내 대체근무 응답[0m
+      [36m</h2>[39m
+      [36m<p>[39m
+        [0m10월 5일 17:00[0m
+        [0m – [0m
+        [0m10월 5일 21:00[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m아직 응답하지 않았습니다[0m
+      [36m</p>[39m
+      [36m<p>[39m
+        [0m검토 요청 기록이 없습니다[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"reg-hint"[39m
+      [36m>[39m
+        [0m응답과 검토 요청을 기록합니다. 개인 사유를 입력할 필요는 없습니다. 가능 응답도 근무표 확정과는 별개입니다.[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"tbl-act"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m가능[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m불가[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m시간 확인 필요[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button secondary"[39m
+        [36m>[39m
+          [0m근무 요청 검토 요청[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ components/StaffAvailabilityReply.test.tsx:305:16
+    303|     availability_state: 'available', published_at: '2026-10-05T11:00:0…
+    304|   render(<StaffAvailabilityReply vacancyId={id} />);
+    305|   await screen.findByRole('heading', { name: '점주 요청' });
+       |                ^
+    306|   expect(screen.getByText('가능한 시간을 응답해 주세요.')).toBeVisible();
+    307|   expect(screen.getByText(/게시:/)).toBeVisible();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  10 failed | 90 passed (100)
+   Start at  13:56:25
+   Duration  1.94s (transform 51ms, setup 91ms, import 71ms, tests 1.22s, environment 491ms)
+

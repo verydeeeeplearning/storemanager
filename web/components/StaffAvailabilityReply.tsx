@@ -139,6 +139,11 @@ export function StaffAvailabilityReply({ vacancyId }: { vacancyId: string }) {
           : !request ? <p role="status" aria-busy="true">내 요청을 확인하고 있습니다.</p>
             : <>
               <p>{displayDateTime(request.startAt)} – {displayDateTime(request.endAt)}</p>
+              {request.contactMessages.map((contact) => <article key={contact.id} className="staff-contact-message">
+                <h3>{contact.phase === 'initial' ? contact.senderLabel : '점주 추가 확인 요청'}</h3>
+                <p className="staff-contact-body">{contact.message}</p>
+                <p className="reg-hint">게시: {displayDateTime(contact.publishedAt)}</p>
+              </article>)}
               <p>{responseLabels[request.responseState]}</p>
               {request.availableWindows.map((window, index) => <p key={index}>가능 시간: {displayDateTime(window.startAt)} – {displayDateTime(window.endAt)}</p>)}
               <p>{objectionLabels[request.objectionState]}</p>

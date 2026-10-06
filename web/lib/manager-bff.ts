@@ -496,7 +496,7 @@ export type FeatureMutationKind =
   // 🔵 PLAN_57 Phase 5 — 자동배정. 담당자를 **받지 않는** 것이 이 계약의 요점이다.
   | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
-  | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review'
+  | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review' | 'vacancy-contact-preparation'
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
   | 'schedule-availability'
@@ -802,6 +802,12 @@ export function featureMutation(
       });
       // The existing backend /me handlers derive the staff actor from the session.
       // An unavailable response can omit the private note entirely.
+      case 'vacancy-contact-preparation': return shape(value, {
+        case_id: uuid, recipient_ids: (ids) => list(uuid, 1, 10)(ids)
+          && new Set((ids as string[]).map((id) => id.toLowerCase())).size === (ids as string[]).length,
+        message: text(1, 2000), window_start: isoTime, window_end: isoTime, idempotency_key: idempotency,
+      }, { followup_count: literal(0, 1), followup_at: (at) => at === null || isoTime(at) })
+        && (((value as JsonRecord).followup_count ?? 0) === 1) === (typeof (value as JsonRecord).followup_at === 'string');
       case 'vacancy-response': return shape(value, {
         response: literal('available', 'partially_available', 'unavailable', 'question'), idempotency_key: idempotency,
         ...((value as JsonRecord)?.response === 'partially_available' ? { available_windows: list(availabilityWindow, 1, 8) } : {}),

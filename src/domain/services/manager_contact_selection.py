@@ -32,6 +32,7 @@ class RecipientContactState:
             "partially_available",
             "unavailable",
             "withdrawn",
+            "question",
         }:
             raise InvalidValue("unknown current contact reply")
         for value in (

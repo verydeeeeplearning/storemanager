@@ -1,0 +1,12 @@
+{
+  "message_id": "3523ff48-e5f0-419f-8644-d81778ca6397",
+  "case_id": "e7373537-99d8-5a0d-af7d-fc0742c8566c",
+  "preparation_id": "5017b2b8-0612-4f7a-bb09-2ecab3191fae",
+  "run_id": "9cbe666f-5fd2-5771-b3de-cc83795b08db",
+  "vacancy_id": "47de7828-bc02-4c8f-883c-5a0d2811fb5f",
+  "recipient": "00000000-0000-4000-8000-0000000000b1",
+  "prior_v8_ack_preserved": true,
+  "app_publication_and_staff_response": true,
+  "fixed_model_only": true,
+  "real_provider_quality": false
+}

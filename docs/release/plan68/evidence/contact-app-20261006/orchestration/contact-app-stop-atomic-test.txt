@@ -1,0 +1,32 @@
+
+
+def test_case_stop_second_transition_failure_rolls_back_all_authorities(staged_contact):
+    from psycopg.errors import CheckViolation
+
+    item = staged_contact
+    resume(item)
+    worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert worker.dispatch(item.scope, worker_id="contact-app:before-stop-rollback") == 2
+    before = item.admin.execute("SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+    event_count = item.admin.execute("SELECT count(*) AS n FROM manager_case_events WHERE case_id=%s", (item.source.case_id,)).fetchone()["n"]
+    item.admin.execute(
+        "CREATE OR REPLACE FUNCTION app.synthetic_contact_stop_failure() RETURNS trigger "
+        "LANGUAGE plpgsql AS $$ BEGIN IF NEW.lifecycle='needs_takeover' THEN "
+        "RAISE EXCEPTION 'synthetic stop transaction proof' USING ERRCODE='23514'; "
+        "END IF; RETURN NEW; END $$"
+    )
+    item.admin.execute(
+        "CREATE TRIGGER synthetic_contact_stop_failure BEFORE UPDATE ON manager_cases "
+        "FOR EACH ROW EXECUTE FUNCTION app.synthetic_contact_stop_failure()"
+    )
+    try:
+        with pytest.raises(CheckViolation):
+            _stop(item.source)
+        assert item.admin.execute("SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone() == before
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_case_events WHERE case_id=%s", (item.source.case_id,)).fetchone()["n"] == event_count
+        assert item.admin.execute("SELECT count(*) AS n FROM approved_action_steps WHERE status='pending' AND cancel_requested_at IS NULL").fetchone()["n"] == 2
+        assert item.admin.execute("SELECT status,cancel_requested_at FROM outbox").fetchone() == {"status":"pending", "cancel_requested_at":None}
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()["n"] == 2
+    finally:
+        item.admin.execute("DROP TRIGGER synthetic_contact_stop_failure ON manager_cases")
+        item.admin.execute("DROP FUNCTION app.synthetic_contact_stop_failure()")

@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-06T05:38:13.926077+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "build"
+  ],
+  "freeze_digest": "7c16b8267fcd457dcb22cece46c6dd5aefb1783434c847ea6dd7265fa2970a77",
+  "frozen_files": 4265,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T05:38:23.344315+00:00",
+  "exit_code": 0,
+  "source_changed_before_generated_restoration": [
+    "web/next-env.d.ts"
+  ],
+  "source_changed": [],
+  "exact_generated_bytes_restored": true,
+  "log_sha256": "cdc1a56e2e474602f49aa458121035d1ef440147759f99bc5beb0932ccb50ca8"
+}

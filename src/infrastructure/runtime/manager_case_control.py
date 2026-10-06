@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Literal
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -15,7 +15,7 @@ from src.domain.services.manager_authority import (
     plan_run_cancellation,
     select_case_control_target,
 )
-from src.domain.value_objects.manager import CancelOutcome
+from src.domain.value_objects.manager import CancelOutcome, CaseLifecycle
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
 from src.infrastructure.outbox.worker import OutboxService
@@ -23,7 +23,10 @@ from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
     PostgresManagerCaseRepository,
 )
-from src.infrastructure.persistence.manager_contact_links import read_contact_authorities
+from src.infrastructure.persistence.manager_contact_links import (
+    has_started_contact_work,
+    read_contact_authorities,
+)
 
 ConnFactory = Callable[[], Connection]
 
@@ -89,6 +92,7 @@ class PostgresManagerCaseControlCoordinator:
                 # Case is already locked. Link creation holds the same prefix,
                 # so the discovered set cannot gain new executions after this scan.
                 contact = read_contact_authorities(cur, case)
+                contact_started = bool(contact.run_ids) and has_started_contact_work(cur, case)
                 approved = self._cancel_pending_approvals(
                     cur, case, scope, occurred_at, linked_ids=contact.approval_ids
                 )
@@ -111,9 +115,34 @@ class PostgresManagerCaseControlCoordinator:
                 cancellation_confirmed = (
                     runs_stopped
                     and not case.receipt_refs
+                    and not contact_started
                     and all(outcome is CancelOutcome.CONFIRMED for outcome in outbox_outcomes)
                     and approved.issubset(outbox_approvals)
                 )
+                if case.lifecycle is CaseLifecycle.DETECTED and contact_started:
+                    # Actual approved work has started. Preserve both legal audited
+                    # transitions in this same authority cancellation transaction.
+                    started = transition_manager_case(
+                        case=case,
+                        expected_tenant_id=scope.tenant_id,
+                        expected_store_id=store_id,
+                        target=CaseLifecycle.ASSESSING,
+                        event_id=str(uuid5(NAMESPACE_URL, f"contact-started:{event_id}")),
+                        idempotency_key=f"contact-started:{idempotency_key}",
+                        actor_type="product_user",
+                        actor_ref=actor_ref,
+                        occurred_at=occurred_at,
+                        evidence_refs=("manager-contact:canonical-started",),
+                    )
+                    case = self._cases.compare_and_set_in_transaction(
+                        cur, started, expected_version, scope, store_id=store_id
+                    )
+                    expected_version = case.version
+                    evidence_refs = tuple(
+                        ref
+                        for ref in evidence_refs
+                        if ref != f"manager-case-version:{expected_version}"
+                    ) + (f"manager-case-version:{expected_version + 1}",)
                 target = select_case_control_target(
                     case.lifecycle,
                     command,

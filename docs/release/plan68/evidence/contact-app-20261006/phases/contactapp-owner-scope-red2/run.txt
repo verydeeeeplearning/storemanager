@@ -1,0 +1,68 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[False-contact_source0] _
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x113c8cb90>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+owner_scoped = False
+
+    @pytest.mark.parametrize("owner_scoped", [True, False])
+    def test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners(
+        linked_inquiry,
+        owner_scoped,
+    ):
+        item = linked_inquiry
+        if not owner_scoped:
+            item.owner = replace(item.owner, store_id=None)
+        service = parts.build_schedule_service(runtime_gateway=item.gateway)
+        assert service is not None
+        api = client(item, service=service)
+        response = post(api, item)
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"forbidden"}
+E       assert 403 == 201
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+test/integration/test_manager_contact_app_delivery_pg.py:431: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:11:14.257418+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "event": "http_access", "method": "GET", "status": 200, "duration_ms": 84}
+{"severity": "INFO", "time": "2026-10-06T05:11:14.257994+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=2084c559-7452-4284-aa71-9eb6de781b8e \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:11:14.335940+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "event": "http_access", "method": "POST", "status": 200, "duration_ms": 77}
+{"severity": "INFO", "time": "2026-10-06T05:11:14.336580+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=2084c559-7452-4284-aa71-9eb6de781b8e "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:11:14.611717+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/vacancies/60c0c25d-586f-42e7-8efd-35793a94c8ff/contact-preparations", "event": "http_access", "method": "POST", "status": 403, "duration_ms": 76}
+{"severity": "INFO", "time": "2026-10-06T05:11:14.612241+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/60c0c25d-586f-42e7-8efd-35793a94c8ff/contact-preparations \"HTTP/1.1 403 Forbidden\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/60c0c25d-586f-42e7-8efd-35793a94c8ff/contact-preparations "HTTP/1.1 403 Forbidden"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.46s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[True-contact_source0]
+2.72s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[False-contact_source0]
+1.19s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[True-contact_source0]
+0.18s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[False-contact_source0]
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[False-contact_source0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111b2ef00>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111b2ef00>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

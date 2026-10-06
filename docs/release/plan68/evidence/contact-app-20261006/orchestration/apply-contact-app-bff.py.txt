@@ -1,0 +1,22 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+def edit(path,old,new):
+ p=r/path;s=p.read_text();assert s.count(old)==1,(path,s.count(old));p.write_text(s.replace(old,new))
+edit('web/lib/manager-bff.ts',"| 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review'", "| 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review' | 'vacancy-contact-preparation'")
+edit('web/lib/manager-bff.ts',"      case 'vacancy-response': return shape(value, {", '''      case 'vacancy-contact-preparation': return shape(value, {
+        case_id: uuid, recipient_ids: (ids) => list(uuid, 1, 10)(ids)
+          && new Set((ids as string[]).map((id) => id.toLowerCase())).size === (ids as string[]).length,
+        message: text(1, 2000), window_start: isoTime, window_end: isoTime, idempotency_key: idempotency,
+      }, { followup_count: literal(0, 1), followup_at: (at) => at === null || isoTime(at) })
+        && (((value as JsonRecord).followup_count ?? 0) === 1) === (typeof (value as JsonRecord).followup_at === 'string');
+      case 'vacancy-response': return shape(value, {''')
+edit('web/app/api/vacancies/[[...operation]]/route.ts', '''  const vacancyId = parts.length === 3 && parts[2] === 'me' ? managerCaseId(parts[0]) : null;''', '''  if (parts.length === 2 && parts[1] === 'contact-preparations') {
+    const vacancyId = managerCaseId(parts[0]);
+    if (!vacancyId) return managerError(404, 'vacancy_route_not_found', '지원하지 않는 문의 준비입니다.', false, '업무에서 다시 선택해 주세요.');
+    if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_contact_query', '문의 준비는 별도 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
+    const context = await managerProxyContext(['owner', 'hq_admin', 'store_manager']);
+    if (!context.ok) return context.response;
+    return proxyFeaturePostAt({ request, path: `/v1/vacancies/${vacancyId}/contact-preparations`, kind: 'vacancy-contact-preparation' });
+  }
+  const vacancyId = parts.length === 3 && parts[2] === 'me' ? managerCaseId(parts[0]) : null;''')
+print('Applied exact human contact preparation BFF')

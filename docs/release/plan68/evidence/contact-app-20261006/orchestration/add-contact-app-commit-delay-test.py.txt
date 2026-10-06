@@ -1,0 +1,6 @@
+from pathlib import Path
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=repo/'test/integration/test_manager_contact_app_delivery_pg.py'
+s=p.read_text()
+assert 'def test_followup_never_uses_precommit_publication_time' not in s
+p.write_text(s+Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-commit-delay-test.txt').read_text())

@@ -1,0 +1,16 @@
+from pathlib import Path
+root=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=root/'test/integration/test_manager_contact_app_delivery_pg.py';s=p.read_text()
+assert 'def test_case_stop_second_transition_failure' not in s
+s += Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-stop-atomic-test.txt').read_text()
+a='        assert own.status_code == 200 and len(own.json()["data"]["contact_messages"]) == 1\n';assert a in s
+s=s.replace(a,a+'        stopped = _stop(item.source)\n        assert stopped.status_code == 200, stopped.text\n        assert item.admin.execute("SELECT lifecycle FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()["lifecycle"] == "needs_takeover"\n',1)
+p.write_text(s)
+p=root/'src/infrastructure/runtime/manager_case_control.py';s=p.read_text()
+a='                    expected_version = case.version\n';assert a in s
+s=s.replace(a,a+'''                    evidence_refs = tuple(
+                        ref for ref in evidence_refs
+                        if ref != f"manager-case-version:{expected_version}"
+                    ) + (f"manager-case-version:{expected_version + 1}",)
+''',1)
+p.write_text(s)

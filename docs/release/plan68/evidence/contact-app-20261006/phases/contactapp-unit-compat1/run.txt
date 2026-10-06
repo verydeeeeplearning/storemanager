@@ -1,0 +1,20 @@
+........................................................................ [ 46%]
+........................................................................ [ 93%]
+..........                                                               [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+0.77s call     test/unit/api/test_schedule_api.py::test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint
+0.03s call     test/unit/api/test_schedule_vacancy_self.py::test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key
+0.03s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_new_withdrawal_is_409_before_nonterminal_response_preconditions[question-resolved]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[withdrawal-cancelled-revoked]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-resolved-different_reason]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-cancelled-revoked]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_terminal_replay_still_requires_current_authority_and_exact_immutable_command[objection-cancelled-different_reason]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_new_terminal_command_is_actual_http_409_with_no_source_or_case_write[withdrawal-resolved]
+0.02s call     test/unit/api/test_schedule_vacancy_self.py::test_exact_receipt_replay_in_terminal_case_has_no_new_case_read_or_effect[objection-resolved]

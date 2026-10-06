@@ -1,0 +1,64 @@
+"""Single-owner actual canonical tests, explicit approved synthetic DSNs and source proof."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base = Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+tag = sys.argv[1]
+assert tag.replace('-', '').isalnum()
+args = sys.argv[2:]
+assert args and args[0] in {'webverify','build'}
+root = base / 'plan68-canonical-phases' / tag
+assert not root.exists()
+processes = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line.split(None, 1)[0] for line in processes.splitlines()
+             if str(repo) in line and any(t in line for t in ('uvicorn', 'next dev', 'playwright test', 'pytest'))
+             and 'python3 -' not in line]
+assert not conflicts, conflicts
+root.mkdir(parents=True)
+(root / 'runner.py.txt').write_bytes(Path(__file__).read_bytes())
+paths = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=repo).decode().split('\0')
+paths = sorted({p for p in paths if p and (repo / p).is_file()
+                and not p.startswith('docs/release/plan68/evidence/')})
+rows = [[p, hashlib.sha256((repo / p).read_bytes()).hexdigest()] for p in paths]
+freeze = {'files': rows, 'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip(),
+          'digest': hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest()}
+(root / 'freeze.json').write_text(json.dumps(freeze, indent=2) + '\n')
+env = os.environ.copy()
+for key in ['PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGSYSCONFDIR', 'PYTEST_ADDOPTS',
+            'DATABASE_URL', 'STOREOS_APP_DSN', 'STOREOS_SERVICE_DSN', 'PYTEST_PLUGINS', 'PYTHONPATH']:
+    env.pop(key, None)
+env.update(UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache', UV_NO_SYNC='1', PYTHONUTF8='1',
+           PYTHONDONTWRITEBYTECODE='1', STOREOS_REQUIRE_PG='1',
+           STOREOS_TEST_APP_DSN='postgresql://app:app@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           STOREOS_TEST_ADMIN_DSN='postgresql://postgres:postgres@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           STOREOS_TEST_SANDBOX_CONTROL_DSN='postgresql://sandbox_control:sandbox_control@127.0.0.1:55468/storeos_plan68_m3_20261005',
+           KP_DATABASE_URL='postgresql://kp:kp@127.0.0.1:55469/kp',
+           KP_APP_DATABASE_URL='postgresql://kp_app:kp_app@127.0.0.1:55469/kp', PGHOSTADDR='127.0.0.1')
+command = ['pnpm', 'run', 'verify:web'] if args[0]=='webverify' else ['pnpm','--dir','web','build']
+nextenv_before=(repo/'web/next-env.d.ts').read_bytes()
+v = {'started_at': datetime.now(timezone.utc).isoformat(), 'status': 'running', 'command': command,
+     'freeze_digest': freeze['digest'], 'frozen_files': len(rows), 'canonical_tests': True,
+     'sole_pg_owner': True, 'candidate_plugins': False, 'scope': 'Owning/affected phase only; not full PLAN68/contact delivery acceptance'}
+(root / 'result.json').write_text(json.dumps(v, indent=2) + '\n')
+log = root / 'run.txt'
+with log.open('w') as stream:
+    r = subprocess.run(command, cwd=repo, env=env, stdout=stream, stderr=subprocess.STDOUT)
+changed = [p for p, h in rows if not (repo / p).is_file() or hashlib.sha256((repo / p).read_bytes()).hexdigest() != h]
+generated_after=(repo/'web/next-env.d.ts').read_bytes()
+if generated_after!=nextenv_before:
+    (root/'next-env-generated.txt').write_bytes(generated_after)
+    (root/'next-env-before.txt').write_bytes(nextenv_before)
+    (repo/'web/next-env.d.ts').write_bytes(nextenv_before)
+unexpected=[p for p in changed if p!='web/next-env.d.ts']
+v.update(status='completed', finished_at=datetime.now(timezone.utc).isoformat(), exit_code=r.returncode,
+         source_changed_before_generated_restoration=changed, source_changed=unexpected, exact_generated_bytes_restored=True, log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+(root / 'result.json').write_text(json.dumps(v, indent=2) + '\n')
+print(json.dumps(v), flush=True)
+print('\n'.join(log.read_text().splitlines()[-25:]), flush=True)
+raise SystemExit(r.returncode or bool(unexpected))

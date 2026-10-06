@@ -1,0 +1,44 @@
+    def _observe_committed_availability(self, claim: Any, scope: Any) -> None:
+        # Publication has committed before opening this connection. Any failure now
+        # is an unknown outcome with durable content, never a known no-effect error.
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._owner.lock_case_for_dispatch_in_transaction(
+                    cur, tenant_id=scope.tenant_id, approval_id=claim.approval_request_id
+                )
+                outbox, step = PostgresAggregateSagaService._lock_claim(cur, claim, scope)
+                now = db_now(cur)
+                if (
+                    step["started_at"] is None
+                    or outbox["cancel_requested_at"] is not None
+                    or step["cancel_requested_at"] is not None
+                    or step["lease_expires_at"] <= now
+                    or outbox["lease_expires_at"] <= now
+                ):
+                    raise PermissionDenied("contact postcommit lease is no longer current")
+                spec = self._spec_for(claim)
+                if spec is None:
+                    raise PermissionDenied("contact exact registry binding is unavailable")
+                self._authorizer.authorize_from_cursor(
+                    cur, claim, scope, spec,
+                    step_row={**dict(step), "step_id": str(step["step_id"])},
+                )
+                self._owner.validate_dispatch_in_transaction(cur, claim)
+                cur.execute(
+                    "SELECT id,store_id,result FROM manager_vacancy_contact_receipts "
+                    "WHERE tenant_id=%s AND step_id=%s",
+                    (claim.tenant_id, claim.step_id),
+                )
+                receipt = cur.fetchone()
+                if receipt is None:
+                    raise InvalidValue("contact committed receipt is unavailable")
+                if receipt["result"] != "app_available":
+                    return
+                cur.execute(
+                    "INSERT INTO manager_vacancy_contact_availability_observations "
+                    "(tenant_id,receipt_id,store_id,step_id) VALUES (%s,%s,%s,%s) "
+                    "ON CONFLICT (tenant_id,receipt_id) DO NOTHING",
+                    (claim.tenant_id, receipt["id"], receipt["store_id"], claim.step_id),
+                )
+

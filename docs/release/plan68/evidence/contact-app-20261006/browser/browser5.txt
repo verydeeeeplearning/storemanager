@@ -1,0 +1,104 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:41.157352+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 1, "path": "/healthz", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] (node:30589) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:30601) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 174ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 146ms (next.js: 33ms, proxy.ts: 2ms, application-code: 111ms)
+(node:30609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 34ms (next.js: 26ms, proxy.ts: 3ms, application-code: 6ms)
+[WebServer]  POST /api/test/session 200 in 5ms (next.js: 1298µs, proxy.ts: 1641µs, application-code: 1895µs)
+[WebServer]  POST /api/test/session 200 in 5ms (next.js: 1449µs, proxy.ts: 1617µs, application-code: 1556µs)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:43.064078+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 98, "path": "/v1/onboarding/status", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:43.066950+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 101, "path": "/v1/manager/conversations", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:43.251432+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 50, "path": "/v1/manager/briefings/today", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /manager 200 in 622ms (next.js: 22ms, proxy.ts: 1464µs, application-code: 599ms)
+[WebServer] (node:30645) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30646) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.128229+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 10, "path": "/v1/onboarding/status", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.130285+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 12, "path": "/v1/manager/conversations", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.154537+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 13, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41 200 in 483ms (next.js: 455ms, proxy.ts: 2ms, application-code: 26ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.178583+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 39, "path": "/v1/manager/briefings/today", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages?limit=100 200 in 523ms (next.js: 466ms, proxy.ts: 3ms, application-code: 55ms)
+[WebServer]  GET /manager 200 in 113ms (next.js: 1282µs, proxy.ts: 1766µs, application-code: 110ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.278420+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 14, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41 200 in 29ms (next.js: 8ms, proxy.ts: 1902µs, application-code: 19ms)
+[WebServer] (node:30648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30647) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.608617+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 462, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:44.678214+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 413, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages?limit=100 200 in 428ms (next.js: 5ms, proxy.ts: 2ms, application-code: 421ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:45.143584+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 26, "path": "/v1/manager/intents", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/manager/intents?message_id=3523ff48-e5f0-419f-8644-d81778ca6397 200 in 58ms (next.js: 19ms, proxy.ts: 6ms, application-code: 32ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:45.212144+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 21, "path": "/v1/manager/intents/confirm", "method": "POST", "status": 200, "event": "http_access"}
+[WebServer]  POST /api/manager/intents/confirm 200 in 46ms (next.js: 14ms, proxy.ts: 1116µs, application-code: 30ms)
+[WebServer] (node:30650) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:45.781341+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 120, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/contact-preparations", "method": "POST", "status": 201, "event": "http_access"}
+[WebServer]  POST /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/contact-preparations 201 in 553ms (next.js: 423ms, proxy.ts: 986µs, application-code: 129ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:45.892148+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 96, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/contact-preparations", "method": "POST", "status": 201, "event": "http_access"}
+[WebServer]  POST /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/contact-preparations 201 in 106ms (next.js: 3ms, proxy.ts: 1228µs, application-code: 102ms)
+[WebServer] (node:30663) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:46.392717+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 11, "path": "/v1/onboarding/status", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:46.505543+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 47, "path": "/v1/manager/briefings/today", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /notifications/approvals 200 in 367ms (next.js: 12ms, proxy.ts: 909µs, application-code: 355ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:46.863874+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 56, "path": "/v1/approvals", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/approvals 200 in 77ms (next.js: 13ms, proxy.ts: 1168µs, application-code: 63ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:52.019562+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 73, "path": "/v1/approvals/approval:cee50b72-41f4-43ae-be05-9b394c303905/decision", "method": "POST", "status": 200, "event": "http_access"}
+[WebServer]  POST /api/approvals 200 in 89ms (next.js: 3ms, proxy.ts: 4ms, application-code: 83ms)
+[WebServer]  GET /work/schedule 200 in 50ms (next.js: 10ms, proxy.ts: 2ms, application-code: 38ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:53.361272+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 18, "path": "/v1/stores", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/stores 200 in 38ms (next.js: 12ms, proxy.ts: 1108µs, application-code: 25ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:53.405860+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 25, "path": "/v1/schedules/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-01&dateTo=2026-10-31 200 in 44ms (next.js: 11ms, proxy.ts: 1113µs, application-code: 31ms)
+[WebServer]  GET /api/schedules/confirmations/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-05&dateTo=2026-10-11 200 in 55ms (proxy.ts: 3ms)
+[WebServer] (node:30709) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30710) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:53.871764+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 18, "path": "/v1/schedules/confirmations/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/schedules/confirmations/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-10-19&dateTo=2026-10-25 200 in 425ms (next.js: 399ms, proxy.ts: 1134µs, application-code: 25ms)
+[WebServer]  GET /work/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f 200 in 421ms (next.js: 404ms, proxy.ts: 2ms, application-code: 15ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:53.965155+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 19, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me 200 in 28ms (next.js: 2ms, proxy.ts: 1516µs, application-code: 24ms)
+[WebServer] (node:30711) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:54.334202+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 23, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me 200 in 32ms (next.js: 1480µs, proxy.ts: 1425µs, application-code: 29ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:54.356652+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 11, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me", "method": "GET", "status": 403, "event": "http_access"}
+[WebServer]  GET /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me 403 in 18ms (next.js: 1810µs, proxy.ts: 975µs, application-code: 15ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:54.516277+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 30, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/responses/me", "method": "POST", "status": 201, "event": "http_access"}
+[WebServer]  POST /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/responses/me 201 in 40ms (next.js: 3ms, proxy.ts: 1811µs, application-code: 36ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:54.542004+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 14, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me 200 in 32ms (next.js: 3ms, proxy.ts: 1820µs, application-code: 27ms)
+[WebServer]  GET /work/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f 200 in 54ms (next.js: 3ms, proxy.ts: 1196µs, application-code: 50ms)
+[WebServer] (node:30712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:53:54.667557+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 20, "path": "/v1/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me", "method": "GET", "status": 200, "event": "http_access"}
+[WebServer]  GET /api/vacancies/47de7828-bc02-4c8f-883c-5a0d2811fb5f/me 200 in 30ms (next.js: 3ms, proxy.ts: 1367µs, application-code: 26ms)
+[WebServer] (node:30713) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [contact-app-actual] › ../../../2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:16:5 › 실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다 (13.0s)
+
+  1 passed (16.5s)

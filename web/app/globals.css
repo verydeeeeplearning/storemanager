@@ -2207,3 +2207,12 @@ input[type="checkbox"], input[type="radio"] {
 /* 누르는 대상은 링크다. 줄 높이가 아니라 링크 자체가 44px 를 채운다. */
 .manager-work-list a { display: flex; align-items: center; min-height: var(--touch-min); }
 .manager-context-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.staff-contact-message {
+  margin-block: var(--s-4);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.staff-contact-message h3 { font-size: var(--t-body); margin: 0 0 var(--s-2); }
+.staff-contact-body { white-space: pre-wrap; overflow-wrap: anywhere; }

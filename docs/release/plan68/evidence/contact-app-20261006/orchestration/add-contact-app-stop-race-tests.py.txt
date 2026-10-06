@@ -1,0 +1,8 @@
+from pathlib import Path
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=repo/'test/integration/test_manager_contact_app_delivery_pg.py';s=p.read_text()
+assert 'def test_real_publication_transaction_precedes_competing_stop' not in s
+p.write_text(s+Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-stop-race-tests.txt').read_text())
+p=repo/'src/infrastructure/runtime/manager_case_control.py';s=p.read_text()
+a='                contact_started = has_started_contact_work(cur, case)';assert a in s
+p.write_text(s.replace(a,'                contact_started = bool(contact.run_ids) and has_started_contact_work(cur, case)',1))

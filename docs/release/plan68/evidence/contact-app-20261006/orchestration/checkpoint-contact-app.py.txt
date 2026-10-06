@@ -1,0 +1,83 @@
+"""Exact local APP continuation checkpoint; qualified phases, no whole-goal promotion."""
+from pathlib import Path
+from datetime import datetime, timezone
+import gzip, hashlib, json, re, subprocess
+b=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ph=b/'plan68-canonical-phases';browser=b/'plan68-contact-app/browser'
+required=['contactapp-static6','contactapp-related3','contactapp-harness2','contactapp-webverify3','contactapp-build1']
+checks={tag:json.loads((ph/tag/'result.json').read_text()) for tag in required}
+assert all(v['status']=='completed' and v['exit_code']==0 and not v['source_changed'] for v in checks.values())
+freezes=[json.loads((ph/tag/'freeze.json').read_text()) for tag in required]
+assert len({f['digest'] for f in freezes})==1
+freeze=freezes[0];assert freeze['head']=='af39062a372f3fd0869907501b806f553152c04d'
+for path,digest in freeze['files']:assert hashlib.sha256((r/path).read_bytes()).hexdigest()==digest,path
+br=json.loads((browser/'browser5-result.json').read_text());assert br['exit_code']==0 and br['source_unchanged'] and br['external_fixture_unchanged']
+owned=[p for p in subprocess.check_output(['git','diff','--name-only','-z'],cwd=r).decode().split('\0') if p]
+owned+=['src/infrastructure/outbox/manager_contact_app.py','src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql','test/integration/test_manager_contact_app_delivery_pg.py']
+assert len(owned)==24,owned
+assert subprocess.run(['git','diff','--cached','--quiet'],cwd=r).returncode==0
+now=datetime.now(timezone.utc).isoformat();docs=r/'docs/release/plan68';target=docs/'evidence/contact-app-20261006'
+assert not target.exists();target.mkdir(parents=True)
+retained=[];seen={}
+def keep(source,relative):
+ raw=source.read_bytes();sha=hashlib.sha256(raw).hexdigest()
+ if sha in seen:
+  retained.append({'source':str(source),'retained':seen[sha]['retained'],'encoding':seen[sha]['encoding'],'bytes':len(raw),'sha256':sha});return
+ dest=target/relative
+ if dest.suffix in {'.py','.sql','.ts','.tsx'}:dest=dest.with_name(dest.name+'.txt')
+ enc='gzip' if len(raw)>250000 else 'identity';data=gzip.compress(raw,mtime=0) if enc=='gzip' else raw
+ if enc=='gzip':dest=dest.with_name(dest.name+'.gz')
+ dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+ assert (gzip.decompress(dest.read_bytes()) if enc=='gzip' else dest.read_bytes())==raw
+ item={'source':str(source),'retained':str(dest.relative_to(r)),'encoding':enc,'bytes':len(raw),'sha256':sha};retained.append(item);seen[sha]=item
+for folder in sorted(ph.glob('contactapp-*')):
+ for source in sorted(folder.rglob('*')):
+  if source.is_file():keep(source,Path('phases')/folder.name/source.relative_to(folder))
+for source in sorted(browser.rglob('*')):
+ if source.is_file():keep(source,Path('browser')/source.relative_to(browser))
+for path in owned:keep(r/path,Path('final-source')/path)
+for pattern in ['*contact-app*.py','*contact-app*.txt','apply-contact-owner-scope.py','apply-contact-started-stop.py','run-plan68-canonical*.py','plan68-current-status-0547.json']:
+ for source in sorted(b.glob(pattern)):
+  if source.is_file():keep(source,Path('orchestration')/source.name)
+(target/'retention-map.json').write_text(json.dumps(retained,ensure_ascii=False,indent=2)+'\n')
+counts={tag:re.findall(r'\d+ passed[^\n]*',(ph/tag/'run.txt').read_text()) for tag in required}
+q={'at':now,'head_before':freeze['head'],'freeze_digest':freeze['digest'],'frozen_files':len(freeze['files']),
+'checks':checks,'results':counts,'browser':br,'actual_flow':json.loads((browser/'artifacts/acceptance.json').read_text()),
+'scope':'Actual owner intake/confirmation, strict BFF immutable contact preparation, normal source/runtime stage, actual approval API and default nonce resume, default APP publication/postcommit availability observation, staff calendar/own message/response; bounded initial1/followup1 and actual source Case stop races.',
+'native_acceptance':'26 owning actual PG cases in related280pass0skip; real due clock, answered/question skip, new preparation stable phase bounds, caller/decider/recipient revocation and pending writer, same-TX observation denied, actual precommit delay prevents followup, postcommit observation failure outcome_unknown retains publication, stopped-before-effect zero publication, Case-held publication vs stop observed pg_blocking_pids, intermediate Case CAS failure rolls back entire stop.',
+'publication_timing':'Receipt published_at records DB insertion time, not exact commit time. Fresh separate transaction observation proves already committed visible receipt with publication_xid plus pg_visible_in_snapshot; conservative observation upper bound governs followup. GET has no human-read/ACK write.',
+'qualified_failures':'All actual RED, fixture/setup/type/style/CSS budget failures retained separately. Browser1 fixture NULL snapshot guard failed; normal source recovery retained. Browser2 reached normal stage but used legacy /approvals route; browser3 preparation patch failed and dependent run started mistakenly, correctly rejected changed-body same-key409. Browser4 wrongly expected local confirm outcome to survive reload. Browser5 exercises real same-key200 confirmation replay and asserts exact original Case; original windows/body/prep/run preserved. Reload accepted draft currently needs same-key confirmation replay: remaining U04 UX gap, not hidden.',
+'final_gates':'static1982/mypy753; related280pass0skip; harness736pass2skip; whole web3319pass6skip, type0/lint0errors35knownwarn/mock7/mobile61/OpenAPI0; build0. Overlaps are not summed. Browser1pass/retries0 total16.5s from05:53:38.747454 to05:53:55.972128 UTC source/fixture unchanged.',
+'synthetic_only':'Existing approved loopback Docker containers reused; browser DB additive0162–0166 in one transaction; original publishedv8/ACK, old90graph rows and old shifts preserved. Local fixed model proves wiring only. No real customer/provider/device or egress.',
+'not_proved':['Parent responsibility ACTIVE/default wakeup/stop_epoch/completion/new revision','K07 staff/provider source reassessment producer','K15 preexisting0063 broad staff artifact payload SELECT boundary','Legacy accepted receipt semantic compatibility','Accepted intent reload persisted outcome UX','Current clean literal verify:full','Whole49/21/M3+/LOCAL/PILOT/EXPAND acceptance','Real model/provider/device quality'],
+'holds':'No push/PR/merge/deploy/production data/real customer pilot/new human grants/paid service/external sending/voice egress. Original clone and unrelated processes preserved.',
+'retained_source_entries':len(retained),'unique_retained_files':len(seen)}
+(target/'qualification.json').write_text(json.dumps(q,ensure_ascii=False,indent=2)+'\n')
+attrs=r/'.gitattributes';line='docs/release/plan68/evidence/contact-app-20261006/** -text\n';assert line not in attrs.read_text();attrs.write_text(attrs.read_text()+line)
+doc=docs/'k09-contact-app-20261006-macmini.md';assert not doc.exists()
+doc.write_text(f'''# K09 실제 APP 게시·직원 본인 확인 — {now}
+
+점주가 실제 문의 범위를 검토·승인하면 기본 런타임의 정상 nonce 재개와 기본 aggregate worker가 직원 앱에 본문을 게시한다. 직원은 근무 달력에서 해당 공석을 열어 점주 요청을 확인하고 응답한다. 브라우저5는 05:53:38→05:53:55 UTC, 1pass/retries0/16.5s이며 점주 원 요청·동일 키 확인 재생·정확한 준비본·승인·APP 게시·직원 달력/본인 조회·가능 응답201/재조회, 타 직원403, 기존 확정 v8/본인 확인 기록 불변을 검증했다. 320/375/390 화면 증거를 보존했다. 등록한 고정 합성 모델은 배선 증거이며 실제 모델 품질 인수가 아니다.
+
+불변 receipt와 실제 app_available 본문 저장은 한 트랜잭션이다. 게시 INSERT 시각을 commit 시각으로 오인하지 않도록 별도 후속 트랜잭션에서 이미 commit된 receipt를 관측한다. DB의 publication_xid/pg_visible_in_snapshot 검증으로 같은 트랜잭션·하위 트랜잭션 관측은 거부하며 이 보수적 관측 시각을 후속 문의 판단에 사용한다. 직원 GET은 본인에게 허용된 7필드만 읽으며 사람의 읽음·응답·확정 근무 확인을 자동 기록하지 않는다.
+
+승인 당시 범위를 실행 직전에 다시 검증하고 공석/직원/phase별 최초1·후속1 카운터를 새 준비본으로 초기화할 수 없다. 실제 가능·질문·철회 응답은 후속 문의에서 제외한다. 실제 DB 시계·13초 precommit 지연·권한 변경·후속 관측 저장 실패·Case stop 경합을 검증했다. 효과가 commit된 뒤 장애는 outcome_unknown으로 보존한다. 실제 중지 요청은 이미 게시된 문의를 취소됐다고 표시하지 않고 NeedsTakeover로 전이하며, 실제 Case 잠금 경합과 두 정상 CAS 중 두 번째 실패의 전체 rollback을 확인했다. 부모 책임의 활성화·자동 재개·stop_epoch·완료까지 닫은 것은 아니다.
+
+최종 동일 source 동결4265 digest `{freeze['digest']}`에 정적1982/mypy753, 관련280pass0skip, harness736pass2skip, whole web3319pass6skip/type0/lint0errors35knownwarn/mock7/mobile61/OpenAPI0, build0를 확인했다. 관련 native26은 부분집합이며 합산하지 않는다. 현재 literal verify:full 통과는 아직 없다. [정확한 인수](evidence/contact-app-20261006/qualification.json)와 [원문·실패·실행·소스 보존 지도](evidence/contact-app-20261006/retention-map.json)를 따른다.
+
+브라우저1의 NULL guard fixture 실패, browser2 legacy 승인 라우트 착오, browser3 준비 수정 실패 뒤 시험을 시작한 실행 실수와 올바른 changed-body409, browser4 새로고침 뒤 접수 표시를 잘못 가정한 시험 실패도 보존했다. browser5는 저장된 원문·시각·키·준비본·run을 그대로 재사용하고 정상 확인 API200으로 같은 Case에 수렴함을 확인했다. 접수 결과를 새로고침 후 즉시 복원하는 UI 개선은 별도 미완료다. 미완료와 실제 접근 차단을 혼동하지 않으며 현재 파일·DB 접근 차단은 없다.
+
+다음은 부모 책임/K07 직원 원천 재판단, 기존0063 직원 artifact payload DB privacy, legacy 접수 호환과 전체 M4/M5/M6이다. 전체49작업·21요구·M3+·LOCAL/PILOT/EXPAND 승격은 없으며 구현을 계속한다. push/PR/merge/배포·운영/실고객·실기기·외부 발송·음성 egress·새 실제 보안 권한·유료 서비스는 별도 승인 범위다.
+''')
+handoff=docs/'HANDOFF_next_agent_20261005.md'
+handoff.write_text(f'> 최신({now}): 실제 점주 승인→기본 nonce 재개/default APP 게시→직원 달력·본인 요청 확인·응답을 구현했다. browser5 05:53:55 UTC 종료1pass/retries0/16.5s, 원 확정 v8/ACK 보존, 타직원403. 실제postcommit 관측·bounded phase·source Case stop/권한 경합 native26과 최종static1982/mypy753/관련280/whole harness736/wholeweb3319/build는 [정확한 증거](k09-contact-app-20261006-macmini.md)를 따른다. 부모/K07/K15기존artifact privacy/legacy/접수 결과 reloadUX/literalfull/전체49·21·M3+ 미완료·외부holds 유지; 현재 파일·DB 차단0, 전체 계속.\n\n'+handoff.read_text())
+sp=docs/'implementation-status.json';status=json.loads(sp.read_text());status['updated_at']=now
+status['local_progress_history'].append({'at':now,'scope':q['scope'],'evidence':str(doc.relative_to(r)),'checks':q['final_gates'],'limits':q['not_proved'],'whole_goal_promotions':0})
+sp.write_text(json.dumps(status,ensure_ascii=False,indent=2)+'\n')
+subprocess.run(['git','add','--',*owned,'.gitattributes',str(doc.relative_to(r)),str(handoff.relative_to(r)),str(sp.relative_to(r)),str(target.relative_to(r))],cwd=r,check=True)
+paths=[p for p in subprocess.check_output(['git','diff','--cached','--name-only','--diff-filter=AM','-z'],cwd=r).decode().split('\0') if p]
+for path in paths:assert subprocess.check_output(['git','show',':'+path],cwd=r)==(r/path).read_bytes(),path
+subprocess.run(['git','commit','--quiet','-m','WIP: publish approved staff inquiries and preserve committed outcomes'],cwd=r,check=True)
+v={'at':datetime.now(timezone.utc).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip(),'index_byte_verified':len(paths),'retained_source_entries':len(retained),'unique_retained_files':len(seen),'local_only':True,'literal_full_passed':False,'contact_app_browser_proved':True,'whole_goal_complete':False}
+(b/'contact-app-local-checkpoint.json').write_text(json.dumps(v,indent=2)+'\n');print(json.dumps(v),flush=True)

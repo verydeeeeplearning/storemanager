@@ -9,7 +9,7 @@
   "native_goal_thread": "01a100be-706a-7b61-b048-ce1ab4a48a16",
   "baseline_commit": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "status": "in_progress",
-  "updated_at": "2026-10-05T19:20:49.937465+00:00",
+  "updated_at": "2026-10-06T05:55:57.660555+00:00",
   "previous_goal_turn_classification": "progress: actual all-task worker settlement validates current linked parent/every completed child/result and publishes deterministic review answer/content/drafts/initial Decisions/DONE atomically. Child failure durable, mixed pending non-settling, source/membership/policy drift rollback and postcommit response loss restore proven. Same reference owner RED->GREEN; PG44 plus disjoint manifest3/unit67/Ruffformat648/mypy641/APIcurrent, final scoped CLEAR/APPROVE0. Broad685pass7fail2skip/fullverify existing182lint remain. Mixed owners/defaultcaller/admission/UI/full goal pending.",
   "preserved_holds": [
     "Actual GCP rollout",
@@ -2719,6 +2719,23 @@
         ]
       },
       "limits": "APP/parent/K07/legacy/full/whole promotion0; continue whole PLAN68."
+    },
+    {
+      "at": "2026-10-06T05:55:57.660555+00:00",
+      "scope": "Actual owner intake/confirmation, strict BFF immutable contact preparation, normal source/runtime stage, actual approval API and default nonce resume, default APP publication/postcommit availability observation, staff calendar/own message/response; bounded initial1/followup1 and actual source Case stop races.",
+      "evidence": "docs/release/plan68/k09-contact-app-20261006-macmini.md",
+      "checks": "static1982/mypy753; related280pass0skip; harness736pass2skip; whole web3319pass6skip, type0/lint0errors35knownwarn/mock7/mobile61/OpenAPI0; build0. Overlaps are not summed. Browser1pass/retries0 total16.5s from05:53:38.747454 to05:53:55.972128 UTC source/fixture unchanged.",
+      "limits": [
+        "Parent responsibility ACTIVE/default wakeup/stop_epoch/completion/new revision",
+        "K07 staff/provider source reassessment producer",
+        "K15 preexisting0063 broad staff artifact payload SELECT boundary",
+        "Legacy accepted receipt semantic compatibility",
+        "Accepted intent reload persisted outcome UX",
+        "Current clean literal verify:full",
+        "Whole49/21/M3+/LOCAL/PILOT/EXPAND acceptance",
+        "Real model/provider/device quality"
+      ],
+      "whole_goal_promotions": 0
     }
   ]
 }

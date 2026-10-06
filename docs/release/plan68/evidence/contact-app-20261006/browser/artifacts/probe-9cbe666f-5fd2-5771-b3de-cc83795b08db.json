@@ -1,0 +1,42 @@
+{
+  "approval": {
+    "id": "cee50b72-41f4-43ae-be05-9b394c303905",
+    "status": "approved"
+  },
+  "availability_observations": [
+    {
+      "observed_at": "2026-10-06 05:53:52.964859+00:00"
+    }
+  ],
+  "default_composition_used": true,
+  "deliveries": [
+    {
+      "body": "대체근무가 가능한 시간을 응답해 주세요. APP 합성 요청 334f8001-4ad4-484d-aa3a-0da8d16590ed",
+      "channel": "app",
+      "id": "80563489-7a52-51d3-8072-59ddf8223e1c",
+      "status": "app_available"
+    }
+  ],
+  "no_model_for_prepared_contact": true,
+  "receipts": [
+    {
+      "id": "7c04d78b-a05b-577e-bbbd-bfcacb19cb87",
+      "notification_id": "80563489-7a52-51d3-8072-59ddf8223e1c",
+      "phase": "initial",
+      "published_at": "2026-10-06 05:53:52.896454+00:00",
+      "recipient_id": "00000000-0000-4000-8000-0000000000b1",
+      "result": "app_available"
+    }
+  ],
+  "run": {
+    "run_id": "9cbe666f-5fd2-5771-b3de-cc83795b08db",
+    "status": "completed",
+    "termination_reason": "completed"
+  },
+  "steps": [
+    {
+      "receipt_ref": "state:manager_vacancy_contact_receipts:7c04d78b-a05b-577e-bbbd-bfcacb19cb87",
+      "status": "completed"
+    }
+  ]
+}

@@ -1,0 +1,299 @@
+.FFF                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[caller_revoked-contact_source0] _
+
+staged_contact = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...92-42e5-be3e-1ea5c641df0b'), 'auth_type': 'on_behalf_of'}, api=<starlette.testclient.TestClient object at 0x10f431cd0>)
+change = 'caller_revoked'
+
+    @pytest.mark.parametrize(
+        "change", ["caller_revoked", "recipient_revoked", "receipt_insert_failure"]
+    )
+    def test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect(
+        staged_contact, change
+    ):
+        item = staged_contact
+        resume(item)
+        owned = parts.build_aggregate_saga_worker(item.source.env["app"])
+        called = False
+    
+        def effect(claim, scope):
+            nonlocal called
+            if not called:
+                called = True
+                actual = item.admin.execute(
+                    "SELECT started_at,status FROM approved_action_steps WHERE step_id=%s",
+                    (claim.step_id,),
+                ).fetchone()
+                assert actual["started_at"] is not None and actual["status"] == "leased"
+                if change in {"caller_revoked", "recipient_revoked"}:
+                    actor = item.owner.actor_id if change == "caller_revoked" else item.recipients[0]
+                    item.admin.execute(
+                        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (actor,)
+                    )
+                else:
+                    item.admin.execute(
+                        "CREATE FUNCTION public.synthetic_contact_receipt_failure() RETURNS "
+                        "trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic "
+                        "rollback proof' USING ERRCODE='23514'; END $$"
+                    )
+                    item.admin.execute(
+                        "CREATE TRIGGER synthetic_contact_receipt_failure BEFORE INSERT ON "
+                        "manager_vacancy_contact_receipts FOR EACH ROW EXECUTE FUNCTION "
+                        "public.synthetic_contact_receipt_failure()"
+                    )
+            spec = owned._registry.resolve(claim)
+            assert spec is not None
+            return spec.handler(claim, scope)
+    
+        registry = AggregateSagaToolRegistry(
+            replace(spec, handler=effect) if spec.tool_name == "manager_vacancy_contact" else spec
+            for spec in owned._registry._bindings.values()
+        )
+        worker = AggregateSagaWorker(owned._service, registry, owned._authorizer)
+        try:
+            assert worker.dispatch(item.scope, worker_id="contact-app:effect-gap") == 0
+            assert called
+            assert (
+                item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]
+                == 0
+            )
+            assert (
+                item.admin.execute(
+                    "SELECT count(*) AS n FROM manager_vacancy_contact_receipts"
+                ).fetchone()["n"]
+                == 0
+            )
+            states = item.admin.execute(
+                "SELECT status FROM approved_action_steps WHERE started_at IS NOT NULL"
+            ).fetchall()
+>           assert states and all(row["status"] == "failed" for row in states)
+E           assert ([])
+
+test/integration/test_manager_contact_app_delivery_pg.py:406: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:34.634234+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/manager/intents", "duration_ms": 105, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:34.634869+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=9d63f03e-71fa-40d8-b910-118b5f263cb3 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T04:57:34.711530+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/manager/intents/confirm", "duration_ms": 76, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:34.712177+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=9d63f03e-71fa-40d8-b910-118b5f263cb3 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:35.105495+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:dd6d1787-b64f-4c89-a716-857ab525f8fe/decision", "duration_ms": 49, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:35.106091+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:dd6d1787-b64f-4c89-a716-857ab525f8fe/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "ERROR", "time": "2026-10-06T04:57:35.204636+00:00", "message": "outbox entry moved to dead letter reason=aggregate_step_retry_exhausted", "logger": "src.infrastructure.outbox.aggregate_saga", "service": "storeos-api", "queue": "outbox", "tenant_id": "11111111-1111-1111-1111-111111111111", "status": "aggregate_step_retry_exhausted", "event": "outbox_dead_letter"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:dd6d1787-b64f-4c89-a716-857ab525f8fe/decision "HTTP/1.1 200 OK"
+ERROR    src.infrastructure.outbox.aggregate_saga:failure_signals.py:112 outbox entry moved to dead letter reason=aggregate_step_retry_exhausted
+_ test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[recipient_revoked-contact_source0] _
+
+staged_contact = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...98-4f90-991d-03a221e349c0'), 'auth_type': 'on_behalf_of'}, api=<starlette.testclient.TestClient object at 0x110118dd0>)
+change = 'recipient_revoked'
+
+    @pytest.mark.parametrize(
+        "change", ["caller_revoked", "recipient_revoked", "receipt_insert_failure"]
+    )
+    def test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect(
+        staged_contact, change
+    ):
+        item = staged_contact
+        resume(item)
+        owned = parts.build_aggregate_saga_worker(item.source.env["app"])
+        called = False
+    
+        def effect(claim, scope):
+            nonlocal called
+            if not called:
+                called = True
+                actual = item.admin.execute(
+                    "SELECT started_at,status FROM approved_action_steps WHERE step_id=%s",
+                    (claim.step_id,),
+                ).fetchone()
+                assert actual["started_at"] is not None and actual["status"] == "leased"
+                if change in {"caller_revoked", "recipient_revoked"}:
+                    actor = item.owner.actor_id if change == "caller_revoked" else item.recipients[0]
+                    item.admin.execute(
+                        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (actor,)
+                    )
+                else:
+                    item.admin.execute(
+                        "CREATE FUNCTION public.synthetic_contact_receipt_failure() RETURNS "
+                        "trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic "
+                        "rollback proof' USING ERRCODE='23514'; END $$"
+                    )
+                    item.admin.execute(
+                        "CREATE TRIGGER synthetic_contact_receipt_failure BEFORE INSERT ON "
+                        "manager_vacancy_contact_receipts FOR EACH ROW EXECUTE FUNCTION "
+                        "public.synthetic_contact_receipt_failure()"
+                    )
+            spec = owned._registry.resolve(claim)
+            assert spec is not None
+            return spec.handler(claim, scope)
+    
+        registry = AggregateSagaToolRegistry(
+            replace(spec, handler=effect) if spec.tool_name == "manager_vacancy_contact" else spec
+            for spec in owned._registry._bindings.values()
+        )
+        worker = AggregateSagaWorker(owned._service, registry, owned._authorizer)
+        try:
+            assert worker.dispatch(item.scope, worker_id="contact-app:effect-gap") == 0
+            assert called
+            assert (
+                item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]
+                == 0
+            )
+            assert (
+                item.admin.execute(
+                    "SELECT count(*) AS n FROM manager_vacancy_contact_receipts"
+                ).fetchone()["n"]
+                == 0
+            )
+            states = item.admin.execute(
+                "SELECT status FROM approved_action_steps WHERE started_at IS NOT NULL"
+            ).fetchall()
+>           assert states and all(row["status"] == "failed" for row in states)
+E           assert ([])
+
+test/integration/test_manager_contact_app_delivery_pg.py:406: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:37.595633+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/manager/intents", "duration_ms": 81, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:37.596168+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=d029fdce-8a40-44cf-a173-423bc68958b8 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T04:57:37.668104+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/manager/intents/confirm", "duration_ms": 71, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:37.668762+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=d029fdce-8a40-44cf-a173-423bc68958b8 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:38.062109+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:eddc2c55-fc94-4515-b2bb-84cf03b83411/decision", "duration_ms": 49, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:38.062718+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:eddc2c55-fc94-4515-b2bb-84cf03b83411/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "ERROR", "time": "2026-10-06T04:57:38.182056+00:00", "message": "outbox entry moved to dead letter reason=aggregate_step_retry_exhausted", "logger": "src.infrastructure.outbox.aggregate_saga", "service": "storeos-api", "queue": "outbox", "tenant_id": "11111111-1111-1111-1111-111111111111", "status": "aggregate_step_retry_exhausted", "event": "outbox_dead_letter"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:eddc2c55-fc94-4515-b2bb-84cf03b83411/decision "HTTP/1.1 200 OK"
+ERROR    src.infrastructure.outbox.aggregate_saga:failure_signals.py:112 outbox entry moved to dead letter reason=aggregate_step_retry_exhausted
+_ test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[receipt_insert_failure-contact_source0] _
+
+staged_contact = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...db-40be-aab2-c8cad87aa6de'), 'auth_type': 'on_behalf_of'}, api=<starlette.testclient.TestClient object at 0x1110adbf0>)
+change = 'receipt_insert_failure'
+
+    @pytest.mark.parametrize(
+        "change", ["caller_revoked", "recipient_revoked", "receipt_insert_failure"]
+    )
+    def test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect(
+        staged_contact, change
+    ):
+        item = staged_contact
+        resume(item)
+        owned = parts.build_aggregate_saga_worker(item.source.env["app"])
+        called = False
+    
+        def effect(claim, scope):
+            nonlocal called
+            if not called:
+                called = True
+                actual = item.admin.execute(
+                    "SELECT started_at,status FROM approved_action_steps WHERE step_id=%s",
+                    (claim.step_id,),
+                ).fetchone()
+                assert actual["started_at"] is not None and actual["status"] == "leased"
+                if change in {"caller_revoked", "recipient_revoked"}:
+                    actor = item.owner.actor_id if change == "caller_revoked" else item.recipients[0]
+                    item.admin.execute(
+                        "UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (actor,)
+                    )
+                else:
+                    item.admin.execute(
+                        "CREATE FUNCTION public.synthetic_contact_receipt_failure() RETURNS "
+                        "trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic "
+                        "rollback proof' USING ERRCODE='23514'; END $$"
+                    )
+                    item.admin.execute(
+                        "CREATE TRIGGER synthetic_contact_receipt_failure BEFORE INSERT ON "
+                        "manager_vacancy_contact_receipts FOR EACH ROW EXECUTE FUNCTION "
+                        "public.synthetic_contact_receipt_failure()"
+                    )
+            spec = owned._registry.resolve(claim)
+            assert spec is not None
+            return spec.handler(claim, scope)
+    
+        registry = AggregateSagaToolRegistry(
+            replace(spec, handler=effect) if spec.tool_name == "manager_vacancy_contact" else spec
+            for spec in owned._registry._bindings.values()
+        )
+        worker = AggregateSagaWorker(owned._service, registry, owned._authorizer)
+        try:
+            assert worker.dispatch(item.scope, worker_id="contact-app:effect-gap") == 0
+            assert called
+            assert (
+                item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]
+                == 0
+            )
+            assert (
+                item.admin.execute(
+                    "SELECT count(*) AS n FROM manager_vacancy_contact_receipts"
+                ).fetchone()["n"]
+                == 0
+            )
+            states = item.admin.execute(
+                "SELECT status FROM approved_action_steps WHERE started_at IS NOT NULL"
+            ).fetchall()
+>           assert states and all(row["status"] == "failed" for row in states)
+E           assert ([])
+
+test/integration/test_manager_contact_app_delivery_pg.py:406: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:40.650516+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "GET", "path": "/v1/manager/intents", "duration_ms": 83, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:40.651096+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=0b4be058-20fa-403a-9295-dcef7a2473b1 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T04:57:40.724593+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/manager/intents/confirm", "duration_ms": 73, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:40.725219+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=0b4be058-20fa-403a-9295-dcef7a2473b1 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:57:41.139429+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "method": "POST", "path": "/v1/approvals/approval:dab7d7b8-2dd0-4755-a6af-a51f905d39e1/decision", "duration_ms": 47, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:57:41.140039+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:dab7d7b8-2dd0-4755-a6af-a51f905d39e1/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "ERROR", "time": "2026-10-06T04:57:41.301028+00:00", "message": "outbox entry moved to dead letter reason=aggregate_step_retry_exhausted", "logger": "src.infrastructure.outbox.aggregate_saga", "service": "storeos-api", "queue": "outbox", "tenant_id": "11111111-1111-1111-1111-111111111111", "status": "aggregate_step_retry_exhausted", "event": "outbox_dead_letter"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:dab7d7b8-2dd0-4755-a6af-a51f905d39e1/decision "HTTP/1.1 200 OK"
+ERROR    src.infrastructure.outbox.aggregate_saga:failure_signals.py:112 outbox entry moved to dead letter reason=aggregate_step_retry_exhausted
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.50s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_new_normal_preparation_cannot_republish_the_same_vacancy_recipient_phase[contact_source0]
+2.90s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[receipt_insert_failure-contact_source0]
+2.84s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[caller_revoked-contact_source0]
+2.76s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[recipient_revoked-contact_source0]
+0.95s call     test/integration/test_manager_contact_app_delivery_pg.py::test_new_normal_preparation_cannot_republish_the_same_vacancy_recipient_phase[contact_source0]
+0.22s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[receipt_insert_failure-contact_source0]
+0.18s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[recipient_revoked-contact_source0]
+0.16s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[caller_revoked-contact_source0]
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[caller_revoked-contact_source0]
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[recipient_revoked-contact_source0]
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect[receipt_insert_failure-contact_source0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10dc4d7a0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10dc4d7a0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

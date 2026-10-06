@@ -1,0 +1,18 @@
+{
+  "approval": {
+    "id": "cee50b72-41f4-43ae-be05-9b394c303905",
+    "status": "pending"
+  },
+  "availability_observations": [],
+  "default_composition_used": false,
+  "deliveries": [],
+  "no_model_for_prepared_contact": true,
+  "receipts": [],
+  "run": {
+    "run_id": "9cbe666f-5fd2-5771-b3de-cc83795b08db",
+    "status": "waiting_approval",
+    "termination_reason": null
+  },
+  "stage_reused_actual_waiting_approval": true,
+  "steps": []
+}

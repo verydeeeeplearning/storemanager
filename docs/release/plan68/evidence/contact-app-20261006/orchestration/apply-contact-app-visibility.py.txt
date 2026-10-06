@@ -1,0 +1,35 @@
+from pathlib import Path
+root=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=root/'src/infrastructure/outbox/manager_contact_app.py'
+s=p.read_text()
+assert 'def _observe_committed_availability' not in s
+s=s.replace('            return self._publish(claim, scope)','            receipt_ref = self._publish(claim, scope)',1)
+a='    def _publish(self, claim: Any, scope: Any) -> str:\n'
+assert a in s
+s=s.replace(a,'        self._observe_committed_availability(claim, scope)\n        return receipt_ref\n\n'+(base/'contact-app-visibility-method.txt').read_text()+a,1)
+a='"SELECT recipient_id,phase,published_at FROM "\n                    "manager_vacancy_contact_receipts WHERE tenant_id=%s AND vacancy_id=%s "\n                    "AND result=\'app_available\'"'
+b='"SELECT receipt.recipient_id,receipt.phase,seen.observed_at FROM "\n                    "manager_vacancy_contact_receipts receipt LEFT JOIN "\n                    "manager_vacancy_contact_availability_observations seen ON "\n                    "seen.tenant_id=receipt.tenant_id AND seen.receipt_id=receipt.id "\n                    "WHERE receipt.tenant_id=%s AND receipt.vacancy_id=%s "\n                    "AND receipt.result=\'app_available\'"'
+assert a in s;s=s.replace(a,b,1)
+s=s.replace('row["phase"]): row["published_at"]','row["phase"]): row["observed_at"]',1)
+a='                        (recipient, "initial") in prior,\n                        (recipient, "initial") in prior,'
+assert a in s;s=s.replace(a,'                        prior.get((recipient, "initial")) is not None,\n                        (recipient, "initial") in prior,',1)
+s=s.replace('elif (recipient, "initial") not in prior:', 'elif prior.get((recipient, "initial")) is None:',1)
+p.write_text(s)
+p=root/'src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql'
+s=p.read_text()
+assert 'publication_xid' not in s
+s=s.replace('  published_at timestamptz,','  published_at timestamptz,\n  publication_xid xid8 NOT NULL DEFAULT pg_current_xact_id(),',1)
+s=s.replace('  NEW.observed_at := clock_timestamp();','  NEW.observed_at := clock_timestamp();\n  NEW.publication_xid := pg_current_xact_id();',1)
+# Table must exist when the exact skip validator is compiled/executed.
+s=s.replace('CREATE OR REPLACE FUNCTION app.validate_manager_contact_receipt()', (base/'contact-app-visibility-schema.txt').read_text()+'\nCREATE OR REPLACE FUNCTION app.validate_manager_contact_receipt()',1)
+a="SELECT 1 FROM manager_vacancy_contact_receipts prior WHERE prior.tenant_id=NEW.tenant_id\n        AND prior.vacancy_id=NEW.vacancy_id AND prior.recipient_id=NEW.recipient_id\n        AND prior.phase='initial' AND prior.result='app_available'))"
+b="SELECT 1 FROM manager_vacancy_contact_receipts prior\n        JOIN manager_vacancy_contact_availability_observations seen ON seen.tenant_id=prior.tenant_id AND seen.receipt_id=prior.id\n      WHERE prior.tenant_id=NEW.tenant_id AND prior.vacancy_id=NEW.vacancy_id\n        AND prior.recipient_id=NEW.recipient_id AND prior.phase='initial' AND prior.result='app_available'))"
+assert a in s;s=s.replace(a,b,1)
+a='SELECT 1 FROM manager_vacancy_contact_receipts prior\n        JOIN manager_vacancy_contact_preparations p'
+b='SELECT 1 FROM manager_vacancy_contact_receipts prior\n        JOIN manager_vacancy_contact_availability_observations seen ON seen.tenant_id=prior.tenant_id AND seen.receipt_id=prior.id\n        JOIN manager_vacancy_contact_preparations p'
+assert a in s;s=s.replace(a,b,1)
+s=s.replace('AND prior.published_at >= (p.manager_contact_preview','AND seen.observed_at >= (p.manager_contact_preview',1)
+p.write_text(s)
+p=root/'test/conftest.py';s=p.read_text();a='    "manager_vacancy_contact_receipts",';assert a in s
+p.write_text(s.replace(a,'    "manager_vacancy_contact_availability_observations",\n'+a,1))

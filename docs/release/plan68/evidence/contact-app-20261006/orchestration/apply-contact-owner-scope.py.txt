@@ -1,0 +1,30 @@
+from pathlib import Path
+p=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/schedules.py')
+s=p.read_text();assert s.count('from dataclasses import asdict\n')==1;s=s.replace('from dataclasses import asdict\n','from dataclasses import asdict, replace\n')
+old='''        if self.contact_preparations is None:
+            raise ContactPreparationUnavailable("manager contact source is not configured")
+        contact = ContactScope(''';assert s.count(old)==1
+s=s.replace(old,'''        if self.contact_preparations is None:
+            raise ContactPreparationUnavailable("manager contact source is not configured")
+        # Existing tenant-wide owner identities intentionally carry no store.
+        # Derive the target only from the actual vacancy, then apply the existing
+        # current store-access owner before the source owner rechecks everything.
+        if identity.store_id is None:
+            if identity.role not in {"owner", "hq_admin"}:
+                raise PermissionDenied("contact requires its verified current store")
+            with self._connect() as conn, conn.transaction():
+                GucTenantScope(identity.tenant_id).apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT store_id FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                        (identity.tenant_id, vacancy_id),
+                    )
+                    vacancy = cur.fetchone()
+                    if vacancy is None:
+                        raise InvalidValue("schedule vacancy not found")
+                    store_id = str(vacancy["store_id"])
+                    self._access(cur, identity, store_id)
+            identity = replace(identity, store_id=store_id)
+        contact = ContactScope(''')
+p.write_text(s)
+print('Derived only actual vacancy target under existing tenant-wide current owner access')

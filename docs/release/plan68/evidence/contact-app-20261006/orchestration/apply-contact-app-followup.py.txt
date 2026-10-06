@@ -1,0 +1,85 @@
+from pathlib import Path
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+def edit(path, old, new):
+ p=repo/path;s=p.read_text();assert s.count(old)==1,(path,old[:80],s.count(old));p.write_text(s.replace(old,new))
+p='src/infrastructure/persistence/manager_contact_preparations.py'
+edit(p,'        contact: ContactScope,\n    ) -> tuple[SelectedContactDecision', '        contact: ContactScope,\n        allow_completed_replies: bool = False,\n    ) -> tuple[SelectedContactDecision')
+edit(p, '        if any(\n            row["artifact_kind"] == "withdrawal"', '        if not allow_completed_replies and any(\n            row["artifact_kind"] == "withdrawal"')
+edit(p, '''    def validate_in_transaction(
+        self, cur: Any, identity: ProductIdentity, *, preparation_id: str
+    ) -> dict[str, Any]:
+        """Current source in the caller's transaction; no nested connection/commit."""''', '''    def validate_in_transaction(
+        self, cur: Any, identity: ProductIdentity, *, preparation_id: str
+    ) -> dict[str, Any]:
+        return self._validate_preparation(cur, identity, preparation_id=preparation_id)
+
+    def _validate_preparation(
+        self, cur: Any, identity: ProductIdentity, *, preparation_id: str,
+        allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
+        """Replies can only be skipped by the exact already-approved effect owner."""''')
+edit(p, '            contact=public.contact,\n        )\n        self._validate_row(row,', '            contact=public.contact,\n            allow_completed_replies=allow_completed_replies,\n        )\n        self._validate_row(row,')
+edit(p, '''    def validate_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        prepared =''', '''    def validate_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        return self._validate_run(cur, tenant_id=tenant_id, run_id=run_id)
+
+    def _validate_run(
+        self, cur: Any, *, tenant_id: str, run_id: str, allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
+        prepared =''')
+edit(p, '        return self.validate_in_transaction(\n            cur,', '        return self._validate_preparation(\n            cur,')
+edit(p, '            preparation_id=str(prepared["id"]),\n        )\n\n    def _reviewer_actor', '            preparation_id=str(prepared["id"]),\n            allow_completed_replies=allow_completed_replies,\n        )\n\n    def _reviewer_actor')
+edit(p, '''    def validate_approval_in_transaction(
+        self, cur: Any, *, tenant_id: str, approval: Any, reviewer: ProductIdentity
+    ) -> dict[str, Any]:
+        prepared =''', '''    def validate_approval_in_transaction(
+        self, cur: Any, *, tenant_id: str, approval: Any, reviewer: ProductIdentity
+    ) -> dict[str, Any]:
+        return self._validate_approval(cur, tenant_id=tenant_id, approval=approval, reviewer=reviewer)
+
+    def _validate_approval(
+        self, cur: Any, *, tenant_id: str, approval: Any, reviewer: ProductIdentity,
+        allow_completed_replies: bool = False,
+    ) -> dict[str, Any]:
+        prepared =''')
+edit(p, '        prepared = self.validate_run_in_transaction(\n            cur, tenant_id=tenant_id, run_id=str(approval["run_id"])\n        )', '        prepared = self._validate_run(\n            cur, tenant_id=tenant_id, run_id=str(approval["run_id"]),\n            allow_completed_replies=allow_completed_replies,\n        )')
+edit(p, '        prepared = self.validate_approval_in_transaction(\n            cur,\n            tenant_id=claim.tenant_id,', '        prepared = self._validate_approval(\n            cur,\n            tenant_id=claim.tenant_id,\n            allow_completed_replies=True,')
+edit('src/domain/services/manager_contact_selection.py', '            "withdrawn",\n', '            "withdrawn",\n            "question",\n')
+edit('src/infrastructure/outbox/manager_contact_app.py','    AggregatePermanentDispatchError,','    AggregateDispatchAuthorizationDenied,\n    AggregatePermanentDispatchError,')
+edit('src/infrastructure/outbox/manager_contact_app.py','except (ManagerContractConflict, InvalidValue, PermissionDenied, CheckViolation) as exc:', 'except (AggregateDispatchAuthorizationDenied, ManagerContractConflict, InvalidValue, PermissionDenied, CheckViolation) as exc:')
+p='src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql'
+edit(p, "      AND a.target_kind='schedule_vacancy_inquire' AND a.aggregate_payload_hash=p.aggregate_payload_hash", "      AND a.target_kind='schedule_vacancy_inquire' AND a.aggregate_payload_hash=p.aggregate_payload_hash\n      AND a.aggregate_steps=p.aggregate_steps")
+edit(p, "      AND s.payload_hash=p.aggregate_steps->s.step_index->>'payload_hash'", "      AND s.payload_hash=p.aggregate_steps->s.step_index->>'payload_hash'\n      AND s.payload_ref=p.aggregate_steps->s.step_index->>'payload_ref'\n      AND s.idempotency_key=p.aggregate_steps->s.step_index->>'idempotency_key'\n      AND s.lease_expires_at>NEW.observed_at AND o.lease_expires_at>NEW.observed_at")
+edit(p, "      AND (NEW.result='skipped' OR EXISTS (", "      AND EXISTS (SELECT 1 FROM tenant_memberships member JOIN staff employee\n        ON employee.tenant_id=member.tenant_id AND employee.staff_id=member.user_id\n        WHERE member.tenant_id=NEW.tenant_id AND member.user_id=NEW.recipient_id\n          AND member.store_id=NEW.store_id AND member.role='staff' AND member.status='active'\n          AND employee.employment_status='employed')\n      AND (NEW.result='skipped' OR EXISTS (")
+edit(p, '  RETURN NEW;\nEND $$;', '''  IF NEW.result='skipped' AND NOT (
+    (NEW.skip_reason='already_recorded' AND EXISTS (
+      SELECT 1 FROM manager_vacancy_contact_receipts prior WHERE prior.tenant_id=NEW.tenant_id
+        AND prior.vacancy_id=NEW.vacancy_id AND prior.recipient_id=NEW.recipient_id
+        AND prior.phase=NEW.phase AND prior.result='app_available'))
+    OR (NEW.skip_reason='answered' AND EXISTS (
+      SELECT 1 FROM (SELECT artifact_kind,payload FROM schedule_vacancy_artifacts
+        WHERE tenant_id=NEW.tenant_id AND vacancy_id=NEW.vacancy_id
+          AND subject_staff_id=NEW.recipient_id AND artifact_kind IN ('candidate_response','withdrawal')
+        ORDER BY created_at DESC,id DESC LIMIT 1) latest
+      WHERE latest.artifact_kind='withdrawal'
+        OR latest.payload->>'response' IN ('available','partially_available','unavailable','question')))
+    OR (NEW.phase='followup' AND NEW.skip_reason='initial_unavailable' AND NOT EXISTS (
+      SELECT 1 FROM manager_vacancy_contact_receipts prior WHERE prior.tenant_id=NEW.tenant_id
+        AND prior.vacancy_id=NEW.vacancy_id AND prior.recipient_id=NEW.recipient_id
+        AND prior.phase='initial' AND prior.result='app_available'))
+    OR (NEW.phase='followup' AND NEW.skip_reason='initial_too_late' AND EXISTS (
+      SELECT 1 FROM manager_vacancy_contact_receipts prior
+        JOIN manager_vacancy_contact_preparations p ON p.tenant_id=NEW.tenant_id AND p.id=NEW.preparation_id
+      WHERE prior.tenant_id=NEW.tenant_id AND prior.vacancy_id=NEW.vacancy_id
+        AND prior.recipient_id=NEW.recipient_id AND prior.phase='initial' AND prior.result='app_available'
+        AND prior.published_at >= (p.manager_contact_preview->'contact'->>'followup_at')::timestamptz))
+  ) THEN
+    RAISE EXCEPTION 'contact skip has no exact current no-contact evidence' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;''')
+print('Applied effect-only reply skip with full current source/approval checks and exact DB no-contact evidence')

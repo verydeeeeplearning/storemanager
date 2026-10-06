@@ -1,0 +1,37 @@
+from pathlib import Path
+root=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base=Path('/Users/second_brain/Documents/Codex/2026-10-06/task')
+p=root/'src/infrastructure/persistence/manager_contact_links.py'
+s=p.read_text();assert 'def has_started_contact_work' not in s
+p.write_text(s+(base/'contact-started-proof.txt').read_text())
+p=root/'src/infrastructure/runtime/manager_case_control.py';s=p.read_text()
+s=s.replace('from uuid import UUID','from uuid import NAMESPACE_URL, UUID, uuid5',1)
+s=s.replace('from src.domain.value_objects.manager import CancelOutcome','from src.domain.value_objects.manager import CancelOutcome, CaseLifecycle',1)
+s=s.replace('from src.infrastructure.persistence.manager_contact_links import read_contact_authorities','from src.infrastructure.persistence.manager_contact_links import (\n    has_started_contact_work,\n    read_contact_authorities,\n)',1)
+a='                contact = read_contact_authorities(cur, case)\n';assert a in s
+s=s.replace(a,a+'                contact_started = has_started_contact_work(cur, case)\n',1)
+a='                    and not case.receipt_refs\n';assert a in s
+s=s.replace(a,a+'                    and not contact_started\n',1)
+a='                target = select_case_control_target(\n';assert a in s
+b='''                if case.lifecycle is CaseLifecycle.DETECTED and contact_started:
+                    # Actual approved work has started. Preserve both legal audited
+                    # transitions in this same authority cancellation transaction.
+                    started = transition_manager_case(
+                        case=case,
+                        expected_tenant_id=scope.tenant_id,
+                        expected_store_id=store_id,
+                        target=CaseLifecycle.ASSESSING,
+                        event_id=str(uuid5(NAMESPACE_URL, f"contact-started:{event_id}")),
+                        idempotency_key=f"contact-started:{idempotency_key}",
+                        actor_type="product_user",
+                        actor_ref=actor_ref,
+                        occurred_at=occurred_at,
+                        evidence_refs=("manager-contact:canonical-started",),
+                    )
+                    case = self._cases.compare_and_set_in_transaction(
+                        cur, started, expected_version, scope, store_id=store_id
+                    )
+                    expected_version = case.version
+'''
+s=s.replace(a,b+a,1)
+p.write_text(s)

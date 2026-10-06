@@ -1,0 +1,80 @@
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_actual_case_stop_after_publication_keeps_content_and_cancels_followups[contact_source0] _
+
+staged_contact = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...e2-4a19-9660-aad2e66c3d71'), 'auth_type': 'on_behalf_of'}, api=<starlette.testclient.TestClient object at 0x114dc9260>)
+
+    def test_actual_case_stop_after_publication_keeps_content_and_cancels_followups(staged_contact):
+        item = staged_contact
+        resume(item)
+        worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+        assert worker.dispatch(item.scope, worker_id="contact-app:initial-before-stop") == 2
+        before = item.admin.execute(
+            "SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)
+        ).fetchone()
+        assert before["lifecycle"] == "detected"
+        stopped = _stop(item.source)
+        assert stopped.status_code == 200, stopped.text
+        after = item.admin.execute(
+            "SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)
+        ).fetchone()
+>       assert after["lifecycle"] == "needs_takeover" and after["version"] == before["version"] + 2
+E       AssertionError: assert ('cancelled' == 'needs_takeover'
+E         
+E         - needs_takeover
+E         + cancelled)
+
+test/integration/test_manager_contact_app_delivery_pg.py:630: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:24:09.229809+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents", "method": "GET", "duration_ms": 82, "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T05:24:09.230417+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=d13501d6-b0bf-436d-9166-081789ca3637 \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:24:09.305185+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/intents/confirm", "method": "POST", "duration_ms": 74, "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T05:24:09.305801+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=d13501d6-b0bf-436d-9166-081789ca3637 "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:24:09.731451+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/approvals/approval:4bcabb06-ab56-455f-8dbe-4b3cf1453810/decision", "method": "POST", "duration_ms": 54, "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T05:24:09.732076+00:00", "message": "HTTP Request: POST http://testserver/v1/approvals/approval:4bcabb06-ab56-455f-8dbe-4b3cf1453810/decision \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:24:10.223159+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db", "method": "GET", "duration_ms": 45, "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T05:24:10.224381+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T05:24:10.286647+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "path": "/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db/stop", "method": "POST", "duration_ms": 61, "status": 200, "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T05:24:10.287258+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db/stop \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/approvals/approval:4bcabb06-ab56-455f-8dbe-4b3cf1453810/decision "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/cases/0b06d189-ebc0-5e5d-9d85-1fd0b17d05db/stop "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.61s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_same_transaction_cannot_forge_postcommit_availability[contact_source0]
+3.00s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_postcommit_observation_failure_preserves_content_as_unknown_without_retry[contact_source0]
+2.91s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_case_stop_after_publication_keeps_content_and_cancels_followups[contact_source0]
+0.61s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_case_stop_after_publication_keeps_content_and_cancels_followups[contact_source0]
+0.50s call     test/integration/test_manager_contact_app_delivery_pg.py::test_postcommit_observation_failure_preserves_content_as_unknown_without_retry[contact_source0]
+0.23s call     test/integration/test_manager_contact_app_delivery_pg.py::test_same_transaction_cannot_forge_postcommit_availability[contact_source0]
+
+(3 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_case_stop_after_publication_keeps_content_and_cancels_followups[contact_source0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111d545c0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x111d545c0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

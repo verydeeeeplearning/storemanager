@@ -1,0 +1,9 @@
+{
+  "message_id": "838c94a3-8a83-40da-95ca-e944cd01ae3e",
+  "processing_status": "completed",
+  "stages": [
+    "interpret",
+    "plan"
+  ],
+  "fixed_model_only": true
+}

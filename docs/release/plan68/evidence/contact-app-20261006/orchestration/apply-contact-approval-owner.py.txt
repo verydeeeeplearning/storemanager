@@ -1,0 +1,160 @@
+from pathlib import Path
+
+ROOT = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+
+def replace(path, old, new):
+    p = ROOT / path
+    s = p.read_text()
+    assert s.count(old) == 1, (path, s.count(old), old[:100])
+    p.write_text(s.replace(old, new))
+
+marker = ROOT / 'src/domain/services/manager_contact_markers.py'
+assert not marker.exists()
+marker.write_text('''"""Recognize reserved inquiry envelopes even when their public scope is missing."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from src.domain.services.manager_contact_delivery import CONTACT_DELIVERY_TOOL, INQUIRY_POLICY_TOOL
+
+
+def is_manager_contact_approval(value: Mapping[str, Any]) -> bool:
+    steps = value.get("aggregate_steps")
+    return (
+        value.get("manager_contact_preview") is not None
+        or value.get("manager_contact_semantic_hash") is not None
+        or str(value.get("preview_ref", "")).startswith("manager-contact:")
+        or value.get("tool_name") == INQUIRY_POLICY_TOOL
+        or value.get("target_kind") == INQUIRY_POLICY_TOOL
+        or (
+            isinstance(steps, list)
+            and any(isinstance(step, Mapping) and step.get("tool_name") == CONTACT_DELIVERY_TOOL for step in steps)
+        )
+    )
+''')
+
+owner = 'src/infrastructure/persistence/manager_contact_preparations.py'
+replace(owner, 'from src.domain.services.manager_contact_delivery import inquiry_steps', '''from src.domain.services.approval_proposal_identity import AGENT_PROPOSER_ACTOR_ID
+from src.domain.services.manager_contact_delivery import INQUIRY_POLICY_TOOL, inquiry_steps
+from src.domain.services.manager_contact_markers import is_manager_contact_approval''')
+replace(owner, '''    def lock_case_for_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        """Immutable link lookup, then Case-first prefix before approval/outbox locks."""''', '''    def _linked_preparation_for_run(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        """Read the immutable run link before acquiring any mutable execution row."""''')
+replace(owner, '''            raise PermissionDenied("contact run frozen authority differs")
+        cur.execute(''', '''            raise PermissionDenied("contact run frozen authority differs")
+        return dict(prepared)
+
+    def lock_case_for_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        """Case-first prefix before approval, run and outbox locks."""
+        prepared = self._linked_preparation_for_run(cur, tenant_id=tenant_id, run_id=run_id)
+        cur.execute(''')
+methods = Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact-review-owner-methods.txt').read_text()
+replace(owner, '    def validate_staging_in_transaction(\n', methods + '    def validate_staging_in_transaction(\n')
+
+reader = 'src/infrastructure/kernel/approval_reader.py'
+replace(reader, 'from src.domain.errors import InvalidValue, PermissionDenied', '''from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.manager_contact_markers import is_manager_contact_approval''')
+replace(reader, 'ConnFactory = Callable[[], Connection]', '''from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+
+ConnFactory = Callable[[], Connection]''')
+replace(reader, 'if str(value.get("preview_ref", "")).startswith("manager-contact:"):', 'if is_manager_contact_approval(value):')
+# Only the processor constructor is replaced; other readers retain their contract.
+replace(reader, '''class PostgresApprovalProcessor:''', '''class PostgresApprovalProcessor:''')
+p = ROOT / reader
+s = p.read_text()
+offset = s.index('class PostgresApprovalProcessor:')
+head, tail = s[:offset], s[offset:]
+old = '''    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory'''
+assert tail.count(old) == 1
+tail = tail.replace(old, '''    def __init__(
+        self, conn_factory: ConnFactory, *,
+        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_reviewer: ProductIdentity | None = None,
+    ) -> None:
+        if manager_contact_owner is not None and not isinstance(manager_contact_owner, PostgresManagerContactPreparations):
+            raise PermissionDenied("contact approval needs the actual current-source owner")
+        self._connect = conn_factory
+        self._manager_contact_owner = manager_contact_owner
+        self._manager_contact_reviewer = manager_contact_reviewer''')
+p.write_text(head + tail)
+replace(reader, '''                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "''', '''                if self._manager_contact_owner is not None:
+                    reviewer = self._manager_contact_reviewer
+                    if reviewer is None or reviewer.actor_id != approver.id or reviewer.tenant_id != scope.tenant_id:
+                        raise PermissionDenied("contact reviewer differs from the verified approver")
+                    self._manager_contact_owner.lock_case_for_approval_in_transaction(
+                        cur, tenant_id=scope.tenant_id, approval_id=approval_request_id, reviewer=reviewer
+                    )
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "caller_actor_id, auth_type, target_kind, target_id, "''')
+replace(reader, '''                # Interim barrier: a generic callback cannot supply contact authority.
+                # Keep approval closed until the trusted source and Case-first lock
+                # prefix are wired; partial/forged markers cannot become legacy rows.
+                if approval_status == "approved" and (
+                    approval.get("manager_contact_preview") is not None
+                    or approval.get("manager_contact_semantic_hash") is not None
+                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
+                ):
+                    raise ApprovalStateConflict("manager contact approval is not enabled")''', '''                # Reserved inquiry envelopes require the actual source owner. An
+                # arbitrary callback or missing public marker never grants authority.
+                if approval_status == "approved" and is_manager_contact_approval(approval):
+                    if self._manager_contact_owner is None or self._manager_contact_reviewer is None:
+                        raise ApprovalStateConflict("manager contact approval is not enabled")
+                    try:
+                        self._manager_contact_owner.validate_approval_in_transaction(
+                            cur, tenant_id=scope.tenant_id, approval=approval, reviewer=self._manager_contact_reviewer
+                        )
+                    except (ManagerContractConflict, InvalidValue) as exc:
+                        raise ApprovalStateConflict("manager contact approval inputs changed; create a new review") from exc''')
+
+service = 'src/infrastructure/api/product_approvals.py'
+replace(service, 'from src.infrastructure.persistence.tenant_scope import GucTenantScope', '''from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+from src.infrastructure.persistence.tenant_scope import GucTenantScope''')
+replace(service, '''        manager_contact_review_guard: Callable[''', '''        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_review_guard: Callable[''')
+replace(service, '''        self._connect = conn_factory
+        self._manager_contact_review_guard = manager_contact_review_guard''', '''        if manager_contact_owner is not None and not isinstance(manager_contact_owner, PostgresManagerContactPreparations):
+            raise PermissionDenied("contact review needs the actual current-source owner")
+        self._connect = conn_factory
+        self._manager_contact_review_guard = manager_contact_review_guard
+        self._manager_contact_owner = manager_contact_owner''')
+replace(service, '''                            if self._manager_contact_review_guard is None:
+                                raise PermissionDenied(
+                                    "current contact review guard is unavailable"
+                                )
+                            self._manager_contact_review_guard(cur, identity, contact_preview)''', '''                            if self._manager_contact_owner is not None:
+                                self._manager_contact_owner.validate_review_in_transaction(
+                                    cur, identity, str(row["id"]).removeprefix("approval:")
+                                )
+                            elif self._manager_contact_review_guard is not None:
+                                self._manager_contact_review_guard(cur, identity, contact_preview)
+                            else:
+                                raise PermissionDenied("current contact review guard is unavailable")''')
+replace(service, '''                if contact_preview is not None:
+                    if self._manager_contact_review_guard is None:''', '''                if contact_preview is not None and self._manager_contact_owner is None:
+                    if self._manager_contact_review_guard is None:''')
+replace(service, '        processor = PostgresApprovalProcessor(self._connect)', '''        processor = PostgresApprovalProcessor(
+            self._connect, manager_contact_owner=self._manager_contact_owner,
+            manager_contact_reviewer=identity if self._manager_contact_owner is not None else None,
+        )''')
+
+parts = 'src/infrastructure/composition/parts.py'
+replace(parts, '''    from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+
+    return PostgresProductApprovalService(lambda: psycopg.connect(dsn))''', '''    from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+
+    connect = lambda: psycopg.connect(dsn)
+    schedules = PostgresScheduleService(connect)
+    owner = build_manager_contact_preparations(conn_factory=connect, schedules=schedules)
+    return PostgresProductApprovalService(connect, manager_contact_owner=owner)''')
+print('Applied actual current-source contact reviewer and Case-first atomic approval owner; dispatch remains closed.')

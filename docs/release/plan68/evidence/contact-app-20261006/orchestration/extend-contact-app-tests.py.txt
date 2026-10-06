@@ -1,0 +1,100 @@
+from pathlib import Path
+repo=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=repo/'test/integration/test_manager_contact_preparation_pg.py'
+s=p.read_text(); assert 'def inquiry(contact_source):' in s
+s=s.replace('def inquiry(contact_source):','def inquiry(contact_source, request):')
+s=s.replace('        now + timedelta(minutes=30),','        now + timedelta(seconds=request.param["followup_seconds"])\n        if isinstance(getattr(request, "param", None), dict)\n        else now + timedelta(minutes=30),')
+p.write_text(s)
+p=repo/'test/integration/test_manager_contact_app_delivery_pg.py'
+s=p.read_text(); s=s.replace('from dataclasses import replace','from dataclasses import replace\nfrom threading import Event\nfrom time import monotonic\n\nfrom psycopg.errors import CheckViolation, InsufficientPrivilege\nfrom psycopg.rows import dict_row\nfrom src.infrastructure.persistence.tenant_scope import GucTenantScope\nfrom test.integration.test_manager_contact_source_transaction_pg import _publish, _stop')
+s += '''
+
+def wait_until_reviewed_due(item):
+    limit = monotonic() + 35
+    while item.admin.execute("SELECT clock_timestamp() AS now").fetchone()["now"] < item.contact.followup_at:
+        assert monotonic() < limit, "actual database clock did not reach the reviewed due time"
+        Event().wait(0.05)
+
+
+@pytest.mark.parametrize("inquiry", [{"followup_seconds": 12}], indirect=True)
+@pytest.mark.parametrize("reply", [None, "available", "question"])
+def test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart(staged_contact, reply):
+    item = staged_contact
+    resume(item)
+    worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert worker.dispatch(item.scope, worker_id="contact-app:initial") == 2
+    assert worker.dispatch(item.scope, worker_id="contact-app:early") == 0
+    if reply is not None:
+        response = staff_api(item, item.recipients[0]).post(
+            f"/v1/vacancies/{item.vacancy}/responses/me",
+            headers={"Authorization": "Bearer staff"},
+            json={"response":reply, "idempotency_key":"contact-app:own-response"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["artifact_kind"] == "candidate_response"
+    wait_until_reviewed_due(item)
+    restarted = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert restarted.dispatch(item.scope, worker_id="contact-app:followup") == 2
+    receipts = item.admin.execute(
+        "SELECT recipient_id,phase,result,skip_reason,published_at FROM manager_vacancy_contact_receipts ORDER BY recipient_id,phase"
+    ).fetchall()
+    assert len(receipts) == 4
+    expected_visible = 4 if reply is None else 3
+    assert sum(row["result"]=="app_available" for row in receipts) == expected_visible
+    for recipient in item.recipients:
+        initial = next(row for row in receipts if row["recipient_id"]==recipient and row["phase"]=="initial")
+        followup = next(row for row in receipts if row["recipient_id"]==recipient and row["phase"]=="followup")
+        assert initial["published_at"] < item.contact.followup_at
+        if reply is not None and recipient == item.recipients[0]:
+            assert followup["result"]=="skipped" and followup["skip_reason"]=="answered"
+            assert followup["published_at"] is None
+        else:
+            assert followup["result"]=="app_available" and followup["published_at"]>=item.contact.followup_at
+    assert restarted.dispatch(item.scope, worker_id="contact-app:retry") == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == expected_visible
+
+
+@pytest.mark.parametrize("change", ["source", "stop", "caller_revoked", "approver_revoked", "recipient_revoked", "recipient_resigned", "tool_revoked"])
+def test_current_authority_changes_before_actual_app_effect_create_no_content(staged_contact, change):
+    item = staged_contact
+    resume(item)
+    if change == "source":
+        _publish(item.source)
+    elif change == "stop":
+        stopped = _stop(item.source)
+        assert stopped.status_code == 200, stopped.text
+    elif change in {"caller_revoked", "approver_revoked"}:
+        actor = item.owner.actor_id if change == "caller_revoked" else str(item.approval["decided_by"] or item.owner.actor_id)
+        item.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (actor,))
+    elif change == "recipient_revoked":
+        item.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (item.recipients[0],))
+    elif change == "recipient_resigned":
+        item.admin.execute("UPDATE staff SET employment_status='resigned' WHERE staff_id=%s", (item.recipients[0],))
+    else:
+        item.admin.execute("UPDATE tenant_policies SET allowed_tools=ARRAY['manager_schedule_context'] WHERE tenant_id=%s", (item.owner.tenant_id,))
+    worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert worker.dispatch(item.scope, worker_id="contact-app:changed") == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts").fetchone()["n"] == 0
+
+
+def test_staff_receipt_rls_is_own_read_only_and_revocation_is_immediate(staged_contact):
+    item = staged_contact
+    resume(item)
+    assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope, worker_id="contact-app:rls") == 2
+    staff_id = item.recipients[0]
+    with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        GucTenantScope(item.owner.tenant_id, staff_id, "staff").apply(conn)
+        rows = cur.execute("SELECT * FROM manager_vacancy_contact_receipts").fetchall()
+        assert len(rows)==1 and rows[0]["recipient_id"]==staff_id
+    item.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (staff_id,))
+    with item.source.env["app"]() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        GucTenantScope(item.owner.tenant_id, staff_id, "staff").apply(conn)
+        assert cur.execute("SELECT * FROM manager_vacancy_contact_receipts").fetchall()==[]
+    with pytest.raises(InsufficientPrivilege), item.source.env["app"]() as conn, conn.transaction():
+        GucTenantScope(item.owner.tenant_id, item.owner.actor_id, "owner").apply(conn)
+        conn.execute("DELETE FROM manager_vacancy_contact_receipts")
+    with pytest.raises(CheckViolation):
+        item.admin.execute("UPDATE manager_vacancy_contact_receipts SET published_at=clock_timestamp()")
+'''
+p.write_text(s)

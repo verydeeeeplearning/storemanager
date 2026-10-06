@@ -1,0 +1,64 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[contact_source0] _
+
+linked_inquiry = namespace(source=namespace(env={'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConvers...t 0x10fbf42d0>, scope=GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None))
+
+    def test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners(
+        linked_inquiry,
+    ):
+        item = linked_inquiry
+        service = parts.build_schedule_service(runtime_gateway=item.gateway)
+        assert service is not None
+        api = client(item, service=service)
+        response = post(api, item)
+        assert response.status_code == 201, response.text
+        queued = response.json()
+>       assert queued["runtime_linkage_status"] == "queued"
+E       AssertionError: assert 'unavailable' == 'queued'
+E         
+E         - queued
+E         + unavailable
+
+test/integration/test_manager_contact_app_delivery_pg.py:427: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:59:05.142208+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "path": "/v1/manager/intents", "duration_ms": 82, "method": "GET", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:59:05.142972+00:00", "message": "HTTP Request: GET http://testserver/v1/manager/intents?message_id=5d453a34-7311-44e0-b826-951a0b07768b \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+{"severity": "INFO", "time": "2026-10-06T04:59:05.229087+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 200, "path": "/v1/manager/intents/confirm", "duration_ms": 85, "method": "POST", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:59:05.229767+00:00", "message": "HTTP Request: POST http://testserver/v1/manager/intents/confirm \"HTTP/1.1 200 OK\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log setup ------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/v1/manager/intents?message_id=5d453a34-7311-44e0-b826-951a0b07768b "HTTP/1.1 200 OK"
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/manager/intents/confirm "HTTP/1.1 200 OK"
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T04:59:05.556575+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "status": 201, "path": "/v1/vacancies/9f40e301-4a87-4ef5-aed9-251c98920277/contact-preparations", "duration_ms": 120, "method": "POST", "event": "http_access"}
+{"severity": "INFO", "time": "2026-10-06T04:59:05.557221+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/9f40e301-4a87-4ef5-aed9-251c98920277/contact-preparations \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     storeos.api:internal_surface.py:123 access
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/9f40e301-4a87-4ef5-aed9-251c98920277/contact-preparations "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.33s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[contact_source0]
+0.23s call     test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[contact_source0]
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_contact_app_delivery_pg.py::test_actual_product_http_entry_links_and_reaches_staff_app_through_normal_owners[contact_source0]
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f5be560>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10f5be560>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

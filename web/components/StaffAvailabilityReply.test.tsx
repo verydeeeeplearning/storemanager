@@ -295,3 +295,16 @@ describe('PLAN68 own recorded review result', () => {
     expect(fetch.mock.calls[0][0]).toBe(`/api/vacancies/${id}/me`);
   });
 });
+
+
+it('shows the own approved APP body with publication time and keeps response controls', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json(projection({ contact_messages: [{ id, phase: 'initial',
+    message: '가능한 시간을 응답해 주세요.', channel: 'app', sender_label: '점주 요청',
+    availability_state: 'available', published_at: '2026-10-05T11:00:00+09:00' }] }))));
+  render(<StaffAvailabilityReply vacancyId={id} />);
+  await screen.findByRole('heading', { name: '점주 요청' });
+  expect(screen.getByText('가능한 시간을 응답해 주세요.')).toBeTruthy();
+  expect(screen.getByText(/게시:/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: '가능' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.queryByText(/읽음|열람 완료/)).toBeNull();
+});

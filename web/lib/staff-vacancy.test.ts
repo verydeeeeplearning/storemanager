@@ -123,3 +123,23 @@ describe('PLAN68 employee review outcome is narrow and tied to a current own req
     expect(parseStaffVacancy(envelope({ objection_state: 'reviewed' }), id)).toMatchObject({ reviewOutcome: null, reviewRef: null });
   });
 });
+
+
+describe('own APP contact content', () => {
+  const message = { id, phase: 'initial', channel: 'app', message: '가능한 시간을 응답해 주세요.',
+    sender_label: '점주 요청', published_at: '2026-10-05T11:00:00+09:00', availability_state: 'available' };
+  it('extracts actual published content and discards unknown private fields', () => {
+    const result = parseStaffVacancy(envelope({ contact_messages: [{ ...message, private_reason: 'hidden' }] }), id);
+    expect(result?.contactMessages).toEqual([{ id, phase: 'initial', message: message.message,
+      senderLabel: '점주 요청', publishedAt: message.published_at }]);
+    expect(JSON.stringify(result)).not.toContain('hidden');
+  });
+  it.each([{ availability_state: 'queued' }, { channel: 'sms' }, { published_at: null },
+    { published_at: '2026-10-05T13:00:00+09:00' }, { phase: 'third' }, { phase: ['initial'] }, { message: '' }, { sender_label: '타인' }])('refuses unavailable or malformed contact %j', (changed) => {
+    expect(parseStaffVacancy(envelope({ contact_messages: [{ ...message, ...changed }] }), id)).toBeNull();
+  });
+  it('refuses duplicate phases or more than the bounded initial and followup messages', () => {
+    expect(parseStaffVacancy(envelope({ contact_messages: [message,message] }), id)).toBeNull();
+    expect(parseStaffVacancy(envelope({ contact_messages: [message,message,message] }), id)).toBeNull();
+  });
+});

@@ -1,0 +1,108 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+p=r/'test/integration/test_manager_contact_app_delivery_pg.py'
+s=p.read_text();s=s.replace('from src.infrastructure.persistence.tenant_scope import GucTenantScope','''from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaToolRegistry, AggregateSagaWorker
+from test.integration.test_manager_contact_preparation_pg import prepare
+from test.integration.test_manager_contact_runtime_link_pg import attach''')
+s+='''
+
+def test_new_normal_preparation_cannot_republish_the_same_vacancy_recipient_phase(staged_contact):
+    item = staged_contact
+    resume(item)
+    worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert worker.dispatch(item.scope, worker_id="contact-app:first") == 2
+    item.preparation = prepare(item, key="contact-app:second-preparation")
+    item.link = attach(item)
+    (claim,) = item.queue.claim_due("contact-app:second-stage", item.scope, limit=1)
+    outcome = item.driver(claim, item.scope)
+    assert outcome.termination_reason=="waiting_approval"
+    _settle(item.queue, claim, item.scope, outcome)
+    item.approval = item.admin.execute("SELECT * FROM approval_requests WHERE run_id=%s", (item.link["run_id"],)).fetchone()
+    resume(item)
+    assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope, worker_id="contact-app:second") == 2
+    rows = item.admin.execute("SELECT phase,result,skip_reason FROM manager_vacancy_contact_receipts ORDER BY result").fetchall()
+    assert len(rows)==4
+    assert sum(row["result"]=="app_available" for row in rows)==2
+    assert sum(row["result"]=="skipped" and row["skip_reason"]=="already_recorded" for row in rows)==2
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==2
+
+
+@pytest.mark.parametrize("change", ["caller_revoked", "recipient_revoked", "receipt_insert_failure"])
+def test_actual_change_after_started_claim_rolls_back_app_content_without_unknown_effect(staged_contact, change):
+    item = staged_contact
+    resume(item)
+    owned = parts.build_aggregate_saga_worker(item.source.env["app"])
+    called = False
+    def effect(claim, scope):
+        nonlocal called
+        if not called:
+            called = True
+            actual = item.admin.execute("SELECT started_at,status FROM approved_action_steps WHERE step_id=%s", (claim.step_id,)).fetchone()
+            assert actual["started_at"] is not None and actual["status"]=="leased"
+            if change in {"caller_revoked", "recipient_revoked"}:
+                actor = item.owner.actor_id if change=="caller_revoked" else item.recipients[0]
+                item.admin.execute("UPDATE tenant_memberships SET status='revoked' WHERE user_id=%s", (actor,))
+            else:
+                item.admin.execute("CREATE FUNCTION public.synthetic_contact_receipt_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic rollback proof' USING ERRCODE='23514'; END $$")
+                item.admin.execute("CREATE TRIGGER synthetic_contact_receipt_failure BEFORE INSERT ON manager_vacancy_contact_receipts FOR EACH ROW EXECUTE FUNCTION public.synthetic_contact_receipt_failure()")
+        spec = owned._registry.resolve(claim)
+        assert spec is not None
+        return spec.handler(claim,scope)
+    registry = AggregateSagaToolRegistry(replace(spec, handler=effect) if spec.tool_name=="manager_vacancy_contact" else spec for spec in owned._registry._bindings.values())
+    worker = AggregateSagaWorker(owned._service,registry,owned._authorizer)
+    try:
+        assert worker.dispatch(item.scope, worker_id="contact-app:effect-gap")==0
+        assert called
+        assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"]==0
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts").fetchone()["n"]==0
+        states = item.admin.execute("SELECT status FROM approved_action_steps WHERE started_at IS NOT NULL").fetchall()
+        assert states and all(row["status"]=="failed" for row in states)
+    finally:
+        if change=="receipt_insert_failure":
+            item.admin.execute("DROP TRIGGER IF EXISTS synthetic_contact_receipt_failure ON manager_vacancy_contact_receipts")
+            item.admin.execute("DROP FUNCTION IF EXISTS public.synthetic_contact_receipt_failure()")
+'''
+p.write_text(s)
+# Real registered default publisher remains the only authority; the test wrapper inserts an actual boundary change.
+for name in ['web/lib/staff-vacancy.test.ts','web/components/StaffAvailabilityReply.test.tsx']:
+ p=r/name;s=p.read_text()
+ if '/lib/' in name:
+  s+='''
+
+describe('own APP contact content', () => {
+  const message = { id, phase: 'initial', channel: 'app', message: '가능한 시간을 응답해 주세요.',
+    sender_label: '점주 요청', published_at: '2026-10-05T11:00:00+09:00', availability_state: 'available' };
+  it('extracts actual published content and discards unknown private fields', () => {
+    const result = parseStaffVacancy(envelope({ contact_messages: [{ ...message, private_reason: 'hidden' }] }), id);
+    expect(result?.contactMessages).toEqual([{ id, phase: 'initial', message: message.message,
+      senderLabel: '점주 요청', publishedAt: message.published_at }]);
+    expect(JSON.stringify(result)).not.toContain('hidden');
+  });
+  it.each([{ availability_state: 'queued' }, { channel: 'sms' }, { published_at: null },
+    { published_at: '2026-10-05T13:00:00+09:00' }, { phase: 'third' }, { message: '' }, { sender_label: '타인' }])('refuses unavailable or malformed contact %j', (changed) => {
+    expect(parseStaffVacancy(envelope({ contact_messages: [{ ...message, ...changed }] }), id)).toBeNull();
+  });
+  it('refuses duplicate phases or more than the bounded initial and followup messages', () => {
+    expect(parseStaffVacancy(envelope({ contact_messages: [message,message] }), id)).toBeNull();
+    expect(parseStaffVacancy(envelope({ contact_messages: [message,message,message] }), id)).toBeNull();
+  });
+});
+'''
+ else:
+  s+='''
+
+it('shows the own approved APP body with publication time and keeps response controls', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json(projection({ contact_messages: [{ id, phase: 'initial',
+    message: '가능한 시간을 응답해 주세요.', channel: 'app', sender_label: '점주 요청',
+    availability_state: 'available', published_at: '2026-10-05T11:00:00+09:00' }] }))));
+  render(<StaffAvailabilityReply vacancyId={id} />);
+  await screen.findByRole('heading', { name: '점주 요청' });
+  expect(screen.getByText('가능한 시간을 응답해 주세요.')).toBeVisible();
+  expect(screen.getByText(/게시:/)).toBeVisible();
+  expect(screen.getByRole('button', { name: '가능' })).toBeEnabled();
+  expect(screen.queryByText(/읽음|열람 완료/)).toBeNull();
+});
+'''
+ p.write_text(s)
+print('Added canonical cross-preparation counters, actual started/effect gap rollback, and own content UI RED')

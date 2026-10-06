@@ -1,0 +1,108 @@
+
+> naega-store-manager-e2e@0.1.0 verify:static /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 126 packages in 2ms
+E501 Line too long (101 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:553:101
+    |
+551 |     finally:
+552 |         item.admin.execute(
+553 |             "DROP TRIGGER synthetic_same_transaction_observation ON manager_vacancy_contact_receipts"
+    |                                                                                                     ^
+554 |         )
+555 |         item.admin.execute("DROP FUNCTION app.synthetic_same_transaction_observation()")
+    |
+
+E501 Line too long (105 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:580:101
+    |
+578 |         assert (
+579 |             item.admin.execute(
+580 |                 "SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'"
+    |                                                                                                     ^^^^^
+581 |             ).fetchone()["n"]
+582 |             == 1
+    |
+
+E501 Line too long (109 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:619:101
+    |
+617 |     finally:
+618 |         item.admin.execute(
+619 |             "DROP TRIGGER synthetic_observation_failure ON manager_vacancy_contact_availability_observations"
+    |                                                                                                     ^^^^^^^^^
+620 |         )
+621 |         item.admin.execute("DROP FUNCTION app.synthetic_observation_failure()")
+    |
+
+E501 Line too long (101 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:641:101
+    |
+639 |     assert (
+640 |         item.admin.execute(
+641 |             "SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'"
+    |                                                                                                     ^
+642 |         ).fetchone()["n"]
+643 |         == 2
+    |
+
+E501 Line too long (120 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:698:101
+    |
+696 |         assert (
+697 |             item.admin.execute(
+698 |                 "SELECT count(*) AS n FROM approved_action_steps WHERE status='pending' AND cancel_requested_at IS NULL"
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^
+699 |             ).fetchone()["n"]
+700 |             == 2
+    |
+
+E501 Line too long (105 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:708:101
+    |
+706 |         assert (
+707 |             item.admin.execute(
+708 |                 "SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'"
+    |                                                                                                     ^^^^^
+709 |             ).fetchone()["n"]
+710 |             == 2
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> test/integration/test_manager_contact_app_delivery_pg.py:767:5
+    |
+766 |   def test_real_publication_transaction_precedes_competing_stop(staged_contact, monkeypatch):
+767 | /     from concurrent.futures import ThreadPoolExecutor
+768 | |     from src.infrastructure.api.schedules import PostgresScheduleService
+    | |________________________________________________________________________^
+769 |
+770 |       item = staged_contact
+    |
+help: Organize imports
+
+E501 Line too long (115 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:799:101
+    |
+797 |             while monotonic() < deadline:
+798 |                 if item.admin.execute(
+799 |                     "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE %s=ANY(pg_blocking_pids(pid))) AS blocked",
+    |                                                                                                     ^^^^^^^^^^^^^^^
+800 |                     (seen["pid"],),
+801 |                 ).fetchone()["blocked"]:
+    |
+
+E501 Line too long (101 > 100)
+   --> test/integration/test_manager_contact_app_delivery_pg.py:830:101
+    |
+828 |     assert (
+829 |         item.admin.execute(
+830 |             "SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'"
+    |                                                                                                     ^
+831 |         ).fetchone()["n"]
+832 |         == 1
+    |
+
+Found 9 errors.
+[*] 1 fixable with the `--fix` option.
+ ELIFECYCLE  Command failed with exit code 1.

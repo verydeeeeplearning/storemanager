@@ -1,0 +1,39 @@
+from pathlib import Path
+r=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+def edit(path, old, new):
+ p=r/path;s=p.read_text();assert s.count(old)==1,(path,s.count(old));p.write_text(s.replace(old,new))
+edit('src/infrastructure/api/schedules.py', '    contact_messages: tuple[VacancyContactMessageDTO, ...] = ()', '    contact_messages: tuple[VacancyContactMessageDTO, ...] = Field(default=(), max_length=2)')
+edit('web/lib/staff-vacancy.ts', '  responseState: Self[\'response_state\'];', '''  responseState: Self['response_state'];
+  contactMessages: { id: string; phase: 'initial' | 'followup'; message: string; senderLabel: '점주 요청'; publishedAt: string }[];''')
+edit('web/lib/staff-vacancy.ts','  return {\n    availableWindows, vacancyId,', '''  const messages = data.contact_messages ?? [];
+  if (!Array.isArray(messages) || messages.length > 2) return null;
+  const contactMessages: StaffVacancyRequest['contactMessages'] = [];
+  for (const message of messages) {
+    if (!record(message) || !uuid(message.id) || !['initial', 'followup'].includes(String(message.phase))
+      || message.channel !== 'app' || message.availability_state !== 'available'
+      || message.sender_label !== '점주 요청' || !time(message.published_at)
+      || Date.parse(message.published_at) > Date.parse(value.projection_as_of)
+      || typeof message.message !== 'string' || !message.message.trim() || message.message.length > 2000
+      || contactMessages.some((item) => item.id === message.id || item.phase === message.phase)) return null;
+    contactMessages.push({ id: message.id, phase: message.phase as 'initial' | 'followup',
+      message: message.message, senderLabel: '점주 요청', publishedAt: message.published_at });
+  }
+  return {
+    contactMessages, availableWindows, vacancyId,''')
+edit('web/components/StaffAvailabilityReply.tsx', '              <p>{responseLabels[request.responseState]}</p>', '''              {request.contactMessages.map((contact) => <article key={contact.id} className="staff-contact-message">
+                <h3>{contact.phase === 'initial' ? contact.senderLabel : '점주 추가 확인 요청'}</h3>
+                <p className="staff-contact-body">{contact.message}</p>
+                <p className="reg-hint">게시: {displayDateTime(contact.publishedAt)}</p>
+              </article>)}
+              <p>{responseLabels[request.responseState]}</p>''')
+p=r/'web/app/globals.css';s=p.read_text();s+='''
+.staff-contact-message {
+  margin-block: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.staff-contact-message h3 { font-size: 15px; margin: 0 0 8px; }
+.staff-contact-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+''';p.write_text(s)
+print('Applied minimal own APP body and actual publication time display')

@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-06T05:47:21Z",
+  "head": "af39062a372f3fd0869907501b806f553152c04d",
+  "branch": "codex/plan68-u05",
+  "actual_app_publish_and_self_reader": "native PG/API pass, default composition used; minimal own7fields; no external sending",
+  "latest_related": "280pass0skip/source7c16b826 unchanged",
+  "harness": "736pass2skip",
+  "web": "3319pass6skip/types/lint35warnings/mock7/mobile61/OpenAPI/build0",
+  "browser": "pending: first fixture NULL metadata TypeError; second wrong legacy /approvals address; third replayed altered body correctly409. Failures preserved; no canonical product source edit or gate promotion from browser. Corrected exact original body and /notifications/approvals now ready",
+  "last_execution_finished_at": "2026-10-06T05:46:59.042494Z",
+  "access_blocker": null,
+  "active_checks": [],
+  "duplicate_servers": false,
+  "next": "one cold browser continuation on actual same stored prep; then evidence checkpoint and remaining PLAN68 work",
+  "full_plan68": "not_complete; no49/21/M3+ gate promotion"
+}

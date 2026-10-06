@@ -1,0 +1,2487 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/result.json",
+    "encoding": "identity",
+    "bytes": 802,
+    "sha256": "0daa29af193d68b6cd2f6869efd3040513df9f63263d2f0dac9a9078237ee601"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 262,
+    "sha256": "412bfd75928767cd250c930b61234416a933e0d66595c892781bcd98af763e34"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-green1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "05862139c90864aa838661894430dda56451d293caad3f6c09c5a58c259c6dd2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-red1/result.json",
+    "encoding": "identity",
+    "bytes": 686,
+    "sha256": "f3125506865c72598508f46f189d31d63fc7314a9bc1fc009144c8b9def28574"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 6412,
+    "sha256": "acd521c309c5cd1fa720f20f984f0b80bf51b27cf7681ce6c020bcb5aba64761"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-bff-red1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "e8f8de0216339e50c741027cbde5be962faf1b17f94f0090ca45f1e8d3cc174b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/next-env-before.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/next-env-before.txt",
+    "encoding": "identity",
+    "bytes": 251,
+    "sha256": "7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/next-env-generated.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/next-env-generated.txt",
+    "encoding": "identity",
+    "bytes": 247,
+    "sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/result.json",
+    "encoding": "identity",
+    "bytes": 728,
+    "sha256": "ef2478beb53d6ffa3ed051e03335ac000bed8ea3f40698ef56ea7a4252da75e8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/run.txt",
+    "encoding": "identity",
+    "bytes": 5959,
+    "sha256": "cdc1a56e2e474602f49aa458121035d1ef440147759f99bc5beb0932ccb50ca8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-build1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "78a4ad483e9b7e3aab81eacb1d5489d015e0f1a379b53ee499db0e95c2dc3ff9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-green1/result.json",
+    "encoding": "identity",
+    "bytes": 740,
+    "sha256": "5b99116aeddc6c398b284d3b4daf9309d9b51e07fd1943edf61ef61b7a04feac"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3429,
+    "sha256": "d90681dcbfcf8758779e3494e39113322c0904ad4882c9631ef134292c9a34cb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1a80029515e25df19b64d2dedc77fc31e4d5577958c9fdcde2526e0def875ebf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-red1/result.json",
+    "encoding": "identity",
+    "bytes": 726,
+    "sha256": "fe8adce50a92e87e9972b3cadbd925be92dac2b51e79493256789546f074c5b3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-commit-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-commit-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 7955,
+    "sha256": "fba336ebe0756ca07a31be78aee54b041e1a312058656593747d9d38aa5a697b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-entry-native2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-entry-native2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "bc2f912226319ecd0da6e52d315d464d4ba0e2a93c220e6c569c97ea291816b2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-entry-native2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-entry-native2/result.json",
+    "encoding": "identity",
+    "bytes": 753,
+    "sha256": "078f0a266c8eb09ccee3094ed9fa0cff5d74a26a792e61cc596d419e8736545f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-entry-native2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-entry-native2/run.txt",
+    "encoding": "identity",
+    "bytes": 3553,
+    "sha256": "9173d3f3279c52ffd9740cb76ee3f1fa39d5577e831a531434bc25706eb1f2b0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "2d72aa9dfb657f625e5d8ee38a14c416e69b57183e804f94d4c60e914eba9434"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-green1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "9a124782cfe6803ec75406927c9e03a309fe3025c3514672718f18c081d4b318"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3727,
+    "sha256": "0f4959c4799f92a1433b907910ef77df423c5f6ac49feb0dfef2fbea2f3eee9c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "2c83e5c6c594fc6d968723591cac86ad4bf16e9a4f0b341ab2911b00fe7b8767"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "0b38d634456250c86682cdd8dbd3f2c612cfa375ba7616e9b632d74d95ce4769"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 28090,
+    "sha256": "f57e3b2f429de16427f688c3fa72a423ffddf7637c53d8db7500283f14bc4f76"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "633299116777604bb33196365eaa1df13cd076937026ed4e3fcb13a98d2d2504"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red2/result.json",
+    "encoding": "identity",
+    "bytes": 749,
+    "sha256": "1c892b7658b4227b45fa775f687bb80960854f506841e7edb37ae3109548ff35"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-followup-red2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-followup-red2/run.txt",
+    "encoding": "identity",
+    "bytes": 15341,
+    "sha256": "571bfb2f79713e9d03d45c2afb5204f5d9c7f9dc385f7202005084b2942bfac1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "dfb900fedf6273139126b0ae29939446bb729e08af3dd92324c93cffcee14e24"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-green1/result.json",
+    "encoding": "identity",
+    "bytes": 699,
+    "sha256": "27ce7d13dff5711e5b90d7d8c72bd3db10066ab23a8299c4c4957ef16e503e21"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 2707,
+    "sha256": "8a4e225ff1b43681e9aa8862d4bf9b6fe9f78c3aa4c4999513f142d7651e37ff"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 655,
+    "sha256": "870a141cced9e0564ecb9ebb4ae055bf0fcd15d1e55697f9d48bf691cdd8dd6d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 2569,
+    "sha256": "8b2d85eb6c703ff0e28f0a2e84e3bf5a6c2906fde32aa6d586d729746bf24c69"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "e8f8de0216339e50c741027cbde5be962faf1b17f94f0090ca45f1e8d3cc174b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-harness2/result.json",
+    "encoding": "identity",
+    "bytes": 655,
+    "sha256": "05d6c9023b041b235ff952f0758e3ebc398c66594910781f0c0ef14abd2b4feb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-harness2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-harness2/run.txt",
+    "encoding": "identity",
+    "bytes": 2569,
+    "sha256": "a54e12035d22f8057791205b5578f07592b2e8f5bd673e60ddcb0d17e76bab64"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-native1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-native1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "19ff7f45285eb9910d8f676589c30552152aca8832547e7d92fd6be05e2c53d7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-native1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-native1/result.json",
+    "encoding": "identity",
+    "bytes": 744,
+    "sha256": "a6c884dc8d99f52ca7de04c132868a7a4ba358bd56bcfef723afd9f09bc2f22b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-native1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-native1/run.txt",
+    "encoding": "identity",
+    "bytes": 23459,
+    "sha256": "7d11cb2618074c483778ee753c507b98a7b4a640de463b938a2112e0e9cd3256"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-green1/result.json",
+    "encoding": "identity",
+    "bytes": 736,
+    "sha256": "dc929de15ef6eed1d06f259a1a8c8557a5843801d658abf324f8b101fd1fb9c9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 2755,
+    "sha256": "28b146b4c007cfdae6c858a5e9c46ca834a854357f6e83f4e5cfd828bdf922e3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "05862139c90864aa838661894430dda56451d293caad3f6c09c5a58c259c6dd2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-red1/result.json",
+    "encoding": "identity",
+    "bytes": 736,
+    "sha256": "4d7a37e8a44dd28dbb2dbb3e16e57596bfe23013027d03a04bd5c12ea678c9e3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 2391,
+    "sha256": "5b961721a90b8067df89a8df25fbd975c52beb86a3eb07fce8f9d1cd1f4bf0f6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-red2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "a562dff6fb9732de59663033b8c87fcc3b2d466ce613a8ae39a90f8e3932c636"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-red2/result.json",
+    "encoding": "identity",
+    "bytes": 736,
+    "sha256": "b1ae22e5debea9cda5b523cdece132329a3db1e9aa64a11dee6cac482bb1a8a6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-owner-scope-red2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-owner-scope-red2/run.txt",
+    "encoding": "identity",
+    "bytes": 6674,
+    "sha256": "c0cf39049e8052e9cf10cdf407b9c3a44de6841e9b1b4fa447f308c9db0167d0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-product-entry-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-product-entry-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "9f8e4357005d95a7567cff3777150ef41b0f4b5bae1a10afa2a30ae830a6118e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-product-entry-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-product-entry-red1/result.json",
+    "encoding": "identity",
+    "bytes": 736,
+    "sha256": "adacdfc064ade4b8a039fe3b07ad94e624884cd233969f916c5a4cd433a69960"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-product-entry-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-product-entry-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 6171,
+    "sha256": "e4519fd8e49af1d6944a61207ea2bbd6c0c67c7ae54e3d893af5a3c4efd73b21"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635187,
+    "sha256": "4a6d9f0fed45b0398d8e58d80436cb6e1eda7af361388fc6676f66c80f8c5131"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-red1/result.json",
+    "encoding": "identity",
+    "bytes": 689,
+    "sha256": "bfad4632c936cb8a9d9823bcacb431e4c9d9cd9bd7de790910c64dfb61b25629"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 13218,
+    "sha256": "fef4a65712118dcd8590713579a8b576f0ce9ab56f839e189a5da0846aab683b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "a5c40b3846219ae7d8cae7cc78de1b2bffb61b177efa88c4546ba41f949077e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1312,
+    "sha256": "c1cbb4730d64b0280b3ac4517ef4efd0b42e91d4227d17c7ab3df27e2dfc92a1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related1/run.txt",
+    "encoding": "identity",
+    "bytes": 154515,
+    "sha256": "8b0eab51f5a79ccdec8a1fbc3b267e3f1ca6173aef793c5c5be1a76e64b79a44"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related2/result.json",
+    "encoding": "identity",
+    "bytes": 1312,
+    "sha256": "b09fddac24c8f726169a8ddebd2bb1b2d0cf1b6b3c263c700ab1b519ce908ee8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related2/run.txt",
+    "encoding": "identity",
+    "bytes": 3914,
+    "sha256": "b93d83b520bee4c9e3c6fb1d230d2a11c89828f26357519c3c21bbffebcc51c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "e8f8de0216339e50c741027cbde5be962faf1b17f94f0090ca45f1e8d3cc174b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related3/result.json",
+    "encoding": "identity",
+    "bytes": 1493,
+    "sha256": "0202668ef373abf8d67d760acbd1c9b74b4ec6773640094b52997de9a1e5d6ac"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-related3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related3/run.txt",
+    "encoding": "identity",
+    "bytes": 3874,
+    "sha256": "7482abb726c1bb94219506091f00f18d6a430c4ded22322536205b6496fabec1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-entry-native2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "bc2f912226319ecd0da6e52d315d464d4ba0e2a93c220e6c569c97ea291816b2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "52e42f2437ef62c2650a694ab7820f546acfdc15bffe0e69fa645283f66b906f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 2453,
+    "sha256": "9239fcf712f64b37fc1c4f727f9acb20bdc20e1c0d2c3b65772fe2887b5edc2e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "a5c40b3846219ae7d8cae7cc78de1b2bffb61b177efa88c4546ba41f949077e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static2/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "cf4f8b565d5ae7a24b8c9997745c2b4ec20a8325f3fb02bc09e1a120812c4d8f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "6ab501ee8bef3d79f0d13e9a5c263526f2ccc06f60626ac4f06a4b01fef7b4fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "88a0e19414ecfd4b6b5d6787db4480a748c7c85c176f1eccb2f2f724fe1542c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static3/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "e0f14b2327f56e5ae5efca492ebe3cba5e18d3005651f826495258f8d80caef0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "6ab501ee8bef3d79f0d13e9a5c263526f2ccc06f60626ac4f06a4b01fef7b4fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static4/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static4/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static4/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "57032c02537f2c688695babdf8e5affff9f3cdb528a3cae5921b4eb8f59d87f3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static4/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "6ab501ee8bef3d79f0d13e9a5c263526f2ccc06f60626ac4f06a4b01fef7b4fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static5/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static5/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "07ac23d504d580acc2e65f2bac78ab56f0f3807995c25553c3325576556ffd34"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static5/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static5/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "64cb98fc1096f6fe5ed6186eff5854d24814bc532cc6c9e76789e20406dba162"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static5/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static5/run.txt",
+    "encoding": "identity",
+    "bytes": 4681,
+    "sha256": "954eeffcdc53810edc4f535b2c23ba67b1739738f471ad749f300af92e2fd21a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static6/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "e8f8de0216339e50c741027cbde5be962faf1b17f94f0090ca45f1e8d3cc174b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static6/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static6/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "1d2ec4c40991c4f7fd74b55f6e0ce1361357c4f5da39e3de77a3c0bdb5418509"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-static6/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "6ab501ee8bef3d79f0d13e9a5c263526f2ccc06f60626ac4f06a4b01fef7b4fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "21256940017c2a262f9e9dd44b8698badca269c91673e6d01b17114bd4333b99"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-green1/result.json",
+    "encoding": "identity",
+    "bytes": 775,
+    "sha256": "14f56730cc7e2be4393c60b62247bba03bdc0104d9ca45f4d57181fdd3b48a18"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3017,
+    "sha256": "4d23306fe66ca00beee2e964a8316e37a63b89e19127ce3e0b3dae98dd655aa7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-native2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "172e1ae796db44cb7c4ea2e7413177b6bea4f2554e19d3cc7f1d61a7505eba9d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-native2/result.json",
+    "encoding": "identity",
+    "bytes": 796,
+    "sha256": "325354ee887203f04caf59169b0caa958fc190e235c4a956bb46ddc1170a50d4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-native2/run.txt",
+    "encoding": "identity",
+    "bytes": 3333,
+    "sha256": "df0485b63d5477d523e393011c53501333808640d9164a3502772d8816a28051"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static5/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "07ac23d504d580acc2e65f2bac78ab56f0f3807995c25553c3325576556ffd34"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-native3/result.json",
+    "encoding": "identity",
+    "bytes": 757,
+    "sha256": "4bccab33ff233555a917e1ad4066db7e5c040a53e6718f25d3175b13a8c55839"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-native3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-native3/run.txt",
+    "encoding": "identity",
+    "bytes": 2659,
+    "sha256": "59547479f21747e5a1e85445748f6b235c069638be0f3cc0ee12e7614e7cb117"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "49527b748a1fa0405bff5218956d2ffaf2875f8081a607b0a052900aae4446ac"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-red1/result.json",
+    "encoding": "identity",
+    "bytes": 775,
+    "sha256": "684515baac8ad76524949f622d00e5402d7fe2246c2ce4d0354760918442b364"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-stop-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-stop-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 8587,
+    "sha256": "b2132ade8fe27fd10aa2943338b6f6b25a560dd642dedebcc8292f24ca1078fc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-unit-compat1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "88a0e19414ecfd4b6b5d6787db4480a748c7c85c176f1eccb2f2f724fe1542c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-unit-compat1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-unit-compat1/result.json",
+    "encoding": "identity",
+    "bytes": 910,
+    "sha256": "f6878b1cc2cf7156fdee85472e35d5e23045abd6a7c1e7436bcfefa262315751"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-unit-compat1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-unit-compat1/run.txt",
+    "encoding": "identity",
+    "bytes": 2424,
+    "sha256": "49ce254404466df2f91afaabe1129f788ebd0e4ebba673251415164430e84a82"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "79d2de358eb502df2e4dad4db25aa463f408f4ee49e0ec7a6d395e4875c7c221"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-green1/result.json",
+    "encoding": "identity",
+    "bytes": 713,
+    "sha256": "acbfd1ca1e6e3cdc2568fab34423f743bc21030dd2f1c550ed4031c86225c46f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 1281,
+    "sha256": "0fdf748fd8849bf4410fffb78ce2c54e42b147bce952142d1c3530e758a9f74a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-product-entry-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "9f8e4357005d95a7567cff3777150ef41b0f4b5bae1a10afa2a30ae830a6118e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-green2/result.json",
+    "encoding": "identity",
+    "bytes": 713,
+    "sha256": "32bfd27602b91721cbe71a052b5fe6f6c38e3a97e27f5084d575a9f6271093c4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-green2/run.txt",
+    "encoding": "identity",
+    "bytes": 260,
+    "sha256": "a6bffbd0f3d651e16e5371be7a3583ab96664980fb92a737befddada86b36c04"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-green2/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "6c930e0addb6311c454982b37cd231dbcf545ec047d7e7fa071ef1bf7cc60c81"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-red1/result.json",
+    "encoding": "identity",
+    "bytes": 713,
+    "sha256": "873f82742f81c592c44a7747a3925cf15fe5f1949800a7ba0deb433e22f1400e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-web-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 10173,
+    "sha256": "d56eba8d061a9714874164b99e9217d8aa9112b3da9b5d5915500b15d6592fec"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-web-red1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-static3/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "88a0e19414ecfd4b6b5d6787db4480a748c7c85c176f1eccb2f2f724fe1542c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify1/result.json",
+    "encoding": "identity",
+    "bytes": 693,
+    "sha256": "d9ff863b9b16641fbdb14d322ee62ba81ee1fbae199319fc9de3dc5e2b4392d3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify1/run.txt",
+    "encoding": "identity",
+    "bytes": 41808,
+    "sha256": "5b18fab7a25d7cdcfa79d9f130b89c563f834bbf06e7314d0e5011b4d484732c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify1/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "1b28bfafd82ccd0d39680b0013cb8f2f3fd5076efd5849053bc9a69199384925"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify2/result.json",
+    "encoding": "identity",
+    "bytes": 693,
+    "sha256": "70b8983e7db2b10b96df1a39c02c948c43bddfdf0e47e9b7d599e940e9f6b775"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify2/run.txt",
+    "encoding": "identity",
+    "bytes": 60318,
+    "sha256": "af4a8533c74e8adf4d4ff7a0a74214442c754680f1ae668df3e89e1e5c0b51b2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify2/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify3/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 635510,
+    "sha256": "e8f8de0216339e50c741027cbde5be962faf1b17f94f0090ca45f1e8d3cc174b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify3/result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify3/result.json",
+    "encoding": "identity",
+    "bytes": 693,
+    "sha256": "6353a15c74888f51343c7e5810ddd981fa6facd02ed99701bfe06fd3f70fe28b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify3/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-webverify3/run.txt",
+    "encoding": "identity",
+    "bytes": 60325,
+    "sha256": "c99d4a5b9e65136bf5576a5e1a54597c46fb142f2a157e6e1b1b179a4443e283"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapp-webverify3/runner.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/acceptance.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/acceptance.json",
+    "encoding": "identity",
+    "bytes": 476,
+    "sha256": "ca291ce0514aada20dcca03074a818247ba595d0467ceea21d81c8469df7d03e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/baseline-baseline.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/baseline-baseline.json",
+    "encoding": "identity",
+    "bytes": 4503,
+    "sha256": "9eb379ad23aead392798973df33752e82d1ee0d16052e1d346ee45327924acaa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/probe-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/probe-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 1174,
+    "sha256": "ac4d7748dc3f6f6ced2ffcdc026c3bd7a3e4038b0c1d3e093e8bb883b96322f5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "encoding": "identity",
+    "bytes": 164,
+    "sha256": "87eebdba63901be4aff3acac9d2d7cd5a8e67a8edba5d5045edcf8fcabd51932"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 535394,
+    "sha256": "34a3a536a31bcb451e9e4c2898db7d05fb7eeacc5d6e3e82306fee078a863204"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 45,
+    "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/resume-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/probe-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 1174,
+    "sha256": "ac4d7748dc3f6f6ced2ffcdc026c3bd7a3e4038b0c1d3e093e8bb883b96322f5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/staff-app-request-320.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/staff-app-request-320.png",
+    "encoding": "identity",
+    "bytes": 56509,
+    "sha256": "34d4079009636997c0506cf85193d2e95e8e834d9546d53752ffec5561ae0d14"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/staff-app-request-375.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/staff-app-request-375.png",
+    "encoding": "identity",
+    "bytes": 56020,
+    "sha256": "48ab21edb7d33cbebfeb2d31016254032957263be58f369df30304316d4259be"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/staff-app-request-390.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/staff-app-request-390.png",
+    "encoding": "identity",
+    "bytes": 56203,
+    "sha256": "584c7f0a48026d1d01a74ab44920fde2c0fb7cf20f8de6d8b2e74e6d046015ec"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 446,
+    "sha256": "668cab3e7122c03056728cdb2b87122ca2325f1ae34fcc48864a2094f53a6600"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser1-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser1-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "c98b5f7e90169089fcfb979cfea78c84610afb38f6534ca2cf46c98d8f434a6f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser1.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser1.txt",
+    "encoding": "identity",
+    "bytes": 15582,
+    "sha256": "7547a1ca3de65f6994676f52fea94e5430765d77554c827abb906382d682bf98"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser2-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser2-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "d5ad5e4aef68a2f4a680c9f9d80fdee77a3df552e010ae1f47f36fc4d97181ff"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser2.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser2.txt",
+    "encoding": "identity",
+    "bytes": 22112,
+    "sha256": "07be0a325bda0b2c96dffda2d14529dd81967f32a7f2a3fe577f8cd32d297f5c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser3-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser3-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "4afdf7c6e58364ef89af4f1ce85ab652a26c3d435ba019c896d362aa80d2cc89"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser3.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser3.txt",
+    "encoding": "identity",
+    "bytes": 14040,
+    "sha256": "3f2ef14539ea7324b106692a6964bbdb91a02c10460f6501e687464222229d8f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser4-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser4-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "be1d5d98df8e78ad707d5a0575f04d4ada0344a18f5ccc681c99f110fbfd87c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser4.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser4.txt",
+    "encoding": "identity",
+    "bytes": 14204,
+    "sha256": "c2d4e083e5119b1d5bac34d321cae5eab2810ef1ace9fdf88610eb60f112a622"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser5-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser5-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "aca41fb0a7e00cb334e81033511f13f6d8c97d77432a513475962f8c4c271b3c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/browser5.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser5.txt",
+    "encoding": "identity",
+    "bytes": 16149,
+    "sha256": "3ee50b4bfc571d6d8378856f4f44e4385864b61173119467b33670cdca2e817c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 8489,
+    "sha256": "92b614965a16d3c6359dc5d015d13a9d5a4a40e8f4666802b1e32ed2d0f84311"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures/contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/fixtures/contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 17061,
+    "sha256": "3d82827272763adbaac1cb9424b03e938f187ab5bdd68c801cb25e4c316ec50a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/data/48fa0bee6d04f4261506113f40c6374c2b47eb6e.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/48fa0bee6d04f4261506113f40c6374c2b47eb6e.png",
+    "encoding": "identity",
+    "bytes": 100709,
+    "sha256": "3abca2aec4c7ee41bf6e36aa5b44b477836cb2df83dc12e77847fd7016dd27fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/data/54472d120c67dd087c3af1fdce7d8cbd80a4bc7e.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/54472d120c67dd087c3af1fdce7d8cbd80a4bc7e.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2597018,
+    "sha256": "a6aa74785acffc849c7a3d8d8ae5f20de62b08a5db0af32ce8d1e3fe57fc7acb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/data/eef071936d2a78bc2300b99ac2b78cc60a3b0ff7.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/eef071936d2a78bc2300b99ac2b78cc60a3b0ff7.md",
+    "encoding": "identity",
+    "bytes": 10785,
+    "sha256": "085c4da8ff4090f34a0fc2b9a5093e6c7cbc37ee143a04a84325a6065579c6be"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 534178,
+    "sha256": "a1aad726dcc157b15aa4a451179c76ae8b521f5621eab62dcc3a944880b2f451"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js.gz",
+    "encoding": "gzip",
+    "bytes": 313054,
+    "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js.gz",
+    "encoding": "gzip",
+    "bytes": 658064,
+    "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "encoding": "identity",
+    "bytes": 819,
+    "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "encoding": "identity",
+    "bytes": 6421,
+    "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "encoding": "identity",
+    "bytes": 80340,
+    "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "encoding": "identity",
+    "bytes": 112258,
+    "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+    "encoding": "identity",
+    "bytes": 2111,
+    "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+    "encoding": "identity",
+    "bytes": 6547,
+    "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.html",
+    "encoding": "identity",
+    "bytes": 2363,
+    "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+    "encoding": "identity",
+    "bytes": 429,
+    "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+    "encoding": "identity",
+    "bytes": 5033,
+    "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/snapshot.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.html",
+    "encoding": "identity",
+    "bytes": 389,
+    "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "encoding": "identity",
+    "bytes": 660,
+    "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+    "encoding": "identity",
+    "bytes": 95855,
+    "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "encoding": "identity",
+    "bytes": 60311,
+    "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "encoding": "identity",
+    "bytes": 38514,
+    "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/uiMode.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.html",
+    "encoding": "identity",
+    "bytes": 727,
+    "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "encoding": "identity",
+    "bytes": 4150,
+    "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 96,
+    "sha256": "07ffcd4fd69aed28c7ff28e2711e4e37bf9fad19411c4256d5922a587192078f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/error-context.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/eef071936d2a78bc2300b99ac2b78cc60a3b0ff7.md",
+    "encoding": "identity",
+    "bytes": 10785,
+    "sha256": "085c4da8ff4090f34a0fc2b9a5093e6c7cbc37ee143a04a84325a6065579c6be"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-1.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/48fa0bee6d04f4261506113f40c6374c2b47eb6e.png",
+    "encoding": "identity",
+    "bytes": 100709,
+    "sha256": "3abca2aec4c7ee41bf6e36aa5b44b477836cb2df83dc12e77847fd7016dd27fd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-2.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-3.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/54472d120c67dd087c3af1fdce7d8cbd80a4bc7e.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2597018,
+    "sha256": "a6aa74785acffc849c7a3d8d8ae5f20de62b08a5db0af32ce8d1e3fe57fc7acb"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 16232,
+    "sha256": "cf1da39ad279ce05978cf8cb7258b279aa3c3e2eac35ee39563f1545e5d710c6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 564,
+    "sha256": "be7294a6de277ac90dca2ff4b7aa9db5ac56eff6abe21e7af3b7de7fe8bb8132"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/run.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3614,
+    "sha256": "739a9855cc30d7bdf2f8fb9f741990d001310957e4afd6b88553f543f78fd450"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser1/tests/contact-app.spec.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/tests/contact-app.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 8057,
+    "sha256": "ef6f24676e4c7563a5f716d966e76cfd43b1ac4deac2a516fd999699f3ca7931"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "encoding": "identity",
+    "bytes": 169,
+    "sha256": "a03e39f7b081cb68d4d1875d49cb01cb6a4b3cab443d9471fabccbebb70b3342"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/data/ad5020f13c8bb557f0d3b1eb70c1265fcb3ac049.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/ad5020f13c8bb557f0d3b1eb70c1265fcb3ac049.zip.gz",
+    "encoding": "gzip",
+    "bytes": 3664799,
+    "sha256": "b1ec27c65486580aa3e7eb2d30b14bad89681be967620147bd542a1b10caa6cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/data/cf398ea3b4ed8f281fea13fe0495d0507da5a344.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/cf398ea3b4ed8f281fea13fe0495d0507da5a344.md",
+    "encoding": "identity",
+    "bytes": 16330,
+    "sha256": "ab2d3c28f00df91e79d246c34c644007c94523b02009ddf7f00c3de50249bdd6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/data/db6078ce121d92a647e5768cb12ebdc0ae46bde5.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/db6078ce121d92a647e5768cb12ebdc0ae46bde5.png",
+    "encoding": "identity",
+    "bytes": 74412,
+    "sha256": "3228435dd7b8eddc8ce6bb45ab4e08adbe08f899a7635f73e980207102809111"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 535566,
+    "sha256": "bb9344bbe76d8803215964dbc5e5c94b8699805e58862901f70e3eb0c6b54645"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js.gz",
+    "encoding": "gzip",
+    "bytes": 313054,
+    "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js.gz",
+    "encoding": "gzip",
+    "bytes": 658064,
+    "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "encoding": "identity",
+    "bytes": 819,
+    "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "encoding": "identity",
+    "bytes": 6421,
+    "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "encoding": "identity",
+    "bytes": 80340,
+    "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "encoding": "identity",
+    "bytes": 112258,
+    "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/index.CzXZzn5A.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+    "encoding": "identity",
+    "bytes": 2111,
+    "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/index.DEBl1tfz.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+    "encoding": "identity",
+    "bytes": 6547,
+    "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.html",
+    "encoding": "identity",
+    "bytes": 2363,
+    "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/manifest.webmanifest",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+    "encoding": "identity",
+    "bytes": 429,
+    "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/playwright-logo.svg",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+    "encoding": "identity",
+    "bytes": 5033,
+    "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/snapshot.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.html",
+    "encoding": "identity",
+    "bytes": 389,
+    "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "encoding": "identity",
+    "bytes": 660,
+    "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/sw.bundle.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+    "encoding": "identity",
+    "bytes": 95855,
+    "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "encoding": "identity",
+    "bytes": 60311,
+    "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "encoding": "identity",
+    "bytes": 38514,
+    "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/uiMode.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.html",
+    "encoding": "identity",
+    "bytes": 727,
+    "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "encoding": "identity",
+    "bytes": 4150,
+    "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 96,
+    "sha256": "07ffcd4fd69aed28c7ff28e2711e4e37bf9fad19411c4256d5922a587192078f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/error-context.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/cf398ea3b4ed8f281fea13fe0495d0507da5a344.md",
+    "encoding": "identity",
+    "bytes": 16330,
+    "sha256": "ab2d3c28f00df91e79d246c34c644007c94523b02009ddf7f00c3de50249bdd6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-1.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/db6078ce121d92a647e5768cb12ebdc0ae46bde5.png",
+    "encoding": "identity",
+    "bytes": 74412,
+    "sha256": "3228435dd7b8eddc8ce6bb45ab4e08adbe08f899a7635f73e980207102809111"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-2.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-3.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/report/data/ad5020f13c8bb557f0d3b1eb70c1265fcb3ac049.zip.gz",
+    "encoding": "gzip",
+    "bytes": 3664799,
+    "sha256": "b1ec27c65486580aa3e7eb2d30b14bad89681be967620147bd542a1b10caa6cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 397,
+    "sha256": "f91bdba7fe4173c9b25f978ae73490fb8bb3aeb8054aa5bb11bbd11a549aba18"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 16780,
+    "sha256": "17ed609855bb6e18ae27a5c317d29fa436e74dc4756e8e376b367170e160647f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 5031,
+    "sha256": "8dc2e2f2f388431dbbdb803f8b48e22007bcb3e8d061085facd5d92a078ba4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 564,
+    "sha256": "be7294a6de277ac90dca2ff4b7aa9db5ac56eff6abe21e7af3b7de7fe8bb8132"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/run.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3614,
+    "sha256": "739a9855cc30d7bdf2f8fb9f741990d001310957e4afd6b88553f543f78fd450"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser2/tests/contact-app.spec.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/tests/contact-app.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 8133,
+    "sha256": "0ace83ee41c8645fb4676b73ca4189828a6a0edc086e42d6a2e577947dec44ea"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "encoding": "identity",
+    "bytes": 164,
+    "sha256": "87eebdba63901be4aff3acac9d2d7cd5a8e67a8edba5d5045edcf8fcabd51932"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/data/053c25533b9897362d6f99b1d67a2e6f8216ce87.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/053c25533b9897362d6f99b1d67a2e6f8216ce87.png",
+    "encoding": "identity",
+    "bytes": 112001,
+    "sha256": "c9dd9fa606e2d003e51e423b42516757b72fd01113c7b8c3015e531b8d3d5bbd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/data/6ff2c20e59c5e17541092a9fe44e29fb892ac3c8.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/6ff2c20e59c5e17541092a9fe44e29fb892ac3c8.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2645429,
+    "sha256": "8ad617da32aa3b50f34447733ae260043d7006d4d698bd9f98b55fbda89dd78d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/data/99cc7c7a1b71c468e4e3f3fc17e2ef9a8889946a.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/99cc7c7a1b71c468e4e3f3fc17e2ef9a8889946a.md",
+    "encoding": "identity",
+    "bytes": 9342,
+    "sha256": "43b0e5043ac590c3119debbc092d99ed9cb328f72a397d0657319ca53e1200d8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 533426,
+    "sha256": "1a9ae93ae92a01adbb65afcc51fc91ed7f671064032f79fea5f8f84ecf7e19e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js.gz",
+    "encoding": "gzip",
+    "bytes": 313054,
+    "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js.gz",
+    "encoding": "gzip",
+    "bytes": 658064,
+    "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "encoding": "identity",
+    "bytes": 819,
+    "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "encoding": "identity",
+    "bytes": 6421,
+    "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "encoding": "identity",
+    "bytes": 80340,
+    "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "encoding": "identity",
+    "bytes": 112258,
+    "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/index.CzXZzn5A.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+    "encoding": "identity",
+    "bytes": 2111,
+    "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/index.DEBl1tfz.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+    "encoding": "identity",
+    "bytes": 6547,
+    "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.html",
+    "encoding": "identity",
+    "bytes": 2363,
+    "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/manifest.webmanifest",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+    "encoding": "identity",
+    "bytes": 429,
+    "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/playwright-logo.svg",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+    "encoding": "identity",
+    "bytes": 5033,
+    "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/snapshot.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.html",
+    "encoding": "identity",
+    "bytes": 389,
+    "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "encoding": "identity",
+    "bytes": 660,
+    "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/sw.bundle.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+    "encoding": "identity",
+    "bytes": 95855,
+    "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "encoding": "identity",
+    "bytes": 60311,
+    "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "encoding": "identity",
+    "bytes": 38514,
+    "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/uiMode.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.html",
+    "encoding": "identity",
+    "bytes": 727,
+    "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "encoding": "identity",
+    "bytes": 4150,
+    "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 96,
+    "sha256": "07ffcd4fd69aed28c7ff28e2711e4e37bf9fad19411c4256d5922a587192078f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/error-context.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/99cc7c7a1b71c468e4e3f3fc17e2ef9a8889946a.md",
+    "encoding": "identity",
+    "bytes": 9342,
+    "sha256": "43b0e5043ac590c3119debbc092d99ed9cb328f72a397d0657319ca53e1200d8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-1.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/053c25533b9897362d6f99b1d67a2e6f8216ce87.png",
+    "encoding": "identity",
+    "bytes": 112001,
+    "sha256": "c9dd9fa606e2d003e51e423b42516757b72fd01113c7b8c3015e531b8d3d5bbd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-2.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-3.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser3/artifacts/report/data/6ff2c20e59c5e17541092a9fe44e29fb892ac3c8.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2645429,
+    "sha256": "8ad617da32aa3b50f34447733ae260043d7006d4d698bd9f98b55fbda89dd78d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 397,
+    "sha256": "f91bdba7fe4173c9b25f978ae73490fb8bb3aeb8054aa5bb11bbd11a549aba18"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 16780,
+    "sha256": "17ed609855bb6e18ae27a5c317d29fa436e74dc4756e8e376b367170e160647f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 5031,
+    "sha256": "8dc2e2f2f388431dbbdb803f8b48e22007bcb3e8d061085facd5d92a078ba4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 564,
+    "sha256": "be7294a6de277ac90dca2ff4b7aa9db5ac56eff6abe21e7af3b7de7fe8bb8132"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/run.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3614,
+    "sha256": "739a9855cc30d7bdf2f8fb9f741990d001310957e4afd6b88553f543f78fd450"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser3/tests/contact-app.spec.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/tests/contact-app.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 8133,
+    "sha256": "0ace83ee41c8645fb4676b73ca4189828a6a0edc086e42d6a2e577947dec44ea"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/artifacts/process-3523ff48-e5f0-419f-8644-d81778ca6397.json",
+    "encoding": "identity",
+    "bytes": 164,
+    "sha256": "87eebdba63901be4aff3acac9d2d7cd5a8e67a8edba5d5045edcf8fcabd51932"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/data/3257d8635492a6ce62157b734a0028c9b56aaa9b.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3257d8635492a6ce62157b734a0028c9b56aaa9b.png",
+    "encoding": "identity",
+    "bytes": 114214,
+    "sha256": "385f61a5718adc3fa6d28cb871b0a642fd3f8b8ac02f23372a15bab84f5ef882"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/data/3ba6e90e2e754dc7d3404b3f4f8aa906f7667a62.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3ba6e90e2e754dc7d3404b3f4f8aa906f7667a62.md",
+    "encoding": "identity",
+    "bytes": 11554,
+    "sha256": "b379289d95a2452ea2d200cbf80e7c0cd11e36b100c10b44eb367e359411dac7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/data/3ecf240c4362ad037d71b2b4240e72a9674d6d86.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3ecf240c4362ad037d71b2b4240e72a9674d6d86.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2466412,
+    "sha256": "db8bd80ba8f4ee406bda60e898f31c680489552b45ab10ca3e4fbe7755843f6b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/index.html.gz",
+    "encoding": "gzip",
+    "bytes": 533694,
+    "sha256": "aa38094e5cdeb12b0e199216169a9d154fc403b2da18316e5f1ed1dd1e7b2477"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/codeMirrorModule-LEHpjmcn.js.gz",
+    "encoding": "gzip",
+    "bytes": 313054,
+    "sha256": "e3d682edfb4dd1fa17882466dd15058120278b27ff1101785a57b6df4db7ada5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/defaultSettingsView-BNmKHKpQ.js.gz",
+    "encoding": "gzip",
+    "bytes": 658064,
+    "sha256": "f21839cd274944763d12ad24529345b9f8ebf339409f51f4dbe52f9d9baeb09c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/assets/urlMatch-BYQrIQwR.js",
+    "encoding": "identity",
+    "bytes": 819,
+    "sha256": "168c4dee4815ea8d3c131a504033cd23d4b15aefa0209dd10ad3f643e8f1d8a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codeMirrorModule.DYBRYzYX.css",
+    "encoding": "identity",
+    "bytes": 6421,
+    "sha256": "70bf421a13e87857ca684bfa2cc55f06d7c5a50f71253a3ff1d74769b14a957e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/codicon.DCmgc-ay.ttf",
+    "encoding": "identity",
+    "bytes": 80340,
+    "sha256": "0f1d5219934e96e83b8db162d60b4d8c09b5de1e7d38031cbafe4a3c0f2889c9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/defaultSettingsView.CjdS-WJx.css",
+    "encoding": "identity",
+    "bytes": 112258,
+    "sha256": "de9c068d0e8043820fe42f30558e972eb7e2a8a45a34f65c7c8f73fa2dbc9fd0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/index.CzXZzn5A.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.CzXZzn5A.css",
+    "encoding": "identity",
+    "bytes": 2111,
+    "sha256": "4ec2a3d49db259ce9025cb4fa48d73b1afd58215e567eef3b4a4cbf76c1674d9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/index.DEBl1tfz.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.DEBl1tfz.js",
+    "encoding": "identity",
+    "bytes": 6547,
+    "sha256": "79a54c5a0dd5c4c6ca1c856469af1bcb90102784800d64f9014419f12281e712"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/index.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/index.html",
+    "encoding": "identity",
+    "bytes": 2363,
+    "sha256": "f43c7db25869f887190cb0f8648d779eee5474a74502b8cf59e235fa89f065fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/manifest.webmanifest",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/manifest.webmanifest",
+    "encoding": "identity",
+    "bytes": 429,
+    "sha256": "d8540500603a32a39fe7e5a0375dc0f9ebafd11118e06a846db7efc608223ab9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/playwright-logo.svg",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/playwright-logo.svg",
+    "encoding": "identity",
+    "bytes": 5033,
+    "sha256": "6b0a4367bdeab10995bc239278f04c68c10e48adbec15e799e01909a0d66dcb9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/snapshot.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.html",
+    "encoding": "identity",
+    "bytes": 389,
+    "sha256": "11c80efe4f4424fa59004bcc71fed77a420d2da5f199790e355c30a5b965d0cd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/snapshot.v8KI4P3m.js",
+    "encoding": "identity",
+    "bytes": 660,
+    "sha256": "97a3cd6d67aaac66efc838d7d743ac51bbf7d272e1287981c11758fca21a0657"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/sw.bundle.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/sw.bundle.js",
+    "encoding": "identity",
+    "bytes": 95855,
+    "sha256": "5237c6c68ba1f3591caf8cf951be4873192342a72fbcc31e5a667f7a7904c624"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.BZQ54Kgt.css",
+    "encoding": "identity",
+    "bytes": 60311,
+    "sha256": "a548cd88f2041433da2d60fd3a33ef23af2fb8ddf2557b7bef79806364498e57"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.Ut8wwJNp.js",
+    "encoding": "identity",
+    "bytes": 38514,
+    "sha256": "0ab1e917250833c3f6b3ed3ae3f359158bf68cd2d9951163ee6edff9b8ed1e5b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/uiMode.html",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/uiMode.html",
+    "encoding": "identity",
+    "bytes": 727,
+    "sha256": "95bf648d76d380b779770aae1c560b58ee456096b2b3b02922e629af29e3d492"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/trace/xtermModule.DYP7pi_n.css",
+    "encoding": "identity",
+    "bytes": 4150,
+    "sha256": "7c5a01f382f76539fc9b4db6b18e18a7035741845fd14968c5cdc0a7e373d817"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/.last-run.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/results/.last-run.json",
+    "encoding": "identity",
+    "bytes": 96,
+    "sha256": "07ffcd4fd69aed28c7ff28e2711e4e37bf9fad19411c4256d5922a587192078f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/error-context.md",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3ba6e90e2e754dc7d3404b3f4f8aa906f7667a62.md",
+    "encoding": "identity",
+    "bytes": 11554,
+    "sha256": "b379289d95a2452ea2d200cbf80e7c0cd11e36b100c10b44eb367e359411dac7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-1.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3257d8635492a6ce62157b734a0028c9b56aaa9b.png",
+    "encoding": "identity",
+    "bytes": 114214,
+    "sha256": "385f61a5718adc3fa6d28cb871b0a642fd3f8b8ac02f23372a15bab84f5ef882"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-2.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-3.png",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/artifacts/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+    "encoding": "identity",
+    "bytes": 2740,
+    "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/artifacts/report/data/3ecf240c4362ad037d71b2b4240e72a9674d6d86.zip.gz",
+    "encoding": "gzip",
+    "bytes": 2466412,
+    "sha256": "db8bd80ba8f4ee406bda60e898f31c680489552b45ab10ca3e4fbe7755843f6b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser2/artifacts/stage-9cbe666f-5fd2-5771-b3de-cc83795b08db.json",
+    "encoding": "identity",
+    "bytes": 397,
+    "sha256": "f91bdba7fe4173c9b25f978ae73490fb8bb3aeb8054aa5bb11bbd11a549aba18"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/browser4-result.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser4-result.json.gz",
+    "encoding": "gzip",
+    "bytes": 397085,
+    "sha256": "be1d5d98df8e78ad707d5a0575f04d4ada0344a18f5ccc681c99f110fbfd87c3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/browser4.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/browser4.txt",
+    "encoding": "identity",
+    "bytes": 14204,
+    "sha256": "c2d4e083e5119b1d5bac34d321cae5eab2810ef1ace9fdf88610eb60f112a622"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/fixture-state.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/fixture-state.json",
+    "encoding": "identity",
+    "bytes": 8489,
+    "sha256": "92b614965a16d3c6359dc5d015d13a9d5a4a40e8f4666802b1e32ed2d0f84311"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/fixtures/contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/fixtures/contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 17061,
+    "sha256": "3d82827272763adbaac1cb9424b03e938f187ab5bdd68c801cb25e4c316ec50a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 564,
+    "sha256": "be7294a6de277ac90dca2ff4b7aa9db5ac56eff6abe21e7af3b7de7fe8bb8132"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/run.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3614,
+    "sha256": "739a9855cc30d7bdf2f8fb9f741990d001310957e4afd6b88553f543f78fd450"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/history/browser4/tests/contact-app.spec.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser4/tests/contact-app.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 8190,
+    "sha256": "5e7fac18522217bbb97565253c22333be3b5267a9b70624c9f22aa9fbbc3ced8"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/migration-receipt.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/migration-receipt.json",
+    "encoding": "identity",
+    "bytes": 926,
+    "sha256": "f48ef0ce099211359f5365fa9a1e9140bf3accfa4c383e10ea9a048929cd0993"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/playwright.config.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/playwright.config.ts.txt",
+    "encoding": "identity",
+    "bytes": 564,
+    "sha256": "be7294a6de277ac90dca2ff4b7aa9db5ac56eff6abe21e7af3b7de7fe8bb8132"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/prepare1.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/prepare1.json",
+    "encoding": "identity",
+    "bytes": 4328,
+    "sha256": "a3cd468343d9133abc6af5b69f11a328894429781a3b2362475293269d141e75"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/run.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/history/browser1/run.py.txt",
+    "encoding": "identity",
+    "bytes": 3614,
+    "sha256": "739a9855cc30d7bdf2f8fb9f741990d001310957e4afd6b88553f543f78fd450"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/source-recovery1.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/source-recovery1.json",
+    "encoding": "identity",
+    "bytes": 170,
+    "sha256": "535ff49509e4b70fbf19a755cc5a4306d13c1e3b83813a74c044f86671d7f0a0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/browser/tests/contact-app.spec.ts.txt",
+    "encoding": "identity",
+    "bytes": 8518,
+    "sha256": "5cdf3086d2572e4a1c7be0c7d64a3b76ea0c20e9b3c65bbdfc012443f0d7786c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_selection.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/domain/services/manager_contact_selection.py.txt",
+    "encoding": "identity",
+    "bytes": 4705,
+    "sha256": "32ec044bef311b2c4fa137e1834a127e3c8a8c2f32027c577b926ef526d04938"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/schedules.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/api/schedules.py.txt",
+    "encoding": "identity",
+    "bytes": 219644,
+    "sha256": "4af7442d2e4c977cf848848d266751e05d05905d06e5272ad6483b9f2edba31b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 160432,
+    "sha256": "2cd8cfe268a87484f20f15921e8b69264b09b907983530a21fcb4cec878875d4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/outbox/aggregate_dispatch.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/outbox/aggregate_dispatch.py.txt",
+    "encoding": "identity",
+    "bytes": 25975,
+    "sha256": "a1079a23a780c7b6dc0e4a812f413cd2ae24a5f01443c74621c3c61f62ec1002"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/outbox/aggregate_saga.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/outbox/aggregate_saga.py.txt",
+    "encoding": "identity",
+    "bytes": 32723,
+    "sha256": "49a454db8effd63cbe4764b09b226e4c93d52d7c19da24c0aae1c0a2be8bd72a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_contact_links.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/persistence/manager_contact_links.py.txt",
+    "encoding": "identity",
+    "bytes": 3816,
+    "sha256": "e79e9dd8b534b39e773c8665dcd41535215845457b071448631838a4bb7cb4c0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_contact_preparations.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/persistence/manager_contact_preparations.py.txt",
+    "encoding": "identity",
+    "bytes": 32667,
+    "sha256": "0829ba15bae7d69832c9ce70d497731ba578aca6b48a4ca1a7ed72944887013b"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/runtime/manager_case_control.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/runtime/manager_case_control.py.txt",
+    "encoding": "identity",
+    "bytes": 15935,
+    "sha256": "21f9236ae00a54ac5648effab0488b5a6a6020d0e84cf43a057f29fe6006ff55"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/conftest.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/test/conftest.py.txt",
+    "encoding": "identity",
+    "bytes": 30513,
+    "sha256": "3982d0107e7c252a3f831f60b6e6b597e6e11590863e509888f9856f6e0a8013"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_preparation_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/test/integration/test_manager_contact_preparation_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 16601,
+    "sha256": "edb6e9b4e17882ac2915337167741e3709fbe4fd40261828aefe6a5103a4fa02"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/api/test_schedule_api.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/test/unit/api/test_schedule_api.py.txt",
+    "encoding": "identity",
+    "bytes": 5191,
+    "sha256": "c081f44fe43314efe0496ac4a46d90e30e1ff3fab73bd6abb9a78e2d838333e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/api/test_schedule_vacancy_self.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/test/unit/api/test_schedule_vacancy_self.py.txt",
+    "encoding": "identity",
+    "bytes": 45058,
+    "sha256": "4ce8754d81fc44a81c8f5a3b6befe54e53bb1d2158ac0c1def218c0c6d80aa31"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/api/vacancies/[[...operation]]/route.test.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/app/api/vacancies/[[...operation]]/route.test.ts.txt",
+    "encoding": "identity",
+    "bytes": 14418,
+    "sha256": "3f15f4ee2efd4f47992432919144ea830839e9afd236d7cbc1e7da6864b3548c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/api/vacancies/[[...operation]]/route.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/app/api/vacancies/[[...operation]]/route.ts.txt",
+    "encoding": "identity",
+    "bytes": 6115,
+    "sha256": "5e3113647292c342a2df299283b8b22ba3889fa1bf620dd24bd8b5833830f3e7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/app/globals.css",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/app/globals.css",
+    "encoding": "identity",
+    "bytes": 205379,
+    "sha256": "8f2a7a788752809ae46bbd2886dc12b2d5f7964451ab70bcf3e06474221f5e39"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAvailabilityReply.test.tsx",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/components/StaffAvailabilityReply.test.tsx.txt",
+    "encoding": "identity",
+    "bytes": 18274,
+    "sha256": "27d3d712e48345c1f19a941e9f3cb72a02921362b9d073b77a8c031742a8248f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/components/StaffAvailabilityReply.tsx",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/components/StaffAvailabilityReply.tsx.txt",
+    "encoding": "identity",
+    "bytes": 11731,
+    "sha256": "db0df595773780183025438b6c329767994b88271e40618de899e0aaf390b624"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/api/generated.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/lib/api/generated.ts.txt",
+    "encoding": "identity",
+    "bytes": 124202,
+    "sha256": "98d26f5f731e42f12926e699b483f89f9a9122ebd224e09ef3ab335e678f45ab"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/manager-bff.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/lib/manager-bff.ts.txt",
+    "encoding": "identity",
+    "bytes": 65450,
+    "sha256": "e199cb274555191e3da483f43035c29324ce57b9020576bd0900deb999516a2d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/staff-vacancy.test.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/lib/staff-vacancy.test.ts.txt",
+    "encoding": "identity",
+    "bytes": 10253,
+    "sha256": "b62a602db22f5f5baf35b0d4088249c533bb0a5ab4d246ac64f32985eb9a529a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/staff-vacancy.ts",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/web/lib/staff-vacancy.ts.txt",
+    "encoding": "identity",
+    "bytes": 8092,
+    "sha256": "75598079f116cf2d4091c12079a4df301ccb61802f4a1c000160193859e91510"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/outbox/manager_contact_app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/outbox/manager_contact_app.py.txt",
+    "encoding": "identity",
+    "bytes": 13810,
+    "sha256": "b49edcd273d47d99d601916e77e0253d6b40b80135d41d39cf49c09dc484a517"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql.txt",
+    "encoding": "identity",
+    "bytes": 14855,
+    "sha256": "d6eb340c7be567d83bcae4041f86ebe5a143c09703854fb1579618720cd23fbf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_app_delivery_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/final-source/test/integration/test_manager_contact_app_delivery_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 34312,
+    "sha256": "a290478647bb1517b13dbe68d3638fd3ced9fa8427a83857bc73948edaf21c53"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/add-contact-app-commit-delay-test.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/add-contact-app-commit-delay-test.py.txt",
+    "encoding": "identity",
+    "bytes": 383,
+    "sha256": "9f7e5ced70ec7724a903b2bfe01c08f644163e0dcf35afd84ebed146520cb71a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/add-contact-app-native-tests.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/add-contact-app-native-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 7142,
+    "sha256": "a1b09464c9b76355e103e1c531910b427c4158091fbb7f32cfce6ec43b693c7c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/add-contact-app-stop-race-tests.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/add-contact-app-stop-race-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 678,
+    "sha256": "0a892140fc11eff685049a1dd67d1a046b7ea4834ebeea8ad79df159c9f4a9f6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/add-contact-app-visibility-native-tests.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/add-contact-app-visibility-native-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 384,
+    "sha256": "3cc7b42d2dd4ebc18e03ac8cebf63f71b3f1780fceaf9d22e851aa4cfa82ba37"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-app-bff.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-app-bff.py.txt",
+    "encoding": "identity",
+    "bytes": 2297,
+    "sha256": "8f22763ecfe2d301fb2c101e1d684bba7e481c985ab5502901b40866651d3483"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-app-followup.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-app-followup.py.txt",
+    "encoding": "identity",
+    "bytes": 7683,
+    "sha256": "dfe1061db36171945c40884ebf38da457a39d8c423a1607642d0e7320300b2a7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-app-owner.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-app-owner.py.txt",
+    "encoding": "identity",
+    "bytes": 10889,
+    "sha256": "20fea67083df246a71ed3d2de9757f1bf139293a271ecd240ed03e29ae0da28f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-app-ui.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-app-ui.py.txt",
+    "encoding": "identity",
+    "bytes": 2828,
+    "sha256": "2dda53adf2341778cb0b7aea8930681d81bddf7ee2a13d5003679d9b429c666a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-app-visibility.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-app-visibility.py.txt",
+    "encoding": "identity",
+    "bytes": 3921,
+    "sha256": "416c7590e67b4e845e830331bc8052f75d629c94e9bbdc955cded4be4f533026"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-approval-owner.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-approval-owner.py.txt",
+    "encoding": "identity",
+    "bytes": 10661,
+    "sha256": "30566ca5f8759c6478dee63dd5c5e9eb83fa4415c9376ed1e84fe1b0e8ba53ca"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-contact-app.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/checkpoint-contact-app.py.txt",
+    "encoding": "identity",
+    "bytes": 12747,
+    "sha256": "29a342a8ca018c156389e5f011c7fdb050f1671c0e51839c211a9ec71bccd418"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-contact-approval.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/checkpoint-contact-approval.py.txt",
+    "encoding": "identity",
+    "bytes": 11273,
+    "sha256": "31d03695038a41438956497a6fb4875f30dd8a869d64e7d427481ef512082995"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-contact-app-stop-tests.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/extend-contact-app-stop-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 1200,
+    "sha256": "4af0584c50192b966cb7df00b1995d152f0daa327cbd9b020444f2db88159cb5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/extend-contact-app-tests.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/extend-contact-app-tests.py.txt",
+    "encoding": "identity",
+    "bytes": 6711,
+    "sha256": "983cb97bf9db8d1345bbef41a19c98a77826b742b189b64d240e8480881713ab"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-bff-test-tail.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-bff-test-tail.txt",
+    "encoding": "identity",
+    "bytes": 1939,
+    "sha256": "e6cc8e88d3f1eb788305fda35d13d13b057061965aafcee24e49ac4722c44853"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-commit-delay-test.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-commit-delay-test.txt",
+    "encoding": "identity",
+    "bytes": 2265,
+    "sha256": "2313bc7f41d6ada3e3b320085e01b20f76584d1a2f5e868a29afd76e03c0d0c5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-handler.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-handler.py.txt",
+    "encoding": "identity",
+    "bytes": 8181,
+    "sha256": "6d55e600de956bef782af9e5f1af87298cd75187fdee42969630a55c87cead1d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-next-red.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-next-red.py.txt",
+    "encoding": "identity",
+    "bytes": 4477,
+    "sha256": "620f25f1b30b144c8b00c0169e199772e8b8a2e7589fa1b21b1086331d15befd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-receipt-migration.sql.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-receipt-migration.sql.txt",
+    "encoding": "identity",
+    "bytes": 7166,
+    "sha256": "17c5eae578f13f82e6582a4e0d4d05bff47c587d8fdc94db4018d13441894b0f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-stop-atomic-test.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-stop-atomic-test.txt",
+    "encoding": "identity",
+    "bytes": 2153,
+    "sha256": "31c6f5080f184f176efe988101ec73385e5128709cb41323b65ed31d0625ec3f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-stop-race-tests.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-stop-race-tests.txt",
+    "encoding": "identity",
+    "bytes": 4051,
+    "sha256": "c7ae75adfa20ba6f0f82dfab0f4773ffe31b8a1dcea5bdd4e8c1eacf072cdb54"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-visibility-method.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-visibility-method.txt",
+    "encoding": "identity",
+    "bytes": 2419,
+    "sha256": "099376b9d6f60afa903bff3ef3cba6eb2883f6c94bbc55ab22d812640b5429c5"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-visibility-native-tests.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-visibility-native-tests.txt",
+    "encoding": "identity",
+    "bytes": 4895,
+    "sha256": "9aae63a6d2db5aed83fcb0e9d10b3c3e611774f2f2f08bef3480a23d542f7b33"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-visibility-schema.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-app-visibility-schema.txt",
+    "encoding": "identity",
+    "bytes": 4809,
+    "sha256": "ee599e0bec97be88e9640931b2636f5a961606e3ddc007248799d3a528d2cf37"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-before-static-wrap.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-approval-before-static-wrap.py.txt",
+    "encoding": "identity",
+    "bytes": 14237,
+    "sha256": "6210e8774d5b1bbc8434c5da4da2175002966fc3122fe5169f78026e233c2694"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-cycle-lock-test.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-approval-cycle-lock-test.txt",
+    "encoding": "identity",
+    "bytes": 1188,
+    "sha256": "29c2bf6826ddee676efb2c74c3ab0040464658b9bac0dcda3de310dcb46b9aa2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-native-tests.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-approval-native-tests.txt",
+    "encoding": "identity",
+    "bytes": 7423,
+    "sha256": "487c35356962c64145327e39e2c0c73497df5973cc88469f8d6c99bb6f7b01e1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-next-red.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/contact-approval-next-red.py.txt",
+    "encoding": "identity",
+    "bytes": 5052,
+    "sha256": "f7bf7dc79e5791b16a8d1318be23f67afd283c02144ee0c3342558e8a0da97e6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-owner-scope.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-owner-scope.py.txt",
+    "encoding": "identity",
+    "bytes": 1958,
+    "sha256": "0a7049b9ad992c2e6dc3aac18d6e14a280d7010a826723b99cf90d584d05a1c4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-started-stop.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/apply-contact-started-stop.py.txt",
+    "encoding": "identity",
+    "bytes": 2488,
+    "sha256": "d9172ca88ed44a659e97d8f353a2ca5c74f301f31bae5de86091563986d606fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/run-plan68-canonical-phase.py.txt",
+    "encoding": "identity",
+    "bytes": 3682,
+    "sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-web-gate.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-build1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 4204,
+    "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-web-phase.py",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/phases/contactapp-bff-green1/runner.py.txt",
+    "encoding": "identity",
+    "bytes": 3673,
+    "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-current-status-0547.json",
+    "retained": "docs/release/plan68/evidence/contact-app-20261006/orchestration/plan68-current-status-0547.json",
+    "encoding": "identity",
+    "bytes": 1051,
+    "sha256": "1e52f383bc1ce9a70be77a0283a76079288b5273a612318d27a970b3328aead3"
+  }
+]

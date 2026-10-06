@@ -1,0 +1,159 @@
+from pathlib import Path
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+base = Path(__file__).parent
+
+def edit(path, old, new):
+    p = repo / path
+    text = p.read_text()
+    assert text.count(old) == 1, (path, old[:100], text.count(old))
+    p.write_text(text.replace(old,new))
+
+migration = repo / 'src/infrastructure/persistence/migrations/0166_manager_vacancy_contact_receipts.sql'
+assert not migration.exists()
+migration.write_text((base/'contact-app-receipt-migration.sql.txt').read_text())
+edit('test/conftest.py', '    "manager_vacancy_contact_runtime_links",', '    "manager_vacancy_contact_receipts",\n    "manager_vacancy_contact_runtime_links",')
+edit('src/infrastructure/persistence/manager_contact_preparations.py', '    def validate_review_in_transaction(', (base/'contact-dispatch-owner-methods.txt').read_text() + '    def validate_review_in_transaction(')
+
+p = repo / 'src/infrastructure/outbox/manager_contact_app.py'
+assert not p.exists()
+handler = (base/'contact-app-handler.py.txt').read_text()
+handler = handler.replace('from psycopg.rows import dict_row\n', 'from psycopg.rows import dict_row\n\nfrom src.application.use_cases.product_actions import ProductIdentity\n')
+handler = handler.replace("                prepared = self._owner.validate_dispatch_in_transaction(cur, claim)\n", "                prepared = self._owner.validate_dispatch_in_transaction(cur, claim)\n                run_id = self._run_id(cur, claim)\n")
+start = handler.index('                    from src.application.use_cases.product_actions import ProductIdentity\n')
+end = handler.index('                    sender = ProductIdentity', start)
+handler = handler[:start] + '''                    linked = self._owner._linked_preparation_for_run(cur, tenant_id=claim.tenant_id, run_id=run_id)
+                    original = linked['runtime_identity']
+''' + handler[end:]
+handler = handler.replace('self._run_id(cur,claim)', 'run_id')
+p.write_text(handler)
+
+path='src/infrastructure/outbox/aggregate_dispatch.py'
+edit(path, 'from src.infrastructure.governance.consent import lock_consent_subject', '''from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.manager_contact_delivery import (
+    CONTACT_DELIVERY_SCHEMA, CONTACT_DELIVERY_TOOL, INQUIRY_POLICY_TOOL,
+)
+from src.infrastructure.persistence.manager_contact_preparations import PostgresManagerContactPreparations
+from src.infrastructure.governance.consent import lock_consent_subject''')
+edit(path, '    @property\n    def registered_keys', '''    def extended(self, specs: Iterable[AggregateSagaToolSpec]) -> AggregateSagaToolRegistry:
+        return AggregateSagaToolRegistry((*self._bindings.values(), *specs))
+
+    @property
+    def registered_keys''')
+edit(path, '    def authorize_in_transaction(self, cur: Any, step_row: dict[str, Any]) -> None:', '''    def lock_prefix_in_transaction(self, cur: Any) -> None:
+        lock_prefix = getattr(self.authorizer, "lock_prefix_from_cursor", None)
+        if callable(lock_prefix):
+            lock_prefix(cur, self.claim, self.spec)
+
+    def authorize_in_transaction(self, cur: Any, step_row: dict[str, Any]) -> None:''')
+edit(path, '    def __init__(self, conn_factory: ConnFactory) -> None:\n        self._connect = conn_factory', '''    def __init__(self, conn_factory: ConnFactory, *, manager_contact_owner: PostgresManagerContactPreparations | None = None) -> None:
+        if manager_contact_owner is not None and not isinstance(manager_contact_owner, PostgresManagerContactPreparations):
+            raise TypeError("contact dispatch requires its concrete current source owner")
+        self._connect = conn_factory
+        self._contact_owner = manager_contact_owner
+
+    def lock_prefix_from_cursor(self, cur: Any, claim: ClaimedApprovedActionStep, spec: AggregateSagaToolSpec) -> None:
+        if spec.tool_name == CONTACT_DELIVERY_TOOL and self._contact_owner is not None:
+            try:
+                self._contact_owner.lock_case_for_dispatch_in_transaction(cur, tenant_id=claim.tenant_id, approval_id=claim.approval_request_id)
+            except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
+                raise AggregateDispatchAuthorizationDenied("aggregate_contact_source_unavailable") from exc''')
+edit(path, '            with conn.cursor(row_factory=dict_row) as cur:\n                self.authorize_from_cursor(', '            with conn.cursor(row_factory=dict_row) as cur:\n                self.lock_prefix_from_cursor(cur, claim, spec)\n                self.authorize_from_cursor(')
+edit(path, '            "OR COALESCE(approval.preview_ref,\'\') LIKE \'manager-contact:%%\') "', '            "OR COALESCE(approval.preview_ref,\'\') LIKE \'manager-contact:%%\' "\n            "OR approval.target_kind=\'schedule_vacancy_inquire\' "\n            "OR step.tool_name=\'manager_vacancy_contact\') "')
+edit(path, '''        # Generic dispatch cannot supply contact authority; only explicit legacy
+        # absence may continue through every existing current-authority check.
+        if row.get("manager_contact_marked") is not False:
+            raise AggregateDispatchAuthorizationDenied(
+                "aggregate_manager_contact_dispatch_not_enabled"
+            )''', '''        if row.get("manager_contact_marked") is not False:
+            if (self._contact_owner is None or row.get("manager_contact_marked") is not True
+                or spec.tool_name != CONTACT_DELIVERY_TOOL
+                or spec.tool_schema_hash != CONTACT_DELIVERY_SCHEMA or spec.risk_tier != "R3"
+                or spec.policy_tool_name != INQUIRY_POLICY_TOOL):
+                raise AggregateDispatchAuthorizationDenied("aggregate_manager_contact_dispatch_not_enabled")
+            try:
+                self._contact_owner.validate_dispatch_in_transaction(cur, claim)
+            except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
+                raise AggregateDispatchAuthorizationDenied("aggregate_contact_source_unavailable") from exc''')
+edit('src/infrastructure/outbox/aggregate_saga.py', '                outbox, step = self._lock_claim(cur, claim, scope)\n                if (', '''                lock_prefix = getattr(authorization_guard, "lock_prefix_in_transaction", None)
+                if callable(lock_prefix):
+                    lock_prefix(cur)
+                outbox, step = self._lock_claim(cur, claim, scope)
+                if (''')
+
+path='src/infrastructure/composition/parts.py'
+edit(path, '''    if registry is None:
+        from src.infrastructure.runtime.schedule_approval import (
+            build_schedule_aggregate_registry,
+        )
+
+        owned_registry = build_schedule_aggregate_registry(conn_factory)
+    else:
+        owned_registry = registry
+    return AggregateSagaWorker(
+        PostgresAggregateSagaService(conn_factory),
+        owned_registry,
+        PostgresAggregateDispatchAuthorizer(conn_factory),
+    )''', '''    from src.infrastructure.api.schedules import PostgresScheduleService
+
+    contact_owner = build_manager_contact_preparations(
+        conn_factory=conn_factory, schedules=PostgresScheduleService(conn_factory)
+    )
+    if registry is None:
+        from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
+
+        owned_registry = build_schedule_aggregate_registry(conn_factory)
+        if contact_owner is not None:
+            from src.domain.services.manager_contact_delivery import (
+                CONTACT_DELIVERY_SCHEMA, CONTACT_DELIVERY_TOOL, INQUIRY_POLICY_TOOL,
+            )
+            from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaToolSpec
+            from src.infrastructure.outbox.manager_contact_app import PostgresManagerContactAppPublisher
+
+            publisher = PostgresManagerContactAppPublisher(
+                conn_factory, owner=contact_owner, spec_for=lambda claim: owned_registry.resolve(claim)
+            )
+            owned_registry = owned_registry.extended((AggregateSagaToolSpec(
+                CONTACT_DELIVERY_TOOL, CONTACT_DELIVERY_SCHEMA, "R3", publisher,
+                policy_tool_name=INQUIRY_POLICY_TOOL,
+            ),))
+    else:
+        owned_registry = registry
+    return AggregateSagaWorker(
+        PostgresAggregateSagaService(conn_factory),
+        owned_registry,
+        PostgresAggregateDispatchAuthorizer(conn_factory, manager_contact_owner=contact_owner),
+    )''')
+
+path='src/infrastructure/api/schedules.py'
+edit(path,'class VacancySelfStatusDTO(_ScheduleModel):', '''class VacancyContactMessageDTO(_ScheduleModel):
+    id: str
+    phase: Literal["initial", "followup"]
+    message: str
+    channel: Literal["app"] = "app"
+    sender_label: Literal["점주 요청"] = "점주 요청"
+    published_at: datetime
+    availability_state: Literal["available"] = "available"
+
+
+class VacancySelfStatusDTO(_ScheduleModel):''')
+edit(path, '    latest_response_ref: str | None = None\n    available_windows:', '    latest_response_ref: str | None = None\n    contact_messages: tuple[VacancyContactMessageDTO, ...] = ()\n    available_windows:')
+edit(path, '                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)\n\n        response_state', '''                lifecycle = self._self_vacancy_case_lifecycle(cur, identity, vacancy)
+                GucTenantScope(identity.tenant_id, identity.actor_id, "staff").apply(conn)
+                cur.execute(
+                    "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at "
+                    "FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery "
+                    "ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id "
+                    "WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s "
+                    "AND receipt.recipient_id=%s AND receipt.result='app_available' "
+                    "AND delivery.channel='app' AND delivery.status='app_available' "
+                    "ORDER BY receipt.published_at,receipt.id",
+                    (identity.tenant_id, identity.store_id, vacancy_id, identity.actor_id),
+                )
+                contact_messages = tuple(VacancyContactMessageDTO(
+                    id=str(row["id"]),phase=row["phase"],message=row["message"],published_at=row["published_at"]
+                ) for row in cur.fetchall())
+
+        response_state''')
+edit(path, '            latest_response_ref=latest_response_ref,\n            objection_state=', '            latest_response_ref=latest_response_ref,\n            contact_messages=contact_messages,\n            objection_state=')
+print('Applied owned local APP receipt, trusted dispatcher and only-own API changes')

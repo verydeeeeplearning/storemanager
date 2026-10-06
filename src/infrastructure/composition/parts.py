@@ -2552,31 +2552,59 @@ def build_aggregate_saga_worker(
 ) -> Any:
     """Bind aggregate steps only to explicit server-owned effect handlers.
 
-    The default registry contains only the two server-owned F03 effects: an
-    exact schedule-version commit and a local in-app notification enqueue.
-    External connector work packages must still inject reviewed exact
-    tool/schema/risk bindings; configuration alone cannot manufacture or enable
-    a handler.
+    The schedule handlers commit exact versions and enqueue local notifications.
+    With the concrete current contact source owner configured, the additional
+    inquiry handler publishes only its exact approved APP content. External
+    connector handlers still require reviewed exact tool/schema/risk bindings.
     """
 
+    from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.outbox.aggregate_dispatch import (
         AggregateSagaWorker,
         PostgresAggregateDispatchAuthorizer,
     )
     from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
 
+    contact_owner = build_manager_contact_preparations(
+        conn_factory=conn_factory, schedules=PostgresScheduleService(conn_factory)
+    )
     if registry is None:
-        from src.infrastructure.runtime.schedule_approval import (
-            build_schedule_aggregate_registry,
-        )
+        from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
 
         owned_registry = build_schedule_aggregate_registry(conn_factory)
+        if contact_owner is not None:
+            from src.domain.services.manager_contact_delivery import (
+                CONTACT_DELIVERY_SCHEMA,
+                CONTACT_DELIVERY_TOOL,
+                INQUIRY_POLICY_TOOL,
+            )
+            from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaToolSpec
+            from src.infrastructure.outbox.manager_contact_app import (
+                PostgresManagerContactAppPublisher,
+            )
+
+            publisher = PostgresManagerContactAppPublisher(
+                conn_factory,
+                owner=contact_owner,
+                spec_for=lambda claim: owned_registry.resolve(claim),
+            )
+            owned_registry = owned_registry.extended(
+                (
+                    AggregateSagaToolSpec(
+                        CONTACT_DELIVERY_TOOL,
+                        CONTACT_DELIVERY_SCHEMA,
+                        "R3",
+                        publisher,
+                        policy_tool_name=INQUIRY_POLICY_TOOL,
+                    ),
+                )
+            )
     else:
         owned_registry = registry
     return AggregateSagaWorker(
         PostgresAggregateSagaService(conn_factory),
         owned_registry,
-        PostgresAggregateDispatchAuthorizer(conn_factory),
+        PostgresAggregateDispatchAuthorizer(conn_factory, manager_contact_owner=contact_owner),
     )
 
 

@@ -1,0 +1,2769 @@
+........................................................................ [ 29%]
+...........................................................F......FFF... [ 59%]
+..................FFFFFFFFFFFFFFFFFFFFFF..........................FF.... [ 88%]
+............................                                             [100%]
+=================================== FAILURES ===================================
+____ test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e01dbe0>
+
+    def test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint(monkeypatch):
+        # `**_kwargs` — `create_app`은 `runtime_gateway`(run 생산자)를 넘긴다. 이 테스트가
+        # 보는 것은 라우트 계약이지 배선이 아니므로 인자를 흘려보낸다.
+        monkeypatch.setattr(api_main, "build_schedule_service", lambda **_kwargs: None)
+        app = create_app(
+            readiness_probe=lambda: [],
+            tick_runner=lambda: {},
+            product_identity_resolver=lambda _token: _identity(),
+        )
+    
+        paths = app.openapi()["paths"]
+        assert paths["/v1/schedules"]["get"]["responses"]["200"]["content"]["application/json"][
+            "schema"
+        ] == {"$ref": "#/components/schemas/ScheduleReadEnvelopeDTO"}
+        assert paths["/v1/vacancies"]["get"]["responses"]["200"]["content"]["application/json"][
+            "schema"
+        ] == {"$ref": "#/components/schemas/VacancyEnvelopeDTO"}
+        assert "/v1/schedules/cycles/{cycle_id}/availability/me" in paths
+        assert "/v1/schedules/drafts/{draft_id}/approval-request" in paths
+        assert paths["/v1/vacancies/{vacancy_id}/me"]["get"]["responses"]["200"]["content"][
+            "application/json"
+        ]["schema"] == {"$ref": "#/components/schemas/VacancySelfEnvelopeDTO"}
+        assert "/v1/vacancies/{vacancy_id}/responses/me" in paths
+        assert "/v1/vacancies/{vacancy_id}/withdrawals/me" in paths
+        assert "/v1/vacancies/{vacancy_id}/objections/me" in paths
+        assert "/v1/vacancies/{vacancy_id}/fairness-reviews" in paths
+        assert "/v1/vacancies/{vacancy_id}/approval-previews" in paths
+        assert "/v1/schedules/{id}/confirm" not in paths
+>       assert all("share" not in path and "contact" not in path for path in paths)
+E       assert False
+E        +  where False = all(<generator object test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint.<locals>.<genexpr> at 0x1184c64d0>)
+
+test/unit/api/test_schedule_api.py:51: AssertionError
+_______ test_affected_staff_has_no_candidate_response_action[available] ________
+
+value = 'available'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_affected_staff_has_no_candidate_response_action(value):
+        rows = AuthorityRows(affected=True)
+        api = service(rows)
+        assert (
+            "submit_response"
+>           not in api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"]).available_actions
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+
+test/unit/api/test_schedule_vacancy_self.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10f7075c0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'a2a1dd83-79b2-4e03-8d1f-817b1cb03959', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+______ test_affected_staff_has_no_candidate_response_action[unavailable] _______
+
+value = 'unavailable'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_affected_staff_has_no_candidate_response_action(value):
+        rows = AuthorityRows(affected=True)
+        api = service(rows)
+        assert (
+            "submit_response"
+>           not in api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"]).available_actions
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+
+test/unit/api/test_schedule_vacancy_self.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x11056e0f0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '08b18016-7486-4815-b6e4-d7ec3f89d3fb', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+________ test_affected_staff_has_no_candidate_response_action[question] ________
+
+value = 'question'
+
+    @pytest.mark.parametrize("value", ["available", "unavailable", "question"])
+    def test_affected_staff_has_no_candidate_response_action(value):
+        rows = AuthorityRows(affected=True)
+        api = service(rows)
+        assert (
+            "submit_response"
+>           not in api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"]).available_actions
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+
+test/unit/api/test_schedule_vacancy_self.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10ff047c0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '2ab20ca7-c052-476d-95ff-c8a79afcc434', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-None] _
+
+lifecycle = None, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x109c330b0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'a40e4789-37d5-4246-9647-4bb7b740fafc', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-detected] _
+
+lifecycle = <CaseLifecycle.DETECTED: 'detected'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x116c569f0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '9b321ebb-7c07-4bfb-92af-0a060f7cb66a', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-assessing] _
+
+lifecycle = <CaseLifecycle.ASSESSING: 'assessing'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10fe11f70>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'a2ac6b2c-acab-4d97-8f4e-cb5415d376ad', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-planned] _
+
+lifecycle = <CaseLifecycle.PLANNED: 'planned'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10fe11190>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '444f209d-ebdf-4dc3-b755-c6d965cc3186', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-awaiting_approval] _
+
+lifecycle = <CaseLifecycle.AWAITING_APPROVAL: 'awaiting_approval'>
+operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x113c9cc50>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'f15703a8-bb38-4388-8b56-3098aac1bd5c', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-executing] _
+
+lifecycle = <CaseLifecycle.EXECUTING: 'executing'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10e0fb6b0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '4dadab29-39cf-4b59-b850-b0c70b4eb9a2', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-monitoring] _
+
+lifecycle = <CaseLifecycle.MONITORING: 'monitoring'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x1129bbef0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '49613e03-a39d-4877-8be3-85582f922778', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-resolved] _
+
+lifecycle = <CaseLifecycle.RESOLVED: 'resolved'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x113fa86b0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '3ea6cf78-1214-48fd-8e20-6e9dd31b0143', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-cancelled] _
+
+lifecycle = <CaseLifecycle.CANCELLED: 'cancelled'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x113faab70>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '44688b33-cf48-40f0-b97b-b0923cc71f5e', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-failed] _
+
+lifecycle = <CaseLifecycle.FAILED: 'failed'>, operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x113faa870>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'dd2f214a-06b1-42bc-9f22-21b51f11ea2f', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-needs_takeover] _
+
+lifecycle = <CaseLifecycle.NEEDS_TAKEOVER: 'needs_takeover'>
+operation = 'withdrawal'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x111a1d2b0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'b46d58a5-7e56-4ab8-a384-f3ee459067ce', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-None] _
+
+lifecycle = None, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x111a1d910>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'a9525af1-7d48-4a8b-9bfe-808a89bf83e6', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-detected] _
+
+lifecycle = <CaseLifecycle.DETECTED: 'detected'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x11537ee70>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'd6e5b65c-7183-4cdd-9992-4d1c282d12a9', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-assessing] _
+
+lifecycle = <CaseLifecycle.ASSESSING: 'assessing'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x11537e990>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '367c7b6d-de12-4055-ae08-8e956e065cf5', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-planned] _
+
+lifecycle = <CaseLifecycle.PLANNED: 'planned'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x11537d2b0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '8c3b29e2-4c1b-4520-937b-30c8611375b7', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-awaiting_approval] _
+
+lifecycle = <CaseLifecycle.AWAITING_APPROVAL: 'awaiting_approval'>
+operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10f77e690>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '03979c82-2f89-4a3a-ba1f-d5a093628b9c', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-executing] _
+
+lifecycle = <CaseLifecycle.EXECUTING: 'executing'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x116e2aff0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'f23a4750-0f25-48b0-a18e-0ebf2fd12ce3', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-monitoring] _
+
+lifecycle = <CaseLifecycle.MONITORING: 'monitoring'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x116e28c50>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'af4be14f-cbeb-49da-91b7-b2d484aabdbe', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-resolved] _
+
+lifecycle = <CaseLifecycle.RESOLVED: 'resolved'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x1123b94f0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '72828174-7882-44e9-bcea-9c2ee1eae3f8', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-cancelled] _
+
+lifecycle = <CaseLifecycle.CANCELLED: 'cancelled'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x1123bbb30>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '0d6600b8-b396-43e7-a337-78c270870428', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-failed] _
+
+lifecycle = <CaseLifecycle.FAILED: 'failed'>, operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x10fbca9f0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '336878b6-525b-4ae4-846c-9b22716db1ff', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-needs_takeover] _
+
+lifecycle = <CaseLifecycle.NEEDS_TAKEOVER: 'needs_takeover'>
+operation = 'objection'
+
+    @pytest.mark.parametrize("lifecycle", [None, *CaseLifecycle])
+    @pytest.mark.parametrize("operation", ["withdrawal", "objection"])
+    def test_all_current_case_states_align_new_self_commands_with_advertised_actions(
+        lifecycle, operation
+    ):
+        rows = AuthorityRows()
+        api, _repository = atomic_service(rows)
+        response(api, rows)
+        case_in_state(rows, lifecycle)
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+        action = "withdraw_response" if operation == "withdrawal" else "submit_objection"
+>       status = api.vacancy_self_status(_IDENTITY, vacancy_id=rows.vacancy["id"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/api/test_schedule_vacancy_self.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x111a1fa70>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'c86b2075-48ca-4393-9244-3f51725a2275', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+_ test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key _
+
+    def test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key():
+        rows = AuthorityRows()
+        api, _ = atomic_service(rows)
+        original = response(api, rows, key="u08:source-state:initial-response")
+        case_in_state(rows, CaseLifecycle.ASSESSING)
+        client = http_client(api)
+        first = post_self(client, rows, "withdrawal", key="u08:source-state:A")
+        assert first.status_code == 201
+        assert first.json()["payload"]["withdrawn_response_id"] == original.id
+        assert first.json()["payload_hash"] == canonical_payload_hash(first.json()["payload"])
+        before = deepcopy((rows.artifacts, rows.case, rows.case_events))
+    
+>       status = client.get(
+            f"/v1/vacancies/{rows.vacancy['id']}/me", headers={"Authorization": "Bearer staff"}
+        )
+
+test/unit/api/test_schedule_vacancy_self.py:756: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/starlette/testclient.py:482: in get
+    return super().get(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+.venv/lib/python3.14/site-packages/starlette/testclient.py:454: in request
+    return super().request(
+.venv/lib/python3.14/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.14/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.14/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/testclient.py:356: in handle_request
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/testclient.py:353: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv/lib/python3.14/site-packages/anyio/from_thread.py:338: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:450: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:395: in __get_result
+    raise self._exception
+.venv/lib/python3.14/site-packages/anyio/from_thread.py:263: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/applications.py:90: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/routing.py:660: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:2531: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1700: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:2586: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1720: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1239: in handle
+    await app(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:150: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:136: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/routing.py:690: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.14/site-packages/fastapi/routing.py:346: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:2596: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:1029: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/schedules.py:4777: in vacancy_self_status
+    translate(exc)
+src/infrastructure/api/schedules.py:4564: in translate
+    raise exc
+src/infrastructure/api/schedules.py:4775: in vacancy_self_status
+    return configured().vacancy_self_status(actor, vacancy_id=str(vacancy_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x111387d10>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', 'f84f2d54-013a-4c09-9e72-d439fbaff453', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:05:57.613735+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/f84f2d54-013a-4c09-9e72-d439fbaff453/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/f84f2d54-013a-4c09-9e72-d439fbaff453/withdrawals/me "HTTP/1.1 201 Created"
+_ test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt _
+
+    def test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt():
+        rows = AuthorityRows()
+        api, _ = atomic_service(rows)
+        response(api, rows, key="u08:source-state:initial-response")
+        case_in_state(rows, CaseLifecycle.ASSESSING)
+        client = http_client(api)
+        first = post_self(client, rows, "withdrawal", key="u08:source-state:A")
+        assert first.status_code == 201
+        after_first = deepcopy((rows.artifacts, rows.case, rows.case_events))
+>       status = client.get(
+            f"/v1/vacancies/{rows.vacancy['id']}/me", headers={"Authorization": "Bearer staff"}
+        )
+
+test/unit/api/test_schedule_vacancy_self.py:782: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/starlette/testclient.py:482: in get
+    return super().get(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+.venv/lib/python3.14/site-packages/starlette/testclient.py:454: in request
+    return super().request(
+.venv/lib/python3.14/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.14/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.14/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/testclient.py:356: in handle_request
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/testclient.py:353: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv/lib/python3.14/site-packages/anyio/from_thread.py:338: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:450: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py:395: in __get_result
+    raise self._exception
+.venv/lib/python3.14/site-packages/anyio/from_thread.py:263: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/applications.py:90: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/routing.py:660: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:2531: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1700: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:2586: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1720: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1239: in handle
+    await app(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:150: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:136: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/routing.py:690: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.14/site-packages/fastapi/routing.py:346: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:2596: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:1029: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/schedules.py:4777: in vacancy_self_status
+    translate(exc)
+src/infrastructure/api/schedules.py:4564: in translate
+    raise exc
+src/infrastructure/api/schedules.py:4775: in vacancy_self_status
+    return configured().vacancy_self_status(actor, vacancy_id=str(vacancy_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/schedules.py:4393: in vacancy_self_status
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_schedule_vacancy_self.Cursor object at 0x110cddfd0>
+sql = "SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts r...app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id"
+params = ('f0a92ab0-66f0-4399-8f67-159546932863', '482e9fc0-88b4-4482-a748-0c00676be253', '33ae4493-9743-429b-a450-b7d460617764', 'candidate-self')
+
+    def execute(self, sql, params=()):
+        rows = self.rows
+        if "pg_advisory_xact_lock" in sql:
+            self.result = []
+        elif "FROM schedule_cycles" in sql:
+            # This DB-free fixture has no cycle; actual cycle locking is covered
+            # by the app-role concurrent PostgreSQL source/authority tests.
+            assert "tenant_id=%s AND store_id=%s" in sql and sql.endswith("FOR UPDATE")
+            self.result = []
+        elif "FROM schedule_vacancies" in sql:
+            self.result = [rows.vacancy]
+        elif "FROM tenant_memberships" in sql:
+            self.result = [{"active": True}] if rows.active else []
+        elif "FROM manager_cases" in sql:
+            rows.case_reads.append((sql, params))
+            self.result = [{"lifecycle": rows.case.lifecycle.value}] if rows.case else []
+        elif "artifact_kind='candidate_snapshot'" in sql:
+            self.result = [rows.snapshot] if rows.snapshot is not None else []
+        elif "AND idempotency_key=%s" in sql:
+            self.result = [
+                row
+                for row in rows.artifacts
+                if row["tenant_id"] == params[0] and row["idempotency_key"] == params[1]
+            ]
+        elif "INSERT INTO schedule_vacancy_artifacts" in sql:
+            row = dict(
+                zip(
+                    (
+                        "id",
+                        "tenant_id",
+                        "store_id",
+                        "vacancy_id",
+                        "artifact_kind",
+                        "subject_staff_id",
+                        "actor_id",
+                        "actor_role",
+                        "payload",
+                        "payload_hash",
+                        "risk_tier",
+                        "approval_contract",
+                        "idempotency_key",
+                    ),
+                    params,
+                    strict=True,
+                )
+            )
+            row["payload"] = row["payload"].obj
+            row.update(created_at=_NOW, effect_capability="PROPOSAL_ONLY", external_effect_count=0)
+            rows.artifacts.append(row)
+            self.result = [row]
+        elif "artifact_kind='candidate_response'" in sql:
+            self.result = [
+                row
+                for row in reversed(rows.artifacts)
+                if row["artifact_kind"] == "candidate_response"
+                and row["subject_staff_id"] == _ACTOR
+            ][:1]
+        elif "artifact_kind IN" in sql:
+            self.result = list(rows.artifacts)
+        else:
+>           raise AssertionError(f"unexpected unit cursor query: {sql}")
+E           AssertionError: unexpected unit cursor query: SELECT receipt.id,receipt.phase,delivery.body AS message,receipt.published_at FROM manager_vacancy_contact_receipts receipt JOIN notification_deliveries delivery ON delivery.tenant_id=receipt.tenant_id AND delivery.id=receipt.notification_id WHERE receipt.tenant_id=%s AND receipt.store_id=%s AND receipt.vacancy_id=%s AND receipt.recipient_id=%s AND receipt.result='app_available' AND delivery.channel='app' AND delivery.status='app_available' ORDER BY receipt.published_at,receipt.id
+
+test/unit/api/test_schedule_vacancy_self.py:168: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "INFO", "time": "2026-10-06T05:05:57.885376+00:00", "message": "HTTP Request: POST http://testserver/v1/vacancies/33ae4493-9743-429b-a450-b7d460617764/withdrawals/me \"HTTP/1.1 201 Created\"", "logger": "httpx", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/v1/vacancies/33ae4493-9743-429b-a450-b7d460617764/withdrawals/me "HTTP/1.1 201 Created"
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+12.15s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[None-inquiry0-contact_source0]
+12.13s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[available-inquiry0-contact_source0]
+12.09s call     test/integration/test_manager_contact_app_delivery_pg.py::test_real_clock_followup_rechecks_own_reply_and_survives_worker_restart[question-inquiry0-contact_source0]
+3.53s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_default_effect_owner_publishes_exact_app_content_and_only_own_reader[contact_source0]
+3.04s setup    test/integration/test_manager_contact_product_approval_pg.py::test_normal_http_approval_resumes_once_through_the_existing_nonce_owner[contact_source0]
+3.02s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_new_normal_preparation_cannot_republish_the_same_vacancy_recipient_phase[contact_source0]
+3.02s setup    test/integration/test_manager_contact_app_delivery_pg.py::test_staff_receipt_rls_is_own_read_only_and_revocation_is_immediate[contact_source0]
+3.01s setup    test/integration/test_manager_contact_product_approval_pg.py::test_pending_staff_writer_refuses_approval_without_partial_rows[contact_source0]
+2.99s setup    test/integration/test_manager_contact_product_approval_pg.py::test_actual_step_insert_failure_rolls_back_approval_outbox_and_resume[contact_source0]
+2.97s setup    test/integration/test_manager_contact_product_approval_pg.py::test_current_authority_revocation_refuses_atomic_contact_approval[recipient_membership-contact_source0]
+=========================== short test summary info ============================
+FAILED test/unit/api/test_schedule_api.py::test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_affected_staff_has_no_candidate_response_action[available]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_affected_staff_has_no_candidate_response_action[unavailable]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_affected_staff_has_no_candidate_response_action[question]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-None]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-detected]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-assessing]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-planned]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-awaiting_approval]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-executing]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-monitoring]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-resolved]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-cancelled]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-failed]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[withdrawal-needs_takeover]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-None]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-detected]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-assessing]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-planned]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-awaiting_approval]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-executing]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-monitoring]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-resolved]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-cancelled]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-failed]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_all_current_case_states_align_new_self_commands_with_advertised_actions[objection-needs_takeover]
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_withdrawn_self_status_allows_exact_receipt_replay_but_rejects_a_new_withdrawal_key
+FAILED test/unit/api/test_schedule_vacancy_self.py::test_a_new_available_response_can_be_withdrawn_without_rewriting_the_old_receipt
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e3cf950>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10e3cf950>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

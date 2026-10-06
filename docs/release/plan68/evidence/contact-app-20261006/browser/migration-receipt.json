@@ -1,0 +1,17 @@
+{
+  "applied": [
+    "0162_approved_action_step_start_time.sql",
+    "0163_manager_contact_reviewed_time.sql",
+    "0164_manager_vacancy_contact_preparations.sql",
+    "0165_manager_vacancy_contact_runtime_links.sql",
+    "0166_manager_vacancy_contact_receipts.sql"
+  ],
+  "sha256": {
+    "0162_approved_action_step_start_time.sql": "c697cdb2004721e6def4b93c40fb943d2c32c8f5d2c2c160ee48a67f04573f66",
+    "0163_manager_contact_reviewed_time.sql": "617790d562deb9c811267f56f1e6d77d8111004f4bf1c9044aacc49a834b5728",
+    "0164_manager_vacancy_contact_preparations.sql": "9f317612353360a55c998a7de345d46340829e97400967bdf6f00c5b48e81f1f",
+    "0165_manager_vacancy_contact_runtime_links.sql": "8bc91da19177576c6ef9aa7b34bac8724c280eb4e4c89ee0b58681b4305a7f61",
+    "0166_manager_vacancy_contact_receipts.sql": "d6eb340c7be567d83bcae4041f86ebe5a143c09703854fb1579618720cd23fbf"
+  },
+  "prior_v8_ack_runs_shifts_unchanged": true
+}

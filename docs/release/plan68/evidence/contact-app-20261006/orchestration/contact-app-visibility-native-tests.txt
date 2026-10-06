@@ -1,0 +1,73 @@
+
+
+def test_same_transaction_cannot_forge_postcommit_availability(staged_contact):
+    item = staged_contact
+    resume(item)
+    item.admin.execute(
+        "CREATE OR REPLACE FUNCTION app.synthetic_same_transaction_observation() RETURNS "
+        "trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO "
+        "manager_vacancy_contact_availability_observations(tenant_id,receipt_id,store_id,step_id) "
+        "VALUES(NEW.tenant_id,NEW.id,NEW.store_id,NEW.step_id); RETURN NEW; END $$"
+    )
+    item.admin.execute(
+        "CREATE TRIGGER synthetic_same_transaction_observation AFTER INSERT ON "
+        "manager_vacancy_contact_receipts FOR EACH ROW EXECUTE FUNCTION "
+        "app.synthetic_same_transaction_observation()"
+    )
+    try:
+        worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+        assert worker.dispatch(item.scope, worker_id="contact-app:same-transaction") == 0
+        assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 0
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts").fetchone()["n"] == 0
+        assert item.admin.execute("SELECT status FROM outbox").fetchone()["status"] == "dead_letter"
+        assert item.admin.execute("SELECT count(*) AS n FROM approved_action_steps WHERE status='failed'").fetchone()["n"] == 1
+    finally:
+        item.admin.execute("DROP TRIGGER synthetic_same_transaction_observation ON manager_vacancy_contact_receipts")
+        item.admin.execute("DROP FUNCTION app.synthetic_same_transaction_observation()")
+
+
+def test_postcommit_observation_failure_preserves_content_as_unknown_without_retry(staged_contact):
+    item = staged_contact
+    resume(item)
+    item.admin.execute(
+        "CREATE OR REPLACE FUNCTION app.synthetic_observation_failure() RETURNS trigger "
+        "LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic postcommit proof' "
+        "USING ERRCODE='23514'; END $$"
+    )
+    item.admin.execute(
+        "CREATE TRIGGER synthetic_observation_failure BEFORE INSERT ON "
+        "manager_vacancy_contact_availability_observations FOR EACH ROW "
+        "EXECUTE FUNCTION app.synthetic_observation_failure()"
+    )
+    try:
+        worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+        assert worker.dispatch(item.scope, worker_id="contact-app:postcommit-failure") == 0
+        assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 1
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()["n"] == 1
+        assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_availability_observations").fetchone()["n"] == 0
+        assert item.admin.execute("SELECT count(*) AS n FROM approved_action_steps WHERE status='outcome_unknown'").fetchone()["n"] == 1
+        assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope, worker_id="contact-app:unknown-restart") == 0
+        receipt = item.admin.execute("SELECT recipient_id FROM manager_vacancy_contact_receipts").fetchone()
+        own = staff_api(item, receipt["recipient_id"]).get(f"/v1/vacancies/{item.vacancy}/me", headers={"Authorization":"Bearer staff"})
+        assert own.status_code == 200 and len(own.json()["data"]["contact_messages"]) == 1
+    finally:
+        item.admin.execute("DROP TRIGGER synthetic_observation_failure ON manager_vacancy_contact_availability_observations")
+        item.admin.execute("DROP FUNCTION app.synthetic_observation_failure()")
+
+
+def test_actual_case_stop_after_publication_keeps_content_and_cancels_followups(staged_contact):
+    item = staged_contact
+    resume(item)
+    worker = parts.build_aggregate_saga_worker(item.source.env["app"])
+    assert worker.dispatch(item.scope, worker_id="contact-app:initial-before-stop") == 2
+    before = item.admin.execute("SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+    assert before["lifecycle"] == "detected"
+    stopped = _stop(item.source)
+    assert stopped.status_code == 200, stopped.text
+    after = item.admin.execute("SELECT lifecycle,version FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()
+    assert after["lifecycle"] == "needs_takeover" and after["version"] == before["version"] + 2
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()["n"] == 2
+    states = item.admin.execute("SELECT status FROM approved_action_steps").fetchall()
+    assert sum(row["status"] == "completed" for row in states) == 2
+    assert sum(row["status"] == "cancelled" for row in states) == 2
+    assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope, worker_id="contact-app:stopped-restart") == 0

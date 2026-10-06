@@ -147,6 +147,8 @@ _DB_TABLES = (
     "work_plan_gates",
     "redacted_summaries",
     "sandbox_execution_attempts",
+    "manager_vacancy_contact_availability_observations",
+    "manager_vacancy_contact_receipts",
     "manager_vacancy_contact_runtime_links",
     "manager_vacancy_contact_preparations",
     "schedule_approval_preparations",

@@ -1,0 +1,216 @@
+"""Owned synthetic browser oracle: actual intake/approval/default publisher, no egress."""
+from __future__ import annotations
+import sys,os,json,hashlib
+from pathlib import Path
+from datetime import datetime,time,timedelta
+from uuid import UUID,uuid4
+from zoneinfo import ZoneInfo
+sys.path.insert(0,'/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/fixtures')
+from common import cli,connection,require_owner,checked_staff,DEV_TENANT_ID,DEV_STORE_ID,DEV_ACTOR_ID,DEV_INVITEE_ACTOR_ID
+from psycopg.rows import dict_row,tuple_row
+from psycopg.types.json import Jsonb
+from src.application.use_cases.product_actions import ProductIdentity
+from src.infrastructure.api.schedules import PostgresScheduleService,CreateScheduleCycleBody,PutAvailabilityBody,DetectVacanciesBody
+from src.infrastructure.composition import parts
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.application.run_context import RunContextResolver
+from src.infrastructure.composition.runtime import build_agent_tick_driver,build_manager_message_runtime,_build_default_agent_driver
+from scripts.dev.run_manager_demo import enable_manager_demo
+from scripts.dev.manager_demo_gateway import ManagerDemoGateway,DEMO_SUMMARY_PREFIX
+ROOT=Path(__file__).resolve().parents[1]
+REPO=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+CYCLE='79ecede5-0a09-4f79-b3b0-dcc0bc4b2668'
+KST=ZoneInfo('Asia/Seoul')
+
+def digest(value):
+ return hashlib.sha256(json.dumps(value,sort_keys=True,default=str,separators=(',',':')).encode()).hexdigest()
+
+def baseline(admin_dsn):
+ with connection(admin_dsn,row_factory=dict_row) as c:
+  cycle=c.execute('SELECT * FROM schedule_cycles WHERE id=%s',(CYCLE,)).fetchone()
+  assert cycle and cycle['confirmed_version']==8
+  confirmations=c.execute('SELECT * FROM schedule_confirmations WHERE cycle_id=%s ORDER BY id',(CYCLE,)).fetchall()
+  acknowledgments=c.execute('SELECT * FROM schedule_participant_acknowledgements WHERE cycle_id=%s ORDER BY receipt_id',(CYCLE,)).fetchall()
+  assert acknowledgments, 'preserve prior explicit ACK'
+  ids=c.execute('SELECT * FROM graph_runs ORDER BY run_id').fetchall()
+  shifts=c.execute("SELECT * FROM shifts WHERE tenant_id=%s AND status='committed' ORDER BY id",(DEV_TENANT_ID,)).fetchall()
+  return {'published_v8_hash':digest([cycle,confirmations,acknowledgments]),'prior_runs_hash':digest(ids),'prior_run_ids':[str(r['run_id']) for r in ids],'committed_shifts_hash':digest(shifts),'read_only':True}
+
+def configure(app,admin):
+ os.environ.update(DATABASE_URL=app,STOREOS_APP_DSN=app,STOREOS_SERVICE_DSN=admin,MANAGER_MESSAGE_MAINTENANCE_DSN=admin)
+ enable_manager_demo()
+ return lambda:connection(app,app=True)
+
+def migrate(app,admin):
+ files=sorted((REPO/'src/infrastructure/persistence/migrations').glob('*.sql'))
+ files=[p for p in files if 162<=int(p.name.split('_')[0])<=166]
+ assert len(files)==5
+ before=baseline(admin)
+ with connection(admin,row_factory=dict_row) as c,c.transaction():
+  assert c.execute("SELECT to_regclass('manager_vacancy_contact_preparations') AS name").fetchone()['name'] is None, 'do not replay additive migrations'
+  for p in files:c.execute(p.read_text())
+ assert baseline(admin)==before
+ result={'applied':[p.name for p in files],'sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files},'prior_v8_ack_runs_shifts_unchanged':True}
+ (ROOT/'migration-receipt.json').write_text(json.dumps(result,indent=2)+'\n')
+ return result
+
+def prepare(app,admin):
+ before=baseline(admin)
+ factory=configure(app,admin)
+ with connection(admin,row_factory=dict_row) as c,c.transaction():
+  require_owner(c.cursor(row_factory=tuple_row))
+  pending=c.execute("SELECT count(*) AS n FROM agent_message_processing WHERE status<>'completed'").fetchone()['n']
+  assert pending==0, 'preserve other manager messages'
+  assert c.execute("SELECT to_regclass('manager_vacancy_contact_availability_observations') AS name").fetchone()['name']
+  manifest=json.loads(os.environ['RUNTIME_ARTIFACT_MANIFEST_JSON'])
+  routes=c.execute('SELECT * FROM model_versions WHERE tenant_id=%s ORDER BY capability',(DEV_TENANT_ID,)).fetchall()
+  assert len(routes)==6 and all(r['version']=='local-v1' and r['status']=='known_good' and r['traffic_percent']==100 for r in routes)
+  prior_route_hash=digest(routes)
+  for r in routes:
+   pins=[a for a in manifest['artifacts'] if a['capability']==r['capability']]
+   assert len(pins)==1
+   bundle={k: pins[0][k] for k in r['version_bundle']}
+   c.execute('UPDATE model_versions SET version_bundle=%s WHERE id=%s',(Jsonb(bundle),r['id']))
+  tools=c.execute('SELECT allowed_tools FROM tenant_policies WHERE tenant_id=%s',(DEV_TENANT_ID,)).fetchone()['allowed_tools']
+  c.execute('UPDATE tenant_policies SET allowed_tools=%s WHERE tenant_id=%s',(Jsonb(sorted(set(tools)|{'manager_schedule_context','schedule_vacancy_inquire'})),DEV_TENANT_ID))
+  now=c.execute('SELECT clock_timestamp() AS now').fetchone()['now']
+ day=now.astimezone(KST).date()+timedelta(days=14)
+ week=day-timedelta(days=day.weekday())
+ start=datetime.combine(day,time(9),KST);end=start+timedelta(hours=4)
+ tag,absent,shift_id,attendance_id=(str(uuid4()) for _ in range(4))
+ service=PostgresScheduleService(factory)
+ owner=ProductIdentity(DEV_TENANT_ID,DEV_ACTOR_ID,'owner',None)
+ staff=ProductIdentity(DEV_TENANT_ID,DEV_INVITEE_ACTOR_ID,'staff',DEV_STORE_ID)
+ cycle=service.create_cycle(owner,CreateScheduleCycleBody(store_id=UUID(DEV_STORE_ID),week_start=week,timezone='Asia/Seoul',idempotency_key=f'contact-browser:cycle:{tag}'))
+ with connection(admin,row_factory=dict_row) as c:
+  existing=c.execute('SELECT * FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND week_start=%s ORDER BY id LIMIT 1',(DEV_TENANT_ID,DEV_STORE_ID,week)).fetchone()
+  assert existing and existing['confirmed_version'] is None, 'preserve any future published cycle'
+  cycle_id=str(existing['id'])
+  version=c.execute('SELECT coalesce(max(version),0) AS n FROM schedule_availability_versions WHERE tenant_id=%s AND cycle_id=%s AND staff_id=%s',(DEV_TENANT_ID,cycle_id,DEV_INVITEE_ACTOR_ID)).fetchone()['n']
+ service.put_availability(staff,cycle_id=cycle_id,body=PutAvailabilityBody(expected_version=version,available_windows=({'start_at':start,'end_at':end},),idempotency_key=f'contact-browser:availability:{tag}'))
+ with connection(admin) as c,c.transaction():
+  checked_staff(c.cursor(),absent,DEV_STORE_ID)
+  c.execute("INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,30,'committed')",(shift_id,DEV_TENANT_ID,DEV_STORE_ID,absent,start,end))
+  c.execute("INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",(attendance_id,DEV_TENANT_ID,DEV_STORE_ID,day,absent))
+ service.detect_vacancies(owner,DetectVacanciesBody(store_id=UUID(DEV_STORE_ID),date_from=day,date_to=day,timezone='Asia/Seoul'))
+ with connection(admin,row_factory=dict_row) as c:
+  vacancy=c.execute('SELECT id FROM schedule_vacancies WHERE tenant_id=%s AND affected_shift_id=%s AND attendance_record_id=%s',(DEV_TENANT_ID,shift_id,attendance_id)).fetchone()
+  assert vacancy
+  old_runs=c.execute('SELECT * FROM graph_runs ORDER BY run_id').fetchall()
+  assert digest(old_runs)==before['prior_runs_hash']
+  state=baseline(admin);assert state['published_v8_hash']==before['published_v8_hash']
+ result={'tag':tag,'vacancy_id':str(vacancy['id']),'cycle_id':cycle_id,'store_id':DEV_STORE_ID,'recipient_id':DEV_INVITEE_ACTOR_ID,'start_at':start.isoformat(),'end_at':end.isoformat(),'business_date':day.isoformat(),'prior_v8_hash':before['published_v8_hash'],'prior_run_ids':before['prior_run_ids'],'prior_runs_hash':before['prior_runs_hash'],'prior_route_hash':prior_route_hash,'synthetic_policy_tools_added':sorted({'manager_schedule_context','schedule_vacancy_inquire'}-set(tools)),'fixed_model_only':True}
+ (ROOT/'fixture-state.json').write_text(json.dumps(result,indent=2)+'\n')
+ return result
+
+class StaffingGateway(ManagerDemoGateway):
+ def _interpretation(self,payload):
+  value=super()._interpretation(payload)
+  value['items'][0].update(workload='staffing',work_summary=f'{DEMO_SUMMARY_PREFIX} 직원에게 대체근무 가능 시간을 문의합니다.')
+  return value
+
+class NoModelGateway:
+ def complete(self,*args,**kwargs):raise AssertionError('prepared contact must not invoke any model')
+
+def guarded_claim(factory,admin,run_id,worker_id):
+ with connection(admin,row_factory=dict_row) as c:
+  others=c.execute('SELECT * FROM graph_runs WHERE run_id<>%s ORDER BY run_id',(run_id,)).fetchall()
+  now=c.execute('SELECT clock_timestamp() AS at').fetchone()['at']
+  for row in others:
+   assert not (row['stop_requested_at'] is not None and row['status'] not in {'completed','failed','cancelled'}), 'preserve another abandoned stop'
+   assert row['lease_owner'] is None or row['lease_expires_at']>now, 'preserve another expired lease'
+   assert not (row['execution_mode']=='live' and row['snapshot_schema_version'] is not None and row['snapshot_schema_version']<4 and row['status'] in {'created','running','resuming','waiting_approval','cancelling'}), 'preserve another legacy run'
+  before=digest(others)
+ queue=PostgresRunQueue(factory)
+ claims=queue.claim_due(worker_id,GucTenantScope(DEV_TENANT_ID),limit=1,exclude_run_ids=tuple(str(r['run_id']) for r in others))
+ assert len(claims)==1 and claims[0].run_id==run_id, 'exact new target unavailable'
+ return queue,claims[0],before
+
+def settle(queue,claim,outcome):
+ assert queue.settle(claim.run_id,GucTenantScope(DEV_TENANT_ID),worker_id=claim.lease_owner,run_version=claim.run_version,done=outcome.done,termination_reason=outcome.termination_reason,event_name=outcome.event_name,payload_ref=outcome.payload_ref)
+
+def assert_other_runs(admin,run_id,before):
+ with connection(admin,row_factory=dict_row) as c:
+  after=c.execute('SELECT * FROM graph_runs WHERE run_id<>%s ORDER BY run_id',(run_id,)).fetchall()
+ assert digest(after)==before,'another actual frozen run changed'
+
+def process(app,admin,message_id):
+ message_id=str(UUID(message_id));state=json.loads((ROOT/'fixture-state.json').read_text())
+ with connection(admin,row_factory=dict_row) as c:
+  prior=c.execute('SELECT status FROM agent_message_processing WHERE message_id=%s',(message_id,)).fetchone()
+  if prior and prior['status']=='completed':return {'message_id':message_id,'processing_status':'completed','reused_actual_completed_source':True,'fixed_model_only':True}
+ factory=configure(app,admin)
+ os.environ['STOREOS_MANAGER_DEMO_BUSINESS_DATE']=state['business_date']
+ gateway=StaffingGateway()
+ artifacts=parts.build_runtime_artifact_resolver()
+ manager=build_manager_message_runtime(factory,artifacts=artifacts,mcp_runtime=None,gateway=gateway,worker_id='contact-browser:source')
+ assert manager
+ def forbidden(*args,**kwargs):raise AssertionError('only exact actual manager source consumers')
+ driver=build_agent_tick_driver(resolve_context=RunContextResolver(run_store=PostgresRunStateStore(factory),staged_admission=manager.staged_admission).resolve,approvals=None,gateway=gateway,instruction_for=forbidden,checkpointer_for=forbidden,prepared_decision_for=forbidden,kernel_tools_for=forbidden,manager_intake_for=manager.intake_for,manager_plan_for=manager.plan_for)
+ for attempt in range(6):
+  with connection(admin,row_factory=dict_row) as c:
+   jobs=c.execute("SELECT message_id FROM agent_message_processing WHERE status<>'completed'").fetchall()
+   assert all(str(r['message_id'])==message_id for r in jobs),'preserve another due private message'
+  report=manager.run_pass(DEV_TENANT_ID)
+  assert not report.errors and all(item[0]==message_id for item in report.outcomes)
+  with connection(admin,row_factory=dict_row) as c:
+   receipt=c.execute('SELECT status FROM agent_message_processing WHERE message_id=%s',(message_id,)).fetchone()
+   assert receipt
+   if receipt['status']=='completed':
+    assert gateway.stages==['interpret','plan']
+    state['message_id']=message_id;(ROOT/'fixture-state.json').write_text(json.dumps(state,indent=2)+'\n')
+    return {'message_id':message_id,'processing_status':'completed','stages':gateway.stages,'fixed_model_only':True}
+   rows=c.execute("SELECT run_id FROM graph_runs WHERE tenant_id=%s AND capability='mgr01' AND runtime_identity->'authority_context'->>'manager_message_id'=%s AND status IN ('created','running','resuming') AND (runtime_identity->'authority_context'->>'manager_claim_generation')::integer=(SELECT claim_generation FROM agent_message_processing WHERE message_id=%s) ORDER BY created_at",(DEV_TENANT_ID,message_id,message_id)).fetchall()
+   assert len(rows)==1,'one exact actual message run required'
+   run_id=str(rows[0]['run_id'])
+  queue,claim,before=guarded_claim(factory,admin,run_id,'contact-browser:source')
+  outcome=driver(claim,GucTenantScope(DEV_TENANT_ID))
+  assert outcome.done and outcome.termination_reason=='completed'
+  settle(queue,claim,outcome);assert_other_runs(admin,run_id,before)
+ raise AssertionError('actual source did not finish within bounded stages')
+
+def drive(app,admin,run_id,resume=False):
+ run_id=str(UUID(run_id));factory=configure(app,admin)
+ with connection(admin,row_factory=dict_row) as c:
+  row=c.execute('SELECT capability,runtime_identity FROM graph_runs WHERE tenant_id=%s AND run_id=%s',(DEV_TENANT_ID,run_id)).fetchone()
+  assert row and row['capability']=='peo01' and row['runtime_identity']['authority_context']['preparation_kind']=='f03_vacancy_contact'
+  current=c.execute('SELECT status FROM graph_runs WHERE run_id=%s',(run_id,)).fetchone()['status']
+  if not resume and current=='waiting_approval':
+   result=probe(admin,run_id);result.update(stage_reused_actual_waiting_approval=True,default_composition_used=False);return result
+ queue,claim,before=guarded_claim(factory,admin,run_id,'contact-browser:prepared')
+ driver=_build_default_agent_driver(factory,tracer=None,gateway=NoModelGateway());assert driver
+ outcome=driver(claim,GucTenantScope(DEV_TENANT_ID))
+ assert outcome.done==resume and outcome.termination_reason==('completed' if resume else 'waiting_approval')
+ settle(queue,claim,outcome)
+ if resume:
+  with connection(admin,row_factory=dict_row) as c:
+   unrelated=c.execute("SELECT count(*) AS n FROM outbox o JOIN approval_requests a ON a.tenant_id=o.tenant_id AND a.id=o.approval_request_id JOIN graph_runs r ON r.tenant_id=a.tenant_id AND r.run_id=a.run_id WHERE a.tenant_id=%s AND a.run_id<>%s AND o.job_type='aggregate_saga' AND o.status IN ('pending','failed','leased') AND a.status='approved' AND r.status='completed'",(DEV_TENANT_ID,run_id)).fetchone()['n']
+   assert unrelated==0,'preserve another ready aggregate'
+  worker=parts.build_aggregate_saga_worker(factory);assert worker
+  assert worker.dispatch(GucTenantScope(DEV_TENANT_ID),worker_id='contact-browser:app')==1
+ assert_other_runs(admin,run_id,before)
+ return probe(admin,run_id)
+
+def probe(admin,run_id):
+ run_id=str(UUID(run_id))
+ with connection(admin,row_factory=dict_row) as c:
+  run=c.execute('SELECT run_id,status,termination_reason FROM graph_runs WHERE tenant_id=%s AND run_id=%s',(DEV_TENANT_ID,run_id)).fetchone();assert run
+  approval=c.execute('SELECT id,status FROM approval_requests WHERE tenant_id=%s AND run_id=%s',(DEV_TENANT_ID,run_id)).fetchone();assert approval
+  receipts=c.execute('SELECT id,recipient_id,phase,result,notification_id,published_at FROM manager_vacancy_contact_receipts WHERE tenant_id=%s AND run_id=%s ORDER BY phase',(DEV_TENANT_ID,run_id)).fetchall()
+  seen=c.execute('SELECT seen.observed_at FROM manager_vacancy_contact_availability_observations seen JOIN manager_vacancy_contact_receipts receipt ON receipt.tenant_id=seen.tenant_id AND receipt.id=seen.receipt_id WHERE receipt.run_id=%s',(run_id,)).fetchall()
+  steps=c.execute('SELECT status,receipt_ref FROM approved_action_steps WHERE approval_request_id=%s ORDER BY step_index',(approval['id'],)).fetchall()
+  delivery=c.execute('SELECT id,channel,status,body FROM notification_deliveries WHERE run_id=%s ORDER BY id',(run_id,)).fetchall()
+ return json.loads(json.dumps({'run':dict(run),'approval':dict(approval),'receipts':receipts,'availability_observations':seen,'steps':steps,'deliveries':delivery,'default_composition_used':True,'no_model_for_prepared_contact':True},default=str))
+
+def main(command,app,admin,args):
+ if command=='baseline' and not args:return baseline(admin)
+ if command=='migrate' and not args:return migrate(app,admin)
+ if command=='prepare' and not args:return prepare(app,admin)
+ if command=='process' and len(args)==1:return process(app,admin,args[0])
+ if command in {'stage','resume'} and len(args)==1:return drive(app,admin,args[0],resume=command=='resume')
+ if command=='probe' and len(args)==1:return probe(admin,args[0])
+ raise RuntimeError('unsupported exact synthetic contact fixture operation')
+
+if __name__=='__main__':cli(main)

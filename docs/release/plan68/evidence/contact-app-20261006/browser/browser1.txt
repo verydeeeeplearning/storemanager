@@ -1,0 +1,120 @@
+[WebServer] [고정 모델] 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:33.120449+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 2, "path": "/healthz", "method": "GET", "event": "http_access", "status": 200}
+[WebServer] (node:29372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] > @store-os/web@0.1.0 dev /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web
+[WebServer] > next dev
+[WebServer] 
+[WebServer] (node:29386) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.2.10 (Turbopack)
+[WebServer] - Local:         http://localhost:3120
+[WebServer] - Network:       http://192.168.35.154:3120
+[WebServer] ✓ Ready in 258ms
+[WebServer] 
+
+Running 1 test using 1 worker
+
+[WebServer]  GET /login?reason=auth_not_configured 200 in 163ms (next.js: 38ms, proxy.ts: 1930µs, application-code: 123ms)
+(node:29394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/test/session 200 in 37ms (next.js: 28ms, proxy.ts: 1899µs, application-code: 7ms)
+[WebServer]  POST /api/test/session 200 in 5ms (next.js: 1300µs, proxy.ts: 1705µs, application-code: 1989µs)
+[WebServer]  POST /api/test/session 200 in 4ms (next.js: 1053µs, proxy.ts: 1285µs, application-code: 1774µs)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:36.067285+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 108, "path": "/v1/onboarding/status", "method": "GET", "event": "http_access", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:36.075777+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 117, "path": "/v1/manager/conversations", "method": "GET", "event": "http_access", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:36.278531+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 53, "path": "/v1/manager/briefings/today", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /manager 200 in 841ms (next.js: 205ms, proxy.ts: 1649µs, application-code: 634ms)
+[WebServer] (node:29401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29402) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:37.400426+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 19, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41 200 in 589ms (next.js: 561ms, proxy.ts: 2ms, application-code: 26ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:37.409156+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 32, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "POST", "event": "http_access", "status": 201}
+[WebServer]  POST /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages 201 in 531ms (next.js: 484ms, proxy.ts: 4ms, application-code: 43ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:37.435165+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 10, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41 200 in 25ms (next.js: 4ms, proxy.ts: 2ms, application-code: 19ms)
+[WebServer] (node:29403) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:37.816041+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 441, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages?limit=100 200 in 1004ms (next.js: 551ms, proxy.ts: 3ms, application-code: 450ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:37.853929+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 429, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages?limit=100 200 in 443ms (next.js: 7ms, proxy.ts: 2ms, application-code: 434ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:38.267680+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 12, "path": "/v1/onboarding/status", "method": "GET", "event": "http_access", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:38.269561+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 14, "path": "/v1/manager/conversations", "method": "GET", "event": "http_access", "status": 200}
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:38.330580+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 54, "path": "/v1/manager/briefings/today", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /manager 200 in 152ms (next.js: 3ms, proxy.ts: 2ms, application-code: 147ms)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:38.476903+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 14, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41 200 in 29ms (next.js: 4ms, proxy.ts: 1674µs, application-code: 24ms)
+[WebServer] (node:29406) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29407) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"severity": "INFO", "time": "2026-10-06T05:40:38.823564+00:00", "message": "access", "logger": "storeos.api", "service": "storeos-api", "revision": "local-dev", "duration_ms": 359, "path": "/v1/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages", "method": "GET", "event": "http_access", "status": 200}
+[WebServer]  GET /api/manager/conversations/2105d87c-72a8-4b8a-bf56-3eecd9582d41/messages?limit=100 200 in 375ms (next.js: 9ms, proxy.ts: 1743µs, application-code: 364ms)
+  ✘  1 [contact-app-actual] › ../../../2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:16:5 › 실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다 (4.7s)
+
+
+  1) [contact-app-actual] › ../../../2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:16:5 › 실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다 
+
+    Error: manager demo gateway assembled: 고정 모델 응답이다. 서버가 넣은 선택지만 고르므로 모델 품질이나 공급자 연결의 증거가 아니다.
+    {"fixture_error": "TypeError", "sqlstate": null}
+    Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d6d9900>:
+    Traceback (most recent call last):
+      File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+      File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+      File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+    PythonFinalizationError: cannot join thread at interpreter shutdown
+    Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d6d9900>:
+    Traceback (most recent call last):
+      File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+      File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+      File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+    PythonFinalizationError: cannot join thread at interpreter shutdown
+
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      11 | function fixture(kind:string,args:string[]=[]):any {
+      12 |  const result=spawnSync('uv',['run','--frozen','--no-sync','python',join(root,'fixtures/contact_app.py'),kind,MANAGER_APP_DSN,MANAGER_ADMIN_DSN,...args],{cwd:repo,encoding:'utf8',shell:false,timeout:90000,env:{...managerTestChildEnv(process.env,MANAGER_APP_DSN,MANAGER_ADMIN_DSN),UV_CACHE_DIR:'/tmp/storemanager-m3-uv-cache',UV_NO_SYNC:'1',PYTHONDONTWRITEBYTECODE:'1'}});
+    > 13 |  expect(result.status,result.stderr||result.error?.name||'fixture failed').toBe(0);
+         |                                                                            ^
+      14 |  const value=JSON.parse(result.stdout);writeFileSync(join(root,`artifacts/${kind}-${args[0]??'baseline'}.json`),JSON.stringify(value,null,2));return value;
+      15 | }
+      16 | test('실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다',async({browser})=>{
+        at fixture (/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:13:76)
+        at /Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:25:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-3.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../../2026-10-06/task/plan68-contact-app/browser/artifacts/results/contact-app-실제-점주-접수·범위-승인-ea21b-시를-직원-달력과-본인-요청에서-확인하고-응답한다-contact-app-actual/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [contact-app-actual] › ../../../2026-10-06/task/plan68-contact-app/browser/tests/contact-app.spec.ts:16:5 › 실제 점주 접수·범위 승인·정상 APP 게시를 직원 달력과 본인 요청에서 확인하고 응답한다 

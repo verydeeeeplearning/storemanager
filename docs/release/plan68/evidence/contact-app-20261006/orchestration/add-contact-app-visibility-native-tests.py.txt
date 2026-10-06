@@ -1,0 +1,4 @@
+from pathlib import Path
+p=Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_app_delivery_pg.py')
+s=p.read_text();assert 'def test_same_transaction_cannot_forge_postcommit_availability' not in s
+p.write_text(s+Path('/Users/second_brain/Documents/Codex/2026-10-06/task/contact-app-visibility-native-tests.txt').read_text())

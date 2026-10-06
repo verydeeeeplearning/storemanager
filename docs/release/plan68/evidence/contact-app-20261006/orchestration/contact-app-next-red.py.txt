@@ -1,0 +1,72 @@
+"""Actual default APP publisher and only-own request reader; no real egress."""
+
+from dataclasses import replace
+from fastapi.testclient import TestClient
+import pytest
+
+from src.infrastructure.api.main import create_app
+from src.infrastructure.composition import parts
+
+from test.integration.test_manager_contact_product_approval_pg import approve
+from test.integration.test_manager_contact_product_approval_pg import staged_contact as staged_contact
+from test.integration.test_manager_contact_runtime_link_pg import linked_inquiry as linked_inquiry
+from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
+from test.integration.test_manager_contact_source_transaction_pg import contact_source as contact_source
+from test.integration.test_manager_message_processing_pg import env as env
+from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+from test.integration.test_schedule_single_owner_approval_pg import _settle
+
+pytestmark = [pytest.mark.integration, pytest.mark.security,
+    pytest.mark.parametrize('contact_source', [['manager_schedule_context','schedule_vacancy_inquire']], indirect=True)]
+
+
+def resume(item):
+    response = approve(item)
+    assert response.status_code == 200, response.text
+    (claim,) = item.queue.claim_due('contact-app:resume', item.scope, limit=1)
+    outcome = item.driver(claim, item.scope)
+    assert outcome.done and outcome.termination_reason == 'completed'
+    _settle(item.queue, claim, item.scope, outcome)
+
+
+def staff_api(item, recipient):
+    identity = replace(item.owner, actor_id=recipient, role='staff')
+    return TestClient(create_app(readiness_probe=lambda:[], tick_runner=lambda:{},
+        product_identity_resolver=lambda _token:identity, schedule_service=item.service))
+
+
+def test_default_effect_owner_publishes_exact_app_content_and_only_own_reader(staged_contact):
+    item = staged_contact
+    resume(item)
+    worker = parts.build_aggregate_saga_worker(item.source.env['app'])
+    assert worker.dispatch(item.scope, worker_id='contact-app:initial') == 2
+    assert item.admin.execute('SELECT count(*) AS n FROM notification_deliveries').fetchone()['n'] == 2
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()['n'] == 2
+    before = item.admin.execute('SELECT count(*) AS n FROM manager_vacancy_contact_receipts').fetchone()['n']
+    for recipient in item.recipients:
+        api = staff_api(item, recipient)
+        response = api.get(f'/v1/vacancies/{item.vacancy}/me', headers={'Authorization':'Bearer staff'})
+        assert response.status_code == 200, response.text
+        (message,) = response.json()['data']['contact_messages']
+        assert message['message'] == item.contact.message
+        assert message['phase'] == 'initial' and message['channel'] == 'app'
+        assert message['availability_state'] == 'available'
+        assert message['published_at'] is not None
+        assert set(message) == {'id','phase','message','channel','sender_label','published_at','availability_state'}
+        other = next(staff for staff in item.recipients if staff != recipient)
+        assert other not in response.text
+        assert 'private_snapshot_hash' not in response.text and 'canonical_decision_hash' not in response.text
+        assert api.get(f'/v1/vacancies/{item.vacancy}/me', headers={'Authorization':'Bearer staff'}).status_code == 200
+    assert item.admin.execute('SELECT count(*) AS n FROM manager_vacancy_contact_receipts').fetchone()['n'] == before
+    assert worker.dispatch(item.scope, worker_id='contact-app:before-due') == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM approved_action_steps WHERE status='pending' AND started_at IS NULL AND attempt_count=0").fetchone()['n'] == 2
+
+
+def test_default_effect_owner_keeps_current_kill_switch_before_app_publication(staged_contact):
+    item = staged_contact
+    resume(item)
+    item.admin.execute('UPDATE tenant_policies SET effect_kill_switch=true WHERE tenant_id=%s', (item.owner.tenant_id,))
+    worker = parts.build_aggregate_saga_worker(item.source.env['app'])
+    assert worker.dispatch(item.scope, worker_id='contact-app:killed') == 0
+    assert item.admin.execute('SELECT count(*) AS n FROM notification_deliveries').fetchone()['n'] == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()['n'] == 0

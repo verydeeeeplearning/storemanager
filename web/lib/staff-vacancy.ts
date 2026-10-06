@@ -7,6 +7,7 @@ export type StaffVacancyRequest = {
   startAt: string;
   endAt: string;
   responseState: Self['response_state'];
+  contactMessages: { id: string; phase: 'initial' | 'followup'; message: string; senderLabel: '점주 요청'; publishedAt: string }[];
   availableWindows: { startAt: string; endAt: string }[];
   objectionState: NonNullable<Self['objection_state']>;
   reviewOutcome: NonNullable<Self['latest_review_outcome']> | null;
@@ -76,8 +77,21 @@ export function parseStaffVacancy(value: unknown, vacancyId: string): StaffVacan
     ? parsePartialAvailability(data.available_windows, data.shift_start_at, data.shift_end_at) : [];
   if (!availableWindows || (data.response_state !== 'partially_available'
     && data.available_windows !== undefined && (!Array.isArray(data.available_windows) || data.available_windows.length > 0))) return null;
+  const messages = data.contact_messages === undefined ? [] : data.contact_messages;
+  if (!Array.isArray(messages) || messages.length > 2) return null;
+  const contactMessages: StaffVacancyRequest['contactMessages'] = [];
+  for (const message of messages) {
+    if (!record(message) || !uuid(message.id) || typeof message.phase !== 'string' || !['initial', 'followup'].includes(message.phase)
+      || message.channel !== 'app' || message.availability_state !== 'available'
+      || message.sender_label !== '점주 요청' || !time(message.published_at)
+      || Date.parse(message.published_at) > Date.parse(value.projection_as_of)
+      || typeof message.message !== 'string' || !message.message.trim() || message.message.length > 2000
+      || contactMessages.some((item) => item.id === message.id || item.phase === message.phase)) return null;
+    contactMessages.push({ id: message.id, phase: message.phase as 'initial' | 'followup',
+      message: message.message, senderLabel: '점주 요청', publishedAt: message.published_at });
+  }
   return {
-    availableWindows, vacancyId, startAt: data.shift_start_at, endAt: data.shift_end_at,
+    contactMessages, availableWindows, vacancyId, startAt: data.shift_start_at, endAt: data.shift_end_at,
     responseState: data.response_state as Self['response_state'],
     objectionState: objection as NonNullable<Self['objection_state']>,
     reviewOutcome, reviewRef: reviewRef as string | null,

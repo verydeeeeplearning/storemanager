@@ -229,6 +229,9 @@ class PostgresAggregateSagaService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                lock_prefix = getattr(authorization_guard, "lock_prefix_in_transaction", None)
+                if callable(lock_prefix):
+                    lock_prefix(cur)
                 outbox, step = self._lock_claim(cur, claim, scope)
                 if (
                     outbox["cancel_requested_at"] is not None

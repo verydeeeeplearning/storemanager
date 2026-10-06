@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-10-06T05:11:51.391996+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "app/api/vacancies/[[...operation]]/route.test.ts",
+    "lib/staff-vacancy.test.ts",
+    "components/StaffAvailabilityReply.test.tsx",
+    "lib/design-tokens.test.ts"
+  ],
+  "freeze_digest": "e91ead527b8e72b637e50328c4a2d038e349409b8830c5db591a3c039e2b27fb",
+  "frozen_files": 4265,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T05:11:52.635759+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "412bfd75928767cd250c930b61234416a933e0d66595c892781bcd98af763e34"
+}

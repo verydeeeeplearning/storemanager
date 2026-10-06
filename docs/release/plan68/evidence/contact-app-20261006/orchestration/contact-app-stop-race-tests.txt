@@ -1,0 +1,73 @@
+
+
+def test_actual_stop_after_started_claim_prevents_the_local_app_effect(staged_contact):
+    item = staged_contact
+    resume(item)
+    owned = parts.build_aggregate_saga_worker(item.source.env["app"])
+    called = False
+
+    def stop_before_effect(claim, scope):
+        nonlocal called
+        called = True
+        actual = item.admin.execute("SELECT started_at FROM approved_action_steps WHERE step_id=%s", (claim.step_id,)).fetchone()
+        assert actual["started_at"] is not None
+        stopped = _stop(item.source)
+        assert stopped.status_code == 200, stopped.text
+        spec = owned._registry.resolve(claim)
+        return spec.handler(claim, scope)
+
+    registry = AggregateSagaToolRegistry(
+        replace(spec, handler=stop_before_effect) if spec.tool_name=="manager_vacancy_contact" else spec
+        for spec in owned._registry._bindings.values()
+    )
+    worker = AggregateSagaWorker(owned._service,registry,owned._authorizer)
+    assert worker.dispatch(item.scope,worker_id="contact-app:stop-before-effect") == 0 and called
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 0
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts").fetchone()["n"] == 0
+    assert item.admin.execute("SELECT lifecycle FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()["lifecycle"] == "needs_takeover"
+    assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope,worker_id="contact-app:after-started-stop") == 0
+
+
+def test_real_publication_transaction_precedes_competing_stop(staged_contact, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from src.infrastructure.api.schedules import PostgresScheduleService
+
+    item = staged_contact
+    resume(item)
+    entered,release = Event(),Event()
+    seen = {}
+    original = PostgresScheduleService._create_candidate_snapshot
+
+    def hold(self,cur,*args,**kwargs):
+        value = original(self,cur,*args,**kwargs)
+        cur.execute("SELECT pg_backend_pid() AS pid")
+        seen["pid"] = cur.fetchone()["pid"]
+        entered.set()
+        assert release.wait(10)
+        return value
+
+    monkeypatch.setattr(PostgresScheduleService,"_create_candidate_snapshot",hold)
+    default = parts.build_aggregate_saga_worker(item.source.env["app"])
+    worker = AggregateSagaWorker(default._service,default._registry,default._authorizer,max_steps_per_tick=1)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        publishing = pool.submit(worker.dispatch,item.scope,worker_id="contact-app:held-publication")
+        assert entered.wait(10)
+        stopping = pool.submit(_stop,item.source)
+        try:
+            deadline,blocked = monotonic()+5,False
+            while monotonic() < deadline:
+                if item.admin.execute("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE %s=ANY(pg_blocking_pids(pid))) AS blocked",(seen["pid"],)).fetchone()["blocked"]:
+                    blocked = True
+                    break
+                Event().wait(0.01)
+            assert blocked and not stopping.done(), "actual stop must wait for the actual Case-first publication transaction"
+            assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 0
+        finally:
+            release.set()
+        assert publishing.result(timeout=10) in {0,1}
+        stopped = stopping.result(timeout=10)
+    assert stopped.status_code == 200,stopped.text
+    assert item.admin.execute("SELECT lifecycle FROM manager_cases WHERE case_id=%s", (item.source.case_id,)).fetchone()["lifecycle"] == "needs_takeover"
+    assert item.admin.execute("SELECT count(*) AS n FROM notification_deliveries").fetchone()["n"] == 1
+    assert item.admin.execute("SELECT count(*) AS n FROM manager_vacancy_contact_receipts WHERE result='app_available'").fetchone()["n"] == 1
+    assert parts.build_aggregate_saga_worker(item.source.env["app"]).dispatch(item.scope,worker_id="contact-app:after-held-stop") == 0
