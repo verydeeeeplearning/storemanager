@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
 from src.domain.entities.manager_intent import (
     ManagerIntentDraft,
-    ManagerIntentKind,
     intent_preview_hash,
 )
+from src.domain.entities.manager_recurring_intent import is_plannable_payload
 from src.domain.errors import InvalidValue
 
 
@@ -35,7 +35,7 @@ class ManagerPlanPreparation:
             or self.input.claim_generation != self.draft.source_claim_generation
             or self.input.basis != self.draft.payload.basis
             or self.input.expires_at != self.draft.expires_at
-            or self.draft.payload.kind is not ManagerIntentKind.TASK
+            or not is_plannable_payload(self.draft.payload)
             or self.input.text != self.draft.payload.work_summary
             or self.draft.payload.target_refs
             != tuple(target.reference for target in self.input.targets)

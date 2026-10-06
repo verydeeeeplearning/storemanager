@@ -1,0 +1,75 @@
+{
+  "at": "2026-10-06T13:51:26.128853+00:00",
+  "files": [
+    {
+      "path": "src/domain/entities/manager_recurring_intent.py",
+      "before_sha256": "ee9f2808cf6e42d8069f58af66b256739ab71043f7a50fb5fd483f1e512426d1",
+      "candidate_sha256": "9dfb28ea4792c3ff0be5d32a352debba88710c78387c93889001edf5a2eb88ac"
+    },
+    {
+      "path": "src/domain/entities/manager_plan_preparation.py",
+      "before_sha256": "b5f4785b66042df5fd475c77e2489273fb9ae86b8f485616c2bded7651104295",
+      "candidate_sha256": "3e75ef8a2035d14743211112c81ffef66f45e38cd384e9f605e89f4df9abb5d9"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_work_evidence.py",
+      "before_sha256": "385ab1a489c45921c31858e80c77a3b5c13c9c919d7e8b2edd352f60d451fed8",
+      "candidate_sha256": "0c752f9b08063e5a552f0f9b8d30b1f6b79cb8bb577342aefe9c1e95266a198e"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_message_run_handoff.py",
+      "before_sha256": "c8fb6e49a487fbcb08d81fb08e8db37fa529de0bcebe45594bf9e10283fea8d0",
+      "candidate_sha256": "510bafe03979526251f956c20404124a4e7c9abee27101560769fb434f1dde65"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_message_item_results.py",
+      "before_sha256": "7035ab4090b96f9d13c14aed53c90a4cd730d016b3ba86a1f41333d251735779",
+      "candidate_sha256": "7e18f91856132b742e1228a37bbfdf58783677b7bda59509a0796989ca76a2ca"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_plan_preparation.py",
+      "before_sha256": "97ff01fe3cbf8a7d2150b4000b0be0164e03f1d937411d1ac9e436b0c47ea9c1",
+      "candidate_sha256": "7d0a412cec45359f705b9c887cf3634856769ed5b808372b473304f119fe9506"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_plan_publication.py",
+      "before_sha256": "7225cbc4d48742fc2355270de703dc0fc7ace71ca9d42038ce8bde450b180d97",
+      "candidate_sha256": "39a0b5b9939e49655f28538cc6701290e7e097cac2a6487af67b986ad2033b18"
+    },
+    {
+      "path": "src/infrastructure/api/manager_intents.py",
+      "before_sha256": "d7cc9d366dde3cace81918acd724ba23743407fe568845a5ff80c72fb504545c",
+      "candidate_sha256": "92014856230944d6d5135ed972b505f13a677a802449e3c60e9a72b41607b735"
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql",
+      "before_sha256": null,
+      "candidate_sha256": "ef900bfbdd6b0d47cbf1263804ede3abe9a0d7d9c177fb21de4f3ad6c0135aa2"
+    }
+  ],
+  "actual_red": {
+    "started_at": "2026-10-06T13:48:22.177620+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/integration/test_manager_recurring_preview_pg.py"
+    ],
+    "freeze_digest": "f40c3356f746bfd419b6c8ad30b1694591170204de37d850910b8fb102a96958",
+    "frozen_files": 4290,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T13:48:27.950202+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "50265a86414accd1e8424c1913b1a3be609792ee882b43b14d098ae24386c3db"
+  },
+  "scope": "Private finite review publication and read DTO only. Acceptance, parent activation and recurring runtime remain closed.",
+  "external_actions": 0,
+  "operational_activation_grants": 0
+}

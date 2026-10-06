@@ -1,0 +1,30 @@
+{
+  "started_at": "2026-10-06T14:58:13.094838+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/domain/test_manager_recurring_acceptance_contracts.py",
+    "test/unit/domain/test_manager_recurring_review.py",
+    "test/unit/domain/test_manager_next_action_contracts.py",
+    "test/unit/domain/test_responsibility_contracts.py",
+    "test/unit/domain/test_wakeup_commitment.py",
+    "test/unit/infrastructure/test_manager_responsibility_composition.py",
+    "test/unit/infrastructure/test_manager_decision_composition.py",
+    "test/unit/infrastructure/test_manager_intent_composition.py",
+    "test/harness/test_clean_arch_boundaries.py"
+  ],
+  "freeze_digest": "4ff31a6fd30669157a1bd662267c7bc4ff0739031243e8acd33069adfaf389ff",
+  "frozen_files": 4299,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T14:58:14.326432+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "b3610aa163a8215540e7f1b602bde5f6d56c99315a278c7da5cb9f0da255a3b0"
+}

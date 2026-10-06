@@ -7,8 +7,8 @@ from typing import Any, cast
 from src.application.run_context import RunContextResolver
 from src.domain.entities.manager_conversation import ConversationAccess
 from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
-from src.domain.entities.manager_intent import ManagerIntentKind
 from src.domain.entities.manager_interpretation import ManagerMessageContinuation
+from src.domain.entities.manager_recurring_intent import is_plannable_item
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerMessageRunHandoffPort, TenantScope
@@ -198,7 +198,7 @@ class PostgresManagerMessageRunHandoff(ManagerMessageRunHandoffPort):
             raise PermissionDenied("completed interpretation has no committed classification")
         runs, pending = [], []
         for index, item in enumerate(classification.items):
-            if item.kind is not ManagerIntentKind.TASK or item.workload == "unsupported":
+            if not is_plannable_item(item) or item.workload == "unsupported":
                 pending.append(index)
                 continue
             evidence = work.prepare(value, context, access, item_index=index)

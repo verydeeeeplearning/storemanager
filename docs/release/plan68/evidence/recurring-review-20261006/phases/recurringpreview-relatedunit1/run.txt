@@ -1,0 +1,20 @@
+........................................................................ [ 52%]
+..................................................................       [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+0.14s call     test/harness/test_clean_arch_boundaries.py::test_domain_has_no_outward_or_external_imports
+0.07s call     test/unit/domain/test_runtime_contracts.py::test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter
+0.03s call     test/unit/domain/test_manager_recurring_review.py::test_existing_v2_draft_hash_and_accepted_snapshot_bytes_stay_exact
+0.03s call     test/harness/test_clean_arch_boundaries.py::test_application_does_not_import_infrastructure
+0.01s call     test/unit/api/test_manager_intents_api.py::test_dismiss_returns_the_dismissal_and_passes_exact_review_and_key
+0.01s call     test/unit/api/test_manager_intents_api.py::test_dismiss_maps_errors_to_existing_details[error0-404-intent_not_found]
+0.01s call     test/unit/api/test_manager_intents_api.py::test_dismiss_requires_idempotency_key_header
+0.01s call     test/unit/api/test_manager_intents_api.py::test_list_items_expose_review_state_and_dismissed_at
+0.01s call     test/unit/api/test_manager_intents_api.py::test_dismiss_body_is_exact_and_bounded[change0]
+0.01s call     test/unit/api/test_manager_intents_api.py::test_dismiss_maps_errors_to_existing_details[error1-409-manager_intent_conflict]
+138 passed, 1 warning in 0.87s

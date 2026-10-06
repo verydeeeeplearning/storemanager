@@ -1,0 +1,258 @@
+{
+  "at_kst": "2026-10-07T00:46:21.376820+09:00",
+  "head": "6822f5e5e4c19c7baaaf5f7530b50be678a1ccdb",
+  "tracked_modified": [
+    {
+      "status": " M",
+      "path": ".gitattributes",
+      "sha256": "42a2d05c6203cea46f50ea1a843a4459c7dfcded522e5ca54fd8fae5a1dd5954",
+      "bytes": 8105
+    },
+    {
+      "status": " M",
+      "path": "TESTING.md",
+      "sha256": "2dfb486dbd677473c28cf8530b7648e43a0f9952f21a1c3ead359cd8d6f6ea28",
+      "bytes": 186899
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_intent.py",
+      "sha256": "4a81750b94a3af6cac5e8fe53fde549f588878daec43799e223db6ec274e380f",
+      "bytes": 9904
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_plan_preparation.py",
+      "sha256": "3e75ef8a2035d14743211112c81ffef66f45e38cd384e9f605e89f4df9abb5d9",
+      "bytes": 2487
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_responsibility.py",
+      "sha256": "2ce8e7060bfe80304cddd461ecefb2c2abf45f9d17242f97e7d37a571ead5f25",
+      "bytes": 11183
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/wakeup_commitment.py",
+      "sha256": "afea2c27d7454b76de0485e7214d9f252efba1bbf8b0c9383b0ea12e7789ebd8",
+      "bytes": 9175
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "sha256": "be18b966b06c5b6a99276906aa53066edae6d5cdfa8c01fe2deb772d69d39b1e",
+      "bytes": 20509
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/api/manager_intents.py",
+      "sha256": "8c7abe1bedbedcebefeef363e577271f73e881c30e073c2b0a38d8fb23fdb003",
+      "bytes": 23009
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/composition/parts.py",
+      "sha256": "469a07350f9e9f763eb98c1726300f91cfd120cc55c571c4da789d1908e113bf",
+      "bytes": 160520
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_decision_repository.py",
+      "sha256": "69d3d7b9dc6d55f7a02be357260f3ec7571307769b3d1e653440676ff1fd6c43",
+      "bytes": 37729
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+      "sha256": "6ab810c160b7a623889ed69d26f2513ad5e49480f350a90c14212a8ec11e4e90",
+      "bytes": 51188
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_intent_repository.py",
+      "sha256": "4279f662c92459cac7de128848953b27a0df870360c1611723ed7a4fc56cd134",
+      "bytes": 26623
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_interpretation_repository.py",
+      "sha256": "c7005141e1de65be46c588ad23a586a1d2e7d813a997f1214b5f0fe756317442",
+      "bytes": 11134
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_message_item_results.py",
+      "sha256": "be3c93e4c5bbbfd2c7cbbf4cc94328fb89437eb79c37490a4ec291e0547359bc",
+      "bytes": 9367
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_message_run_handoff.py",
+      "sha256": "2b1894dba82da5d82efc33f6fc0adf7056d3deb125addaad77bcca715e36aab2",
+      "bytes": 10340
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_plan_preparation.py",
+      "sha256": "eeb30671f636ac29847d2cfaebb420e10d11a7edff0b6cfa8eb624000a3aa311",
+      "bytes": 5804
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_plan_publication.py",
+      "sha256": "5ca7560da8d9a28e8d161005d831fd107c6288acb01bab4d5c123ec71869645a",
+      "bytes": 13637
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_work_evidence.py",
+      "sha256": "759d46fc0333ad5ceb6f1ea0513f9614d419432e277a47191fd610e78b6e9646",
+      "bytes": 15192
+    },
+    {
+      "status": " M",
+      "path": "test/conftest.py",
+      "sha256": "2f8082b457cd46d93e70dca989a52b4b86b86522750810051cceac8a7b490a43",
+      "bytes": 30603
+    },
+    {
+      "status": " M",
+      "path": "test/unit/domain/test_wakeup_commitment.py",
+      "sha256": "c76cb9154ff16254a84bd6324507079e487f461bc40c2040c86f8ef3f9683307",
+      "bytes": 8405
+    },
+    {
+      "status": " M",
+      "path": "web/components/ManagerConversationSurface.tsx",
+      "sha256": "28db4784223f467b197c3423913afe9a07cfd8c9f216a64165c993041c6ef9d5",
+      "bytes": 27601
+    },
+    {
+      "status": " M",
+      "path": "web/lib/api/generated.ts",
+      "sha256": "5a9ac1a3dcb5f71dce8262441310da8d262980a3204eb1eb03f185679a0bfd87",
+      "bytes": 124679
+    }
+  ],
+  "new_product_tests": [
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_recurring_acceptance.py",
+      "sha256": "d73db3e1d8ec59652edacb2f7cf38c8d6f68c033c98ea71c2ea881dd6a03adfa",
+      "bytes": 3517
+    },
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_recurring_intent.py",
+      "sha256": "9dfb28ea4792c3ff0be5d32a352debba88710c78387c93889001edf5a2eb88ac",
+      "bytes": 4479
+    },
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_responsibility_decision.py",
+      "sha256": "351ee69493539491f2dca262eb615cab551f9c48250f5a6f8fac5127c32ffb7f",
+      "bytes": 1136
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/manager_recurring_acceptance_owner.py",
+      "sha256": "005b17d45c05cccdb4c5b5e3bfd4924a6c01e4ac09a83a3ee8a7f57334601df6",
+      "bytes": 8255
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/manager_recurring_metadata.py",
+      "sha256": "4822a63d68d9295536886872936cb69411554682bbe573edae4124daa2989932",
+      "bytes": 863
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql",
+      "sha256": "853d0a17bc60493a443547b1181eeb5f712e77c61e6f1e4db9e0219d854e23e4",
+      "bytes": 13725
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/migrations/0170_manager_recurring_acceptance.sql",
+      "sha256": "cb78475f5b2d3ac88cf64cf70146af312dbad9003d23f669d85538262d87359a",
+      "bytes": 39195
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_recurring_acceptance_pg.py",
+      "sha256": "fedf0bffea4fe600d2ca41e8ece684927b0529fb67dfb434ca82d9bf18a6f5de",
+      "bytes": 12408
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_recurring_preview_pg.py",
+      "sha256": "f513a350dfb895ee207b07d34a261c5ed0c2aa75815905c474120b3aa045a6d7",
+      "bytes": 7563
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_responsibility_rounds_pg.py",
+      "sha256": "881e358c20eeac13e1f6bb7ee92ad5bcabb6b9b4ac1579dfcc8ff5c911e15994",
+      "bytes": 4889
+    },
+    {
+      "status": "??",
+      "path": "test/unit/agents/test_manager_recurring_interpretation.py",
+      "sha256": "d53b597bf2a04414166087f623c5c7594bc12d5aceaa89c77757c76c7f9d8dc2",
+      "bytes": 3045
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/fixtures/manager-intent-v2-compatibility.json",
+      "sha256": "f9401a82ac93205f9aee7e69f8c24661772e378e4de0711ffa64a055bf31bac2",
+      "bytes": 4849
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/test_manager_recurring_acceptance_contracts.py",
+      "sha256": "e5215755c35c4f2e6aa13b0f078597361e0a5a6a9726774e83b892fe8db481e8",
+      "bytes": 6344
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/test_manager_recurring_review.py",
+      "sha256": "8108260f0a5bd5d73dd2d39107ee1b55ffac881c4f095d1c45d89ad6ab9696ff",
+      "bytes": 5764
+    },
+    {
+      "status": "??",
+      "path": "web/components/ManagerConversationSurface.recurring.test.tsx",
+      "sha256": "eafab1ea11aa0f9a47fe060200ef35a385279c49887de14dd0f8164569b03b44",
+      "bytes": 5427
+    }
+  ],
+  "caller_untracked_reports_preserve": [
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T201914973425Z-75353.json",
+      "sha256": "597035f17df25de0f7b4c258a7ba8ce70c52d657d27302c047221e287a4fd288",
+      "bytes": 8585903
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202052949553Z-76796.json",
+      "sha256": "bf2042451bf11a84e3c7ce279b933160006f9ba8d7338f207877609c6e00b34c",
+      "bytes": 7864
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202053419026Z-76798.json",
+      "sha256": "7ff69bd1f4899ee00fa50eba3f307c22bd6e1e6f37fc29ee78afb5f7489bbecd",
+      "bytes": 21880
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/security-20261005T205824986695Z-5739.json",
+      "sha256": "ef38c86690dd3fd91dd7e3536de98d94e22dfec75224c6fcd4b4a8b13ddf8e42",
+      "bytes": 1036737
+    }
+  ],
+  "original_complete_dirty_manifest": "pause/pause-state.json",
+  "documents_only_handoff_changes_will_be_added_after_this_snapshot": true
+}

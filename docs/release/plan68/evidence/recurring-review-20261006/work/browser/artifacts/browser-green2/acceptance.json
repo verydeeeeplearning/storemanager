@@ -1,0 +1,29 @@
+{
+  "message_id": "8dedd995-106e-48a7-9105-17bcab0f14c1",
+  "preview_hash": "63c5e5c0073cc7268c15a4808ce31fbf3c492efcf5491b9b22ded8370d6f12a9",
+  "declared_schedule": {
+    "ends_at": "2026-10-13T14:05:35.734064+00:00",
+    "recurrence_seconds": 86400,
+    "restart_mode": "latest_only",
+    "starts_at": "2026-10-06T14:05:35.734064+00:00"
+  },
+  "source_model_stages": [
+    "interpret",
+    "plan"
+  ],
+  "fixed_model_only": true,
+  "real_model_quality": false,
+  "cold_and_reload_terms_exact": true,
+  "prior_work_v8_ack_APP_preserved": true,
+  "all_public_rows_unchanged_during_cold_reads": true,
+  "staff_forbidden": true,
+  "new_commands_after_source": 0,
+  "new_effects": 0,
+  "parent_activation": false,
+  "retries": 0,
+  "readable_widths": [
+    320,
+    375,
+    390
+  ]
+}

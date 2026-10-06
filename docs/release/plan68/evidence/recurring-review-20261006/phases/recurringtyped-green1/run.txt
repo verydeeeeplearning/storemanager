@@ -1,0 +1,7 @@
+........................                                                 [100%]
+============================= slowest 10 durations =============================
+0.09s call     test/unit/domain/test_manager_recurring_review.py::test_existing_v2_draft_hash_and_accepted_snapshot_bytes_stay_exact
+0.01s call     test/unit/agents/test_manager_recurring_interpretation.py::test_real_tool_strategy_keeps_the_explicit_responsibility_schedule
+
+(8 durations < 0.005s hidden.  Use -vv to show these durations.)
+24 passed in 0.39s

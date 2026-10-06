@@ -1,0 +1,47 @@
+"""Apply only the next owning RED after the current full has terminal qualification."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import subprocess
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+assert not (root / 'typed-red-applied.json').exists()
+full = json.loads((root.parent / 'plan68-review-recovery-full/terminal-qualification.json').read_text())
+assert full['full']['status'] == 'completed' and full['full']['exit_code'] == 0
+manifest = json.loads((root / 'typed-candidate-formatted.json').read_text())
+assert manifest['frozen_baseline'] == full['freeze']['digest']
+for row in manifest['files']:
+    source = repo / row['path']
+    if row['before_sha256'] is not None:
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == row['before_sha256'], row['path']
+    else:
+        assert not source.exists(), row['path']
+processes = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line for line in processes.splitlines() if str(repo) in line
+             and any(word in line for word in ['pytest', 'uvicorn', 'next dev', 'playwright test'])
+             and 'python3 -' not in line]
+assert not conflicts, conflicts
+files = [p for p in sorted((root / 'red-candidate').rglob('*')) if p.is_file()]
+assert len(files) == 3
+for p in files:
+    assert not (repo / p.relative_to(root / 'red-candidate')).exists()
+testing = repo / 'TESTING.md'
+before = testing.read_bytes()
+addition = '''\n\n### PLAN68 typed finite recurring review — next owning RED\n\nThe original v2 draft hash and accepted-snapshot JSON are captured before implementation. New typed v3 subclasses must bind finite start/end, the existing minimum wakeup cadence, and explicit latest-only restart terms without adding default fields to v2 serializers. Owning domain and real ToolStrategy RED tests are applied; actual execution and GREEN are pending. Durable preview/acceptance/responsibility activation, occurrences/children/parent stop and actual model quality remain unqualified. No new authority is conferred by a schedule value.\n'''
+assert addition not in before.decode()
+(root / 'testing-before-typed-red.md.txt').write_bytes(before)
+records = []
+for p in files:
+    path = p.relative_to(root / 'red-candidate')
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(p.read_bytes())
+    records.append({'path': str(path), 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()})
+testing.write_text(before.decode() + addition)
+(root / 'typed-red-applied.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'baseline_full': full['freeze'], 'files': records,
+    'production_writes': 0, 'tests_executed': 0, 'external_actions': 0,
+}, indent=2) + '\n')
+print('Applied only the typed recurring review RED tests and exact v2 compatibility fixture.')

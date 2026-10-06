@@ -77,6 +77,8 @@ _DB_TABLES = (
     "agent_intent_drafts",
     "agent_accepted_intent_links",
     "agent_accepted_intent_snapshots",
+    "agent_accepted_responsibility_links",
+    "agent_accepted_responsibility_snapshots",
     "agent_intent_commands",
     "manager_decision_signing_keys",
     "agent_responsibility_commands",

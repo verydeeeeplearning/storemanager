@@ -1,0 +1,31 @@
+....................................................................     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.36s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_current_window_accepts_one_real_parent_with_its_exact_registered_wakeup
+2.69s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_failure_after_real_parent_and_decision_writes_rolls_back_the_entire_acceptance
+2.67s call     test/integration/test_manager_intent_restore_pg.py::test_expired_operational_snapshot_is_not_restored_from_a_live_private_draft
+2.65s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_cold_private_review_restores_original_parent_receipt_without_any_write
+2.65s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_same_and_new_command_keys_replay_one_original_parent_without_duplicate_wakeup
+2.62s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_raw_app_cannot_replace_the_registered_wakeup_of_a_genuine_parent
+2.61s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_insufficient_operational_retention_does_not_expand_private_ttl_or_activate
+2.52s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_stale_recurring_preview_requires_review_and_cannot_create_a_parent
+2.49s setup    test/integration/test_manager_recurring_acceptance_pg.py::test_future_window_is_scheduled_until_its_original_start_not_claimed_active[1]
+2.40s call     test/integration/test_manager_intent_restore_pg.py::test_normal_intake_fresh_app_restores_original_acceptance_without_a_command
+68 passed, 1 warning in 68.08s (0:01:08)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11136e140>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x11136e140>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

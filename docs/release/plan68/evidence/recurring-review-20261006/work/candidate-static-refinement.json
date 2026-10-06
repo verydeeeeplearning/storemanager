@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T12:58:37.264048+00:00",
+  "candidate_path": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-responsibility-review/typed-candidate/src/infrastructure/persistence/manager_interpretation_repository.py",
+  "before_sha256": "a9992aa1dd969122c347580102077af8d1a576ce5ee18749b9d17db34e912aa0",
+  "after_sha256": "be4cab7658b284b970f861cb3a0ce087ada9da013eaf331b98329941001b61a7",
+  "reason": "Explicit typed dataclass arguments instead of an inferred heterogeneous dictionary; workspace candidate only.",
+  "canonical_writes": 0
+}

@@ -16,6 +16,7 @@ from src.domain.entities.manager_intelligence import (
 )
 from src.domain.entities.manager_intent import ManagerIntentKind, intent_json_metadata
 from src.domain.entities.manager_interpretation import ManagerInterpretationSnapshot
+from src.domain.entities.manager_recurring_intent import ManagerRecurringInterpretationItem
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.errors import PermissionDenied
 from src.domain.interfaces.ports import ManagerInterpretationRepositoryPort, RunContext
@@ -24,6 +25,7 @@ from src.infrastructure.persistence.manager_message_input import PostgresManager
 from src.infrastructure.persistence.manager_message_processing import (
     PostgresManagerMessageProcessingRepository,
 )
+from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.runtime.manager_instructions import require_private_interpretation_context
 
@@ -39,8 +41,9 @@ def _payload(snapshot: ManagerInterpretationSnapshot) -> dict[str, Any]:
 def _decode(raw: dict[str, Any]) -> ManagerInterpretationSnapshot:
     values = dict(raw)
     values["scope"] = ManagerWorkScope(**values["scope"])
-    values["items"] = tuple(
-        ManagerInterpretationItem(
+    items = []
+    for item in values["items"]:
+        interpreted = ManagerInterpretationItem(
             ManagerIntentKind(item["kind"]),
             item["workload"],
             item["work_summary"],
@@ -49,8 +52,19 @@ def _decode(raw: dict[str, Any]) -> ManagerInterpretationSnapshot:
             datetime.fromisoformat(item["due_at"]) if item["due_at"] else None,
             date.fromisoformat(item["business_date"]) if item.get("business_date") else None,
         )
-        for item in values["items"]
-    )
+        if "schedule" in item:
+            interpreted = ManagerRecurringInterpretationItem(
+                kind=interpreted.kind,
+                workload=interpreted.workload,
+                work_summary=interpreted.work_summary,
+                target_refs=interpreted.target_refs,
+                ambiguity_codes=interpreted.ambiguity_codes,
+                due_at=interpreted.due_at,
+                business_date=interpreted.business_date,
+                schedule=decode_recurring_schedule(item["schedule"]),
+            )
+        items.append(interpreted)
+    values["items"] = tuple(items)
     for field in ("created_at", "expires_at"):
         values[field] = datetime.fromisoformat(values[field])
     return ManagerInterpretationSnapshot(**values)

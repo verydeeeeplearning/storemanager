@@ -1,6 +1,7 @@
 """Current source and compiled delegation -> immutable private task preview material."""
 
 from datetime import UTC, datetime
+from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.entities.manager_case import CompletionContract
@@ -8,10 +9,14 @@ from src.domain.entities.manager_conversation import ConversationAccess
 from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
 from src.domain.entities.manager_intent import (
     ManagerIntentDraft,
-    ManagerIntentKind,
     ManagerIntentPayload,
 )
 from src.domain.entities.manager_plan_preparation import ManagerPlanPreparation
+from src.domain.entities.manager_recurring_intent import (
+    ManagerRecurringIntentPayload,
+    ManagerRecurringInterpretationItem,
+    is_plannable_item,
+)
 from src.domain.entities.manager_responsibility import ResponsibilityPolicyBinding
 from src.domain.entities.manager_work_evidence import ManagerWorkEvidenceSnapshot
 from src.domain.errors import PermissionDenied
@@ -47,7 +52,7 @@ class PostgresManagerPlanPreparer:
                 raise PermissionDenied("plan preview classification is unavailable")
             item = classification.items[evidence.item_index]
             # Generic questions and controls are not silently converted into accepted tasks.
-            if item.kind is not ManagerIntentKind.TASK or evidence.scope.store_id is None:
+            if not is_plannable_item(item) or evidence.scope.store_id is None:
                 return None
             self._work._validate_current_source(cur, source, context, access)
             policy = PostgresDelegationPolicyRepository.compile_from_cursor(
@@ -65,6 +70,41 @@ class PostgresManagerPlanPreparer:
             row = cur.fetchone()
             if row is None:
                 raise PermissionDenied("plan preview source content is unavailable")
+            payload_fields: dict[str, Any] = {
+                "kind": item.kind,
+                "scope": evidence.scope,
+                "feature_id": evidence.feature_id,
+                "capability_ref": MANAGER_WORKLOAD_ROUTES[
+                    evidence.feature_id
+                ].business_capability_ref,
+                "objective_ref": f"private-conversation:{row['content_id']}",
+                "target_refs": item.target_refs,
+                "basis": value.basis,
+                "ambiguity_codes": item.ambiguity_codes,
+                "due_at": item.due_at,
+                "policy": ResponsibilityPolicyBinding(
+                    policy.delegation_policy_ref,
+                    policy.delegation_policy_version,
+                    policy.delegation_policy_hash,
+                ),
+                "compiled_authorization_digest": policy.compiled_authorization_digest,
+                "work_summary": item.work_summary,
+                # Assessment alone cannot prove an arbitrary business objective.
+                # K11 needs objective-specific verification before removing this guard.
+                "completion_contract": CompletionContract(
+                    required_facts=frozenset(value.expected_result_refs),
+                    human_attestation_required=True,
+                ),
+                "observation_scope_ref": (
+                    f"manager-observation:{evidence.scope.store_id}:{evidence.feature_id}"
+                ),
+                "tool_arguments": {},
+            }
+            payload = (
+                ManagerRecurringIntentPayload(**payload_fields, schedule=item.schedule)
+                if isinstance(item, ManagerRecurringInterpretationItem)
+                else ManagerIntentPayload(**payload_fields)
+            )
             draft = ManagerIntentDraft(
                 str(
                     uuid5(
@@ -78,32 +118,7 @@ class PostgresManagerPlanPreparer:
                 evidence.item_index,
                 1,
                 source.claim_generation,
-                ManagerIntentPayload(
-                    item.kind,
-                    evidence.scope,
-                    evidence.feature_id,
-                    MANAGER_WORKLOAD_ROUTES[evidence.feature_id].business_capability_ref,
-                    f"private-conversation:{row['content_id']}",
-                    item.target_refs,
-                    value.basis,
-                    item.ambiguity_codes,
-                    item.due_at,
-                    ResponsibilityPolicyBinding(
-                        policy.delegation_policy_ref,
-                        policy.delegation_policy_version,
-                        policy.delegation_policy_hash,
-                    ),
-                    policy.compiled_authorization_digest,
-                    item.work_summary,
-                    # Assessment alone cannot prove an arbitrary user's business objective.
-                    # K11 must supply objective-specific verification before removing this guard.
-                    CompletionContract(
-                        required_facts=frozenset(value.expected_result_refs),
-                        human_attestation_required=True,
-                    ),
-                    f"manager-observation:{evidence.scope.store_id}:{evidence.feature_id}",
-                    tool_arguments={},
-                ),
+                payload,
                 evidence.observed_at,
                 value.expires_at,
             )

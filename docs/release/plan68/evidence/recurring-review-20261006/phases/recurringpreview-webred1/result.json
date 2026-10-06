@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T13:54:06.259481+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "vitest",
+    "run",
+    "components/ManagerConversationSurface.recurring.test.tsx"
+  ],
+  "freeze_digest": "7bd5cd57f14bea554975700b75e7a593bbe7164677da0441f7b40c3f41f9892b",
+  "frozen_files": 4292,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T13:54:07.816096+00:00",
+  "exit_code": 1,
+  "source_changed": [],
+  "log_sha256": "cd20931d2b1c60f11c29069f3cce8acf0c6f83ef95a607b21c0793bce9cadbf3"
+}

@@ -37,6 +37,11 @@ from src.domain.entities.manager_intent_family import (
     ManagerIntentFamilyAdoption,
     family_preview_hash,
 )
+from src.domain.entities.manager_recurring_acceptance import ManagerRecurringItemOutcome
+from src.domain.entities.manager_recurring_intent import (
+    ManagerRecurringIntentPayload,
+    ResponsibilityRestartMode,
+)
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import (
     AgentRuntimeUnavailable,
@@ -136,6 +141,14 @@ class IntentDismissalDTO(BaseModel):
     dismissed_at: datetime
 
 
+class ResponsibilityScheduleDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    starts_at: datetime
+    ends_at: datetime
+    recurrence_seconds: int = Field(ge=300, le=31622400, strict=True)
+    restart_mode: ResponsibilityRestartMode
+
+
 class IntentDraftDTO(BaseModel):
     intent_state: Literal["draft"] = "draft"
     intent_id: str
@@ -147,6 +160,7 @@ class IntentDraftDTO(BaseModel):
     store_id: str | None
     feature_id: str
     work_summary: str
+    schedule: ResponsibilityScheduleDTO | None = None
     completion_contract: dict[str, Any]
     target_refs: list[str]
     ambiguity_codes: list[str]
@@ -294,6 +308,9 @@ def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
         store_id=payload.scope.store_id,
         feature_id=payload.feature_id,
         work_summary=payload.work_summary,
+        schedule=ResponsibilityScheduleDTO(**asdict(payload.schedule))
+        if isinstance(payload, ManagerRecurringIntentPayload)
+        else None,
         completion_contract=completion,
         target_refs=list(payload.target_refs),
         ambiguity_codes=list(payload.ambiguity_codes),
@@ -322,7 +339,9 @@ def _outcome(item: ManagerIntentItemOutcome, command_receipt_id: str) -> IntentO
         command_receipt_id=command_receipt_id if accepted else None,
         accepted_at=item.accepted_at,
         case_ids=[item.case_id] if item.case_id else [],
-        responsibility_ids=[],
+        responsibility_ids=[item.responsibility_id]
+        if isinstance(item, ManagerRecurringItemOutcome)
+        else [],
         snapshot_id=item.snapshot_id,
         acceptance_decision_id=item.decision_id,
     )

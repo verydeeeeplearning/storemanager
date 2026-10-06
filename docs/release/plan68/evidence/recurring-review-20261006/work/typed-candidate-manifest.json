@@ -1,0 +1,40 @@
+{
+  "at": "2026-10-06T12:50:11.508586+00:00",
+  "frozen_baseline": "831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd",
+  "files": [
+    {
+      "path": "src/domain/entities/manager_intent.py",
+      "before_sha256": "2c50503a9c844871001f1fece5ab1dd938d1c01cfe242f2162422c00ab020f89",
+      "candidate_sha256": "00c021f6a10d1e4ee0fb052a6ea79feb209d5e15533ef6d5358e98eed430bb01"
+    },
+    {
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "before_sha256": "025413506c6e1754fbaa83a92be3ae2b7baae8e29f1033bbde9c4fa3ef0ddd79",
+      "candidate_sha256": "c8d99dcee5c970851d600d935ef2462e92c80f56bad51f36adc0de5b1bc6ff40"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_recurring_metadata.py",
+      "before_sha256": null,
+      "candidate_sha256": "9506fc220eba2e0d13f9388c830a38cbffb1bde406faa04135a2d0579563a670"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_intent_repository.py",
+      "before_sha256": "d0f97eb7425be95cf91633b72bdf7fe2014f8ec08a38782723ede4e232c08483",
+      "candidate_sha256": "1be85feaa76ad6c8bf13d3a274f14fc0d5254a085c901975e2f24d7fc86202cc"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_interpretation_repository.py",
+      "before_sha256": "d4e9c0b288228f001d453c15c2e734aa381c40541086807cbaf8d79c081796c7",
+      "candidate_sha256": "a9992aa1dd969122c347580102077af8d1a576ce5ee18749b9d17db34e912aa0"
+    },
+    {
+      "path": "src/domain/entities/manager_recurring_intent.py",
+      "before_sha256": null,
+      "candidate_sha256": "c5aeb423d28afa5bc7e7166f9d71fcc893fdf7671877e2da51bcddac0319af82"
+    }
+  ],
+  "canonical_writes": 0,
+  "tests_executed": 0,
+  "scope": "Typed v3 review and provider/persisted-metadata conversion only; no DB/preview/acceptance/wakeup/parent activation authority yet.",
+  "legacy": "Existing v2 base fields and serializers unchanged; v3 fields exist only on explicit typed subclasses."
+}

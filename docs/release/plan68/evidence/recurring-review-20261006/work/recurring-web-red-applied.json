@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-06T13:54:06.042696+00:00",
+  "file": "web/components/ManagerConversationSurface.recurring.test.tsx",
+  "sha256": "de4731bcb6f49b89148d2a9b1f2da7433da1156187c76ae74233830f33814442",
+  "production_writes": 0,
+  "scope": "UI reviewed finite terms, no activation/completion authority"
+}

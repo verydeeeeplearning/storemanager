@@ -1,0 +1,623 @@
+FFFFFFFFFFFF.FFFFF......                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes0] __________
+
+changes = {'ends_at': None}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'ends_at': None}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes1] __________
+
+changes = {'ends_at': datetime.datetime(2026, 10, 6, 15, 0, tzinfo=datetime.timezone.utc)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'ends_at': datetime.datetime(2026, 10, 6, 15, 0, tzinfo=datetime.timezone.utc)}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes2] __________
+
+changes = {'ends_at': datetime.datetime(2027, 10, 8, 15, 0, tzinfo=datetime.timezone.utc)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'ends_at': datetime.datetime(2027, 10, 8, 15, 0, tzinfo=datetime.timezone.utc)}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes3] __________
+
+changes = {'starts_at': datetime.datetime(2026, 10, 6, 15, 0)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'starts_at': datetime.datetime(2026, 10, 6, 15, 0)}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes4] __________
+
+changes = {'recurrence_seconds': True}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'recurrence_seconds': True}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes5] __________
+
+changes = {'recurrence_seconds': 299}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'recurrence_seconds': 299}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes6] __________
+
+changes = {'recurrence_seconds': 31622401}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'recurrence_seconds': 31622401}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes7] __________
+
+changes = {'restart_mode': None}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'restart_mode': None}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes8] __________
+
+changes = {'restart_mode': 'latest_only'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'restart_mode': 'latest_only'}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+__________ test_unreviewed_or_unbounded_schedule_is_refused[changes9] __________
+
+changes = {'restart_mode': 'replay_all'}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"ends_at": None},
+            {"ends_at": datetime(2026, 10, 6, 15, tzinfo=UTC)},
+            {"ends_at": datetime(2027, 10, 8, 15, tzinfo=UTC)},
+            {"starts_at": datetime(2026, 10, 6, 15)},
+            {"recurrence_seconds": True},
+            {"recurrence_seconds": 299},
+            {"recurrence_seconds": 366 * 86400 + 1},
+            {"restart_mode": None},
+            {"restart_mode": "latest_only"},
+            {"restart_mode": "replay_all"},
+        ],
+    )
+    def test_unreviewed_or_unbounded_schedule_is_refused(changes):
+        with pytest.raises(InvalidValue):
+>           schedule(**changes)
+
+test/unit/domain/test_manager_recurring_review.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+changes = {'restart_mode': 'replay_all'}
+
+    def schedule(**changes):
+>       from src.domain.entities.manager_recurring_intent import (
+            ManagerResponsibilitySchedule,
+            ResponsibilityRestartMode,
+        )
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:23: ModuleNotFoundError
+___________ test_kst_boundary_and_restart_use_the_same_reviewed_slot ___________
+
+    def test_kst_boundary_and_restart_use_the_same_reviewed_slot():
+>       from src.domain.entities.manager_recurring_intent import latest_reviewed_slot
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:84: ModuleNotFoundError
+___ test_outside_window_has_no_new_occurrence_and_does_not_claim_completion ____
+
+    def test_outside_window_has_no_new_occurrence_and_does_not_claim_completion():
+>       from src.domain.entities.manager_recurring_intent import latest_reviewed_slot
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:96: ModuleNotFoundError
+_________ test_v3_round_trip_and_review_hash_bind_every_recurring_term _________
+
+    def test_v3_round_trip_and_review_hash_bind_every_recurring_term():
+        _, draft, _ = legacy()
+>       value = replace(draft, payload=recurring_payload())
+                                       ^^^^^^^^^^^^^^^^^^^
+
+test/unit/domain/test_manager_recurring_review.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def recurring_payload():
+>       from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:55: ModuleNotFoundError
+_______ test_one_off_task_or_wrong_schema_cannot_carry_recurring_review ________
+
+    def test_one_off_task_or_wrong_schema_cannot_carry_recurring_review():
+>       value = recurring_payload()
+                ^^^^^^^^^^^^^^^^^^^
+
+test/unit/domain/test_manager_recurring_review.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def recurring_payload():
+>       from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:55: ModuleNotFoundError
+___ test_typed_interpretation_keeps_recurring_terms_without_adding_authority ___
+
+    def test_typed_interpretation_keeps_recurring_terms_without_adding_authority():
+>       from src.domain.entities.manager_recurring_intent import ManagerRecurringInterpretationItem
+E       ModuleNotFoundError: No module named 'src.domain.entities.manager_recurring_intent'
+
+test/unit/domain/test_manager_recurring_review.py:146: ModuleNotFoundError
+______ test_real_tool_strategy_keeps_the_explicit_responsibility_schedule ______
+
+    def test_real_tool_strategy_keeps_the_explicit_responsibility_schedule():
+        value = model_input()
+        declared = reviewed_schedule(value)
+        provider = Gateway(
+            [classification(kind="responsibility", workload="staffing", schedule=declared)]
+        )
+>       [item] = GatewayManagerIntelligence(context(value), provider).interpret(value)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/agents/test_manager_recurring_interpretation.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/manager_intelligence.py:249: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/manager_intelligence.py:174: in _invoke
+    return self._run(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.agents.manager_intelligence.GatewayManagerIntelligence object at 0x10f8e7cb0>
+stage = 'interpret'
+schema = <class 'src.infrastructure.agents.manager_intelligence.ManagerInterpretationOutput'>
+payload = '{"as_of":"2026-10-06T13:45:22.170965+00:00","expected_results":["result:margin_assessment"],"facts":[{"ref":"source:m..."target_options":[{"label":"광안점","option_ref":"target:0"}],"tools":[{"kind":"read","tool":"manager_margin_evidence"}]}'
+pii_categories = ()
+validate = <function GatewayManagerIntelligence._invoke.<locals>.<lambda> at 0x10facecf0>
+tools = (), tool_middleware = None
+
+    def _run(
+        self,
+        stage: str,
+        schema: type[BaseModel],
+        *,
+        payload: str,
+        pii_categories: tuple[str, ...],
+        validate: Callable[[], None],
+        tools: Sequence[BaseTool] = (),
+        tool_middleware: AgentMiddleware[Any, Any] | None = None,
+    ) -> Any:
+        ctx, identity = self._ctx, self._ctx.identity
+        model = GatewayBoundModelFactory(
+            ctx=ctx,
+            gateway=self._gateway,
+            purpose="manager_intake",
+            data_class="confidential",
+            data_classification_row_id="DCM-009",
+            trace_policy="metrics_only",
+            pii_categories=pii_categories,
+            legal_basis="contract",
+            allowed_provider_transfer=False,
+        )(identity.model_name or "")
+        middleware: list[AgentMiddleware[Any, Any]] = [
+            _InputGuard(validate),
+            ModelCallBudget(max_model_calls=min(ctx.control.max_turns, 4)),
+        ]
+        if tool_middleware is not None:
+            middleware.append(tool_middleware)
+        graph = create_agent(
+            model=model,
+            tools=list(tools),
+            system_prompt=manager_instruction(
+                stage, identity.authority_context.get("manager_feature_id")
+            ).prompt,
+            response_format=ToolStrategy(schema, handle_errors=False),
+            middleware=middleware,
+        )
+        try:
+            # A inherited LangSmith environment must not create a second sink.
+            # ModelGateway's self-host Langfuse instrumentation remains the owner.
+            with (
+                tracing_context(enabled=False, parent=False),
+                set_config_context(
+                    {"callbacks": [], "tags": [], "metadata": {}}
+                ) as private_context,
+            ):
+                result: Any = private_context.run(
+                    lambda: graph.invoke(
+                        {"messages": [{"role": "user", "content": payload}]},
+                        config={
+                            "recursion_limit": min(ctx.control.step_budget, 24),
+                            "callbacks": [],
+                        },
+                    )
+                )
+        except (ValidationError, StructuredOutputValidationError, MultipleStructuredOutputsError):
+            # The framework's diagnostic contains private output. Keep only a code.
+>           raise _InvalidStructuredOutput(
+                "manager model returned an invalid structured candidate"
+            ) from None
+E           src.infrastructure.agents.manager_intelligence._InvalidStructuredOutput: manager model returned an invalid structured candidate
+
+src/infrastructure/agents/manager_intelligence.py:240: _InvalidStructuredOutput
+_ test_a_multi_item_interpretation_keeps_one_off_and_recurring_intents_separate _
+
+    def test_a_multi_item_interpretation_keeps_one_off_and_recurring_intents_separate():
+        value = model_input()
+        output = classification()
+        output["items"].append(
+            classification(kind="responsibility", workload="grants", schedule=reviewed_schedule(value))[
+                "items"
+            ][0]
+        )
+        provider = Gateway([output])
+>       items = GatewayManagerIntelligence(context(value), provider).interpret(value)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/unit/agents/test_manager_recurring_interpretation.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/infrastructure/agents/manager_intelligence.py:249: in interpret
+    output = self._invoke(value, "interpret", ManagerInterpretationOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/agents/manager_intelligence.py:174: in _invoke
+    return self._run(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.infrastructure.agents.manager_intelligence.GatewayManagerIntelligence object at 0x10faed950>
+stage = 'interpret'
+schema = <class 'src.infrastructure.agents.manager_intelligence.ManagerInterpretationOutput'>
+payload = '{"as_of":"2026-10-06T13:45:22.182548+00:00","expected_results":["result:margin_assessment"],"facts":[{"ref":"source:m..."target_options":[{"label":"광안점","option_ref":"target:0"}],"tools":[{"kind":"read","tool":"manager_margin_evidence"}]}'
+pii_categories = ()
+validate = <function GatewayManagerIntelligence._invoke.<locals>.<lambda> at 0x10fb50b40>
+tools = (), tool_middleware = None
+
+    def _run(
+        self,
+        stage: str,
+        schema: type[BaseModel],
+        *,
+        payload: str,
+        pii_categories: tuple[str, ...],
+        validate: Callable[[], None],
+        tools: Sequence[BaseTool] = (),
+        tool_middleware: AgentMiddleware[Any, Any] | None = None,
+    ) -> Any:
+        ctx, identity = self._ctx, self._ctx.identity
+        model = GatewayBoundModelFactory(
+            ctx=ctx,
+            gateway=self._gateway,
+            purpose="manager_intake",
+            data_class="confidential",
+            data_classification_row_id="DCM-009",
+            trace_policy="metrics_only",
+            pii_categories=pii_categories,
+            legal_basis="contract",
+            allowed_provider_transfer=False,
+        )(identity.model_name or "")
+        middleware: list[AgentMiddleware[Any, Any]] = [
+            _InputGuard(validate),
+            ModelCallBudget(max_model_calls=min(ctx.control.max_turns, 4)),
+        ]
+        if tool_middleware is not None:
+            middleware.append(tool_middleware)
+        graph = create_agent(
+            model=model,
+            tools=list(tools),
+            system_prompt=manager_instruction(
+                stage, identity.authority_context.get("manager_feature_id")
+            ).prompt,
+            response_format=ToolStrategy(schema, handle_errors=False),
+            middleware=middleware,
+        )
+        try:
+            # A inherited LangSmith environment must not create a second sink.
+            # ModelGateway's self-host Langfuse instrumentation remains the owner.
+            with (
+                tracing_context(enabled=False, parent=False),
+                set_config_context(
+                    {"callbacks": [], "tags": [], "metadata": {}}
+                ) as private_context,
+            ):
+                result: Any = private_context.run(
+                    lambda: graph.invoke(
+                        {"messages": [{"role": "user", "content": payload}]},
+                        config={
+                            "recursion_limit": min(ctx.control.step_budget, 24),
+                            "callbacks": [],
+                        },
+                    )
+                )
+        except (ValidationError, StructuredOutputValidationError, MultipleStructuredOutputsError):
+            # The framework's diagnostic contains private output. Keep only a code.
+>           raise _InvalidStructuredOutput(
+                "manager model returned an invalid structured candidate"
+            ) from None
+E           src.infrastructure.agents.manager_intelligence._InvalidStructuredOutput: manager model returned an invalid structured candidate
+
+src/infrastructure/agents/manager_intelligence.py:240: _InvalidStructuredOutput
+============================= slowest 10 durations =============================
+0.12s call     test/unit/domain/test_manager_recurring_review.py::test_existing_v2_draft_hash_and_accepted_snapshot_bytes_stay_exact
+0.01s call     test/unit/agents/test_manager_recurring_interpretation.py::test_real_tool_strategy_keeps_the_explicit_responsibility_schedule
+
+(8 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes0]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes1]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes2]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes3]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes4]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes5]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes6]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes7]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes8]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_unreviewed_or_unbounded_schedule_is_refused[changes9]
+FAILED test/unit/domain/test_manager_recurring_review.py::test_kst_boundary_and_restart_use_the_same_reviewed_slot
+FAILED test/unit/domain/test_manager_recurring_review.py::test_outside_window_has_no_new_occurrence_and_does_not_claim_completion
+FAILED test/unit/domain/test_manager_recurring_review.py::test_v3_round_trip_and_review_hash_bind_every_recurring_term
+FAILED test/unit/domain/test_manager_recurring_review.py::test_one_off_task_or_wrong_schema_cannot_carry_recurring_review
+FAILED test/unit/domain/test_manager_recurring_review.py::test_typed_interpretation_keeps_recurring_terms_without_adding_authority
+FAILED test/unit/agents/test_manager_recurring_interpretation.py::test_real_tool_strategy_keeps_the_explicit_responsibility_schedule
+FAILED test/unit/agents/test_manager_recurring_interpretation.py::test_a_multi_item_interpretation_keeps_one_off_and_recurring_intents_separate
+17 failed, 7 passed in 0.51s

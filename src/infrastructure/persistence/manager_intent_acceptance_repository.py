@@ -35,6 +35,8 @@ from src.domain.entities.manager_next_action import (
     NextActionKind,
     NextActionSubjectKind,
 )
+from src.domain.entities.manager_recurring_acceptance import ManagerRecurringItemOutcome
+from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
 from src.domain.entities.manager_responsibility import (
     ManagerContractConflict,
     ManagerWorkScope,
@@ -92,7 +94,10 @@ def _receipt(raw: dict[str, Any]) -> ManagerIntentCommandReceipt:
         o["status"] = IntentAcceptanceStatus(o["status"])
         if o["accepted_at"]:
             o["accepted_at"] = datetime.fromisoformat(o["accepted_at"])
-        outcomes.append(ManagerIntentItemOutcome(**o))
+        outcome_type = (
+            ManagerRecurringItemOutcome if "responsibility_id" in o else ManagerIntentItemOutcome
+        )
+        outcomes.append(outcome_type(**o))
     values["outcomes"] = tuple(outcomes)
     return ManagerIntentCommandReceipt(**values)
 
@@ -133,6 +138,7 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         retention_policy_ref: str,
         retention_seconds: int,
         manager_sources: PostgresManagerWorkSources | None = None,
+        responsibilities_enabled: bool = False,
     ) -> None:
         if (
             not retention_policy_ref.strip()
@@ -143,6 +149,9 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         self._intents, self._cases, self._decisions = intents, cases, intents._decisions
         self._retention_policy, self._retention_seconds = retention_policy_ref, retention_seconds
         self._manager_sources = manager_sources
+        if type(responsibilities_enabled) is not bool:
+            raise InvalidValue("responsibility acceptance needs an explicit feature flag")
+        self._responsibilities_enabled = responsibilities_enabled
 
     def accepted_reviews(
         self,
@@ -189,6 +198,11 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 if scope.store_id is None:
                     continue
                 self._decisions._access.bind_in_transaction(cur, scope, actor)
+                if isinstance(draft.payload, ManagerRecurringIntentPayload):
+                    accepted_parent = self._parent_accepted_review(cur, draft, access, actor)
+                    if accepted_parent is not None:
+                        restored.append(accepted_parent)
+                    continue
                 cur.execute(
                     "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
                     (access.tenant_id, draft.intent_id, draft.version),
@@ -305,8 +319,13 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
     ) -> None:
         for outcome in receipt.outcomes:
             if outcome.status is IntentAcceptanceStatus.ACCEPTED:
+                helper = (
+                    "manager_responsibility_acceptance_lookup"
+                    if isinstance(outcome, ManagerRecurringItemOutcome)
+                    else "manager_acceptance_owner_lookup"
+                )
                 cur.execute(
-                    "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
+                    f"SELECT * FROM app.{helper}(%s,%s,%s)",
                     (actor.tenant_id, outcome.intent_id, outcome.draft_version),
                 )
                 h = cur.fetchone()
@@ -390,9 +409,18 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
             receipt_id = str(
                 uuid5(UUID(access.tenant_id), f"intent-command:{access.actor_id}:{idempotency_key}")
             )
-            outcomes = []
+            outcomes: list[ManagerIntentItemOutcome] = []
+            outcome: ManagerIntentItemOutcome
             signing_store = None
             for index, review in enumerate(reviews):
+                if self._responsibilities_enabled:
+                    parent_prior = self._parent_prior(cur, review, access, actor)
+                    if parent_prior is not None:
+                        outcome, parent_scope = parent_prior
+                        signing_store = signing_store or parent_scope.store_id
+                        outcomes.append(outcome)
+                        self._link(cur, access.tenant_id, receipt_id, index, outcome)
+                        continue
                 cur.execute(
                     "SELECT * FROM app.manager_acceptance_owner_lookup(%s,%s,%s)",
                     (access.tenant_id, review.intent_id, review.draft_version),
@@ -473,6 +501,10 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                         IntentAcceptanceStatus.UNSUPPORTED
                         if draft.payload.kind is not ManagerIntentKind.TASK
                         and draft.payload.kind is not ManagerIntentKind.QUESTION
+                        and not (
+                            self._responsibilities_enabled
+                            and isinstance(draft.payload, ManagerRecurringIntentPayload)
+                        )
                         else IntentAcceptanceStatus.NEEDS_REVIEW
                     )
                     code = (
@@ -503,6 +535,120 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 {"payload": {"scope": asdict(signing_scope)}, "response": _json(receipt)},
             )
             return receipt
+
+    def _parent_accepted_review(
+        self, cur: Any, draft: Any, access: ConversationAccess, actor: ManagerRepositoryActor
+    ) -> ManagerIntentAcceptedReview | None:
+        from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
+            decode_parent_snapshot,
+        )
+
+        review = ManagerIntentReview(
+            draft.intent_id,
+            draft.version,
+            draft.version,
+            intent_preview_hash(draft),
+            draft.payload.target_refs,
+        )
+        saved = self._parent_prior(cur, review, access, actor)
+        if saved is None:
+            return None
+        original, scope = saved
+        cur.execute(
+            "SELECT payload FROM agent_accepted_responsibility_snapshots "
+            "WHERE tenant_id=%s AND snapshot_id=%s",
+            (access.tenant_id, original.snapshot_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+        snapshot = decode_parent_snapshot(row["payload"])
+        if (
+            snapshot.scope != scope
+            or snapshot.scope != draft.payload.scope
+            or snapshot.source_message_tombstone_id != draft.source_message_id
+            or snapshot.accepted_by != access.actor_id
+            or snapshot.reviewed_payload != draft.payload
+        ):
+            raise ManagerContractConflict("accepted parent private review was rebound")
+        cur.execute(
+            "SELECT response FROM agent_intent_commands WHERE tenant_id=%s "
+            "AND actor_id=%s AND command_receipt_id=%s",
+            (access.tenant_id, access.actor_id, snapshot.command_receipt_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ManagerContractConflict("original parent acceptance receipt is unavailable")
+        receipt = _receipt(row["response"])
+        if (
+            receipt.tenant_id != access.tenant_id
+            or receipt.actor_id != access.actor_id
+            or receipt.command_receipt_id != snapshot.command_receipt_id
+            or len([item for item in receipt.outcomes if item == original]) != 1
+        ):
+            raise ManagerContractConflict("original parent receipt was rebound")
+        cur.execute("SELECT clock_timestamp() now")
+        checked_at = cur.fetchone()["now"]
+        self._intents._processing._load(cur, draft.conversation_id, access, now=checked_at)
+        if snapshot.expires_at <= checked_at:
+            return None
+        return ManagerIntentAcceptedReview(receipt.command_receipt_id, original)
+
+    def _parent_prior(
+        self,
+        cur: Any,
+        review: ManagerIntentReview,
+        access: ConversationAccess,
+        actor: ManagerRepositoryActor,
+    ) -> tuple[ManagerRecurringItemOutcome, ManagerWorkScope] | None:
+        from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
+            decode_parent_snapshot,
+        )
+
+        cur.execute(
+            "SELECT * FROM app.manager_responsibility_acceptance_lookup(%s,%s,%s)",
+            (access.tenant_id, review.intent_id, review.draft_version),
+        )
+        prior = cur.fetchone()
+        if prior is None:
+            return None
+        scope = ManagerWorkScope(access.tenant_id, str(prior["store_id"]))
+        self._decisions._access.bind_in_transaction(cur, scope, actor)
+        cur.execute(
+            "SELECT payload FROM agent_accepted_responsibility_snapshots "
+            "WHERE tenant_id=%s AND snapshot_id=%s",
+            (access.tenant_id, prior["snapshot_id"]),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ManagerContractConflict("accepted responsibility provenance is unavailable")
+        snapshot = decode_parent_snapshot(row["payload"])
+        if (
+            snapshot.accepted_by != access.actor_id
+            or snapshot.review_hash != review.preview_hash
+            or review.expected_version != snapshot.draft_version
+            or review.resolved_target_refs != snapshot.reviewed_payload.target_refs
+        ):
+            raise ManagerContractConflict("accepted responsibility review was rebound")
+        cur.execute(
+            "SELECT decision_id FROM agent_accepted_responsibility_links "
+            "WHERE tenant_id=%s AND snapshot_id=%s AND command_receipt_id=%s",
+            (access.tenant_id, snapshot.snapshot_id, snapshot.command_receipt_id),
+        )
+        links = cur.fetchall()
+        if len(links) != 1:
+            raise ManagerContractConflict("original parent acceptance decision is unavailable")
+        return ManagerRecurringItemOutcome(
+            intent_id=snapshot.intent_id,
+            draft_version=snapshot.draft_version,
+            status=IntentAcceptanceStatus.ACCEPTED,
+            reason_code=None,
+            snapshot_id=snapshot.snapshot_id,
+            case_id=None,
+            decision_id=str(links[0]["decision_id"]),
+            accepted_at=snapshot.accepted_at,
+            responsibility_id=snapshot.responsibility_id,
+        ), scope
 
     def _fence(self, cur: Any, access: ConversationAccess) -> ManagerRepositoryActor:
         actor = self._actor(cur, access)
@@ -597,6 +743,23 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
     def _link(
         cur: Any, tenant: str, receipt: str, index: int, outcome: ManagerIntentItemOutcome
     ) -> None:
+        if outcome.status is not IntentAcceptanceStatus.ACCEPTED:
+            return
+        if isinstance(outcome, ManagerRecurringItemOutcome):
+            cur.execute(
+                "INSERT INTO agent_accepted_responsibility_links(tenant_id,command_receipt_id,"
+                "outcome_index,snapshot_id,responsibility_id,decision_id) "
+                "VALUES (%s,%s,%s,%s,%s,%s)",
+                (
+                    tenant,
+                    receipt,
+                    index,
+                    outcome.snapshot_id,
+                    outcome.responsibility_id,
+                    outcome.decision_id,
+                ),
+            )
+            return
         cur.execute(
             "INSERT INTO agent_accepted_intent_links(tenant_id,command_receipt_id,"
             "outcome_index,snapshot_id,case_id,decision_id) VALUES (%s,%s,%s,%s,%s,%s)",
@@ -626,7 +789,10 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         # Inside the existing item SAVEPOINT and before correlation/run/policy
         # locks. Operational receipt/accepted-prior replay never reaches here.
         guard_family_head(cur, access, draft.intent_id, review.preview_hash)
-        if draft.payload.kind is not ManagerIntentKind.TASK:
+        recurring = self._responsibilities_enabled and isinstance(
+            draft.payload, ManagerRecurringIntentPayload
+        )
+        if draft.payload.kind is not ManagerIntentKind.TASK and not recurring:
             raise InvalidValue("intent kind requires its canonical lifecycle owner")
         scope = draft.payload.scope
         self._decisions._access.bind_in_transaction(cur, scope, actor)
@@ -681,6 +847,12 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
             binding.executable_digest,
         ):
             raise ManagerContractConflict("initial runtime changed")
+        if recurring:
+            from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
+                accept_parent,
+            )
+
+            return accept_parent(self, cur, draft, review, access, actor, receipt_id, initial, now)
         cur.execute(
             "SELECT * FROM app.manager_current_source_basis(%s,%s,%s)",
             (scope.tenant_id, scope.store_id, f"intent_draft:{draft.intent_id}"),

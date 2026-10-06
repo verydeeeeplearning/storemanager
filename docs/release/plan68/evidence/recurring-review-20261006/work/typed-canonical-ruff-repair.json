@@ -1,0 +1,93 @@
+{
+  "at": "2026-10-06T13:46:25.960504+00:00",
+  "canonical_config_differs_from_workspace_candidate_check": true,
+  "commands": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--no-cache",
+        "src/domain/entities/manager_intent.py",
+        "src/infrastructure/agents/manager_intelligence.py",
+        "src/infrastructure/persistence/manager_recurring_metadata.py",
+        "src/infrastructure/persistence/manager_intent_repository.py",
+        "src/infrastructure/persistence/manager_interpretation_repository.py",
+        "src/domain/entities/manager_recurring_intent.py",
+        "test/unit/domain/test_manager_recurring_review.py",
+        "test/unit/agents/test_manager_recurring_interpretation.py"
+      ],
+      "exit_code": 1,
+      "output": "I001 [*] Import block is un-sorted or un-formatted\n  --> src/infrastructure/agents/manager_intelligence.py:9:1\n   |\n 7 |   \"\"\"\n 8 |\n 9 | / from __future__ import annotations\n10 | |\n11 | | import json\n12 | | import re\n13 | | from collections.abc import Callable, Sequence\n14 | | from datetime import UTC, date, datetime\n15 | | from typing import Any\n16 | |\n17 | | from langchain.agents import create_agent\n18 | | from langchain.agents.middleware import AgentMiddleware\n19 | | from langchain.agents.structured_output import (\n20 | |     MultipleStructuredOutputsError,\n21 | |     StructuredOutputValidationError,\n22 | |     ToolStrategy,\n23 | | )\n24 | | from langchain_core.runnables.config import set_config_context\n25 | | from langchain_core.tools import BaseTool\n26 | | from langgraph.errors import GraphRecursionError\n27 | | from langsmith import tracing_context\n28 | | from pydantic import BaseModel, ConfigDict, Field, ValidationError\n29 | | from src.domain.agents.errors import GuardrailError\n30 | | from src.domain.entities.manager_intelligence import (\n31 | |     ManagerConfidenceBasis,\n32 | |     ManagerIntelligenceInput,\n33 | |     ManagerInterpretationItem,\n34 | |     ManagerMissingInput,\n35 | |     ManagerNextActionCandidate,\n36 | |     ManagerReasonCode,\n37 | |     ManagerWaitCondition,\n38 | |     ManagerWorkload,\n39 | | )\n40 | | from src.domain.entities.manager_intent import ManagerIntentKind\n41 | | from src.domain.entities.manager_next_action import ManagerActionBasis, NextActionKind\n42 | | from src.domain.entities.manager_reassessment import ManagerReassessmentInput\n43 | | from src.domain.entities.manager_recurring_intent import (\n44 | |     ManagerRecurringInterpretationItem,\n45 | |     ManagerResponsibilitySchedule,\n46 | |     ResponsibilityRestartMode,\n47 | | )\n48 | | from src.domain.entities.manager_responsibility import _aware\n49 | | from src.domain.entities.redacted_summary import normalize_summary_body\n50 | | from src.domain.errors import InvalidValue, PermissionDenied\n51 | | from src.domain.interfaces.ports import ManagerIntelligencePort, ModelGatewayPort, RunContext\n52 | | from src.domain.interfaces.ports.manager_reassessment import (\n53 | |     ReassessmentJudgement,\n54 | |     ReassessmentStopped,\n55 | | )\n56 | | from src.infrastructure.agents.middleware.guardrails import ModelCallBudget\n57 | | from src.infrastructure.agents.middleware.manager_reassess_tools import (\n58 | |     ManagerReassessToolMiddleware,\n59 | | )\n60 | | from src.infrastructure.agents.model_seam import GatewayBoundModelFactory\n61 | | from src.infrastructure.runtime.manager_instructions import (\n62 | |     manager_instruction,\n63 | |     require_private_reassess_context,\n64 | | )\n   | |_^\n   |\nhelp: Organize imports\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> src/infrastructure/persistence/manager_intent_repository.py:3:1\n   |\n 1 |   \"\"\"Atomic private interpretation results, with real draft/run ownership and live claim fences.\"\"\"\n 2 |\n 3 | / from __future__ import annotations\n 4 | |\n 5 | | import json\n 6 | | from collections import defaultdict\n 7 | | from collections.abc import Callable, Iterable, Mapping\n 8 | | from dataclasses import asdict\n 9 | | from datetime import date, datetime\n10 | | from hashlib import sha256\n11 | | from typing import Any\n12 | | from uuid import NAMESPACE_URL, uuid5\n13 | |\n14 | | from psycopg.types.json import Jsonb\n15 | | from src.domain.entities.manager_case import CompletionContract\n16 | | from src.domain.entities.manager_conversation import (\n17 | |     ConversationAccess,\n18 | |     ConversationMessage,\n19 | |     MessageProcessingStatus,\n20 | |     complete_message_processing,\n21 | | )\n22 | | from src.domain.entities.manager_events import ManagerEvent\n23 | | from src.domain.entities.manager_intent import (\n24 | |     ManagerIntentDraft,\n25 | |     ManagerIntentKind,\n26 | |     ManagerIntentPayload,\n27 | |     intent_json_metadata,\n28 | |     intent_payload,\n29 | |     intent_preview_hash,\n30 | | )\n31 | | from src.domain.entities.manager_intent_acceptance import (\n32 | |     IntentReviewState,\n33 | |     ManagerIntentReviewItem,\n34 | | )\n35 | | from src.domain.entities.manager_message_item_result import (\n36 | |     ManagerMessageItemResult,\n37 | |     item_result_payload,\n38 | | )\n39 | | from src.domain.entities.manager_next_action import (\n40 | |     ManagerActionBasis,\n41 | |     ManagerNextAction,\n42 | |     NextActionSubjectKind,\n43 | | )\n44 | | from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload\n45 | | from src.domain.entities.manager_responsibility import (\n46 | |     ManagerContractConflict,\n47 | |     ManagerWorkScope,\n48 | |     ResponsibilityPolicyBinding,\n49 | | )\n50 | | from src.domain.entities.redacted_summary import normalize_summary_body\n51 | | from src.domain.errors import InvalidValue, PermissionDenied\n52 | | from src.domain.interfaces.ports import ManagerIntentRepositoryPort, ManagerRepositoryActor\n53 | | from src.domain.value_objects.manager import CaseLifecycle\n54 | | from src.infrastructure.persistence.manager_decision_repository import (\n55 | |     PostgresManagerDecisionRepository,\n56 | | )\n57 | | from src.infrastructure.persistence.manager_intent_family_repository import (\n58 | |     check_family_publication,\n59 | |     fence_intent_families,\n60 | |     link_family_publication,\n61 | | )\n62 | | from src.infrastructure.persistence.manager_message_processing import (\n63 | |     PostgresManagerMessageProcessingRepository,\n64 | | )\n65 | | from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule\n66 | | from src.infrastructure.persistence.wakeup_claim_repository import db_now\n   | |_________________________________________________________________________^\n   |\nhelp: Organize imports\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> src/infrastructure/persistence/manager_interpretation_repository.py:3:1\n   |\n 1 |   \"\"\"Immutable private classification with source and actual run fences in one short TX.\"\"\"\n 2 |\n 3 | / from __future__ import annotations\n 4 | |\n 5 | | import json\n 6 | | from dataclasses import asdict, replace\n 7 | | from datetime import UTC, date, datetime\n 8 | | from typing import Any\n 9 | |\n10 | | from psycopg.types.json import Jsonb\n11 | | from src.domain.entities.manager_conversation import ConversationAccess\n12 | | from src.domain.entities.manager_intelligence import (\n13 | |     ManagerIntelligenceInput,\n14 | |     ManagerInterpretationItem,\n15 | | )\n16 | | from src.domain.entities.manager_intent import ManagerIntentKind, intent_json_metadata\n17 | | from src.domain.entities.manager_interpretation import ManagerInterpretationSnapshot\n18 | | from src.domain.entities.manager_recurring_intent import ManagerRecurringInterpretationItem\n19 | | from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope\n20 | | from src.domain.errors import PermissionDenied\n21 | | from src.domain.interfaces.ports import ManagerInterpretationRepositoryPort, RunContext\n22 | | from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION\n23 | | from src.infrastructure.persistence.manager_message_input import PostgresManagerMessageInputSource\n24 | | from src.infrastructure.persistence.manager_message_processing import (\n25 | |     PostgresManagerMessageProcessingRepository,\n26 | | )\n27 | | from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule\n28 | | from src.infrastructure.persistence.wakeup_claim_repository import db_now\n29 | | from src.infrastructure.runtime.manager_instructions import require_private_interpretation_context\n   | |__________________________________________________________________________________________________^\n   |\nhelp: Organize imports\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> test/unit/agents/test_manager_recurring_interpretation.py:3:1\n   |\n 1 |   \"\"\"Real ToolStrategy must preserve finite reviewed recurrence, with no new authority.\"\"\"\n 2 |\n 3 | / from datetime import timedelta\n 4 | |\n 5 | | import pytest\n 6 | | from src.domain.agents.errors import GuardrailError\n 7 | | from src.domain.errors import InvalidValue\n 8 | | from src.infrastructure.agents.manager_intelligence import GatewayManagerIntelligence\n 9 | | from test.unit.agents.test_manager_intelligence import Gateway, classification, context, model_input\n   | |____________________________________________________________________________________________________^\n10 |\n11 |   pytestmark = pytest.mark.security\n   |\nhelp: Organize imports\n\nFound 4 errors.\n[*] 4 fixable with the `--fix` option.\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--no-cache",
+        "--select",
+        "I",
+        "--fix",
+        "src/domain/entities/manager_intent.py",
+        "src/infrastructure/agents/manager_intelligence.py",
+        "src/infrastructure/persistence/manager_recurring_metadata.py",
+        "src/infrastructure/persistence/manager_intent_repository.py",
+        "src/infrastructure/persistence/manager_interpretation_repository.py",
+        "src/domain/entities/manager_recurring_intent.py",
+        "test/unit/domain/test_manager_recurring_review.py",
+        "test/unit/agents/test_manager_recurring_interpretation.py"
+      ],
+      "exit_code": 0,
+      "output": "Found 4 errors (4 fixed, 0 remaining).\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "format",
+        "--no-cache",
+        "src/domain/entities/manager_intent.py",
+        "src/infrastructure/agents/manager_intelligence.py",
+        "src/infrastructure/persistence/manager_recurring_metadata.py",
+        "src/infrastructure/persistence/manager_intent_repository.py",
+        "src/infrastructure/persistence/manager_interpretation_repository.py",
+        "src/domain/entities/manager_recurring_intent.py",
+        "test/unit/domain/test_manager_recurring_review.py",
+        "test/unit/agents/test_manager_recurring_interpretation.py"
+      ],
+      "exit_code": 0,
+      "output": "8 files left unchanged\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--no-cache",
+        "src/domain/entities/manager_intent.py",
+        "src/infrastructure/agents/manager_intelligence.py",
+        "src/infrastructure/persistence/manager_recurring_metadata.py",
+        "src/infrastructure/persistence/manager_intent_repository.py",
+        "src/infrastructure/persistence/manager_interpretation_repository.py",
+        "src/domain/entities/manager_recurring_intent.py",
+        "test/unit/domain/test_manager_recurring_review.py",
+        "test/unit/agents/test_manager_recurring_interpretation.py"
+      ],
+      "exit_code": 0,
+      "output": "All checks passed!\n"
+    }
+  ]
+}

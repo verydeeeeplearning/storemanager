@@ -1,0 +1,25 @@
+{
+  "at": "2026-10-06T13:45:21.001673+00:00",
+  "baseline_full": {
+    "head": "50a8801d5bdc7c92bfa2ebc58ed8a4d776acdfb9",
+    "digest": "831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd",
+    "files": 4284
+  },
+  "files": [
+    {
+      "path": "test/unit/agents/test_manager_recurring_interpretation.py",
+      "sha256": "8714ac8286b94610d45b70acbd651744e2c1785a2c3a8fe9dd9648794b19d2f1"
+    },
+    {
+      "path": "test/unit/domain/fixtures/manager-intent-v2-compatibility.json",
+      "sha256": "f9401a82ac93205f9aee7e69f8c24661772e378e4de0711ffa64a055bf31bac2"
+    },
+    {
+      "path": "test/unit/domain/test_manager_recurring_review.py",
+      "sha256": "8108260f0a5bd5d73dd2d39107ee1b55ffac881c4f095d1c45d89ad6ab9696ff"
+    }
+  ],
+  "production_writes": 0,
+  "tests_executed": 0,
+  "external_actions": 0
+}

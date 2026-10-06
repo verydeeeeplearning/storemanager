@@ -17,6 +17,7 @@ from src.domain.entities.manager_intelligence import (
     ManagerToolOption,
 )
 from src.domain.entities.manager_intent import ManagerIntentKind, intent_json_metadata
+from src.domain.entities.manager_recurring_intent import is_plannable_item
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.entities.manager_work_evidence import (
     ManagerWorkEvidenceSnapshot,
@@ -199,10 +200,9 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
         item_index: int,
     ) -> ManagerWorkEvidenceSnapshot | None:
         item = self._item(source, context, access, item_index, for_planning=True)
-        if item.workload == "unsupported" or item.kind not in {
-            ManagerIntentKind.QUESTION,
-            ManagerIntentKind.TASK,
-        }:
+        if item.workload == "unsupported" or (
+            item.kind is not ManagerIntentKind.QUESTION and not is_plannable_item(item)
+        ):
             return None
         scope, feature, encoded = self._projection(source, context, item)
         now = datetime.now(UTC)
@@ -280,10 +280,9 @@ class PostgresManagerWorkEvidence(ManagerWorkEvidencePort):
     ) -> ManagerIntelligenceInput:
         self._binding(evidence, source, evidence.item_index)
         item = self._item(source, context, access, evidence.item_index, for_planning=True)
-        if item.workload not in _FEATURES or item.kind not in {
-            ManagerIntentKind.QUESTION,
-            ManagerIntentKind.TASK,
-        }:
+        if item.workload not in _FEATURES or (
+            item.kind is not ManagerIntentKind.QUESTION and not is_plannable_item(item)
+        ):
             raise PermissionDenied("work planning requires the matching supported item owner")
         scope, feature, encoded = self._projection(source, context, item)
         if (scope, feature, item.business_date, encoded, source.digest) != (

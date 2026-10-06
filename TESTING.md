@@ -1408,3 +1408,18 @@ Contact preparation now verifies the actual original accepted basis business dat
 full 2026-10-06T12:30:21.203228+00:00→2026-10-06T13:31:59.459099+00:00 UTC exit0, freeze 831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd, 4284 files. 11314 passed, 40 skipped, 10 warnings in 2772.22s (0:46:12)；  Test Files  260 passed | 3 skipped (263)；       Tests  3325 passed | 6 skipped (3331)； 1475 passed, 9879 deselected, 10 warnings in 870.54s (0:14:30)
 
 All new owning native nodes and the original eleven nodes have actual setup/call/teardown pass. The original eleven failure cause remains unresolved. The report-only plugin changes no selection/outcomes; generated Next route import was restored to its frozen bytes. Exact raw logs/reports/freeze and warnings are retained in [qualification](docs/release/plan68/evidence/review-recovery-20261006/qualification.json). Counts overlap. This full proves this local contract bundle only; recurring parent/occurrence/stop, K11/K15 and M4~M6/49/21/model/device/pilot remain unfinished. No formal or external promotion.
+
+
+### PLAN68 typed finite recurring review — next owning RED
+
+The original v2 draft hash and accepted-snapshot JSON are captured before implementation. New typed v3 subclasses must bind finite start/end, the existing minimum wakeup cadence, and explicit latest-only restart terms without adding default fields to v2 serializers. Actual RED was 17 failed/7 passed, then owning GREEN 24 passed. The latest affected unit gate is 138 passed; original v2 draft hash and accepted JSON remain exact. Durable preview/acceptance/responsibility activation, occurrences/children/parent stop and actual model quality remain unqualified. No new authority is conferred by a schedule value.
+
+
+### PLAN68 actual recurring preview — owning native RED
+
+The typed domain and real ToolStrategy contract has actual GREEN evidence (24 owning tests, 84 related tests, canonical static gate). Actual native RED was 2 failed/1 passed, then current owning/related PostgreSQL GREEN 87 passed, including forward migration replay over immutable published data. UI RED3 → related GREEN113; whole web3328/6skip, static1998/mypy756, and actual browser1/retries0 pass. The first migration-init and HTTP observer errors are retained. Cold reads preserve every public row; original v8/ACK/APP work is preserved. Recurring acceptance, parent activation, wakeup/occurrence recovery, parent stop, operational retention and business completion remain unqualified. Existing v2 hashes and accepted snapshots are preserved.
+
+
+### PLAN68 recurring parent acceptance — next owning native RED
+
+Finite recurring review evidence is in `docs/release/plan68/recurring-review-20261006-macmini.md`. The next six actual native tests require current-window parent plus wakeup acceptance, future SCHEDULED state, exact receipt replay, retention-window denial, stale-review denial and raw app wakeup-rebinding denial. Actual execution and implementation remain pending at this inventory update. No parent owner is enabled by a private schedule DTO.

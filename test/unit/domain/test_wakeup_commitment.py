@@ -11,6 +11,7 @@ from src.domain.entities.wakeup_commitment import (
     CASE_REASSESSMENT,
     MAX_WAKEUP_HORIZON,
     MIN_RECURRENCE_SECONDS,
+    RESPONSIBILITY_ROUND,
     WAKEUP_PURPOSES,
     NextCheckState,
     WakeupStatus,
@@ -196,7 +197,11 @@ def test_next_check_state_ignores_a_closed_commitment() -> None:
 
 def test_the_purpose_vocabulary_is_closed_and_owned_by_the_ledger() -> None:
     # PLAN68 K08-A: the model reassessment is scheduled on the same ledger as the recheck.
-    assert set(WAKEUP_PURPOSES) == {CASE_MONITORING_RECHECK, CASE_REASSESSMENT}
+    assert set(WAKEUP_PURPOSES) == {
+        CASE_MONITORING_RECHECK,
+        CASE_REASSESSMENT,
+        RESPONSIBILITY_ROUND,
+    }
     assert all(owner == "manager_wakeup_ledger" for owner in WAKEUP_PURPOSES.values())
 
 

@@ -1,0 +1,53 @@
+{
+  "at": "2026-10-06T13:48:02.433775+00:00",
+  "path": "test/integration/test_manager_recurring_preview_pg.py",
+  "production_changes": 0,
+  "commands": [
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--no-cache",
+        "--select",
+        "I",
+        "--fix",
+        "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_recurring_preview_pg.py"
+      ],
+      "exit_code": 0,
+      "output": "Found 2 errors (2 fixed, 0 remaining).\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "format",
+        "--no-cache",
+        "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_recurring_preview_pg.py"
+      ],
+      "exit_code": 0,
+      "output": "1 file reformatted\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--no-cache",
+        "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_recurring_preview_pg.py"
+      ],
+      "exit_code": 1,
+      "output": "E501 Line too long (101 > 100)\n  --> test/integration/test_manager_recurring_preview_pg.py:45:82\n   |\n43 |         value[\"recurring_terms\"] = terms\n44 |         body = (\n45 |             f\"{terms['starts_at']}\ubd80\ud130 {terms['ends_at']}\uae4c\uc9c0 24\uc2dc\uac04\ub9c8\ub2e4 \uba54\ub274 \uc6d0\uac00\ub97c \ud655\uc778\ud574 \uc8fc\uc138\uc694. \"\n   |                                                                                                     ^\n46 |             \"\uc7ac\uc2dc\uc791 \uc2dc \ub193\uce5c \ud655\uc778\uc740 \ucd5c\uc2e0 \ud68c\ucc28 \ud558\ub098\ub85c \ud569\uccd0 \uc8fc\uc138\uc694.\"\n47 |         )\n   |\n\nFound 1 error.\n"
+    }
+  ],
+  "sha256": "a128785dc75be8399165ca5d38b3305c0d2c6a7a05fc49cf48592bcfe777020a"
+}

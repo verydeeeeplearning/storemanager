@@ -1,0 +1,142 @@
+{
+  "at": "2026-10-06T12:35:02.732802+00:00",
+  "preview_hash": "806ea67656caf36e5a58e5d364c5408fe910a9de6da0d79e5150ccd2b33c2507",
+  "draft_payload": {
+    "intent_id": "00000000-0000-4000-8000-000000000004",
+    "conversation_id": "00000000-0000-4000-8000-000000000005",
+    "source_message_id": "00000000-0000-4000-8000-000000000006",
+    "owner_actor_id": "00000000-0000-4000-8000-000000000007",
+    "item_index": 0,
+    "version": 1,
+    "source_claim_generation": 1,
+    "payload": {
+      "kind": "task",
+      "scope": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "store_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "feature_id": "F06",
+      "capability_ref": "mon03",
+      "objective_ref": "private-conversation:00000000-0000-4000-8000-000000000003",
+      "target_refs": [
+        "store:00000000-0000-4000-8000-000000000002"
+      ],
+      "basis": [
+        {
+          "evidence_ref": "source:reviewed",
+          "version": 1,
+          "observed_at": "2026-10-06T12:00:00+00:00",
+          "stale_after": "2026-10-06T13:00:00+00:00"
+        }
+      ],
+      "ambiguity_codes": [],
+      "due_at": null,
+      "policy": {
+        "policy_ref": "policy:synthetic",
+        "version": 1,
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "compiled_authorization_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "work_summary": "검토한 자료와 누락된 조건을 정리합니다.",
+      "completion_contract": {
+        "required_facts": [
+          "result:reviewed_assessment"
+        ],
+        "required_internal_writes": [],
+        "required_approvals": [],
+        "required_external_receipts": [],
+        "allowed_terminal_states": [
+          "resolved"
+        ],
+        "stale_policy": "block",
+        "reopen_signals": [],
+        "human_attestation_required": false,
+        "forbidden_claims": []
+      },
+      "observation_scope_ref": "manager-observation:00000000-0000-4000-8000-000000000002:F06",
+      "tool_arguments": null,
+      "schema_version": 2
+    },
+    "created_at": "2026-10-06T12:00:00+00:00",
+    "expires_at": "2026-10-06T12:15:00+00:00"
+  },
+  "accepted_snapshot_json": {
+    "snapshot_id": "00000000-0000-4000-8000-000000000008",
+    "scope": {
+      "tenant_id": "00000000-0000-4000-8000-000000000001",
+      "store_id": "00000000-0000-4000-8000-000000000002"
+    },
+    "accepted_by": "00000000-0000-4000-8000-000000000007",
+    "command_receipt_id": "00000000-0000-4000-8000-000000000009",
+    "intent_id": "00000000-0000-4000-8000-000000000004",
+    "draft_version": 1,
+    "item_index": 0,
+    "source_message_tombstone_id": "00000000-0000-4000-8000-000000000006",
+    "review_hash": "806ea67656caf36e5a58e5d364c5408fe910a9de6da0d79e5150ccd2b33c2507",
+    "initial_decision_id": "00000000-0000-4000-8000-000000000010",
+    "producer_run_id": "00000000-0000-4000-8000-000000000011",
+    "producer_run_version": 1,
+    "case_id": "00000000-0000-4000-8000-000000000012",
+    "accepted_at": "2026-10-06T12:00:00+00:00",
+    "expires_at": "2026-10-07T12:00:00+00:00",
+    "retention_policy_ref": "retention:synthetic",
+    "reviewed_payload": {
+      "kind": "task",
+      "scope": {
+        "tenant_id": "00000000-0000-4000-8000-000000000001",
+        "store_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "feature_id": "F06",
+      "capability_ref": "mon03",
+      "objective_ref": "private-conversation:00000000-0000-4000-8000-000000000003",
+      "target_refs": [
+        "store:00000000-0000-4000-8000-000000000002"
+      ],
+      "basis": [
+        {
+          "evidence_ref": "source:reviewed",
+          "version": 1,
+          "observed_at": "2026-10-06T12:00:00+00:00",
+          "stale_after": "2026-10-06T13:00:00+00:00"
+        }
+      ],
+      "ambiguity_codes": [],
+      "due_at": null,
+      "policy": {
+        "policy_ref": "policy:synthetic",
+        "version": 1,
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "compiled_authorization_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "work_summary": "검토한 자료와 누락된 조건을 정리합니다.",
+      "completion_contract": {
+        "required_facts": [
+          "result:reviewed_assessment"
+        ],
+        "required_internal_writes": [],
+        "required_approvals": [],
+        "required_external_receipts": [],
+        "allowed_terminal_states": [
+          "resolved"
+        ],
+        "stale_policy": "block",
+        "reopen_signals": [],
+        "human_attestation_required": false,
+        "forbidden_claims": []
+      },
+      "observation_scope_ref": "manager-observation:00000000-0000-4000-8000-000000000002:F06",
+      "tool_arguments": null,
+      "schema_version": 2
+    }
+  },
+  "original_sources": {
+    "src/domain/entities/manager_intent.py": "2c50503a9c844871001f1fece5ab1dd938d1c01cfe242f2162422c00ab020f89",
+    "src/domain/entities/manager_intelligence.py": "93fd63cac89a3cd93a831bef9c86861bdf1241770fb84c439893196c484dd0af",
+    "src/infrastructure/persistence/manager_intent_repository.py": "d0f97eb7425be95cf91633b72bdf7fe2014f8ec08a38782723ede4e232c08483",
+    "src/infrastructure/persistence/manager_intent_acceptance_repository.py": "40df8bb938e065eba33b0ce918c9141ba437ae8f0cf44f03aad31056fa975cc2"
+  },
+  "model_calls": 0,
+  "db_access": 0,
+  "repo_mutations": 0,
+  "purpose": "Capture original v2 draft hash and original accepted snapshot serializer before any recurring review implementation; no new schema defaults in old payloads."
+}

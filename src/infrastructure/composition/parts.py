@@ -1189,6 +1189,7 @@ def build_manager_intent_acceptance_repository(
         retention_policy_ref=policy,
         retention_seconds=duration,
         manager_sources=manager_sources,
+        responsibilities_enabled=_flag_enabled("MANAGER_RESPONSIBILITIES_ENABLED"),
     )
 
 

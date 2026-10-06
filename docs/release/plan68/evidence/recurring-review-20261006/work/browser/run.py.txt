@@ -1,0 +1,81 @@
+"""Unexecuted runner: one cold read-only browser with complete source provenance."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+REPO = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ROOT = Path(__file__).parent
+WORK = ROOT.parent.parent
+tag, phase = sys.argv[1:3]
+assert phase in {'red', 'green'} and tag.replace('-', '').isalnum()
+log = ROOT / f'{tag}.txt'
+result_file = ROOT / f'{tag}-result.json'
+assert not log.exists() and not result_file.exists(), 'Preserve every earlier invocation'
+
+workers = subprocess.check_output(['ps', '-axo', 'pid=,command='], text=True)
+conflicts = [line.split(None, 1)[0] for line in workers.splitlines()
+             if str(REPO) in line and any(word in line for word in
+                ('uvicorn', 'next dev', 'playwright test', 'pytest'))
+             and 'python3 -' not in line]
+assert not conflicts, f'Inspect existing owners; never kill them: {conflicts}'
+paths = subprocess.check_output(
+    ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    cwd=REPO,
+).decode().split('\0')
+paths = sorted({p for p in paths if p and (REPO / p).is_file()
+                and not p.startswith('docs/release/plan68/evidence/')})
+before = {p: hashlib.sha256((REPO / p).read_bytes()).hexdigest() for p in paths}
+fixture_paths = [*ROOT.glob('fixtures/*.py'), *ROOT.glob('tests/*.ts'),
+                 ROOT / 'playwright.config.ts', Path(__file__),
+                 WORK / 'plan68-contact-app/browser/fixtures/contact_app.py',
+                 Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/fixtures/common.py'),
+                 Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness.ts'),
+                 Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/playwright.config.ts')]
+fixture_before = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in fixture_paths}
+gates = []
+for name in sys.argv[3:]:
+    gate_root = WORK / 'plan68-canonical-phases' / name
+    result = json.loads((gate_root / 'result.json').read_text())
+    assert result['status'] == 'completed' and result['exit_code'] == 0
+    assert result['source_changed'] == []
+    assert dict(json.loads((gate_root / 'freeze.json').read_text())['files']) == before
+    gates.append(name)
+if phase == 'green':
+    assert len(gates) >= 2, 'Pass current owning backend and web gates before green browser'
+
+env = os.environ.copy()
+for key in ('PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGSYSCONFDIR',
+            'DATABASE_URL', 'STOREOS_APP_DSN', 'STOREOS_SERVICE_DSN',
+            'PYTEST_ADDOPTS', 'PYTEST_PLUGINS', 'PYTHONPATH'):
+    env.pop(key, None)
+env.update(INTENT_RESTORE_PHASE=phase, RECURRING_PREVIEW_ARTIFACT_TAG=tag, RECURRING_PREVIEW_REUSE='1', UV_CACHE_DIR='/tmp/storemanager-m3-uv-cache',
+           UV_NO_SYNC='1', PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1',
+           PGHOSTADDR='127.0.0.1')
+command = ['pnpm', 'exec', 'playwright', 'test', f'--config={ROOT}/playwright.config.ts']
+value = {'started_at': datetime.now(timezone.utc).isoformat(), 'status': 'running',
+         'command': command, 'head': subprocess.check_output(
+             ['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
+         'source_before': before, 'external_fixture_before': fixture_before,
+         'prior_current_source_gates': gates, 'retries': 0,
+         'sole_pg_browser_runner': True, 'phase': phase,
+         'scope': 'Actual new synthetic conversation/message intake and scoped real private consumers with fixed model. Forward 0169 migration only; original work/v8/ACK/APP preserved. Synthetic mgr01 route temporarily refreshed and exactly restored. Cold GETs preserve every public row. No confirmation, parent activation, external model/effect, reseed or operating data.'}
+result_file.write_text(json.dumps(value, indent=2) + '\n')
+with log.open('w') as stream:
+    result = subprocess.run(command, cwd=REPO, env=env, stdout=stream,
+                            stderr=subprocess.STDOUT)
+after = {p: hashlib.sha256((REPO / p).read_bytes()).hexdigest() for p in paths}
+value.update(status='completed', finished_at=datetime.now(timezone.utc).isoformat(),
+             exit_code=result.returncode, source_changed=[p for p in before if before[p] != after[p]],
+             external_fixture_changed=[str(p) for p in fixture_paths
+                                       if fixture_before[str(p)] != hashlib.sha256(p.read_bytes()).hexdigest()],
+             log_sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+result_file.write_text(json.dumps(value, indent=2) + '\n')
+print(json.dumps({k: v for k, v in value.items()
+                  if k not in {'source_before', 'external_fixture_before'}}), flush=True)
+print('\n'.join(log.read_text().splitlines()[-30:]), flush=True)
+raise SystemExit(result.returncode or bool(value['source_changed'])
+                 or bool(value['external_fixture_changed']))

@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-10-06T13:58:31.783131+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/integration/test_manager_recurring_preview_pg.py",
+    "test/integration/test_manager_plan_preparation_pg.py",
+    "test/integration/test_manager_plan_publication_pg.py",
+    "test/integration/test_manager_work_evidence_pg.py",
+    "test/integration/test_manager_message_tick_e2e_pg.py",
+    "test/integration/test_manager_message_recovery_pg.py",
+    "test/integration/test_manager_intents_api_pg.py",
+    "test/integration/test_manager_intent_acceptance_pg.py"
+  ],
+  "freeze_digest": "ec6b905a2705c41d5557fb4e6ad5bc632cf348e61be5547690f52d8bdb7040ee",
+  "frozen_files": 4292,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T14:02:21.303710+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "199edfb5385cb197587b169cbf60749ec52652067b01748878d39150b94ecf5f"
+}

@@ -649,6 +649,33 @@ function storeLabel(storeId: string | null, store: Store): string {
   return storeId === store.id ? store.name : '다른 매장';
 }
 
+/** 검토한 반복 조건만 표시한다. 누락된 조건을 임의로 채우지 않는다. */
+function RecurringReviewFacts({ schedule }: { schedule: IntentDraft['schedule'] }) {
+  const start = schedule && displayDateTime(schedule.starts_at, { precision: 'exact' });
+  const end = schedule && displayDateTime(schedule.ends_at, { precision: 'exact' });
+  if (
+    !schedule || !start || !end || schedule.restart_mode !== 'latest_only'
+    || !Number.isInteger(schedule.recurrence_seconds) || schedule.recurrence_seconds < 300
+    || schedule.recurrence_seconds > 31622400
+    || new Date(schedule.ends_at).valueOf() <= new Date(schedule.starts_at).valueOf()
+  ) {
+    return (
+      <><dt>반복 조건</dt><dd>반복 조건을 확인하지 못했어요</dd></>
+    );
+  }
+  const seconds = schedule.recurrence_seconds;
+  const cadence = seconds % 3600 === 0 ? `${seconds / 3600}시간마다`
+    : seconds % 60 === 0 ? `${seconds / 60}분마다` : `${seconds}초마다`;
+  return (
+    <>
+      <dt>살피기 시작</dt><dd>{start}</dd>
+      <dt>살피기 종료</dt><dd>{end}</dd>
+      <dt>확인 주기</dt><dd>{cadence}</dd>
+      <dt>다시 시작할 때</dt><dd>놓친 확인은 최신 회차 하나로 합쳐요</dd>
+    </>
+  );
+}
+
 function IntentReviewList({
   review,
   store,
@@ -687,8 +714,11 @@ function IntentReviewList({
               <dd>{displayDateWeekday(item.business_date) ?? '영업일을 정하지 않았어요'}</dd>
               <dt>완료 기준</dt>
               <dd>{completionCriterion(item.completion_contract) ?? '완료 기준을 확인하지 못했어요'}</dd>
-              <dt>기한</dt>
-              <dd>{displayDateTime(item.due_at) ?? '정하지 않았어요'}</dd>
+              {item.kind === 'responsibility' ? (
+                <RecurringReviewFacts schedule={item.schedule} />
+              ) : (
+                <><dt>기한</dt><dd>{displayDateTime(item.due_at) ?? '정하지 않았어요'}</dd></>
+              )}
               <dt>확인 대상</dt>
               <dd>{item.target_refs.length}개</dd>
               <dt>확인 기한</dt>

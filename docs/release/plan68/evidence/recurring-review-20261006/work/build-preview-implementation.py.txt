@@ -1,0 +1,197 @@
+"""Build the finite-review owner extension after actual native RED, without DB grants."""
+from pathlib import Path
+from datetime import datetime, timezone
+import ast
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+red = json.loads((root.parent / 'plan68-canonical-phases/recurringpreview-red1/result.json').read_text())
+assert red['exit_code'] == 1 and not red['source_changed']
+out = root / 'preview-candidate'
+assert not out.exists()
+records = []
+
+def write(path, text):
+    target = out / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if path.endswith('.py'):
+        compile(text, path, 'exec')
+    target.write_text(text)
+    source = repo / path
+    records.append({'path': path, 'before_sha256': hashlib.sha256(source.read_bytes()).hexdigest() if source.exists() else None,
+                    'candidate_sha256': hashlib.sha256(target.read_bytes()).hexdigest()})
+
+def edit(path, replacements, imports=None):
+    s = (repo / path).read_text()
+    for before, after, expected in replacements:
+        assert s.count(before) == expected, (path, before, s.count(before))
+        s = s.replace(before, after)
+    if imports:
+        anchor = 'from src.domain.errors import '
+        index = s.index(anchor)
+        s = s[:index] + imports + '\n' + s[index:]
+    write(path, s)
+
+path = 'src/domain/entities/manager_recurring_intent.py'
+s = (repo / path).read_text()
+s += '''
+
+def is_plannable_item(value: ManagerInterpretationItem) -> bool:
+    """An old opaque responsibility remains closed to the private plan owner."""
+    return value.kind is ManagerIntentKind.TASK or isinstance(
+        value, ManagerRecurringInterpretationItem
+    )
+
+
+def is_plannable_payload(value: ManagerIntentPayload) -> bool:
+    return value.kind is ManagerIntentKind.TASK or isinstance(value, ManagerRecurringIntentPayload)
+'''
+write(path, s)
+edit('src/domain/entities/manager_plan_preparation.py', [
+    ('    ManagerIntentKind,\n', '', 1),
+    ('or self.draft.payload.kind is not ManagerIntentKind.TASK', 'or not is_plannable_payload(self.draft.payload)', 1),
+], 'from src.domain.entities.manager_recurring_intent import is_plannable_payload')
+edit('src/infrastructure/persistence/manager_work_evidence.py', [
+    ('item.kind not in {\n            ManagerIntentKind.QUESTION,\n            ManagerIntentKind.TASK,\n        }', '(item.kind is not ManagerIntentKind.QUESTION and not is_plannable_item(item))', 2),
+], 'from src.domain.entities.manager_recurring_intent import is_plannable_item')
+edit('src/infrastructure/persistence/manager_message_run_handoff.py', [
+    ('item.kind is not ManagerIntentKind.TASK or item.workload == "unsupported"', 'not is_plannable_item(item) or item.workload == "unsupported"', 1),
+], 'from src.domain.entities.manager_recurring_intent import is_plannable_item')
+edit('src/infrastructure/persistence/manager_message_item_results.py', [
+    ('elif item.kind is ManagerIntentKind.TASK:', 'elif is_plannable_item(item):', 1),
+    ('item.kind is ManagerIntentKind.TASK\n', 'is_plannable_item(item)\n', 1),
+], 'from src.domain.entities.manager_recurring_intent import is_plannable_item')
+
+path = 'src/infrastructure/persistence/manager_plan_preparation.py'
+s = (repo / path).read_text()
+s = s.replace('from uuid import ', 'from typing import Any\nfrom uuid import ', 1)
+s = s.replace('from src.domain.errors import ', '''from src.domain.entities.manager_recurring_intent import (
+    ManagerRecurringIntentPayload, ManagerRecurringInterpretationItem, is_plannable_item,
+)
+from src.domain.errors import ''', 1)
+s = s.replace('    ManagerIntentKind,\n', '', 1)
+s = s.replace('item.kind is not ManagerIntentKind.TASK', 'not is_plannable_item(item)', 1)
+tree = ast.parse(s)
+[call] = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'ManagerIntentPayload']
+names = ['kind','scope','feature_id','capability_ref','objective_ref','target_refs','basis','ambiguity_codes','due_at','policy','compiled_authorization_digest','work_summary','completion_contract','observation_scope_ref']
+assert len(call.args) == len(names)
+fields = [(name, ast.get_source_segment(s, node)) for name, node in zip(names, call.args)]
+fields.extend((kw.arg, ast.get_source_segment(s, kw.value)) for kw in call.keywords)
+common = '            payload_fields: dict[str, Any] = {\n' + ''.join(f'                "{key}": {value},\n' for key, value in fields) + '            }\n'
+common += '''            payload = (
+                ManagerRecurringIntentPayload(**payload_fields, schedule=item.schedule)
+                if isinstance(item, ManagerRecurringInterpretationItem)
+                else ManagerIntentPayload(**payload_fields)
+            )
+'''
+lines = s.splitlines(keepends=True)
+start = sum(len(line) for line in lines[:call.lineno-1]) + call.col_offset
+end = sum(len(line) for line in lines[:call.end_lineno-1]) + call.end_col_offset
+s = s[:start] + 'payload' + s[end:]
+s = s.replace('            draft = ManagerIntentDraft(', common + '            draft = ManagerIntentDraft(', 1)
+write(path, s)
+
+edit('src/infrastructure/persistence/manager_plan_publication.py', [
+    ('from src.domain.entities.manager_intent import ManagerIntentDraft', 'from src.domain.entities.manager_intent import ManagerIntentDraft, intent_json_metadata\nfrom src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload', 1),
+    ('or any(items[draft.item_index]["kind"] != "task" for draft in drafts)', '''or any(
+                    items[draft.item_index]["kind"] != draft.payload.kind.value
+                    or (
+                        isinstance(draft.payload, ManagerRecurringIntentPayload)
+                        and items[draft.item_index].get("schedule")
+                        != json.loads(json.dumps(asdict(draft.payload.schedule), default=intent_json_metadata))
+                    )
+                    for draft in drafts
+                )''', 1),
+    ('from datetime import datetime', 'from dataclasses import asdict\nfrom datetime import datetime', 1),
+])
+
+path = 'src/infrastructure/api/manager_intents.py'
+s = (repo / path).read_text()
+s = s.replace('from src.domain.entities.manager_responsibility import ', '''from src.domain.entities.manager_recurring_intent import (
+    ManagerRecurringIntentPayload, ResponsibilityRestartMode,
+)
+from src.domain.entities.manager_responsibility import ''', 1)
+s = s.replace('class IntentDraftDTO(BaseModel):', '''class ResponsibilityScheduleDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    starts_at: datetime
+    ends_at: datetime
+    recurrence_seconds: int = Field(ge=300, le=31622400, strict=True)
+    restart_mode: ResponsibilityRestartMode
+
+
+class IntentDraftDTO(BaseModel):''', 1)
+s = s.replace('    work_summary: str\n    completion_contract:', '    work_summary: str\n    schedule: ResponsibilityScheduleDTO | None = None\n    completion_contract:', 1)
+s = s.replace('        work_summary=payload.work_summary,', '''        work_summary=payload.work_summary,
+        schedule=ResponsibilityScheduleDTO(**asdict(payload.schedule))
+        if isinstance(payload, ManagerRecurringIntentPayload)
+        else None,''', 1)
+write(path, s)
+
+sql = '''-- Explicit finite v3 private recurrence preview. No activation or authority grants.
+CREATE FUNCTION app.manager_recurring_schedule_valid(value jsonb)
+RETURNS boolean LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER
+SET search_path=pg_catalog AS $$
+DECLARE starts timestamptz; ends timestamptz; cadence numeric;
+BEGIN
+  IF NOT COALESCE(jsonb_typeof(value)='object'
+      AND value-ARRAY['starts_at','ends_at','recurrence_seconds','restart_mode']='{}'::jsonb
+      AND jsonb_typeof(value->'starts_at')='string'
+      AND jsonb_typeof(value->'ends_at')='string'
+      AND value->>'starts_at' ~ '(Z|[+-][0-9]{2}:[0-9]{2})$'
+      AND value->>'ends_at' ~ '(Z|[+-][0-9]{2}:[0-9]{2})$'
+      AND jsonb_typeof(value->'recurrence_seconds')='number'
+      AND value->>'recurrence_seconds' ~ '^[0-9]+$'
+      AND value->>'restart_mode'='latest_only',false) THEN RETURN false; END IF;
+  starts := (value->>'starts_at')::timestamptz;
+  ends := (value->>'ends_at')::timestamptz;
+  cadence := (value->>'recurrence_seconds')::numeric;
+  RETURN isfinite(starts) AND isfinite(ends) AND ends>starts
+      AND ends-starts<=interval '366 days' AND cadence BETWEEN 300 AND 31622400;
+EXCEPTION WHEN invalid_text_representation OR datetime_field_overflow OR numeric_value_out_of_range
+  THEN RETURN false;
+END $$;
+-- Pure validation helper has no relation access and confers no execution authority.
+REVOKE ALL ON FUNCTION app.manager_recurring_schedule_valid(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.manager_recurring_schedule_valid(jsonb) TO app;
+
+'''
+def function_from(path, name):
+    source = (repo / path).read_text()
+    marker = f'CREATE OR REPLACE FUNCTION app.{name}()'
+    start = source.index(marker)
+    end = source.index('END $$;', start) + len('END $$;')
+    return source[start:end]
+
+f = function_from('src/infrastructure/persistence/migrations/0142_manager_live_run_statuses.sql', 'require_manager_interpretation_claim')
+before = "item-ARRAY['kind','workload','work_summary','target_refs','ambiguity_codes','due_at','business_date']='{}'::jsonb"
+assert f.count(before)==1
+f = f.replace(before, "item-ARRAY['kind','workload','work_summary','target_refs','ambiguity_codes','due_at','business_date','schedule']='{}'::jsonb\n        AND (NOT item ? 'schedule' OR (item->>'kind'='responsibility'\n          AND item->'due_at'='null'::jsonb AND app.manager_recurring_schedule_valid(item->'schedule')))")
+sql += f + '\n\n'
+f = function_from('src/infrastructure/persistence/migrations/0140_manager_intent_pipeline.sql', 'require_manager_work_evidence_source')
+before = "item->>'kind' IN ('question','task')"
+assert f.count(before)==1
+f = f.replace(before, "(item->>'kind' IN ('question','task') OR (item->>'kind'='responsibility'\n      AND app.manager_recurring_schedule_valid(item->'schedule')))")
+sql += f + '\n\n'
+f = function_from('src/infrastructure/persistence/migrations/0140_manager_intent_pipeline.sql', 'require_intent_revision_binding')
+f = f.replace('BEGIN\n', '''BEGIN
+  IF (NEW.payload->'payload') ? 'schedule' OR NEW.payload->'payload'->'schema_version'='3'::jsonb THEN
+    IF NOT COALESCE(NEW.payload->'payload'->'schema_version'='3'::jsonb
+        AND NEW.payload->'payload'->>'kind'='responsibility'
+        AND NEW.payload->'payload'->'due_at'='null'::jsonb
+        AND app.manager_recurring_schedule_valid(NEW.payload->'payload'->'schedule')
+        AND EXISTS(SELECT 1 FROM agent_intent_drafts d JOIN agent_message_interpretations i
+          ON i.tenant_id=d.tenant_id AND i.message_id=d.source_message_id
+          AND i.claim_generation=d.source_claim_generation
+          WHERE d.tenant_id=NEW.tenant_id AND d.intent_id=NEW.intent_id
+            AND i.payload->'items'->d.item_index->>'kind'='responsibility'
+            AND i.payload->'items'->d.item_index->'schedule'=NEW.payload->'payload'->'schedule'),false) THEN
+      RAISE EXCEPTION 'recurring preview requires exact bounded classified terms' USING ERRCODE='23503';
+    END IF;
+  END IF;
+''', 1)
+sql += f + '\n'
+write('src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql', sql)
+(root / 'preview-candidate-manifest.json').write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'actual_red':red,'files':records,'scope':'Private finite review publication and read DTO only. Acceptance, parent activation and recurring runtime remain closed.'},indent=2)+'\n')
+print('Built',len(records),'guarded private-preview candidate files; no canonical changes yet.')

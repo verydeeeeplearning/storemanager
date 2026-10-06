@@ -1,0 +1,14 @@
+{
+  "command": [
+    "pnpm",
+    "--dir",
+    "web",
+    "exec",
+    "prettier",
+    "--write",
+    "components/ManagerConversationSurface.tsx",
+    "components/ManagerConversationSurface.recurring.test.tsx"
+  ],
+  "exit_code": 254,
+  "output": "undefined\n\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command \"prettier\" not found\n"
+}

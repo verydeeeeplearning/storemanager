@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-06T13:46:26.176527+00:00",
+  "status": "completed",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "pytest",
+    "test/unit/domain/test_manager_recurring_review.py",
+    "test/unit/agents/test_manager_recurring_interpretation.py"
+  ],
+  "freeze_digest": "16642030faa95eb5625213252bd58584b79cf6c4d681afe061c3de33f3200887",
+  "frozen_files": 4289,
+  "canonical_tests": true,
+  "sole_pg_owner": true,
+  "candidate_plugins": false,
+  "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+  "finished_at": "2026-10-06T13:46:27.283244+00:00",
+  "exit_code": 0,
+  "source_changed": [],
+  "log_sha256": "5e3fdd3c29161821b7fe2aae40788176d4f00e6735e8ec947e77b86b95836873"
+}

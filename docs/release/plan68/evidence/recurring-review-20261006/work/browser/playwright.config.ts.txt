@@ -1,0 +1,14 @@
+import { join } from 'node:path';
+import frozen from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/playwright.config';
+
+const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-responsibility-review/browser';
+const artifactTag = process.env.RECURRING_PREVIEW_ARTIFACT_TAG;
+if (!artifactTag || !/^[a-z0-9-]+$/.test(artifactTag)) throw new Error('Explicit unique artifact tag required');
+export default {
+  ...frozen,
+  testDir: join(root, 'tests'), testMatch: /recurring-preview\.spec\.ts/,
+  workers: 1, retries: 0, timeout: 180000,
+  reporter: [['list'], ['html', { outputFolder: join(root, 'artifacts', artifactTag, 'report'), open: 'never' }]],
+  outputDir: join(root, 'artifacts', artifactTag, 'results'),
+  projects: [{ ...frozen.projects[0], name: 'recurring-preview' }],
+};

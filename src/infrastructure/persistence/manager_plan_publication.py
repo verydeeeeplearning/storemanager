@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime
 from hashlib import sha256
 from typing import Any, cast
@@ -9,13 +10,14 @@ from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.entities.manager_conversation import ConversationAccess, ConversationMessage
 from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
-from src.domain.entities.manager_intent import ManagerIntentDraft
+from src.domain.entities.manager_intent import ManagerIntentDraft, intent_json_metadata
 from src.domain.entities.manager_message_item_result import ManagerMessageItemResult
 from src.domain.entities.manager_next_action import (
     ManagerNextAction,
     NextActionKind,
     NextActionSubjectKind,
 )
+from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
 from src.domain.entities.manager_responsibility import (
     ManagerContractConflict,
     ResponsibilityPolicyBinding,
@@ -197,7 +199,17 @@ class PostgresManagerPlanPublication:
                 interpretation is None
                 or interpretation["input_sha256"] != input_sha256
                 or len(items) != len(drafts) + len(item_results)
-                or any(items[draft.item_index]["kind"] != "task" for draft in drafts)
+                or any(
+                    items[draft.item_index]["kind"] != draft.payload.kind.value
+                    or (
+                        isinstance(draft.payload, ManagerRecurringIntentPayload)
+                        and items[draft.item_index].get("schedule")
+                        != json.loads(
+                            json.dumps(asdict(draft.payload.schedule), default=intent_json_metadata)
+                        )
+                    )
+                    for draft in drafts
+                )
             ):
                 raise ManagerContractConflict(
                     "publication must account for every interpretation item"

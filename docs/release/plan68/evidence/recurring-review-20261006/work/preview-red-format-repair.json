@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-06T13:48:21.961743+00:00",
+  "command": [
+    "uv",
+    "run",
+    "--frozen",
+    "--no-sync",
+    "ruff",
+    "check",
+    "--no-cache",
+    "test/integration/test_manager_recurring_preview_pg.py"
+  ],
+  "exit_code": 0,
+  "output": "All checks passed!\n",
+  "change": "literal line wrapping only, identical synthetic message body"
+}

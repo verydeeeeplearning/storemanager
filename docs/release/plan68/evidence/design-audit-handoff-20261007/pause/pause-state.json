@@ -1,0 +1,1215 @@
+{
+  "at": "2026-10-06T15:13:23.037146+00:00",
+  "status": "paused_by_user",
+  "latest_instruction": "현재까지 구현한걸로 멈춰보자 ... 어디서 계속 문제가 발생하는지 확인해보자",
+  "repo": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "branch": "codex/plan68-u05",
+  "head": "6822f5e5e4c19c7baaaf5f7530b50be678a1ccdb",
+  "implementation_and_tests_stopped": true,
+  "owned_test_or_dev_processes_observed": [],
+  "process_check_note": "Read-only host process check found no owned PLAN68 pytest/browser/development runner. No process was killed.",
+  "tracked_dirty_files": 22,
+  "untracked_product_test_files": 15,
+  "untracked_total_files": 161,
+  "dirty_entries": [
+    {
+      "status": " M",
+      "path": ".gitattributes",
+      "sha256": "42a2d05c6203cea46f50ea1a843a4459c7dfcded522e5ca54fd8fae5a1dd5954",
+      "bytes": 8105
+    },
+    {
+      "status": " M",
+      "path": "TESTING.md",
+      "sha256": "2dfb486dbd677473c28cf8530b7648e43a0f9952f21a1c3ead359cd8d6f6ea28",
+      "bytes": 186899
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_intent.py",
+      "sha256": "4a81750b94a3af6cac5e8fe53fde549f588878daec43799e223db6ec274e380f",
+      "bytes": 9904
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_plan_preparation.py",
+      "sha256": "3e75ef8a2035d14743211112c81ffef66f45e38cd384e9f605e89f4df9abb5d9",
+      "bytes": 2487
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/manager_responsibility.py",
+      "sha256": "2ce8e7060bfe80304cddd461ecefb2c2abf45f9d17242f97e7d37a571ead5f25",
+      "bytes": 11183
+    },
+    {
+      "status": " M",
+      "path": "src/domain/entities/wakeup_commitment.py",
+      "sha256": "afea2c27d7454b76de0485e7214d9f252efba1bbf8b0c9383b0ea12e7789ebd8",
+      "bytes": 9175
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "sha256": "be18b966b06c5b6a99276906aa53066edae6d5cdfa8c01fe2deb772d69d39b1e",
+      "bytes": 20509
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/api/manager_intents.py",
+      "sha256": "8c7abe1bedbedcebefeef363e577271f73e881c30e073c2b0a38d8fb23fdb003",
+      "bytes": 23009
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/composition/parts.py",
+      "sha256": "469a07350f9e9f763eb98c1726300f91cfd120cc55c571c4da789d1908e113bf",
+      "bytes": 160520
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_decision_repository.py",
+      "sha256": "69d3d7b9dc6d55f7a02be357260f3ec7571307769b3d1e653440676ff1fd6c43",
+      "bytes": 37729
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_intent_acceptance_repository.py",
+      "sha256": "6ab810c160b7a623889ed69d26f2513ad5e49480f350a90c14212a8ec11e4e90",
+      "bytes": 51188
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_intent_repository.py",
+      "sha256": "4279f662c92459cac7de128848953b27a0df870360c1611723ed7a4fc56cd134",
+      "bytes": 26623
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_interpretation_repository.py",
+      "sha256": "c7005141e1de65be46c588ad23a586a1d2e7d813a997f1214b5f0fe756317442",
+      "bytes": 11134
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_message_item_results.py",
+      "sha256": "be3c93e4c5bbbfd2c7cbbf4cc94328fb89437eb79c37490a4ec291e0547359bc",
+      "bytes": 9367
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_message_run_handoff.py",
+      "sha256": "2b1894dba82da5d82efc33f6fc0adf7056d3deb125addaad77bcca715e36aab2",
+      "bytes": 10340
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_plan_preparation.py",
+      "sha256": "eeb30671f636ac29847d2cfaebb420e10d11a7edff0b6cfa8eb624000a3aa311",
+      "bytes": 5804
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_plan_publication.py",
+      "sha256": "5ca7560da8d9a28e8d161005d831fd107c6288acb01bab4d5c123ec71869645a",
+      "bytes": 13637
+    },
+    {
+      "status": " M",
+      "path": "src/infrastructure/persistence/manager_work_evidence.py",
+      "sha256": "759d46fc0333ad5ceb6f1ea0513f9614d419432e277a47191fd610e78b6e9646",
+      "bytes": 15192
+    },
+    {
+      "status": " M",
+      "path": "test/conftest.py",
+      "sha256": "2f8082b457cd46d93e70dca989a52b4b86b86522750810051cceac8a7b490a43",
+      "bytes": 30603
+    },
+    {
+      "status": " M",
+      "path": "test/unit/domain/test_wakeup_commitment.py",
+      "sha256": "c76cb9154ff16254a84bd6324507079e487f461bc40c2040c86f8ef3f9683307",
+      "bytes": 8405
+    },
+    {
+      "status": " M",
+      "path": "web/components/ManagerConversationSurface.tsx",
+      "sha256": "28db4784223f467b197c3423913afe9a07cfd8c9f216a64165c993041c6ef9d5",
+      "bytes": 27601
+    },
+    {
+      "status": " M",
+      "path": "web/lib/api/generated.ts",
+      "sha256": "5a9ac1a3dcb5f71dce8262441310da8d262980a3204eb1eb03f185679a0bfd87",
+      "bytes": 124679
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T201914973425Z-75353.json",
+      "sha256": "597035f17df25de0f7b4c258a7ba8ce70c52d657d27302c047221e287a4fd288",
+      "bytes": 8585903
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202052949553Z-76796.json",
+      "sha256": "bf2042451bf11a84e3c7ce279b933160006f9ba8d7338f207877609c6e00b34c",
+      "bytes": 7864
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/backend-20261005T202053419026Z-76798.json",
+      "sha256": "7ff69bd1f4899ee00fa50eba3f307c22bd6e1e6f37fc29ee78afb5f7489bbecd",
+      "bytes": 21880
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/binding-full-20261005/node-reports/security-20261005T205824986695Z-5739.json",
+      "sha256": "ef38c86690dd3fd91dd7e3536de98d94e22dfec75224c6fcd4b4a8b13ddf8e42",
+      "bytes": 1036737
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/archive-index.json",
+      "sha256": "2b16a08b885e4f2283e6f94873f879f4c426177892e11d8b1414efff83cf7e80",
+      "bytes": 31209
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-green1/freeze.json.gz",
+      "sha256": "c47f848a6c439f5f70eaab57122ee8d2f2b39ec206498aec8b43201976625c25",
+      "bytes": 212852
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-green1/result.json",
+      "sha256": "146dd9b356802c5518fdafa309d0638b4092ef51efac625d0dbcb7b06f0f80cd",
+      "bytes": 686
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-green1/run.txt",
+      "sha256": "70268abb1a8e8d5712a521dcfdb2387293a0564bdc0f84dfddab43c59fdd5a9f",
+      "bytes": 2942
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-red1/freeze.json.gz",
+      "sha256": "a988668c6e6e074095fefa5fcde5945067a52dfe97c3cd52cf43cd0d60a41a0d",
+      "bytes": 212811
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-red1/result.json",
+      "sha256": "e1c5fb5b6c918b8cfcb277db97beb8355a46c700c29a4fc5f58c61c59a3198f9",
+      "bytes": 686
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-red1/run.txt",
+      "sha256": "50265a86414accd1e8424c1913b1a3be609792ee882b43b14d098ae24386c3db",
+      "bytes": 6455
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg1/freeze.json.gz",
+      "sha256": "d9edf3ed7ea21d6bc3158e9bd9b8502fa85c19210cbc58a3cf7f63d160da03c8",
+      "bytes": 212898
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg1/result.json",
+      "sha256": "fdb267be84c4b5012e341aaaed3ff363a1db5a798a92f958f040fa21e9757988",
+      "bytes": 1038
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg1/run.txt.gz",
+      "sha256": "ce2c81283e4954e5b4d693f9704a050089b39251a53ff4765462286b144094cb",
+      "bytes": 8217
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg2/freeze.json.gz",
+      "sha256": "9e022b7cf380d66798d241fad2f567d260eb2cc01f361c0698633d3469237ac4",
+      "bytes": 212894
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg2/result.json",
+      "sha256": "1d253846b3e23b7f591ef1533f9813cdc706b40bd3b7500063f14d54d95d86c7",
+      "bytes": 1099
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedpg2/run.txt",
+      "sha256": "199edfb5385cb197587b169cbf60749ec52652067b01748878d39150b94ecf5f",
+      "bytes": 3548
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedunit1/freeze.json.gz",
+      "sha256": "9e022b7cf380d66798d241fad2f567d260eb2cc01f361c0698633d3469237ac4",
+      "bytes": 212894
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedunit1/result.json",
+      "sha256": "713152723a953a9d11178122ae7bf6568765adc876b84acfe3f0385327ef6aae",
+      "bytes": 1193
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-relatedunit1/run.txt",
+      "sha256": "a91f6e3695ec9a940d25a8b72383f2600ec2b269643ee2cc0f867ed820997c4b",
+      "bytes": 1980
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static1/freeze.json.gz",
+      "sha256": "c47f848a6c439f5f70eaab57122ee8d2f2b39ec206498aec8b43201976625c25",
+      "bytes": 212852
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static1/result.json",
+      "sha256": "43e2623bd57005c58ea93f511f31bc2f5c5b1a28877545bfe257f777d47bb1dd",
+      "bytes": 601
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static1/run.txt",
+      "sha256": "9d9e5747e06fcc7b823a58455d21fa16a4a31b40fb836a40b1eec3b4a28bf0e2",
+      "bytes": 325
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static2/freeze.json.gz",
+      "sha256": "9e022b7cf380d66798d241fad2f567d260eb2cc01f361c0698633d3469237ac4",
+      "bytes": 212894
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static2/result.json",
+      "sha256": "98093e75b3db86770964b9df5b5193785de0e481a7982a6527a360290e39ac8d",
+      "bytes": 601
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-static2/run.txt",
+      "sha256": "9d9e5747e06fcc7b823a58455d21fa16a4a31b40fb836a40b1eec3b4a28bf0e2",
+      "bytes": 325
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webgreen1/freeze.json.gz",
+      "sha256": "d9edf3ed7ea21d6bc3158e9bd9b8502fa85c19210cbc58a3cf7f63d160da03c8",
+      "bytes": 212898
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webgreen1/result.json",
+      "sha256": "9c4f4082702fc004c696d2c38b7000e28c844f73c698cfffa8aca701d59b8a8e",
+      "bytes": 1027
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webgreen1/run.txt",
+      "sha256": "2de60ffe8483f0450e0a79f31d50a677394e524d62999202029767d2cb4f8d2d",
+      "bytes": 743
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webgreen1/runner.py.txt",
+      "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "bytes": 3673
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webred1/freeze.json.gz",
+      "sha256": "dab204fcc60a9272d41f502276282ca57ce2117c1f78c5e68307fca666228d2e",
+      "bytes": 212898
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webred1/result.json",
+      "sha256": "f6286bdf01685e123a3c3874d883ade9f253a66e1b8a224ef9a693756fe1d8d5",
+      "bytes": 694
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webred1/run.txt",
+      "sha256": "cd20931d2b1c60f11c29069f3cce8acf0c6f83ef95a607b21c0793bce9cadbf3",
+      "bytes": 7998
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webred1/runner.py.txt",
+      "sha256": "1b6e9385a163aeaf428468223edb7ed84a37e3eb16e8c0f79e3749ca9182b4e4",
+      "bytes": 3673
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webverify1/freeze.json.gz",
+      "sha256": "9e022b7cf380d66798d241fad2f567d260eb2cc01f361c0698633d3469237ac4",
+      "bytes": 212894
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webverify1/result.json",
+      "sha256": "0221d69901dd398dbf847fac9800a3c936a83a81ebed46806cdcb4234d42fbb8",
+      "bytes": 693
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webverify1/run.txt",
+      "sha256": "8f78a38303239e864a1ffdbd7cde9a1e07b106871eede4d49b2d9fdf3ca1f7f9",
+      "bytes": 60325
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringpreview-webverify1/runner.py.txt",
+      "sha256": "2f07c617c87383b08c4180bb78e36002a0080f28a109b1a32dfe0a50f3730d86",
+      "bytes": 4204
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-green1/freeze.json.gz",
+      "sha256": "0c12851cb8bd407a77e2cd1624824cf195f666a5c9fcc5cb623ac8dd8ffc7308",
+      "bytes": 212758
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-green1/result.json",
+      "sha256": "d031aacd1915a6023dd47b52e0e65cd4eb321de0027986e68a6ec9b2adcda91a",
+      "bytes": 747
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-green1/run.txt",
+      "sha256": "5e3fdd3c29161821b7fe2aae40788176d4f00e6735e8ec947e77b86b95836873",
+      "bytes": 520
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-red1/freeze.json.gz",
+      "sha256": "3c712d0c822ec9da9173dc44a1d469dd641575f746411ef668ae513d8395c4d8",
+      "bytes": 212654
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-red1/result.json",
+      "sha256": "fab441936aa330ebac8acbb195ee77be29c42c26119459c8aadf16f28dd2071d",
+      "bytes": 747
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-red1/run.txt",
+      "sha256": "3b215ff0aaab46ff275d5caa71ecb03de38c3bd8832db26a22e38d28d35ce008",
+      "bytes": 28099
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-related1/freeze.json.gz",
+      "sha256": "0c12851cb8bd407a77e2cd1624824cf195f666a5c9fcc5cb623ac8dd8ffc7308",
+      "bytes": 212758
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-related1/result.json",
+      "sha256": "f789884663a3433ad469c4ee3233f551dbd24610f9cddf579683001c634c81f7",
+      "bytes": 778
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-related1/run.txt",
+      "sha256": "3dec9cbeab8c74ac80ad578bea396dfa3087fe2611d37ac7b7af7cbbe707cebe",
+      "bytes": 942
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-static1/freeze.json.gz",
+      "sha256": "0c12851cb8bd407a77e2cd1624824cf195f666a5c9fcc5cb623ac8dd8ffc7308",
+      "bytes": 212758
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-static1/result.json",
+      "sha256": "1a242ec3c7b1542f06e6ff5f742449e3fcd62825627ded995a6af5c5a850a6b6",
+      "bytes": 601
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/phases/recurringtyped-static1/run.txt",
+      "sha256": "5ef5b421555edb93d458c8f4b0fe4acbc13c9eadf4e8c754ab478f678fbc71e6",
+      "bytes": 325
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/qualification.json",
+      "sha256": "52e27596cc36c9651ae4ca8a9ecf2952fade95f2bcba4c2aa35bdd9f041ed605",
+      "bytes": 579718
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/apply-typed-green.py.txt",
+      "sha256": "aa49006df5880d44cb9acf0830f53fa2dfa0290c6d365e5ec24068af52295717",
+      "bytes": 2148
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/apply-typed-red.py.txt",
+      "sha256": "6cf6b989889da7e3baa8bd80e4840e2f1c096ff3bf0b866e4b93db7f2874e255",
+      "bytes": 2954
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/domain/entities/manager_plan_preparation.py.txt",
+      "sha256": "b5f4785b66042df5fd475c77e2489273fb9ae86b8f485616c2bded7651104295",
+      "bytes": 2441
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/domain/entities/manager_recurring_intent.py.txt",
+      "sha256": "ee9f2808cf6e42d8069f58af66b256739ab71043f7a50fb5fd483f1e512426d1",
+      "bytes": 4047
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/api/manager_intents.py.txt",
+      "sha256": "d7cc9d366dde3cace81918acd724ba23743407fe568845a5ff80c72fb504545c",
+      "bytes": 22240
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/persistence/manager_message_item_results.py.txt",
+      "sha256": "7035ab4090b96f9d13c14aed53c90a4cd730d016b3ba86a1f41333d251735779",
+      "bytes": 9316
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/persistence/manager_message_run_handoff.py.txt",
+      "sha256": "c8fb6e49a487fbcb08d81fb08e8db37fa529de0bcebe45594bf9e10283fea8d0",
+      "bytes": 10342
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/persistence/manager_plan_preparation.py.txt",
+      "sha256": "97ff01fe3cbf8a7d2150b4000b0be0164e03f1d937411d1ac9e436b0c47ea9c1",
+      "bytes": 5172
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/persistence/manager_plan_publication.py.txt",
+      "sha256": "7225cbc4d48742fc2355270de703dc0fc7ace71ca9d42038ce8bde450b180d97",
+      "bytes": 13059
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-preview-implementation/src/infrastructure/persistence/manager_work_evidence.py.txt",
+      "sha256": "385ab1a489c45921c31858e80c77a3b5c13c9c919d7e8b2edd352f60d451fed8",
+      "bytes": 15127
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-typed-implementation/src/domain/entities/manager_intent.py.txt",
+      "sha256": "2c50503a9c844871001f1fece5ab1dd938d1c01cfe242f2162422c00ab020f89",
+      "bytes": 9815
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-typed-implementation/src/infrastructure/agents/manager_intelligence.py.txt",
+      "sha256": "025413506c6e1754fbaa83a92be3ae2b7baae8e29f1033bbde9c4fa3ef0ddd79",
+      "bytes": 19114
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-typed-implementation/src/infrastructure/persistence/manager_intent_repository.py.txt",
+      "sha256": "d0f97eb7425be95cf91633b72bdf7fe2014f8ec08a38782723ede4e232c08483",
+      "bytes": 26247
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/before-typed-implementation/src/infrastructure/persistence/manager_interpretation_repository.py.txt",
+      "sha256": "d4e9c0b288228f001d453c15c2e734aa381c40541086807cbaf8d79c081796c7",
+      "bytes": 10354
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/declared-terms.json",
+      "sha256": "519d6a26dcaa51851a4fb5b08c338376bdcec400d6e68a7a22ca225836fc8760",
+      "bytes": 702
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/oracle-final.json",
+      "sha256": "3f38467287e8783f4e2bb400a6d37c9e2312b57e970a21cc8ffe0ac51f68d2af",
+      "bytes": 90288
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/report/data/1b3fedd9572747c734e88bfc885f5b97f1dd21dd.png",
+      "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "bytes": 2740
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/report/data/7429a48a0fe2a6c6ec00cb4def5971ad2a23ea79.zip.gz",
+      "sha256": "d9e81a80c7b344d153a5a254bc793eb99ff10f345bd49626a517ee095ef6aa6f",
+      "bytes": 2404921
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/report/data/96ca4486d7545d9acbc2bee21a8712cfe7bdad85.png",
+      "sha256": "709eaff18cfe72a3267c82663e8f07197bdbb2f61d64ceac7152908a77f63792",
+      "bytes": 74005
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/report/data/f335c5f814b84b01898b2254ff62ba05bc61fc1a.md.txt",
+      "sha256": "473d6aa3c72cb7938bdd2a37f2b556eaa3ba0035a076678ce7d22dc204b2dd51",
+      "bytes": 7965
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/results/.last-run.json",
+      "sha256": "9cb4e4ce7da913d60abf2cca0093e39b6bc6906f7e4ecd32765ab2048753de63",
+      "bytes": 96
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/results/recurring-preview-반복-조건을-실-610dc-새로고침에서-같은-기간·주기·재시작-조건을-읽는다-recurring-preview/error-context.md.txt",
+      "sha256": "473d6aa3c72cb7938bdd2a37f2b556eaa3ba0035a076678ce7d22dc204b2dd51",
+      "bytes": 7965
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/results/recurring-preview-반복-조건을-실-610dc-새로고침에서-같은-기간·주기·재시작-조건을-읽는다-recurring-preview/test-failed-1.png",
+      "sha256": "709eaff18cfe72a3267c82663e8f07197bdbb2f61d64ceac7152908a77f63792",
+      "bytes": 74005
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/results/recurring-preview-반복-조건을-실-610dc-새로고침에서-같은-기간·주기·재시작-조건을-읽는다-recurring-preview/test-failed-2.png",
+      "sha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+      "bytes": 2740
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green1/results/recurring-preview-반복-조건을-실-610dc-새로고침에서-같은-기간·주기·재시작-조건을-읽는다-recurring-preview/trace.zip.gz",
+      "sha256": "d9e81a80c7b344d153a5a254bc793eb99ff10f345bd49626a517ee095ef6aa6f",
+      "bytes": 2404921
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/acceptance.json",
+      "sha256": "7e37b458cd889e61ed9d23d250b1328568cffe1d9dd6baeb8dc68e1b482d354f",
+      "bytes": 782
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/declared-terms.json",
+      "sha256": "e95eb9a793027c53ebef590d6e1fb33a37a17ae804d0e48353421608ef32c12c",
+      "bytes": 1103
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/oracle-after-source-before-reads.json",
+      "sha256": "55b3cd6c7f9b9d57e8716183fa1cae6833f14b4f6d1380a8d614d2bcd38d205c",
+      "bytes": 91140
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/oracle-final.json",
+      "sha256": "55b3cd6c7f9b9d57e8716183fa1cae6833f14b4f6d1380a8d614d2bcd38d205c",
+      "bytes": 91140
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/recurring-review-320.png",
+      "sha256": "027a625c410eb431cd4244e1063a237ef8edd0a014129b9778e07b661541f414",
+      "bytes": 40503
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/recurring-review-375.png",
+      "sha256": "84a518006dd9efff9c9cf037d1e24e6ff2a2ee4ec482fa0126788c805ae0aed5",
+      "bytes": 41769
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/recurring-review-390.png",
+      "sha256": "1e45a4596488a41879244e0ee33ee813b05c13e827e30fdbc06718fdd542f56e",
+      "bytes": 41585
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/artifacts/browser-green2/results/.last-run.json",
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "bytes": 45
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/browser-green1-result.json.gz",
+      "sha256": "d959c576f643f64cfbbdc2b7cb42573cbcf6cf0ba6d50237cb442e430fcc9724",
+      "bytes": 211729
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/browser-green1.txt",
+      "sha256": "7088a16752ad202d9dafc30a9f6306458bc661e2c79c7f227c59602f9d52ef25",
+      "bytes": 10783
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/browser-green2-result.json.gz",
+      "sha256": "c32d90929bbdd884c3e20a6e237166ccd5a286fbc5c0f991515527eef542641d",
+      "bytes": 211731
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/browser-green2.txt",
+      "sha256": "7d23b26aad28bba8e560fade7ff6a51260810006fddd3403c55e17e7e95e23ed",
+      "bytes": 11747
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/first-browser-spec.ts.txt",
+      "sha256": "e543fc1b99dbb79e7146848ee7b154d0a9a0d28dfff14640158bbfd3796f73c8",
+      "bytes": 6644
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/fixture-state.json",
+      "sha256": "34661a456a82115d1c24991ca22c7734d6d4482ad95b6d4891bd0cd2b8e680e1",
+      "bytes": 16703
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/fixtures/recurring.py.txt",
+      "sha256": "65ee005ee44538f048860d99462bb80ae7ef3451cc46354394ceb5a59cf351e3",
+      "bytes": 11849
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/migration-original-row-preservation.json",
+      "sha256": "ec341eff2f865ee9a343eaa4ef7088ae2efa7ba71c10129a7f2eb90bfccdd159",
+      "bytes": 179388
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/observer-http-contract-repair.json",
+      "sha256": "55ff9202ad7619fdb957460c5a75d56c049cfd30c632507b86b938d018daeca8",
+      "bytes": 423
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/playwright.config.ts.txt",
+      "sha256": "8f8d0d1c4c0b0d913125981685d402ea10d8765ddb0eb7d002984be68dc2a072",
+      "bytes": 832
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/run.py.txt",
+      "sha256": "80fa8d2b9beb1f4c6e1ef9a16de307288f56ecd0857feb452ba5bb4dc9832ecb",
+      "bytes": 5062
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/browser/tests/recurring-preview.spec.ts.txt",
+      "sha256": "c22ce6220f78e6e2801a2643112511308e99b37acd3b2f14feeea3f663df2789",
+      "bytes": 6978
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/build-preview-implementation.py.txt",
+      "sha256": "f36f6cb009da4a9783a642294687ef652e48d48cca2b178d18571eef7c4d162b",
+      "bytes": 11742
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/candidate-static-refinement.json",
+      "sha256": "1d48a082957dc26f8c90adf8be83043c7ef40c37a70d1ecdfb73699ec0eb0115",
+      "bytes": 558
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/capture-legacy.py.txt",
+      "sha256": "f9cf44e3f48a780c14b1fb5e64f42ba209ef8c6d0dc0e37b784621d1ba9c59de",
+      "bytes": 1889
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/conversation-before-recurring-terms.tsx.txt",
+      "sha256": "3177708744316594ef32946da96cdd60d5e83db282db2206793edd3c23611999",
+      "bytes": 26209
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/legacy-fixture-builder.py.txt",
+      "sha256": "6facfaba40f12cf4fe03187a3fe4e806dd7574558f058cf0928a87b6d19da2da",
+      "bytes": 1875
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/legacy-v2.json",
+      "sha256": "47e25aa559ced3ff65acadedea97bb4c723a2164bbb1035faa956ef0be84dada",
+      "bytes": 5668
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/manager_recurring_intent.py.txt",
+      "sha256": "c5aeb423d28afa5bc7e7166f9d71fcc893fdf7671877e2da51bcddac0319af82",
+      "bytes": 4023
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/migration-before-idempotence-repair.sql.txt",
+      "sha256": "ef900bfbdd6b0d47cbf1263804ede3abe9a0d7d9c177fb21de4f3ad6c0135aa2",
+      "bytes": 13714
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/migration-idempotence-repair.json",
+      "sha256": "8ff05aef3e0931527089c28f7460d77e5f3a38321b1d5925369e21ff68ba0304",
+      "bytes": 326
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/prepare-typed-candidate.py.txt",
+      "sha256": "aa9ed0d44cba9ab854a5f41f4db1283a1efcc17e316a496fac65a745c0483c0c",
+      "bytes": 9627
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate-manifest.json",
+      "sha256": "10d2728676ec094b40d77ed6f986d69f035133f68d0d71a677eae223907f5ee0",
+      "bytes": 3320
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/domain/entities/manager_plan_preparation.py.txt",
+      "sha256": "3e75ef8a2035d14743211112c81ffef66f45e38cd384e9f605e89f4df9abb5d9",
+      "bytes": 2487
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/domain/entities/manager_recurring_intent.py.txt",
+      "sha256": "9dfb28ea4792c3ff0be5d32a352debba88710c78387c93889001edf5a2eb88ac",
+      "bytes": 4479
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/api/manager_intents.py.txt",
+      "sha256": "92014856230944d6d5135ed972b505f13a677a802449e3c60e9a72b41607b735",
+      "bytes": 22821
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/manager_message_item_results.py.txt",
+      "sha256": "7e18f91856132b742e1228a37bbfdf58783677b7bda59509a0796989ca76a2ca",
+      "bytes": 9367
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/manager_message_run_handoff.py.txt",
+      "sha256": "510bafe03979526251f956c20404124a4e7c9abee27101560769fb434f1dde65",
+      "bytes": 10405
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/manager_plan_preparation.py.txt",
+      "sha256": "7d0a412cec45359f705b9c887cf3634856769ed5b808372b473304f119fe9506",
+      "bytes": 5577
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/manager_plan_publication.py.txt",
+      "sha256": "39a0b5b9939e49655f28538cc6701290e7e097cac2a6487af67b986ad2033b18",
+      "bytes": 13583
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/manager_work_evidence.py.txt",
+      "sha256": "0c752f9b08063e5a552f0f9b8d30b1f6b79cb8bb577342aefe9c1e95266a198e",
+      "bytes": 15148
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-candidate/src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql.txt",
+      "sha256": "ef900bfbdd6b0d47cbf1263804ede3abe9a0d7d9c177fb21de4f3ad6c0135aa2",
+      "bytes": 13714
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-canonical-line-repair.json",
+      "sha256": "7bb6fc116a09784d82e4827e79b005c857d01142fbada7c3ae03095b0d3d4cb7",
+      "bytes": 688
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-canonical-ruff.json",
+      "sha256": "78ed941ad6e92625cd232657071bb29c2602a70509db1094d9d5e87dc2fa2405",
+      "bytes": 2732
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-implementation.json",
+      "sha256": "06fa09fbe58902846dcf4a658f648c8439566f6fed51b838784627cae14193b3",
+      "bytes": 3383
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-red-applied.json",
+      "sha256": "7b28fb88bfc5013a9c516c20c4a1654627210c6e60f649a71e8781a08f211c4f",
+      "bytes": 2035
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/preview-red-format-repair.json",
+      "sha256": "c207c2671c5a4b97d524eee84e416869061222eae1963ecd4baa1a88c599c1af",
+      "bytes": 354
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/recurring-openapi-generation.json",
+      "sha256": "a3426bf2a4ea4bf80c699ab917710ba0c902faa832dff27dfe6c66566c5b3881",
+      "bytes": 372
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/recurring-web-format.json",
+      "sha256": "8ae53bf89904a4771f8f8f44d999f82a44f830ea5babdbdf1dc66da3ec213566",
+      "bytes": 340
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/recurring-web-implementation.json",
+      "sha256": "6c76e1dda02285004c7657bd1f8210cb99238db0856f63bde822aa6118613b98",
+      "bytes": 1085
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/recurring-web-red-applied.json",
+      "sha256": "e3c8e142f1f4d7e2eac6832714d0ade33d527a4793c18c07f9dc1e8bcc707873",
+      "bytes": 302
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/red-candidate/test/unit/agents/test_manager_recurring_interpretation.py.txt",
+      "sha256": "8714ac8286b94610d45b70acbd651744e2c1785a2c3a8fe9dd9648794b19d2f1",
+      "bytes": 3044
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/red-candidate/test/unit/domain/fixtures/manager-intent-v2-compatibility.json",
+      "sha256": "f9401a82ac93205f9aee7e69f8c24661772e378e4de0711ffa64a055bf31bac2",
+      "bytes": 4849
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/red-candidate/test/unit/domain/test_manager_recurring_review.py.txt",
+      "sha256": "8108260f0a5bd5d73dd2d39107ee1b55ffac881c4f095d1c45d89ad6ab9696ff",
+      "bytes": 5764
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/test_manager_recurring_acceptance_pg.py.txt",
+      "sha256": "3ff91413d9e4f603f736a45199f3e98dcee5e6226f9a1ecdda8b5e2c2a73f7c0",
+      "bytes": 8904
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/test_manager_recurring_interpretation.py.txt",
+      "sha256": "14d8fdc0ef339838b5f22b053986bedcd59e2bd1c7931e8e52e353c4a35c6ad4",
+      "bytes": 2951
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/test_manager_recurring_preview_pg.py.txt",
+      "sha256": "a1d545f7f18c260bc9e9cad2a7d399defba3860baebcff0cbd15189c49e05f32",
+      "bytes": 6098
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/test_manager_recurring_review.py.txt",
+      "sha256": "b984b64533d8d69b77499b01d776e48cd18105454a45524766580ea84a6f8db1",
+      "bytes": 5411
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/testing-before-recurring-preview.md.txt",
+      "sha256": "44dca5017229b9229d85a3f553489517ca05d51ca9e1100ff4c29f0a4f71ee2a",
+      "bytes": 185510
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/testing-before-typed-red.md.txt",
+      "sha256": "13bb4301ea4276d56c1a3d8da532d641300cd8820b863e9b0c98d5b69d4f3b65",
+      "bytes": 184897
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate-formatted.json",
+      "sha256": "82a101513864c3fad05fd8d52b0a4514af4d397d651133cfd6e370676e1d1480",
+      "bytes": 2861
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate-manifest.json",
+      "sha256": "310455311a00691575650d1b128716717ab0fe5945b677829682a99ac3d17c82",
+      "bytes": 1947
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/domain/entities/manager_intent.py.txt",
+      "sha256": "4a81750b94a3af6cac5e8fe53fde549f588878daec43799e223db6ec274e380f",
+      "bytes": 9904
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/domain/entities/manager_recurring_intent.py.txt",
+      "sha256": "ee9f2808cf6e42d8069f58af66b256739ab71043f7a50fb5fd483f1e512426d1",
+      "bytes": 4047
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/infrastructure/agents/manager_intelligence.py.txt",
+      "sha256": "468a870e1ad33f0a16d43e71defc89d0b60880fc23ccbec168d0b84a4cd110cd",
+      "bytes": 20508
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/infrastructure/persistence/manager_intent_repository.py.txt",
+      "sha256": "f2c99f725a8733ea5d3c294c058315a83f8b5cebe8695e55ef55d28f9a92a010",
+      "bytes": 26622
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/infrastructure/persistence/manager_interpretation_repository.py.txt",
+      "sha256": "5b9ff46735368ad5cbb725e7de9e32b7583cba7355e565e6853a68a3975d2a81",
+      "bytes": 11133
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-candidate/src/infrastructure/persistence/manager_recurring_metadata.py.txt",
+      "sha256": "4822a63d68d9295536886872936cb69411554682bbe573edae4124daa2989932",
+      "bytes": 863
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-canonical-ruff-repair.json",
+      "sha256": "7aee88eb0340fe921bb662aa9c1a4f952939d1ddd8bc54491d5afd521e18aa58",
+      "bytes": 12047
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-implementation.json",
+      "sha256": "e7e6b669e655ffe38a6dc31edec21c1276a00e273e8f50a3425ea2b3de01d92c",
+      "bytes": 2120
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/evidence/recurring-review-20261006/work/typed-red-applied.json",
+      "sha256": "a1559d77eb7e173c5ea034af8f42cc92d3a84dbbbe503bf13c04a0751e3b206b",
+      "bytes": 830
+    },
+    {
+      "status": "??",
+      "path": "docs/release/plan68/recurring-review-20261006-macmini.md",
+      "sha256": "14efbd25fe3c74834e347193853e57c1358d7fca3ee7520e7034fcfbcfdb06b3",
+      "bytes": 1903
+    },
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_recurring_acceptance.py",
+      "sha256": "d73db3e1d8ec59652edacb2f7cf38c8d6f68c033c98ea71c2ea881dd6a03adfa",
+      "bytes": 3517
+    },
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_recurring_intent.py",
+      "sha256": "9dfb28ea4792c3ff0be5d32a352debba88710c78387c93889001edf5a2eb88ac",
+      "bytes": 4479
+    },
+    {
+      "status": "??",
+      "path": "src/domain/entities/manager_responsibility_decision.py",
+      "sha256": "351ee69493539491f2dca262eb615cab551f9c48250f5a6f8fac5127c32ffb7f",
+      "bytes": 1136
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/manager_recurring_acceptance_owner.py",
+      "sha256": "005b17d45c05cccdb4c5b5e3bfd4924a6c01e4ac09a83a3ee8a7f57334601df6",
+      "bytes": 8255
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/manager_recurring_metadata.py",
+      "sha256": "4822a63d68d9295536886872936cb69411554682bbe573edae4124daa2989932",
+      "bytes": 863
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql",
+      "sha256": "853d0a17bc60493a443547b1181eeb5f712e77c61e6f1e4db9e0219d854e23e4",
+      "bytes": 13725
+    },
+    {
+      "status": "??",
+      "path": "src/infrastructure/persistence/migrations/0170_manager_recurring_acceptance.sql",
+      "sha256": "cb78475f5b2d3ac88cf64cf70146af312dbad9003d23f669d85538262d87359a",
+      "bytes": 39195
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_recurring_acceptance_pg.py",
+      "sha256": "fedf0bffea4fe600d2ca41e8ece684927b0529fb67dfb434ca82d9bf18a6f5de",
+      "bytes": 12408
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_recurring_preview_pg.py",
+      "sha256": "f513a350dfb895ee207b07d34a261c5ed0c2aa75815905c474120b3aa045a6d7",
+      "bytes": 7563
+    },
+    {
+      "status": "??",
+      "path": "test/integration/test_manager_responsibility_rounds_pg.py",
+      "sha256": "881e358c20eeac13e1f6bb7ee92ad5bcabb6b9b4ac1579dfcc8ff5c911e15994",
+      "bytes": 4889
+    },
+    {
+      "status": "??",
+      "path": "test/unit/agents/test_manager_recurring_interpretation.py",
+      "sha256": "d53b597bf2a04414166087f623c5c7594bc12d5aceaa89c77757c76c7f9d8dc2",
+      "bytes": 3045
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/fixtures/manager-intent-v2-compatibility.json",
+      "sha256": "f9401a82ac93205f9aee7e69f8c24661772e378e4de0711ffa64a055bf31bac2",
+      "bytes": 4849
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/test_manager_recurring_acceptance_contracts.py",
+      "sha256": "e5215755c35c4f2e6aa13b0f078597361e0a5a6a9726774e83b892fe8db481e8",
+      "bytes": 6344
+    },
+    {
+      "status": "??",
+      "path": "test/unit/domain/test_manager_recurring_review.py",
+      "sha256": "8108260f0a5bd5d73dd2d39107ee1b55ffac881c4f095d1c45d89ad6ab9696ff",
+      "bytes": 5764
+    },
+    {
+      "status": "??",
+      "path": "web/components/ManagerConversationSurface.recurring.test.tsx",
+      "sha256": "eafab1ea11aa0f9a47fe060200ef35a385279c49887de14dd0f8164569b03b44",
+      "bytes": 5427
+    }
+  ],
+  "current_scoped_results": {
+    "recurringaccept-relatedpg1": {
+      "started_at": "2026-10-06T14:49:23.454728+00:00",
+      "finished_at": "2026-10-06T14:50:32.973037+00:00",
+      "exit_code": 0,
+      "freeze_digest": "cd6118da7b861e009387e7fe8554530a33f18f6a0a7236e6f257c3de73720d1d",
+      "frozen_files": 4299,
+      "source_changed": [],
+      "log_sha256": "9313c5ba3960d69a669f022c421fa7f9e511300a0f80ad3c5c39e47b71e569ee"
+    },
+    "recurringaccept-static3": {
+      "started_at": "2026-10-06T14:52:19.222342+00:00",
+      "finished_at": "2026-10-06T14:52:20.188068+00:00",
+      "exit_code": 0,
+      "freeze_digest": "edb23b8b04e86dc3a22d100070dc8734546197fb8a09e9aa82fe77592dfa563f",
+      "frozen_files": 4299,
+      "source_changed": [],
+      "log_sha256": "beeeb59ba89100c16f69eecd86bbf481215ea03e8dcbeb6f2a8787d401126574"
+    },
+    "recurringaccept-relatedunit2": {
+      "started_at": "2026-10-06T14:58:13.094838+00:00",
+      "finished_at": "2026-10-06T14:58:14.326432+00:00",
+      "exit_code": 0,
+      "freeze_digest": "4ff31a6fd30669157a1bd662267c7bc4ff0739031243e8acd33069adfaf389ff",
+      "frozen_files": 4299,
+      "source_changed": [],
+      "log_sha256": "b3610aa163a8215540e7f1b602bde5f6d56c99315a278c7da5cb9f0da255a3b0"
+    },
+    "recurringround-red1": {
+      "started_at": "2026-10-06T14:59:56.110774+00:00",
+      "finished_at": "2026-10-06T15:00:06.839529+00:00",
+      "exit_code": 1,
+      "freeze_digest": "d837946f62a2ea55cf99174220b128004c62dd5539ed96aa4b196e00788edc55",
+      "frozen_files": 4300,
+      "source_changed": [],
+      "log_sha256": "922483100b109b9800c65f5ad8c31ce41fe8764e7a6252f414bd135fef8f2188"
+    }
+  },
+  "full_run_records": [
+    {
+      "phase": "plan68-staff-source-full",
+      "exit_code": 2,
+      "elapsed_seconds": 2578.747,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-staff-source-full/result.json"
+    },
+    {
+      "phase": "plan68-single-owner-repaired-full",
+      "exit_code": 0,
+      "elapsed_seconds": 2953.213,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-repaired-full/result.json"
+    },
+    {
+      "phase": "plan68-review-recovery-full",
+      "exit_code": 0,
+      "elapsed_seconds": 3698.256,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-review-recovery-full/result.json"
+    },
+    {
+      "phase": "plan68-single-owner-full",
+      "exit_code": 1,
+      "elapsed_seconds": 2796.597,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-single-owner-full/result.json"
+    },
+    {
+      "phase": "plan68-published-receipt-isolated-full",
+      "exit_code": 2,
+      "elapsed_seconds": 807.071,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-isolated-full/result.json"
+    },
+    {
+      "phase": "plan68-published-receipt-repaired-full",
+      "exit_code": 2,
+      "elapsed_seconds": 702.783,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-repaired-full/result.json"
+    },
+    {
+      "phase": "plan68-calendar-source-full",
+      "exit_code": 1,
+      "elapsed_seconds": 2368.103,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-calendar-source-full/result.json"
+    },
+    {
+      "phase": "plan68-sourceclock-full",
+      "exit_code": 0,
+      "elapsed_seconds": 3579.718,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-sourceclock-full/result.json"
+    },
+    {
+      "phase": "plan68-published-receipt-full",
+      "exit_code": 2,
+      "elapsed_seconds": 216.481,
+      "result": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-published-receipt-full/result.json"
+    }
+  ],
+  "whole_plan68_complete": false,
+  "calendar": "Already implemented and real mobile browser verified before this pause",
+  "current_gap": "Parent acceptance exists; actual default tick responsibility-round consumer is not implemented.",
+  "historic_eleven_failure_cause": "Unresolved. Later whole-suite passes do not establish the original cause.",
+  "external_actions": 0,
+  "canonical_mutations_during_diagnosis": 0,
+  "no_commit_push_reset_stash_or_checkout": true
+}

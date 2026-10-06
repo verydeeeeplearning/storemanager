@@ -31,6 +31,9 @@ from src.domain.entities.manager_responsibility import (
     _text,
     _uuid,
 )
+from src.domain.entities.manager_responsibility_decision import (
+    ManagerResponsibilityAcceptedDecision,
+)
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
     ManagerDecisionRepositoryPort,
@@ -101,7 +104,12 @@ def _decode(raw: dict[str, Any]) -> ManagerNextAction:
     values["missing_inputs"] = tuple(values["missing_inputs"])
     for field in ("created_at", "next_check_at"):
         values[field] = datetime.fromisoformat(values[field]) if values[field] is not None else None
-    return ManagerNextAction(**values)
+    contract = (
+        ManagerResponsibilityAcceptedDecision
+        if "responsibility_handoff_ref" in values
+        else ManagerNextAction
+    )
+    return contract(**values)
 
 
 def _policy(raw: dict[str, Any]) -> PolicySnapshot:
@@ -167,6 +175,7 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             "append": "app.append_manager_decision",
             "select": "app.select_manager_decision",
             "accept_intent": "app.append_accepted_manager_intent",
+            "accept_responsibility": "app.append_accepted_manager_responsibility",
             "confirm_command": "app.append_manager_intent_command",
         }[operation]
         cur.execute(f"SELECT {function}(%s,%s) AS result", (Jsonb(body), proof))
@@ -283,11 +292,18 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                 or row["policy_snapshot"].get("data_classification_policy_ref") != "manager-dc-v1"
             ):
                 raise ManagerContractConflict("manager decision producer workload/profile differs")
-        if action.producer_handoff_ref is not None:
-            cur.execute(
-                "SELECT * FROM app.manager_intent_handoff_metadata(%s,%s,%s)",
-                (action.scope.tenant_id, action.producer_handoff_ref, action.subject_id),
-            )
+        parent_handoff = isinstance(action, ManagerResponsibilityAcceptedDecision)
+        if action.producer_handoff_ref is not None or parent_handoff:
+            if isinstance(action, ManagerResponsibilityAcceptedDecision):
+                cur.execute(
+                    "SELECT * FROM app.manager_responsibility_handoff_metadata(%s,%s,%s)",
+                    (action.scope.tenant_id, action.responsibility_handoff_ref, action.subject_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT * FROM app.manager_intent_handoff_metadata(%s,%s,%s)",
+                    (action.scope.tenant_id, action.producer_handoff_ref, action.subject_id),
+                )
             handoff = cur.fetchone()
             if (
                 handoff is None

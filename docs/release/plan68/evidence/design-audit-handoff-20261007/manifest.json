@@ -1,0 +1,115 @@
+{
+  "at_kst": "2026-10-07T00:46:21.376820+09:00",
+  "read_only_audit": true,
+  "tests_run_during_audit_or_handoff": 0,
+  "files": [
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/assessment.md",
+      "archive": "assessment.md",
+      "sha256": "17245a98826029ed1ab9cfbba578dd57056b821c867dcbab3d8fe3a47e349415",
+      "bytes": 12932
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/summary.json",
+      "archive": "summary.json",
+      "sha256": "ba51512412bf14a364432021b8cee152478f880c115a94783eab76cd3ee8f7d9",
+      "bytes": 2385
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/architecture/architecture-review-independent.md",
+      "archive": "architecture/architecture-review-independent.md",
+      "sha256": "6fc04b5b50823f126eff36ab68556bb4987d3b13d8307e5867723d76792e74ea",
+      "bytes": 11946
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/overengineering/assessment.md",
+      "archive": "overengineering/assessment.md",
+      "sha256": "2481e146f0e2ae9995a4c8b65aa35e3af43c28a9392a061cb134b5db8b458638",
+      "bytes": 13422
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/verification/read-only-verification-audit.md",
+      "archive": "verification/read-only-verification-audit.md",
+      "sha256": "82f279e30bd517c3f6e83212e02c00f726129b4c3e376abe5cfbf1812b77ea28",
+      "bytes": 16817
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/flow/independent-flow-audit.md",
+      "archive": "flow/independent-flow-audit.md",
+      "sha256": "7313e85b86646a75f2417a529cde3db8487c630434de676664e52c6619ed540d",
+      "bytes": 15947
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-design-audit-20261007/handoff-readonly-environment.json",
+      "archive": "handoff-readonly-environment.json",
+      "sha256": "addd13e195d30a53aa97a481b22943cd65021ff6ccc7cb726508855f2388e4ac",
+      "bytes": 916
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-pause-diagnosis-20261006/pause-state.json",
+      "archive": "pause/pause-state.json",
+      "sha256": "441550df9ed51c261f97a912e795fd04cd1d3885b01d2669be8b304fcc38b416",
+      "bytes": 51897
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-pause-diagnosis-20261006/preservation-check.json",
+      "archive": "pause/preservation-check.json",
+      "sha256": "240ba1bc16478bcf3c9203736450d07ecbd7e02d82b9c4cf13c217895ba950a1",
+      "bytes": 197
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-relatedpg1/result.json",
+      "archive": "phases/recurringaccept-relatedpg1/result.json",
+      "sha256": "c1e8b1f4dec2710241103e352939b624e004e17f5ef7a5cad6228d625af88553",
+      "bytes": 993
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-relatedpg1/run.txt",
+      "archive": "phases/recurringaccept-relatedpg1/run.txt",
+      "sha256": "9313c5ba3960d69a669f022c421fa7f9e511300a0f80ad3c5c39e47b71e569ee",
+      "bytes": 3515
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-relatedunit2/result.json",
+      "archive": "phases/recurringaccept-relatedunit2/result.json",
+      "sha256": "35b645936829e49a23a5f1100065f5c3232212be7508302271653bb16d1c75b4",
+      "bytes": 1183
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-relatedunit2/run.txt",
+      "archive": "phases/recurringaccept-relatedunit2/run.txt",
+      "sha256": "b3610aa163a8215540e7f1b602bde5f6d56c99315a278c7da5cb9f0da255a3b0",
+      "bytes": 1080
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-static3/result.json",
+      "archive": "phases/recurringaccept-static3/result.json",
+      "sha256": "e1212e13080e8971641e31559413d4d4ef61caa0897cb90e37d59dc6fc584fc7",
+      "bytes": 601
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringaccept-static3/run.txt",
+      "archive": "phases/recurringaccept-static3/run.txt",
+      "sha256": "beeeb59ba89100c16f69eecd86bbf481215ea03e8dcbeb6f2a8787d401126574",
+      "bytes": 325
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringround-red1/result.json",
+      "archive": "phases/recurringround-red1/result.json",
+      "sha256": "280eeb1efa0bb67ebbc043ccf13f0607a73949d81f0bff12aabccfe298043ce2",
+      "bytes": 690
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/recurringround-red1/run.txt",
+      "archive": "phases/recurringround-red1/run.txt",
+      "sha256": "922483100b109b9800c65f5ad8c31ce41fe8764e7a6252f414bd135fef8f2188",
+      "bytes": 10848
+    },
+    {
+      "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-review-recovery-full/result.json",
+      "archive": "full-before-recurring/result.json",
+      "sha256": "332455f358308b636cdb9f774517944b2a78d6ffc1e95b1a1b66eb849fcc9221",
+      "bytes": 1658
+    }
+  ]
+}

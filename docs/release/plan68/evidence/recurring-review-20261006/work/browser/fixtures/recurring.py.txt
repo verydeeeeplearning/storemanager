@@ -1,0 +1,167 @@
+"""Actual new synthetic intake/plan owners, with old work preserved and no egress."""
+from pathlib import Path
+from datetime import timedelta
+from collections import Counter
+from uuid import UUID, uuid4
+import hashlib
+import json
+import os
+import sys
+
+REPO = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/fixtures')
+sys.path.insert(0, '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-contact-app/browser/fixtures')
+from common import cli, connection, DEV_TENANT_ID, DEV_STORE_ID
+from contact_app import configure, guarded_claim, settle, assert_other_runs, baseline
+from psycopg import sql
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from src.infrastructure.composition import parts
+from src.infrastructure.composition.runtime import build_manager_message_runtime, build_agent_tick_driver
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.application.run_context import RunContextResolver
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from scripts.dev.manager_demo_gateway import ManagerDemoGateway, DEMO_SUMMARY_PREFIX
+from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+
+def all_rows(admin):
+    with connection(admin, row_factory=dict_row) as conn:
+        tables = conn.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' ORDER BY c.relname").fetchall()
+        return {r['relname']: [v['hash'] for v in conn.execute(sql.SQL('SELECT md5(to_jsonb(r)::text) AS hash FROM {} r ORDER BY hash').format(sql.Identifier('public', r['relname']))).fetchall()] for r in tables}
+
+
+def protected(admin):
+    with connection(admin, row_factory=dict_row) as conn:
+        names = ('manager_cases','agent_responsibilities','outbox','approval_requests','agent_accepted_intent_snapshots','agent_intent_commands','agent_accepted_intent_links','schedule_cycles','schedule_confirmations','schedule_participant_acknowledgements','shifts','schedule_vacancy_artifacts')
+        hashes = all_rows(admin)
+        return {name: hashes[name] for name in names}
+
+
+def state():
+    return json.loads((ROOT / 'fixture-state.json').read_text())
+
+
+def prepare(app, admin):
+    assert not (ROOT / 'fixture-state.json').exists(), 'Do not overwrite a previous synthetic intake'
+    prior = all_rows(admin)
+    old = baseline(admin)
+    factory = configure(app, admin)
+    migration = REPO / 'src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql'
+    with connection(admin, row_factory=dict_row) as conn, conn.transaction():
+        assert conn.execute("SELECT count(*) n FROM agent_message_processing WHERE status IN ('pending','processing')").fetchone()['n'] == 0, 'Preserve another pending private message'
+        conn.execute(migration.read_text())
+        now = conn.execute('SELECT clock_timestamp() now').fetchone()['now']
+    assert all_rows(admin) == prior, 'Forward migration must preserve all existing public rows'
+    tag = str(uuid4())
+    terms = dict(starts_at=now.isoformat(), ends_at=(now+timedelta(days=7)).isoformat(), recurrence_seconds=86400, restart_mode='latest_only')
+    body = f"{terms['starts_at']}부터 {terms['ends_at']}까지 24시간마다 메뉴 원가를 확인해 주세요. 재시작 때 놓친 확인은 최신 회차 하나로 합쳐 주세요. [반복 검토 합성 인수 {tag}]"
+    value = dict(tag=tag, schedule=terms, body=body, store_id=DEV_STORE_ID, prior_protected=protected(admin), prior_baseline=old, migration_sha256=hashlib.sha256(migration.read_bytes()).hexdigest(), real_model_quality=False)
+    (ROOT / 'fixture-state.json').write_text(json.dumps(value, indent=2)+'\n')
+    (ROOT / 'migration-original-row-preservation.json').write_text(json.dumps({'before':prior,'after':all_rows(admin),'public_rows_changed':0},indent=2)+'\n')
+    return {k:v for k,v in value.items() if not k.startswith('prior_')}
+
+
+class RecurringGateway(ManagerDemoGateway):
+    def _interpretation(self, payload):
+        value = super()._interpretation(payload)
+        value['items'][0].update(kind='responsibility', workload='margin', schedule=state()['schedule'], work_summary=f'{DEMO_SUMMARY_PREFIX} 정한 기간과 주기로 메뉴 원가를 확인합니다.')
+        return value
+
+
+def process(app, admin, message_id):
+    message_id = str(UUID(message_id))
+    value = state()
+    factory = configure(app, admin)
+    # New producers need the actual current local executable pin. Refresh only
+    # the existing synthetic mgr01 route; restore its exact metadata afterward.
+    routes = []
+    with connection(admin, row_factory=dict_row) as conn, conn.transaction():
+        routes = conn.execute("SELECT id,version_bundle FROM model_versions WHERE tenant_id=%s AND capability='mgr01' FOR UPDATE",(DEV_TENANT_ID,)).fetchall()
+        assert len(routes)==1
+        conn.execute("UPDATE model_versions SET version_bundle=jsonb_set(version_bundle,'{executable_digest}',to_jsonb(%s::text)) WHERE id=%s",(current_executable_digest(),routes[0]['id']))
+    gateway = RecurringGateway()
+    result = None
+    try:
+        manager = build_manager_message_runtime(factory, artifacts=parts.build_runtime_artifact_resolver(), mcp_runtime=None, gateway=gateway, worker_id='recurring-browser:source')
+        assert manager
+        def forbidden(*args,**kwargs):
+            raise AssertionError('Only the real private manager intake/plan consumers may run')
+        driver = build_agent_tick_driver(resolve_context=RunContextResolver(run_store=PostgresRunStateStore(factory),staged_admission=manager.staged_admission).resolve,approvals=None,gateway=gateway,instruction_for=forbidden,checkpointer_for=forbidden,prepared_decision_for=forbidden,kernel_tools_for=forbidden,manager_intake_for=manager.intake_for,manager_plan_for=manager.plan_for)
+        for _ in range(6):
+            with connection(admin,row_factory=dict_row) as conn:
+                jobs=conn.execute("SELECT message_id FROM agent_message_processing WHERE status IN ('pending','processing')").fetchall()
+                assert all(str(r['message_id'])==message_id for r in jobs), 'Preserve other live messages'
+            report=manager.run_pass(DEV_TENANT_ID)
+            assert not report.errors and all(item[0]==message_id for item in report.outcomes)
+            with connection(admin,row_factory=dict_row) as conn:
+                receipt=conn.execute('SELECT status FROM agent_message_processing WHERE message_id=%s',(message_id,)).fetchone()
+                assert receipt
+                if receipt['status']=='completed':
+                    assert gateway.stages==['interpret','plan']
+                    drafts=conn.execute('SELECT payload,preview_hash FROM agent_intent_revisions r JOIN agent_intent_drafts d USING(tenant_id,intent_id) WHERE d.source_message_id=%s',(message_id,)).fetchall()
+                    assert len(drafts)==1 and drafts[0]['payload']['payload']['schedule']==value['schedule']
+                    value.update(message_id=message_id, preview_hash=drafts[0]['preview_hash'], source_stages=gateway.stages)
+                    result={'message_id':message_id,'status':'completed','stages':gateway.stages,'fixed_model_only':True}
+                    break
+                rows=conn.execute("SELECT run_id FROM graph_runs WHERE tenant_id=%s AND capability='mgr01' AND runtime_identity->'authority_context'->>'manager_message_id'=%s AND status IN ('created','running','resuming') ORDER BY created_at",(DEV_TENANT_ID,message_id)).fetchall()
+                assert len(rows)==1
+                run_id=str(rows[0]['run_id'])
+            queue,claim,before=guarded_claim(factory,admin,run_id,'recurring-browser:source')
+            outcome=driver(claim,GucTenantScope(DEV_TENANT_ID))
+            assert outcome.done and outcome.termination_reason=='completed'
+            settle(queue,claim,outcome)
+            assert_other_runs(admin,run_id,before)
+        assert result, 'Actual finite review must settle within its bounded private stages'
+    finally:
+        with connection(admin,row_factory=dict_row) as conn,conn.transaction():
+            current=conn.execute('SELECT version_bundle FROM model_versions WHERE id=%s FOR UPDATE',(routes[0]['id'],)).fetchone()
+            expected={**routes[0]['version_bundle'],'executable_digest':current_executable_digest()}
+            assert current['version_bundle']==expected, 'Do not overwrite a concurrent route change'
+            conn.execute('UPDATE model_versions SET version_bundle=%s WHERE id=%s',(Jsonb(routes[0]['version_bundle']),routes[0]['id']))
+    assert protected(admin)==value['prior_protected'], 'Original work, APP, v8/ACK, shifts, decisions and snapshots must remain untouched'
+    current=baseline(admin)
+    assert current['published_v8_hash']==value['prior_baseline']['published_v8_hash']
+    assert current['committed_shifts_hash']==value['prior_baseline']['committed_shifts_hash']
+    value['synthetic_mgr01_route_temporarily_refreshed_and_exactly_restored']=True
+    (ROOT/'fixture-state.json').write_text(json.dumps(value,indent=2)+'\n')
+    return result
+
+
+def main(command,app,admin,args):
+    if command=='prepare' and not args: return prepare(app,admin)
+    if command=='reuse' and not args:
+        value=state()
+        with connection(admin,row_factory=dict_row) as conn:
+            command_row=conn.execute("SELECT response FROM agent_conversation_commands WHERE tenant_id=%s AND operation='create' AND idempotency_key=%s",(DEV_TENANT_ID,f"recurring-preview-conversation-{value['tag']}")).fetchone()
+            assert command_row
+            conversation_id=command_row['response']['conversation_id']
+            rows=conn.execute("SELECT m.message_id::text,m.conversation_id::text,m.client_message_id::text,p.status FROM agent_conversation_messages m JOIN agent_message_processing p USING(tenant_id,message_id) WHERE m.tenant_id=%s AND m.conversation_id=%s AND m.role='user'",(DEV_TENANT_ID,conversation_id)).fetchall()
+            assert len(rows)==1 and rows[0]['status']=='pending', 'Reuse only the exact original successful intake, never duplicate it'
+        assert protected(admin)==value['prior_protected']
+        value.update(message_id=rows[0]['message_id'],reused_original_intake_after_observer_contract_repair=True)
+        (ROOT/'fixture-state.json').write_text(json.dumps(value,indent=2)+'\n')
+        return {k:v for k,v in value.items() if not k.startswith('prior_')} | {'reused_actual_original_intake':True,'original_receipt':rows[0]}
+    if command=='process' and len(args)==1: return process(app,admin,args[0])
+    if command=='probe' and not args:
+        value=state()
+        assert protected(admin)==value['prior_protected']
+        return {'table_hashes':all_rows(admin),'message_id':value.get('message_id'),'preview_hash':value.get('preview_hash'),'schedule':value['schedule'],'prior_work_unchanged':True,'new_model_calls_after_source':0}
+    raise RuntimeError('Unsupported exact synthetic operation')
+
+
+def audited_main(command,app,admin,args):
+    try:
+        return main(command,app,admin,args)
+    except Exception as error:
+        import traceback
+        location = [{'file':frame.filename,'line':frame.lineno,'function':frame.name} for frame in traceback.extract_tb(error.__traceback__)]
+        record = {'command':command,'error_type':type(error).__name__,'sqlstate':getattr(error,'sqlstate',None),'locations':location}
+        if isinstance(error,AssertionError): record['assertion']=str(error)
+        (ROOT/'fixture-failure.json').write_text(json.dumps(record,indent=2)+'\n')
+        raise
+
+
+if __name__=='__main__':
+    cli(audited_main)

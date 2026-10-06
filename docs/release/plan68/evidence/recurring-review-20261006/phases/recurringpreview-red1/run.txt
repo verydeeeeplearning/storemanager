@@ -1,0 +1,75 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+__ test_actual_intake_tick_creates_one_exact_v3_recurring_review_and_replays ___
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10d...-4ba3-ae97-b72e972bca10', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+start_worker = <function start_worker.<locals>.<lambda> at 0x10e0c8930>
+
+    def test_actual_intake_tick_creates_one_exact_v3_recurring_review_and_replays(env, start_worker):
+        runner, gateway = begin(env, start_worker)
+        report = _tick_until_completed(env, runner, attempts=4)
+>       assert _receipt(env)["status"] == "completed", (report, gateway.stages)
+E       AssertionError: ({'tenants': 1, 'advanced': [], 'completed': [], 'dispatched': 0, ...}, ['interpret'])
+E       assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recurring_preview_pg.py:77: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T13:48:25.057688+00:00", "message": "tick run failed run=f7b39da5-da1c-5327-984e-a4c163f7b3ff failure_class=tool_error error=ForeignKeyViolation", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=f7b39da5-da1c-5327-984e-a4c163f7b3ff failure_class=tool_error error=ForeignKeyViolation
+_ test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms _
+
+env = {'repo': <src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository object at 0x10f...-4943-a4a0-1f47058f2f16', authorized_store_ids=frozenset({'aaaaaaaa-1111-1111-1111-111111111111'}), role='owner'), ...}
+start_worker = <function start_worker.<locals>.<lambda> at 0x10f590d50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e3222c0>
+
+    def test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms(
+        env, start_worker, monkeypatch
+    ):
+        runner, _ = begin(env, start_worker)
+        _tick_until_completed(env, runner, attempts=4)
+>       assert _receipt(env)["status"] == "completed"
+E       AssertionError: assert 'processing' == 'completed'
+E         
+E         - completed
+E         + processing
+
+test/integration/test_manager_recurring_preview_pg.py:99: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"severity": "WARNING", "time": "2026-10-06T13:48:26.198763+00:00", "message": "tick run failed run=d681ac84-0dbb-5c18-af08-f0800f0d84fa failure_class=tool_error error=ForeignKeyViolation", "logger": "storeos.runtime.tick", "service": "storeos-api"}
+------------------------------ Captured log call -------------------------------
+WARNING  storeos.runtime.tick:tick.py:264 tick run failed run=d681ac84-0dbb-5c18-af08-f0800f0d84fa failure_class=tool_error error=ForeignKeyViolation
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1.20s setup    test/integration/test_manager_recurring_preview_pg.py::test_actual_intake_tick_creates_one_exact_v3_recurring_review_and_replays
+1.02s call     test/integration/test_manager_recurring_preview_pg.py::test_actual_intake_tick_creates_one_exact_v3_recurring_review_and_replays
+0.56s call     test/integration/test_manager_recurring_preview_pg.py::test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms
+0.44s setup    test/integration/test_manager_recurring_preview_pg.py::test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms
+0.39s setup    test/integration/test_manager_recurring_preview_pg.py::test_real_live_source_pg_guard_refuses_a_raw_under_minimum_cadence
+0.26s call     test/integration/test_manager_recurring_preview_pg.py::test_real_live_source_pg_guard_refuses_a_raw_under_minimum_cadence
+
+(3 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED test/integration/test_manager_recurring_preview_pg.py::test_actual_intake_tick_creates_one_exact_v3_recurring_review_and_replays
+FAILED test/integration/test_manager_recurring_preview_pg.py::test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms
+2 failed, 1 passed, 1 warning in 4.67s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10df254e0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10df254e0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

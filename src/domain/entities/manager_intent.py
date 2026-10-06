@@ -64,8 +64,7 @@ class ManagerIntentPayload:
         if not isinstance(self.policy, ResponsibilityPolicyBinding):
             raise InvalidValue("intent needs an immutable policy binding")
         _authorization_digest(self.compiled_authorization_digest)
-        if self.schema_version != 2 or type(self.schema_version) is not int:
-            raise InvalidValue("intent payload schema requires fresh v2 review")
+        self._validate_schema_version()
         if normalize_summary_body(self.work_summary) != self.work_summary:
             raise InvalidValue("operational goal must be normalized before review")
         if not isinstance(self.completion_contract, CompletionContract) or not (
@@ -113,6 +112,10 @@ class ManagerIntentPayload:
             raise InvalidValue("intent ambiguity must use bounded codes")
         if self.due_at is not None:
             _aware(self.due_at, "intent due_at")
+
+    def _validate_schema_version(self) -> None:
+        if self.schema_version != 2 or type(self.schema_version) is not int:
+            raise InvalidValue("intent payload schema requires fresh v2 review")
 
 
 @dataclass(frozen=True, slots=True)

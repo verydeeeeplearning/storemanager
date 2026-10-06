@@ -16,6 +16,7 @@ from src.domain.entities.manager_message_item_result import (
     ItemResultReason,
     ManagerMessageItemResult,
 )
+from src.domain.entities.manager_recurring_intent import is_plannable_item
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.entities.manager_work_evidence import ManagerWorkEvidenceSnapshot
 from src.domain.errors import PermissionDenied
@@ -62,7 +63,7 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
             reason, missing = "target_required", ("input:target",)
         elif item.ambiguity_codes:
             pass
-        elif item.kind is ManagerIntentKind.TASK:
+        elif is_plannable_item(item):
             return None  # A planned task belongs to the plan owner, not to an item result.
         elif item.kind is ManagerIntentKind.QUESTION and item.target_refs[0].startswith("store:"):
             prepared = self._work.prepare(source, context, access, item_index=item_index)
@@ -164,7 +165,7 @@ class PostgresManagerMessageItemResults(ManagerMessageItemResultsPort):
                 and not item.ambiguity_codes
                 or result.reason_code == "owner_not_wired"
                 and (
-                    item.kind is ManagerIntentKind.TASK
+                    is_plannable_item(item)
                     or item.workload == "unsupported"
                     or _target_required(item)
                     or item.ambiguity_codes

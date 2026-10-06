@@ -1,0 +1,94 @@
+import { test, expect } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/node_modules/.pnpm/@playwright+test@1.61.0/node_modules/@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { identity } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/m3-critical-browser-draft/harness';
+import { answerRow } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/flow';
+import { MANAGER_APP_DSN, MANAGER_ADMIN_DSN } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/harness';
+import { managerTestChildEnv } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/e2e/manager/dsn';
+import { displayDateTime } from '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/web/lib/display-date';
+
+const root = '/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-responsibility-review/browser';
+const repo = '/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager';
+const artifacts = join(root, 'artifacts', process.env.RECURRING_PREVIEW_ARTIFACT_TAG!);
+function fixture(command: string, args: string[] = []): any {
+  const value = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python', join(root, 'fixtures/recurring.py'), command, MANAGER_APP_DSN, MANAGER_ADMIN_DSN, ...args], {
+    cwd: repo, encoding: 'utf8', timeout: 90000, shell: false,
+    env: { ...managerTestChildEnv(process.env, MANAGER_APP_DSN, MANAGER_ADMIN_DSN), UV_CACHE_DIR: '/tmp/storemanager-m3-uv-cache', UV_NO_SYNC: '1', PYTHONDONTWRITEBYTECODE: '1' },
+  });
+  expect(value.status, value.stderr || value.error?.name).toBe(0);
+  return JSON.parse(value.stdout);
+}
+
+test('반복 조건을 실제 접수·저장하고 cold 검토와 새로고침에서 같은 기간·주기·재시작 조건을 읽는다', async ({ browser }) => {
+  mkdirSync(artifacts, { recursive: true });
+  const initial = fixture(process.env.RECURRING_PREVIEW_REUSE === '1' ? 'reuse' : 'prepare');
+  writeFileSync(join(artifacts, 'declared-terms.json'), JSON.stringify(initial, null, 2));
+  const owner = await identity(browser, 'owner', true);
+  const staff = await identity(browser, 'staffA', true);
+  try {
+    let receipt: any;
+    if (initial.reused_actual_original_intake) {
+      receipt = initial.original_receipt;
+      await owner.page.goto('/manager');
+      await expect(owner.page.getByText(initial.body, { exact: true })).toBeVisible();
+    } else {
+      const created = await owner.context.request.post('/api/manager/conversations', { data: { store_ids: [initial.store_id], idempotency_key: `recurring-preview-conversation-${initial.tag}` } });
+      expect(created.status()).toBe(201);
+      const conversation = await created.json();
+      await owner.page.goto('/manager');
+      await expect(owner.page.getByRole('heading', { name: /매니저 대화$/ })).toBeVisible();
+      await owner.page.getByLabel('매니저에게 보낼 메시지').fill(initial.body);
+      const accepted = owner.page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/messages'));
+      await owner.page.getByRole('button', { name: '보내기', exact: true }).click();
+      const received = await accepted;
+      expect(received.status()).toBe(201);
+      receipt = await received.json();
+      expect(receipt.conversation_id).toBe(conversation.conversation_id);
+    }
+    const processed = fixture('process', [receipt.message_id]);
+    expect(processed.stages).toEqual(['interpret', 'plan']);
+    const before = fixture('probe');
+    writeFileSync(join(artifacts, 'oracle-after-source-before-reads.json'), JSON.stringify(before, null, 2));
+    const commands: string[] = [];
+    owner.page.on('request', r => { if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/manager/')) commands.push(new URL(r.url()).pathname); });
+    for (let round = 0; round < 2; round++) {
+      await owner.page.reload();
+      const row = answerRow(owner.page, initial.body);
+      const response = owner.page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/manager/intents');
+      await row.getByRole('button', { name: '맡길 내용 확인하기' }).click();
+      const loaded = await response;
+      expect(loaded.status()).toBe(200);
+      const data = await loaded.json();
+      expect(data.accepted_outcomes).toEqual([]);
+      expect(data.items).toHaveLength(1);
+      const item = data.items[0];
+      expect(item.kind).toBe('responsibility');
+      expect(item.preview_hash).toBe(before.preview_hash);
+      expect(new Date(item.schedule.starts_at).valueOf()).toBe(new Date(initial.schedule.starts_at).valueOf());
+      expect(new Date(item.schedule.ends_at).valueOf()).toBe(new Date(initial.schedule.ends_at).valueOf());
+      expect(item.schedule.recurrence_seconds).toBe(86400);
+      expect(item.schedule.restart_mode).toBe('latest_only');
+      const card = row.locator('li.mgr-intent').first();
+      await expect(card.getByText(displayDateTime(initial.schedule.starts_at, { precision: 'exact' })!, { exact: true })).toBeVisible();
+      await expect(card.getByText(displayDateTime(initial.schedule.ends_at, { precision: 'exact' })!, { exact: true })).toBeVisible();
+      await expect(card.getByText('24시간마다', { exact: true })).toBeVisible();
+      await expect(card.getByText('놓친 확인은 최신 회차 하나로 합쳐요', { exact: true })).toBeVisible();
+      await expect(card.locator('[data-status="accepted"]')).toHaveCount(0);
+      for (const width of [320, 375, 390]) {
+        await owner.page.setViewportSize({ width, height: 844 });
+        expect(await owner.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        if (!round) await card.screenshot({ path: join(artifacts, `recurring-review-${width}.png`) });
+      }
+    }
+    const denied = await staff.context.request.get(`/api/manager/intents?message_id=${receipt.message_id}`);
+    expect([403, 404]).toContain(denied.status());
+    expect(commands).toEqual([]);
+    expect(fixture('probe')).toEqual(before);
+    writeFileSync(join(artifacts, 'acceptance.json'), JSON.stringify({ message_id: receipt.message_id, preview_hash: before.preview_hash, declared_schedule: initial.schedule, source_model_stages: processed.stages, fixed_model_only: true, real_model_quality: false, cold_and_reload_terms_exact: true, prior_work_v8_ack_APP_preserved: true, all_public_rows_unchanged_during_cold_reads: true, staff_forbidden: true, new_commands_after_source: 0, new_effects: 0, parent_activation: false, retries: 0, readable_widths: [320, 375, 390] }, null, 2));
+  } finally {
+    await owner.context.close();
+    await staff.context.close();
+    writeFileSync(join(artifacts, 'oracle-final.json'), JSON.stringify(fixture('probe'), null, 2));
+  }
+});

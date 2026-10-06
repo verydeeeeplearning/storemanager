@@ -1,0 +1,32 @@
+........................................................................ [ 82%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+72.06s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:plan]
+71.62s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_after_the_model_returns_finishes_with_one_review[model:interpret]
+5.26s call     test/integration/test_manager_message_tick_e2e_pg.py::test_worker_killed_after_claim_is_recovered_on_the_same_receipt
+3.35s call     test/integration/test_manager_message_recovery_pg.py::test_confirm_killed_after_commit_is_answered_by_the_same_receipt_on_retry
+2.71s call     test/integration/test_manager_message_recovery_pg.py::test_worker_killed_right_after_the_review_commits_is_not_published_twice
+2.20s call     test/integration/test_manager_message_tick_e2e_pg.py::test_default_api_lists_and_confirms_the_draft_the_tick_published
+2.18s call     test/integration/test_manager_recurring_preview_pg.py::test_default_cold_get_shows_the_original_finite_period_cadence_and_restart_terms
+2.01s call     test/integration/test_manager_message_tick_e2e_pg.py::test_items_without_an_owner_settle_with_an_explicit_result_and_free_the_task
+1.96s call     test/integration/test_manager_message_tick_e2e_pg.py::test_mixed_message_publishes_one_plan_and_one_unsupported_result_together
+1.96s call     test/integration/test_manager_recurring_preview_pg.py::test_forward_migration_replay_preserves_the_actual_published_private_review
+87 passed, 1 warning in 228.28s (0:03:48)
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d9f7cc0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d9f7cc0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

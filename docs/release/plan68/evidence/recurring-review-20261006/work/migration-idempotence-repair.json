@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T13:58:31.478822+00:00",
+  "observed": "83 setup errors, app-schema pure helper survives public-schema fixture reconstruction",
+  "original_failed_gate": "recurringpreview-relatedpg1",
+  "repair": "CREATE OR REPLACE, same helper body and privileges",
+  "assertions_relaxed": 0,
+  "manual_db_cleanup": 0
+}

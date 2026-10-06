@@ -1,0 +1,35 @@
+"""Deterministic existing v2 serialization; no DB/model/command access."""
+from datetime import UTC, datetime, timedelta
+from src.domain.entities.manager_case import CompletionContract
+from src.domain.entities.manager_intent import ManagerIntentDraft, ManagerIntentKind, ManagerIntentPayload
+from src.domain.entities.manager_intent_acceptance import ManagerAcceptedIntentSnapshot
+from src.domain.entities.manager_next_action import ManagerActionBasis
+from src.domain.entities.manager_responsibility import ManagerWorkScope, ResponsibilityPolicyBinding
+
+
+def identity(n):
+    return f'00000000-0000-4000-8000-{n:012d}'
+
+
+def fixture():
+    now = datetime(2026, 10, 6, 12, tzinfo=UTC)
+    scope = ManagerWorkScope(identity(1), identity(2))
+    payload = ManagerIntentPayload(
+        ManagerIntentKind.TASK, scope, 'F06', 'mon03', f'private-conversation:{identity(3)}',
+        (f'store:{scope.store_id}',),
+        (ManagerActionBasis('source:reviewed', 1, now, now + timedelta(hours=1)),), (), None,
+        ResponsibilityPolicyBinding('policy:synthetic', 1, 'a' * 64), 'sha256:' + 'b' * 64,
+        '검토한 자료와 누락된 조건을 정리합니다.',
+        CompletionContract(required_facts=frozenset({'result:reviewed_assessment'})),
+        f'manager-observation:{scope.store_id}:F06',
+    )
+    draft = ManagerIntentDraft(identity(4), identity(5), identity(6), identity(7), 0, 1, 1,
+                               payload, now, now + timedelta(minutes=15))
+    from src.domain.entities.manager_intent import intent_preview_hash
+
+    snapshot = ManagerAcceptedIntentSnapshot(
+        identity(8), scope, identity(7), identity(9), draft.intent_id, 1, 0,
+        draft.source_message_id, intent_preview_hash(draft), identity(10), identity(11), 1,
+        identity(12), now, now + timedelta(days=1), 'retention:synthetic', payload,
+    )
+    return draft, snapshot

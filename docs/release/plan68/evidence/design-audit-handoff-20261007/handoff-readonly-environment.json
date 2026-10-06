@@ -1,0 +1,42 @@
+{
+  "at_kst": "2026-10-07T00:42:46.880956+09:00",
+  "owned_plan68_runners_observed": [],
+  "docker_metadata_only": [
+    {
+      "name": "storemanager-plan68-test",
+      "state": "running",
+      "running": true,
+      "port_bindings": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "55468"
+          }
+        ]
+      },
+      "memory_bytes": 0,
+      "nano_cpus": 0,
+      "pids_limit": null,
+      "auto_remove": false
+    },
+    {
+      "name": "storemanager-plan68-kp-test",
+      "state": "running",
+      "running": true,
+      "port_bindings": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "55469"
+          }
+        ]
+      },
+      "memory_bytes": 2147483648,
+      "nano_cpus": 2000000000,
+      "pids_limit": 256,
+      "auto_remove": true
+    }
+  ],
+  "processes_stopped": 0,
+  "containers_mutated": 0
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-06T14:07:03.100549+00:00",
+  "first_failure": "browser-green1",
+  "actual_intake_http_status": 201,
+  "canonical_contract": "src/infrastructure/api/manager_conversations.py @router.post messages status_code=201",
+  "incorrect_observer_expectation": 202,
+  "repair": "Expect actual contract 201; reuse exact original durable intake on next browser pass. No product or DB data rewrites, no new message."
+}

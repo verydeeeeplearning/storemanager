@@ -41,6 +41,11 @@ from src.domain.entities.manager_intelligence import (
 from src.domain.entities.manager_intent import ManagerIntentKind
 from src.domain.entities.manager_next_action import ManagerActionBasis, NextActionKind
 from src.domain.entities.manager_reassessment import ManagerReassessmentInput
+from src.domain.entities.manager_recurring_intent import (
+    ManagerRecurringInterpretationItem,
+    ManagerResponsibilitySchedule,
+    ResponsibilityRestartMode,
+)
 from src.domain.entities.manager_responsibility import _aware
 from src.domain.entities.redacted_summary import normalize_summary_body
 from src.domain.errors import InvalidValue, PermissionDenied
@@ -60,6 +65,14 @@ from src.infrastructure.runtime.manager_instructions import (
 )
 
 
+class _RecurringSchedule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    starts_at: datetime
+    ends_at: datetime
+    recurrence_seconds: int = Field(ge=300, le=31622400, strict=True)
+    restart_mode: ResponsibilityRestartMode
+
+
 class _Item(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: ManagerIntentKind
@@ -69,6 +82,12 @@ class _Item(BaseModel):
     ambiguity_codes: list[str] = Field(max_length=20)
     due_at: datetime | None
     business_date: date | None = None
+    schedule: _RecurringSchedule | None = Field(
+        default=None,
+        description=(
+            "Only explicitly supplied finite recurring terms; never infer authority or a cadence."
+        ),
+    )
 
 
 class ManagerInterpretationOutput(BaseModel):
@@ -260,17 +279,32 @@ class GatewayManagerIntelligence(ManagerIntelligencePort):
                 raise InvalidValue("model ambiguity must be a bounded code")
             if item.due_at is not None and (item.due_at.tzinfo is None or item.due_at <= value.now):
                 raise InvalidValue("model due date requires explicit future timezone")
-            items.append(
-                ManagerInterpretationItem(
-                    item.kind,
-                    item.workload,
-                    normalize_summary_body(item.work_summary),
-                    tuple(targets[t] for t in item.target_tokens),
-                    tuple(item.ambiguity_codes),
-                    item.due_at,
-                    item.business_date,
-                )
+            interpreted = ManagerInterpretationItem(
+                item.kind,
+                item.workload,
+                normalize_summary_body(item.work_summary),
+                tuple(targets[t] for t in item.target_tokens),
+                tuple(item.ambiguity_codes),
+                item.due_at,
+                item.business_date,
             )
+            if item.schedule is not None:
+                interpreted = ManagerRecurringInterpretationItem(
+                    kind=interpreted.kind,
+                    workload=interpreted.workload,
+                    work_summary=interpreted.work_summary,
+                    target_refs=interpreted.target_refs,
+                    ambiguity_codes=interpreted.ambiguity_codes,
+                    due_at=interpreted.due_at,
+                    business_date=interpreted.business_date,
+                    schedule=ManagerResponsibilitySchedule(
+                        item.schedule.starts_at,
+                        item.schedule.ends_at,
+                        item.schedule.recurrence_seconds,
+                        item.schedule.restart_mode,
+                    ),
+                )
+            items.append(interpreted)
         return tuple(items)
 
     def plan(self, value: ManagerIntelligenceInput) -> ManagerNextActionCandidate:

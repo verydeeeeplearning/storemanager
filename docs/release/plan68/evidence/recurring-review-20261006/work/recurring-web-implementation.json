@@ -1,0 +1,29 @@
+{
+  "at": "2026-10-06T13:55:15.835286+00:00",
+  "before_sha256": "3177708744316594ef32946da96cdd60d5e83db282db2206793edd3c23611999",
+  "after_sha256": "a78009eb906155ff5c75473bc40f4fd14644e9d5c4990890ec9430b9993d1805",
+  "actual_red": {
+    "started_at": "2026-10-06T13:54:06.259481+00:00",
+    "status": "completed",
+    "command": [
+      "pnpm",
+      "--dir",
+      "web",
+      "exec",
+      "vitest",
+      "run",
+      "components/ManagerConversationSurface.recurring.test.tsx"
+    ],
+    "freeze_digest": "7bd5cd57f14bea554975700b75e7a593bbe7164677da0441f7b40c3f41f9892b",
+    "frozen_files": 4292,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T13:54:07.816096+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "cd20931d2b1c60f11c29069f3cce8acf0c6f83ef95a607b21c0793bce9cadbf3"
+  },
+  "scope": "Display existing original finite recurrence DTO only; no acceptance or activation owner changed"
+}

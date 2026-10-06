@@ -1,0 +1,196 @@
+"""Workspace-only next-phase candidates; canonical remains frozen during full."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+freeze = json.loads((root.parent / 'plan68-review-recovery-full/freeze.json').read_text())
+hashes = dict(freeze['files'])
+assert not (root / 'typed-candidate').exists()
+changes = []
+def read(path):
+    p = repo / path
+    raw = p.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == hashes[path]
+    return raw.decode()
+def replace_once(text, old, new):
+    assert text.count(old) == 1, old
+    return text.replace(old, new)
+
+path = 'src/domain/entities/manager_intent.py'
+t = read(path)
+t = replace_once(t,
+    '        if self.schema_version != 2 or type(self.schema_version) is not int:\n'
+    '            raise InvalidValue("intent payload schema requires fresh v2 review")\n',
+    '        self._validate_schema_version()\n')
+t = replace_once(t, '\n\n@dataclass(frozen=True, slots=True)\nclass ManagerIntentDraft:',
+    '\n\n    def _validate_schema_version(self) -> None:\n'
+    '        if self.schema_version != 2 or type(self.schema_version) is not int:\n'
+    '            raise InvalidValue("intent payload schema requires fresh v2 review")\n'
+    '\n\n@dataclass(frozen=True, slots=True)\nclass ManagerIntentDraft:')
+changes.append((path, t, hashes[path]))
+
+path = 'src/infrastructure/agents/manager_intelligence.py'
+t = read(path)
+t = replace_once(t, 'from src.domain.entities.manager_reassessment import ManagerReassessmentInput\n',
+    'from src.domain.entities.manager_recurring_intent import (\n'
+    '    ManagerRecurringInterpretationItem,\n'
+    '    ManagerResponsibilitySchedule,\n'
+    '    ResponsibilityRestartMode,\n'
+    ')\nfrom src.domain.entities.manager_reassessment import ManagerReassessmentInput\n')
+t = replace_once(t, 'class _Item(BaseModel):\n',
+    'class _RecurringSchedule(BaseModel):\n'
+    '    model_config = ConfigDict(extra="forbid")\n'
+    '    starts_at: datetime\n'
+    '    ends_at: datetime\n'
+    '    recurrence_seconds: int = Field(ge=300, le=31622400, strict=True)\n'
+    '    restart_mode: ResponsibilityRestartMode\n\n\n'
+    'class _Item(BaseModel):\n')
+t = replace_once(t, '    business_date: date | None = None\n\n\nclass ManagerInterpretationOutput',
+    '    business_date: date | None = None\n'
+    '    schedule: _RecurringSchedule | None = Field(\n'
+    '        default=None, description="Only explicitly supplied finite recurring terms; never infer authority or a cadence."\n'
+    '    )\n\n\nclass ManagerInterpretationOutput')
+old = '''            items.append(
+                ManagerInterpretationItem(
+                    item.kind,
+                    item.workload,
+                    normalize_summary_body(item.work_summary),
+                    tuple(targets[t] for t in item.target_tokens),
+                    tuple(item.ambiguity_codes),
+                    item.due_at,
+                    item.business_date,
+                )
+            )
+'''
+new = '''            interpreted = ManagerInterpretationItem(
+                item.kind,
+                item.workload,
+                normalize_summary_body(item.work_summary),
+                tuple(targets[t] for t in item.target_tokens),
+                tuple(item.ambiguity_codes),
+                item.due_at,
+                item.business_date,
+            )
+            if item.schedule is not None:
+                interpreted = ManagerRecurringInterpretationItem(
+                    kind=interpreted.kind,
+                    workload=interpreted.workload,
+                    work_summary=interpreted.work_summary,
+                    target_refs=interpreted.target_refs,
+                    ambiguity_codes=interpreted.ambiguity_codes,
+                    due_at=interpreted.due_at,
+                    business_date=interpreted.business_date,
+                    schedule=ManagerResponsibilitySchedule(
+                        item.schedule.starts_at, item.schedule.ends_at,
+                        item.schedule.recurrence_seconds, item.schedule.restart_mode,
+                    ),
+                )
+            items.append(interpreted)
+'''
+t = replace_once(t, old, new)
+changes.append((path, t, hashes[path]))
+
+helper = '''"""Decode immutable stored recurring metadata, never provider responses."""
+
+from datetime import datetime
+from typing import Any
+
+from src.domain.entities.manager_recurring_intent import (
+    ManagerResponsibilitySchedule, ResponsibilityRestartMode,
+)
+from src.domain.errors import InvalidValue
+
+
+def decode_recurring_schedule(raw: dict[str, Any]) -> ManagerResponsibilitySchedule:
+    if not isinstance(raw, dict) or set(raw) != {
+        "starts_at", "ends_at", "recurrence_seconds", "restart_mode"
+    }:
+        raise InvalidValue("stored recurring schedule requires exact reviewed fields")
+    return ManagerResponsibilitySchedule(
+        datetime.fromisoformat(raw["starts_at"]), datetime.fromisoformat(raw["ends_at"]),
+        raw["recurrence_seconds"], ResponsibilityRestartMode(raw["restart_mode"]),
+    )
+'''
+changes.append(('src/infrastructure/persistence/manager_recurring_metadata.py', helper, None))
+
+path = 'src/infrastructure/persistence/manager_intent_repository.py'
+t = read(path)
+t = replace_once(t, 'from src.domain.entities.manager_intent_acceptance import (\n',
+    'from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload\n'
+    'from src.domain.entities.manager_intent_acceptance import (\n')
+t = replace_once(t, 'from src.infrastructure.persistence.wakeup_claim_repository import db_now\n',
+    'from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule\n'
+    'from src.infrastructure.persistence.wakeup_claim_repository import db_now\n')
+t = replace_once(t, '    if payload.get("schema_version") != 2:\n',
+    '    if payload.get("schema_version") not in (2, 3):\n')
+t = replace_once(t, '    return ManagerIntentPayload(**payload)\n',
+    '    if payload["schema_version"] == 3:\n'
+    '        schedule = decode_recurring_schedule(payload.pop("schedule"))\n'
+    '        return ManagerRecurringIntentPayload(**payload, schedule=schedule)\n'
+    '    return ManagerIntentPayload(**payload)\n')
+changes.append((path, t, hashes[path]))
+
+path = 'src/infrastructure/persistence/manager_interpretation_repository.py'
+t = read(path)
+t = replace_once(t, 'from src.domain.entities.manager_intent import ManagerIntentKind, intent_json_metadata\n',
+    'from src.domain.entities.manager_intent import ManagerIntentKind, intent_json_metadata\n'
+    'from src.domain.entities.manager_recurring_intent import ManagerRecurringInterpretationItem\n')
+t = replace_once(t, 'from src.infrastructure.persistence.wakeup_claim_repository import db_now\n',
+    'from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule\n'
+    'from src.infrastructure.persistence.wakeup_claim_repository import db_now\n')
+old = '''    values["items"] = tuple(
+        ManagerInterpretationItem(
+            ManagerIntentKind(item["kind"]),
+            item["workload"],
+            item["work_summary"],
+            tuple(item["target_refs"]),
+            tuple(item["ambiguity_codes"]),
+            datetime.fromisoformat(item["due_at"]) if item["due_at"] else None,
+            date.fromisoformat(item["business_date"]) if item.get("business_date") else None,
+        )
+        for item in values["items"]
+    )
+'''
+new = '''    items = []
+    for item in values["items"]:
+        fields = dict(
+            kind=ManagerIntentKind(item["kind"]), workload=item["workload"],
+            work_summary=item["work_summary"], target_refs=tuple(item["target_refs"]),
+            ambiguity_codes=tuple(item["ambiguity_codes"]),
+            due_at=datetime.fromisoformat(item["due_at"]) if item["due_at"] else None,
+            business_date=date.fromisoformat(item["business_date"]) if item.get("business_date") else None,
+        )
+        if "schedule" in item:
+            items.append(ManagerRecurringInterpretationItem(
+                **fields, schedule=decode_recurring_schedule(item["schedule"])
+            ))
+        else:
+            items.append(ManagerInterpretationItem(**fields))
+    values["items"] = tuple(items)
+'''
+t = replace_once(t, old, new)
+changes.append((path, t, hashes[path]))
+changes.append(('src/domain/entities/manager_recurring_intent.py',
+                (root / 'manager_recurring_intent.py.txt').read_text(), None))
+
+target = root / 'typed-candidate'
+records = []
+for path, text, before in changes:
+    compile(text, path, 'exec')
+    if before is None:
+        assert not (repo / path).exists()
+    dest = target / path
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text)
+    records.append({'path': path, 'before_sha256': before,
+                    'candidate_sha256': hashlib.sha256(dest.read_bytes()).hexdigest()})
+(root / 'typed-candidate-manifest.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'frozen_baseline': freeze['digest'],
+    'files': records, 'canonical_writes': 0, 'tests_executed': 0,
+    'scope': 'Typed v3 review and provider/persisted-metadata conversion only; no DB/preview/acceptance/wakeup/parent activation authority yet.',
+    'legacy': 'Existing v2 base fields and serializers unchanged; v3 fields exist only on explicit typed subclasses.',
+}, indent=2) + '\n')
+print('Prepared seven workspace-only typed recurring candidates; no canonical mutation.')

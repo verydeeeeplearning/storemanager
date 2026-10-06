@@ -82,6 +82,7 @@ class ResponsibilityPolicyBinding:
 
 class ResponsibilityState(StrEnum):
     PROPOSED = "PROPOSED"
+    SCHEDULED = "SCHEDULED"
     ACTIVE = "ACTIVE"
     PAUSED = "PAUSED"
     STOP_REQUESTED = "STOP_REQUESTED"
@@ -136,9 +137,13 @@ class ManagerResponsibility:
             _aware(self.ends_at, "ends_at")
             if self.ends_at <= self.starts_at:
                 raise InvalidValue("ends_at must follow starts_at")
-        if self.state is ResponsibilityState.ACTIVE:
+        if self.state in {ResponsibilityState.ACTIVE, ResponsibilityState.SCHEDULED}:
             if self.acceptance_ref is None or self.wakeup_ref is None:
-                raise InvalidValue("active responsibility needs acceptance and registered wakeup")
+                raise InvalidValue("accepted responsibility needs acceptance and registered wakeup")
+            if self.state is ResponsibilityState.SCHEDULED and (
+                self.starts_at <= self.updated_at or self.ends_at is None
+            ):
+                raise InvalidValue("scheduled responsibility needs a future finite window")
         elif self.wakeup_ref is not None:
             raise InvalidValue("inactive responsibility cannot advertise an active wakeup")
         if self.state in {ResponsibilityState.PAUSED, ResponsibilityState.STOPPED}:
@@ -155,7 +160,14 @@ class ManagerResponsibility:
 
 _TRANSITIONS = {
     ResponsibilityState.PROPOSED: frozenset(
-        {ResponsibilityState.ACTIVE, ResponsibilityState.STOP_REQUESTED}
+        {
+            ResponsibilityState.SCHEDULED,
+            ResponsibilityState.ACTIVE,
+            ResponsibilityState.STOP_REQUESTED,
+        }
+    ),
+    ResponsibilityState.SCHEDULED: frozenset(
+        {ResponsibilityState.ACTIVE, ResponsibilityState.PAUSED, ResponsibilityState.STOP_REQUESTED}
     ),
     ResponsibilityState.ACTIVE: frozenset(
         {
@@ -165,10 +177,16 @@ _TRANSITIONS = {
         }
     ),
     ResponsibilityState.PAUSED: frozenset(
-        {ResponsibilityState.ACTIVE, ResponsibilityState.STOP_REQUESTED}
+        {
+            ResponsibilityState.SCHEDULED,
+            ResponsibilityState.ACTIVE,
+            ResponsibilityState.STOP_REQUESTED,
+        }
     ),
     ResponsibilityState.STOP_REQUESTED: frozenset({ResponsibilityState.STOPPED}),
-    ResponsibilityState.STOPPED: frozenset({ResponsibilityState.ACTIVE}),
+    ResponsibilityState.STOPPED: frozenset(
+        {ResponsibilityState.SCHEDULED, ResponsibilityState.ACTIVE}
+    ),
     ResponsibilityState.COMPLETED: frozenset(),
 }
 
@@ -213,15 +231,22 @@ def transition_manager_responsibility(
 
     epoch = responsibility.stop_epoch
     selected_policy = responsibility.policy
-    if target is ResponsibilityState.ACTIVE:
+    accepting = target in {ResponsibilityState.SCHEDULED, ResponsibilityState.ACTIVE}
+    if accepting:
         if policy is None or acceptance_ref is None or wakeup_ref is None:
             raise IllegalTransition("activation requires current policy, acceptance and wakeup")
         selected_policy = policy
-        if responsibility.starts_at > at or (
+        if target is ResponsibilityState.SCHEDULED:
+            if responsibility.starts_at <= at or responsibility.ends_at is None:
+                raise IllegalTransition("scheduling requires a future finite window")
+        elif responsibility.starts_at > at or (
             responsibility.ends_at is not None and at >= responsibility.ends_at
         ):
             raise IllegalTransition("activation is outside the responsibility window")
-        if responsibility.state is not ResponsibilityState.PROPOSED:
+        if responsibility.state is ResponsibilityState.SCHEDULED:
+            if acceptance_ref != responsibility.acceptance_ref:
+                raise IllegalTransition("first activation must preserve the original acceptance")
+        elif responsibility.state is not ResponsibilityState.PROPOSED:
             if acceptance_ref == responsibility.acceptance_ref:
                 raise IllegalTransition("resume needs a new acceptance reference")
             epoch += 1
@@ -245,12 +270,8 @@ def transition_manager_responsibility(
         stop_epoch=epoch,
         updated_at=at,
         policy=selected_policy,
-        acceptance_ref=(
-            acceptance_ref
-            if target is ResponsibilityState.ACTIVE
-            else responsibility.acceptance_ref
-        ),
-        wakeup_ref=wakeup_ref if target is ResponsibilityState.ACTIVE else None,
+        acceptance_ref=acceptance_ref if accepting else responsibility.acceptance_ref,
+        wakeup_ref=wakeup_ref if accepting else None,
         control_ref=control_ref,
         completion_ref=completion_ref if target is ResponsibilityState.COMPLETED else None,
     )

@@ -1,0 +1,39 @@
+"""Guarded actual next implementation, only after its canonical RED has run."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib
+import json
+
+root = Path(__file__).parent
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+assert not (root / 'typed-implementation.json').exists()
+red = json.loads((root.parent / 'plan68-canonical-phases/recurringtyped-red1/result.json').read_text())
+assert red['status'] == 'completed' and red['exit_code'] == 1 and not red['source_changed']
+manifest = json.loads((root / 'typed-candidate-formatted.json').read_text())
+changes = []
+for row in manifest['files']:
+    path = repo / row['path']
+    old = path.read_bytes() if path.exists() else None
+    if row['before_sha256'] is None:
+        assert old is None
+    else:
+        assert old is not None and hashlib.sha256(old).hexdigest() == row['before_sha256'], row['path']
+    candidate = (root / 'typed-candidate' / row['path']).read_bytes()
+    assert hashlib.sha256(candidate).hexdigest() == row['formatted_candidate_sha256']
+    compile(candidate.decode(), row['path'], 'exec')
+    changes.append((path, old, candidate))
+records = []
+for path, old, candidate in changes:
+    if old is not None:
+        retained = root / 'before-typed-implementation' / (str(path.relative_to(repo)) + '.txt')
+        retained.parent.mkdir(parents=True, exist_ok=True)
+        retained.write_bytes(old)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(candidate)
+    records.append({'path': str(path.relative_to(repo)), 'sha256': hashlib.sha256(candidate).hexdigest()})
+(root / 'typed-implementation.json').write_text(json.dumps({
+    'at': datetime.now(timezone.utc).isoformat(), 'actual_red': red, 'files': records,
+    'scope': 'Typed v3 review and structured/persisted metadata only; live PG preview, acceptance, wakeup, parent activation/stop remain pending.',
+    'legacy_v2_default_field_additions': 0, 'db_migrations_or_grants': 0, 'external_actions': 0,
+}, indent=2) + '\n')
+print('Applied six guarded typed-review files after actual canonical RED; authority owners remain closed.')

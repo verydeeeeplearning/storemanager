@@ -1,0 +1,56 @@
+{
+  "at": "2026-10-06T13:46:01.834213+00:00",
+  "actual_red": {
+    "started_at": "2026-10-06T13:45:21.218077+00:00",
+    "status": "completed",
+    "command": [
+      "uv",
+      "run",
+      "--frozen",
+      "--no-sync",
+      "pytest",
+      "test/unit/domain/test_manager_recurring_review.py",
+      "test/unit/agents/test_manager_recurring_interpretation.py"
+    ],
+    "freeze_digest": "12455a8419d58869534c82ef1c9f77ddabd61a0cf4b6ab0a1304147cc4760670",
+    "frozen_files": 4287,
+    "canonical_tests": true,
+    "sole_pg_owner": true,
+    "candidate_plugins": false,
+    "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+    "finished_at": "2026-10-06T13:45:22.496819+00:00",
+    "exit_code": 1,
+    "source_changed": [],
+    "log_sha256": "3b215ff0aaab46ff275d5caa71ecb03de38c3bd8832db26a22e38d28d35ce008"
+  },
+  "files": [
+    {
+      "path": "src/domain/entities/manager_intent.py",
+      "sha256": "4a81750b94a3af6cac5e8fe53fde549f588878daec43799e223db6ec274e380f"
+    },
+    {
+      "path": "src/infrastructure/agents/manager_intelligence.py",
+      "sha256": "468a870e1ad33f0a16d43e71defc89d0b60880fc23ccbec168d0b84a4cd110cd"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_recurring_metadata.py",
+      "sha256": "4822a63d68d9295536886872936cb69411554682bbe573edae4124daa2989932"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_intent_repository.py",
+      "sha256": "f2c99f725a8733ea5d3c294c058315a83f8b5cebe8695e55ef55d28f9a92a010"
+    },
+    {
+      "path": "src/infrastructure/persistence/manager_interpretation_repository.py",
+      "sha256": "5b9ff46735368ad5cbb725e7de9e32b7583cba7355e565e6853a68a3975d2a81"
+    },
+    {
+      "path": "src/domain/entities/manager_recurring_intent.py",
+      "sha256": "ee9f2808cf6e42d8069f58af66b256739ab71043f7a50fb5fd483f1e512426d1"
+    }
+  ],
+  "scope": "Typed v3 review and structured/persisted metadata only; live PG preview, acceptance, wakeup, parent activation/stop remain pending.",
+  "legacy_v2_default_field_additions": 0,
+  "db_migrations_or_grants": 0,
+  "external_actions": 0
+}

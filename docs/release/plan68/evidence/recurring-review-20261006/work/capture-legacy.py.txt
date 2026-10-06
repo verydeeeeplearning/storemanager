@@ -1,0 +1,29 @@
+from pathlib import Path
+from datetime import datetime, timezone
+from dataclasses import asdict
+import hashlib
+import importlib.util
+import json
+
+from src.domain.entities.manager_intent import intent_json_metadata, intent_payload, intent_preview_hash
+
+root = Path(__file__).parent
+assert not (root / 'legacy-v2.json').exists()
+repo = Path('/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager')
+spec = importlib.util.spec_from_file_location('legacy_fixture', root / 'legacy-fixture-builder.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+draft, snapshot = module.fixture()
+snapshot_json = json.loads(json.dumps(asdict(snapshot), default=intent_json_metadata))
+record = {'at': datetime.now(timezone.utc).isoformat(), 'preview_hash': intent_preview_hash(draft),
+          'draft_payload': intent_payload(draft), 'accepted_snapshot_json': snapshot_json,
+          'original_sources': {p: hashlib.sha256((repo / p).read_bytes()).hexdigest()
+                               for p in ['src/domain/entities/manager_intent.py',
+                                         'src/domain/entities/manager_intelligence.py',
+                                         'src/infrastructure/persistence/manager_intent_repository.py',
+                                         'src/infrastructure/persistence/manager_intent_acceptance_repository.py']},
+          'model_calls': 0, 'db_access': 0, 'repo_mutations': 0,
+          'purpose': 'Capture original v2 draft hash and original accepted snapshot serializer before any recurring review implementation; no new schema defaults in old payloads.'}
+(root / 'legacy-v2.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n')
+print(json.dumps({'legacy_preview_hash': record['preview_hash'], 'source_files': len(record['original_sources']),
+                  'db_access': 0, 'repo_mutations': 0}))

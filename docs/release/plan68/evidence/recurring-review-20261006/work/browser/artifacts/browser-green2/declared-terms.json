@@ -1,0 +1,22 @@
+{
+  "body": "2026-10-06T14:05:35.734064+00:00부터 2026-10-13T14:05:35.734064+00:00까지 24시간마다 메뉴 원가를 확인해 주세요. 재시작 때 놓친 확인은 최신 회차 하나로 합쳐 주세요. [반복 검토 합성 인수 9c5eba28-cea2-42a2-9ac9-f13ab45b79e1]",
+  "message_id": "8dedd995-106e-48a7-9105-17bcab0f14c1",
+  "migration_sha256": "853d0a17bc60493a443547b1181eeb5f712e77c61e6f1e4db9e0219d854e23e4",
+  "original_receipt": {
+    "client_message_id": "431c0364-901f-41c2-8231-2b55800cb94b",
+    "conversation_id": "43c6ad62-4557-41fa-9684-0b1978231c03",
+    "message_id": "8dedd995-106e-48a7-9105-17bcab0f14c1",
+    "status": "pending"
+  },
+  "real_model_quality": false,
+  "reused_actual_original_intake": true,
+  "reused_original_intake_after_observer_contract_repair": true,
+  "schedule": {
+    "ends_at": "2026-10-13T14:05:35.734064+00:00",
+    "recurrence_seconds": 86400,
+    "restart_mode": "latest_only",
+    "starts_at": "2026-10-06T14:05:35.734064+00:00"
+  },
+  "store_id": "22222222-2222-4222-8222-222222222222",
+  "tag": "9c5eba28-cea2-42a2-9ac9-f13ab45b79e1"
+}

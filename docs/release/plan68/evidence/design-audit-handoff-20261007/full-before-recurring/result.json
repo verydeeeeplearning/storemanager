@@ -1,0 +1,34 @@
+{
+  "started_at": "2026-10-06T12:30:21.203228+00:00",
+  "status": "completed",
+  "command": [
+    "pnpm",
+    "run",
+    "verify:full"
+  ],
+  "cwd": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager",
+  "freeze_digest": "831c44e969fe25dc6828597c1c0d12c47f72d9d30646037bba3a3c42a2f4a0dd",
+  "frozen_files": 4284,
+  "root_sole_pg_owner": true,
+  "core_profile": "storeos_plan68_m3_20261005",
+  "kp_profile": "kp",
+  "report_only_plugin_sha256": "ec5e7d868f0dfda81badd7466168d48e274786547a0c9efcca16358619a63370",
+  "selection_or_outcome_mutations": false,
+  "scope": "Current canonical contract bundle: original accepted review restoration, current-owner reassessment clock/policy, reviewed operational goal projection, and exact accepted staffing weekly period fence. Existing consumer legacy-state fixture is explicitly qualified. Earlier eleven failure cause remains unresolved. Report-only plugin changes no selection or outcomes. Whole PLAN68, recurring responsibility, K11/K15, real model/device/pilot and external acceptance remain separate unfinished gates.",
+  "whole_plan68_complete": false,
+  "external_holds_preserved": true,
+  "finished_at": "2026-10-06T13:31:59.459099+00:00",
+  "exit_code": 0,
+  "source_changed": [
+    "web/next-env.d.ts"
+  ],
+  "unexpected_changes": [],
+  "log_sha256": "9ef483f592a29748a2b2d51f108ec4d08c352f8c2141e9551b6f9f00172c1a9f",
+  "literal_local_verify_full_passed": true,
+  "metadata_reports": [
+    "backend-20261006T123024070585Z-37469.json",
+    "backend-20261006T123200919169Z-38384.json",
+    "backend-20261006T123201418163Z-38406.json",
+    "security-20261006T131726737939Z-63835.json"
+  ]
+}

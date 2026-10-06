@@ -42,6 +42,7 @@ from src.domain.entities.manager_next_action import (
     ManagerNextAction,
     NextActionSubjectKind,
 )
+from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
 from src.domain.entities.manager_responsibility import (
     ManagerContractConflict,
     ManagerWorkScope,
@@ -62,12 +63,13 @@ from src.infrastructure.persistence.manager_intent_family_repository import (
 from src.infrastructure.persistence.manager_message_processing import (
     PostgresManagerMessageProcessingRepository,
 )
+from src.infrastructure.persistence.manager_recurring_metadata import decode_recurring_schedule
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
 def decode_intent_payload(raw: dict[str, Any]) -> ManagerIntentPayload:
     payload = dict(raw)
-    if payload.get("schema_version") != 2:
+    if payload.get("schema_version") not in (2, 3):
         raise ManagerContractConflict("legacy intent draft requires fresh operational-goal review")
     completion = dict(payload["completion_contract"])
     for field in (
@@ -100,6 +102,9 @@ def decode_intent_payload(raw: dict[str, Any]) -> ManagerIntentPayload:
         )
         for v in payload["basis"]
     )
+    if payload["schema_version"] == 3:
+        schedule = decode_recurring_schedule(payload.pop("schedule"))
+        return ManagerRecurringIntentPayload(**payload, schedule=schedule)
     return ManagerIntentPayload(**payload)
 
 
