@@ -34,7 +34,10 @@ from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.runtime.manager_instructions import manager_instruction
+from src.infrastructure.runtime.manager_instructions import (
+    MODEL_FREE_STAGES,
+    manager_instruction,
+)
 
 ConnFactory = Callable[[], Connection]
 
@@ -200,10 +203,10 @@ class PostgresPolicyProvider:
             raise InvalidValue("a frozen model is required before policy snapshot creation")
         manager_profile = None
         manager_interpret = False
-        manager_recheck = False
+        no_delegation_purpose: str | None = None
         if capability == "mgr01":
             stage = identity.authority_context.get("manager_stage")
-            if stage not in {"interpret", "plan", "recheck", "reassess"}:
+            if stage not in {"interpret", "plan", "recheck", "reassess", "round"}:
                 raise InvalidValue("manager policy requires an explicit bounded stage")
             manager_profile = manager_instruction(
                 str(stage), identity.authority_context.get("manager_feature_id")
@@ -214,7 +217,11 @@ class PostgresPolicyProvider:
             ):
                 raise InvalidValue("manager policy instruction differs from compiled workload")
             manager_interpret = stage == "interpret"
-            manager_recheck = stage == "recheck"
+            if manager_interpret:
+                no_delegation_purpose = "manager_intake"
+            elif stage in MODEL_FREE_STAGES:
+                # A K06 recheck and a responsibility round call no model or tool.
+                no_delegation_purpose = f"manager_{stage}"
             if manager_interpret and (
                 feature_id is not None
                 or identity.authority_context.get("manager_feature_id") is not None
@@ -281,22 +288,16 @@ class PostgresPolicyProvider:
         review_provider = self._providers[0] if review_model else None
 
         delegation: Any
-        if capability is None or manager_interpret or manager_recheck:
+        if capability is None or no_delegation_purpose is not None:
             # Platform jobs and pre-work message interpretation have no business
             # delegation. Classification must not borrow the first F feature. A K06
-            # recheck calls no model or tool, so it has nothing to delegate either.
+            # recheck or a responsibility round calls no model or tool, so it has nothing
+            # to delegate either.
             #    `compile_delegation_policy` 는 제품 기능(F01~F10)에 대한 에이전트 위임을
             #    컴파일한다. 플랫폼 배치는 위임할 것이 없으므로 F 번호를 빌리면 **그 기능의
             #    위임 권한이 배치에 얼어붙는다.** 근거는 `declare_no_delegation` docstring.
             delegation = declare_no_delegation(
-                tenant_id=identity.tenant_id,
-                purpose=(
-                    "manager_intake"
-                    if manager_interpret
-                    else "manager_recheck"
-                    if manager_recheck
-                    else purpose or ""
-                ),
+                tenant_id=identity.tenant_id, purpose=no_delegation_purpose or purpose or ""
             )
         else:
             definition = require_capability(capability)

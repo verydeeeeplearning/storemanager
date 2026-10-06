@@ -2,6 +2,7 @@
 
 tick 의 소비 단계는 due 회차를 claim 하고, 접수자의 현재 권한을 확인한 뒤, 모델 없는
 재확인 run 을 만들어 연결한다. 실행과 업무 결과 반영은 run 큐의 recheck consumer 가 맡는다.
+PLAN68 반복 책임 회차도 같은 단계를 쓴다. 대상만 업무가 아니라 반복 책임이다.
 """
 
 from __future__ import annotations
@@ -88,19 +89,44 @@ class ManagerWakeupClaimsPort(Protocol):
         ...
 
 
-class ManagerRecheckTargetPort(Protocol):
-    def resolve(self, commitment: WakeupCommitment) -> RecheckTarget:
+@dataclass(frozen=True, slots=True)
+class ResponsibilityRoundTarget:
+    """반복 책임 회차 run 을 만들 근거. 접수자의 현재 권한으로 읽은 승인 검토만 담는다."""
+
+    tenant_id: str
+    responsibility_id: str
+    snapshot_id: str
+    store_id: str
+    owner_actor_id: str
+    owner_role: str
+    feature_id: str
+
+
+class ManagerWakeupTargetPort[TargetT](Protocol):
+    def resolve(self, commitment: WakeupCommitment) -> TargetT:
         """접수자의 현재 권한을 확인한다. 권한을 잃었으면 PermissionDenied 를 낸다."""
         ...
 
 
-class ManagerRecheckRunPort(Protocol):
-    def create(self, target: RecheckTarget, commitment: WakeupCommitment) -> str:
+class ManagerWakeupRunPort[TargetT](Protocol):
+    def create(self, target: TargetT, commitment: WakeupCommitment) -> str:
         """회차마다 같은 멱등 키로 run 을 만들거나 기존 run 을 돌려준다. run_id 를 반환한다."""
         ...
 
 
+class ManagerRecheckTargetPort(ManagerWakeupTargetPort[RecheckTarget], Protocol):
+    """K06 재확인과 K08-A 재판단의 대상 해석기."""
+
+
+class ManagerRecheckRunPort(ManagerWakeupRunPort[RecheckTarget], Protocol):
+    """K06 재확인과 K08-A 재판단의 run 생성기."""
+
+
 class ManagerRecheckHandoverPort(Protocol):
     def hand_over(self, due: DueWakeup, *, reason_code: str) -> None:
-        """claim 을 사람 확인으로 닫고, 같은 transaction 에서 업무를 needs_takeover 로 옮긴다."""
+        """claim 을 사람 확인으로 닫는다.
+
+        업무 회차는 같은 transaction 에서 업무를 needs_takeover 로 옮긴다. 반복 책임 회차는
+        부모를 쓰지 않으므로 claim 만 닫는다.
+        """
         ...

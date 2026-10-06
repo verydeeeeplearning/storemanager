@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import PolicySnapshot, RunContext, RuntimeIdentity
@@ -93,30 +95,55 @@ def require_private_plan_pins(identity: RuntimeIdentity, policy: PolicySnapshot)
 
 #: K06 재확인은 모델을 부르지 않으므로 프롬프트와 도구가 없다(D68-18).
 RECHECK_INSTRUCTION_REF = "manager.recheck.v1"
+#: PLAN68 반복 책임 회차도 모델과 도구를 부르지 않는다. 승인된 검토의 회차 업무만 연다.
+ROUND_INSTRUCTION_REF = "manager.round.v1"
+#: 모델과 도구 없이 접수자를 대신하는 단계와 그 지시 ref.
+MODEL_FREE_STAGES: Mapping[str, str] = MappingProxyType(
+    {"recheck": RECHECK_INSTRUCTION_REF, "round": ROUND_INSTRUCTION_REF}
+)
+
+
+def _model_free_profile(context: RunContext, stage: str) -> bool:
+    """A model-free stage acts for its acceptor with no model, tool or delegation."""
+    identity, policy = context.identity, context.policy
+    authority = identity.authority_context
+    feature = authority.get("manager_feature_id")
+    return (
+        context.capability == "mgr01"
+        and context.workflow is None
+        and authority.get("manager_stage") == stage
+        and authority.get("manager_instruction_ref") == MODEL_FREE_STAGES[stage]
+        and isinstance(feature, str)
+        and feature in MANAGER_WORKLOAD_ROUTES
+        and isinstance(authority.get("manager_wakeup_commitment_id"), str)
+        and identity.auth_type == "on_behalf_of"
+        and identity.caller_actor_id == identity.actor_id
+        and policy.data_classification_policy_ref == "manager-dc-v1"
+        and policy.trace_policy_ref == "metrics-only-v1"
+        and policy.delegation_policy_ref == NO_DELEGATION_POLICY_REF
+        and not policy.allowed_tools
+        and not policy.allowed_a0_actions
+    )
 
 
 def require_private_recheck_context(context: RunContext) -> None:
     """PLAN68 K06: a recheck run calls no model and no tool; it only re-reads its workload."""
-    authority, policy = context.identity.authority_context, context.policy
-    feature = authority.get("manager_feature_id")
-    if (
-        context.capability != "mgr01"
-        or context.workflow is not None
-        or authority.get("manager_stage") != "recheck"
-        or authority.get("manager_instruction_ref") != RECHECK_INSTRUCTION_REF
-        or not isinstance(feature, str)
-        or feature not in MANAGER_WORKLOAD_ROUTES
-        or not isinstance(authority.get("manager_case_id"), str)
-        or not isinstance(authority.get("manager_wakeup_commitment_id"), str)
-        or context.identity.auth_type != "on_behalf_of"
-        or context.identity.caller_actor_id != context.identity.actor_id
-        or policy.data_classification_policy_ref != "manager-dc-v1"
-        or policy.trace_policy_ref != "metrics-only-v1"
-        or policy.delegation_policy_ref != NO_DELEGATION_POLICY_REF
-        or policy.allowed_tools
-        or policy.allowed_a0_actions
+    if not _model_free_profile(context, "recheck") or not isinstance(
+        context.identity.authority_context.get("manager_case_id"), str
     ):
         raise InvalidValue("manager run requires its private recheck profile")
+
+
+def require_private_round_context(context: RunContext) -> None:
+    """PLAN68 rounds: a round run opens one child of its reviewed parent and nothing else."""
+    authority = context.identity.authority_context
+    if (
+        not _model_free_profile(context, "round")
+        or authority.get("manager_subject_kind") != "responsibility"
+        or not isinstance(authority.get("manager_subject_id"), str)
+        or not isinstance(authority.get("manager_snapshot_id"), str)
+    ):
+        raise InvalidValue("manager run requires its private round profile")
 
 
 #: PLAN68 K08-A 재판단 단계의 지시. 업무별 plan 지시 뒤에 붙인다.
@@ -162,10 +189,10 @@ def require_private_reassess_pins(identity: RuntimeIdentity, policy: PolicySnaps
 def manager_instruction(stage: str, feature_id: object = None) -> ManagerInstruction:
     if stage == "interpret":
         return ManagerInstruction("manager.intake.v1", COMMON_MANAGER_INSTRUCTION, ())
-    if stage == "recheck":
+    if stage in MODEL_FREE_STAGES:
         if not isinstance(feature_id, str) or feature_id not in MANAGER_WORKLOAD_ROUTES:
-            raise InvalidValue("manager recheck requires an explicit supported workload")
-        return ManagerInstruction(RECHECK_INSTRUCTION_REF, "", ())
+            raise InvalidValue(f"manager {stage} requires an explicit supported workload")
+        return ManagerInstruction(MODEL_FREE_STAGES[stage], "", ())
     if stage == "reassess":
         plan = manager_instruction("plan", feature_id)
         return ManagerInstruction(

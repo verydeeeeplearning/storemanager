@@ -90,6 +90,13 @@ class ResponsibilityRound:
             return None
         return f"{self.goal_ref}:e{self.stop_epoch}:r{self.ordinal + 1}"
 
+    @property
+    def next_commitment_id(self) -> str | None:
+        """The parent's next wakeup, fixed by the round so a replay names the same row."""
+        if self.next_due_at is None:
+            return None
+        return str(uuid5(UUID(self.round_id), "next-wakeup"))
+
 
 def plan_responsibility_round(
     *,

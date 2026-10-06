@@ -4,7 +4,7 @@
 같은 tick 의 run_tick 이 구동하는 recheck consumer 가 맡는다. 순서는 §4.2 와 같다. 먼저 회차를
 claim 하고, 다음으로 접수자의 현재 권한을 확인한 뒤 같은 멱등 키로 run 을 만들고, 마지막으로
 run 을 claim 에 연결한다. run 생성 뒤 연결 전에 죽으면 lease 만료 뒤 재claim 이 같은 run 을
-회수한다.
+회수한다. 반복 책임 회차도 같은 순서를 따르며, 대상 해석기와 run 생성기만 다르다.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports.manager_wakeups import (
     DueWakeup,
     ManagerRecheckHandoverPort,
-    ManagerRecheckRunPort,
-    ManagerRecheckTargetPort,
     ManagerWakeupClaimsPort,
+    ManagerWakeupRunPort,
+    ManagerWakeupTargetPort,
 )
 
 _log = logging.getLogger(__name__)
@@ -31,13 +31,13 @@ class ManagerWakeupPassReport:
     errors: tuple[tuple[str, str], ...]
 
 
-class ConsumeManagerWakeups:
+class ConsumeManagerWakeups[TargetT]:
     def __init__(
         self,
         *,
         claims: ManagerWakeupClaimsPort,
-        targets: ManagerRecheckTargetPort,
-        runs: ManagerRecheckRunPort,
+        targets: ManagerWakeupTargetPort[TargetT],
+        runs: ManagerWakeupRunPort[TargetT],
         handover: ManagerRecheckHandoverPort,
         owner: str,
         lease_seconds: int,

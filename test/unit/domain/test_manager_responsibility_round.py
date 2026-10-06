@@ -71,6 +71,17 @@ def test_the_first_due_slot_opens_ordinal_zero_and_reserves_the_next_reviewed_sl
     assert found.goal_ref == f"accepted-responsibility:{value.snapshot_id}"
 
 
+def test_the_next_parent_wakeup_id_is_fixed_by_the_round_and_absent_after_the_last_slot():
+    start = snapshot().reviewed_payload.schedule.starts_at
+    first = plan(at=start + timedelta(minutes=1))
+    assert plan(at=start + timedelta(hours=23)).next_commitment_id == first.next_commitment_id
+    UUID(first.next_commitment_id)
+    second = plan(at=start + DAY)
+    assert second.next_commitment_id not in {first.next_commitment_id, None}
+    assert first.next_commitment_id not in {first.round_id, first.case_id}
+    assert plan(at=start + 6 * DAY).next_commitment_id is None
+
+
 def test_missed_slots_merge_into_the_latest_reviewed_slot():
     start = snapshot().reviewed_payload.schedule.starts_at
     found = plan(at=start + 3 * DAY + timedelta(hours=5))

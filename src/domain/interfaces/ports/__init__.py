@@ -146,7 +146,10 @@ from src.domain.interfaces.ports.manager_wakeups import (
     ManagerRecheckRunPort,
     ManagerRecheckTargetPort,
     ManagerWakeupClaimsPort,
+    ManagerWakeupRunPort,
+    ManagerWakeupTargetPort,
     RecheckTarget,
+    ResponsibilityRoundTarget,
 )
 from src.domain.interfaces.ports.manager_work_evidence import ManagerWorkEvidencePort
 from src.domain.interfaces.ports.model_gateway import (
@@ -277,7 +280,10 @@ __all__ = [
     "ManagerRecheckRunPort",
     "ManagerRecheckTargetPort",
     "ManagerWakeupClaimsPort",
+    "ManagerWakeupRunPort",
+    "ManagerWakeupTargetPort",
     "RecheckTarget",
+    "ResponsibilityRoundTarget",
     "ManagerConversationAccessPort",
     "ManagerConversationStorePort",
     "ManagerIntentRepositoryPort",

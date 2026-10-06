@@ -65,11 +65,10 @@ def delegation(identity):
 def manager_identity(stage="plan"):
     authority = {
         "manager_stage": stage,
-        "manager_instruction_ref": "manager.margin.v1"
-        if stage == "plan"
-        else "manager.intake.v1"
-        if stage == "interpret"
-        else "manager.recheck.v1",
+        "manager_instruction_ref": {
+            "plan": "manager.margin.v1",
+            "interpret": "manager.intake.v1",
+        }.get(stage, f"manager.{stage}.v1"),
     }
     if stage != "interpret":
         authority["manager_feature_id"] = "F05"
@@ -325,7 +324,7 @@ def test_observer_failure_is_not_replaced_with_host_time():
     assert not cursor.compiled_at
 
 
-@pytest.mark.parametrize("stage", ["interpret", "recheck", "platform"])
+@pytest.mark.parametrize("stage", ["interpret", "recheck", "round", "platform"])
 def test_no_delegation_branch_does_not_call_observer(stage):
     observer = Mock(side_effect=AssertionError("no-delegation must not observe"))
     cursor = ClockCursor()

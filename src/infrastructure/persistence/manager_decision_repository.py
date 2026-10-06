@@ -177,9 +177,18 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             "accept_intent": "app.append_accepted_manager_intent",
             "accept_responsibility": "app.append_accepted_manager_responsibility",
             "confirm_command": "app.append_manager_intent_command",
+            "record_responsibility_round": "app.append_manager_responsibility_round",
         }[operation]
         cur.execute(f"SELECT {function}(%s,%s) AS result", (Jsonb(body), proof))
         return cur.fetchone()["result"]
+
+    def record_responsibility_round_in_transaction(self, cur: Any, body: dict[str, Any]) -> Any:
+        """PLAN68 rounds: sign one round for the acceptor bound on the caller's transaction.
+
+        The writer re-derives the slot, the next slot and the round key from the accepted
+        review, so the body only names what this transaction already created.
+        """
+        return self._commit(cur, "record_responsibility_round", body)
 
     @staticmethod
     def _load(cur: Any, scope: ManagerWorkScope, decision_id: str) -> Any:

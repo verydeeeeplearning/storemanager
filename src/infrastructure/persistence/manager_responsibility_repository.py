@@ -54,7 +54,7 @@ def responsibility_digest(work: ManagerResponsibility) -> str:
     return _hash(_payload(work))
 
 
-def _decode(payload: dict[str, Any]) -> ManagerResponsibility:
+def decode_responsibility(payload: dict[str, Any]) -> ManagerResponsibility:
     values = dict(payload)
     values["scope"] = ManagerWorkScope(**values["scope"])
     values["policy"] = ResponsibilityPolicyBinding(**values["policy"])
@@ -127,7 +127,7 @@ class PostgresManagerResponsibilityRepository(ManagerResponsibilityRepositoryPor
         _uuid(responsibility_id, "responsibility_id")
         with self._access.session(scope, actor) as cur:
             row = self._load(cur, responsibility_id, scope)
-            return _decode(row["payload"]) if row is not None else None
+            return decode_responsibility(row["payload"]) if row is not None else None
 
     @staticmethod
     def _validate_event(
@@ -256,7 +256,7 @@ class PostgresManagerResponsibilityRepository(ManagerResponsibilityRepositoryPor
                         raise ManagerContractConflict(
                             "responsibility command key or retention differs"
                         )
-                    return _decode(replay["snapshot"])
+                    return decode_responsibility(replay["snapshot"])
                 current = self._load(cur, work.responsibility_id, work.scope, lock=True)
                 cur.execute("SELECT statement_timestamp() AS now")
                 if work.updated_at > cur.fetchone()["now"]:
@@ -269,7 +269,7 @@ class PostgresManagerResponsibilityRepository(ManagerResponsibilityRepositoryPor
                     if current is None or epoch is None:
                         raise ManagerContractConflict("responsibility is absent or expired")
                     expected = transition_manager_responsibility(
-                        responsibility=_decode(current["payload"]),
+                        responsibility=decode_responsibility(current["payload"]),
                         scope=work.scope,
                         expected_version=version,
                         expected_stop_epoch=epoch,
@@ -354,6 +354,6 @@ class PostgresManagerResponsibilityRepository(ManagerResponsibilityRepositoryPor
                         saved["expires_at"],
                     ),
                 )
-                return _decode(saved["payload"])
+                return decode_responsibility(saved["payload"])
         except (UniqueViolation, SerializationFailure) as exc:
             raise ManagerContractConflict("responsibility command or identity conflicts") from exc

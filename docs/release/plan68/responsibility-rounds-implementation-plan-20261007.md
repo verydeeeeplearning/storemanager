@@ -25,12 +25,12 @@
 
 ### 1.2 성공 기준
 
-- [ ] 기존 RED 시험 `test/integration/test_manager_responsibility_rounds_pg.py` 3건이 통과합니다.
+- [x] 기존 RED 시험 `test/integration/test_manager_responsibility_rounds_pg.py` 3건이 통과합니다.
 - [ ] 자식 업무가 복사된 head 결정을 가지고, 실제로 K06 재확인을 거쳐 완료되거나 사람에게 인계되는 PG 시험이 통과합니다.
 - [ ] 자식 업무의 원천 자료가 바뀌면 기존 K08-A 재판단이 그 자식 업무의 다음 행동을 다시 고르는 PG 시험이 통과합니다.
 - [ ] 회차 사이에 정책이나 실행 artifact 가 바뀌어 복사한 head 를 선택할 수 없으면, 자식 업무를 조용히 실패시키지 않고 사람 확인으로 넘기는 PG 시험이 통과합니다.
 - [ ] 부모 중지 뒤 다음 tick 에서 새 회차와 새 자식 업무가 생기지 않는 PG 시험이 통과합니다.
-- [ ] DB 가 app 역할의 직접 SQL 로 만든 회차 기록, 자식 업무, 다음 회차 약속을 거절합니다.
+- [x] DB 가 app 역할의 직접 SQL 로 만든 회차 기록, 자식 업무, 다음 회차 약속을 거절합니다.
 - [ ] 회차 소비 단계와 중지 명령이 조립되지 않은 환경에서는 반복 접수가 `accepted` 로 응답하지 않습니다.
 - [ ] 완료선 끝에서 `verify:full` 1회와 해당 브라우저 critical flow(화면을 포함하는 경우)를 실행합니다.
 
@@ -115,23 +115,36 @@
 
 회차 기록 함수의 정상 경로는 claim 에 연결된 회차 run 과 접수자 세션의 proof 가 있어야 실행됩니다. 따라서 Phase 2 RED 는 거절 경로를 확인하고, 정상 경로는 Phase 3 의 tick RED 로 확인합니다. Phase 2 와 3 은 한 커밋으로 묶을 수 있습니다.
 
-- [ ] RED 2.1: PG 계약 시험. app 역할 직접 INSERT 거절(회차 기록, `source_type='manager_responsibility'` 자식 업무, 다음 회차 약속), 같은 회차 재기록은 기존 행 재생, `stop_epoch` 불일치 거절, `ends_at` 이후 약속 거절, 소유자 조회 함수가 사람 세션에서는 행을 주지 않음, heartbeat 가 회차 대기를 셈.
-- [ ] GREEN 2.2: `0172_manager_responsibility_rounds.sql`
-  - `agent_responsibility_rounds`: 시험 열(`responsibility_id`, `case_id`, `ordinal`, `stop_epoch`, `slot_at`)과 `snapshot_id`, `commitment_id`, `next_commitment_id`. UNIQUE 회차 키와 UNIQUE `(tenant, case_id)`, UPDATE·DELETE 거절, RLS.
-  - 자식 업무 결합 지연 제약(0140 `accepted_case_snapshot` 과 같은 모양).
-  - `app.require_wakeup_commitment_binding` 의 responsibility 분기에 다음 회차 경로 추가(0170 본문에서 시작).
-  - 회차 기록 함수(SECURITY DEFINER, 기존 결정 proof 방식 재사용)와 tick 세션 전용 소유자 조회 함수.
+- [x] RED 2.1: PG 계약 시험을 `test_manager_responsibility_rounds_pg.py` 에 추가했습니다(계획의 별도 계약 파일 대신 같은 파일에 두었습니다). 시험 내용은 4가지입니다. 회차 기록이 없는 `source_type='manager_responsibility'` 자식 업무는 commit 때 거절됩니다. app 역할은 회차 기록과 다음 회차 약속을 직접 쓸 수 없습니다. 소유자 조회 함수는 사람 세션에서 거절됩니다. heartbeat 는 due 인 부모 회차를 대기 업무로 셉니다. 기존 3건과 함께 실행한 RED 결과는 7 failed, 1 passed 입니다. 통과한 1건은 미래 예약 시험이며, 회차 단계가 없어도 기존 동작으로 통과합니다.
+  - 계획과 달라진 점: '같은 회차 재기록은 기존 행 재생'은 기록 함수에 두지 않았습니다. 같은 회차를 다시 처리하면 claim 확인 단계가 기록 함수 호출 전에 run 을 끝냅니다(기본 tick 시험의 두 번째 tick). 이 단계를 우회해도 약속이 이미 닫혀 있으므로 기록 함수가 거절합니다. 정상 경로가 닿지 않는 분기를 남기지 않기 위해서입니다.
+  - `stop_epoch` 불일치와 기간 밖 약속 거절은 서명이 유효한 위조 본문 시험 4건으로 확인합니다(다음 slot, 다음 약속 생략, 다른 `stop_epoch`, 없는 자식 업무). 4건 모두 기록 함수가 `42501` 로 거절하고, 회차 기록·자식 업무·약속 변경이 모두 롤백됩니다.
+- [x] GREEN 2.2: `0172_manager_responsibility_rounds.sql`
+  - `agent_responsibility_rounds`: 시험 열(`responsibility_id`, `case_id`, `ordinal`, `stop_epoch`, `slot_at`)과 `snapshot_id`, `commitment_id`, `next_commitment_id`, `run_id`. UNIQUE 회차 키, UNIQUE `(tenant, case_id)`, UNIQUE `(tenant, commitment_id)`, UPDATE·DELETE 거절, FORCE RLS. INSERT 권한은 `manager_decision_writer` 에만 있습니다.
+  - 자식 업무 결합 지연 제약 `responsibility_round_case`(0140 `accepted_case_snapshot` 과 같은 모양). 회차 기록의 `case_id`, 매장, 회차 키 `source_ref`, `goal_ref`, 검토의 업무·capability 가 모두 일치해야 합니다.
+  - `app.require_wakeup_commitment_binding` 의 responsibility 분기에 다음 회차 경로를 추가했습니다(0170 본문에서 시작). 다음 약속은 같은 트랜잭션에서 기록한 회차가 이름을 적은 약속이어야 하고, due 는 그 회차 slot 에 주기를 더한 값이어야 합니다.
+  - 회차 기록 함수 `app.append_manager_responsibility_round`(SECURITY DEFINER, 기존 결정 proof 방식 재사용, `search_path` 에 `pg_temp` 포함). slot, 다음 slot, 회차 키, 자식 업무 존재를 본문 값이 아니라 검토 schedule 에서 다시 계산해 확인합니다.
+  - tick 세션 전용 소유자 조회 함수 `app.manager_responsibility_round_owner`(0153 `manager_recheck_owner` 와 같은 모양).
   - `app.record_manager_worker_heartbeat` 대기 목록에 `responsibility_round` 추가(0154 본문에서 시작).
-- [ ] REFACTOR 2.3: 다시 정의한 함수마다 직전 정의와 diff 해서 의도한 차이만 있는지 계획서 Notes 에 기록.
-- [ ] 품질 게이트: PG 계약 시험, 다시 정의한 함수의 기존 호출 시험, 하네스 마이그레이션 센서.
+- [x] REFACTOR 2.3: 다시 정의한 함수 2개를 직전 정의와 diff 했습니다. `require_wakeup_commitment_binding` 은 0170 대비 responsibility 분기만 다릅니다(첫 약속 조건은 `supersedes_id IS NULL` 경로로 그대로 두고, 다음 약속 경로를 추가). `record_manager_worker_heartbeat` 는 0154 대비 purpose 목록 1줄만 다릅니다.
+- [x] 품질 게이트: 최종 코드 기준으로 회차 PG 14건을 포함한 영향 PG 22개 파일 227 passed 입니다. 이 목록에는 다시 정의한 함수의 기존 호출 시험(K06 재확인, K08-A 재판단, wakeup claim·복구, heartbeat)이 들어 있습니다. `test/harness` 는 733 passed, 3 failed 이며, 실패 3건은 Notes 의 기존 실패와 같습니다.
 
 ### Phase 3: 기본 tick 회차 소비
 **Goal**: 기존 RED 3건을 통과시킵니다.
 
-- [ ] RED 3.1: 기존 RED 3건(이미 있음). 추가로 회차 run 이 link 전에 worker 가 죽어도 같은 run 으로 회수, 기간 마지막 회차는 다음 약속 없이 현재 약속을 consumed 로 닫음.
-- [ ] GREEN 3.2: 회차 대상 해석기(소유자 조회 → 현재 멤버십 재확인 → 사람 세션으로 snapshot 읽기), `round` run 생성기(멱등 키 `manager-wakeup:{commitment}:round`), handover(claim 만 attention), 회차 consumer(한 트랜잭션에서 자식 업무, 회차 기록, 다음 약속, claim `done`), `runtime.py` 조립과 driver 분기, private context 확인 함수, tick 보고 항목.
-- [ ] REFACTOR 3.3: K06 consumer 의 `_before_apply` 규칙과 중복되는 부분을 공용 함수로 추출(필요한 경우만).
-- [ ] 품질 게이트: 회차 PG, K06·K08-A·wakeup claim 영향 회귀, `verify:static`.
+- [x] RED 3.1: 기존 RED 3건과 기간 마지막 회차 시험(다음 약속 없이 현재 약속을 consumed 로 닫음)은 GREEN 전에 실패를 확인했습니다. link 전에 worker 가 죽는 시험(같은 run 으로 회수)은 GREEN 뒤에 추가했고 처음 실행에서 통과했습니다. 따라서 이 시험은 RED 를 거치지 않았습니다. 같은 모양의 K06 시험(`test_manager_wakeup_recovery_pg.py`)을 옮겨 왔으며, 실패 단계는 `PostgresManagerWakeupClaims.link` 에서 `BaseException` 으로 tick 을 멈추는 방식입니다.
+- [x] GREEN 3.2: 다음 파일로 구현했습니다.
+  - 도메인: `ResponsibilityRound.next_commitment_id`(회차마다 고정되는 다음 약속 ID, 단위 시험 1건 RED 확인 뒤 GREEN).
+  - 포트: `ManagerWakeupTargetPort`·`ManagerWakeupRunPort` 를 대상 타입에 대해 일반화하고 `ResponsibilityRoundTarget` 을 추가했습니다. 기존 `ManagerRecheck*Port` 이름은 그대로 둡니다. `ConsumeManagerWakeups` 는 대상 타입을 type parameter 로 받습니다.
+  - 저장: `manager_responsibility_round_store.py` 에 회차 대상 해석기(소유자 조회, 현재 멤버십 재확인, 사람 세션으로 snapshot 읽기), handover(claim 만 attention), 회차 반영(claim 확인 단계, 접수자 세션 트랜잭션 하나에서 자식 업무 생성·서명 회차 기록·claim `done`)을 두었습니다. 서명은 `PostgresManagerDecisionRepository.record_responsibility_round_in_transaction` 이 기존 `_commit` proof 로 만듭니다.
+  - runtime: `manager_round_runs.py`(멱등 키 `manager-wakeup:{commitment}:round`), `manager_round_consumer.py`, `require_private_round_context`(K06 재확인과 공용 검사 함수 `_model_free_profile` 사용), 정책 제공자의 `round` stage 무위임 처리, `runtime.py` 조립과 driver 분기, tick 보고 키 `manager_rounds_configured`.
+  - 시험 정리 목록 `test/conftest.py` 의 `_DB_TABLES` 에 새 표를 추가했습니다.
+- [x] 독립 검증(verify 하위 에이전트)의 발견 사항 가운데 4건을 이 커밋에서 고쳤습니다.
+  - F4: link 전에 worker 가 죽은 뒤 재claim 단계에서 접수자의 권한 상실이 확인되면, claim 은 `run_id` 없이 attention 이 됩니다. 이때 남은 회차 run 이 `InvalidValue` 로 실패했습니다(K06 재확인은 정상 종료). claim 확인 단계가 `run_id` 없는 attention claim 을 '닫힘'으로 끝내도록 고쳤습니다. 시험 `test_an_unlinked_round_run_ends_quietly_after_its_acceptor_lost_access` 로 RED(run `failed`)를 확인한 뒤 고쳤습니다.
+  - F6: 접수자 세션 안에서 검토를 읽지 못하면 run 이 실패하고, 나중에 `run_ended_unapplied` 로 넘어갔습니다. 이제 쓰기 트랜잭션 전에 권한과 검토 읽기를 확인하고, 실패하면 같은 run 에서 `owner_access_lost` 로 넘깁니다.
+  - F3: 회차 트랜잭션이 약속을 먼저 잠그고 기록 함수가 부모를 나중에 잠가, Phase 5 중지(부모 다음 약속)와 순서가 반대였습니다. 회차 트랜잭션이 부모를 `FOR SHARE OF r` 로 먼저 잠그도록 바꿨습니다.
+  - L1: Python 은 `clock_timestamp()` 로, 기록 함수는 그보다 뒤의 `clock_timestamp()` 로 회차를 골라 slot 경계에서 서로 다른 회차를 고를 수 있었습니다. 두 쪽 모두 `transaction_timestamp()` 를 쓰도록 바꿨습니다.
+- [x] REFACTOR 3.3: K06 consumer 의 `_before_apply` 를 공용 함수로 추출하지 않았습니다. 재확인, 재판단, 회차의 claim 확인 단계는 닫는 방식이 서로 다릅니다(재확인 결과 표, 재판단 결과 표, 회차는 결과 표 없이 claim 만). 따라서 공용 함수로 묶으면 분기 인자가 늘어납니다. 단순화 하위 에이전트의 제안 14건 가운데 새 코드만 바꾸는 7건을 적용했습니다(P2 tick wakeup 단계 반복문, P5 포트의 PEP 695 문법, P6·P7 model-free 단계 표 `MODEL_FREE_STAGES` 1곳 관리와 위임 목적 변수 1개, P9 모듈 전용 함수 이름, P10 결과 값 분기, P12 K06 단계 조건 1번 검사). 기존 K06·K08-A 코드를 함께 바꾸는 4건(P1 조립 helper, P3·P4 claim 확인 공용화, P11 반환 타입 별칭)은 이 기능과 무관한 PG 시험을 다시 돌려야 하므로 별도 리팩터로 남깁니다. 나머지 3건(P8, P13, P14)은 효과가 작아 적용하지 않았습니다.
+- [x] 품질 게이트: 최종 코드 기준으로 영향 PG 22개 파일 227 passed(회차 PG 14건 포함), 관련 단위 시험과 Clean Architecture 센서 220 passed 입니다. `verify:static` 과 같은 명령(`uv lock --check`, 전체 ruff check·format, 전체 mypy 763 files)도 모두 통과했습니다. 처음 실행에서는 새 단위 시험 파일의 import 순서 1건이 걸려 고쳤습니다.
 
 ### Phase 4: 자식 업무의 head 결정과 재확인·재판단(마이그레이션 0173)
 **Goal**: 자식 업무가 복사된 head 결정을 가지고 기존 K06 재확인과 K08-A 재판단 경로로 구동됩니다.
@@ -146,6 +159,8 @@
 **Goal**: 점주가 부모 책임을 조회하고 중지할 수 있습니다.
 
 - [ ] RED 5.1: 조회 DTO 의 다음 확인은 원장 active 약속 기준, 회차와 자식 업무 목록, 고정 범위 안내 키, 준비 상태. 중지 CAS(버전 불일치 409), 중지 뒤 tick 에서 새 회차 없음, 중지와 회차 처리 경합에서 한쪽만 성공, 재개 요청 거절, 다른 매장·권한 없는 사용자 거절.
+  - Phase 2·3 검증에서 넘어온 항목(F2): 회차 claim 이 attention 이 되면(접수자 권한 상실, 회차 run 실패) 부모의 약속은 active 로 남고 새 회차가 열리지 않습니다. 지금은 이 상태가 사용자에게 보이지 않습니다. 따라서 조회 DTO 와 화면은 현재 회차가 사람 확인 상태이고 그 사유가 무엇인지 보여 줘야 하며, 그 상태에서도 중지가 동작해야 합니다. 권한을 되찾은 뒤 자동으로 다시 시도할지, 사람이 다시 접수해야 하는지는 Phase 5 계획 때 사용자 결정을 받습니다.
+  - Phase 2·3 검증에서 넘어온 항목(F5): app 역할은 0145 의 UPDATE 권한으로 부모의 active 회차 약속을 직접 닫을 수 있습니다. 이 경우 새 약속을 만들 수 없으므로 반복 책임이 멈추기만 합니다. 중지 명령을 설계할 때 부모 약속을 닫는 쓰기를 서명된 함수로만 허용할지 함께 정합니다.
 - [ ] GREEN 5.2: `0174_manager_responsibility_stop.sql`(fence·상태 CHECK·감사 트리거를 접수 부모의 중지에 한해 넓힘, 최신 본문에서 시작), 중지 use case, 조회·명령 API, OpenAPI 재생성.
 - [ ] 품질 게이트: API·PG 시험, 반복 접수 PG 회귀(같은 감사 트리거를 씁니다), `verify:static`.
 
@@ -183,9 +198,15 @@
 ## 8. 진행 기록
 
 - Phase 1: 100%
-- Phase 2~7: 0%
+- Phase 2: 100%
+- Phase 3: 100%
+- Phase 4~7: 0%
 
 ## 9. Notes
 
 - 이미 있는 하네스 실패(HEAD 6b70a39f): env 키 parity, 보안 기준선 11% 차이, 이진 자산 25.34MB. 앞의 것은 Phase 6 에서 고치고, 뒤의 두 가지는 사용자 결정이 필요합니다([P1 계획서](p1-reassess-binding-restore-plan-20261007.md) 7절).
-- 회차 RED 실행 로그의 `checkpoint retention sweep failed ...: UndefinedTable` 경고는 Phase 3 에서 원인을 확인합니다.
+- Phase 2·3 뒤 보안 기준선 차이는 12%(실측 950건, 기준 846건)입니다. 이번 변경이 security 표지 시험을 추가해 실측 수가 늘었습니다. 같은 기존 실패이며, 기준선을 다시 고정할지는 Phase 7 전에 사용자 결정을 받습니다.
+- `checkpoint retention sweep failed ...: UndefinedTable` 경고의 원인을 확인했습니다. 보존 정리 함수는 LangGraph saver 표(`checkpoints`, `checkpoint_writes`, `checkpoint_blobs`)를 읽습니다(`src/infrastructure/runtime/checkpoint_retention.py:78-86`). 그런데 시험용 새 schema 에는 saver `setup()` 이 만드는 이 표가 없습니다(`test/conftest.py` 의 `_RUNTIME_DB_TABLES` 설명). 같은 경고가 이 작업 전의 Mac 증거 로그(`evidence/design-audit-handoff-20261007/phases/recurringround-red1/run.txt`)에도 있습니다. 따라서 회차 변경이 만든 결함이 아니라 시험 환경 조건입니다. 다만 이 경고는 tick 보고의 `errors` 에 `checkpoint-retention:` 표지를 남기므로, 그 tick 은 heartbeat 성공으로 기록되지 않습니다.
+- Phase 5 중지 구현 때 지킬 순서: 회차 트랜잭션은 부모를 `FOR SHARE` 로 먼저 잠그고, 그 다음 현재 약속을 `FOR UPDATE` 로 잠급니다(F3 수정 뒤). 중지 명령도 부모를 먼저 잠그고 갱신한 뒤 active 약속을 새 statement 로 취소해야 합니다. 그렇지 않으면 교착이 생기거나, 회차가 같은 순간에 만든 다음 약속을 중지가 놓칠 수 있습니다. Phase 5 의 경합 시험으로 확인합니다.
+- 독립 검증의 F1(0139 의 결정 proof 검증 함수 `search_path` 에 `pg_temp` 가 없음)은 이번 변경 전부터 있던 정의이며, 별도 작업으로 분리한 `pg_temp` 전수 점검의 범위입니다.
+- 회차 기록 함수는 `round_id` 를 다시 계산하지 않습니다. DB 에 uuid v5 함수가 없기 때문입니다. 회차의 중복은 회차 키 UNIQUE 와 `commitment_id` UNIQUE 가 막으므로, `round_id` 는 서명된 접수자 세션이 정하는 식별자로 둡니다.

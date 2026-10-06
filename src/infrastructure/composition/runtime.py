@@ -1097,6 +1097,9 @@ class ManagerMessageRuntime:
     # PLAN68 K08-A: both None unless MANAGER_REASSESSMENT_ENABLED and the K06 stage exists.
     reassess_for: Callable[[Any, Any, Any], Any] | None = None
     reassessment_pass: Callable[[str], ManagerWakeupPassReport] | None = None
+    # PLAN68 rounds: both None unless MANAGER_RESPONSIBILITIES_ENABLED and the K06 stage exists.
+    round_for: Callable[[Any, Any, Any], Any] | None = None
+    round_pass: Callable[[str], ManagerWakeupPassReport] | None = None
     # PLAN68 K07: None unless MANAGER_SOURCE_EVENTS_ENABLED and the K06 stage is assembled.
     source_event_pass: Callable[[str], ManagerSourceEventPassReport] | None = None
     # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
@@ -1223,8 +1226,10 @@ def build_manager_message_runtime(
     recheck_for, wakeup_pass = _build_manager_wakeups(
         app_factory, runs=runs, sources=sources, salt_version=salt_version, worker_id=worker_id
     )
-    reassess_for, reassessment_pass = (
-        _build_manager_reassessments(
+    # PLAN68 K08-A, responsibility rounds and K07 are assembled only beside the K06 stage.
+    reassess_for = reassessment_pass = round_for = round_pass = source_event_pass = None
+    if wakeup_pass is not None:
+        reassess_for, reassessment_pass = _build_manager_reassessments(
             app_factory,
             runs=runs,
             sources=sources,
@@ -1234,9 +1239,14 @@ def build_manager_message_runtime(
             salt_version=salt_version,
             worker_id=worker_id,
         )
-        if wakeup_pass is not None
-        else (None, None)
-    )
+        round_for, round_pass = _build_manager_responsibility_rounds(
+            app_factory,
+            runs=runs,
+            decisions=decisions,
+            salt_version=salt_version,
+            worker_id=worker_id,
+        )
+        source_event_pass = _build_manager_source_events(app_factory, worker_id=worker_id)
     return ManagerMessageRuntime(
         staged_admission=admission,
         intake_for=intake,
@@ -1246,11 +1256,9 @@ def build_manager_message_runtime(
         wakeup_pass=wakeup_pass,
         reassess_for=reassess_for,
         reassessment_pass=reassessment_pass,
-        source_event_pass=(
-            _build_manager_source_events(app_factory, worker_id=worker_id)
-            if wakeup_pass is not None
-            else None
-        ),
+        round_for=round_for,
+        round_pass=round_pass,
+        source_event_pass=source_event_pass,
         record_heartbeat=_heartbeat_recorder(),
     )
 
@@ -1427,6 +1435,59 @@ def _build_manager_reassessments(
     return ManagerReassessConsumer(store=store, reassess=use_case), stage.run
 
 
+def _build_manager_responsibility_rounds(
+    app_factory: Callable[[], Any],
+    *,
+    runs: Any,
+    decisions: Any,
+    salt_version: str,
+    worker_id: str,
+) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
+    """PLAN68 반복 책임 회차의 claim 단계와 회차 consumer 를 조립한다.
+
+    🔒 `MANAGER_RESPONSIBILITIES_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 부모의 due
+       약속은 원장에 남고, 자식 업무는 생기지 않는다.
+    """
+    if not parts._flag_enabled("MANAGER_RESPONSIBILITIES_ENABLED"):
+        return None, None
+    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
+    from src.domain.entities.wakeup_commitment import RESPONSIBILITY_ROUND
+    from src.infrastructure.persistence.manager_case_repository import (
+        PostgresManagerCaseRepository,
+    )
+    from src.infrastructure.persistence.manager_responsibility_round_store import (
+        PostgresResponsibilityRoundHandover,
+        PostgresResponsibilityRounds,
+        PostgresResponsibilityRoundTargets,
+    )
+    from src.infrastructure.persistence.manager_wakeup_store import PostgresManagerWakeupClaims
+    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+    from src.infrastructure.runtime.manager_round_consumer import ManagerRoundConsumer
+    from src.infrastructure.runtime.manager_round_runs import PostgresManagerRoundRuns
+
+    stage = ConsumeManagerWakeups(
+        claims=PostgresManagerWakeupClaims(app_factory, purpose=RESPONSIBILITY_ROUND),
+        targets=PostgresResponsibilityRoundTargets(app_factory),
+        runs=PostgresManagerRoundRuns(runs, salt_version=salt_version),
+        handover=PostgresResponsibilityRoundHandover(app_factory),
+        owner=f"{worker_id}:rounds:{uuid.uuid4().hex[:12]}",
+        lease_seconds=config._bounded_int_env(
+            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
+        ),
+        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
+        max_attempts=config._bounded_int_env(
+            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
+        ),
+    )
+    rounds = PostgresResponsibilityRounds(
+        app_factory,
+        cases=PostgresManagerCaseRepository(app_factory),
+        ledger=PostgresWakeupLedger(app_factory),
+        decisions=decisions,
+    )
+    return ManagerRoundConsumer(rounds=rounds), stage.run
+
+
 def _build_manager_source_events(
     app_factory: Callable[[], Any], *, worker_id: str
 ) -> Callable[[str], ManagerSourceEventPassReport] | None:
@@ -1582,6 +1643,7 @@ def build_agent_tick_driver(
     manager_plan_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_recheck_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_reassess_for: Callable[[Any, Any, Any], Any] | None = None,
+    manager_round_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1672,6 +1734,15 @@ def build_agent_tick_driver(
                     )
                 require_private_reassess_context(ctx)
                 return manager_reassess_for(ctx, claimed, scope)
+            if manager_stage == "round":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_private_round_context,
+                )
+
+                if manager_round_for is None:
+                    raise InvalidValue("manager round run requires its actual round consumer")
+                require_private_round_context(ctx)
+                return manager_round_for(ctx, claimed, scope)
             if manager_stage == "plan":
                 from src.infrastructure.runtime.manager_instructions import (
                     require_private_plan_context,
@@ -2532,6 +2603,7 @@ def _build_default_agent_driver(
         manager_plan_for=manager.plan_for if manager else None,
         manager_recheck_for=manager.recheck_for if manager else None,
         manager_reassess_for=manager.reassess_for if manager else None,
+        manager_round_for=manager.round_for if manager else None,
     )
 
 
@@ -2993,6 +3065,7 @@ def build_tick_runtime(
         reassessment_pass = (
             manager_messages.reassessment_pass if manager_messages is not None else None
         )
+        round_pass = manager_messages.round_pass if manager_messages is not None else None
         source_event_pass = (
             manager_messages.source_event_pass if manager_messages is not None else None
         )
@@ -3029,25 +3102,22 @@ def build_tick_runtime(
                     errors.append(marker)
 
         def _manager_wakeups(tid: str) -> None:
-            # PLAN68 K06: due 회차를 claim 하고 재확인 run 을 만든다. 모델을 부르지 않으며,
-            # 같은 tick 의 run_tick 이 그 run 을 구동해 결과를 반영한다.
-            if wakeup_pass is not None:
-                _manager_pass(
-                    tid,
-                    wakeup_pass,
-                    name="wakeup",
-                    outcomes=manager_wakeup_outcomes,
-                    pass_errors=manager_wakeup_errors,
-                )
-            # PLAN68 K08-A: 재판단 약속도 같은 단계 규칙으로 claim 하고 run 을 만든다.
-            if reassessment_pass is not None:
-                _manager_pass(
-                    tid,
-                    reassessment_pass,
-                    name="reassessment",
-                    outcomes=manager_wakeup_outcomes,
-                    pass_errors=manager_wakeup_errors,
-                )
+            # PLAN68 K06 재확인, K08-A 재판단, 반복 책임 회차는 같은 단계 규칙으로 due 회차를
+            # claim 하고 run 을 만든다. 모델을 부르지 않으며, 같은 tick 의 run_tick 이 그 run 을
+            # 구동해 결과를 반영한다.
+            for name, stage_pass in (
+                ("wakeup", wakeup_pass),
+                ("reassessment", reassessment_pass),
+                ("round", round_pass),
+            ):
+                if stage_pass is not None:
+                    _manager_pass(
+                        tid,
+                        stage_pass,
+                        name=name,
+                        outcomes=manager_wakeup_outcomes,
+                        pass_errors=manager_wakeup_errors,
+                    )
 
         def _manager_source_events(tid: str) -> None:
             # PLAN68 K07: 저장과 같은 commit 에 남은 원천 영수증을 업무별 사건으로 기록하고,
@@ -3346,6 +3416,7 @@ def build_tick_runtime(
             "manager_message_errors": manager_message_errors,
             "manager_wakeups_configured": wakeup_pass is not None,
             "manager_reassessments_configured": reassessment_pass is not None,
+            "manager_rounds_configured": round_pass is not None,
             "manager_wakeup_outcomes": manager_wakeup_outcomes,
             "manager_wakeup_errors": manager_wakeup_errors,
             "manager_source_events_configured": source_event_pass is not None,
