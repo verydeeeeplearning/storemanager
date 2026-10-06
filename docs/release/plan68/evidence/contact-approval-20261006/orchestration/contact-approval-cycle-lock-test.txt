@@ -1,0 +1,22 @@
+
+def test_current_cycle_writer_cannot_make_case_first_approval_wait(staged_contact, admin_conn_factory):
+    from concurrent.futures import ThreadPoolExecutor
+    from time import monotonic, sleep
+
+    item = staged_contact
+    with admin_conn_factory() as writer:
+        writer.execute('SELECT id FROM schedule_cycles WHERE tenant_id=%s AND id=%s FOR UPDATE',
+                       (item.owner.tenant_id, item.cycle))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            deciding = pool.submit(approve, item)
+            try:
+                deadline = monotonic() + 2
+                while monotonic() < deadline and not deciding.done():
+                    sleep(.01)
+                assert deciding.done(), 'Case-first approval must refuse a held cycle, not wait behind a cycle-first employee writer'
+                response = deciding.result(timeout=5)
+                assert response.status_code == 409, response.text
+            finally:
+                writer.rollback()
+    assert item.admin.execute('SELECT status FROM approval_requests').fetchone()['status'] == 'pending'
+    assert item.admin.execute('SELECT count(*) AS n FROM outbox').fetchone()['n'] == 0

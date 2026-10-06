@@ -37,6 +37,9 @@ from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalProcessor,
     manager_contact_preview_from_approval,
 )
+from src.infrastructure.persistence.manager_contact_preparations import (
+    PostgresManagerContactPreparations,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.schedule_approval import (
     ScheduleApprovalStale,
@@ -113,13 +116,19 @@ class PostgresProductApprovalService:
         self,
         conn_factory: ConnFactory,
         *,
+        manager_contact_owner: PostgresManagerContactPreparations | None = None,
         manager_contact_review_guard: Callable[
             [Any, ProductIdentity, ManagerContactApprovalPreview], None
         ]
         | None = None,
     ) -> None:
+        if manager_contact_owner is not None and not isinstance(
+            manager_contact_owner, PostgresManagerContactPreparations
+        ):
+            raise PermissionDenied("contact review needs the actual current-source owner")
         self._connect = conn_factory
         self._manager_contact_review_guard = manager_contact_review_guard
+        self._manager_contact_owner = manager_contact_owner
 
     def stage(self, identity: ProductIdentity, action: ProductAction) -> StagedProductAction:
         """Persist a non-effectful product proposal; never create a run or outbox job."""
@@ -330,11 +339,16 @@ class PostgresProductApprovalService:
                             row, tenant_id=identity.tenant_id
                         )
                         if contact_preview is not None:
-                            if self._manager_contact_review_guard is None:
+                            if self._manager_contact_owner is not None:
+                                self._manager_contact_owner.validate_review_in_transaction(
+                                    cur, identity, str(row["id"]).removeprefix("approval:")
+                                )
+                            elif self._manager_contact_review_guard is not None:
+                                self._manager_contact_review_guard(cur, identity, contact_preview)
+                            else:
                                 raise PermissionDenied(
                                     "current contact review guard is unavailable"
                                 )
-                            self._manager_contact_review_guard(cur, identity, contact_preview)
                             row["manager_contact_preview"] = contact_preview.to_payload()
                             row["execute_before"] = contact_preview.review_expires_at.isoformat()
                             row["review_state"] = "ready"
@@ -410,7 +424,7 @@ class PostgresProductApprovalService:
                 contact_preview = manager_contact_preview_from_approval(
                     approval, tenant_id=identity.tenant_id
                 )
-                if contact_preview is not None:
+                if contact_preview is not None and self._manager_contact_owner is None:
                     if self._manager_contact_review_guard is None:
                         raise PermissionDenied(
                             "manager contact approval requires a configured current source guard"
@@ -434,7 +448,11 @@ class PostgresProductApprovalService:
                     "schedule approval inputs changed; create a new draft and approval"
                 ) from exc
 
-        processor = PostgresApprovalProcessor(self._connect)
+        processor = PostgresApprovalProcessor(
+            self._connect,
+            manager_contact_owner=self._manager_contact_owner,
+            manager_contact_reviewer=identity if self._manager_contact_owner is not None else None,
+        )
         try:
             if decision == "approve":
                 processor.approve(

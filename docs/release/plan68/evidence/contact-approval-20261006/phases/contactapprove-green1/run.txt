@@ -1,0 +1,253 @@
+EEEE....                                                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_default_reviewer_lists_only_exact_current_public_inquiry[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_product_approval_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_default_reviewer_lists_only_exact_current_public_inquiry[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:144: in accepted_case
+    client = _api(env, monkeypatch)
+             ^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:115: in _api
+    return TestClient(create_app(product_identity_resolver=lambda _token: owner))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/main.py:322: in create_app
+    product_approval_service = build_product_approval_service()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def build_product_approval_service() -> object | None:
+        """HITL approval queue + atomic resume/reject service."""
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        import psycopg
+    
+        from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+    
+        connect = lambda: psycopg.connect(dsn)
+>       schedules = PostgresScheduleService(connect)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+E       NameError: name 'PostgresScheduleService' is not defined
+
+src/infrastructure/composition/parts.py:362: NameError
+_ ERROR at setup of test_normal_http_approval_resumes_once_through_the_existing_nonce_owner[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_product_approval_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_normal_http_approval_resumes_once_through_the_existing_nonce_owner[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:144: in accepted_case
+    client = _api(env, monkeypatch)
+             ^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:115: in _api
+    return TestClient(create_app(product_identity_resolver=lambda _token: owner))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/main.py:322: in create_app
+    product_approval_service = build_product_approval_service()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def build_product_approval_service() -> object | None:
+        """HITL approval queue + atomic resume/reject service."""
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        import psycopg
+    
+        from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+    
+        connect = lambda: psycopg.connect(dsn)
+>       schedules = PostgresScheduleService(connect)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+E       NameError: name 'PostgresScheduleService' is not defined
+
+src/infrastructure/composition/parts.py:362: NameError
+_ ERROR at setup of test_new_current_source_fact_redacts_the_review_and_blocks_atomic_approval[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_product_approval_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_new_current_source_fact_redacts_the_review_and_blocks_atomic_approval[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:144: in accepted_case
+    client = _api(env, monkeypatch)
+             ^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:115: in _api
+    return TestClient(create_app(product_identity_resolver=lambda _token: owner))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/main.py:322: in create_app
+    product_approval_service = build_product_approval_service()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def build_product_approval_service() -> object | None:
+        """HITL approval queue + atomic resume/reject service."""
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        import psycopg
+    
+        from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+    
+        connect = lambda: psycopg.connect(dsn)
+>       schedules = PostgresScheduleService(connect)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+E       NameError: name 'PostgresScheduleService' is not defined
+
+src/infrastructure/composition/parts.py:362: NameError
+_ ERROR at setup of test_real_stop_after_approval_cancels_unstarted_linked_saga_and_resume[contact_source0] _
+
+fixturedef = <FixtureDef argname='contact_source' scope='function' baseid='test/integration/test_manager_contact_product_approval_pg.py'>
+request = <SubRequest 'contact_source' for <Function test_real_stop_after_approval_cancels_unstarted_linked_saga_and_resume[contact_source0]>>
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+>               return (yield)
+                        ^^^^^
+
+.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/integration/test_manager_contact_source_transaction_pg.py:61: in contact_source
+    client, case_id = accepted_case(env, runner, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:144: in accepted_case
+    client = _api(env, monkeypatch)
+             ^^^^^^^^^^^^^^^^^^^^^^
+test/integration/test_manager_recheck_tick_e2e_pg.py:115: in _api
+    return TestClient(create_app(product_identity_resolver=lambda _token: owner))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/infrastructure/api/main.py:322: in create_app
+    product_approval_service = build_product_approval_service()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def build_product_approval_service() -> object | None:
+        """HITL approval queue + atomic resume/reject service."""
+        dsn = config.state_db_dsn()
+        if not dsn:
+            return None
+        import psycopg
+    
+        from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+    
+        connect = lambda: psycopg.connect(dsn)
+>       schedules = PostgresScheduleService(connect)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+E       NameError: name 'PostgresScheduleService' is not defined
+
+src/infrastructure/composition/parts.py:362: NameError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+3.09s setup    test/integration/test_manager_contact_product_approval_pg.py::test_default_reviewer_lists_only_exact_current_public_inquiry[contact_source0]
+2.43s setup    test/integration/test_manager_contact_product_approval_pg.py::test_new_current_source_fact_redacts_the_review_and_blocks_atomic_approval[contact_source0]
+2.34s setup    test/integration/test_manager_contact_product_approval_pg.py::test_normal_http_approval_resumes_once_through_the_existing_nonce_owner[contact_source0]
+2.32s setup    test/integration/test_manager_contact_product_approval_pg.py::test_real_stop_after_approval_cancels_unstarted_linked_saga_and_resume[contact_source0]
+
+(6 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR test/integration/test_manager_contact_product_approval_pg.py::test_default_reviewer_lists_only_exact_current_public_inquiry[contact_source0]
+ERROR test/integration/test_manager_contact_product_approval_pg.py::test_normal_http_approval_resumes_once_through_the_existing_nonce_owner[contact_source0]
+ERROR test/integration/test_manager_contact_product_approval_pg.py::test_new_current_source_fact_redacts_the_review_and_blocks_atomic_approval[contact_source0]
+ERROR test/integration/test_manager_contact_product_approval_pg.py::test_real_stop_after_approval_cancels_unstarted_linked_saga_and_resume[contact_source0]
+4 passed, 1 warning, 4 errors in 11.26s
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d8da1f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x10d8da1f0>:
+Traceback (most recent call last):
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/pool.py", line 126, in __del__
+  File "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/.venv/lib/python3.14/site-packages/psycopg_pool/_acompat.py", line 152, in gather
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

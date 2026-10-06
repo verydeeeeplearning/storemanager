@@ -20,7 +20,9 @@ from src.domain.entities.manager_next_action import ManagerActionAdmission, Next
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerRepositoryActor
-from src.domain.services.manager_contact_delivery import inquiry_steps
+from src.domain.services.approval_proposal_identity import AGENT_PROPOSER_ACTOR_ID
+from src.domain.services.manager_contact_delivery import INQUIRY_POLICY_TOOL, inquiry_steps
+from src.domain.services.manager_contact_markers import is_manager_contact_approval
 from src.domain.services.manager_contact_preview import (
     ContactScope,
     ContactSenderKind,
@@ -98,13 +100,23 @@ class PostgresManagerContactPreparations:
         vacancy = cur.fetchone()
         if vacancy is None:
             raise InvalidValue("contact vacancy is unavailable in the selected store")
-        cur.execute(
-            "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
-            "AND week_start<=timezone(timezone,%s)::date "
-            "AND week_start+6>=timezone(timezone,%s)::date FOR UPDATE",
-            (scope.tenant_id, scope.store_id, vacancy["shift_start_at"], vacancy["shift_start_at"]),
-        )
-        cycle = cur.fetchone()
+        # Existing employee writers hold the cycle before their common Case.
+        # Refuse a held cycle while owning our source Case; never invert that wait.
+        try:
+            cur.execute(
+                "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+                "AND week_start<=timezone(timezone,%s)::date "
+                "AND week_start+6>=timezone(timezone,%s)::date FOR UPDATE NOWAIT",
+                (
+                    scope.tenant_id,
+                    scope.store_id,
+                    vacancy["shift_start_at"],
+                    vacancy["shift_start_at"],
+                ),
+            )
+            cycle = cur.fetchone()
+        except LockNotAvailable as exc:
+            raise ManagerContractConflict("contact schedule inputs are changing") from exc
         if cycle is None or cycle["status"] == "cancelled":
             raise ManagerContractConflict("contact requires a current schedule cycle")
         if contact.window_end > vacancy["shift_start_at"]:
@@ -304,10 +316,10 @@ class PostgresManagerContactPreparations:
         self._validate_row(row, source, vacancy, cycle, watermark, db_now(cur))
         return dict(row)
 
-    def lock_case_for_run_in_transaction(
+    def _linked_preparation_for_run(
         self, cur: Any, *, tenant_id: str, run_id: str
     ) -> dict[str, Any]:
-        """Immutable link lookup, then Case-first prefix before approval/outbox locks."""
+        """Read the immutable run link before acquiring any mutable execution row."""
         cur.execute(
             "SELECT p.*,r.runtime_identity,r.capability,r.execution_mode,"
             "r.store_id AS run_store_id "
@@ -329,6 +341,13 @@ class PostgresManagerContactPreparations:
             or frozen.get("actor_id") != str(prepared["prepared_by"])
         ):
             raise PermissionDenied("contact run frozen authority differs")
+        return dict(prepared)
+
+    def lock_case_for_run_in_transaction(
+        self, cur: Any, *, tenant_id: str, run_id: str
+    ) -> dict[str, Any]:
+        """Case-first prefix before approval, run and outbox locks."""
+        prepared = self._linked_preparation_for_run(cur, tenant_id=tenant_id, run_id=run_id)
         cur.execute(
             "SELECT case_id FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
             "AND case_id=%s FOR UPDATE",
@@ -352,6 +371,117 @@ class PostgresManagerContactPreparations:
                 str(prepared["store_id"]),
             ),
             preparation_id=str(prepared["id"]),
+        )
+
+    def _reviewer_actor(
+        self, cur: Any, reviewer: ProductIdentity, prepared: Any
+    ) -> ManagerRepositoryActor:
+        self._schedules._require_write(reviewer)
+        if reviewer.tenant_id != str(prepared["tenant_id"]) or (
+            reviewer.store_id is not None and reviewer.store_id != str(prepared["store_id"])
+        ):
+            raise PermissionDenied("contact reviewer differs from the current store scope")
+        cur.execute(
+            "SELECT id,statement_timestamp() AS authenticated_at FROM tenant_memberships "
+            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
+            "ORDER BY id LIMIT 1 FOR SHARE",
+            (reviewer.tenant_id, reviewer.actor_id, reviewer.role),
+        )
+        member = cur.fetchone()
+        if member is None:
+            raise PermissionDenied("contact reviewer's current membership is unavailable")
+        actor = ManagerRepositoryActor(
+            reviewer.tenant_id,
+            reviewer.actor_id,
+            "human",
+            f"membership:{member['id']}",
+            member["authenticated_at"],
+            0,
+        )
+        self._access.bind_in_transaction(
+            cur, ManagerWorkScope(reviewer.tenant_id, str(prepared["store_id"])), actor
+        )
+        return actor
+
+    def lock_case_for_approval_in_transaction(
+        self, cur: Any, *, tenant_id: str, approval_id: str, reviewer: ProductIdentity | None
+    ) -> bool:
+        cur.execute(
+            "SELECT * FROM approval_requests WHERE tenant_id=%s AND id=%s", (tenant_id, approval_id)
+        )
+        row = cur.fetchone()
+        if row is None or not is_manager_contact_approval(row):
+            return False
+        if reviewer is None:
+            raise PermissionDenied("contact approval needs a verified current product reviewer")
+        prepared = self._linked_preparation_for_run(
+            cur, tenant_id=tenant_id, run_id=str(row["run_id"])
+        )
+        self._reviewer_actor(cur, reviewer, prepared)
+        self.lock_case_for_run_in_transaction(cur, tenant_id=tenant_id, run_id=str(row["run_id"]))
+        return True
+
+    def validate_approval_in_transaction(
+        self, cur: Any, *, tenant_id: str, approval: Any, reviewer: ProductIdentity
+    ) -> dict[str, Any]:
+        prepared = self._linked_preparation_for_run(
+            cur, tenant_id=tenant_id, run_id=str(approval["run_id"])
+        )
+        actor = self._reviewer_actor(cur, reviewer, prepared)
+        prepared = self.validate_run_in_transaction(
+            cur, tenant_id=tenant_id, run_id=str(approval["run_id"])
+        )
+        public = parse_manager_contact_approval_payload(
+            prepared["manager_contact_preview"], prepared["manager_contact_semantic_hash"]
+        )
+        if (
+            approval.get("manager_contact_preview") != public.to_payload()
+            or approval.get("manager_contact_semantic_hash") != public.semantic_hash
+            or approval.get("aggregate_steps") != prepared["aggregate_steps"]
+            or approval.get("aggregate_payload_hash") != prepared["aggregate_payload_hash"]
+            or approval.get("execute_before") != prepared["execute_before"]
+            or approval.get("action_preview") != public.action_preview
+            or approval.get("target_kind") != INQUIRY_POLICY_TOOL
+            or approval.get("target_id") != str(approval["run_id"])
+            or approval.get("required_role") != "store_mgr"
+            or approval.get("action_risk_tier") != "R3"
+            or str(approval.get("caller_actor_id")) != str(prepared["prepared_by"])
+            or approval.get("auth_type") != "on_behalf_of"
+            or str(approval.get("requester_actor_id")) != AGENT_PROPOSER_ACTOR_ID
+            or approval.get("outbox_job_type") != "aggregate_saga"
+            or approval.get("outbox_idempotency_key")
+            != f"f03:vacancy-contact-aggregate:{prepared['id']}"
+            or approval.get("payload_hash") != prepared["aggregate_payload_hash"]
+            or approval.get("payload_ref")
+            != f"aggregate-saga:sha256:{prepared['aggregate_payload_hash']}"
+            or approval.get("preview_ref")
+            != (
+                f"manager-contact:v{public.to_payload()['schema_version']}:"
+                f"sha256:{public.semantic_hash}"
+            )
+        ):
+            raise ManagerContractConflict(
+                "contact approval differs from the exact prepared inquiry"
+            )
+        # Source validation binds the historical caller. Restore the current
+        # reviewer binding before the approval owner continues, in this same Tx.
+        self._access.bind_in_transaction(
+            cur, ManagerWorkScope(reviewer.tenant_id, str(prepared["store_id"])), actor
+        )
+        return prepared
+
+    def validate_review_in_transaction(
+        self, cur: Any, reviewer: ProductIdentity, approval_id: str
+    ) -> dict[str, Any]:
+        cur.execute(
+            "SELECT * FROM approval_requests WHERE tenant_id=%s AND id=%s",
+            (reviewer.tenant_id, approval_id),
+        )
+        approval = cur.fetchone()
+        if approval is None:
+            raise ManagerContractConflict("contact review is unavailable")
+        return self.validate_approval_in_transaction(
+            cur, tenant_id=reviewer.tenant_id, approval=approval, reviewer=reviewer
         )
 
     def validate_staging_in_transaction(

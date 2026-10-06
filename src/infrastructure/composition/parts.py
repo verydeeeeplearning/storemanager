@@ -357,8 +357,14 @@ def build_product_approval_service() -> object | None:
     import psycopg
 
     from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+    from src.infrastructure.api.schedules import PostgresScheduleService
 
-    return PostgresProductApprovalService(lambda: psycopg.connect(dsn))
+    def connect() -> Any:
+        return psycopg.connect(dsn)
+
+    schedules = PostgresScheduleService(connect)
+    owner = build_manager_contact_preparations(conn_factory=connect, schedules=schedules)
+    return PostgresProductApprovalService(connect, manager_contact_owner=owner)
 
 
 _AUTO_MANAGER_SOURCES = object()

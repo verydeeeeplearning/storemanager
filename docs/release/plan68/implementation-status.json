@@ -2705,6 +2705,20 @@
       "evidence": "docs/release/plan68/k09-contact-runtime-stage-20261006-macmini.md",
       "checks": "Current final related151pass0skip167.30s, log 63b997249a4ce34a897c18261cb4d0602b4694973c2fa262cc846ebbd9643571. Earlier related151pass0skip161.23s includes unit/fake staging and actual PG/API tests, not 151 PG claims. Earlier native/current Case API/generic fence/isolation44pass0skip58.24s; 17 owning/normal-resume tests include one policy unit. Final static1977formatted/mypy751. Counts overlap and are not added.",
       "limits": "Trusted approve/nonce resume/APP/self inbox/parent/legacy/full/whole promotion0; current product HTTP unavailable. Continue complete PLAN68."
+    },
+    {
+      "at": "2026-10-06T04:14:34.846024+00:00",
+      "scope": "Default actual current-source contact review/Case-first atomic approval/normal nonce resume; before effects",
+      "evidence": "docs/release/plan68/k09-contact-approval-20261006-macmini.md",
+      "checks": {
+        "contactapprove-harness1": [
+          "735 passed, 2 skipped, 1 warning in 89.27s (0:01:29)"
+        ],
+        "contactapprove-related2": [
+          "238 passed, 1 warning in 89.27s (0:01:29)"
+        ]
+      },
+      "limits": "APP/parent/K07/legacy/full/whole promotion0; continue whole PLAN68."
     }
   ]
 }

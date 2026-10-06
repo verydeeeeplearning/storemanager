@@ -1,0 +1,109 @@
+{
+  "at": "2026-10-06T04:14:34.846024+00:00",
+  "head_before": "325a79e60842deaec146c04801d6492abd4ac16b",
+  "freeze_digest": "1f192c53a235ef909426b5fe6b5b554e086ccc3299157e7f29a5c58f8323b06e",
+  "frozen_files": 4261,
+  "checks": {
+    "contactapprove-static2": {
+      "started_at": "2026-10-06T04:09:56.840056+00:00",
+      "status": "completed",
+      "command": [
+        "pnpm",
+        "run",
+        "verify:static"
+      ],
+      "freeze_digest": "1f192c53a235ef909426b5fe6b5b554e086ccc3299157e7f29a5c58f8323b06e",
+      "frozen_files": 4261,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T04:09:58.903296+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "9c645028a12832fa94c72f00f99ab636761c472482d99168ca1e29c495b70fa3"
+    },
+    "contactapprove-harness1": {
+      "started_at": "2026-10-06T04:09:59.100845+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/harness"
+      ],
+      "freeze_digest": "1f192c53a235ef909426b5fe6b5b554e086ccc3299157e7f29a5c58f8323b06e",
+      "frozen_files": 4261,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T04:11:29.921478+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "69e68c12134142e938ba7d55e1db62c66a4d9227788d718e6fae4fa3d8bb153e"
+    },
+    "contactapprove-related2": {
+      "started_at": "2026-10-06T04:12:38.889587+00:00",
+      "status": "completed",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "test/unit/kernel/test_approval_reader.py",
+        "test/unit/kernel/test_approval_caller_legacy.py",
+        "test/unit/infrastructure/test_manager_contact_approval_staging.py",
+        "test/unit/infrastructure/test_manager_contact_approval_time.py",
+        "test/unit/infrastructure/test_manager_contact_direct_approval_fence.py",
+        "test/unit/infrastructure/test_manager_contact_approval_markers.py",
+        "test/integration/test_approval_processor_pg.py",
+        "test/integration/test_approval_reader_pg.py",
+        "test/integration/test_approval_proposer_binding_pg.py",
+        "test/integration/test_product_approval_bridge.py",
+        "test/integration/test_manager_contact_product_approval_pg.py",
+        "test/integration/test_manager_contact_direct_approval_fence_pg.py",
+        "test/integration/test_hitl_approval_expiry_pg.py",
+        "test/integration/test_aggregate_approval_saga_pg.py",
+        "test/harness/test_clean_arch_boundaries.py",
+        "test/harness/test_security_gate_scope.py"
+      ],
+      "freeze_digest": "1f192c53a235ef909426b5fe6b5b554e086ccc3299157e7f29a5c58f8323b06e",
+      "frozen_files": 4261,
+      "canonical_tests": true,
+      "sole_pg_owner": true,
+      "candidate_plugins": false,
+      "scope": "Owning/affected phase only; not full PLAN68/contact delivery acceptance",
+      "finished_at": "2026-10-06T04:14:09.091017+00:00",
+      "exit_code": 0,
+      "source_changed": [],
+      "log_sha256": "c1953b105cdd776c39498bbb73b266409d74749d0b21179db0f1fbcf04941a59"
+    }
+  },
+  "results": {
+    "contactapprove-harness1": [
+      "735 passed, 2 skipped, 1 warning in 89.27s (0:01:29)"
+    ],
+    "contactapprove-related2": [
+      "238 passed, 1 warning in 89.27s (0:01:29)"
+    ]
+  },
+  "scope": "Default actual current-source contact review/Case-first atomic approval/normal nonce resume; before effects",
+  "proof": "Actual source intake/tick/confirmation, immutable preparation/run link, normal queue/default prepared driver, default product review/decision API. No handcrafted Case/head/run/approval/completion. Current peer owner preserves original sender/caller; real revocation, pending staff writer and actual step INSERT trigger failure preserve atomic state. Actual approval-first pg_blocking_pids observes Case stop blocked until commit, then own pending saga cancelled; stop-first refuses approval. Held real cycle row produced native waiting RED then NOWAIT409/no partial writes, preventing waits behind existing cycle-first employee writers.",
+  "red": "contactapprove-red1:6fail2pass13.34s actual missing default review/approval and reserved parent/child markers. green1:4setup errors due missing local composition import retained, not product acceptance. cycle-red1:1 actual waiting failure6.45s. static1 long test string failure retained; wrapping preserves exact assertion text.",
+  "prior_scoped": "green2:8pass13.70s includes4PG4marker. native1:36pass47.61s, related1:237pass86.33s, cycle-green1:63pass121.83s include overlapping cases; do not sum.",
+  "security": "Recognized concrete source owner and verified same approver identity required. Arbitrary callback, disconnected/partial contact marker remain denied. Default source/artifact unavailable remains closed. Existing roles/policy/safety/nonce/deadline/outbox current guards unchanged; no new human grant, DB schema or external authority. Source/cycle NOWAIT adds denial under concurrent writes.",
+  "not_proved": [
+    "Actual APP publication/self inbox/bounded initial1/followup1",
+    "current default contact product runtime linkage/browser acceptance",
+    "parent responsibility stop/completion/K07 staffing source reevaluation",
+    "legacy accepted receipt compatibility",
+    "clean literal verify:full/current whole49/21/M3+/LOCAL/PILOT/EXPAND",
+    "real model/device/provider quality"
+  ],
+  "holds": "No production/customer/device/provider contact/voice egress/push/PR/merge/deploy. Original clone and unrelated processes preserved.",
+  "retained_files": 48
+}

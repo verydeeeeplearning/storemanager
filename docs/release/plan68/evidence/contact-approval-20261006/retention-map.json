@@ -1,0 +1,338 @@
+[
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "b11014b76f64b6a6d9a76f07650079f1f36896dc6ad71ff25615456afb3f97b0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-green1/result.json",
+    "encoding": "identity",
+    "bytes": 1034,
+    "sha256": "ea376c91fea6d0d32dda32599538c6a407c407440bb4971846d04065708f7b59"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 3620,
+    "sha256": "43583cd9ee17782274d06728935e4402caf9c886b5fbadf95e6c685808e23fe9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "1f39b1157a59ec99d43b50e164502586845b7f568861da7d802671d6fe9419fa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-red1/result.json",
+    "encoding": "identity",
+    "bytes": 757,
+    "sha256": "f54cd4a09e24587bfa936ae368926131ab3140fbf676d6263a0d92c5fae5350a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-cycle-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-cycle-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 6858,
+    "sha256": "035898e2bdcfb318495acb3b716efc50712ac71b9347526dc19dc3e01ed6e0d6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "dbea86cdebf7069ccb29de3ea30adefc23d5509dd232ff57590c7f1a22b833d7"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green1/result.json",
+    "encoding": "identity",
+    "bytes": 766,
+    "sha256": "fc2f9fe4a5896eea5046495ebf8bd92ae4bd2c8f101216a3413d9d83c5f9835d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green1/run.txt",
+    "encoding": "identity",
+    "bytes": 14843,
+    "sha256": "1ab78894c1478e8bdeba5747d64d3ead0b5376a140a856d095ae20fc8d5ebd42"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "ea3f26c4d3d12db6d2eb373fefb6dd1bc2a0e86ce7999e1f739964a14de79b96"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green2/result.json",
+    "encoding": "identity",
+    "bytes": 766,
+    "sha256": "3263546c6ad6b198af83d1d3d8015b56f98f53ff87057b3a68393ef3442057f4"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-green2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-green2/run.txt",
+    "encoding": "identity",
+    "bytes": 3391,
+    "sha256": "7c2b2db2a5b0c451ac7660f9b65c09e3249caa263323bd640e1b2ab6b464842f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-harness1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-harness1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "b766f8d0b98a0a70346d90d661f24eb9a03f67a66bd5a1578d84bb6e71dd04a9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-harness1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-harness1/result.json",
+    "encoding": "identity",
+    "bytes": 645,
+    "sha256": "00f65f1066214b6702a87a2cc0bbb31602c7b2d177578db462ebf0710991e2f1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-harness1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-harness1/run.txt",
+    "encoding": "identity",
+    "bytes": 2622,
+    "sha256": "69e68c12134142e938ba7d55e1db62c66a4d9227788d718e6fae4fa3d8bb153e"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-native1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-native1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "0935aa95c255a8724bca385474914afba1f7859f5d96a8f643b32002c52c1b56"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-native1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-native1/result.json",
+    "encoding": "identity",
+    "bytes": 905,
+    "sha256": "77a816cc050007f06d3dc5bce2576d34f6d9c8cb2b6336e2fff779c604f7bd51"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-native1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-native1/run.txt",
+    "encoding": "identity",
+    "bytes": 3642,
+    "sha256": "73f63a8d8fb728f55b396eaf1eaf0390417f165ea7dc81da771409e8bcb21b78"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-red1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-red1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634737,
+    "sha256": "b66a5992e7d7ce86e73b2da298485598f08d9fec73e62a3d6345748faf7ffd38"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-red1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-red1/result.json",
+    "encoding": "identity",
+    "bytes": 766,
+    "sha256": "fc99d556afb16fc78836e357252098e991820a450e5d7232fedcaea244c717ca"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-red1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-red1/run.txt",
+    "encoding": "identity",
+    "bytes": 15806,
+    "sha256": "631551ed7d5fdf5453af2604e2d483e67f3d4e52315d2f7696b6af830c90c23a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "0935aa95c255a8724bca385474914afba1f7859f5d96a8f643b32002c52c1b56"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related1/result.json",
+    "encoding": "identity",
+    "bytes": 1598,
+    "sha256": "efec8d46ae3cb00faa13289c88c85baed888a6009fcedca147aff3e7b263dadd"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related1/run.txt",
+    "encoding": "identity",
+    "bytes": 3889,
+    "sha256": "52d3b1fff86780f3821394648119d0bc836af555890b589601fe2243031ac5aa"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "b766f8d0b98a0a70346d90d661f24eb9a03f67a66bd5a1578d84bb6e71dd04a9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related2/result.json",
+    "encoding": "identity",
+    "bytes": 1598,
+    "sha256": "68dc62587a5d6bf46250c397dc069552de19e492a9a1335b7d3e6c4899e6cb86"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-related2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-related2/run.txt",
+    "encoding": "identity",
+    "bytes": 3903,
+    "sha256": "c1953b105cdd776c39498bbb73b266409d74749d0b21179db0f1fbcf04941a59"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static1/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static1/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "b11014b76f64b6a6d9a76f07650079f1f36896dc6ad71ff25615456afb3f97b0"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static1/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static1/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "b6352d4ab1a47f5b998fb8c58b09340a3a07922dad4f46ee5514d9c8e24aac2a"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static1/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static1/run.txt",
+    "encoding": "identity",
+    "bytes": 827,
+    "sha256": "24f10f01d3ee54216cce7ded3fff6dea267ce09f4ba05fdf65382e84b8a39f10"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static2/freeze.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static2/freeze.json.gz",
+    "encoding": "gzip",
+    "bytes": 634879,
+    "sha256": "b766f8d0b98a0a70346d90d661f24eb9a03f67a66bd5a1578d84bb6e71dd04a9"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static2/result.json",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static2/result.json",
+    "encoding": "identity",
+    "bytes": 601,
+    "sha256": "525bf7fef042e09b761481bc424d6569af03f28416b938c948c5afb4d6f831cf"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/plan68-canonical-phases/contactapprove-static2/run.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/phases/contactapprove-static2/run.txt",
+    "encoding": "identity",
+    "bytes": 325,
+    "sha256": "9c645028a12832fa94c72f00f99ab636761c472482d99168ca1e29c495b70fa3"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/domain/services/manager_contact_markers.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/src/domain/services/manager_contact_markers.py.txt",
+    "encoding": "identity",
+    "bytes": 910,
+    "sha256": "822f6b1440af6cb72e33155bdc64cc1ae9aceb74c5325cd87683261c96e902dc"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/kernel/approval_reader.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/src/infrastructure/kernel/approval_reader.py.txt",
+    "encoding": "identity",
+    "bytes": 46724,
+    "sha256": "29151e15a579f7559802e7880d5e9ef612779a29afbb1a5990275ffd3a1c8a30"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/api/product_approvals.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/src/infrastructure/api/product_approvals.py.txt",
+    "encoding": "identity",
+    "bytes": 25140,
+    "sha256": "2fbbd3cad4880b85949807d5f1ce126a55680c88337dc563c06ded37e13a4c98"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/persistence/manager_contact_preparations.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/src/infrastructure/persistence/manager_contact_preparations.py.txt",
+    "encoding": "identity",
+    "bytes": 28556,
+    "sha256": "785ca6d99d62a76c75bc4d40d4cbf177ee03c51480986a4f147a87a86764e711"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/src/infrastructure/composition/parts.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/src/infrastructure/composition/parts.py.txt",
+    "encoding": "identity",
+    "bytes": 159130,
+    "sha256": "4d004f425388eadd72c380817c3ea6df3c092ba36cb35f804bc41779af5c847f"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/integration/test_manager_contact_product_approval_pg.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/test/integration/test_manager_contact_product_approval_pg.py.txt",
+    "encoding": "identity",
+    "bytes": 14260,
+    "sha256": "5be0c8d252c95d65d7e57c0b4ba276c5f0227f93d7fe125b1d411a72e04f4c3c"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-05/task-4/storemanager/test/unit/infrastructure/test_manager_contact_approval_markers.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/final-source/test/unit/infrastructure/test_manager_contact_approval_markers.py.txt",
+    "encoding": "identity",
+    "bytes": 1096,
+    "sha256": "d7b7fb3fc5f5a3b7c17b7e5f2c0a2e47678d2cde034e89be36666df636be057d"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/apply-contact-approval-owner.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/apply-contact-approval-owner.py.txt",
+    "encoding": "identity",
+    "bytes": 10661,
+    "sha256": "30566ca5f8759c6478dee63dd5c5e9eb83fa4415c9376ed1e84fe1b0e8ba53ca"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-review-owner-methods.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/contact-review-owner-methods.txt",
+    "encoding": "identity",
+    "bytes": 4780,
+    "sha256": "f24355cd928ba80c683b2afb6042e5fbd78281c7da5ae4c0a6dec98b0d3143c2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-next-red.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/contact-approval-next-red.py.txt",
+    "encoding": "identity",
+    "bytes": 5052,
+    "sha256": "f7bf7dc79e5791b16a8d1318be23f67afd283c02144ee0c3342558e8a0da97e6"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-native-tests.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/contact-approval-native-tests.txt",
+    "encoding": "identity",
+    "bytes": 7423,
+    "sha256": "487c35356962c64145327e39e2c0c73497df5973cc88469f8d6c99bb6f7b01e1"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-cycle-lock-test.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/contact-approval-cycle-lock-test.txt",
+    "encoding": "identity",
+    "bytes": 1188,
+    "sha256": "29c2bf6826ddee676efb2c74c3ab0040464658b9bac0dcda3de310dcb46b9aa2"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/contact-approval-before-static-wrap.py.txt",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/contact-approval-before-static-wrap.py.txt",
+    "encoding": "identity",
+    "bytes": 14237,
+    "sha256": "6210e8774d5b1bbc8434c5da4da2175002966fc3122fe5169f78026e233c2694"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/checkpoint-contact-approval.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/checkpoint-contact-approval.py.txt",
+    "encoding": "identity",
+    "bytes": 11273,
+    "sha256": "31d03695038a41438956497a6fb4875f30dd8a869d64e7d427481ef512082995"
+  },
+  {
+    "source": "/Users/second_brain/Documents/Codex/2026-10-06/task/run-plan68-canonical-phase.py",
+    "retained": "docs/release/plan68/evidence/contact-approval-20261006/orchestration/run-plan68-canonical-phase.py.txt",
+    "encoding": "identity",
+    "bytes": 3682,
+    "sha256": "aadab238fffe624551b5089e97156d94eecf37ceee6638d57d642d760dd5b938"
+  }
+]

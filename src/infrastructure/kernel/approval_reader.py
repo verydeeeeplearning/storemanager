@@ -19,13 +19,16 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.core import Actor
+from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.domain.services.approval_proposal_identity import (
     AGENT_PROPOSER_ACTOR_ID,
     is_agent_proposer_actor,
 )
+from src.domain.services.manager_contact_markers import is_manager_contact_approval
 from src.domain.services.manager_contact_preview import (
     ManagerContactApprovalPreview,
     parse_manager_contact_approval_payload,
@@ -38,6 +41,9 @@ from src.domain.value_objects.approval_saga import (
 )
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.run_state import RunStatus
+from src.infrastructure.persistence.manager_contact_preparations import (
+    PostgresManagerContactPreparations,
+)
 
 ConnFactory = Callable[[], Connection]
 ApprovalGuard = Callable[[Any, dict[str, Any]], None]
@@ -169,7 +175,7 @@ def manager_contact_preview_from_approval(
     payload = value.get("manager_contact_preview")
     semantic_hash = value.get("manager_contact_semantic_hash")
     if payload is None and semantic_hash is None:
-        if str(value.get("preview_ref", "")).startswith("manager-contact:"):
+        if is_manager_contact_approval(value):
             raise InvalidValue("manager contact approval requires its typed public preview")
         return None
     if payload is None or semantic_hash is None:
@@ -608,8 +614,20 @@ class PostgresApprovalProcessor:
     미주차/종료 run의 오전이를 막고, approval 가드(status='pending')로 이중 처리를 막는다(멱등).
     """
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_reviewer: ProductIdentity | None = None,
+    ) -> None:
+        if manager_contact_owner is not None and not isinstance(
+            manager_contact_owner, PostgresManagerContactPreparations
+        ):
+            raise PermissionDenied("contact approval needs the actual current-source owner")
         self._connect = conn_factory
+        self._manager_contact_owner = manager_contact_owner
+        self._manager_contact_reviewer = manager_contact_reviewer
 
     def approve(
         self,
@@ -670,8 +688,25 @@ class PostgresApprovalProcessor:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                if self._manager_contact_owner is not None:
+                    reviewer = self._manager_contact_reviewer
+                    if (
+                        reviewer is None
+                        or reviewer.actor_id != approver.id
+                        or reviewer.tenant_id != scope.tenant_id
+                    ):
+                        raise PermissionDenied(
+                            "contact reviewer differs from the verified approver"
+                        )
+                    self._manager_contact_owner.lock_case_for_approval_in_transaction(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        approval_id=approval_request_id,
+                        reviewer=reviewer,
+                    )
                 cur.execute(
                     "SELECT status, requester_actor_id, required_role, run_id, "
+                    "caller_actor_id, auth_type, target_kind, target_id, "
                     "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
                     "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
                     "aggregate_steps, aggregate_payload_hash, action_preview, "
@@ -684,15 +719,25 @@ class PostgresApprovalProcessor:
                 approval = cur.fetchone()
                 if approval is None:
                     raise ApprovalNotFound("approval request not found")
-                # Interim barrier: a generic callback cannot supply contact authority.
-                # Keep approval closed until the trusted source and Case-first lock
-                # prefix are wired; partial/forged markers cannot become legacy rows.
-                if approval_status == "approved" and (
-                    approval.get("manager_contact_preview") is not None
-                    or approval.get("manager_contact_semantic_hash") is not None
-                    or str(approval.get("preview_ref", "")).startswith("manager-contact:")
-                ):
-                    raise ApprovalStateConflict("manager contact approval is not enabled")
+                # Reserved inquiry envelopes require the actual source owner. An
+                # arbitrary callback or missing public marker never grants authority.
+                if approval_status == "approved" and is_manager_contact_approval(approval):
+                    if (
+                        self._manager_contact_owner is None
+                        or self._manager_contact_reviewer is None
+                    ):
+                        raise ApprovalStateConflict("manager contact approval is not enabled")
+                    try:
+                        self._manager_contact_owner.validate_approval_in_transaction(
+                            cur,
+                            tenant_id=scope.tenant_id,
+                            approval=approval,
+                            reviewer=self._manager_contact_reviewer,
+                        )
+                    except (ManagerContractConflict, InvalidValue) as exc:
+                        raise ApprovalStateConflict(
+                            "manager contact approval inputs changed; create a new review"
+                        ) from exc
                 if approval_guard is not None:
                     approval_guard(cur, approval)
                 if str(approval["requester_actor_id"]) == approver.id:
