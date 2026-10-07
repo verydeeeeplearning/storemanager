@@ -55,19 +55,3 @@ class CaseId:
 
     def __str__(self) -> str:
         return self.value
-
-
-@dataclass(frozen=True, slots=True)
-class ActorId:
-    """행위자 식별자. 점주·직원·전문가·시스템(배치)을 구분한다.
-
-    런타임 컨텍스트로 주입되어 집행·승인 경계 판단의 주체가 된다.
-    """
-
-    value: str
-
-    def __post_init__(self) -> None:
-        _validate(self.value, kind="ActorId")
-
-    def __str__(self) -> str:
-        return self.value
