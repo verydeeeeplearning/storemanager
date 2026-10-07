@@ -963,11 +963,11 @@ CLI 도 네 갈래를 실제로 돌렸다.
 
 ### Phase 1 실행 기록 (2026-09-03)
 
-**산출물** `infra/terraform/`(환경 1 + 모듈 8) · `test/unit/deploy/test_terraform_layout.py`(단언 8개) · `scripts/checks/terraform_gate.sh` · `.gitignore`의 Terraform 항목.
+**산출물** `infra/terraform/`(환경 1 + 모듈 8) · `test/unit/deploy/test_terraform_layout.py`(단언 8개) · `scripts/checks/terraform_gate.sh` · `.gitignore`의 Terraform 항목. (`terraform_gate.sh` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원. `infra-drift.yml`의 `validate` 잡이 같은 검사를 한다)
 
 **RED** 4 failed · 3 errors · 1 passed였다. 통과한 하나는 `test_no_terraform_state_is_ever_tracked`이고, 그때는 state가 존재하지 않았으므로 옳게 통과한 것이다.
 
-**게이트** `bash scripts/checks/terraform_gate.sh` exit 0. fmt·init·validate가 환경과 모듈 8개 각각에서 통과한다.
+**게이트** `bash scripts/checks/terraform_gate.sh` exit 0. fmt·init·validate가 환경과 모듈 8개 각각에서 통과한다. (`terraform_gate.sh` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원. `infra-drift.yml`의 `validate` 잡이 같은 검사를 한다)
 
 **⚠️ 모듈을 개별로도 검증한다** 환경에서 아직 호출하지 않는 모듈은 환경 validate가 보지 않는다. 그 구멍을 막지 않으면 모듈이 깨진 채로 몇 Phase를 지나간다.
 
@@ -994,4 +994,4 @@ CLI 도 네 갈래를 실제로 돌렸다.
 - **Cloud SQL은 공인 IP 없이 사설 접속만 연다.** 공인 IP를 켜면 방화벽 규칙 하나가 잘못되는 것으로 인터넷에서 도달 가능해진다.
 - **`bizinfo-crtfc-key`를 마이그레이션 SA에도 준다.** 공고 인입 Job이 전역 행을 쓰므로 migration SA로 도는데, 런타임 루프는 api SA에게만 열어 준다. 이 한 줄이 없으면 Job이 시크릿을 못 읽고 매일 조용히 0건을 수집한다. 0건은 이 배치에서 정상이라 아무 신호도 나지 않는다.
 
-**게이트** `pytest test/unit/deploy test/harness` 722 passed exit 0 · `terraform_gate.sh` exit 0 · ruff·format 통과.
+**게이트** `pytest test/unit/deploy test/harness` 722 passed exit 0 · `terraform_gate.sh` exit 0 · ruff·format 통과. (`terraform_gate.sh` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원. `infra-drift.yml`의 `validate` 잡이 같은 검사를 한다)

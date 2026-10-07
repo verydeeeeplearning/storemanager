@@ -91,12 +91,11 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `smoke_model_providers.py` | 고정된 텍스트·임베딩 provider 가 응답하지 않으면 롤아웃 실패 | 배포 이미지 · CI |
 | `smoke_okf_worker_assembly.py` | 인입 워커 이미지 **안에서** 조립이 서는지 | 배포 이미지 · CI |
 
-## dev/ — 로컬 전용 (4)
+## dev/ — 로컬 전용 (3)
 
 | 파일 | 하는 일 |
 |---|---|
 | `run_local_dev_api.py` | 실 DB 데이터로 제품을 띄우는 개발 API. **인증을 우회한다** |
-| `capture_surface.mjs` | 화면 한 장을 그림으로 남긴다(사람 눈 검사용, 손으로 부른다) |
 | `run_manager_demo.py` | PLAN68 M1 시연 실행기. `api`(매니저 환경 dev API), `tick`(고정 모델 tick) |
 | `manager_demo_gateway.py` | 진입점 아님. 고정 응답 모델 Gateway. 실 모델 증거가 아니다 |
 
