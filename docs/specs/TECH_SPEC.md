@@ -123,7 +123,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 | 모듈 | 클래스 수 | 소유 계약 |
 |---|---|---|
 | `tool_execution.py` | 17 | 툴 호출·정책 게이트·실행 봉투 |
-| `eval_automation.py` | 17 | 평가·승급·자동화 |
+| `eval_automation.py` | 9 | 평가·승급·자동화 |
 | `state_runtime.py` | 16 | 상태 저장·런큐·체크포인트 |
 | `model_gateway.py` | 12 | 모델 호출·예산·데이터클래스 |
 | `runtime_control.py` | 7 | 런타임 노브 |
@@ -131,7 +131,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 | `adapters.py` | 5 | 외부 어댑터 |
 | `knowledge.py` | 4 | OKF 지식 플레인 |
 | `policy.py` | 3 | 정책 스냅샷 |
-| **합계** | **87** | |
+| **합계** | **79** | |
 
 **포트 변경 규약**: 계약을 바꾸면 한 PR 안에서 `ports/` 패키지 + `test/unit/domain/test_runtime_contracts.py`(sentinel) + `TESTING.md`를 함께 갱신한다.
 

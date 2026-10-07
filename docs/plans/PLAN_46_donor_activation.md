@@ -1001,7 +1001,7 @@ composition.deepseek_api_key(): None
 
 `src/domain/interfaces/ports/eval_automation.py`에 평가 계약이 **이미 있다** —
 `HoldoutDatasetRef`·`EvalBacktestRun`·`JudgeVerdict`·`PromotionProposal`·
-`EvaluationContract`·`EvalRubricRegistry`. PLAN_11이 승격 게이트를 소유한다.
+`EvaluationContract`·`EvalRubricRegistry`. PLAN_11이 승격 게이트를 소유한다. (`EvaluationContract`·`EvalRubricRegistry` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 **Langfuse는 이 포트 뒤의 어댑터다.** 새 평가 개념을 만들면 승격 게이트가 두 벌이 되고,
 어느 쪽이 출시를 막는지 모르게 된다. 도너 이식에서 배운 것과 같은 규칙 —
@@ -1011,7 +1011,7 @@ composition.deepseek_api_key(): None
 |---|---|
 | `dataset.run_experiment(...)` | `EvalBacktestRun` |
 | dataset item | `HoldoutDatasetRef` |
-| evaluator / score | `JudgeVerdict`·`EvalRubricRegistry` |
+| evaluator / score | `JudgeVerdict`·`EvalRubricRegistry` (`EvalRubricRegistry` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | run_evaluator (집계 게이트) | `PromotionProposal`·PLAN_11 승격 게이트 |
 
 #### 라이선스 사실관계 (context7 실확인, 2026-08-15)

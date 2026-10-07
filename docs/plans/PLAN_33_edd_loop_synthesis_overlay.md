@@ -134,10 +134,10 @@
 | 테스트 | 마커 | Phase | 상태 |
 |---|---|---|---|
 | `test/unit/domain/test_runtime_contracts.py::test_edd_loop_synthesis_contracts_match_plan_33` | (none, GREEN sentinel) | P0 | ✅ GREEN |
-| `test/unit/domain/test_gate_placement.py` | (none, GREEN) | P1 | ✅ GREEN |
-| `test/unit/domain/test_progress.py` | (none, GREEN) | P2 | ✅ GREEN |
+| `test/unit/domain/test_gate_placement.py` | (none, GREEN) | P1 | ✅ GREEN (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
+| `test/unit/domain/test_progress.py` | (none, GREEN) | P2 | ✅ GREEN (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `test/unit/domain/test_automation.py` | (none, GREEN) | P3 | ✅ GREEN |
-| `test/harness/test_inward_promotion_invariant.py` | (always-green 센서) | P4 | ✅ GREEN |
+| `test/harness/test_inward_promotion_invariant.py` | (always-green 센서) | P4 | ✅ GREEN (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `test/security/test_gate_placement_runtime.py` | security, awaiting_impl | P1→PLAN_27 | 🔴 RED |
 | `test/security/test_triage_routing.py` | security, awaiting_impl | P3→PLAN_07 | 🔴 RED |
 | `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` | integration, awaiting_impl | P2→PLAN_27 | 🔴 RED |
@@ -163,11 +163,13 @@
 
 ## 7. Progress
 
+> **2026-10-07 PLAN_70 개정.** 아래 P0~P4 중 소비자가 없던 코드를 삭제했다. 계약 타입 `GateType`, `EnforcementMode`, `EvalLayerSpec`, `EvalLoopLevel`, `EvaluationContract`, `AutomationInbox`(P0, P1, P3), 순수 도메인 함수 `gate_placement.validate_gate_placement`(P1), `progress.detect_no_progress`와 `ProgressSignal`(P2), `flywheel.is_promotable`, `assert_promotion_consistency`(P4)와 그 시험 `test_gate_placement.py`, `test_progress.py`, `test_inward_promotion_invariant.py`가 해당한다. 남는 것은 `JudgeVerdict`, `FeedbackFlywheelEntry`, `TriggerKind`, `TriggerSpec`, `Automation`, `TerminationReason.NO_PROGRESS`·`STALLED`, `automation.validate_automation`·`decide_triage_route`다. 따라서 아래 P1, P2, P4의 'GREEN'은 삭제된 코드에 대한 기록이며 현재 코드의 상태가 아니다.
+
 - **P0** 계약 표면 ✅ GREEN (ports.py 10계약 + TerminationReason 2종 + sentinel)
-- **P1** 게이트 배치규칙 ✅ GREEN (`gate_placement.validate_gate_placement`) · 런타임 강제 🔴 RED→PLAN_27
-- **P2** 무진전/오실레이션 ✅ GREEN (`progress.detect_no_progress`) · CAS 전이 🔴 RED→PLAN_27
+- **P1** 게이트 배치규칙 ✅ GREEN (`gate_placement.validate_gate_placement`) · 런타임 강제 🔴 RED→PLAN_27 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- **P2** 무진전/오실레이션 ✅ GREEN (`progress.detect_no_progress`) · CAS 전이 🔴 RED→PLAN_27 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - **P3** Automations/트리아지 ✅ GREEN (`automation.validate_automation`·`decide_triage_route`) · 인박스 런타임 🔴 RED→PLAN_07
-- **P4** 환류 불변식 ✅ GREEN (`flywheel.is_promotable`·always-green 센서) · 승급 메커니즘 → PLAN_11
+- **P4** 환류 불변식 ✅ GREEN (`flywheel.is_promotable`·always-green 센서) · 승급 메커니즘 → PLAN_11 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - Overall: PLAN_33 소유분(계약·센서·배치규칙) **GREEN 완료**, 런타임 메커니즘은 owning PLAN 위임 추적(RED). 게이트: ruff/mypy/pytest not-awaiting/security 전부 통과.
 
 ## 8. Notes & 미결정 (반영맵 §8)

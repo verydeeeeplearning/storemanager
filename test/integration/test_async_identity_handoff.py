@@ -1,7 +1,6 @@
 import pytest
 from src.domain.services.async_handoff import (
     VersionUnavailable,
-    build_review_job,
     build_side_effect_job,
     freeze_replay_versions,
 )
@@ -62,46 +61,6 @@ def test_outbox_job_carries_runtime_identity_and_policy_versions():
             idempotency_key="bad",
             payload_ref="payload:bad",
             target="notify:in-app",
-        )
-
-
-def test_review_job_cannot_reopen_parent_run():
-    """Async review/eval failures must not mutate terminal parent run state."""
-    parent_identity = make_identity(tenant_id="tenant-a", run_id="parent-run")
-    policy_ref = make_policy_snapshot_ref(tenant_id="tenant-a")
-
-    review = build_review_job(
-        parent_identity=parent_identity,
-        review_run_id="review-run",
-        policy_snapshot_ref=policy_ref,
-        eval_dataset_ref="dataset:grant-matching",
-        trace_refs=("trace:parent",),
-    )
-
-    assert review.parent_run_id == parent_identity.run_id
-    assert review.review_run_id == "review-run"
-    assert review.identity.run_id == "review-run"
-    assert review.identity.thread_id == parent_identity.thread_id
-    assert review.policy_snapshot_ref == policy_ref
-
-    with pytest.raises(VersionUnavailable, match="model_policy_version"):
-        build_review_job(
-            parent_identity=parent_identity,
-            review_run_id="review-bad",
-            policy_snapshot_ref=make_policy_snapshot_ref(
-                tenant_id="tenant-a", model_policy_version="different"
-            ),
-            eval_dataset_ref="dataset:grant-matching",
-            trace_refs=(),
-        )
-
-    with pytest.raises(ValueError, match="review_run_id must differ"):
-        build_review_job(
-            parent_identity=parent_identity,
-            review_run_id=parent_identity.run_id,
-            policy_snapshot_ref=policy_ref,
-            eval_dataset_ref="dataset:grant-matching",
-            trace_refs=(),
         )
 
 

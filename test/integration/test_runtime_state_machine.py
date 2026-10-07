@@ -1,4 +1,4 @@
-"""Durable run state machine: CAS, resume nonce, checkpoints, no-progress terminal."""
+"""Durable run state machine: CAS, resume nonce, checkpoints."""
 
 import uuid
 from dataclasses import asdict, replace
@@ -7,11 +7,9 @@ import pytest
 from psycopg.errors import CheckViolation, InsufficientPrivilege
 from psycopg.types.json import Jsonb
 from src.domain.errors import IllegalTransition
-from src.domain.interfaces.ports import TerminationReason
 from src.domain.services.approval_action_policy import (
     ACTIVE_SNAPSHOT_SCHEMA_VERSION,
 )
-from src.domain.services.progress import ProgressSignal, detect_no_progress
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.kernel.run_state_store import ResumeAlreadyConsumed
 
@@ -88,26 +86,6 @@ def test_checkpoint_exists_before_and_after_tool_call(seed_tenants, run_store, s
         "tool_request.before",
         "tool_result.after",
     ]
-
-
-def test_no_progress_detection_terminates_run(seed_tenants, run_store, scope_a):
-    run_id = str(uuid.uuid4())
-    state = _create(run_store, run_id, scope_a)
-    state = run_store.compare_and_set(state, RunStatus.CONTEXT_LOADING.value, scope_a)
-    state = run_store.compare_and_set(state, RunStatus.PLANNING.value, scope_a)
-    state = run_store.compare_and_set(state, RunStatus.RUNNING.value, scope_a)
-
-    reason = detect_no_progress(
-        (
-            ProgressSignal("same-decision", 1),
-            ProgressSignal("same-decision", 2),
-            ProgressSignal("same-decision", 3),
-        )
-    )
-
-    assert reason is TerminationReason.NO_PROGRESS
-    terminal = run_store.compare_and_set(state, RunStatus.FAILED.value, scope_a)
-    assert terminal.status == "failed"
 
 
 def test_runtime_identity_and_full_policy_survive_create_load_and_resume(

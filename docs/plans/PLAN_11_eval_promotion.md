@@ -139,6 +139,8 @@ Dataset access/export/deletion rules:
   - `RollbackTarget` — known-good version refs(전 `*_version` 필드)
 - `TESTING.md` RED Stub Inventory에 위 6종 스텁 편입(Phase 1 blocking 아님, 착수 gate 조건).
 
+> **2026-10-07 PLAN_70 개정.** 위 6종 중 `EvaluatorVersion`, `JudgeCalibrationReport`는 `src/` 소비자가 없어 `ports`에서 삭제했고, 본문 §8에서 말하는 `EvalRubricRegistry`도 함께 삭제했다. 남은 계약은 `EvalBacktestRun`, `HoldoutDatasetRef`, `PromotionProposal`(Langfuse 평가 어댑터가 사용)이다. judge calibration 필드(`judge_disagreement_threshold`, `calibration_set_ref`, `annotation_queue_routing`)가 필요해지면 PLAN_11 착수 시 새로 정의한다.
+
 ### Phase 3: 승인 → autonomy_set
 - RED: `test/integration/test_promotion_approve.py` — admin 승인 → `autonomy_set`(tenant,capability), audit, 강등 경로
 - GREEN target: 승인 파이프라인(propose→approve, 직접쓰기 금지 — 진단 §E-6)

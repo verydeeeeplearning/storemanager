@@ -1367,6 +1367,8 @@ PLAN_33 §0 위임표가 아래를 PLAN_27 소유로 라우팅한다: **런타�
 
 > **2026-10-07 PLAN_70 개정.** `budget.py::evaluate_budget`은 호출자(`capability_tick.py`, `kernel.py`의 `run_agent_loop`)가 PLAN_44 Phase 3에서 삭제된 뒤 `src/` 호출처가 없어 `budget.py`와 함께 삭제했다. 아래 CS-1~CS-5에서 `evaluate_budget`, `BudgetUsage`, `BudgetLedger`에 붙이기로 한 확장(`BudgetUsage` 진전 추적 필드, `evaluate_budget` 분기, `BudgetLedger` 필드)은 적용할 대상 코드가 사라졌다. 무진전 정지의 순수 판정 `progress.detect_no_progress`와 `TerminationReason.NO_PROGRESS`·`STALLED`는 그대로다.
 
+> **2026-10-07 PLAN_70 개정.** 위 개정 문단의 '`progress.detect_no_progress`와 `TerminationReason.NO_PROGRESS`·`STALLED`는 그대로다'는 이 문단으로 정정한다. `progress.detect_no_progress`와 `ProgressSignal`(`src/domain/services/progress.py`)은 호출처(`kernel.py`, `capability_tick.py`)가 PLAN_44 Phase 3에서 삭제된 뒤 `src/` 호출처가 없어 삭제했다. 남는 것은 사유 값 `TerminationReason.NO_PROGRESS`·`STALLED`뿐이며, 아래 CS-1~CS-6이 전제하는 무진전/오실레이션 순수 판정 함수와 그 시험(`test/unit/domain/test_progress.py`, `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`)은 현재 코드에 없다. 이 정지 조건을 코드로 강제하려면 판정 함수를 새로 만들어야 한다.
+
 - **정지 사유 입력(계약, ports.py 단일 vocabulary)**: 순수 도메인 함수 `progress.detect_no_progress(history, *, max_repeats, oscillation_window)`가 산출하는 사유를 받는다.
   - `NO_PROGRESS = "no_progress"` — 연속 N턴 동안 run state의 진전 서명(progress signature)이 동일하거나 도구 결과가 동일 에러로 반복.
   - `STALLED = "stalled"` — 동일 `(tool_name, args_schema_hash, input_payload_ref)` 호출이 임계 이상 사이클로 반복(오실레이션).
@@ -1470,6 +1472,8 @@ class BudgetLedger:
 ### CS-6 — 무진전/오실레이션 센서 상태
 
 PLAN_33 위임 무진전/오실레이션 정지 센서는 GREEN이다.
+
+> **2026-10-07 PLAN_70 개정.** 위 문장은 현재 코드와 맞지 않는다. `test/unit/domain/test_progress.py`와 `test_no_progress_detection_terminates_run`은 `progress.detect_no_progress`와 함께 삭제했고, 구현 위치로 적은 `src/domain/services/progress.py`와 `src/application/kernel.py`도 없다. 아래 `test_no_progress_terminates_run_before_budget_exhausted`, `test_oscillating_tool_calls_terminate_as_stalled`가 들어 있다고 적은 `test/unit/kernel/test_run_budgets.py`는 레포에 없다. 따라서 무진전/오실레이션 정지 센서는 GREEN이 아니라 현재 존재하지 않는다.
 
 - **`test/integration/test_runtime_state_machine.py` / `test/unit/domain/test_progress.py` / `test/unit/kernel/test_run_budgets.py`** — 아래 케이스는 active GREEN이다:
   - `test_no_progress_detection_terminates_run` / `test_no_progress_terminates_run_before_budget_exhausted` — 동일 progress signature가 `max_no_progress_turns` 연속이면 `BUDGET_EXHAUSTED` 전에 `NO_PROGRESS`로 CAS 정지(헛도는 루프 외부강제).

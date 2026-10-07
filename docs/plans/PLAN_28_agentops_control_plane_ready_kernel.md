@@ -160,6 +160,8 @@ Required contract names:
 > **PLAN_31 반영 — EvalRubricRegistry materialize 요건 [PLAN_31 T8-F8]:** ✅ **2026-06-19 완료(조기)**
 > `EvalRubricRegistry`(§2 등재)를 포함한 위 6개 계약(`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal`·`EvalRubricRegistry`)이 ~~PLAN_11 착수 시점에~~ **Sprint 0(PLAN_31 §8.1)에서 앞당겨** `ports.py`에 frozen dataclass로 materialize 완료. 필드 SSOT는 PLAN_11 §8 [T8-F8]. 계약 표면은 `test_eval_contracts_match_plan_11_section_8`로 검증(GREEN, non-awaiting); 동작/threshold 테스트는 PLAN_11 본착수까지 `awaiting_impl` 유지. `RollbackTarget`은 runtime replayability 계약이므로 PLAN_27 Task 6~7과 함께 관리(이 묶음 제외).
 
+> **2026-10-07 PLAN_70 개정.** 위 6개 계약 중 `EvaluatorVersion`, `JudgeCalibrationReport`, `EvalRubricRegistry`는 `src/` 소비자가 없어 `ports`에서 삭제했다. `EvalBacktestRun`, `HoldoutDatasetRef`, `PromotionProposal`은 Langfuse 평가 어댑터(`src/infrastructure/evaluation/`)와 평가 계약 규약(`docs/agents/langchain-ecosystem.md`)이 가리키므로 남긴다. `test_eval_contracts_match_plan_11_section_8`은 남은 3종만 확인한다. `EvalBacktestRun.evaluator_version`은 이제 타입 참조가 아니라 평가자 버전 id 문자열이다.
+
 Required facts:
 - evaluator version
 - holdout dataset SHA/ref

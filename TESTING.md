@@ -76,19 +76,17 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 
 ### 0.2 EDD×Loop 합성 계약 테스트 — PLAN_33 P0 적용 (2026-06-24, GREEN) [PLAN_33]
 
-같은 `test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel) + `test/unit/domain/test_progress.py`(순수 도메인)가 PLAN_33 EDD×Loop 합성 계약을 검증한다. **동작(threshold·calibration·promotion·sink 호출)은 owning PLAN(11/27/29)** 이 소유 — 여기는 형상/배치만.
+같은 `test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel)가 PLAN_33 EDD×Loop 합성 계약을 검증한다. **동작(threshold·calibration·promotion·sink 호출)은 owning PLAN(11/27/29)** 이 소유 — 여기는 형상/배치만.
 
 | 검증 대상 | 계약 | 근거 |
 |---|---|---|
-| `GateType{code,llm_judge,hitl}`·`EnforcementMode` enum | 게이트 3종 — 모든 EDD 게이트가 결정론적이지 않다 | PLAN_33 P1 |
 | `JudgeVerdict{verdict:go/no_go, category, reason, evaluator_version, run_id, trace_id}` | LLM-Judge = 카테고리별 go/no-go(bool) + 사유 누적(rubric 점수 아님) | PLAN_33 P1 |
-| `EvaluationContract`·`EvalLayerSpec`·`EvalLoopLevel` | 단일 Eval 배치 SSOT (4중 루프 L0~L3) | PLAN_33 P0 |
 | `FeedbackFlywheelEntry`(3단계 게이트 플래그 + promotion_status) | 실패→golden dataset 환류, 'traces are not automatically datasets' | PLAN_33 P4 |
-| `TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox` | Automations(스케줄/이벤트/goal) + 트리아지 인박스 | PLAN_33 P3 |
-| `TerminationReason`에 `no_progress`·`stalled` + `detect_no_progress()` | 정지 3중의 무진전/오실레이션 축(`src/domain/services/progress.py`) | PLAN_33 P2 |
+| `TriggerKind`·`TriggerSpec`·`Automation` | Automations(스케줄/이벤트/goal) | PLAN_33 P3 |
+| `TerminationReason`에 `no_progress`·`stalled` | 정지 3중의 무진전/오실레이션 축의 사유 값(판정 함수 `detect_no_progress()` 는 PLAN_70 Phase 2에서 제거) | PLAN_33 P2 |
 
 > **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports` 패키지 ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됐고, `test/evals/`에는 현재 dataset/Wilson smoke만 materialize됐다(§2.4).
-> **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시) + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(DB fixture 없으면 skip). 매핑 표: §3 PLAN_33.
+> **P1~P4 GREEN 센서**: `test/unit/domain/test_automation.py` + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`. 게이트 배치 검증, 무진전 판정, 환류 승격 판정의 순수 도메인 센서 3개는 대상 코드가 호출처 없이 삭제되어 PLAN_70 Phase 2에서 함께 제거했다. 매핑 표: §3 PLAN_33.
 
 ### 0.3 PLAN_38 감사 리메디에이션 — 계약 변경(2026-06-27, GREEN) [PLAN_38]
 
@@ -372,7 +370,7 @@ STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 
 - capability별 golden dataset: `test/evals/golden/{capability}/` (예: `test/evals/golden/exe01/`, `test/evals/golden/mon03/`)
 - 초기 체크인 규모: capability 4개 × 최소 5 라벨 = 20건 시작 → ~100건으로 성장
-- `JudgeCalibrationReport.judge_disagreement_threshold` 정의는 PLAN_11 Phase 1 QG 항목으로 편입
+- `JudgeCalibrationReport.judge_disagreement_threshold` 정의는 PLAN_11 Phase 1 QG 항목으로 편입 (`JudgeCalibrationReport` 타입은 PLAN_70 Phase 2에서 제거)
 
 #### 실행 명령 (PLAN_11 착수 후)
 
@@ -509,12 +507,12 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |
 |---|---|---|
 | P0 평가계약 SSOT | `test/unit/domain/test_runtime_contracts.py::test_edd_loop_synthesis_contracts_match_plan_33` | — |
-| P1 게이트 배치 | `test/unit/domain/test_gate_placement.py` (validate_gate_placement·judge=go/no_go) + `test/security/test_gate_placement_runtime.py` (HITL R3/R4·maker≠checker) | — |
-| P2 무진전/오실레이션 | `test/unit/domain/test_progress.py` (detect_no_progress) + `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` (CAS 전이; DB fixture 없으면 skip) | — |
+| P1 게이트 배치 | `test/security/test_gate_placement_runtime.py` (HITL R3/R4·maker≠checker). 배치 형상 검증 함수 `validate_gate_placement` 와 그 시험은 PLAN_70 Phase 2에서 제거 | — |
+| P2 무진전/오실레이션 | — (판정 함수 `detect_no_progress` 와 그 시험, CAS 전이 시험은 PLAN_70 Phase 2에서 제거. 사유 값 `TerminationReason.NO_PROGRESS`·`STALLED` 만 남음) | — |
 | P3 Automations/트리아지 | `test/unit/domain/test_automation.py` (validate_automation·decide_triage_route) + `test/security/test_triage_routing.py` (AutomationInbox 라우팅) | — |
-| P4 환류 플라이휠 | `test/harness/test_inward_promotion_invariant.py` (always-green 센서, is_promotable) | — (승급 임계는 PLAN_11) |
+| P4 환류 플라이휠 | — (`is_promotable` 판정과 always-green 센서는 PLAN_70 Phase 2에서 제거. `FeedbackFlywheelEntry` 필드는 `test/unit/domain/test_runtime_contracts.py` 가 확인) | — (승급 임계는 PLAN_11) |
 
-도메인 서비스: `src/domain/services/{gate_placement,progress,automation,flywheel}.py` (순수 — ports+stdlib만).
+도메인 서비스: `src/domain/services/automation.py` (순수 — ports+stdlib만). `gate_placement`, `progress`, `flywheel` 은 PLAN_70 Phase 2에서 제거했다.
 
 > 합성 오버레이. 메커니즘은 PLAN_11(eval/promotion)·PLAN_27(정지 배선·HITL gateway)·PLAN_29(sink)·PLAN_07(AutomationInbox)에 위임. 상세: `docs/plans/PLAN_33_edd_loop_synthesis_overlay.md` + `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md`.
 

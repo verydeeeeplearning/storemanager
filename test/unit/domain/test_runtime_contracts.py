@@ -111,26 +111,18 @@ def test_runtime_contract_names_exist():
         "SubagentRuntimeManifest",
         "FailureEnvelope",
         "ObservabilityEnvelope",
-        "EvaluatorVersion",
         "HoldoutDatasetRef",
-        "JudgeCalibrationReport",
         "EvalBacktestRun",
         "PromotionProposal",
-        "EvalRubricRegistry",
         "RetryPolicy",
         "TimeoutPolicy",
         "RunTransition",
         # PLAN_33 EDD×Loop 합성 계약
-        "GateType",
-        "EnforcementMode",
         "JudgeVerdict",
         "FeedbackFlywheelEntry",
-        "EvalLayerSpec",
-        "EvaluationContract",
         "TriggerKind",
         "TriggerSpec",
         "Automation",
-        "AutomationInbox",
         # PLAN_36 LAB-01 노무 아웃소싱 경계
         "LaborerOutsourcingPort",
         # PLAN_37 §2 문의하기(역할 escalation) 경계
@@ -1011,37 +1003,18 @@ def test_eval_contracts_match_plan_11_section_8():
     (PLAN_27 Task 6~7과 함께 관리). 동작 테스트는 PLAN_11까지 awaiting_impl 유지.
     """
     for name in (
-        "EvaluatorVersion",
         "HoldoutDatasetRef",
-        "JudgeCalibrationReport",
         "EvalBacktestRun",
         "PromotionProposal",
-        "EvalRubricRegistry",
     ):
         assert is_dataclass(getattr(ports, name)), f"eval contract not a dataclass: {name}"
 
-    _assert_exact_fields(
-        ports.EvaluatorVersion,
-        {
-            "version_id",
-            "rubric_ref",
-            "judge_type",
-        },
-    )
     _assert_exact_fields(
         ports.HoldoutDatasetRef,
         {
             "sha_ref",
             "capability",
             "tenant_scope",
-        },
-    )
-    _assert_exact_fields(
-        ports.JudgeCalibrationReport,
-        {
-            "calibration_set_ref",
-            "judge_disagreement_threshold",
-            "annotation_queue_routing",
         },
     )
     _assert_exact_fields(
@@ -1058,16 +1031,6 @@ def test_eval_contracts_match_plan_11_section_8():
             "identity",
             "policy_snapshot_ref",
             "proposed_tier",
-        },
-    )
-    _assert_exact_fields(
-        ports.EvalRubricRegistry,
-        {
-            "capability",
-            "evaluator_version_ref",
-            "holdout_dataset_ref",
-            "judge_calibration_ref",
-            "promotion_proposal_schema_ref",
         },
     )
     # PromotionProposal은 원 run replay용 RuntimeIdentity·PolicySnapshotRef carry (PLAN_11 §136)
@@ -1210,14 +1173,6 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
     형상(필드/enum)만 ports 패키지가 소유. 임계·calibration·promotion 동작은 PLAN_11,
     정지 강제 배선은 PLAN_27, sink 운영은 PLAN_29. 동작 테스트는 owning PLAN 착수까지 별도.
     """
-    # 게이트 3종 + 강제 모드 3종 (모든 EDD 게이트가 결정론적이지 않다)
-    assert {g.value for g in ports.GateType} == {"code", "llm_judge", "hitl"}
-    assert {m.value for m in ports.EnforcementMode} == {
-        "deterministic_block",
-        "advisory_alert",
-        "hitl_approval",
-    }
-
     # LLM-Judge = 카테고리별 go/no_go(bool) + 사유 누적 (rubric 점수 아님)
     assert is_dataclass(ports.JudgeVerdict)
     _assert_exact_fields(
@@ -1255,36 +1210,7 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
         "rejected",
     }
 
-    # 단일 Evaluation Contract SSOT (4중 루프 배치)
-    assert is_dataclass(ports.EvalLayerSpec)
-    assert is_dataclass(ports.EvaluationContract)
-    assert set(get_args(ports.EvalLoopLevel)) == {
-        "L0_step",
-        "L1_run",
-        "L2_release",
-        "L3_production",
-    }
-    _assert_exact_fields(
-        ports.EvalLayerSpec,
-        {
-            "level",
-            "gate_type",
-            "enforcement",
-            "blocking",
-            "judge_categories",
-        },
-    )
-    _assert_exact_fields(
-        ports.EvaluationContract,
-        {
-            "capability",
-            "rubric_registry_ref",
-            "layers",
-            "holdout_dataset_ref",
-        },
-    )
-
-    # Automations(스케줄/이벤트/goal) + 트리아지 인박스
+    # Automations(스케줄/이벤트/goal)
     assert {k.value for k in ports.TriggerKind} == {"schedule", "event", "goal"}
     assert is_dataclass(ports.TriggerSpec)
     assert is_dataclass(ports.Automation)
@@ -1312,10 +1238,6 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
     )
     # TriggerSpec는 발동 시 frozen policy carry (replay 일관, PLAN_27 §4.5 패턴)
     assert get_type_hints(ports.TriggerSpec)["policy_snapshot_ref"] is ports.PolicySnapshotRef
-    # AutomationInbox는 runtime_checkable Protocol (트리아지 인박스, 자동제출금지)
-    assert hasattr(ports, "AutomationInbox")
-    assert hasattr(ports.AutomationInbox, "enqueue")
-    assert hasattr(ports.AutomationInbox, "list_pending")
 
 
 def test_model_result_carries_a_tool_call_channel():

@@ -128,7 +128,7 @@
 
 ### WS-7: Automations 트리거 & 트리아지 인박스 (PLAN_33 P3 위임)
 **Goal**: 스케줄/이벤트/goal 트리거로 capability run을 자동 발동하고, 결과를 트리아지 인박스로 라우팅(자동 제출 금지).
-- **계약·배치규칙은 이미 GREEN(PLAN_33)**: `ports.py`(`TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox`), `src/domain/services/automation.py`(`validate_automation`·`decide_triage_route` fail-closed). 본 WS는 그 **런타임**을 구현 — 스케줄러 cron 실행·이벤트 버스·`AutomationInbox` 영속(StateRepository backing)·인박스 UI.
+- **계약·배치규칙은 이미 GREEN(PLAN_33)**: `ports.py`(`TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox`) (`AutomationInbox` 포트는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원), `src/domain/services/automation.py`(`validate_automation`·`decide_triage_route` fail-closed). 본 WS는 그 **런타임**을 구현 — 스케줄러 cron 실행·이벤트 버스·`AutomationInbox` 영속(StateRepository backing)·인박스 UI.
 - LangSmith Run Rule(REST/Terraform — PLAN_29)과 연계해 online eval 부착 트리거(sampling_rate·filter·annotation queue). MVP=schedule/event, **goal 트리거는 fail-closed**(PLAN_33 Q7).
 - **현재 local runtime 경계**: `POST /v1/automations` registry와 `POST /v1/automations/{id}/events`는 event idempotency를 검증해 tenant-isolated review inbox만 생성한다(`test/integration/test_automation_registry_api_pg.py`). schedule은 등록/enable/disable만 가능하고 실행하지 않으며, goal trigger는 거부한다. scheduler/event bus worker·cron·실제 외부 효과는 아직 열지 않는다.
 - **Acceptance**: R3/R4 자동 commit 0(트리아지 await_approval), cron identity=`platform_service_account`, 인박스 cross-tenant 0.

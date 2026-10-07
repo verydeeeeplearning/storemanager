@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Set
-from dataclasses import replace
-from typing import Literal
 
 from src.domain.errors import DomainError
 from src.domain.interfaces.ports import (
     PolicySnapshot,
     PolicySnapshotRef,
-    ReviewJob,
     RuntimeIdentity,
     SideEffectJob,
 )
@@ -97,31 +94,6 @@ def build_side_effect_job(
         payload_ref=payload_ref,
         target=target,
         compensation_ref=compensation_ref,
-    )
-
-
-def build_review_job(
-    *,
-    parent_identity: RuntimeIdentity,
-    review_run_id: str,
-    policy_snapshot_ref: PolicySnapshotRef,
-    eval_dataset_ref: str,
-    trace_refs: tuple[str, ...],
-    status: Literal["pending", "running", "completed", "failed"] = "pending",
-) -> ReviewJob:
-    """Create a child review run; reviews never reuse the terminal parent run id."""
-    freeze_replay_versions(parent_identity, policy_snapshot_ref)
-    if review_run_id == parent_identity.run_id:
-        raise ValueError("review_run_id must differ from parent run_id")
-    return ReviewJob(
-        review_run_id=review_run_id,
-        parent_run_id=parent_identity.run_id,
-        identity=replace(parent_identity, run_id=review_run_id),
-        eval_dataset_ref=eval_dataset_ref,
-        trace_refs=trace_refs,
-        policy_version=policy_snapshot_ref.policy_version,
-        policy_snapshot_ref=policy_snapshot_ref,
-        status=status,
     )
 
 
