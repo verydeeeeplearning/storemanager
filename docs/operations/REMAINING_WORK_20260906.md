@@ -1018,7 +1018,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 근거: src/domain/services/notification_channel_policy.py:64 `KAKAO_PILOT_TOPICS: frozenset[str] = frozenset()`. src/infrastructure/drivers/notify.py:210 카카오 실 send 는 NotImplementedError. src/infrastructure/ops/discord_mirror.py:1-16(운영 결함 미러, 읽는 메서드 없음). 인앱 경로는 완결돼 있다: notify.py:26-93 기록 → src/infrastructure/api/manager.py:1652 브리핑 조회.
   - 검증자 정정: 코드 사실은 전부 맞지만 blocks_launch=true 는 과장이다. ① 인앱 경로가 발신부터 브리핑 조회까지 완결돼 있고(notify.py → notification_deliveries → manager.py:1652 LATERAL 조인), ② 직원 진입에 필요한 초대는 /v1/invitations 계열(list·revoke·preview·accept)이 이미 있어 점주가 링크를 자기 카카오톡으로 직접 전달하면 매장 운영이 성립한다. 즉 외부 채널 부재는 실매장 개시를 막는 차단이 아니라 알림 도달률을 낮추는 제품 품질 결정이다. 잔여는 '인앱만으로 운영한다'를 명시적으로 적는 것이다.
 
-- [ ] **[ext-pos-1] POS 아웃바운드 매출 수집 경로는 egress 정책 빌더와 호출자가 모두 없어 항상 차단된다**
+- [ ] **[ext-pos-1] POS 아웃바운드 매출 수집 경로는 egress 정책 빌더와 호출자가 모두 없어 항상 차단된다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 코드 구현 · 2~3일(정책 빌더·배치 진입점·Cloud Run Job 배선). 단, 파트너 계약 선행.
   - 남은 것: 토스플레이스·CODEF 드라이버와 조립 함수(build_pos_sales_driver)는 구현돼 있으나, 두 호스트를 허용하는 egress 정책 빌더가 없다. 법제처(build_law_egress_policy)와 기업마당(build_bizinfo_egress_policy)에는 짝이 있지만 POS 에는 없으므로, fetch 를 부르면 정책 미지정으로 전 egress 가 차단된다. 또한 src/ 안에서 build_pos_sales_driver 를 부르는 코드가 0건이고 use case ingest_sales_from_source 의 호출자도 0건이다. 따라서 정책 빌더 추가, 배치 진입점 작성, 스케줄 등록이 함께 필요하다.
   - 근거: 실행: `uv run python -c "...build_pos_sales_driver('tossplace').fetch(...)"` → 출력 `DriverError: egress 거부: policy 미지정 → allowlist 빈 것으로 간주 (fail-closed) [openapi.tossplace.com]`. 정책 빌더는 src/infrastructure/composition/parts.py:1309(law)·1316(bizinfo) 둘뿐이다(`git grep -n egress_policy -- src/`). 호출자 0건: `git grep -n build_pos_sales_driver -- ':!archive/reference'` 히트가 parts.py:826 정의와 test/integration/test_pos_sales_driver.py:174 뿐이다.
@@ -1035,7 +1035,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 근거: src/infrastructure/composition/parts.py:436-450(POS_SECRET_REFS_JSON 파싱, 없으면 resolver=None), src/infrastructure/api/pos_webhooks.py:171(`POS secret resolver is not configured`)·406(503 pos_configuration_unavailable). 배포 필수 목록: .github/workflows/backend-deploy.yml:305-313 에 POS_SECRET_REFS_JSON 이 없고 :314 가 `${#secret_refs[@]}` 와 개수를 비교해 초과 바인딩을 거부한다.
   - 검증자 정정: 사실관계는 맞으나 한 문장이 과장이다. '개수까지 정확히 대조하므로 임의로 추가할 수도 없다'는 배포 담당자 기준의 제약일 뿐이고, required 배열은 레포 안 파일(.github/workflows/backend-deploy.yml:304-313)이므로 같은 커밋에서 한 줄 추가하면 통과한다. 그 개수 비교(:314)는 '검토되지 않은 추가 바인딩'을 막는 장치이지 등재를 막는 장치가 아니다. 남는 실질 잔여는 등재 자체가 아니라 매장별 시크릿 해석(프로세스 env JSON 한 덩어리 → 재배포 없이 매장 추가) 전환이다.
 
-- [ ] **[ext-pos-4] 토스플레이스·CODEF 자격증명과 파트너 계약이 없어 실 API 응답 계약이 확정되지 않았다**
+- [ ] **[ext-pos-4] 토스플레이스·CODEF 자격증명과 파트너 계약이 없어 실 API 응답 계약이 확정되지 않았다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 사업 판단 · 외부 대기 · 개발 0일(계약 후 별도 산정)
   - 남은 것: 드라이버의 엔드포인트 상수는 파일 주석이 스스로 '초안'이라고 적어 둔 값이고, 실 응답 계약은 파트너십과 API 발급 뒤에 확정하는 사람 게이트다. 로컬 .env 의 TOSSPLACE_ACCESS_TOKEN·CODEF_ACCESS_TOKEN 은 값이 비어 있고 주석만 남아 있다. CODEF 는 구독형 유료 서비스여서 계약 판단이 선행한다. 따라서 개발 이전에 사업 협의와 앱 등록, 가맹점 권한 동의 절차가 필요하다.
   - 근거: src/infrastructure/drivers/pos_sales.py:22-31(`⚠️DRAFT 엔드포인트 — 파트너십/API 발급 후 라이브 확정(human gate)`). .env 실측: `grep -E '^TOSSPLACE_ACCESS_TOKEN=' .env | cut -d= -f2-` 의 값이 공백과 주석뿐이다(CODEF_ACCESS_TOKEN 동일). docs/plans/PLAN_10_pos_integration.md:4 `Status: Partial · production webhook/downstream wiring and partner activation pending`.

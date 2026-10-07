@@ -1632,47 +1632,6 @@ def build_law_driver() -> object:
     return LawDriver(base=BaseDriver(transport=transport))
 
 
-_TOSSPLACE_CRED_REF = "cred://tossplace/access_token"
-_CODEF_CRED_REF = "cred://codef/access_token"
-
-
-def build_pos_sales_driver(source: str = "tossplace") -> object:
-    """POS/카드사 매출 드라이버 조립 — [Phase2 실POS] `fetch` → SalesSnapshot 계약 (§5.3).
-
-    source='tossplace'(Open API, GET) 또는 'codef'(카드 승인, POST). access_token(env)을
-    CredentialInjectingTransport가 credential_ref 해석 후 주입한다. 키 미설정이어도 객체는
-    생성되며(resolver None → secret 미주입), 실 fetch는 크레덴셜 부재로 fail-closed된다.
-    """
-    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
-    from src.infrastructure.drivers.credential_transport import (
-        CredentialInjectingTransport,
-    )
-    from src.infrastructure.drivers.pos_sales import (
-        CodefCardSalesDriver,
-        TossPlaceSalesDriver,
-    )
-
-    if source == "tossplace":
-        key = os.environ.get("TOSSPLACE_ACCESS_TOKEN")
-        transport = CredentialInjectingTransport(
-            HttpxTransport(),
-            resolver=lambda ref: key if ref == _TOSSPLACE_CRED_REF else None,
-            arg_key="access_token",
-            param_name="access_token",
-        )
-        return TossPlaceSalesDriver(base=BaseDriver(transport=transport))
-    if source == "codef":
-        key = os.environ.get("CODEF_ACCESS_TOKEN")
-        transport = CredentialInjectingTransport(
-            HttpxTransport(),
-            resolver=lambda ref: key if ref == _CODEF_CRED_REF else None,
-            arg_key="access_token",
-            param_name="access_token",
-        )
-        return CodefCardSalesDriver(base=BaseDriver(transport=transport))
-    raise ValueError(f"알 수 없는 POS 매출 소스: {source!r} (tossplace|codef)")
-
-
 _NTS_CRED_REF = "cred://nts/serviceKey"
 
 

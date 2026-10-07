@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_10 POS 연동 (WS-3)
 
 **Phase 2 · Operator OS** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·02
-**Status**: Partial · mapper/fetch driver + local schema/guard tests GREEN · production webhook/downstream wiring and partner activation pending · **SPEC**: §4.6·§13 · 리서치 v2.0 §10.2
+**Status**: Partial · mapper/fetch driver (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) + local schema/guard tests GREEN · production webhook/downstream wiring and partner activation pending · **SPEC**: §4.6·§13 · 리서치 v2.0 §10.2
 
 > 토스플레이스 우선 매출 신호 수급. 페이히어 외부 API 없음·OKPOS 미출시 → 토스플레이스부터. POS 데이터가 INT-02 예측·EXE-02 발주·PEO-01 피크·MON-02 판매량을 활성화.
 
@@ -26,7 +26,7 @@
 ## 3. Phases
 ### Phase 1: adapter 인터페이스 & 정규화
 - RED: `test/unit/pos/test_tossplace_mapper.py` — 토스플레이스 주문/결제/상품 → `Sale` 정규화, raw 분리 저장, idempotent
-- GREEN target: `src/infrastructure/drivers/pos_sales.py` fetch driver/mapper seam
+- GREEN target: `src/infrastructure/drivers/pos_sales.py` fetch driver/mapper seam (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - Gate: 매퍼·멱등·raw/normalized 분리
 ### Phase 2: 인증 & 가맹점 권한동의
 - RED: `test/integration/test_pos_consent.py` — 앱 설치→가맹점 권한동의→데이터 접근, 미동의 시 0

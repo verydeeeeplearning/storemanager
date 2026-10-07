@@ -217,5 +217,6 @@ def kakao_alimtalk_send(*_args: Any, **_kwargs: Any) -> DeliveryResult:
     raise NotImplementedError("Phase 2 — 카카오 알림톡(파트너 절차/채널 확정 후)")
 
 
-# POS(토스플레이스·CODEF) 매출 수집은 src/infrastructure/drivers/pos_sales.py로 이관됨
-# (TossPlaceSalesDriver·CodefCardSalesDriver, `fetch` → SalesSnapshot 계약, §5.3).
+# POS(토스플레이스·CODEF) 매출 응답 정규화는 src/infrastructure/drivers/pos_sales.py의 매퍼가 맡는다
+# (`map_tossplace_sales`·`map_codef_card_sales`, SalesSnapshot 계약, §5.3). 아웃바운드 드라이버는
+# PLAN_70 Phase 2(B7f)에서 지웠다.

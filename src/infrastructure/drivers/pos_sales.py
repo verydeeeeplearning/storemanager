@@ -1,12 +1,15 @@
-"""POS/카드사 매출 수집 어댑터 — raw → SalesSnapshot ([Phase2 실POS] §5.3 · PLAN_02).
+"""POS/카드사 매출 매퍼 — raw → SalesSnapshot ([Phase2 실POS] §5.3 · PLAN_02).
 
-3경로 seam: 토스플레이스 Open API(per-menu, GET)·per-POS 제휴·쿠콘 CODEF(카드 승인 aggregate,
-POST). BizinfoDriver/LawDriver와 형제(BaseDriver로 조립 — 회복탄력성·캐시·관측·egress·
-credential_ref 상속). access_token 등 크레덴셜은 `cred://…`(credential_ref)로만 받는다(raw 거부).
+토스플레이스 Open API(per-menu)와 쿠콘 CODEF(카드 승인 aggregate)의 응답을 SalesSnapshot 으로
+정규화한다. 웹훅 인입(`api/pos_webhooks.py`)이 `map_tossplace_sales`,
+`map_codef_card_sales` 를 쓴다.
 
 ⚠️ 실 엔드포인트/응답 계약은 파트너십·API 발급 후 라이브 확정 대상(human gate). 확정 전에는
-fake 매출을 위장하지 않는다 — 모든 SalesSnapshot은 실 transport 응답을 매퍼로 정규화한 결과이며,
-transport 실패는 DriverError로 전파된다(fail-closed, 빈/가짜 스냅샷 반환 금지).
+fake 매출을 위장하지 않는다 — 모든 SalesSnapshot은 실 응답을 매퍼로 정규화한 결과이며,
+정규화할 수 없는 입력은 PosSalesNormalizationError 로 배치 전체를 거부한다(fail-closed).
+
+PLAN_70 Phase 2(B7f): 이 모듈에 있던 아웃바운드 드라이버(`TossPlaceSalesDriver`,
+`CodefCardSalesDriver`)와 조립 함수는 호출처가 없어 지웠다. 필요하면 git 이력에서 복원한다.
 """
 
 from __future__ import annotations
@@ -15,14 +18,11 @@ import math
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
 from src.domain.errors import DriverError
-from src.domain.interfaces.ports import PolicySnapshot
 from src.domain.value_objects.driver_data import SalesLine, SalesSnapshot
-from src.infrastructure.drivers.base import BaseDriver, DriverRequest
 
 # ⚠️DRAFT 엔드포인트 — 파트너십/API 발급 후 라이브 확정(human gate). 값 부재가 아니라 계약 미확정.
 TOSSPLACE_HOST = "openapi.tossplace.com"
@@ -33,7 +33,6 @@ CODEF_HOST = "development.codef.io"  # dev; prod=api.codef.io (env로 교체, �
 _CODEF_CARD_PATH = "/v1/kr/card/na/approval/sales"
 CODEF_CARD_URL = f"https://{CODEF_HOST}{_CODEF_CARD_PATH}"
 
-_DEFAULT_POS_QUOTA = 5_000  # 매장별 일 조회 상한(운영계정 보호)
 _MISSING = object()
 # Technical integer-to-JSON conversion bound, not a merchant sales limit. Keep exact
 # int/string amounts above float's safe range; sales.amount itself is SQL numeric.
@@ -193,100 +192,3 @@ def map_codef_card_sales(
         source_url=source_url,
         store_id=str(data_map.get("storeId") or data_map.get("store_id") or "") or None,
     )
-
-
-@dataclass
-class TossPlaceSalesDriver:
-    """토스플레이스 Open API 매출 수집(per-menu, GET) — `fetch` 가 SalesSnapshot 을 돌려준다.
-
-    access_token은 credential_ref(`cred://…`)로만(raw 거부). 일 조회 한도 초과 시 DriverError.
-    실 응답 계약 확정 전에는 fake 위장 금지 — transport 실패는 DriverError로 전파(fail-closed).
-    """
-
-    base: BaseDriver
-    daily_quota: int = _DEFAULT_POS_QUOTA
-    calls_today: int = 0
-
-    def fetch(
-        self,
-        *,
-        tenant_id: str,
-        period_start: str,
-        period_end: str,
-        credential_ref: str,
-        policy: PolicySnapshot | None = None,
-        trace_id: str = "",
-        span_id: str = "",
-    ) -> SalesSnapshot:
-        if self.calls_today >= self.daily_quota:
-            raise DriverError(f"토스플레이스 매출 일 한도 초과 (quota={self.daily_quota})")
-        self.calls_today += 1
-        request = DriverRequest(
-            target_host=TOSSPLACE_HOST,
-            path=_TOSSPLACE_SALES_PATH,
-            params={"startDate": period_start, "endDate": period_end},
-            arguments={"access_token": credential_ref},  # credential_ref만(raw 거부)
-            method="GET",
-            exact_json_numbers=True,
-        )
-        key = f"tossplace:{tenant_id}:{period_start}:{period_end}"
-        result = self.base.call(
-            request,
-            cache_key=key,
-            idempotency_key=key,
-            normalizer=lambda body: map_tossplace_sales(body, tenant_id=tenant_id),
-            policy=policy,
-            trace_id=trace_id,
-            span_id=span_id,
-        )
-        snapshot: SalesSnapshot = result.normalized
-        return snapshot
-
-
-@dataclass
-class CodefCardSalesDriver:
-    """쿠콘 CODEF 카드 승인 매출 수집(aggregate, POST+JSON) — `fetch` 가 SalesSnapshot 을 돌려준다.
-
-    access_token은 credential_ref(`cred://…`)로만(raw 거부). 카드 승인 총액만 반환(메뉴 분해 없음).
-    실 응답 계약(암호화·조직코드) 확정 전에는 fake 위장 금지 — transport 실패는 DriverError.
-    """
-
-    base: BaseDriver
-    daily_quota: int = _DEFAULT_POS_QUOTA
-    calls_today: int = 0
-
-    def fetch(
-        self,
-        *,
-        tenant_id: str,
-        period_start: str,
-        period_end: str,
-        credential_ref: str,
-        policy: PolicySnapshot | None = None,
-        trace_id: str = "",
-        span_id: str = "",
-    ) -> SalesSnapshot:
-        if self.calls_today >= self.daily_quota:
-            raise DriverError(f"CODEF 카드매출 일 한도 초과 (quota={self.daily_quota})")
-        self.calls_today += 1
-        request = DriverRequest(
-            target_host=CODEF_HOST,
-            path=_CODEF_CARD_PATH,
-            params={},
-            arguments={"access_token": credential_ref},  # credential_ref만(raw 거부)
-            method="POST",
-            exact_json_numbers=True,
-            body={"startDate": period_start, "endDate": period_end},
-        )
-        key = f"codef:{tenant_id}:{period_start}:{period_end}"
-        result = self.base.call(
-            request,
-            cache_key=key,
-            idempotency_key=key,
-            normalizer=lambda body: map_codef_card_sales(body, tenant_id=tenant_id),
-            policy=policy,
-            trace_id=trace_id,
-            span_id=span_id,
-        )
-        snapshot: SalesSnapshot = result.normalized
-        return snapshot
