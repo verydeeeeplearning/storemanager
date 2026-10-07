@@ -5,19 +5,7 @@ import {
   CONSENT_VERSION,
   REQUIRED_PURPOSES,
   canSubmitConsent,
-  consentSatisfied,
-  consentSubmission,
-  isDraftTerms,
-  missingRequiredConsents,
-  type ConsentRecord,
 } from '@/lib/consent-terms';
-
-/** 이 버전에서 `granted` 인 기록. */
-const granted = (purpose: string, version = CONSENT_VERSION): ConsentRecord => ({
-  purpose,
-  version,
-  status: 'granted',
-});
 
 const ALL_REQUIRED = new Set(REQUIRED_PURPOSES);
 
@@ -36,8 +24,8 @@ describe('약관 정의', () => {
 
   it('🔒 확정 문안을 받기 전에는 버전이 스스로 초안임을 말한다', () => {
     // `1.0` 처럼 적으면 감사 기록에 "확정 약관에 동의했다" 고 남는데 그런 약관은 없다.
-    expect(isDraftTerms(CONSENT_VERSION)).toBe(true);
-    expect(isDraftTerms('2026-09-01')).toBe(false);
+    // ⚠️ 확정 문안이 와서 버전의 `draft-` 접두사를 떼면 이 단언도 함께 바꾼다.
+    expect(CONSENT_VERSION.startsWith('draft-')).toBe(true);
   });
 
   it('🔒 [D10] 이 지운 개념을 문구로 되살리지 않는다', () => {
@@ -53,38 +41,6 @@ describe('약관 정의', () => {
   });
 });
 
-describe('missingRequiredConsents', () => {
-  it('아무것도 없으면 필수 전부가 빠진 것이다', () => {
-    expect(missingRequiredConsents([])).toEqual(REQUIRED_PURPOSES);
-  });
-
-  it('필수를 다 받았으면 없다', () => {
-    expect(missingRequiredConsents(REQUIRED_PURPOSES.map((p) => granted(p)))).toEqual([]);
-  });
-
-  it('🔒 철회한 기록은 동의로 세지 않는다', () => {
-    const records = REQUIRED_PURPOSES.map((p) => granted(p));
-    const revoked = [{ ...records[0], status: 'revoked' }, ...records.slice(1)];
-    expect(missingRequiredConsents(revoked)).toEqual(['service_terms']);
-  });
-
-  it('🔒 거절한 기록도 동의가 아니다', () => {
-    const records = REQUIRED_PURPOSES.map((p) => granted(p));
-    const objected = [{ ...records[0], status: 'objected' }, ...records.slice(1)];
-    expect(missingRequiredConsents(objected)).toEqual(['service_terms']);
-  });
-
-  it('🔒 옛 버전 동의는 개정 문안에 대한 동의가 아니다 — 다시 물어야 한다', () => {
-    const old = REQUIRED_PURPOSES.map((p) => granted(p, 'draft-2026-01-01'));
-    expect(missingRequiredConsents(old)).toEqual(REQUIRED_PURPOSES);
-  });
-
-  it('선택 항목 미동의는 진행을 막지 않는다', () => {
-    const records = REQUIRED_PURPOSES.map((p) => granted(p));
-    expect(consentSatisfied([...records, { purpose: 'marketing_messages', version: CONSENT_VERSION, status: 'objected' }])).toBe(true);
-  });
-});
-
 describe('canSubmitConsent', () => {
   it('필수가 하나라도 빠지면 제출할 수 없다', () => {
     for (const purpose of REQUIRED_PURPOSES) {
@@ -95,33 +51,5 @@ describe('canSubmitConsent', () => {
 
   it('선택 항목 없이도 제출할 수 있다', () => {
     expect(canSubmitConsent(ALL_REQUIRED)).toBe(true);
-  });
-});
-
-describe('consentSubmission', () => {
-  it('🔒 필수가 빠지면 아무것도 보내지 않는다 — 반쯤 동의한 사용자를 만들지 않는다', () => {
-    expect(consentSubmission(new Set(['service_terms']))).toBeNull();
-  });
-
-  it('🔒 미동의한 선택 항목도 `objected` 로 남긴다 — "묻지 않음"과 구분해야 한다', () => {
-    const body = consentSubmission(ALL_REQUIRED);
-    expect(body).not.toBeNull();
-    expect(body).toHaveLength(CONSENT_TERMS.length);
-    const marketing = body?.find((item) => item.purpose === 'marketing_messages');
-    expect(marketing?.status).toBe('objected');
-  });
-
-  it('동의한 항목은 granted 로, 채널·버전이 함께 실린다', () => {
-    const body = consentSubmission(new Set([...ALL_REQUIRED, 'marketing_messages']));
-    expect(body?.every((item) => item.channel === 'web' && item.version === CONSENT_VERSION)).toBe(
-      true,
-    );
-    expect(body?.every((item) => item.status === 'granted')).toBe(true);
-  });
-
-  it('🔒 제출한 그대로가 충족 판정을 통과한다 (왕복 일관성)', () => {
-    // 보낸 것과 세는 것이 어긋나면 동의를 마친 사용자가 같은 화면에 다시 갇힌다.
-    const body = consentSubmission(ALL_REQUIRED);
-    expect(consentSatisfied(body ?? [])).toBe(true);
   });
 });

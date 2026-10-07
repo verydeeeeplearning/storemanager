@@ -665,8 +665,8 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[gate-5] 약관·개인정보 동의 문구가 초안이며 화면이 미확정 배지를 띄운다**
   - 🔴 차단 · 법무 · 법무 대기 · 개발 0.5일
-  - 남은 것: `CONSENT_VERSION` 이 `draft-2026-08-17` 이고 `isDraftTerms` 가 접두사로 초안을 판정해 동의 화면에 '문구 확정 대기' 안내를 띄운다. 이 상태에서 실 매장이 가입하면 감사 기록에는 존재하지 않는 확정 약관에 동의한 것으로 남지 않도록 버전이 자기 상태를 말하고 있을 뿐이며, 확정 문안 자체는 아직 없다. 따라서 법무가 서비스 이용약관, 개인정보 수집·이용 동의, 마케팅 수신 동의 문안을 확정해 주어야 한다. 확정 문안이 오면 `web/lib/consent-terms.ts` 한 파일을 갈아 끼우고 버전을 `2026-09-01` 같은 접두사 없는 값으로 올리면 되며, 버전이 바뀌면 기존 사용자에게 자동으로 다시 노출된다. 파일럿 워크시트도 동의 문구를 양측이 함께 정할 항목으로 남겨 두었다.
-  - 근거: `web/lib/consent-terms.ts:27`(`export const CONSENT_VERSION = 'draft-2026-08-17';`), `:74-76`(`isDraftTerms`), `:1-20`(문구는 개발 결정사항이 아니라는 선언). 화면 `web/components/ConsentTermsForm.tsx:80-82`(`문구 확정 대기 — 확정 문안이 오면 다시 안내합니다`). 소유 선언 `docs/plans/PLAN_25_phase1_wbs.md:285`. 파일럿 요건 `docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md:138-141`.
+  - 남은 것: `CONSENT_VERSION` 이 `draft-2026-08-17` 이고 `draft-` 접두사가 버전 문자열 스스로 초안임을 말하고(`isDraftTerms` 는 PLAN_70 Phase 2 W4 에서 제거), 동의 화면은 승인 문안이 없을 때 '승인된 문안 확인 대기' 안내를 이 버전과 함께 띄운다. 이 상태에서 실 매장이 가입하면 감사 기록에는 존재하지 않는 확정 약관에 동의한 것으로 남지 않도록 버전이 자기 상태를 말하고 있을 뿐이며, 확정 문안 자체는 아직 없다. 따라서 법무가 서비스 이용약관, 개인정보 수집·이용 동의, 마케팅 수신 동의 문안을 확정해 주어야 한다. 확정 문안이 오면 `web/lib/consent-terms.ts` 한 파일을 갈아 끼우고 버전을 `2026-09-01` 같은 접두사 없는 값으로 올리면 되며, 버전이 바뀌면 기존 사용자에게 자동으로 다시 노출된다. 파일럿 워크시트도 동의 문구를 양측이 함께 정할 항목으로 남겨 두었다.
+  - 근거: `web/lib/consent-terms.ts:27`(`export const CONSENT_VERSION = 'draft-2026-08-17';`), `:1-20`(문구는 개발 결정사항이 아니라는 선언). 화면 `web/components/ConsentTermsForm.tsx:103`(`승인된 문안 확인 대기 — … (${CONSENT_VERSION})`). 소유 선언 `docs/plans/PLAN_25_phase1_wbs.md:285`. 파일럿 요건 `docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md:138-141`.
   - ⚫ 파일럿 요건으로 인용한 청솔로9 협의 워크시트는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 확정 문안이 없다는 사실은 고객사와 무관하게 그대로다.
 
 - [ ] **[gate-6] 파일럿(W8/W13) 협의 워크시트가 전 항목 미기입이다**
@@ -924,7 +924,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[legal-2] 약관·처리방침을 여는 웹 라우트와 진입 링크가 없고 동의 버전이 draft 상태다**
   - 🔴 차단 · 코드 구현 · 0.5~1일 (legal-1 선행)
   - 남은 것: web/app 아래에 terms·privacy 라우트가 없고, 동의 화면에도 전문 보기 링크가 없다. 따라서 사용자가 무엇에 동의하는지 전문을 확인할 방법이 없다. legal-1 의 문안이 도착하면 라우트 두 개를 만들고, 동의 화면과 하단 영역에서 연결하며, CONSENT_VERSION 의 'draft-' 접두사를 떼어 확정 버전으로 승격해야 한다. 버전을 올리면 기존 사용자에게 자동으로 다시 노출되는 배선은 이미 있다.
-  - 근거: `find web/app -maxdepth 2 -type d` 출력에 terms·privacy 없음(consent-terms 만 존재); `git grep -n "약관 전문|전문 보기|/terms|/privacy" -- web/` → 0건; web/lib/consent-terms.ts:74-76 (isDraftTerms), web/lib/consent-terms.ts:93-103 (버전 불일치 시 재노출)
+  - 근거: `find web/app -maxdepth 2 -type d` 출력에 terms·privacy 없음(consent-terms 만 존재); `git grep -n "약관 전문|전문 보기|/terms|/privacy" -- web/` → 0건; web/lib/consent-terms.ts 의 CONSENT_VERSION (isDraftTerms·missingRequiredConsents 는 PLAN_70 Phase 2 W4 에서 제거. 버전 불일치 시 재노출의 현행 판정은 consent-contract.ts 의 승인 문안·version·digest 대조다)
 
 - [ ] **[legal-3] 국외이전 고지·동의가 동의문에도 코드에도 없다**
   - 🔴 차단 · 법무 · 외부 법무 대기 · 개발 0.5일(문구 반영)
