@@ -30,7 +30,6 @@ from src.domain.interfaces.ports import AgentContextProjection, ContextFact, Run
 from src.infrastructure.agents.deep_agent_jobs import DeepAgentSpecialist
 from src.infrastructure.agents.model_seam import build_agent_model_request
 
-DOSSIER_JOB_KIND = "mon03_grant_dossier"
 DOSSIER_TASK_REF = "task:mon03-grant-dossier"
 DOSSIER_OUTPUT_SCHEMA = "schema:mon03-dossier-draft.v1"
 _ESTIMATOR_VERSION = "dossier-projection.v1"

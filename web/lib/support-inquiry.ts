@@ -8,7 +8,7 @@
  *
  * ## 🔒 문의는 역할을 따라 올라간다 — 화면이 수신자를 고르지 않는다
  *
- * 백엔드 `_inquiry_target` 이 `staff→store_manager`, `store_manager→hq_admin`,
+ * 백엔드 `inquiry_target_for` 가 `staff→store_manager`, `store_manager→hq_admin`,
  * `owner→hq_admin` 으로 **서버에서** 정한다. 화면이 수신자 선택 UI 를 만들면 서버가
  * 무시하는 값을 사용자에게 고르게 하는 셈이다 — 고른 적 없는 곳으로 갔다고 느끼게 된다.
  * 대신 **어디로 가는지 알려만 준다.**
@@ -23,7 +23,7 @@
 import { ROLE_LABEL } from './role-label';
 import { isUuid } from '@/lib/bff-input';
 
-/** 백엔드 `_inquiry_target` 과 **같은 표**다. 어긋나면 안내가 거짓말이 된다. */
+/** 백엔드 `inquiry_target_for` 와 **같은 표**다. 어긋나면 안내가 거짓말이 된다. */
 const INQUIRY_TARGET: Readonly<Record<string, string>> = {
   staff: 'store_manager',
   store_manager: 'hq_admin',

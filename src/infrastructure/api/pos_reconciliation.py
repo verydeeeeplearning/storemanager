@@ -37,7 +37,6 @@ _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin"})
 _MAX_ROWS = 100
 _MAX_TEXT = 500
-_EVENT_STATUSES = frozenset({"pending", "ready", "user_input_required"})
 
 OperationKind = Literal["backfill", "correction"]
 SourceStatus = Literal["pending", "ready", "user_input_required"]

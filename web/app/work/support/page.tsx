@@ -10,7 +10,7 @@ import { loadShellIdentity } from '@/lib/shell-identity';
  * `G3` 고객지원·문의 — 직원 (`SPEC_화면_배선` §3 G그룹).
  *
  * 🔒 **직원도 문의를 낼 수 있다** — 백엔드 `_INQUIRY_CREATE_ROLES` 가 `staff` 를 포함하고,
- *    `_inquiry_target` 이 직원 문의를 **매장 관리자**에게 보낸다(점주가 아니라). 그 라우팅이
+ *    `inquiry_target_for` 가 직원 문의를 **매장 관리자**에게 보낸다(점주가 아니라). 그 라우팅이
  *    `PLAN_37` §2 의 설계 그대로다.
  *
  * 🔒 **점주 셸로 가는 링크를 두지 않는다.** 본문은 `/support` 와 같은 컴포넌트지만 셸은

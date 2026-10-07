@@ -30,15 +30,12 @@ OKF vision 조립은 `tenant_id=""` 이고 `graph_runs` 행이 없다(검토 X-7
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from typing import Any
 
 from src.infrastructure.kernel.policy_hook import ToolPolicyViolation
-
-_log = logging.getLogger(__name__)
 
 
 def _result_ref(value: str | None) -> str | None:

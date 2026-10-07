@@ -306,24 +306,6 @@ def _version_item(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _run_item(row: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": str(row["id"]),
-        "capability": row["capability"],
-        "candidate_version": row["candidate_version"],
-        "dataset_id": str(row["dataset_id"]),
-        "passed": row["passed"],
-        "total": row["total"],
-        "lower_bound": float(row["lower_bound"]),
-        "verdict": row["verdict"],
-        "evaluator_version": row["evaluator_version"],
-        "server_generated": bool(row["server_generated"]),
-        "trajectory_complete": bool(row["trajectory_complete"]),
-        "evidence_ref": row["evidence_ref"],
-        "created_at": row["created_at"],
-    }
-
-
 def _proposal_item(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(row["id"]),

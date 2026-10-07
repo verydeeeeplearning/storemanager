@@ -2177,12 +2177,6 @@ class PostgresInternalOperationsService:
         return {**row, "messages": messages, "events": events}
 
 
-def _inquiry_target(role: str) -> str:
-    """Compatibility alias for callers that used the pre-SUP target helper."""
-
-    return inquiry_target_for(role)
-
-
 def _support_request_hash(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

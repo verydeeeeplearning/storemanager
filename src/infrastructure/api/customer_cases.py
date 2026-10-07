@@ -85,8 +85,6 @@ _RESPONSE_CODES = frozenset(
         CustomerResolutionCode.REFUNDED_MANUALLY,
     }
 )
-_OPAQUE_REF = r"^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]{1,480}$"
-
 _REDACTED_REF = r"^redacted:[A-Za-z0-9._:/-]{1,480}$"
 """🔴 **F08 의 `redactedBodyRef` 에는 이 패턴이 없었다** (PLAN_50 Phase 4 · 2026-08-17).
 

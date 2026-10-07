@@ -13,16 +13,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 _log = logging.getLogger("storeos.runtime.tick_maintenance")
-
-
-class SweepReport(Protocol):
-    """스윕 1회 결과 — 남은 백로그 여부를 알려 다음 tick이 이어받게 한다."""
-
-    @property
-    def backlog_may_remain(self) -> bool: ...
 
 
 @dataclass

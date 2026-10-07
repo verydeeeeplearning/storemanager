@@ -28,7 +28,6 @@ from src.infrastructure.model.openai_provider import _coerce_usage_counter
 # (vector, ModelUsage) — 임베딩 비용 측정 동봉(감사 F-A). 하위호환으로 bare-list 임베더도
 # AgeOKFAdapter가 흡수한다(_embed_vec 정규화).
 MeasuredEmbedder = Callable[[str], "tuple[list[float], ModelUsage]"]
-Embedder = MeasuredEmbedder
 
 DEFAULT_MODEL = "text-embedding-3-small"  # 1536차원 (AgeOKFAdapter.EMBED_DIM과 정합)
 

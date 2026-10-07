@@ -56,7 +56,7 @@ export const staffMoreLinks: readonly StaffMoreLink[] = [
   {
     href: '/work/support',
     label: '문의하기',
-    // 🔒 직원 문의는 **매장 관리자**에게 간다(`_inquiry_target`). 설명이 "점주에게"라고
+    // 🔒 직원 문의는 **매장 관리자**에게 간다(`inquiry_target_for`). 설명이 "점주에게"라고
     //    적으면 서버 라우팅과 어긋나고, 답이 다른 곳에서 오면 사용자는 잘못 보냈다고 읽는다.
     description: '매장 관리자에게 궁금한 점·문제를 알립니다',
     screen: 'G3',

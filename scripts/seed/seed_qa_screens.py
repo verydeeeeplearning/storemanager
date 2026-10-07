@@ -101,25 +101,6 @@ def _dig(payload: dict, *keys: str) -> str | None:
     return None
 
 
-def _dig_int(payload: dict, *keys: str) -> int | None:
-    """`_dig` 는 문자열만 돌려준다 — 정수 필드(`version`)를 그것으로 찾으면 **못 찾는다.**
-
-    ⚠️ 이 함정에 한 번 빠졌다: 템플릿 생성은 **201 로 성공**했는데 추출기가 `int` 를
-       버려서 스크립트가 *"운영 템플릿 실패 201"* 을 찍었다. 상태코드가 성공인데 실패라고
-       적힌 줄은 원인을 서버 쪽으로 돌린다. 실패 메시지는 **누가 실패했는지**를 말해야 한다.
-    """
-    for scope in (payload, payload.get("item") or {}, payload.get("data") or {}):
-        if not isinstance(scope, dict):
-            continue
-        for key in keys:
-            value = scope.get(key)
-            if isinstance(value, int) and not isinstance(value, bool):
-                return value
-            if isinstance(value, str) and value.isdigit():
-                return int(value)
-    return None
-
-
 def seed_via_api() -> dict[str, str]:
     ids: dict[str, str] = {}
     run = uuid.uuid4().hex[:10]

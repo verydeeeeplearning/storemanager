@@ -15,7 +15,7 @@ import {
 } from './support-inquiry';
 
 describe('G3 문의 — 어디로 가는지', () => {
-  it('역할별 목적지가 백엔드 `_inquiry_target` 과 같다', () => {
+  it('역할별 목적지가 백엔드 `inquiry_target_for` 와 같다', () => {
     // 🔒 목적지 **이름**도 `ROLE_LABEL` 이 정한다 (리뷰 F-04). 종전에는 이 파일이
     //    자기 표를 들고 `본사 · 고객지원` 이라 불러, 같은 사람이 화면마다 달랐다.
     expect(inquiryDestination('staff')).toBe(ROLE_LABEL.store_manager);
