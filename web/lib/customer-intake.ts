@@ -77,8 +77,8 @@ export function intakeBody(input: {
   return {
     storeId: input.storeId,
     caseType: input.caseType,
-    // 🔒 상관 키다 — 같은 값이 두 번 오면 백엔드가 **하나로 묶는다**
-    //    (`has_exact_case_correlation`). 손 등록마다 새 값이라 서로 묶이지 않는다.
+    // 🔒 출처 키다 — 사건에 `source_refs` 로 저장된다. 백엔드가 같은 건으로 묶는 기준은
+    //    이 값이 아니라 `external_message_id` 정확 일치이고, 손 등록은 그것을 보내지 않는다.
     sourceRef: input.sourceRef,
     channelRef: input.channelRef,
     redactedBodyRef: input.redactedBodyRef,

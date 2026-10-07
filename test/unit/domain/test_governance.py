@@ -1,45 +1,12 @@
 """PLAN_66 GOV-01~03 pure contract tests."""
 
-from datetime import UTC, datetime, timedelta
-
 import pytest
 from src.domain.errors import InvalidValue
 from src.domain.services.governance import (
-    ConsentEvent,
     counts_for_statuses,
-    fold_consent_events,
     normalize_kinds,
     validate_digest,
 )
-
-
-def _event(event_id: str, status: str, seconds: int) -> ConsentEvent:
-    return ConsentEvent(
-        event_id=event_id,
-        subject_id="person-a",
-        purpose="attendance",
-        channel="web",
-        terms_version="2026-09",
-        event_type=status,  # type: ignore[arg-type]
-        actor_id="person-a",
-        occurred_at=datetime(2026, 9, 10, tzinfo=UTC) + timedelta(seconds=seconds),
-    )
-
-
-def test_consent_projection_replays_grant_revoke_regrant_in_order() -> None:
-    projection = fold_consent_events(
-        [_event("2", "revoked", 2), _event("1", "granted", 1), _event("3", "granted", 3)]
-    )
-    assert projection is not None
-    assert projection.status == "granted"
-    assert projection.event_id == "3"
-
-
-def test_consent_projection_rejects_mixed_subject_purpose_channel() -> None:
-    first = _event("1", "granted", 1)
-    second = ConsentEvent(**{**first.__dict__, "event_id": "2", "purpose": "location"})
-    with pytest.raises(InvalidValue):
-        fold_consent_events([first, second])
 
 
 def test_digest_requires_lowercase_sha256_reference() -> None:

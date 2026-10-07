@@ -8,13 +8,10 @@
  (2) 구간 외(미만/초과) → 배제
  (3) employee_count=None인데 공고가 직원수 조건 보유 → fail-closed 배제(매칭 보류)
  (4) 공고 직원수 제한 없음(min/max 모두 None) → 기존 3축 결과 유지(회귀)
- + match_grants 경유 통합 케이스 1개
 """
 
-from datetime import date
-
 from src.domain.entities.grant import Grant, TenantProfile
-from src.domain.services.grant_match import is_eligible, match_grants
+from src.domain.services.grant_match import is_eligible
 
 
 def _grant(**kw) -> Grant:
@@ -116,38 +113,3 @@ def test_no_headcount_constraint_ignores_profile_headcount():
     # 공고에 직원수 제한이 없으면 프로필 직원수는 무관(통과).
     g = _grant(min_employee_count=None, max_employee_count=None)
     assert is_eligible(_profile(employee_count=999), g) is True
-
-
-# match_grants 경유 통합 케이스
-def test_match_grants_applies_headcount_axis():
-    profile = _profile(employee_count=3)
-    grants = (
-        _grant(
-            external_id="ok-fit", min_employee_count=1, max_employee_count=5, apply_end="20260627"
-        ),
-        _grant(
-            external_id="no-too-big",
-            min_employee_count=50,
-            max_employee_count=100,
-            apply_end="20260628",
-        ),
-        _grant(external_id="open-no-limit", apply_end="20261201"),
-    )
-    matches = match_grants(profile, grants, today=date(2026, 6, 24))
-    ids = [m.grant.external_id for m in matches]
-    # 직원수 구간 밖(no-too-big)은 제외, 적격만 남는다.
-    assert ids == ["ok-fit", "open-no-limit"]
-
-
-def test_match_grants_fail_closed_when_headcount_unknown():
-    # 직원수 미입력 프로필 — 직원수 조건 공고는 보류(제외), 무제한 공고만 통과.
-    profile = _profile(employee_count=None)
-    grants = (
-        _grant(
-            external_id="bounded", min_employee_count=1, max_employee_count=5, apply_end="20260627"
-        ),
-        _grant(external_id="open", apply_end="20261201"),
-    )
-    matches = match_grants(profile, grants, today=date(2026, 6, 24))
-    ids = [m.grant.external_id for m in matches]
-    assert ids == ["open"]

@@ -1,8 +1,8 @@
-"""지원금 매칭 규칙 — 업종·지역·매출·직원수 적격 + 마감임박도 (PLAN_04 Phase 1·6 · SPEC §9.4).
+"""지원금 적격 규칙 — 업종·지역·매출·직원수 적격과 마감 잔여일 (PLAN_04 Phase 1·6 · SPEC §9.4).
 
-결정적 룰(코드). 비적격·마감경과 공고는 매칭에서 제외하고, 적격 공고는 마감 임박순으로
-정렬해 D-7 이내를 urgent로 표시한다. 도메인 순수 — `today`를 주입받아 now() 의존을 배제한다.
+결정적 룰(코드). 도메인 순수 — `today`를 주입받아 now() 의존을 배제한다.
 매칭은 '추천 후보'까지만(T3): 어디에도 자격 확정/제출 개념이 없다.
+(마감 임박 D-7 표시와 임박순 정렬을 하던 `match_grants` 는 2026-10-07 PLAN_70 에서 제거했다.)
 """
 
 from __future__ import annotations
@@ -12,9 +12,6 @@ from datetime import date, datetime
 from typing import Literal
 
 from src.domain.entities.grant import Grant, TenantProfile
-
-# 마감 임박(urgent) 기준 — D-7 이내(0 ≤ 잔여일 ≤ 7).
-URGENT_WINDOW_DAYS = 7
 
 GRANT_DEADLINE_FORMATS: tuple[str, ...] = ("%Y-%m-%d", "%Y%m%d")
 """공고 마감일이 실제로 오는 형식들. **관측된 순서**로 둔다.
@@ -46,15 +43,6 @@ def parse_apply_end(apply_end: str | None) -> date | None:
         except ValueError:
             continue
     return None
-
-
-@dataclass(frozen=True)
-class GrantMatch:
-    """매칭 결과 — 적격 공고 + 마감임박도."""
-
-    grant: Grant
-    days_to_deadline: int | None
-    urgent: bool
 
 
 EligibilityRuleStatus = Literal["pass", "fail", "unknown"]
@@ -179,21 +167,3 @@ def days_to_deadline(apply_end: str | None, *, today: date) -> int | None:
     """
     deadline = parse_apply_end(apply_end)
     return (deadline - today).days if deadline is not None else None
-
-
-def match_grants(
-    profile: TenantProfile, grants: tuple[Grant, ...], *, today: date
-) -> list[GrantMatch]:
-    """적격·미마감 공고만 추려 마감 임박순으로 정렬한 매칭 목록."""
-    matches: list[GrantMatch] = []
-    for grant in grants:
-        if not is_eligible(profile, grant):
-            continue
-        days = days_to_deadline(grant.apply_end, today=today)
-        if days is not None and days < 0:  # 마감 경과 → 제외
-            continue
-        urgent = days is not None and 0 <= days <= URGENT_WINDOW_DAYS
-        matches.append(GrantMatch(grant=grant, days_to_deadline=days, urgent=urgent))
-    # 마감 임박순 — 마감일 미상(None)은 가장 뒤로.
-    matches.sort(key=lambda m: (m.days_to_deadline is None, m.days_to_deadline or 0))
-    return matches

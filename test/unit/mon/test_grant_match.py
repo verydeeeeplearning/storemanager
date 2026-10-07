@@ -13,7 +13,6 @@ from src.domain.services.grant_match import (
     days_to_deadline,
     explain_eligibility,
     is_eligible,
-    match_grants,
 )
 
 
@@ -76,25 +75,6 @@ def test_days_to_deadline():
     assert days_to_deadline("20260620", today=date(2026, 6, 24)) == -4
     # 마감일 미상 → None.
     assert days_to_deadline(None, today=date(2026, 6, 24)) is None
-
-
-def test_match_grants_filters_ineligible_and_labels_urgency():
-    profile = _profile()
-    grants = (
-        _grant(external_id="ok-urgent", apply_end="20260627"),  # D-3 적격·임박
-        _grant(external_id="ok-far", apply_end="20261201"),  # 적격·여유
-        _grant(external_id="no-biz", eligible_biz_types=("제조업",)),  # 비적격(업종)
-        _grant(external_id="expired", apply_end="20260101"),  # 마감 경과 → 제외
-    )
-    matches = match_grants(profile, grants, today=date(2026, 6, 24))
-    ids = [m.grant.external_id for m in matches]
-
-    # 비적격·마감경과는 제외, 적격만 남는다.
-    assert ids == ["ok-urgent", "ok-far"]
-    urgent = {m.grant.external_id: m.urgent for m in matches}
-    assert urgent == {"ok-urgent": True, "ok-far": False}
-    # 임박도 정렬: 마감 가까운 순.
-    assert matches[0].days_to_deadline < matches[1].days_to_deadline
 
 
 def test_explain_eligibility_keeps_missing_profile_facts_unknown():

@@ -27,7 +27,6 @@ from src.domain.entities.customer_case import (
     ProviderReceiptState,
     ResponseDraftVersion,
     customer_case_completion_evidence,
-    has_exact_case_correlation,
     open_customer_case,
     record_provider_publish_receipt,
     resolve_customer_case,
@@ -44,7 +43,6 @@ OTHER_TENANT = "22222222-2222-4222-8222-222222222222"
 STORE = "33333333-3333-4333-8333-333333333333"
 OTHER_STORE = "44444444-4444-4444-8444-444444444444"
 CASE_ID = "55555555-5555-4555-8555-555555555555"
-OTHER_CASE_ID = "66666666-6666-4666-8666-666666666666"
 NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
 REVIEW = Review(TENANT, STORE, "google-review-1", "google", 2, "주문이 누락됐습니다")
 VOICE = BrandVoice(TENANT, "따뜻하고 간결하게", "내 가게 드림")
@@ -500,71 +498,6 @@ def test_only_registered_reopen_signal_is_accepted():
             reopen_signal_ref="model-similarity-only",
             completion_contract=contract,
         )
-
-
-def test_exact_refs_correlate_but_fuzzy_subject_does_not_merge_cases():
-    left = _manual_case()
-    same_order = open_customer_case(
-        case_id=OTHER_CASE_ID,
-        tenant_id=TENANT,
-        store_id=STORE,
-        case_type=CustomerCaseType.INQUIRY,
-        customer_subject_ref=None,
-        order_or_reservation_refs=("order:1",),
-        source_refs=("inquiry:2",),
-        channel_refs=("signed-web",),
-        severity=CaseSeverity.NORMAL,
-        sensitivity=CustomerCaseSensitivity.NORMAL,
-        sla_due_at=NOW + timedelta(hours=2),
-        owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="actor:manager-1",
-        intake_interaction=CustomerInteraction(
-            "interaction:2",
-            InteractionDirection.INBOUND,
-            "signed-web",
-            NOW,
-            "redacted:2",
-            "inquiry:2",
-        ),
-        opened_at=NOW,
-    )
-    unrelated = open_customer_case(
-        case_id="77777777-7777-4777-8777-777777777777",
-        tenant_id=TENANT,
-        store_id=STORE,
-        case_type=CustomerCaseType.INQUIRY,
-        customer_subject_ref=None,
-        order_or_reservation_refs=(),
-        source_refs=("inquiry:3",),
-        channel_refs=("signed-web",),
-        severity=CaseSeverity.NORMAL,
-        sensitivity=CustomerCaseSensitivity.NORMAL,
-        sla_due_at=NOW + timedelta(hours=2),
-        owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="actor:manager-1",
-        intake_interaction=CustomerInteraction(
-            "interaction:3",
-            InteractionDirection.INBOUND,
-            "signed-web",
-            NOW,
-            "redacted:3",
-            "inquiry:3",
-        ),
-        opened_at=NOW,
-    )
-
-    assert has_exact_case_correlation(
-        left,
-        same_order,
-        expected_tenant_id=TENANT,
-        expected_store_id=STORE,
-    )
-    assert not has_exact_case_correlation(
-        left,
-        unrelated,
-        expected_tenant_id=TENANT,
-        expected_store_id=STORE,
-    )
 
 
 @pytest.mark.parametrize(

@@ -826,24 +826,6 @@ def reopen_customer_case(
     )
 
 
-def has_exact_case_correlation(
-    left: CustomerCase,
-    right: CustomerCase,
-    *,
-    expected_tenant_id: str,
-    expected_store_id: str,
-) -> bool:
-    """Correlate only exact source/customer/order refs; fuzzy similarity never merges cases."""
-
-    _scope(left, expected_tenant_id, expected_store_id)
-    _scope(right, expected_tenant_id, expected_store_id)
-    if set(left.source_refs) & set(right.source_refs):
-        return True
-    if left.customer_subject_ref and left.customer_subject_ref == right.customer_subject_ref:
-        return True
-    return bool(set(left.order_or_reservation_refs) & set(right.order_or_reservation_refs))
-
-
 __all__ = [
     "CustomerCase",
     "CustomerCaseSensitivity",
@@ -866,7 +848,6 @@ __all__ = [
     "ProviderReceiptState",
     "ResponseDraftVersion",
     "customer_case_completion_evidence",
-    "has_exact_case_correlation",
     "open_customer_case",
     "record_manual_publish_attestation",
     "record_customer_fact_request",

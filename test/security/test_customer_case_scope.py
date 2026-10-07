@@ -8,7 +8,6 @@ from src.domain.entities.customer_case import (
     CustomerCaseType,
     CustomerInteraction,
     InteractionDirection,
-    has_exact_case_correlation,
     open_customer_case,
     transition_customer_case,
 )
@@ -77,23 +76,6 @@ def test_case_transition_rejects_cross_store_even_with_correct_tenant():
             expected_store_id=OTHER_STORE,
             target=CustomerCaseState.TRIAGED,
             occurred_at=NOW + timedelta(minutes=1),
-        )
-
-
-@pytest.mark.security
-def test_exact_correlation_cannot_compare_cross_tenant_customer_data():
-    left = _case("55555555-5555-4555-8555-555555555555")
-    right = _case(
-        "66666666-6666-4666-8666-666666666666",
-        tenant_id=OTHER_TENANT,
-        store_id=OTHER_STORE,
-    )
-    with pytest.raises(CrossTenantAccess):
-        has_exact_case_correlation(
-            left,
-            right,
-            expected_tenant_id=TENANT,
-            expected_store_id=STORE,
         )
 
 
