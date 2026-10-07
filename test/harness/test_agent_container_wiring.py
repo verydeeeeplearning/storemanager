@@ -155,15 +155,15 @@ def test_production_model_strings_come_only_from_the_frozen_policy() -> None:
     막을 때 아무도 이유를 모른다.
 
     production 코드가 `settings.<모델슬롯>`을 읽지 않는 한 출처는 하나로 유지된다.
-    유일한 예외는 `external/models.py`인데, 그 모듈은 **의도적으로 미도달**이다
-    (게이트웨이 우회 경로 — `test_donor_reachability.py`가 도달 불가를 강제한다).
+    예외는 설정 모듈 자신(`agents/config/settings.py`) 하나다. 예전엔 `external/models.py`도
+    예외였으나(게이트웨이 우회 경로라 의도적 미도달이던 모듈) 2026-10-07 PLAN_70 B6c 에서 지웠다.
     """
     offenders: list[str] = []
     for path in sorted((_REPO_ROOT / "src").rglob("*.py")):
         if "__pycache__" in path.parts:
             continue
         rel = path.relative_to(_REPO_ROOT).as_posix()
-        if rel.endswith("agents/config/settings.py") or rel.endswith("agents/external/models.py"):
+        if rel.endswith("agents/config/settings.py"):
             continue
         text = path.read_text(encoding="utf-8")
         if any(f"settings.{field}" in text for field in _MODEL_SLOT_FIELDS):

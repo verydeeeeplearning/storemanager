@@ -34,9 +34,9 @@ from __future__ import annotations
 import os
 
 import pytest
+from langchain.chat_models import init_chat_model
 from src.infrastructure.agents.config.settings import Settings
 from src.infrastructure.agents.external.grounding import ModelGrounding
-from src.infrastructure.agents.external.models import build_review_model
 
 pytestmark = [
     pytest.mark.live,
@@ -72,7 +72,8 @@ _UNFAITHFUL = (
 
 def test_measure_grounding_strictness(capsys: pytest.CaptureFixture[str]) -> None:
     """과차단률과 차단률을 실측해 기록한다 — 단언은 느슨하게, 숫자가 산출물이다."""
-    grounding = ModelGrounding(build_review_model(Settings()))
+    # 실측 시험이므로 게이트웨이를 거치지 않고 review 슬롯 모델을 직접 만든다(live 시험에서만).
+    grounding = ModelGrounding(init_chat_model(Settings().review_model))
 
     faithful_passed = [claim for claim in _FAITHFUL if grounding.is_grounded(claim, _SOURCE)]
     unfaithful_blocked = [

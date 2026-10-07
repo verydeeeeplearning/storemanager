@@ -3023,10 +3023,10 @@ def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
     (실측 2026-08-15). MON-03 지시문은 "지어내지 마십시오"라고 말하지만 지어냈는지
     검사하는 축이 production에 없었다.
 
-    🔒 **도너 빌더를 그대로 쓰지 않는다.** `build_model_grounding`은 도너
+    🔒 **도너 빌더를 그대로 쓰지 않는다.** 도너 `build_model_grounding`은 도너
     `resolve_chat_model`(= `init_chat_model` 직행)을 쓰는데, 그 경로에는 privacy 판정도
-    예산도 감사도 없다. `GatewayBoundModelFactory`로 꽂아 모든 대조 호출이 게이트웨이를
-    지나게 한다.
+    예산도 감사도 없다(그 모듈은 2026-10-07 PLAN_70 B6c 에서 지웠다).
+    `GatewayBoundModelFactory`로 꽂아 모든 대조 호출이 게이트웨이를 지나게 한다.
 
     🔒 **review 슬롯이 없으면 게이트웨이가 차단한다.** 그러면 `is_grounded`가 예외로
     끊기고 판정이 알림이 되지 못한다 — 근거를 대조하지 못한 채 통과시키느니 멈춘다.

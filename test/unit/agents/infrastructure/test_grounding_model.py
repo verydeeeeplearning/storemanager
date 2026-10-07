@@ -1,19 +1,22 @@
 """ModelGrounding — review 슬롯 모델로 근거를 대조한다.
 
 Test 5.1: 프롬프트에 claim과 quote만 들어간다.
-Test 5.3: 근거 대조는 review 슬롯 모델을 쓴다(analyst 슬롯이 아니다).
+Test 5.3: 근거 대조는 주입된 모델을 쓴다.
+
+2026-10-07 PLAN_70 B6c: 도너 빌더 `build_model_grounding` 과 그 review 슬롯 배선 시험
+(`TestReviewSlotWiring`)은 지웠다. 운영은 composition root 의 `build_agent_grounding` 이
+`GatewayBoundModelFactory(model_route="review")` 로 조립하고, review 슬롯 ≠ analyst 슬롯은
+`Settings` 검증이 따로 시험된다.
 """
 
 from collections.abc import Sequence
 
 from langchain_core.messages import AIMessage
-from src.infrastructure.agents.config.settings import Settings
 from src.infrastructure.agents.external.grounding import ModelGrounding
 from src.infrastructure.agents.external.grounding_prompt import (
     build_grounding_messages,
     parse_grounding_verdict,
 )
-from src.infrastructure.agents.external.models import build_model_grounding
 
 from test.support.models import ScriptedChatModel
 
@@ -70,36 +73,6 @@ class TestModelGrounding:
         assert CLAIM in sent
         assert QUOTES[0] in sent
         assert REASONING_LEAK not in sent
-
-
-class TestReviewSlotWiring:
-    def test_grounding_is_built_from_the_review_slot(self) -> None:
-        seen: list[str] = []
-
-        def fake_factory(model_string: str) -> ScriptedChatModel:
-            seen.append(model_string)
-            return ScriptedChatModel(responses=[AIMessage(content="GROUNDED")], calls=[])
-
-        settings = Settings(
-            analyst_model="deepseek:deepseek-chat",
-            review_model="deepseek:deepseek-reasoner",
-        )
-        build_model_grounding(settings, factory=fake_factory)
-        assert seen == ["deepseek:deepseek-reasoner"]
-
-    def test_grounding_never_uses_the_analyst_slot(self) -> None:
-        seen: list[str] = []
-
-        def fake_factory(model_string: str) -> ScriptedChatModel:
-            seen.append(model_string)
-            return ScriptedChatModel(responses=[AIMessage(content="GROUNDED")], calls=[])
-
-        settings = Settings(
-            analyst_model="deepseek:deepseek-chat",
-            review_model="deepseek:deepseek-reasoner",
-        )
-        build_model_grounding(settings, factory=fake_factory)
-        assert settings.analyst_model not in seen
 
 
 def _flatten(messages: Sequence[object]) -> str:

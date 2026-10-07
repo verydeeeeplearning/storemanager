@@ -409,7 +409,8 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 > **도너 빌더는 쓰지 않았다**: `build_model_grounding`이 `init_chat_model`을 직접 부른다.
 > 같은 `ModelGrounding`을 쓰되 모델만 `GatewayBoundModelFactory(model_route="review")`로
 > 꽂았고, `external/models`를 도달성 센서의 `_DELIBERATELY_UNUSED`로 등록해 다시 도달
-> 가능해지면 "게이트웨이 우회 발생"으로 실패한다.
+> 가능해지면 "게이트웨이 우회 발생"으로 실패한다. (PLAN_70 Phase 2 B6c 에서 우회 경로인 이
+> 모듈과 그 센서 시험을 지웠다. 필요하면 git 이력에서 복원)
 >
 > **사각 하나를 추가로 막았다**: AST 배선 센서는 *키워드가 있는지*만 본다 —
 > `grounding=None`은 센서를 통과하고 스텁으로 떨어진다. 값 자체를 컨테이너에서 막았다.

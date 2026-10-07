@@ -2,8 +2,9 @@
 
 PLAN: PLAN_45 Phase 2.2 · PLAN_27 ModelGateway 계약
 
-**왜 그대로 못 붙이나.** 도너는 `init_chat_model(model_string)`을 **직접** 호출한다
-(`external/models.py`). 그 경로에는 privacy 판정도, redaction도, 토큰 예산도, 감사도 없다.
+**왜 그대로 못 붙이나.** 도너는 `init_chat_model(model_string)`을 **직접** 호출했다
+(`external/models.py`, 2026-10-07 PLAN_70 B6c 에서 지움). 그 경로에는 privacy 판정도,
+redaction도, 토큰 예산도, 감사도 없다.
 Store OS는 *모든* LLM 호출이 `ModelGatewayPort` 하나를 지나야 한다 —
 "모든 LLM/Vision 호출의 단일 경계: privacy, routing, budget, trace/eval".
 

@@ -35,8 +35,9 @@ class AlwaysGrounded:
 class ModelGrounding:
     """review 슬롯 모델로 근거를 대조한다.
 
-    모델은 주입받는다 — 반드시 review 슬롯이어야 하며(analyst 아님), 그 배선은
-    `models.build_model_grounding`이 담당한다. 여기서는 claim과 quote만 프롬프트로
+    모델은 주입받는다 — 반드시 review 슬롯이어야 하며(analyst 아님), 그 배선은 composition
+    root 의 `build_agent_grounding`이 담당한다(옛 도너 빌더 `models.build_model_grounding`은
+    2026-10-07 PLAN_70 B6c 에서 지웠다). 여기서는 claim과 quote만 프롬프트로
     옮겨 모델에 넘긴다. 추론 과정은 애초에 인자로 받지 않는다.
     """
 

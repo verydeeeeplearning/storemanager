@@ -12,9 +12,9 @@ claim이 원문에서 따라오면 GROUNDED, 아니면 UNGROUNDED여야 한다.
 import os
 
 import pytest
+from langchain.chat_models import init_chat_model
 from src.infrastructure.agents.config.settings import Settings
 from src.infrastructure.agents.external.grounding import ModelGrounding
-from src.infrastructure.agents.external.models import build_review_model
 
 pytestmark = [
     pytest.mark.live,
@@ -28,7 +28,10 @@ QUOTE = "영업소 내부에 소비자가 보기 쉬운 곳에 영업시간을 �
 
 
 def _grounding() -> ModelGrounding:
-    return ModelGrounding(build_review_model(Settings()))
+    # 실호출 검증이므로 게이트웨이를 거치지 않고 review 슬롯 모델을 직접 만든다. 운영 경로는
+    # `build_agent_grounding`(게이트웨이 경유)이며, 이 직접 호출은 이 live 시험에만 둔다.
+    # (옛 도너 빌더 `external/models.py` 는 2026-10-07 PLAN_70 B6c 에서 지웠다.)
+    return ModelGrounding(init_chat_model(Settings().review_model))
 
 
 def test_claim_supported_by_the_quote_is_grounded() -> None:

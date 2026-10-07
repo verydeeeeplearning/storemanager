@@ -432,7 +432,7 @@ def test_production_driver_wires_a_gateway_bound_grounding_axis(monkeypatch) -> 
     두 가지를 한 번에 지킨다:
     1. `AlwaysGrounded`(무조건 True)가 아니다 — 환각 게이트가 켜져 있다
     2. 도너 `build_model_grounding`이 아니다 — 그 빌더는 `init_chat_model`을 직접 불러
-       privacy·예산·감사를 통째로 건너뛴다
+       privacy·예산·감사를 통째로 건너뛴다(그 모듈은 2026-10-07 PLAN_70 B6c 에서 지웠다)
     """
     import src.infrastructure.composition as comp
     from src.infrastructure.agents.external.grounding import AlwaysGrounded, ModelGrounding
