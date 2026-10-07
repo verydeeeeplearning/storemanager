@@ -173,7 +173,7 @@
 
 ### [심각도: 중간] BFF가 검증하지 않은 호출자 토큰을 상위로 중계한다
 
-- **위치:** `web/app/api/onboarding/workspaces/provisional/route.ts:20`, `:24`, `:41`
+- **위치:** `web/app/api/onboarding/workspaces/provisional/route.ts:20`, `:24`, `:41` (PLAN_70 Phase 2 W3에서 route 삭제로 해소)
 - **무엇이 잘못됐나:** 호출자의 Authorization 헤더를 읽어 그대로 백엔드에 전달한다. 다른 라우트가 쓰는 `web/lib/auth.ts:31`의 세션 해석 함수를 거치지 않는다.
 - **어떻게 악용되나:** 영향은 제한적이다. `web/lib/supabase/proxy.ts:35`가 비인증 호출자를 먼저 401로 막기 때문이다. 다만 BFF가 토큰의 의미를 확인하지 않고 대리 전달하는 패턴은 상위 검증이 느슨해질 때 그대로 통과 경로가 된다.
 - **고치는 법:** `web/lib/auth.ts:31`의 함수로 대체해 다른 라우트와 규율을 통일한다.
