@@ -9,7 +9,7 @@ computes values only and confers no activation, scheduling or effect authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime, timedelta
 from hashlib import sha256
 from uuid import UUID, uuid5
@@ -17,8 +17,16 @@ from uuid import UUID, uuid5
 from src.domain.entities.manager_case import (
     CaseChange,
     CaseFreshness,
+    ManagerCase,
     ManagerCaseKind,
     open_manager_case,
+    start_round_case_monitoring,
+)
+from src.domain.entities.manager_next_action import (
+    ManagerActionBasis,
+    ManagerNextAction,
+    NextActionKind,
+    NextActionSubjectKind,
 )
 from src.domain.entities.manager_recurring_acceptance import (
     ManagerAcceptedResponsibilitySnapshot,
@@ -32,8 +40,12 @@ from src.domain.entities.manager_responsibility import (
     _integer,
     _uuid,
 )
+from src.domain.entities.manager_responsibility_decision import (
+    ManagerResponsibilityRoundDecision,
+)
 from src.domain.errors import CrossTenantAccess, InvalidValue
 from src.domain.value_objects.manager import (
+    CaseLifecycle,
     CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
@@ -43,6 +55,8 @@ from src.domain.value_objects.manager import (
 )
 
 ROUND_SOURCE_TYPE = "manager_responsibility"
+#: A round child that keeps no reviewed recheck time is rechecked by the next tick.
+ROUND_FIRST_RECHECK_DELAY = timedelta(seconds=1)
 _OPEN_STATES = frozenset({ResponsibilityState.ACTIVE, ResponsibilityState.SCHEDULED})
 
 
@@ -186,3 +200,97 @@ def open_round_case(
         actor_type="manager_agent",
         actor_ref=actor_ref,
     )
+
+
+def _frozen_plan(snapshot: ManagerAcceptedResponsibilitySnapshot) -> ManagerNextAction:
+    if snapshot.round_plan is None:
+        raise InvalidValue("a review accepted before 0173 has no frozen round plan")
+    return snapshot.round_plan
+
+
+def _reviewed_recheck_at(plan: ManagerNextAction, now: datetime) -> datetime | None:
+    """PLAN68 D2: a recheck plan keeps its reviewed created_at -> next_check_at gap."""
+    if plan.action_kind is not NextActionKind.RECHECK or plan.next_check_at is None:
+        return None
+    return now + (plan.next_check_at - plan.created_at)
+
+
+def round_case_next_check_at(
+    snapshot: ManagerAcceptedResponsibilitySnapshot, *, now: datetime
+) -> datetime:
+    """When the monitoring child is first rechecked: the reviewed recheck, else the next tick."""
+    _aware(now, "round time")
+    return _reviewed_recheck_at(_frozen_plan(snapshot), now) or now + ROUND_FIRST_RECHECK_DELAY
+
+
+def monitor_round_case(
+    case: ManagerCase,
+    responsibility_round: ResponsibilityRound,
+    *,
+    next_check_at: datetime,
+    occurred_at: datetime,
+    actor_ref: str,
+) -> CaseChange:
+    """The round's own detected child starts monitoring with its first recheck."""
+    key = responsibility_round.key
+    if (
+        case.case_id != responsibility_round.case_id
+        or case.source_type != ROUND_SOURCE_TYPE
+        or case.source_ref != key
+    ):
+        raise InvalidValue("only the child this round opened starts monitoring for it")
+    return start_round_case_monitoring(
+        case=case,
+        expected_tenant_id=responsibility_round.tenant_id,
+        expected_store_id=case.store_id,
+        next_check_at=next_check_at,
+        evidence_ref=key,
+        event_id=str(uuid5(UUID(case.case_id), "monitoring")),
+        idempotency_key=f"{key}:monitoring",
+        occurred_at=occurred_at,
+        actor_ref=actor_ref,
+    )
+
+
+def round_head_decision(
+    responsibility_round: ResponsibilityRound,
+    snapshot: ManagerAcceptedResponsibilitySnapshot,
+    *,
+    case: ManagerCase,
+    basis: tuple[ManagerActionBasis, ...],
+    now: datetime,
+) -> ManagerResponsibilityRoundDecision:
+    """The frozen plan (D1) copied onto the round's monitoring child as its first head.
+
+    Only the subject, the identity, the clock, the round-scoped refs, the basis (D3) and a
+    recheck plan's shifted time (D2) change. Policy, runtime pins, action and tool binding
+    stay the reviewed plan's own, so a drift is refused and a person takes over.
+    """
+    plan = _frozen_plan(snapshot)
+    key = responsibility_round.key
+    if (
+        responsibility_round.snapshot_id != snapshot.snapshot_id
+        or responsibility_round.tenant_id != snapshot.scope.tenant_id
+        or case.case_id != responsibility_round.case_id
+        or case.source_ref != key
+        or case.lifecycle is not CaseLifecycle.MONITORING
+    ):
+        raise InvalidValue("a round head belongs to this round's monitoring child")
+    values = {item.name: getattr(plan, item.name) for item in fields(plan)}
+    values.update(
+        decision_id=str(uuid5(UUID(responsibility_round.round_id), "case-decision")),
+        subject_kind=NextActionSubjectKind.CASE,
+        subject_id=case.case_id,
+        subject_version=case.version,
+        decision_version=1,
+        created_at=now,
+        supersedes_decision_id=snapshot.initial_decision_id,
+        confidence_basis="reviewed_recurring_plan",
+        expected_result_ref=f"{key}:result",
+        arguments_ref=f"{key}:arguments" if plan.arguments_ref is not None else None,
+        wait_condition_ref=f"{key}:wait" if plan.action_kind is NextActionKind.WAIT else None,
+        basis=basis,
+        next_check_at=_reviewed_recheck_at(plan, now),
+        round_handoff_ref=responsibility_round.round_id,
+    )
+    return ManagerResponsibilityRoundDecision(**values)

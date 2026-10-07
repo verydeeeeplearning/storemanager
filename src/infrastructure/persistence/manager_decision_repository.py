@@ -33,6 +33,7 @@ from src.domain.entities.manager_responsibility import (
 )
 from src.domain.entities.manager_responsibility_decision import (
     ManagerResponsibilityAcceptedDecision,
+    ManagerResponsibilityRoundDecision,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
@@ -104,11 +105,11 @@ def _decode(raw: dict[str, Any]) -> ManagerNextAction:
     values["missing_inputs"] = tuple(values["missing_inputs"])
     for field in ("created_at", "next_check_at"):
         values[field] = datetime.fromisoformat(values[field]) if values[field] is not None else None
-    contract = (
-        ManagerResponsibilityAcceptedDecision
-        if "responsibility_handoff_ref" in values
-        else ManagerNextAction
-    )
+    contract: type[ManagerNextAction] = ManagerNextAction
+    if "responsibility_handoff_ref" in values:
+        contract = ManagerResponsibilityAcceptedDecision
+    elif "round_handoff_ref" in values:
+        contract = ManagerResponsibilityRoundDecision
     return contract(**values)
 
 
@@ -301,12 +302,20 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                 or row["policy_snapshot"].get("data_classification_policy_ref") != "manager-dc-v1"
             ):
                 raise ManagerContractConflict("manager decision producer workload/profile differs")
-        parent_handoff = isinstance(action, ManagerResponsibilityAcceptedDecision)
-        if action.producer_handoff_ref is not None or parent_handoff:
+        if action.producer_handoff_ref is not None or isinstance(
+            action, (ManagerResponsibilityAcceptedDecision, ManagerResponsibilityRoundDecision)
+        ):
             if isinstance(action, ManagerResponsibilityAcceptedDecision):
                 cur.execute(
                     "SELECT * FROM app.manager_responsibility_handoff_metadata(%s,%s,%s)",
                     (action.scope.tenant_id, action.responsibility_handoff_ref, action.subject_id),
+                )
+            elif isinstance(action, ManagerResponsibilityRoundDecision):
+                # PLAN68 rounds: the round child's head is a copy of the plan frozen at
+                # acceptance, so its producer is the original plan run of that review.
+                cur.execute(
+                    "SELECT * FROM app.manager_responsibility_round_handoff_metadata(%s,%s)",
+                    (action.scope.tenant_id, action.subject_id),
                 )
             else:
                 cur.execute(
@@ -316,6 +325,10 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
             handoff = cur.fetchone()
             if (
                 handoff is None
+                or (
+                    isinstance(action, ManagerResponsibilityRoundDecision)
+                    and str(handoff["round_id"]) != action.round_handoff_ref
+                )
                 or str(handoff["producer_run_id"]) != identity.run_id
                 or handoff["producer_run_version"] != action.producer_run_version
                 or str(handoff["initial_decision_id"]) != action.supersedes_decision_id
@@ -641,6 +654,35 @@ class PostgresManagerDecisionRepository(ManagerDecisionRepositoryPort):
                     1,
                     accepted["accepted_at"],
                     accepted["expires_at"],
+                )
+            )
+        elif (
+            kind is NextActionSubjectKind.CASE
+            and subject["source_type"] == "manager_responsibility"
+        ):
+            # PLAN68 D3: a round child cites its accepted review and its round, never the
+            # private conversation whose retention ended long before later rounds.
+            cur.execute(
+                "SELECT * FROM app.manager_responsibility_round_handoff_metadata(%s,%s)",
+                (scope.tenant_id, subject_id),
+            )
+            accepted = cur.fetchone()
+            if accepted is None:
+                raise ManagerContractConflict("accepted responsibility round is unavailable")
+            basis.append(
+                ManagerActionBasis(
+                    f"manager-accepted-responsibility:{accepted['snapshot_id']}",
+                    1,
+                    accepted["accepted_at"],
+                    accepted["expires_at"],
+                )
+            )
+            basis.append(
+                ManagerActionBasis(
+                    f"manager-responsibility-round:{accepted['round_id']}",
+                    1,
+                    accepted["recorded_at"],
+                    accepted["round_expires_at"],
                 )
             )
         source_rows = []

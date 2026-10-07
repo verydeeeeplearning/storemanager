@@ -1068,6 +1068,8 @@ def _apply_source_data_change(
     event_id: str,
     idempotency_key: str,
     occurred_at: datetime,
+    actor_ref: str = "manager-source-events",
+    source_type: str = "manager_source_event",
 ) -> CaseChange:
     updated = replace(
         case,
@@ -1085,7 +1087,7 @@ def _apply_source_data_change(
             event_type=event_type,
             idempotency_key=idempotency_key,
             actor_type="manager_agent",
-            actor_ref="manager-source-events",
+            actor_ref=actor_ref,
             occurred_at=occurred_at,
             payload={
                 "external_effect_performed": False,
@@ -1097,9 +1099,52 @@ def _apply_source_data_change(
                 "to": lifecycle.value,
             },
             evidence_refs=(evidence_ref,),
-            source_type="manager_source_event",
+            source_type=source_type,
             source_ref=evidence_ref,
         ),
+    )
+
+
+def start_round_case_monitoring(
+    *,
+    case: ManagerCase,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    next_check_at: datetime,
+    evidence_ref: str,
+    event_id: str,
+    idempotency_key: str,
+    occurred_at: datetime,
+    actor_ref: str,
+) -> CaseChange:
+    """PLAN68 rounds: the round moves the child it just opened to monitoring.
+
+    🔒 0151 의 K07 자료 대기 전환과 같은 모양이다. detected 이고 agent 가 맡은 업무만 옮기고,
+       lifecycle, next_check_at, evidence_refs 만 바뀐다. 같은 트랜잭션에서 원장에 재확인 약속을
+       등록해야 하며, 0151 의 지연 트리거가 commit 때 그 약속을 확인한다.
+    """
+
+    _check_source_data_change(
+        case,
+        expected_tenant_id=expected_tenant_id,
+        expected_store_id=expected_store_id,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        occurred_at=occurred_at,
+    )
+    if case.lifecycle is not CaseLifecycle.DETECTED or case.owner_kind is not CaseOwnerKind.AGENT:
+        raise IllegalTransition("only a detected agent child of a round starts monitoring")
+    return _apply_source_data_change(
+        case,
+        lifecycle=CaseLifecycle.MONITORING,
+        next_check_at=next_check_at,
+        evidence_ref=evidence_ref,
+        event_type="case.round_monitoring_started",
+        event_id=event_id,
+        idempotency_key=idempotency_key,
+        occurred_at=occurred_at,
+        actor_ref=actor_ref,
+        source_type=case.source_type,
     )
 
 

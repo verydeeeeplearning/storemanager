@@ -11,10 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, cast
+from uuid import UUID, uuid5
 
 from src.application.use_cases.product_actions import ProductIdentity, ProductRole
+from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
+from src.domain.entities.manager_next_action import ManagerNextAction
 from src.domain.entities.manager_recurring_acceptance import ManagerAcceptedResponsibilitySnapshot
-from src.domain.entities.manager_responsibility import ManagerResponsibility, ManagerWorkScope
+from src.domain.entities.manager_responsibility import (
+    ManagerResponsibility,
+    ManagerWorkScope,
+    ResponsibilityPolicyBinding,
+)
+from src.domain.entities.manager_responsibility_decision import (
+    ManagerResponsibilityRoundDecision,
+)
 from src.domain.entities.wakeup_claim import (
     WakeupClaimStatus,
     complete_claim,
@@ -25,13 +35,18 @@ from src.domain.entities.wakeup_commitment import (
     WakeupCommitment,
     WakeupStatus,
 )
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import InvalidValue, ManagerContractConflict, PermissionDenied
 from src.domain.interfaces.ports import RunContext
+from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
 from src.domain.interfaces.ports.manager_wakeups import DueWakeup, ResponsibilityRoundTarget
+from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.manager_responsibility_round import (
     ResponsibilityRound,
+    monitor_round_case,
     open_round_case,
     plan_responsibility_round,
+    round_case_next_check_at,
+    round_head_decision,
 )
 from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
@@ -39,6 +54,7 @@ from src.infrastructure.persistence.manager_case_repository import (
 )
 from src.infrastructure.persistence.manager_decision_repository import (
     PostgresManagerDecisionRepository,
+    decision_digest,
 )
 from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
     decode_parent_snapshot,
@@ -53,8 +69,15 @@ from src.infrastructure.persistence.manager_wakeup_store import ConnFactory, ten
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_claim_repository import PostgresWakeupClaims
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+from src.infrastructure.runtime.manager_decision_runtime import (
+    ManagerDecisionRuntimeBinding,
+)
 
-RoundState = Literal["waiting_link", "closed", "owner_access_lost", "no_round", "opened"]
+#: 사람에게 넘기는 회차의 사유. 자식 업무를 만들지 않고 claim 만 attention 으로 닫는다.
+RoundHold = Literal[
+    "owner_access_lost", "round_plan_unavailable", "round_policy_changed", "round_runtime_changed"
+]
+RoundState = Literal["waiting_link", "closed", "no_round", "opened"] | RoundHold
 
 
 def _transaction_now(cur: Any) -> datetime:
@@ -180,6 +203,48 @@ def _bound(context: RunContext) -> _Run:
     )
 
 
+def _pins(
+    source: ManagerNextAction | ManagerDecisionRuntimeBinding,
+) -> tuple[str, str, str, str, str]:
+    """The runtime pins a reviewed plan and the current binding must share."""
+    return (
+        source.runtime_artifact_ref,
+        source.executable_digest,
+        source.model_ref,
+        source.prompt_ref,
+        source.toolset_digest,
+    )
+
+
+def _head_audit(
+    head: ManagerResponsibilityRoundDecision,
+    planned: ResponsibilityRound,
+    actor: ManagerRepositoryActor,
+    operation: Literal["append", "select"],
+) -> ManagerEvent:
+    """The acceptor's audit of one append or select of the round head."""
+    return ManagerEvent(
+        event_id=str(uuid5(UUID(head.decision_id), operation)),
+        scope=head.scope,
+        source="manager.rounds",
+        source_event_id=f"{planned.round_id}:{operation}",
+        event_type=ManagerEventType.DECISION_ACCEPTED,
+        schema_version=1,
+        aggregate_ref=f"decision:{head.decision_id}",
+        aggregate_version=head.decision_version,
+        causation_id=f"manager-round:{planned.round_id}",
+        correlation_ref=f"case:{head.subject_id}",
+        actor_kind="product_user",
+        actor_ref=actor.principal_id,
+        payload_ref=f"decision:{head.decision_id}",
+        payload_hash=decision_digest(head),
+        evidence_refs=(planned.key,),
+        occurred_at=head.created_at,
+        observed_at=head.created_at,
+        policy_ref=head.policy.policy_ref,
+    )
+
+
 def _round_body(planned: ResponsibilityRound, run: _Run) -> dict[str, Any]:
     return {
         "payload": {
@@ -255,20 +320,119 @@ class PostgresResponsibilityRounds:
                 self._ledger.consume_in_transaction(cur, commitment, now=now)
                 outcome: RoundState = "no_round"
             else:
-                child = open_round_case(
-                    planned, snapshot, opened_at=now, actor_ref=f"manager-run:{run.run_id}"
-                )
-                self._cases.create_in_transaction(
-                    cur, child, GucTenantScope(tenant_id), store_id=run.scope.store_id
-                )
-                self._decisions.record_responsibility_round_in_transaction(
-                    cur, _round_body(planned, run)
-                )
+                held = self._hold_reason(cur, run, snapshot)
+                if held is not None:
+                    # 🔒 쓰기 전에 판정한다. 자식 업무, 회차 기록, 다음 약속을 만들지 않고 claim 만
+                    #    사유와 함께 사람에게 넘긴다. 부모의 현재 약속은 active 로 남는다.
+                    self._claims.save_in_transaction(
+                        cur, hold_claim_for_attention(stored.claim, error_code=held), stored
+                    )
+                    return held
+                self._open_child(cur, run, actor, snapshot, planned, now)
                 outcome = "opened"
             self._claims.save_in_transaction(
                 cur, complete_claim(stored.claim, run_id=run.run_id), stored
             )
         return outcome
+
+    def _hold_reason(
+        self, cur: Any, run: _Run, snapshot: ManagerAcceptedResponsibilitySnapshot
+    ) -> RoundHold | None:
+        """Why the frozen plan cannot become the child's head now, before anything is written.
+
+        Only these checks turn a refusal into a reason code. A refusal inside the writes below
+        is a defect or a race, so it fails the run instead of hiding behind a person.
+        """
+        plan = snapshot.round_plan
+        if plan is None:
+            return "round_plan_unavailable"  # 0173 이전 접수(D1)
+        try:
+            identity, _ = self._decisions._producer(cur, plan)
+            current, binding = self._decisions.review_binding(
+                cur, identity, run.scope, snapshot.reviewed_payload.feature_id, plan.capability_ref
+            )
+        except (InvalidValue, PermissionDenied):
+            return "round_policy_changed"
+        except (ManagerContractConflict, VersionUnavailable):
+            return "round_runtime_changed"
+        if (
+            ResponsibilityPolicyBinding(
+                current.delegation_policy_ref,
+                current.delegation_policy_version,
+                current.delegation_policy_hash,
+            )
+            != snapshot.reviewed_payload.policy
+            or current.compiled_authorization_digest
+            != snapshot.reviewed_payload.compiled_authorization_digest
+        ):
+            return "round_policy_changed"
+        if _pins(plan) != _pins(binding) or (
+            plan.tool_name is not None and plan.tool_name not in binding.allowed_tool_names
+        ):
+            return "round_runtime_changed"
+        return None
+
+    def _open_child(
+        self,
+        cur: Any,
+        run: _Run,
+        actor: ManagerRepositoryActor,
+        snapshot: ManagerAcceptedResponsibilitySnapshot,
+        planned: ResponsibilityRound,
+        now: datetime,
+    ) -> None:
+        """The child, its round, its monitoring promise and its copied head, in this order.
+
+        The DB fixes the order: the round record must exist before the child's head (0174 FK),
+        and the promise must match the monitoring child's next check (0172, 0151).
+        """
+        store_id = run.scope.store_id
+        tenant_scope = GucTenantScope(run.scope.tenant_id)
+        actor_ref = f"manager-run:{run.run_id}"
+        opened = self._cases.create_in_transaction(
+            cur,
+            open_round_case(planned, snapshot, opened_at=now, actor_ref=actor_ref),
+            tenant_scope,
+            store_id=store_id,
+        )
+        self._decisions.record_responsibility_round_in_transaction(cur, _round_body(planned, run))
+        moved = monitor_round_case(
+            opened,
+            planned,
+            next_check_at=round_case_next_check_at(snapshot, now=now),
+            occurred_at=now,
+            actor_ref=actor_ref,
+        )
+        child = self._cases.compare_and_set_in_transaction(
+            cur, moved, opened.version, tenant_scope, store_id=store_id
+        )
+        self._ledger.schedule_case_monitoring_in_transaction(
+            cur,
+            child,
+            source_ref=f"{planned.key}:monitoring",
+            created_by=actor_ref,
+            now=now,
+            reason_code="responsibility_round_opened",
+        )
+        head = round_head_decision(
+            planned,
+            snapshot,
+            case=child,
+            basis=self._decisions.current_case_basis(cur, run.scope, child.case_id),
+            now=now,
+        )
+        self._decisions.append_in_transaction(
+            cur, head, actor=actor, event=_head_audit(head, planned, actor, "append")
+        )
+        self._decisions.select_in_transaction(
+            cur,
+            head,
+            actor=actor,
+            expected_head_version=0,
+            expected_subject_version=child.version,
+            expected_stop_epoch=0,
+            event=_head_audit(head, planned, actor, "select"),
+        )
 
     def _gate(self, run: _Run) -> RoundState | None:
         """연결된 회차만 반영한다. 그 밖의 상태는 검토를 읽지 않고 끝내거나 큐로 돌려보낸다."""
