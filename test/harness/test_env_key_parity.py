@@ -546,25 +546,17 @@ def test_the_prod_fail_closed_ingest_key_is_seen() -> None:
 # 역방향. 문서에만 있고 아무도 읽지 않는 키 (2026-09-04)
 # ---------------------------------------------------------------------------
 
-_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION = {
-    # 🔴 잴 대상이 없다. dossier specialist 는 `tools=[]` 로 만들어지므로(도너 원본도
-    #    `tool_names=()` 였다) 도구 호출이 **구조적으로 0** 이다. 즉 이 상한은 구현이 안 온
-    #    것이 아니라 상한을 걸 행위 자체가 없다. MON-03 이 도구를 여는 날 이 등재를 푼다.
-    "DEEP_AGENT_MAX_TOOL_CALLS",
-    # 🔴 파이썬 밖에서 정해진다. KP 구성은 컨테이너 쪽(MinerU·AGE·임베딩 엔드포인트)이
-    #    소유하고, `src/` 는 `KP_EMBEDDING_PROVIDER` 만 읽는다. 실측 2026-09-05: 이 넷은
-    #    레포의 어떤 텍스트 파일에도 이름이 없다 - compose 파일에도 워크플로에도 없다.
-    #    즉 문서만 있고 그 값을 받는 곳이 이 레포 밖에도 아직 없다.
-    "KP_EMBEDDING_ENDPOINT",
-    "KP_GRAPH_STORAGE",
-    "KP_PARSER_BACKEND",
-    "KP_RERANK_ENDPOINT",
-}
-"""읽는 곳이 **레포 어디에도 없는** 문서 키 (2026-09-04 실측 10개 → 2026-09-05 실측 5개).
+_DEAD_DOCUMENTED_KEYS_AWAITING_HUMAN_DECISION: set[str] = set()
+"""읽는 곳이 **레포 어디에도 없는** 문서 키 (실측 10개 → 5개 → 2026-10-08 현재 0개).
 
 🔒 면제가 아니라 **미해소 선언**이다. 각 키는 둘 중 하나다. 구현이 아직 안 온 노브이거나,
    폐기됐는데 문서만 남은 것이다. 어느 쪽인지는 소유 계획이 정하므로 여기서 지우지 않는다.
-   대신 **8번째가 생기는 것을 막는다.**
+   대신 **새 고아 키가 생기는 것을 막는다.**
+
+✅ **2026-10-08 PLAN_70 Phase 2 에서 남은 다섯이 모두 빠졌다.** `DEEP_AGENT_MAX_TOOL_CALLS`,
+   `KP_EMBEDDING_ENDPOINT`, `KP_GRAPH_STORAGE`, `KP_PARSER_BACKEND`, `KP_RERANK_ENDPOINT` 는
+   읽는 코드가 레포 어디에도 없어 `.env.example` 에서 지웠다. 필요하면 git 이력에서 복원한다.
+   집합을 지우지 않고 빈 채로 두는 이유는 다음 고아 키가 생길 때 같은 자리를 쓰게 하기 위해서다.
 
 ⚠️ 지우는 것도 사람의 결정이다. `.env.example` 은 운영자가 복사하는 파일이라, 키를 지우면
    그 노브가 존재하지 않는다는 신호가 된다.

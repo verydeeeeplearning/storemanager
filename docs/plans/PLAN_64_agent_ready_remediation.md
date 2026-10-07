@@ -282,7 +282,7 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 갈림을 막고, 뮤테이션 셋으로 발화를 확인했다(문서만 되돌림 · 코드만 바꿈 · 파서 실명).
 
 남은 다섯 중 넷(`KP_*`)은 파이썬 밖에서 정해지고, 하나(`DEEP_AGENT_MAX_TOOL_CALLS`)는
-**잴 대상이 없다**(dossier specialist 는 `tools=[]` 다).
+**잴 대상이 없다**(dossier specialist 는 `tools=[]` 다). (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 #### 🔴 미배선 use case 21건. 실측이 처방을 뒤집는다
 
