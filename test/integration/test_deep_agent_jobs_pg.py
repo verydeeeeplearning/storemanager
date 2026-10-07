@@ -6,19 +6,22 @@ PLAN_44가 지운 계약 스위트를 **그대로** 되살렸다. 이 테스트�
 
 유일한 수정: 보조 심볼 2개(`DeepAgentCancelled`·`DeepAgentSpecialist`)의 import 출처.
 삭제된 `mon03_deep_agent.py`(도너로 대체됨) 대신 store 모듈에서 온다.
+
+2026-10-07 PLAN_70 B4: `src/` 어디에서도 쓰지 않던 조회·취소 서비스
+(`api/deep_agent_jobs.py` 의 `PostgresDeepAgentJobService`)를 지우면서 이 파일에서 그 서비스를
+부르던 부분만 뺐다. store 의 enqueue·claim·재claim·complete 계약, 부모 권한 고정, 예산 예약의
+worker 결속은 살아 있는 코드라 그대로 둔다. 서비스 취소가 맡던 '취소 후 예약 거절'과 '취소 대
+완료 경쟁' 단언은 서비스와 함께 없앴다(운영 취소는 `api/grants.py` 의 `cancel_dossier` 인라인
+SQL 이고 그 시험은 `test_dossier_case_pg.py` 가 취소 상태까지만 잰다).
 """
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from threading import Barrier
 from uuid import uuid4
 
 import pytest
 from psycopg.errors import CheckViolation, InsufficientPrivilege
-from src.application.use_cases.product_actions import ProductIdentity
-from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
     AgentContextProjection,
     ContextFact,
@@ -28,11 +31,9 @@ from src.domain.interfaces.ports import (
     TokenBudget,
 )
 from src.infrastructure.agents.deep_agent_jobs import (
-    DeepAgentCancelled,
     DeepAgentSpecialist,
     PostgresDeepAgentJobStore,
 )
-from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
@@ -233,39 +234,6 @@ def test_deep_agent_job_lifecycle_is_idempotent_tenant_scoped_and_ref_only(
             "FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s",
             (str(uuid4()), f"deep-agent:{run_id}:missing-digest", DB_TENANT_A, job_id),
         )
-    pg_admin.execute(
-        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
-        "VALUES (gen_random_uuid(),%s,'deep-owner-a',%s,'owner','active')",
-        (DB_TENANT_A, DB_STORE_A),
-    )
-    wrong_store = str(uuid4())
-    pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A wrong store')",
-        (wrong_store, DB_TENANT_A),
-    )
-    pg_admin.execute(
-        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
-        "VALUES (gen_random_uuid(),%s,'deep-owner-wrong-store',%s,'owner','active')",
-        (DB_TENANT_A, wrong_store),
-    )
-    api = PostgresDeepAgentJobService(app_conn_factory)
-    public = api.get(ProductIdentity(DB_TENANT_A, "deep-owner-a", "owner"), job_id)
-    assert public["job_id"] == job_id and public["status"] == "queued"
-    assert "context_projection" not in public and "model_request" not in public
-    with pytest.raises(KeyError):
-        api.get(ProductIdentity(DB_TENANT_B, "deep-owner-b", "owner"), job_id)
-    with pytest.raises(KeyError):
-        api.get(
-            ProductIdentity(
-                DB_TENANT_A,
-                "deep-owner-wrong-store",
-                "owner",
-                wrong_store,
-            ),
-            job_id,
-        )
-    with pytest.raises(PermissionDenied):
-        api.get(ProductIdentity(DB_TENANT_A, "deep-owner-a", "staff"), job_id)
     with pytest.raises(RuntimeError, match="changed immutable input"):
         store.enqueue(
             **{
@@ -374,9 +342,8 @@ def test_deep_agent_job_lifecycle_is_idempotent_tenant_scoped_and_ref_only(
 
 @pytest.mark.integration
 @pytest.mark.security
-def test_deep_agent_cancel_revokes_live_worker_lease(
+def test_deep_agent_job_budget_reservation_is_bound_to_the_claiming_worker(
     seed_tenants,
-    pg_admin,
     run_store,
     scope_a,
     app_conn_factory,
@@ -485,106 +452,6 @@ def test_deep_agent_cancel_revokes_live_worker_lease(
             (DB_TENANT_A, run_id, delegated.request_id),
         ).fetchone()
         assert linked == (job_id, "settled")
-
-    pg_admin.execute(
-        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
-        "VALUES (gen_random_uuid(),%s,'deep-owner-cancel',NULL,'owner','active')",
-        (DB_TENANT_A,),
-    )
-    cancelled = PostgresDeepAgentJobService(app_conn_factory).cancel(
-        ProductIdentity(DB_TENANT_A, "deep-owner-cancel", "owner"),
-        job_id,
-    )
-    assert cancelled == {"job_id": job_id, "status": "cancelled", "cancelled": True}
-    with pytest.raises(DeepAgentCancelled, match="no longer active"):
-        store.assert_running(
-            job_id=job_id,
-            worker_id="worker-cancel",
-            scope=scope_a,
-        )
-    assert store.load(job_id=job_id, scope=scope_a)["status"] == "cancelled"
-    after_cancel = ledger.reserve(
-        replace(delegated, request_id="model-request:deep-agent:after-cancel"),
-        state.policy,
-        TokenBudget(100, 100, 100),
-        estimator_version="utf8-json-bytes-v1",
-        estimated_input_tokens=1,
-        reserved_output_tokens=1,
-        reserved_cost_krw=1,
-    )
-    assert not after_cancel.allowed and after_cancel.reason == "deep agent job claim mismatch"
-
-    race_job_id = store.enqueue(
-        run=run,
-        request=replace(request, request_id="model-request:deep-agent:race"),
-        projection=projection,
-        specialists=(_specialist(),),
-        parent_step_id="step:cancel-complete-race",
-        task_ref="task:grant-dossier:race",
-        input_ref="state:mon03:grant-candidates",
-        idempotency_key=f"deep-agent:{run_id}:race",
-        scope=scope_a,
-    )
-    assert store.claim_next(worker_id="worker-race", scope=scope_a) is not None
-    barrier = Barrier(2)
-    race_api = PostgresDeepAgentJobService(app_conn_factory)
-    race_identity = ProductIdentity(DB_TENANT_A, "deep-owner-cancel", "owner")
-
-    def complete_race() -> str:
-        barrier.wait(timeout=10)
-        try:
-            store.complete(
-                job_id=race_job_id,
-                worker_id="worker-race",
-                result_ref=f"storage:{DB_TENANT_A}/deep-agent/{race_job_id}/race.json",
-                output_schema_ref="schema:mon03-dossier.v1",
-                output_digest="b" * 64,
-                artifact_refs=(),
-                provenance_refs=("source:bizinfo:grant-2026-1",),
-                usage={
-                    "model_calls": 1,
-                    "tool_calls": 1,
-                    "subagent_calls": 1,
-                    "input_tokens": 1,
-                    "output_tokens": 1,
-                    "cost_krw": 1,
-                    "latency_ms": 1,
-                },
-                scope=scope_a,
-            )
-            return "completed"
-        except DeepAgentCancelled:
-            return "lost"
-
-    def cancel_race() -> str:
-        barrier.wait(timeout=10)
-        try:
-            race_api.cancel(race_identity, race_job_id)
-            return "cancelled"
-        except InvalidValue:
-            return "lost"
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        race_results = [pool.submit(complete_race), pool.submit(cancel_race)]
-        outcomes = [future.result(timeout=20) for future in race_results]
-    assert outcomes.count("lost") == 1
-    winner = next(outcome for outcome in outcomes if outcome != "lost")
-    assert winner in {"completed", "cancelled"}
-    with app_conn_factory() as conn, conn.transaction():
-        scope_a.apply(conn)
-        assert (
-            conn.execute(
-                "SELECT status FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s",
-                (DB_TENANT_A, race_job_id),
-            ).fetchone()[0]
-            == winner
-        )
-        terminal_events = conn.execute(
-            "SELECT count(*) FROM deep_agent_job_events WHERE tenant_id=%s AND job_id=%s "
-            "AND event_name IN ('completed','cancelled')",
-            (DB_TENANT_A, race_job_id),
-        ).fetchone()[0]
-        assert terminal_events == 1
 
 
 @pytest.mark.integration

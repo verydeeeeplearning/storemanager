@@ -5,10 +5,11 @@
 `_TERMINAL = frozenset({...})` 가 **두 벌**이었다 (진단 2026-08-27 §13.1):
 
 * `src/infrastructure/api/deep_agent_jobs.py:27` — API 표면의 조회·취소
+  (2026-10-07 PLAN_70 B4 에서 `PostgresDeepAgentJobService` 와 함께 삭제했다)
 * `src/infrastructure/agents/deep_agent_jobs.py:94` — 런타임 저장소
 
-두 파일은 중복이 아니다(클래스가 다르다 — `PostgresDeepAgentJobService` vs
-`PostgresDeepAgentJobStore`). 중복인 것은 **이 집합 하나**다. 한쪽에 상태를 더하면
+두 파일은 중복이 아니었다(클래스가 다르다 — `PostgresDeepAgentJobService` vs
+`PostgresDeepAgentJobStore`). 중복인 것은 **이 집합 하나**였다. 한쪽에 상태를 더하면
 다른 쪽은 그것을 terminal 로 안 보고, 그 어긋남은 **예외가 아니라 조용한 오판**으로
 나온다 — 취소 가능한 job 을 취소 불가로 보거나 그 반대.
 
@@ -65,16 +66,15 @@ def test_failure_is_derived_from_terminal_not_written_twice() -> None:
     assert DeepAgentJobStatus.CANCELLED not in DEEP_AGENT_FAILURE
 
 
-def test_both_modules_read_the_same_object_not_a_copy() -> None:
+def test_the_runtime_store_reads_the_same_object_not_a_copy() -> None:
     """🥇 **`==` 이 아니라 `is` 로 묻는다.**
 
     복붙한 두 frozenset 은 `==` 로 같다. 그래서 값 비교는 이 결함을 못 잡는다 —
-    실제로 두 벌이 몇 달 동안 `==` 인 채로 살아 있었다.
+    실제로 두 벌이 몇 달 동안 `==` 인 채로 살아 있었다. API 표면을 지운 뒤에도 읽는 쪽
+    하나(런타임 저장소)가 도메인 집합을 복사하지 않고 그대로 읽는지는 같은 방식으로 잰다.
     """
     from src.infrastructure.agents import deep_agent_jobs as runtime_store
-    from src.infrastructure.api import deep_agent_jobs as api_surface
 
-    assert api_surface._TERMINAL is DEEP_AGENT_TERMINAL
     assert runtime_store._TERMINAL is DEEP_AGENT_TERMINAL
     assert runtime_store._FAILURE is DEEP_AGENT_FAILURE
 

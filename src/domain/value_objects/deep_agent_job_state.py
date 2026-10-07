@@ -2,8 +2,9 @@
 
 ## 왜 도메인에 있나
 
-이 집합을 읽는 곳이 둘이다 — API 표면(`infrastructure/api/deep_agent_jobs.py`, 조회·취소)과
-런타임 저장소(`infrastructure/agents/deep_agent_jobs.py`, 701줄). 둘 다 infrastructure 라
+이 집합을 읽는 곳이 둘이었다 — API 표면(`infrastructure/api/deep_agent_jobs.py`, 조회·취소.
+2026-10-07 PLAN_70 B4 에서 삭제했다)과 런타임 저장소(`infrastructure/agents/deep_agent_jobs.py`,
+701줄). 지금 읽는 곳은 저장소 하나지만 정본을 도메인에 두는 이유는 그대로다. 둘 다 infrastructure 라
 한쪽이 다른 쪽을 import 해도 종속규칙은 안 깨진다. 그런데 그렇게 하면 **파일이 통째로
 따라온다** — API 표면이 런타임 엔진의 의존을 짊어진다(`[[import-pulls-the-whole-file]]`).
 
