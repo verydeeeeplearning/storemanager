@@ -188,22 +188,22 @@ def test_consent_is_self_managed_and_tenant_admins_can_only_read(client, pg_admi
 
 
 def test_store_and_membership_scope_is_durable_role_and_tenant_scoped(client, pg_admin):
-    assert client.get("/v1/control/stores").status_code == 401
-    assert client.get("/v1/control/stores", headers=_auth("unknown")).status_code == 401
+    assert client.get("/v1/control/memberships").status_code == 401
+    assert client.get("/v1/control/memberships", headers=_auth("unknown")).status_code == 401
 
-    manager_stores = client.get("/v1/control/stores", headers=_auth("manager"))
-    assert manager_stores.status_code == 200
-    assert [item["id"] for item in manager_stores.json()["items"]] == [DB_STORE_A]
     manager_memberships = client.get("/v1/control/memberships", headers=_auth("manager"))
+    assert manager_memberships.status_code == 200
     assert [item["store_id"] for item in manager_memberships.json()["items"]] == [DB_STORE_A]
 
-    hq_stores = client.get("/v1/control/stores", headers=_auth("hq"))
-    assert [item["id"] for item in hq_stores.json()["items"]] == [DB_STORE_A, _STORE_A2]
-    assert client.get("/v1/control/stores", headers=_auth("stale-owner")).status_code == 403
+    hq_memberships = client.get("/v1/control/memberships", headers=_auth("hq"))
+    assert [(item["role"], item["store_id"]) for item in hq_memberships.json()["items"]] == [
+        ("hq_admin", None)
+    ]
+    assert client.get("/v1/control/memberships", headers=_auth("stale-owner")).status_code == 403
 
     pg_admin.execute(
         "UPDATE tenant_memberships SET status='inactive' "
         "WHERE tenant_id=%s AND user_id=%s AND role='store_manager'",
         (DB_TENANT_A, _MANAGER),
     )
-    assert client.get("/v1/control/stores", headers=_auth("manager")).status_code == 403
+    assert client.get("/v1/control/memberships", headers=_auth("manager")).status_code == 403

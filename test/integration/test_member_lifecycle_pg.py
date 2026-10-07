@@ -111,9 +111,11 @@ def test_end_revokes_duplicate_grant_but_preserves_other_store_and_role(members,
     assert _status(pg_admin, members["ids"]["staff_second"]) == "active"
     assert _status(pg_admin, members["ids"]["staff_other_role"]) == "active"
     # The same old staff identity now has only its other-store staff grant.
-    stores = members["client"].get("/v1/control/stores", headers={"Authorization": "Bearer staff"})
-    assert stores.status_code == 200
-    assert [row["id"] for row in stores.json()["items"]] == [members["second_store"]]
+    grants = members["client"].get(
+        "/v1/control/memberships", headers={"Authorization": "Bearer staff"}
+    )
+    assert grants.status_code == 200
+    assert [row["store_id"] for row in grants.json()["items"]] == [members["second_store"]]
     assert _end(members, "staff", actor="manager").json()["changed"] is False
     events = pg_admin.execute(
         "SELECT target,diff_ref FROM audit_log WHERE tenant_id=%s AND action='membership.ended'",

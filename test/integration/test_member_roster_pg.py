@@ -34,6 +34,7 @@ from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.infrastructure.api.control_plane import PostgresControlPlaneService
 from src.infrastructure.api.main import create_app
+from src.infrastructure.api.product_approvals import PostgresProductApprovalService
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 
@@ -72,6 +73,7 @@ def client(_seed, app_conn_factory):
         tick_runner=lambda: {},
         product_identity_resolver=resolve,
         control_plane_service=service,
+        product_approval_service=PostgresProductApprovalService(app_conn_factory),
     )
     return TestClient(app)
 
@@ -122,7 +124,7 @@ def _roster(client: TestClient, token: str) -> list[dict[str, object]]:
 
 
 def _stores(client: TestClient, token: str) -> list[dict[str, object]]:
-    response = client.get("/v1/control/stores", headers=_auth(token))
+    response = client.get("/v1/stores", headers=_auth(token))
     assert response.status_code == 200, response.text
     items = response.json()["items"]
     assert isinstance(items, list)
@@ -214,7 +216,7 @@ def test_a_store_manager_sees_only_their_own_store(client):
 def test_scope_partition_is_explicit_for_hq_owner_manager_staff_and_auditor(client):
     """IAM-03: tenant-wide and store-bound roles have different store sets.
 
-    The roster is readable only by admins/managers, so `/stores` is the positive
+    The roster is readable only by admins/managers, so `/v1/stores` is the positive
     scope surface for staff and auditors.  Keeping both surfaces here prevents a
     future role-table change from widening one while the other stays narrow.
     """

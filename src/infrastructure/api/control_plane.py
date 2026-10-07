@@ -374,38 +374,6 @@ class PostgresControlPlaneService:
     def consent_history(self, identity: ProductIdentity) -> list[dict[str, Any]]:
         return PostgresConsentStore(self._connect).history(identity)
 
-    def list_stores(self, identity: ProductIdentity) -> list[dict[str, Any]]:
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._active_memberships(cur, identity)
-                if is_tenant_wide(identity):
-                    cur.execute(
-                        "SELECT id, name, biz_type, region FROM stores "
-                        "WHERE tenant_id=%s ORDER BY id",
-                        (identity.tenant_id,),
-                    )
-                else:
-                    cur.execute(
-                        "SELECT DISTINCT stores.id, stores.name, stores.biz_type, stores.region "
-                        "FROM stores JOIN tenant_memberships membership "
-                        "ON membership.tenant_id=stores.tenant_id "
-                        "AND membership.store_id=stores.id "
-                        "WHERE membership.tenant_id=%s AND membership.user_id=%s "
-                        "AND membership.role=%s AND membership.status='active' ORDER BY stores.id",
-                        (identity.tenant_id, identity.actor_id, identity.role),
-                    )
-                return [
-                    {
-                        "id": str(row["id"]),
-                        "name": row["name"],
-                        "biz_type": row["biz_type"],
-                        "region": row["region"],
-                    }
-                    for row in cur.fetchall()
-                ]
-
     def list_memberships(self, identity: ProductIdentity) -> list[dict[str, Any]]:
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
@@ -956,14 +924,6 @@ def create_control_plane_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "item": item}
-
-    @router.get("/stores")
-    def list_stores(request: Request) -> dict[str, object]:
-        try:
-            items = _configured().list_stores(_identity(request))
-        except Exception as exc:
-            _translate(exc)
-        return {"status": "ok", "items": items}
 
     @router.get("/memberships")
     def list_memberships(request: Request) -> dict[str, object]:
