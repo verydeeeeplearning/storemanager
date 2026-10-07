@@ -292,10 +292,6 @@ def build_automation_event_worker(
                 "PROACTIVE_EVENT_MAX_AGE_SECONDS", 3600, minimum=1, maximum=86400
             )
         ),
-        # 🔒 매장 없는(테넌트 전체) 자동화는 기본적으로 열지 않는다 - 판정은 매장 단위다.
-        #    켜면 blast radius 가 테넌트 전 매장으로 넓어지므로 **명시로만** 열린다.
-        allow_tenant_wide=os.environ.get("PROACTIVE_ALLOW_TENANT_WIDE", "").lower()
-        in {"1", "true", "on"},
     )
 
 
