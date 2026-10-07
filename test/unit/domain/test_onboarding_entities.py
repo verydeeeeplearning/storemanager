@@ -8,8 +8,6 @@
 - **표에 없는 조합은 차단한다** — "변화 없음"으로 흘리면 호출자가 성공으로 읽는다 [R7].
 - **`[구현 판단 필요]` 값은 도달 불가로 남는다** — `24` §4 원칙 4. 다음 사람이 무심코
   전이를 추가하면 PoC 결론 없이 상태가 살아난다.
-- **미결제 데이터를 삭제하지 않는다** [P3] — 열흘 써 둔 근무표가 결제 하루 늦었다고
-  사라지면 그건 제품이 아니라 사고다.
 """
 
 from __future__ import annotations
@@ -20,23 +18,17 @@ from src.domain.entities.onboarding import (
     UNREACHABLE_BY_DESIGN,
     BillingEvent,
     BillingState,
-    BillingSubscription,
     Entitlement,
     EntitlementState,
     MapEvent,
     MapState,
-    ProvisionalWorkspace,
-    Store,
     StoreEvent,
     StoreOnboardingState,
-    WorkspaceEvent,
-    WorkspaceState,
     transition_billing,
     transition_map,
     transition_store,
-    transition_workspace,
 )
-from src.domain.errors import IllegalTransition, InvalidValue
+from src.domain.errors import IllegalTransition
 
 
 class TestBillingIsTheGate:
@@ -100,21 +92,6 @@ class TestStoreAndMap:
             transition_map(MapState.PENDING, MapEvent.CONFIRM)
 
 
-class TestWorkspace:
-    def test_grace_expiry_locks_rather_than_deletes(self) -> None:
-        assert (
-            transition_workspace(WorkspaceState.TRIAL, WorkspaceEvent.GRACE_EXPIRED)
-            is WorkspaceState.PAYMENT_REQUIRED
-        )
-
-    def test_payment_activates_from_either_side_of_the_deadline(self) -> None:
-        for start in (WorkspaceState.TRIAL, WorkspaceState.PAYMENT_REQUIRED):
-            assert (
-                transition_workspace(start, WorkspaceEvent.PAYMENT_SUCCEEDED)
-                is WorkspaceState.ACTIVE
-            )
-
-
 class TestUnreachableByDesign:
     """`24` §4 원칙 4 — enum 에 두되 **어떤 전이도 목적지로 쓰지 않는다**."""
 
@@ -136,7 +113,7 @@ class TestUnreachableByDesign:
 
     def test_the_tables_are_not_empty(self) -> None:
         """공허한 통과 방지 — 표가 비어도 "도달 불가"는 통과한다."""
-        assert len(TRANSITION_TABLES) == 4
+        assert len(TRANSITION_TABLES) == 3
         assert all(table for table in TRANSITION_TABLES)
 
     def test_every_other_state_is_actually_reachable(self) -> None:
@@ -146,51 +123,14 @@ class TestUnreachableByDesign:
             StoreOnboardingState.DRAFT,
             MapState.PENDING,
             BillingState.PENDING,
-            WorkspaceState.TRIAL,
             StoreOnboardingState.REVIEW_REQUIRED,  # 운영 개입으로만 들어가는 자리
         }
-        every_state = (
-            set(StoreOnboardingState) | set(MapState) | set(BillingState) | set(WorkspaceState)
-        )
+        every_state = set(StoreOnboardingState) | set(MapState) | set(BillingState)
         stranded = every_state - targets - initial - set(UNREACHABLE_BY_DESIGN)
         assert stranded == set(), f"의도치 않게 도달 불가인 상태: {stranded}"
 
 
 class TestEntities:
-    def test_a_store_starts_as_a_draft_awaiting_map_match(self) -> None:
-        store = Store(id="s1", tenant_id="t1", name="성수점")
-        assert store.onboarding_state is StoreOnboardingState.DRAFT
-        assert store.map_state is MapState.PENDING
-        assert store.is_ready is True
-
-    @pytest.mark.parametrize("blank", ["", "   "])
-    def test_a_store_needs_identity(self, blank: str) -> None:
-        with pytest.raises(InvalidValue):
-            Store(id=blank, tenant_id="t1", name="성수점")
-        with pytest.raises(InvalidValue):
-            Store(id="s1", tenant_id=blank, name="성수점")
-        with pytest.raises(InvalidValue):
-            Store(id="s1", tenant_id="t1", name=blank)
-
-    def test_a_subscription_carries_no_price(self) -> None:
-        """🔒 요금 수치는 B1(사람) 소관이다 — 미리 박으면 확정 시 두 곳이 어긋난다."""
-        fields = set(BillingSubscription.__dataclass_fields__)
-        assert not {"price", "amount", "monthly_fee", "currency"} & fields
-
-    def test_a_subscription_unlocks_only_when_active(self) -> None:
-        for state in BillingState:
-            subscription = BillingSubscription(tenant_id="t1", state=state)
-            assert subscription.unlocks_paid_features is (state is BillingState.ACTIVE)
-
-    def test_negative_billable_stores_are_refused(self) -> None:
-        with pytest.raises(InvalidValue):
-            BillingSubscription(tenant_id="t1", billable_stores=-1)
-
     def test_an_entitlement_knows_whether_it_is_open(self) -> None:
         assert Entitlement(feature="F05", state=EntitlementState.UNLOCKED).unlocked is True
         assert Entitlement(feature="F05", state=EntitlementState.LOCKED_PAYMENT).unlocked is False
-
-    def test_unpaid_workspace_data_is_retained(self) -> None:
-        """🔒 [P3] 미결제 데이터는 잠글 뿐 삭제하지 않는다."""
-        for state in WorkspaceState:
-            assert ProvisionalWorkspace(tenant_id="t1", state=state).data_is_retained is True

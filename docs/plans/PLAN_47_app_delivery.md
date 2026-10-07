@@ -371,6 +371,7 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
       ~~`LegalHolder`·`BusinessVerification`·`HolderStoreProof`·`CanonicalStore`·`StoreClaim`~~ **소멸 [D10]**
       - `Store`(주소·정규화·`map_state`·`onboarding_state`) · `BillingSubscription` ·
         `Entitlement`/`EntitlementState` · `ProvisionalWorkspace` + 상태·사건 enum 4쌍.
+        (PLAN_70 Phase 2에서 `Store`·`BillingSubscription`·`ProvisionalWorkspace`와 워크스페이스 상태·사건 enum 쌍을 제거, 필요하면 git 이력에서 복원)
       - 🔒 **전이는 표 하나에 모였다**(`24` §4 원칙 1 *"라우터에 분산 금지"*). 표에 없는
         조합은 `IllegalTransition` 이다 — "변화 없음"으로 흘리면 호출자가 성공으로 읽는다 [R7].
       - 🔒 **`PAYMENT_ACTIVE` 로 들어가는 문은 결제 성공 둘뿐**(신규·연체 회복). 이게
@@ -379,8 +380,8 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
         `MATCH_MANUAL_REVIEW`[R9]·`STORE_FAILED_RETRYABLE`[R10]. `UNREACHABLE_BY_DESIGN`
         센서가 전 표를 훑어 강제하고, **반대편 대조**(나머지는 전부 도달 가능)를 함께 잰다.
       - 🔒 `BillingSubscription` 에 **요금 수치가 없다** — B1(사람) 소관이라 미리 박으면
-        확정 시 두 곳이 어긋난다. 필드 부재를 테스트가 고정한다.
-      - 검증 = `test/unit/domain/test_onboarding_entities.py`(24건). 뮤테이션 8/8 검출
+        확정 시 두 곳이 어긋난다. 필드 부재를 테스트가 고정한다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+      - 검증 = `test/unit/domain/test_onboarding_entities.py`(24건, PLAN_70 Phase 2 이후 15건). 뮤테이션 8/8 검출
         (게이트 우회·해지 부활·무변화 흘림·도달불가 부활 등), 중립 대조 1/1 생존.
 - [x] 1.2 마이그레이션 + RLS — **`0074_onboarding_store_billing.sql` 완료(2026-08-16)**
       - `stores` 확장(`address`·`address_normalized`·`map_place_ref`·`map_state`·

@@ -68,14 +68,6 @@ class BillingState(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class WorkspaceState(StrEnum):
-    """유예기간 워크스페이스 (`24` §4 ONBOARDING)."""
-
-    TRIAL = "WORKSPACE_TRIAL"
-    PAYMENT_REQUIRED = "PAYMENT_REQUIRED"
-    ACTIVE = "ONBOARDING_ACTIVE"
-
-
 # ---------------------------------------------------------------------------
 # 사건
 # ---------------------------------------------------------------------------
@@ -98,11 +90,6 @@ class BillingEvent(StrEnum):
     RETRY = "RETRY_PAYMENT"
     PAYMENT_FAILED = "PAYMENT_FAILED"
     CANCEL = "CANCEL_SUBSCRIPTION"
-
-
-class WorkspaceEvent(StrEnum):
-    GRACE_EXPIRED = "GRACE_EXPIRED"
-    PAYMENT_SUCCEEDED = "PAYMENT_SUCCEEDED"
 
 
 # ---------------------------------------------------------------------------
@@ -134,13 +121,7 @@ _BILLING: Final[dict[tuple[BillingState, BillingEvent], BillingState]] = {
     # 🔒 CANCELLED 는 종단이다. 되살리려면 새 구독을 만든다 — 해지가 조용히 풀리면 안 된다.
 }
 
-_WORKSPACE: Final[dict[tuple[WorkspaceState, WorkspaceEvent], WorkspaceState]] = {
-    (WorkspaceState.TRIAL, WorkspaceEvent.GRACE_EXPIRED): WorkspaceState.PAYMENT_REQUIRED,
-    (WorkspaceState.TRIAL, WorkspaceEvent.PAYMENT_SUCCEEDED): WorkspaceState.ACTIVE,
-    (WorkspaceState.PAYMENT_REQUIRED, WorkspaceEvent.PAYMENT_SUCCEEDED): WorkspaceState.ACTIVE,
-}
-
-TRANSITION_TABLES: Final = (_STORE, _MAP, _BILLING, _WORKSPACE)
+TRANSITION_TABLES: Final = (_STORE, _MAP, _BILLING)
 """센서가 훑는 표 목록. 표를 추가하고 여기 넣지 않으면 도달불가 검사가 조용히 새 표를 놓친다."""
 
 UNREACHABLE_BY_DESIGN: Final[frozenset[str]] = frozenset(
@@ -169,62 +150,9 @@ def transition_billing(state: BillingState, event: BillingEvent) -> BillingState
     return _apply(_BILLING, state, event, "billing")  # type: ignore[return-value]
 
 
-def transition_workspace(state: WorkspaceState, event: WorkspaceEvent) -> WorkspaceState:
-    return _apply(_WORKSPACE, state, event, "workspace")  # type: ignore[return-value]
-
-
 # ---------------------------------------------------------------------------
 # 엔티티
 # ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Store:
-    """등록 단위 그 자체. [D10] 이후 `StoreClaim` 은 없다 — 매장이 곧 등록 대상이다."""
-
-    id: str
-    tenant_id: str
-    name: str
-    address: str | None = None
-    address_normalized: str | None = None
-    map_place_ref: str | None = None
-    map_state: MapState = MapState.PENDING
-    onboarding_state: StoreOnboardingState = StoreOnboardingState.DRAFT
-
-    def __post_init__(self) -> None:
-        for field, value in (("id", self.id), ("tenant_id", self.tenant_id), ("name", self.name)):
-            if not value.strip():
-                raise InvalidValue(f"store {field} must not be blank")
-
-    @property
-    def is_ready(self) -> bool:
-        """`24` §5 `ready(store)` — 등록 입력이 끝났다. 서버 판정이 아니라 **입력 완료**다."""
-        return self.onboarding_state is StoreOnboardingState.DRAFT
-
-
-@dataclass(frozen=True)
-class BillingSubscription:
-    """청구 주체 = account group(tenant), 과금 단위 = 매장 [D1].
-
-    요금·플랜 **수치**는 갖지 않는다 — B1(사람) 소관이고, 여기서는 게이트가 읽는
-    상태만 든다. 숫자를 미리 박아두면 확정 시 두 곳이 어긋난다.
-    """
-
-    tenant_id: str
-    state: BillingState = BillingState.PENDING
-    billable_stores: int = 0
-    pg_customer_ref: str | None = None
-    plan_ref: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.tenant_id.strip():
-            raise InvalidValue("subscription tenant_id must not be blank")
-        if self.billable_stores < 0:
-            raise InvalidValue("billable_stores must not be negative")
-
-    @property
-    def unlocks_paid_features(self) -> bool:
-        return self.state is BillingState.ACTIVE
 
 
 class EntitlementState(StrEnum):
@@ -257,24 +185,3 @@ class Entitlement:
     @property
     def unlocked(self) -> bool:
         return self.state is EntitlementState.UNLOCKED
-
-
-@dataclass(frozen=True)
-class ProvisionalWorkspace:
-    """유예기간 워크스페이스 — 결제 전에도 Lite 로 일할 수 있는 자리 (`24` §6).
-
-    🔒 **D-day 미결제 데이터를 삭제하지 않는다** [P3]. 잠금만 유지한다 — 열흘 써 둔
-    근무표가 결제 하루 늦었다고 사라지면 그건 제품이 아니라 사고다.
-    """
-
-    tenant_id: str
-    state: WorkspaceState = WorkspaceState.TRIAL
-
-    def __post_init__(self) -> None:
-        if not self.tenant_id.strip():
-            raise InvalidValue("workspace tenant_id must not be blank")
-
-    @property
-    def data_is_retained(self) -> bool:
-        """어떤 상태에서도 참이다. 상수가 아니라 **명시된 계약**으로 둔다 [P3]."""
-        return True
