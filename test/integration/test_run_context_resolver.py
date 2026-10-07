@@ -5,6 +5,7 @@ State Plane PG. DB 미가용 시 skip(STOREOS_REQUIRE_PG=1이면 fail).
 
 import uuid
 
+import psycopg
 import pytest
 from src.application.run_context import RunContextResolver
 from src.domain.services.async_handoff import VersionUnavailable
@@ -120,3 +121,56 @@ def test_resolver_binds_claim_version_and_rejects_stale_worker(
             run_version=first.run_version,
             model_call_id="graph:decide:1",
         )
+
+
+def _create_run_for(tenant: str, store: PostgresRunStateStore, scope: GucTenantScope) -> str:
+    run_id = str(uuid.uuid4())
+    identity = make_identity(
+        tenant_id=tenant,
+        run_id=run_id,
+        model_name="gpt-4o-mini",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    store.create(identity, StaticPolicyProvider().snapshot_for(identity), scope, capability="mon03")
+    return run_id
+
+
+@pytest.mark.security
+def test_a_scope_of_another_tenant_cannot_resolve_the_run(seed_tenants, app_conn_factory):
+    """호출자가 다른 tenant 의 scope 를 내밀어도 그 tenant 의 run 문맥을 복원하지 못한다.
+
+    C7a: 삭제된 `application/context.py` 의 '호출자 입력은 tenant 를 바꾸지 못한다'를 실 저장소
+    (app 역할 + RLS)에서 잰다. 단위 시험의 저장소 대역은 scope 를 무시하므로
+    이 판정은 여기서만 난다.
+    """
+    scope_a = GucTenantScope(seed_tenants["tenant_a"])
+    scope_b = GucTenantScope(seed_tenants["tenant_b"])
+    store = PostgresRunStateStore(app_conn_factory)
+    run_id = _create_run_for(seed_tenants["tenant_a"], store, scope_a)
+    resolver = RunContextResolver(run_store=store)
+
+    assert resolver.resolve(run_id, scope_a).identity.tenant_id == seed_tenants["tenant_a"]
+    with pytest.raises(KeyError):
+        resolver.resolve(run_id, scope_b)
+
+
+@pytest.mark.security
+def test_the_frozen_identity_of_a_run_cannot_be_rewritten_to_another_tenant(
+    seed_tenants, app_conn_factory, pg_admin
+):
+    """run 생성 뒤에는 superuser 도 identity 의 tenant 를 바꾸지 못하고, 복원 결과도 그대로다."""
+    scope_a = GucTenantScope(seed_tenants["tenant_a"])
+    store = PostgresRunStateStore(app_conn_factory)
+    run_id = _create_run_for(seed_tenants["tenant_a"], store, scope_a)
+
+    with pytest.raises(psycopg.errors.InsufficientPrivilege, match="immutable"):
+        pg_admin.execute(
+            "UPDATE graph_runs SET runtime_identity = "
+            "jsonb_set(runtime_identity, '{tenant_id}', to_jsonb(%s::text)) WHERE run_id = %s",
+            (seed_tenants["tenant_b"], run_id),
+        )
+
+    restored = RunContextResolver(run_store=store).resolve(run_id, scope_a)
+    assert restored.identity.tenant_id == seed_tenants["tenant_a"]
