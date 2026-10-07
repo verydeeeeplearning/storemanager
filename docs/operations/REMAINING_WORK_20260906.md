@@ -632,7 +632,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-unwired-2] 제품 표면 자체가 없어 도달 불가인 use case 5건은 배선이 아니라 기능 신설이 필요하다**
   - 코드 구현 · 항목당 3~5일 · 5건 합계 15~25일
-  - 남은 것: `suggest_parking_reserve`·`resolve_work_plan`·`distribute_declaration`·`draft_declaration_from_document`·`notify_payment_obligation` 다섯은 라우트가 0개다. 배선하려면 라우트, 인가, 화면을 새로 만들어야 하므로 기능 신설에 해당한다. 독립 대조로 `api/` 전체에서 work_plan·declaration·parking_reserve·payment_obligation 어휘를 찾았으나 히트가 0건이었다. (2026-10-07 PLAN_70 Phase 2: `suggest_parking_reserve` 는 C2 에서, 값 객체 `ParkingReserve` 는 C8a 에서 삭제했다.)
+  - 남은 것: `suggest_parking_reserve`·`resolve_work_plan`·`distribute_declaration`·`draft_declaration_from_document`·`notify_payment_obligation` 다섯은 라우트가 0개다. 배선하려면 라우트, 인가, 화면을 새로 만들어야 하므로 기능 신설에 해당한다. 독립 대조로 `api/` 전체에서 work_plan·declaration·parking_reserve·payment_obligation 어휘를 찾았으나 히트가 0건이었다. (2026-10-07 PLAN_70 Phase 2: `suggest_parking_reserve` 는 C2 에서, 값 객체 `ParkingReserve` 는 C8a 에서, `notify_payment_obligation` 은 C9 에서 삭제했다.)
   - 근거: test/harness/test_declared_surface_has_a_runtime_path.py:78-95 의 ② 묶음. 독립 대조 명령 `grep -rn "work_plan|WorkPlan|declaration|parking_reserve|ParkingReserve|PaymentObligation|payment_obligation" src/infrastructure/api/*.py` → 출력 0줄.
 
 - [ ] **[impl-unwired-3] 노무 적격 판정 use case 는 외부 노무사 서명 게이트 뒤에 잠겨 있다**

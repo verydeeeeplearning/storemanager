@@ -50,13 +50,13 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (1건) ────────────────────
     #    배선하면 도는 경로를 갈아 끼우는 것이고, 그것은 리팩터가 아니라 제품 판정이다.
     "confirm_schedule": "api/schedules.py 가 확정 전이를 소유한다",
-    # ── ② 제품 표면이 **아직 없다** (3건; 2026-09-10 HQ resolver 연결 후) ─────────
+    # ── ② 제품 표면이 **아직 없다** (2건; 2026-09-10 HQ resolver 연결 후) ─────────
     #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
     #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
     #
-    #    🔒 도메인 기호(`WorkPlanRepositoryPort`·`entities.work_plan`·`declaration_draft`·
-    #       `PaymentObligationForecast`)를 `src/` 전체에서 찾아 **api/ 에 걸리는 것이 하나도
-    #       없음**을 확인했다.
+    #    🔒 도메인 기호(`WorkPlanRepositoryPort`·`entities.work_plan`·`declaration_draft`)를
+    #       `src/` 전체에서 찾아 **api/ 에 걸리는 것이 하나도 없음**을 확인했다.
+    #       (`notify_payment_obligation` 은 PLAN_70 Phase 2 에서 지웠다.)
     #
     #    🔴 이 센서는 **모듈 단위**로 소비를 센다. 모듈이 import 되면 그 안의 함수가 전부
     #       도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다.
@@ -64,7 +64,6 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     # work_plan_authoring.py; real two-store preview/publication is verified.
     "distribute_declaration": "라우트 0개. 신고 배포 표면이 제품에 없다",
     "draft_declaration_from_document": "라우트 0개. 문서→신고 초안 표면이 제품에 없다",
-    "notify_payment_obligation": "라우트 0개. 지급의무 통지 표면이 제품에 없다",
     # ── ③ 게이트에 막혀 있다 (1건) ────────────────────────────────────────────────
     "run_labor_eligibility": (
         "🔒 방치가 아니라 **거버넌스**다. `lab01_rules.py` 의 `LAB01_REVIEW_PATHS` 에 들어 "
@@ -106,7 +105,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
    로 읽히는데, 실측하면 넷 다 다른 결정을 요구한다.
 
    ① 제품 API 가 같은 판정을 이미 한다(1) - 배선은 **도는 경로를 갈아 끼우는 것**이다
-   ② 제품 표면이 없다(3) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
+   ② 제품 표면이 없다(2) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
    ④ 소비자가 미정이다(2) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
 

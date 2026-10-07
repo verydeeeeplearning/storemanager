@@ -291,7 +291,7 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 | 성질 | 건수 |
 |---|---|
 | 제품 API 가 같은 도메인 서비스를 **이미 직접 부른다** | 5 (`compute_margin`·`ingest_sales`·`suggest_parking_reserve`·`flag_revised_standards`·`notify_deadline`) | (이 중 `compute_margin`·`ingest_sales`·`suggest_parking_reserve` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
-| 자기 도메인 서비스를 소유하고 아무도 안 부른다 | 4 (`draft_declaration_from_document`·`grade_manual_check`·`notify_payment_obligation`·`run_labor_eligibility`) | (이 중 `grade_manual_check` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+| 자기 도메인 서비스를 소유하고 아무도 안 부른다 | 4 (`draft_declaration_from_document`·`grade_manual_check`·`notify_payment_obligation`·`run_labor_eligibility`) | (이 중 `grade_manual_check`, `notify_payment_obligation` 은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | 도메인 서비스 의존이 없다 | 12 |
 
 첫 줄이 문제다. 예를 들어 `compute_margin` 은 `StateRepository.query("menu_costs"/"sales")`
