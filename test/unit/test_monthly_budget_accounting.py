@@ -219,8 +219,17 @@ def test_the_number_reaches_a_screen() -> None:
        *"아직 안 썼다"* 로 읽혀서 **집계 부재가 정상처럼 보인다**.
     """
     root = _SRC.parent
+    web = root / "web"
     dashboard = (_SRC / "infrastructure" / "api" / "dashboard.py").read_text(encoding="utf-8")
-    surface = (root / "web" / "components" / "SurfaceClient.tsx").read_text(encoding="utf-8")
+    # 🔒 2026-10-07 (PLAN_70 Phase 2 선행 P1): 이 칸의 집이 구 `[surface]` 의
+    #    `SurfaceClient.tsx`(`agent-ops` 키) 에서 새 셸의 `/settings/policy` 로 옮겨 갔다.
+    #    백엔드 키를 읽는 파서, 그 값을 가져오는 서버 로더, 그리는 카드, 카드를 얹는 쪽이
+    #    넷으로 갈라져 있으므로 넷을 모두 본다 — 하나만 보면 "카드는 있는데 아무 화면도
+    #    안 연다" 가 초록이다.
+    parser = (web / "lib" / "model-spend.ts").read_text(encoding="utf-8")
+    loader = (web / "lib" / "model-spend-server.ts").read_text(encoding="utf-8")
+    card = (web / "components" / "ModelSpendCard.tsx").read_text(encoding="utf-8")
+    page = (web / "app" / "settings" / "policy" / "page.tsx").read_text(encoding="utf-8")
 
     assert '"tenant_policy_quota": policy' in dashboard, (
         "백엔드가 정책·사용액을 내보내는 키가 바뀌었다 — 화면이 조용히 빈다"
@@ -228,11 +237,18 @@ def test_the_number_reaches_a_screen() -> None:
     # 🔴 **산문이 아니라 마크업을 센다.** 첫 판은 `"이번 달 모델 비용" in surface` 였는데
     #    같은 문구가 헬퍼의 주석에도 있어서, KPI 를 **화면에서 떼어 내도 초록**이었다
     #    (뮤테이션으로 확인). 그리는 형태로 물어야 그려지는 것을 본다.
-    assert "<dt>이번 달 모델 비용</dt>" in surface, "사용액 칸이 화면에서 사라졌다"
-    assert "modelSpendLabel(overview.tenant_policy_quota)" in surface, (
+    assert 'label="이번 달 모델 비용"' in card, "사용액 칸이 화면에서 사라졌다"
+    assert "value={modelSpendLabel(usageKrw)}" in card, (
+        "카드가 사용액을 라벨 함수에 통과시키지 않는다 — 집계 부재가 0원으로 그려질 수 있다"
+    )
+    assert "tenant_policy_quota" in parser and "model_budget_usage_krw" in parser, (
         "화면이 그 키를 읽지 않는다 — 백엔드는 답하는데 사용자는 못 본다"
     )
-    assert "집계 없음" in surface, "집계 부재를 0원으로 그린다 — '아직 안 썼다'와 구별되지 않는다"
+    assert "/v1/dashboard/overview" in loader, "서버 로더가 대시보드 개요를 부르지 않는다"
+    assert "<ModelSpendCard" in page and "loadModelSpendUsage()" in page, (
+        "새 셸의 어떤 화면도 이 카드를 열지 않는다 — 카드는 있는데 사용자는 못 본다"
+    )
+    assert "집계 없음" in parser, "집계 부재를 0원으로 그린다 — '아직 안 썼다'와 구별되지 않는다"
 
 
 def test_the_spend_table_carries_no_actor() -> None:
