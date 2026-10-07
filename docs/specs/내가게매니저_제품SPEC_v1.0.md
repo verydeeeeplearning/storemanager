@@ -622,6 +622,8 @@ def law_ref_fetch(law: str, article: str | None) -> LawText: ... # 법제처 law
 
 > **2026-10-07 PLAN_70 개정.** 위 `region_api_fetch`(소진공 상가정보)와 `weather_fetch`(기상청 단기예보)의 응답 DTO `RegionData`, `WeatherData`와 응답 정규화 매퍼 `src/infrastructure/drivers/region.py`, `weather.py`는 HTTP 드라이버, 조립 함수, 호출자가 없어 삭제했다. 이 두 소스를 제품 범위에 넣기로 정하면 DTO, 드라이버, egress 정책, 배치를 함께 새로 구현한다.
 
+> **2026-10-07 PLAN_70 개정.** 위 `law_ref_fetch`를 구현하던 초기 설계 드라이버 `src/infrastructure/drivers/law_ref.py`(`LawRefDriver`)는 `src/` 호출처가 없어 삭제했다. 법령 원문 수집은 `src/infrastructure/drivers/law.py`의 `LawDriver`(`composition/parts.py`의 `build_law_driver`)가 맡고, 원본 OC 키를 거부하는 규칙은 `test/integration/test_law_driver.py`가 잰다. 이 절과 LAB-01·세무 capability의 Tools 목록(`law_ref_fetch`)은 같은 기능을 가리키며, 계산에 쓰지 않는다는 원칙은 그대로다.
+
 > **소싱 근거**: 데이터 소스 리서치 v2.0(`내가게매니저_데이터소스_리서치_v1.0.md`) 참조. 공개 정부 API(기업마당·소진공·기상청·법제처)는 실재·무료이나 K-skill엔 기업마당/소진공 스킬이 없어 **자체 연동**한다. 모든 driver는 data.go.kr 인증키·트래픽 한도를 운영한다.
 
 Driver tool은 외부 장애를 graph로 전파하지 않고 `DriverError`로 격리한다 (§14).
