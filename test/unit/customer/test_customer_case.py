@@ -5,9 +5,7 @@ import pytest
 from src.application.use_cases.customer_cases import (
     attest_manual_case_response,
     close_customer_case,
-    intake_manual_inquiry,
-    intake_review_issue,
-    prepare_review_reply_draft,
+    intake_manual_customer_case,
     record_customer_response,
     request_customer_case_facts,
     respond_to_customer_case_fact_request,
@@ -34,7 +32,6 @@ from src.domain.entities.customer_case import (
     transition_customer_case,
 )
 from src.domain.entities.manager_case import CompletionContract
-from src.domain.entities.phase2_growth import BrandVoice, Review
 from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
 from src.domain.value_objects.manager import CaseOwnerKind, CaseSeverity
 
@@ -44,8 +41,6 @@ STORE = "33333333-3333-4333-8333-333333333333"
 OTHER_STORE = "44444444-4444-4444-8444-444444444444"
 CASE_ID = "55555555-5555-4555-8555-555555555555"
 NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
-REVIEW = Review(TENANT, STORE, "google-review-1", "google", 2, "주문이 누락됐습니다")
-VOICE = BrandVoice(TENANT, "따뜻하고 간결하게", "내 가게 드림")
 
 
 def _manual_case(*, case_id: str = CASE_ID, connector_ref: str | None = None):
@@ -204,39 +199,8 @@ def _manual_attested(case):
     )
 
 
-def test_review_intake_reuses_gro01_source_and_draft_without_resolving_case():
-    case = intake_review_issue(
-        case_id=CASE_ID,
-        tenant_id=TENANT,
-        store_id=STORE,
-        review=REVIEW,
-        interaction_ref="interaction:review-1",
-        redacted_body_ref="redacted:review-1",
-        occurred_at=NOW,
-        sla_due_at=NOW + timedelta(hours=24),
-        owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="actor:manager-1",
-    )
-    case = triage_customer_case(
-        case,
-        tenant_id=TENANT,
-        store_id=STORE,
-        occurred_at=NOW + timedelta(minutes=1),
-    )
-    case, reply = prepare_review_reply_draft(
-        case,
-        tenant_id=TENANT,
-        store_id=STORE,
-        review=REVIEW,
-        brand_voice=VOICE,
-        draft_ref="draft:1",
-        body_ref="body:draft-1",
-        brand_voice_version="brand:v1",
-        model_or_rule_version="rule:v1",
-        created_by="service:gro01",
-        created_at=NOW + timedelta(minutes=2),
-        factual_claim_refs=("fact:order-1",),
-    )
+def test_drafted_case_cannot_resolve_without_its_typed_evidence_helper():
+    case = _draft(_manual_case())
 
     assert case.feature_id == "F08"
     assert case.capability_id == "gro01"
@@ -244,7 +208,6 @@ def test_review_intake_reuses_gro01_source_and_draft_without_resolving_case():
     assert case.state is CustomerCaseState.DRAFT_READY
     assert case.resolutions == ()
     assert case.drafts[0].preview_hash
-    assert "불편" in reply.draft
 
     with pytest.raises(IllegalTransition, match="typed evidence"):
         transition_customer_case(
@@ -256,11 +219,12 @@ def test_review_intake_reuses_gro01_source_and_draft_without_resolving_case():
         )
 
 
-def test_manual_inquiry_is_distinct_from_internal_inquiry_and_stores_only_redacted_ref():
-    case = intake_manual_inquiry(
+def test_manual_customer_case_inquiry_stores_only_redacted_ref():
+    case = intake_manual_customer_case(
         case_id=CASE_ID,
         tenant_id=TENANT,
         store_id=STORE,
+        case_type=CustomerCaseType.INQUIRY,
         source_ref="signed-inquiry:token-digest",
         channel_ref="signed-web",
         interaction_ref="interaction:inquiry-1",

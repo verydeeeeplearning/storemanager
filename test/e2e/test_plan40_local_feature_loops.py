@@ -9,7 +9,7 @@ import pytest
 from src.application.use_cases.customer_cases import (
     attest_manual_case_response,
     close_customer_case,
-    intake_manual_inquiry,
+    intake_manual_customer_case,
     record_customer_response,
     triage_customer_case,
 )
@@ -17,6 +17,7 @@ from src.application.use_cases.incidents import intake_manual_incident
 from src.application.use_cases.phase2_operations import recommend_order_with_policy
 from src.domain.entities.customer_case import (
     CustomerCaseState,
+    CustomerCaseType,
     CustomerResolutionCode,
     ManualResponseKind,
     ResponseDraftVersion,
@@ -574,10 +575,11 @@ def test_f07_inventory_proposal_exports_and_tracks_manual_order_inputs_only() ->
 
 
 def test_f08_manual_customer_case_draft_attestation_close_and_reopen() -> None:
-    case = intake_manual_inquiry(
+    case = intake_manual_customer_case(
         case_id="dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         tenant_id=TENANT,
         store_id=STORE,
+        case_type=CustomerCaseType.INQUIRY,
         source_ref="signed-inquiry:token-digest",
         channel_ref="signed-web",
         interaction_ref="interaction:inquiry-1",

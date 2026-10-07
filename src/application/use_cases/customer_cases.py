@@ -1,10 +1,13 @@
-"""Pure F08 application helpers; no connector or external-effect execution."""
+"""Pure F08 application helpers; no connector or external-effect execution.
+
+`intake_manual_inquiry`, `intake_review_issue`, and `prepare_review_reply_draft` had no caller in
+`src/` and were removed in PLAN_70 Phase 2. `intake_manual_customer_case` is the live intake path.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from src.application.use_cases.phase2_growth import draft_review_reply
 from src.domain.entities.customer_case import (
     FACT_REQUEST_CHANNEL_PREFIX,
     FACT_REQUEST_REF_PREFIX,
@@ -22,26 +25,17 @@ from src.domain.entities.customer_case import (
     InteractionDirection,
     ManualPublishAttestation,
     ManualResponseKind,
-    ResponseDraftVersion,
     open_customer_case,
     record_customer_fact_request,
     record_customer_fact_response,
     record_manual_publish_attestation,
     reopen_customer_case,
     resolve_customer_case,
-    save_response_draft,
     transition_customer_case,
 )
 from src.domain.entities.manager_case import CompletionContract
-from src.domain.entities.phase2_growth import BrandVoice, Review, ReviewReply
-from src.domain.errors import CrossTenantAccess, InvalidValue
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import CaseOwnerKind, CaseSeverity
-
-
-def _review_scope(review: Review, tenant_id: str, store_id: str) -> None:
-    if review.tenant_id != tenant_id or review.store_id != store_id:
-        raise CrossTenantAccess("review tenant/store scope does not match customer case")
 
 
 def intake_manual_customer_case(
@@ -78,94 +72,6 @@ def intake_manual_customer_case(
         tenant_id=tenant_id,
         store_id=store_id,
         case_type=case_type,
-        customer_subject_ref=customer_subject_ref,
-        order_or_reservation_refs=order_or_reservation_refs,
-        source_refs=(source_ref,),
-        channel_refs=(channel_ref,),
-        severity=severity,
-        sensitivity=sensitivity,
-        sla_due_at=sla_due_at,
-        owner_kind=owner_kind,
-        owner_ref=owner_ref,
-        intake_interaction=interaction,
-        opened_at=occurred_at,
-    )
-
-
-def intake_manual_inquiry(
-    *,
-    case_id: str,
-    tenant_id: str,
-    store_id: str,
-    source_ref: str,
-    channel_ref: str,
-    interaction_ref: str,
-    redacted_body_ref: str,
-    occurred_at: datetime,
-    sla_due_at: datetime,
-    owner_kind: CaseOwnerKind,
-    owner_ref: str,
-    severity: CaseSeverity = CaseSeverity.NORMAL,
-    sensitivity: CustomerCaseSensitivity = CustomerCaseSensitivity.NORMAL,
-    customer_subject_ref: str | None = None,
-    order_or_reservation_refs: tuple[str, ...] = (),
-    external_message_id: str | None = None,
-) -> CustomerCase:
-    return intake_manual_customer_case(
-        case_id=case_id,
-        tenant_id=tenant_id,
-        store_id=store_id,
-        case_type=CustomerCaseType.INQUIRY,
-        source_ref=source_ref,
-        channel_ref=channel_ref,
-        interaction_ref=interaction_ref,
-        redacted_body_ref=redacted_body_ref,
-        occurred_at=occurred_at,
-        sla_due_at=sla_due_at,
-        owner_kind=owner_kind,
-        owner_ref=owner_ref,
-        severity=severity,
-        sensitivity=sensitivity,
-        customer_subject_ref=customer_subject_ref,
-        order_or_reservation_refs=order_or_reservation_refs,
-        external_message_id=external_message_id,
-    )
-
-
-def intake_review_issue(
-    *,
-    case_id: str,
-    tenant_id: str,
-    store_id: str,
-    review: Review,
-    interaction_ref: str,
-    redacted_body_ref: str,
-    occurred_at: datetime,
-    sla_due_at: datetime,
-    owner_kind: CaseOwnerKind,
-    owner_ref: str,
-    severity: CaseSeverity = CaseSeverity.ATTENTION,
-    sensitivity: CustomerCaseSensitivity = CustomerCaseSensitivity.NORMAL,
-    customer_subject_ref: str | None = None,
-    order_or_reservation_refs: tuple[str, ...] = (),
-) -> CustomerCase:
-    _review_scope(review, tenant_id, store_id)
-    source_ref = f"review:{review.platform}:{review.review_id}"
-    channel_ref = f"review-platform:{review.platform}"
-    interaction = CustomerInteraction(
-        interaction_ref=interaction_ref,
-        direction=InteractionDirection.INBOUND,
-        channel=review.platform,
-        occurred_at=occurred_at,
-        redacted_body_ref=redacted_body_ref,
-        source_ref=source_ref,
-        external_message_id=review.review_id,
-    )
-    return open_customer_case(
-        case_id=case_id,
-        tenant_id=tenant_id,
-        store_id=store_id,
-        case_type=CustomerCaseType.REVIEW_ISSUE,
         customer_subject_ref=customer_subject_ref,
         order_or_reservation_refs=order_or_reservation_refs,
         source_refs=(source_ref,),
@@ -285,62 +191,6 @@ def respond_to_customer_case_fact_request(
     )
 
 
-def prepare_review_reply_draft(
-    case: CustomerCase,
-    *,
-    tenant_id: str,
-    store_id: str,
-    review: Review,
-    brand_voice: BrandVoice,
-    draft_ref: str,
-    body_ref: str,
-    brand_voice_version: str,
-    model_or_rule_version: str,
-    created_by: str,
-    created_at: datetime,
-    factual_claim_refs: tuple[str, ...] = (),
-    policy_warnings: tuple[str, ...] = (),
-) -> tuple[CustomerCase, ReviewReply]:
-    _review_scope(review, tenant_id, store_id)
-    if case.case_type is not CustomerCaseType.REVIEW_ISSUE:
-        raise InvalidValue("review reply draft requires a review_issue customer case")
-    if f"review:{review.platform}:{review.review_id}" not in case.source_refs:
-        raise InvalidValue("review reply draft source is not linked to the customer case")
-    reply = draft_review_reply(tenant_id, review, brand_voice)
-    version = len(case.drafts) + 1
-    preview_hash = canonical_payload_hash(
-        {
-            "body": reply.draft,
-            "case_id": case.case_id,
-            "channel": reply.platform,
-            "draft_version": version,
-            "review_id": reply.review_id,
-        }
-    )
-    draft = ResponseDraftVersion(
-        draft_ref=draft_ref,
-        version=version,
-        channel=reply.platform,
-        brand_voice_version=brand_voice_version,
-        body_ref=body_ref,
-        factual_claim_refs=factual_claim_refs,
-        policy_warnings=policy_warnings,
-        model_or_rule_version=model_or_rule_version,
-        created_by=created_by,
-        created_at=created_at,
-        preview_hash=preview_hash,
-    )
-    return (
-        save_response_draft(
-            case,
-            expected_tenant_id=tenant_id,
-            expected_store_id=store_id,
-            draft=draft,
-        ),
-        reply,
-    )
-
-
 def attest_manual_case_response(
     case: CustomerCase,
     *,
@@ -432,9 +282,6 @@ __all__ = [
     "close_customer_case",
     "customer_fact_response_ref",
     "intake_manual_customer_case",
-    "intake_manual_inquiry",
-    "intake_review_issue",
-    "prepare_review_reply_draft",
     "record_customer_response",
     "request_customer_case_facts",
     "respond_to_customer_case_fact_request",
