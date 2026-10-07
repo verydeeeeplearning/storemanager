@@ -32,7 +32,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 ### 1.1 Layer Mapping
 | Layer | Components |
 |---|---|
-| Domain | 드라이버 포트(PLAN_01에 정의됨), `DriverError`, `RegionData·WeatherData·GrantCatalog·LawText·StoredFile` DTO |
+| Domain | 드라이버 포트(PLAN_01에 정의됨), `DriverError`, `RegionData·WeatherData·GrantCatalog·LawText·StoredFile` DTO (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | Application | 드라이버 호출 유스케이스(캐시·degrade·idempotency 정책) |
 | Infrastructure | HTTP 클라이언트 어댑터(기업마당·소진공·기상청·법제처), Supabase Storage, Vision adapter(`ModelGatewayPort` 경유), notify 구현 |
 
@@ -108,8 +108,8 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 
 ### Phase 4: 소진공 상권 + 기상청 + 법제처 — ✅ 매퍼 GREEN (2026-06-19, 법제처 어댑터 연기)
 #### RED
-- [x] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표)
-- [x] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData`
+- [x] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [x] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [x] `test/integration/test_law_ref.py`: 법제처 `lawService.do`(OC=credential_ref) 조문 → `LawText` → OKF RuleReference 적재(계산 미사용) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
 - [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼) + `law_ref.py`(`LawRefDriver`: 조문 → LawText → OKF RuleReference, 모델/계산 의존 0) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)

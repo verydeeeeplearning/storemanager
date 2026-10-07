@@ -1,6 +1,6 @@
 """드라이버 경계 DTO — 순수 도메인 (PLAN_02 §1.1, 외부 무의존).
 
-외부 응답을 정규화한 결과(`RegionData`·`WeatherData`·`GrantCatalog`·`LawText`)와 드라이버
+외부 응답을 정규화한 결과(`GrantCatalog`·`LawText`)와 드라이버
 호출 결과/관측(`DriverResult`·`DriverObservation`)·알림 전달 결과(`DeliveryResult`)가
 application/infra 경계를 넘는다. 모두 frozen, stdlib만 사용.
 """
@@ -108,32 +108,6 @@ class BusinessRegistrationCheck:
     start_date_match: bool | None = None
     source_url: str = ""
     tenant_id: str | None = None
-
-
-@dataclass(frozen=True)
-class RegionData:
-    """소진공 상가업소 정규화 — 업종 대/중/소 + 좌표 (SEMAS 15012005)."""
-
-    store_name: str
-    industry_large: str
-    industry_medium: str
-    industry_small: str
-    longitude: float | None
-    latitude: float | None
-    region_code: str | None = None
-
-
-@dataclass(frozen=True)
-class WeatherData:
-    """기상청 단기예보 정규화 (KMA 15084084)."""
-
-    base_date: str
-    base_time: str
-    nx: int
-    ny: int
-    temperature_c: float | None = None
-    precipitation_prob_pct: int | None = None
-    sky: str | None = None
 
 
 @dataclass(frozen=True)
