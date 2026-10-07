@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: Context) {
     return proxyManagerGet({ ...context, path: '/v1/schedules/confirmations/me', requestSignal: request.signal, query });
   }
   const id = parts.length === 2 ? managerCaseId(parts[1]) : null;
-  const resource = parts[0] === 'cycles' ? 'cycles' : parts[0] === 'drafts' ? 'drafts' : null;
+  const resource = parts[0] === 'cycles' ? 'cycles' : null;
   if (!id || !resource) return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 조회입니다.', false, '근무표 목록에서 다시 선택해 주세요.');
   return proxyManagerGet({ ...context, path: `/v1/schedules/${resource}/${id}`, requestSignal: request.signal });
 }

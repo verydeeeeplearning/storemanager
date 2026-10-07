@@ -45,9 +45,8 @@ _UNGATED_IN_A_GATED_FAMILY: Final = {
     # `/v1/grants/{id}/dossiers` 는 F06 뒤. 읽기 두 개가 밖에 있다.
     "/v1/grants/matches": "미판정 — 읽기",
     "/v1/grants/opportunities/{opportunity_id}": "미판정 — 읽기",
-    # F10 은 캠페인 **기회/계획**만 잠근다. 아래 14개는 그 밖이다.
+    # F10 은 캠페인 **기회/계획**만 잠근다. 아래 13개는 그 밖이다.
     "/v1/growth/campaigns": "미판정",
-    "/v1/growth/campaigns/{campaign_id}/dispatch-preview": "미판정",
     "/v1/growth/customer-segments": "미판정",
     "/v1/growth/customers": "미판정",
     "/v1/growth/location-briefs": "미판정",

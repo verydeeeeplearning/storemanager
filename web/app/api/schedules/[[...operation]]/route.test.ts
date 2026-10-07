@@ -36,6 +36,15 @@ describe('GET /api/schedules', () => {
     expect(response.status).toBe(400);
     expect(upstream).not.toHaveBeenCalled();
   });
+
+  it('PLAN_70 제거: 초안 단건 읽기(drafts)는 상류가 없으므로 상류에 닿지 않는다', async () => {
+    const upstream = vi.fn(); vi.stubGlobal('fetch', upstream);
+    const response = await GET(new Request('http://localhost/api/schedules/drafts/x'), {
+      params: Promise.resolve({ operation: ['drafts', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'] }),
+    });
+    expect(response.status).toBe(404);
+    expect(upstream).not.toHaveBeenCalled();
+  });
 });
 
 describe('PUT /api/schedules/cycles/:cycleId/availability/me (PLAN_54 C6 Phase 3)', () => {

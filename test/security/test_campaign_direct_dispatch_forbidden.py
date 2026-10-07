@@ -38,7 +38,6 @@ def test_f10_exposes_preview_and_manual_routes_but_no_effect_route() -> None:
     assert "/v1/growth/campaign-opportunities/{opportunity_id}/plans" in paths
     assert "/v1/growth/campaigns/{campaign_id}/manual-result-attestations" in paths
     assert "/v1/growth/campaigns/{campaign_id}/observations" in paths
-    assert "/v1/growth/campaigns/{campaign_id}/dispatch-preview" in paths
     for forbidden in (
         "/v1/growth/campaigns/{campaign_id}/dispatch",
         "/v1/growth/campaigns/{campaign_id}/auto-dispatch",

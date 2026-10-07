@@ -218,37 +218,6 @@ def test_growth_drafts_are_durable_and_never_publish_or_send(client, pg_admin):
     )
     assert campaign.status_code == 201
     campaign_id = campaign.json()["item"]["id"]
-    preview = client.get(
-        f"/v1/growth/campaigns/{campaign_id}/dispatch-preview",
-        headers=_auth("manager"),
-    )
-    assert preview.status_code == 200
-    assert preview.json()["candidate_count"] == 1
-    assert preview.json()["dispatch_performed"] is False
-    assert preview.json()["external_effect"] is False
-    assert (
-        client.get(
-            "/v1/growth/campaigns",
-            headers=_auth("auditor"),
-            params={"storeId": DB_STORE_A},
-        ).json()["items"][0]["id"]
-        == campaign_id
-    )
-
-    pg_admin.execute("UPDATE consent_records SET status='revoked' WHERE id=%s", (consent_id,))
-    revoked_preview = client.get(
-        f"/v1/growth/campaigns/{campaign_id}/dispatch-preview",
-        headers=_auth("manager"),
-    )
-    assert revoked_preview.json()["candidate_count"] == 0
-    assert (
-        client.get(
-            "/v1/growth/customer-segments",
-            headers=_auth("auditor"),
-            params={"storeId": DB_STORE_A},
-        ).json()["items"][0]["id"]
-        == segment_id
-    )
 
     brief = client.post(
         "/v1/growth/location-briefs",

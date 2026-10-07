@@ -734,9 +734,10 @@ def test_employee_availability_invalidates_old_draft_and_prepares_exact_fail_clo
         },
     )
     assert changed.status_code == 200
-    detail = client.get(f"/v1/schedules/drafts/{draft['id']}", headers=_auth("manager"))
+    detail = client.get(f"/v1/schedules/cycles/{cycle_id}", headers=_auth("manager"))
     assert detail.status_code == 200
-    assert detail.json()["data"]["input_stale"] is True
+    old_version = next(v for v in detail.json()["data"]["versions"] if v["id"] == draft["id"])
+    assert old_version["input_stale"] is True
     replayed_old = client.post(
         f"/v1/schedules/drafts/{draft['id']}/approval-request",
         headers=_auth("manager"),

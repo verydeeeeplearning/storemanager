@@ -203,6 +203,8 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 (예: `GET /v1/schedules/me?date_from&date_to` — 확정 시프트와 자기 관련 공석만).
 권한을 넓히면 직원이 **매장 전원의 초안·후보 순위·공정성 심사**까지 보게 된다.
 
+> **2026-10-07 PLAN_70 개정.** 위 읽기 5종 중 `GET /v1/schedules/drafts/{id}` 는 화면과 BFF 호출처가 없고 시험 2곳만 부르던 route 라서 PLAN_70 Phase 2에서 지웠다. 초안 버전과 `input_stale` 값은 `GET /v1/schedules/cycles/{id}` 의 `versions` 가 계속 돌려준다. 원문 문장은 당시 진단 기록으로 남긴다.
+
 </details>
 
 ✅ **`F0` 완료 (2026-08-17).** 초대 토큰 발급·미리보기·수락 + 화면까지 배선됐다.

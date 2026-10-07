@@ -295,10 +295,6 @@ class ScheduleDetailEnvelopeDTO(FeatureEnvelopeDTO):
     data: ScheduleDetailDTO  # type: ignore[assignment]
 
 
-class ScheduleDraftEnvelopeDTO(FeatureEnvelopeDTO):
-    data: ScheduleDraftVersionDTO  # type: ignore[assignment]
-
-
 class VacancyDTO(_ScheduleModel):
     id: str
     store_id: str
@@ -2291,49 +2287,6 @@ class PostgresScheduleService:
             projection_as_of=as_of,
         )
 
-    def draft_detail(self, identity: ProductIdentity, *, draft_id: str) -> ScheduleDraftEnvelopeDTO:
-        as_of = self._now()
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT * FROM schedule_draft_versions WHERE tenant_id=%s AND id=%s",
-                    (identity.tenant_id, draft_id),
-                )
-                row = cur.fetchone()
-                if row is None:
-                    raise InvalidValue("schedule draft not found")
-                self._access(cur, identity, str(row["store_id"]))
-                row = dict(row)
-                row["current_input_watermark"] = self._current_input_watermark(
-                    cur,
-                    identity,
-                    cycle_id=str(row["cycle_id"]),
-                    store_id=str(row["store_id"]),
-                )
-                # ⚠️ 읽기 경로마다 따로 불러야 한다 — 매퍼는 행에 있는 것만 통과시킨다.
-                #    한 곳만 배선하면 그 화면만 이름이 뜨고 나머지는 `staff_id` 로 남는다.
-                self._attach_staff_facts(cur, identity, [row])
-        draft = _draft_from_row(row)
-        return ScheduleDraftEnvelopeDTO(
-            data=draft,
-            primary_capability_id="peo01",
-            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
-            data_source_mode=DataSourceMode.USER_INPUT,
-            source_evidence=(
-                _source_evidence(
-                    source_ref=f"state:schedule_draft_versions:{draft_id}",
-                    observed_at=row["created_at"],
-                    watermark=draft.payload_hash,
-                    as_of=as_of,
-                ),
-            ),
-            effect_capability=EffectCapability.PROPOSAL_ONLY,
-            available_actions=(("edit_draft",) if identity.role in _WRITE_ROLES else ()),
-            projection_as_of=as_of,
-        )
-
     def _rank_candidates(
         self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
     ) -> tuple[tuple[RankedVacancyCandidate, ...], str, dict[str, Any]]:
@@ -4086,6 +4039,9 @@ class PostgresScheduleService:
         지나고 거기에 `staff` 가 없다. 그것을 넓히면 직원이 **매장 전원의 초안·후보 순위·
         공정성 심사**까지 보게 된다 — 필요한 것은 권한 완화가 아니라 **좁은 창**이다.
 
+        (2026-10-07 PLAN_70 개정: `/schedules/drafts/{id}` 읽기는 호출처가 시험 둘뿐이라 제거했다.
+        초안 버전은 `/schedules/cycles/{id}` 의 `versions` 가 계속 돌려준다.)
+
         ## 🔒 초안을 보여주지 않는다
 
         대신 `cycle_state='in_progress'` 로 *"근무표 구성 중입니다"* 를 말한다. 제시된 두
@@ -4733,14 +4689,6 @@ def create_schedule_router(
         try:
             actor = identity(request)
             return configured().create_draft(actor, cycle_id=str(cycle_id), body=body)
-        except Exception as exc:
-            translate(exc)
-
-    @router.get("/v1/schedules/drafts/{draft_id}", response_model=ScheduleDraftEnvelopeDTO)
-    def draft_detail(draft_id: UUID, request: Request) -> ScheduleDraftEnvelopeDTO:
-        try:
-            actor = identity(request)
-            return configured().draft_detail(actor, draft_id=str(draft_id))
         except Exception as exc:
             translate(exc)
 

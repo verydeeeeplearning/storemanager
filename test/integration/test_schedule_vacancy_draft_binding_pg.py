@@ -90,9 +90,11 @@ def test_withdrawal_makes_the_old_adjusted_draft_stale_and_blocks_a_fresh_assign
         json={"reason": "지원 응답을 철회합니다.", "idempotency_key": "reply-source:withdraw"},
     )
     assert withdrawn.status_code == 201, withdrawn.text
-    old = client.get(f"/v1/schedules/drafts/{first.json()['id']}", headers=_auth("manager"))
-    assert old.status_code == 200, old.text
-    assert old.json()["data"]["input_stale"] is True
+    detail = client.get(f"/v1/schedules/cycles/{cycle}", headers=_auth("manager"))
+    assert detail.status_code == 200, detail.text
+    first_id = first.json()["id"]
+    old_version = next(v for v in detail.json()["data"]["versions"] if v["id"] == first_id)
+    assert old_version["input_stale"] is True
     fresh = _draft(client, cycle, version=1, key="reply-source:fresh-after-withdraw")
     assert fresh.status_code == 201, fresh.text
     assert fresh.json()["approval_ready"] is False

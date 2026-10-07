@@ -1043,22 +1043,6 @@ class PostgresGrowthService:
                     )
                 return _segment_item(persisted)
 
-    def list_customer_segments(
-        self, identity: ProductIdentity, *, store_id: str
-    ) -> list[dict[str, Any]]:
-        self._require_role(identity, _READ_ROLES)
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._store_access(cur, identity, store_id)
-                cur.execute(
-                    "SELECT * FROM customer_segments WHERE tenant_id=%s AND store_id=%s "
-                    "ORDER BY created_at DESC, id DESC LIMIT 100",
-                    (identity.tenant_id, store_id),
-                )
-                return [_segment_item(dict(row)) for row in cur.fetchall()]
-
     def create_campaign(
         self,
         identity: ProductIdentity,
@@ -1121,93 +1105,6 @@ class PostgresGrowthService:
                     return _campaign_item(dict(row))
         except UniqueViolation as exc:
             raise GrowthConflict("campaign idempotency key already exists") from exc
-
-    def list_campaigns(self, identity: ProductIdentity, *, store_id: str) -> list[dict[str, Any]]:
-        self._require_role(identity, _READ_ROLES)
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._store_access(cur, identity, store_id)
-                cur.execute(
-                    "SELECT * FROM campaigns WHERE tenant_id=%s AND store_id=%s "
-                    "AND kind='kakao_friendtalk' ORDER BY id DESC LIMIT 100",
-                    (identity.tenant_id, store_id),
-                )
-                return [_campaign_item(dict(row)) for row in cur.fetchall()]
-
-    def campaign_dispatch_preview(
-        self, identity: ProductIdentity, *, campaign_id: str
-    ) -> dict[str, Any]:
-        self._require_role(identity, _READ_ROLES)
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT * FROM campaigns WHERE tenant_id=%s AND id=%s FOR SHARE",
-                    (identity.tenant_id, campaign_id),
-                )
-                campaign_row = cur.fetchone()
-                if campaign_row is None:
-                    raise GrowthNotFound("campaign does not exist")
-                campaign_data = dict(campaign_row)
-                self._store_access(cur, identity, str(campaign_data["store_id"]))
-                segment_id = campaign_data["segment_id"]
-                if segment_id is None:
-                    raise InvalidValue("campaign has no customer segment")
-                cur.execute(
-                    "SELECT * FROM customer_segments WHERE tenant_id=%s AND id=%s FOR SHARE",
-                    (identity.tenant_id, segment_id),
-                )
-                segment_row = cur.fetchone()
-                if segment_row is None:
-                    raise GrowthNotFound("customer segment does not exist")
-                segment_data = dict(segment_row)
-                rule = segment_data["rule"]
-                rule = dict(rule) if isinstance(rule, dict) else {}
-                try:
-                    min_visits = int(rule["min_visits"])
-                    frequency_cap = int(campaign_data["frequency_cap"])
-                except (KeyError, TypeError, ValueError) as exc:
-                    raise InvalidValue("campaign or segment rule is invalid") from exc
-                cur.execute(
-                    "SELECT customer_id::text AS customer_id FROM customer_segment_members "
-                    "WHERE tenant_id=%s AND segment_id=%s",
-                    (identity.tenant_id, segment_id),
-                )
-                member_ids = [str(row["customer_id"]) for row in cur.fetchall()]
-                customer_rows = self._active_customer_rows(
-                    cur,
-                    identity,
-                    str(campaign_data["store_id"]),
-                    profile_ids=member_ids,
-                )
-                eligible = build_customer_segment(
-                    identity.tenant_id,
-                    tuple(
-                        self._customer_from_row(identity.tenant_id, row) for row in customer_rows
-                    ),
-                    min_visits=min_visits,
-                    frequency_cap=frequency_cap,
-                )
-                Campaign(
-                    identity.tenant_id,
-                    str(campaign_data["id"]),
-                    str(campaign_data["template_id"]),
-                    str(campaign_data["message"]),
-                    frequency_cap,
-                    bool(campaign_data["template_approved"]),
-                )
-                return {
-                    "campaign_id": str(campaign_data["id"]),
-                    "candidate_count": len(eligible.customer_ids),
-                    "template_approved": bool(campaign_data["template_approved"]),
-                    "dispatch_available": False,
-                    "dispatch_performed": False,
-                    "external_effect": False,
-                    "detail": "동의·철회·빈도 cap을 반영한 미발송 미리보기입니다.",
-                }
 
     def campaign_opportunity(
         self,
@@ -2475,16 +2372,6 @@ def create_growth_router(
             _translate(exc)
         return {"status": "created", "item": item}
 
-    @router.get("/customer-segments")
-    def list_customer_segments(
-        request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
-    ) -> dict[str, Any]:
-        try:
-            items = _configured().list_customer_segments(_identity(request), store_id=str(store_id))
-        except Exception as exc:
-            _translate(exc)
-        return {"status": "ok", "items": items}
-
     @router.post("/campaigns", status_code=201)
     def create_campaign(body: CampaignBody, request: Request) -> dict[str, Any]:
         try:
@@ -2502,26 +2389,6 @@ def create_growth_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "created", "item": item}
-
-    @router.get("/campaigns")
-    def list_campaigns(
-        request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
-    ) -> dict[str, Any]:
-        try:
-            items = _configured().list_campaigns(_identity(request), store_id=str(store_id))
-        except Exception as exc:
-            _translate(exc)
-        return {"status": "ok", "items": items}
-
-    @router.get("/campaigns/{campaign_id}/dispatch-preview")
-    def campaign_dispatch_preview(campaign_id: UUID, request: Request) -> dict[str, Any]:
-        try:
-            item = _configured().campaign_dispatch_preview(
-                _identity(request), campaign_id=str(campaign_id)
-            )
-        except Exception as exc:
-            _translate(exc)
-        return {"status": "ok", **item}
 
     @router.get(
         "/campaign-opportunities",
