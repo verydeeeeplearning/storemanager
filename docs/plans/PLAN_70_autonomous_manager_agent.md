@@ -181,6 +181,19 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 | P2-Q9 | 화면 없는 API 13묶음: 묶음마다 명세의 권고(제거·조건부·유지)를 보여 주고 확인합니다(U2) | routes |
 | P2-Q10 | 보류로 둔 등급 3 항목: 법령·출처 감시 스크립트(D-21, ext-pub-1), 청구·비용 스크립트 3개(지우면 `src` 파일 8개가 도달 불가), Supabase → Cloud SQL 이전 도구(열린 작업 data-plane-6~8), `PEO02_INSTRUCTION` 제품 문구 | dg, a2 |
 
+사용자가 2026-10-07에 위 결정을 다음과 같이 정했습니다.
+
+| 번호 | 사용자 결정 | 실행에 미치는 영향 |
+|---|---|---|
+| P2-Q1 | 대상 코드가 사라지는 보안 표시 시험은 그 코드와 같은 커밋에서 지웁니다. 보안 시험 기준선은 Phase 2 끝에 다시 고정하면서 지운 사실을 기록합니다 | a1 C1c·C3·C6·C7b·C8b·C11, a2 B4·B6c·B7a·B7i 진행 |
+| P2-Q2~Q4 | 두 보안 불변식(호출자 입력이 actor·tenant를 바꾸지 못함, 하위 에이전트가 부모 권한을 넘지 못함)을 `RunContextResolver` 경로 시험으로 먼저 옮기고, 승인 도구 표면과 `context.py`를 지웁니다. 실행 경로에 없는 D-7 표시, GOV-01, R3/R4 dry-run 규칙도 지우고 계획 문서에 기록합니다 | C7a 먼저, 그다음 C1c·C6·C7b |
+| P2-Q5 | 지우는 코드를 설명하는 계약 문장 옆에 '2026-10-07 PLAN_70 개정' 문단을 두고, 코드 삭제와 같은 커밋에서 고칩니다 | C7b·C11·C12 진행 |
+| P2-Q6 | Langfuse 실험 어댑터 3모듈은 남깁니다. Phase 5에서 매니저 평가 세트를 설계할 때 다시 판단합니다 | a2 B7d 보류 |
+| P2-Q7 | 구 `[surface]` 표면을 이번 Phase에서 정리합니다. 먼저 '이번 달 모델 비용' 칸을 새 셸 화면으로 옮기고, 승인함 대상 라벨 표를 `ApprovalQueue`로 옮기고, e2e 필수 spec을 새 셸 spec으로 바꾸고, 재고 경계 문구를 새 재고 화면에 둡니다. 그다음 16개 키를 지우고 PLAN_49·PLAN_60 롤백 표에 기록합니다(D-31) | GS 진행 |
+| P2-Q8 | sandbox v1 함수 5개만 지우고, inner model replay(표 1, 함수 3, 트리거 1)는 Phase 4에서 에이전트 경로의 예산·재생 방식을 정할 때까지 남깁니다 | DB-2에서 O10 제외 |
+| P2-Q9 | 화면 없는 API는 제거 권고 9개 route만 지웁니다(incident `assign`·`close`, `control/stores`, POS `connections`·`events`, 캠페인 읽기 3개, 근무표 초안 상세). 조건부 9개와 유지 권고 69개는 남깁니다 | routes 묶음 5·6·7·10·12의 일부 |
+| P2-Q10 | 4개 항목을 모두 보류합니다 | dg 묶음 10, a2 B7j·B7o 보류 |
+
 #### RED
 - [ ] 2.1 제거 대상을 센서에서 먼저 바꿉니다. 등재 사전(`test_declared_surface_has_a_runtime_path.py`의 `_UNWIRED_USE_CASES`, `_PORTS_WITHOUT_AN_ADAPTER`), `test_donor_reachability.py`의 등재 항목, `test_legacy_inventory.py`의 대체 관계, 보안 기준선 상수를 묶음별 목표 값으로 바꿉니다. 코드가 아직 남아 있으므로 센서가 실패해야 합니다. 목록 §9.1이 함께 고칠 센서를 적어 두었습니다.
 
