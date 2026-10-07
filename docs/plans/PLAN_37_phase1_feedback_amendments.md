@@ -22,7 +22,7 @@
 - UI 문구: "내 가게 매니저 개발자에게 문의하기" / "본사에 문의하기" / "점주에게 문의하기"
 - 모델: `InquiryThread{ from_role, to_role, message, status, created_at }` + 역할 라우팅(조직 계층 위)
 - 격리: RLS — 문의는 from/to 당사자만. 본사는 산하 매장 문의 수신.
-- 영향: SPEC 피드백 섹션 갱신(👍👎 제거), 신규 `InquiryPort` 후보(ports.py 단일 PR), web에 문의 진입점.
+- 영향: SPEC 피드백 섹션 갱신(👍👎 제거), 신규 `InquiryPort` 후보(ports.py 단일 PR) (`InquiryPort` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원), web에 문의 진입점.
 - 메모리: `user-journey-draft`의 "Phase1 👍👎만" → "문의하기(역할 escalation)"로 갱신.
 
 ## 3. 카카오 알림 — 파일럿 부분 개방 (PLAN_02 NotifyPort 변경)
@@ -46,7 +46,7 @@
 - [x] PLAN_25 WBS·마일스톤: 신규 작업 + 일정 영향 + LAB-01 W0.5 게이트
 - [x] PLAN_00 레지스터: PLAN_35/36/37 등록
 - [x] 메모리: user-journey(👍👎→문의하기 개정), 신규 capability(phase1-scope-expansion) — 반영됨
-- [x] ports.py: **InquiryPort** 추가(문의하기, 단일 PR 동기화 — sentinel 포함). PEO-02는 기존 포트 재사용(신규 0), LAB-01은 LaborerOutsourcingPort로 충족 → AttendancePort/PayrollPort는 불요.
+- [x] ports.py: **InquiryPort** 추가(문의하기, 단일 PR 동기화 — sentinel 포함). PEO-02는 기존 포트 재사용(신규 0), LAB-01은 LaborerOutsourcingPort로 충족 → AttendancePort/PayrollPort는 불요. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 > 잔여(팀/법무/공수 결정): 1.5순위 공식화·문의하기 Phase 구분·EXE-01 재설계 공수(민수)·온보딩 승격 공수(태환·민수)·PLAN_32 P0 착수 시점. 위 문서 반영은 "확정 가정"으로 기재했으며 팀 리뷰에서 조정한다.
 

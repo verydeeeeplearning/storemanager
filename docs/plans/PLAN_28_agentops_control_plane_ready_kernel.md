@@ -90,6 +90,8 @@ Acceptance:
 - `rg -n "RunTransition|VersionSnapshot|PolicySnapshotRef" src docs test` finds all three in ports, tests, SPEC/PLAN.
 - Contract tests assert async/job/eval/model/tool surfaces use `policy_snapshot_ref: PolicySnapshotRef`, not only `policy_version`, unless explicitly deferred with a source-bearing RED stub.
 
+> **2026-10-07 PLAN_70 개정.** 위 acceptance 와 아래 검증 명령 블록의 `rg -n "RunTransition|VersionSnapshot|PolicySnapshotRef..."` 명령은 더 이상 `RunTransition` 을 `ports` 에서 찾지 못한다. `RunTransition` 은 `src/` 호출처가 없어 PLAN_70 Phase 2에서 삭제했다(상태 전이는 `run_state_store.py` 의 `compare_and_set` 이 한다). 이 문장은 삭제 전 계약의 기록이다.
+
 > **✅ PLAN_31 반영 — PolicySnapshotRef 적용 완료 [PLAN_31 T0-2]:**
 > §3(PLAN_27 §4.5)에서 정의한 `PolicySnapshotRef`(11필드 frozen dataclass)가 **2026-06-19** `ports.py`에 신규 추가되었고, `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref: PolicySnapshotRef` 필드가 반영 완료되었다(`policy_version: str`은 denormalized index로 병행 유지). `test/unit/domain/test_runtime_contracts.py`에서 exact-field 검증이 GREEN 상태다.
 

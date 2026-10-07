@@ -18,26 +18,6 @@ from src.domain.interfaces.ports.workflow import WorkflowBinding
 
 
 @dataclass(frozen=True)
-class RunTransition:
-    """Durable run 상태 전이 명령 (PLAN_27 Task 0 §256, SPEC §3.0.2).
-
-    전이는 DB compare-and-set으로만 수행한다(expected_version/expected_status).
-    terminal state는 immutable, worker-owned 전이는 lease_owner를 보유한다.
-    """
-
-    run_id: str
-    expected_version: int
-    expected_status: str
-    next_status: str
-    lease_owner: str | None
-    event_id: str
-    transition_reason: str
-    termination_reason: TerminationReason | None = None
-    failure_class: str | None = None
-    checkpoint_ref: str | None = None
-
-
-@dataclass(frozen=True)
 class RuntimeState:
     run_id: str
     run_version: int
@@ -229,8 +209,3 @@ class ApprovalDecisionReader(Protocol):
     """
 
     def decision_for_run(self, run_id: str, scope: TenantScope) -> str | None: ...
-
-
-@runtime_checkable
-class Clock(Protocol):
-    def now(self) -> Any: ...

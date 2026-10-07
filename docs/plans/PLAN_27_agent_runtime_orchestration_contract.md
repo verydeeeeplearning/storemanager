@@ -262,6 +262,8 @@ These facts must travel through runtime transitions, model calls, tool calls, ch
 | `RunTransition` | run_id, expected_version, expected_status, next_status, lease_owner, event_id, transition_reason, termination_reason, failure_class, checkpoint_ref |
 | `KnowledgeContext` | OKF/RAG result trust_level, review_status, sensitivity, injection_policy, citation_ref, freshness/stale metadata |
 
+> **2026-10-07 PLAN_70 개정.** 위 표의 `RunTransition`, `KnowledgeContext` 는 `src/` 소비자가 없어 `ports` 에서 삭제했다. 이 둘의 필드 일치 시험(`test_run_transition_matches_plan_27_task_0`, `test_runtime_value_objects_are_real_types` 안의 `KnowledgeContext` 단언)도 함께 삭제했다. `RuntimeIdentity`, `PolicySnapshot`, `ToolDecision` 은 그대로다. 삭제 이유와 대체 위치는 SPEC §3.0.2, §6.4.1 의 개정 문단에 있다.
+
 **RED / parity checks:**
 
 - [ ] `test/unit/domain/test_runtime_contracts.py`: SPEC/PLAN/ports parity for `RuntimeIdentity`, `PolicySnapshot`, `ToolCallEnvelope`, `ToolDecision`.

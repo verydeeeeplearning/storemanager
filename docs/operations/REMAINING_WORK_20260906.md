@@ -616,7 +616,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-ports-1] 어댑터가 없는 포트 3개는 각각 다른 이유로 막혀 있다**
   - 사업 판단 · 판정 1일 · 배선 포함 3~5일
-  - 남은 것: `InquiryPort` 는 구현과 소비자가 모두 0이며, 이 포트가 그리는 문의 라인(PLAN_37 §2)의 웹 화면이 아직 없어 부를 표면 자체가 없다. `ApprovalGate` 는 `src/application/tools/commit.py` 와 `propose.py` 가 쓰지만 그 두 도구 자신을 부르는 곳이 `src/` 안에 0개이고, 제품 승인 표면은 `src/infrastructure/api/product_approvals.py` 가 다른 시그니처로 이미 돌고 있으므로 둘을 합칠지 한쪽을 접을지가 먼저 정해져야 한다. `LaborerOutsourcingPort` 는 R4 외부 위임 경로라 어댑터가 외부 노무 계약에 달려 있고, 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다.
+  - 남은 것: `InquiryPort` 는 구현과 소비자가 모두 0이며, 이 포트가 그리는 문의 라인(PLAN_37 §2)의 웹 화면이 아직 없어 부를 표면 자체가 없다. `ApprovalGate` 는 `src/application/tools/commit.py` 와 `propose.py` 가 쓰지만 그 두 도구 자신을 부르는 곳이 `src/` 안에 0개이고, 제품 승인 표면은 `src/infrastructure/api/product_approvals.py` 가 다른 시그니처로 이미 돌고 있으므로 둘을 합칠지 한쪽을 접을지가 먼저 정해져야 한다. `LaborerOutsourcingPort` 는 R4 외부 위임 경로라 어댑터가 외부 노무 계약에 달려 있고, 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다. (이 중 `InquiryPort` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_declared_surface_has_a_runtime_path.py:283-310 의 `_PORTS_WITHOUT_AN_ADAPTER`. 독립 대조: `grep -rn "propose_write|commit_write|from src.application.tools" src/` 는 `src/application/tools/propose.py:17` 의 정의 한 줄만 돌려준다. 즉 `src/application/tools/` 두 파일 전체가 production 경로에서 호출자 0이다. 인가 경계 대조는 src/infrastructure/api/product_approvals.py:254-266.
 
 - [ ] **[impl-sensor-2] 승인 사슬 공백을 등재한다고 적힌 센서가 실재하지 않는다**

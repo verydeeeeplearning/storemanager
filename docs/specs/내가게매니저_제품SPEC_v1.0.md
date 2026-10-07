@@ -24,7 +24,7 @@
 > 2026-06-25 본사 운영총괄 + 현장 F&B 슈퍼바이저 피드백을 반영한 **델타**다. 상세·근거는 [PLAN_37](../plans/PLAN_37_phase1_feedback_amendments.md). 본 블록은 아래 본문의 산재한 관련 기술(특히 "카카오 = Phase 2", "👍👎 피드백 위젯")을 **오버라이드**한다(충돌 시 본 블록 우선, 단 ports.py·테스트 계약이 최상위).
 
 - **사용자 우선순위**: 1순위 = 본사 운영총괄(유지). **1.5순위 = 개인 다매장 점주**(대표 1인 아래 매장 매니저·점주·직원) 신규 추가 — 기존 tenant/RLS 조직 골격으로 수용. ⚠️ 팀 확인 후 사용자 정의 공식화.
-- **피드백 채널**: Phase 1 👍👎 위젯 → **역할 계층 문의하기**로 대체. 라우팅: 본사 운영총괄→개발자 / 점주→본사 / 직원→점주. 계약 `InquiryPort`(ports.py), 격리 RLS(from/to 당사자 + 본사는 산하 매장 수신).
+- **피드백 채널**: Phase 1 👍👎 위젯 → **역할 계층 문의하기**로 대체. 라우팅: 본사 운영총괄→개발자 / 점주→본사 / 직원→점주. 계약 `InquiryPort`(ports.py) (2026-10-07 PLAN_70 개정: `InquiryPort` 는 구현과 소비자가 없어 삭제했다. 문의 기능은 `domain/services/support_inquiry.py`, `api/internal_operations.py`, `web/components/SupportInquiry.tsx` 가 수행한다), 격리 RLS(from/to 당사자 + 본사는 산하 매장 수신).
 - **카카오 알림**: Phase 2 전면 → **파일럿 부분 개방**. 근무·출퇴근·업무지시 알림 3종만 카카오(R3), 그 외 인앱. 템플릿 심사 전 인앱 fallback. (PLAN_02 NotifyPort 채널 정책)
 - **EXE-01 사진 인증 재설계**: 체크리스트 1회 사진 → **항목별 `requires_photo`(기본 off, 점주 선택) + 다중 사진**(홀·화장실·주방). (PLAN_03 §0.1.1)
 - **온보딩·동의**: 온보딩 = 메인 화면(첫 성과 빠른 달성), 데이터 동의 = **가입 시 빠른 동의**(PIPA W0.4). (PLAN_23 §1.1)
@@ -248,6 +248,8 @@ run 상태 전이는 DB의 compare-and-set(CAS)로만 수행한다 (`MUST`). ter
 
 > **2026-10-07 PLAN_70 개정.** `ApprovalGate` Protocol(`src/domain/interfaces/ports/state_runtime.py`)과 이를 쓰던 `src/application/tools/`(`propose_write`, `approve_request`, `reject_request`), `IdGen` 포트와 `UuidIdGen` 은 `src/` 호출처가 없어 삭제했다. 이 문서에서 `ApprovalGate` 라고 적힌 승인 대기 소유자는 이제 포트 이름이 아니라 역할 이름이며, 실제 승인과 거부는 `src/infrastructure/api/product_approvals.py`(제품 승인)와 `src/infrastructure/kernel/approval_resume.py`(실행 재개)가 소유한다.
 
+> **2026-10-07 PLAN_70 개정.** 위 CAS 계약을 담던 `RunTransition` 데이터클래스(`src/domain/interfaces/ports/state_runtime.py`)는 `src/` 호출처가 없어 삭제했다. 상태 전이는 `src/infrastructure/kernel/run_state_store.py` 의 `compare_and_set(current, next_status, scope)` 가 `run_version` 과 `status` 조건으로 수행하고, 허용 전이와 terminal immutability 는 도메인 함수 `run_transition` 이 강제한다. `lease_owner`, `event_id`, `transition_reason`, `checkpoint_ref` 를 전이 명령 한 타입으로 묶는 계약은 현재 코드에 없다.
+
 HITL resume은 `(tenant_id, approval_request_id)`와 `resume_nonce`를 정확히 한 번만 소비한다. 중복 resume은 기존 결정과 outbox id를 반환하거나 거부하며, 두 번째 job enqueue를 만들 수 없다 (`MUST`).
 
 ### 3.1 그래프 상태 스키마
@@ -447,6 +449,8 @@ class ToolDecision:
 `ToolPolicyGateway.authorize()`는 위 decision 중 하나만 반환한다. `EXECUTE_SYNC`가 아닌 경우 adapter를 직접 실행할 수 없다 (`MUST`). R3/R4는 승인 전 외부 side effect를 만들 수 없고, 승인 후 atomic outbox enqueue만 허용한다.
 
 `ToolDecision`은 단순 allow/deny가 아니라 실행 전후 정책 증거다. R3+ action은 `preview_ref` 없이 승인 요청을 만들 수 없고, 모든 tool result는 `sanitizer_policy_ref`에 따라 정제된 뒤 `audit_ref`로 묶인다. read/context tool도 schema hash, tenant scope, rate limit, audit를 남긴다 (`MUST`).
+
+> **2026-10-07 PLAN_70 개정.** 위 코드 블록의 `ToolDecisionKind`(StrEnum)는 `src/` 사용처가 없어 삭제했다. 같은 5값은 `ToolDecision.kind` 의 `Literal` 로 남아 있고, `test_tool_decision_kind_matches_spec_exactly` 가 그 `Literal` 의 5값을 이 SPEC 과 비교한다. `src/infrastructure/kernel/policy_hook.py` 의 `DecisionKind` 도 같은 5값을 따로 선언한다.
 
 Phase 1도 policy source를 명시한다. full control plane UI/API는 Phase 2지만, Phase 1 gateway는 versioned static registry에서 `PolicySnapshot`을 읽는다 (`MUST`). backing store는 YAML, checked-in JSON, seed DB row 중 하나일 수 있으나 runtime 계약은 `PolicyProviderPort` 하나로 고정한다.
 
@@ -876,6 +880,8 @@ class KnowledgeContext:
     max_action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
     downgrade_reason: str | None
 ```
+
+> **2026-10-07 PLAN_70 개정.** 위 코드 블록의 `KnowledgeContext` 데이터클래스는 `src/` 소비자가 없어 `ports` 에서 삭제했다. `OKFSearchResult` 의 필드 계약은 그대로다. 검색 결과를 `prompt_allowed`, `citation_required`, `max_action_risk_tier`, `downgrade_reason` 로 합성하는 타입은 현재 `ports` 에 없고, 위 주석의 `KnowledgeContext.prompt_allowed=False` 서술은 삭제된 타입에 대한 기록이다. 이 합성이 필요해지면 새로 구현한다.
 
 Capability별 retrieval policy:
 

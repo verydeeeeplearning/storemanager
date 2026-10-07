@@ -353,7 +353,7 @@ Gate split:
 
 | Gate | Evidence | Owner | Status |
 |---|---|---|---|
-| Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | ✅ **Contract-frozen (2026-06-25)** — 5종(RuntimeIdentity·PolicySnapshot·ToolDecision·RunTransition·KnowledgeContext) ports.py+parity 테스트 green. 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료 |
+| Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | ✅ **Contract-frozen (2026-06-25)** — 5종(RuntimeIdentity·PolicySnapshot·ToolDecision·RunTransition·KnowledgeContext) ports.py+parity 테스트 green (이 중 `RunTransition`, `KnowledgeContext` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원). 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료 |
 | Task 1 durable state | runtime state machine RED/GREEN | 민수 | ✅ **GREEN (2026-06-19, 로컬 Postgres)** — `run_state.py`(도메인 전이) + `PostgresRunStateStore`(CAS·terminal immutable·checkpoint·resume nonce). `test_runtime_state_machine.py`·`test_run_state.py` green |
 | Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | ✅ **GREEN** — `StaticToolPolicyGateway`(envelope authorize·우회 DENY·record_result). 18 테스트 green |
 | Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | ✅ **GREEN** — `OutboxService`(approve CAS+outbox 원자성, approved-only enqueue, UNIQUE 멱등, retry/dead-letter). 7 테스트 green (architect 검증 통과) |

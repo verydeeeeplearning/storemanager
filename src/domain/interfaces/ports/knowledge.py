@@ -12,7 +12,6 @@ from src.domain.interfaces.ports.common import (
     OKFConcept,
     PendingWriteId,
 )
-from src.domain.interfaces.ports.runtime_control import ActionRiskTier
 from src.domain.interfaces.ports.state_runtime import TenantScope
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 
@@ -41,15 +40,6 @@ class OKFSearchResult:
     ttl_days: int | None
     stale: bool
     score: float
-
-
-@dataclass(frozen=True)
-class KnowledgeContext:
-    results: tuple[OKFSearchResult, ...]
-    prompt_allowed: bool
-    citation_required: bool
-    max_action_risk_tier: ActionRiskTier
-    downgrade_reason: str | None = None
 
 
 @runtime_checkable

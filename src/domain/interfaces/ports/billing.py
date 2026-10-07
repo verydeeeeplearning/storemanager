@@ -73,10 +73,3 @@ class RecurringChargeGatewayPort(Protocol):
         idempotency_key: str,
         provider_ref: str | None = None,
     ) -> PaymentChargeResult: ...
-
-
-# Descriptive aliases keep the port discoverable for adapters that call this a
-# payment charge rather than a recurring charge.  They are aliases, not a
-# second contract surface.
-PaymentChargeOutcome = ChargeOutcome
-PaymentChargeGatewayPort = RecurringChargeGatewayPort

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from src.domain.interfaces.ports.policy import PolicySnapshot, PolicySnapshotRef
@@ -50,14 +49,6 @@ class ToolCallEnvelope:
     input_payload_ref: str | None = None
     requested_at: str | None = None
     evidence_refs: tuple[str, ...] = ()
-
-
-class ToolDecisionKind(StrEnum):
-    DENY = "DENY"
-    EXECUTE_SYNC = "EXECUTE_SYNC"
-    STAGE_AND_INTERRUPT = "STAGE_AND_INTERRUPT"
-    ENQUEUE_OUTBOX_AFTER_APPROVAL = "ENQUEUE_OUTBOX_AFTER_APPROVAL"
-    DEGRADE = "DEGRADE"
 
 
 @dataclass(frozen=True)

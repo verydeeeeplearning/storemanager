@@ -8,7 +8,7 @@
 |---|---|
 | `src/application/use_cases/` 모듈 45개 | **21개**를 `src/` 안의 어떤 파일도 import 하지 않는다 |
 | `ports/` 의 Protocol 46개 | **5개**가 infrastructure 참조 0 |
-| 그중 `IdGen`·`InquiryPort` | 소비자도 0 |
+| 그중 `IdGen`·`InquiryPort` | 소비자도 0 (2026-10-07 PLAN_70 Phase 2 에서 둘 다 지웠다) |
 
 21개 전부 테스트에서는 이름이 나온다. 즉 구현도 있고 검증도 있는데 **제품 표면이 부르지
 않는다.** 테스트만 보면 초록이라 이 공백은 어떤 게이트에서도 드러나지 않는다.
@@ -230,14 +230,6 @@ def test_an_unwired_use_case_is_still_verified_somewhere() -> None:
 # ---------------------------------------------------------------------------
 
 _PORTS_WITHOUT_AN_ADAPTER = {
-    "InquiryPort": (
-        "구현 0·소비자 0. 포트 선언(`ports/__init__.py`·`ports/adapters.py`) 밖에서 이름을 "
-        "아는 곳은 계약 parity 테스트(`test/unit/domain/test_runtime_contracts.py`) 하나뿐이다"
-        "(이 센서의 등재는 세지 않는다). 🔒 어댑터를 지금 붙이지 "
-        "않는 이유는 부를 표면이 없기 때문이다 - 이 포트가 그리는 문의 라인(PLAN_37 §2)의 "
-        "웹 화면이 아직 없다. 소비자 없는 어댑터는 죽은 코드이고, 죽은 코드는 뒤에 "
-        "생길 실제 요구와 어긋난 채로 굳는다."
-    ),
     "LaborerOutsourcingPort": (
         "`run_labor_eligibility`·`run_payroll`·`domain/services/labor_eligibility` 가 쓰지만 "
         "infrastructure 구현이 없다. R4 외부 위임 경로라 어댑터가 외부 계약에 달려 있다. "
@@ -245,7 +237,7 @@ _PORTS_WITHOUT_AN_ADAPTER = {
         "사인오프다. 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다."
     ),
 }
-"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 → 2026-10-07 2개).
+"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 → 2026-10-07 1개).
 
 🔒 현재값 고정이다. 4번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
    추정한 소유 계획을 적지 않는다.
@@ -263,7 +255,12 @@ _PORTS_WITHOUT_AN_ADAPTER = {
 
 ✅ **2026-10-07 PLAN_70 Phase 2 에서 `ApprovalGate` 가 빠졌다.** 소비자인 `propose_write`·
 `approve_request` 를 부르는 곳이 `src/` 안에 끝내 생기지 않아, 두 도구와 포트 자신을 지웠다.
-`IdGen` 도 어댑터 `UuidIdGen` 과 함께 지웠다. 남은 둘은 `InquiryPort`, `LaborerOutsourcingPort` 다.
+`IdGen` 도 어댑터 `UuidIdGen` 과 함께 지웠다.
+
+✅ **2026-10-07 PLAN_70 Phase 2 에서 `InquiryPort` 도 빠졌다.** 구현과 소비자가 모두 0이었고, 실제
+문의 기능은 `domain/services/support_inquiry.py`, `api/internal_operations.py`,
+`web/components/SupportInquiry.tsx` 가 다른 설계로 수행하므로 포트를 지웠다(`InquiryThread`,
+`InquiryResult` 별칭 포함). 남은 하나는 `LaborerOutsourcingPort` 다.
 """
 
 

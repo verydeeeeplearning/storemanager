@@ -32,10 +32,8 @@ def test_runtime_contract_names_exist():
         "AgentContextProjection",
         "ContextFact",
         "OKFSearchResult",
-        "KnowledgeContext",
         "ToolCallEnvelope",
         "ToolDecision",
-        "ToolDecisionKind",
         "SideEffectJob",
         "ReviewJob",
         "RunStateStore",
@@ -116,7 +114,6 @@ def test_runtime_contract_names_exist():
         "PromotionProposal",
         "RetryPolicy",
         "TimeoutPolicy",
-        "RunTransition",
         # PLAN_33 EDD×Loop 합성 계약
         "JudgeVerdict",
         "FeedbackFlywheelEntry",
@@ -125,8 +122,6 @@ def test_runtime_contract_names_exist():
         "Automation",
         # PLAN_36 LAB-01 노무 아웃소싱 경계
         "LaborerOutsourcingPort",
-        # PLAN_37 §2 문의하기(역할 escalation) 경계
-        "InquiryPort",
         # PLAN_32 OKF 지식 인입 경계
         "DocumentRef",
         "IngestStatus",
@@ -421,12 +416,6 @@ def test_sales_source_and_business_verification_contracts_match_plan_02():
     )
 
 
-def test_inquiry_port_has_open_and_reply():
-    """PLAN_37 §2: 역할 계층 문의 라인 — open/reply 메서드 계약(👍👎 위젯 대체)."""
-    assert hasattr(ports.InquiryPort, "open")
-    assert hasattr(ports.InquiryPort, "reply")
-
-
 def test_runtime_value_objects_are_real_types():
     """Runtime/privacy/tool contracts expose typed fields instead of Any aliases."""
     assert is_dataclass(ports.RuntimeIdentity)
@@ -434,7 +423,6 @@ def test_runtime_value_objects_are_real_types():
     assert is_dataclass(ports.PolicySnapshot)
     assert is_dataclass(ports.PrivacyDecision)
     assert is_dataclass(ports.OKFSearchResult)
-    assert is_dataclass(ports.KnowledgeContext)
     assert is_dataclass(ports.ModelRequest)
     assert is_dataclass(ports.ToolCallEnvelope)
     assert is_dataclass(ports.SideEffectJob)
@@ -577,16 +565,6 @@ def test_runtime_value_objects_are_real_types():
             "score",
         },
     )
-    _assert_exact_fields(
-        ports.KnowledgeContext,
-        {
-            "results",
-            "prompt_allowed",
-            "citation_required",
-            "max_action_risk_tier",
-            "downgrade_reason",
-        },
-    )
     # PLAN_31 T0-1: injection_policy는 typed Literal admission(PLAN_28 §7 vocabulary)
     assert set(get_args(get_type_hints(ports.OKFSearchResult)["injection_policy"])) == {
         "allow",
@@ -717,7 +695,6 @@ def test_tool_decision_kind_matches_spec_exactly():
         "ENQUEUE_OUTBOX_AFTER_APPROVAL",
         "DEGRADE",
     }
-    assert {kind.value for kind in ports.ToolDecisionKind} == expected
     assert set(get_args(get_type_hints(ports.ToolDecision)["kind"])) == expected
 
 
@@ -1038,29 +1015,6 @@ def test_eval_contracts_match_plan_11_section_8():
     assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
     # RollbackTarget은 이 eval 묶음에 포함되지 않는다 (PLAN_28 §6 — PLAN_27 Task 6~7 관리)
     assert not hasattr(ports, "RollbackTarget")
-
-
-def test_run_transition_matches_plan_27_task_0():
-    """PLAN_27 Task 0 §256: durable run 전이는 CAS(expected_version/status)로만 수행.
-
-    terminal immutable, worker-owned transition은 lease_owner 보유.
-    """
-    assert is_dataclass(ports.RunTransition)
-    _assert_exact_fields(
-        ports.RunTransition,
-        {
-            "run_id",
-            "expected_version",
-            "expected_status",
-            "next_status",
-            "lease_owner",
-            "event_id",
-            "transition_reason",
-            "termination_reason",
-            "failure_class",
-            "checkpoint_ref",
-        },
-    )
 
 
 def test_token_budget_soft_cap_field():

@@ -1,5 +1,5 @@
-"""드라이버/표면 어댑터 계약 — notify·스토리지·노무사 핸드오프·문의하기
-(PLAN_02 · PLAN_36 §7.4 · PLAN_37 §2)."""
+"""드라이버/표면 어댑터 계약 — notify·스토리지·노무사 핸드오프
+(PLAN_02 · PLAN_36 §7.4)."""
 
 from __future__ import annotations
 
@@ -45,18 +45,3 @@ class LaborerOutsourcingPort(Protocol):
     R4 자동제출 금지: LaborFilingDraft는 직접 제출되지 않고 반드시 handoff를 거친다."""
 
     def handoff(self, request: LaborerHandoff) -> HandoffResult: ...
-
-
-# 문의하기(역할 escalation) 경계 (PLAN_37 §2). 도메인 타입 placeholder — web 표면 구현 시 구체화.
-InquiryThread = Any
-InquiryResult = Any
-
-
-@runtime_checkable
-class InquiryPort(Protocol):
-    """역할 계층 문의 라인 — 👍👎 위젯 대체(PLAN_37 §2). 라우팅은 조직 계층 위에서 결정된다:
-    본사 운영총괄 → 개발자 / 점주 → 본사 / 직원 → 점주. 격리(RLS): from/to 당사자만 열람,
-    본사는 산하 매장 문의 수신. 자유 입력은 InquiryThread DTO로 경계를 넘는다."""
-
-    def open(self, thread: InquiryThread) -> InquiryResult: ...
-    def reply(self, thread_id: str, message: str, from_role: str) -> InquiryResult: ...

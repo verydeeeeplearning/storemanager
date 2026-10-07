@@ -13,7 +13,6 @@ Diff = dict[str, Any]
 PendingWriteId = str
 ApprovalRequestId = str
 CommitResult = Any
-OKFRef = Any
 OKFConcept = Any
 UserRef = Any
 Payload = Any
