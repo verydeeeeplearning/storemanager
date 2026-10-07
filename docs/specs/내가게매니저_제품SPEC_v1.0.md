@@ -982,6 +982,8 @@ CREATE TABLE telemetry (
 - `grants_catalog, grant_applications, reviews, review_replies, campaigns, orders, forecasts, locations, sessions, messages` 등도 **동일 패턴** — 전부 `tenant_id uuid NOT NULL` + (store 종속 시) `(tenant_id, store_id)` 복합 FK 보유 (`MUST`).
 - 전역 자산(`grants_catalog`처럼 테넌트 공용일 수 있는 카탈로그)은 `tenant_id NULL`(platform 소유) 허용 — §1.4의 전역/테넌트 구분과 일치하며, RLS에서 NULL(전역) 행 처리를 별도 정책으로 둔다(아래).
 
+> **2026-10-07 PLAN_70 개정.** 위 목록의 `sessions`, `messages` 표는 읽고 쓰는 코드가 없어 마이그레이션 `0177_plan70_drop_unused_db_objects.sql` 에서 삭제했다. 같은 마이그레이션이 `break_glass_grants`, `tax_review_packages`, `sales_snapshots`, `payment_obligations` 표도 삭제했다. 따라서 위 '동일 패턴' 계약은 현재 스키마에 남은 표에만 적용된다. 삭제한 표의 정의는 마이그레이션 `0001`(`sessions`, `messages`), `0013`(`payment_obligations`), `0014`(`sales_snapshots`), `0015`(`break_glass_grants`, `tax_review_packages`)에 남아 있으므로 필요하면 새 마이그레이션으로 복원한다.
+
 ### 7.2 RLS 정책
 
 > **C5 Phase 1 확정**: tenant-owned table의 사용자 데이터 접근은 backend-mediated path만 허용한다. 백엔드 경로는 전용 non-superuser `app` role + 트랜잭션 로컬 `set_config('app.tenant_id', ..., true)`를 사용한다. Phase 1에서 사용자 direct PostgREST/Supabase 접근은 tenant-owned table에 대해 비활성화한다. JWT `tenant_id` direct path는 PLAN_08에서 별도 강화하며, 열 경우 canonical helper로 GUC/JWT 의미를 일치시킨다. `service_role`은 테넌트 데이터 일반 경로에 사용하지 않는다. API·tool·worker·SQL·Storage가 **동일한 tenant source of truth**를 쓴다.

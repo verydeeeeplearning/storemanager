@@ -85,7 +85,7 @@
 ### Phase 8: 선제 지급의무 알림 (§9-4, ✅ 구현 2026-07-11, 팀 확정 대기)
 - **구현 GREEN**: `payment_obligation.forecast_payment_obligations`(주간 isocalendar 버킷·개근 게이트·`threshold_hours` 재사용·`lead_days` seam) + `payment_obligation_notice.build`(결정론) + `notify_payment_obligations` use case(forecast→builder→NotifyPort.send + StateRepository 완료-스킵 멱등키 `staff_id:iso_week:kind`). 완료 확정 시만 스킵, 상태 미상은 억제 금지(법정 경고 무음 방지). ports.py 무변경(NotifyPort·StateRepository 재사용). (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - **테스트**: `test/unit/lab01/test_payment_obligation_forecast.py`·`test/unit/application/test_notify_payment_obligation.py`·`test_payment_obligation_skip_completed.py`·`test/integration/test_payment_obligation_sweep.py`. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
-- **⚠️ DRAFT/대기**: `DEFAULT_LEAD_DAYS=2`·의무 범위(현재 주휴만)·완료 상태 공급원 = 팀 확정 + SPEC §9-4 반영. 완료-스킵 실 기록(payment_obligations 테이블/outbox)은 후속 배선.
+- **⚠️ DRAFT/대기**: `DEFAULT_LEAD_DAYS=2`·의무 범위(현재 주휴만)·완료 상태 공급원 = 팀 확정 + SPEC §9-4 반영. 완료-스킵 실 기록(payment_obligations 테이블/outbox)은 후속 배선. (`payment_obligations` 테이블은 2026-10-07 PLAN_70 Phase 2에서 DROP(migration 0177), 필요하면 0013에서 복원)
 
 ## 5. Risk / Rollback
 | 리스크 | 확률 | 영향 | 완화 |
