@@ -161,7 +161,8 @@ def test_the_detector_tells_a_business_date_from_a_date_part() -> None:
     )
     assert _builds_a_business_date(whole)
 
-    # 음성 — 조각만 뽑는 포맷터는 영업일이 아니다. 실제로 `display-date.ts` 가 이 둘을 쓴다.
+    # 음성 — 조각만 뽑는 포맷터는 영업일이 아니다. `display-date.ts` 의 `YEAR` 가 앞의 것을 쓴다.
+    # 뒤의 것(월·일 조각)은 삭제된 `chartTick` 의 모양이며 탐지기 대조용으로만 남긴다.
     year_only = "new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric' })"
     tick = (
         "new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', "

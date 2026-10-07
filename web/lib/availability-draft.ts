@@ -86,10 +86,6 @@ export function draftFromSubmission(submission: StaffAvailability | null): reado
   );
 }
 
-export function emptyDraft(weekStart: string): readonly DayDraft[] {
-  return weekDays(weekStart).map((date) => ({ date, choice: 'unset' as const, ...ALL_DAY }));
-}
-
 /**
  * 제출 전에 화면이 막아야 하는 것들. 빈 배열이면 제출 가능.
  *

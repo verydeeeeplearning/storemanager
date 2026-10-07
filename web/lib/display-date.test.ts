@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  chartTick,
   displayDate,
   displayDateTime,
   displayDateWeekday,
@@ -51,10 +50,6 @@ describe('화면 날짜 모양', () => {
     expect(displayWeekday('2026-08-26T08:56:00Z')).toBe('수');
   });
 
-  it('차트 축만 짧은 모양을 쓴다', () => {
-    expect(chartTick('2026-08-26T08:56:00Z')).toBe('08-26');
-  });
-
   it('🔒 못 읽는 값은 `null` 이다 — `Invalid Date` 를 화면에 내지 않는다', () => {
     for (const bad of ['', '알 수 없음', null, undefined]) {
       expect(displayDate(bad, { now: NOW })).toBeNull();
@@ -62,7 +57,6 @@ describe('화면 날짜 모양', () => {
       expect(displayDateWeekday(bad, { now: NOW })).toBeNull();
       expect(displayTime(bad)).toBeNull();
       expect(displayWeekday(bad)).toBeNull();
-      expect(chartTick(bad)).toBeNull();
     }
   });
 });

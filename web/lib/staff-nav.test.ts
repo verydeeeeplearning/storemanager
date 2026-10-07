@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { activeStaffTab, staffMoreLinks, staffNav, staffPending } from './staff-nav';
+import { staffMoreLinks, staffNav, staffPending } from './staff-nav';
 import { primaryNav } from './nav';
 import { surfaces } from './surfaces';
 
@@ -100,13 +100,5 @@ describe('직원 셸 항해', () => {
     for (const pending of staffPending) {
       expect(labels.has(pending.label), `${pending.label}: 링크이자 준비중이다`).toBe(false);
     }
-  });
-
-  it('현재 탭을 하위 경로에서도 잡는다', () => {
-    expect(activeStaffTab('/work')).toBe('today');
-    expect(activeStaffTab('/work/inspections/id')).toBe('today');
-    expect(activeStaffTab('/work/attendance')).toBe('attendance');
-    expect(activeStaffTab('/work/more')).toBe('more');
-    expect(activeStaffTab('/work/account')).toBe('more');
   });
 });

@@ -5,7 +5,6 @@ import { mapStage } from '@/lib/store-detail';
 import {
   historyStepLabel,
   historyStepMoment,
-  lastStep,
   parseStoreHistory,
   type StoreHistoryEntry,
 } from '@/lib/store-history';
@@ -96,13 +95,5 @@ describe('등록 이력 어휘', () => {
     //    전날로 보인다([[clock-dependent-defects]]).
     expect(historyStepMoment(entry({ occurredAt: '2026-03-01T16:30:00Z' }))).toContain('3월 2일');
     expect(historyStepMoment(entry({ occurredAt: '언젠가' }))).toBe('');
-  });
-
-  it('마지막 걸음이 지금 어디서 멈춰 있는지 말한다', () => {
-    const walk = [entry(), entry({ eventType: 'map', toState: 'MATCH_SUGGESTED' })];
-
-    expect(lastStep(walk)?.toState).toBe('MATCH_SUGGESTED');
-    // 🔒 이력 없음은 "완료" 도 "미등록" 도 아니다 — 이 기능 **이전에** 등록된 매장이다.
-    expect(lastStep([])).toBeNull();
   });
 });

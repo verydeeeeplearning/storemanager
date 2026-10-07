@@ -93,13 +93,3 @@ export function historyStepLabel(entry: StoreHistoryEntry): string {
 export function historyStepMoment(entry: StoreHistoryEntry): string {
   return displayDateTime(entry.occurredAt) ?? '';
 }
-
-/**
- * 등록이 **지금 어디서 멈춰 있는가** — 마지막 걸음.
- *
- * 🔒 빈 이력을 "등록 완료" 로도 "미등록" 으로도 접지 않는다. 이력이 없다는 것은 이 기능이
- *    생기기 **전에** 등록된 매장이라는 뜻이고, 그건 등록 상태와는 다른 사실이다.
- */
-export function lastStep(entries: readonly StoreHistoryEntry[]): StoreHistoryEntry | null {
-  return entries.length === 0 ? null : entries[entries.length - 1];
-}

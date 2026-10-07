@@ -102,10 +102,3 @@ export const staffPending: readonly StaffPendingItem[] = [
   //    - 근무표(`F3`): 막고 있던 것은 권한이 아니라 **엔드포인트**였다 — 게이트를 넓히는
   //      대신 `GET /v1/schedules/me` 라는 좁은 창을 냈다.
 ];
-
-/** 현재 경로에 해당하는 탭. 하위 경로(`/work/attendance`)도 자기 탭으로 잡는다. */
-export function activeStaffTab(pathname: string): StaffNavKey {
-  if (pathname.startsWith('/work/attendance')) return 'attendance';
-  if (pathname === '/work'||pathname.startsWith('/work/inspections/')) return 'today';
-  return 'more';
-}

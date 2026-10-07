@@ -70,9 +70,6 @@ export type MatrixRow = {
 /** 날짜 열의 상태. 🔒 사람의 휴무(`off`)와 자리의 공석(`vacant`)은 다른 사실이다. */
 export type DayCoverage = 'covered' | 'vacant';
 
-/** 사람 × 날짜 한 칸. 🔒 공석은 여기 없다 — 그것은 자리의 사실이지 사람의 사실이 아니다. */
-export type CellState = 'worked' | 'off';
-
 /** 채워지지 않은 자리. `ops-deep` 의 `UncoveredSlot` 이 이 모양을 만족한다. */
 export type MatrixVacancy = {
   readonly startAt: string;
@@ -272,25 +269,6 @@ export function buildScheduleMatrix(
   }
 
   return { dates, rows, coverage };
-}
-
-/**
- * 그 사람의 그 날은 근무인가 휴무인가.
- *
- * 🔒 **공석은 여기서 답하지 않는다.** 사람의 빈 칸은 *그 사람이 안 나오는 것*이고,
- *    자리의 공석은 *채울 사람이 없는 것*이다 — 같게 그리면 공석이 안 보인다.
- *    자리 쪽 답은 `matrix.coverage[date]` 다.
- * ⚠️ 표에 없는 사람·날짜는 `null` — `off` 로 떨어뜨리면 없는 사실을 지어낸다.
- */
-export function cellState(
-  matrix: ScheduleMatrix,
-  staffId: string,
-  date: string,
-): CellState | null {
-  const cell = matrix.rows.find((row) => row.staffId === staffId)
-    ?.cells.find((item) => item.date === date);
-  if (!cell) return null;
-  return cell.shifts.length > 0 ? 'worked' : 'off';
 }
 
 /** 근무표 상단 KPI. 🔒 전부 매트릭스에서 파생된다 — 두 번째 출처를 만들지 않는다. */

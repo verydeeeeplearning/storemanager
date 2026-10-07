@@ -25,7 +25,6 @@
  * | 다른 해 | `2026년 8월 26일` | 해가 다르면 그것이 **가장 중요한 사실**이다 |
  * | 시각까지 | `8월 26일 08:56` | 24시간 — `오전/오후` 는 같은 폭에서 세 글자를 더 먹는다 |
  * | 요일이 필요할 때 | `8월 26일 (수)` | 근무·근태는 요일이 곧 정보다 |
- * | 차트 축 | `08-26` | 축은 문장이 아니라 눈금이다(`chartTick`) |
  *
  * ⚠️ **`year: 'always'` 는 규칙의 예외가 아니라 규칙의 인자다.** 지원사업 마감처럼 여러
  *    해의 공고가 한 목록에 섞이는 자리는 올해여도 해를 적어야 구별된다 — 그 판단은
@@ -68,7 +67,6 @@ const EXACT_CLOCK = new Intl.DateTimeFormat('en-GB', {
 const ISO_WITH_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const DOW_SHORT = new Intl.DateTimeFormat('ko-KR', { timeZone: SEOUL, weekday: 'short' });
 const DOW_LONG = new Intl.DateTimeFormat('ko-KR', { timeZone: SEOUL, weekday: 'long' });
-const TICK = new Intl.DateTimeFormat('en-CA', { timeZone: SEOUL, month: '2-digit', day: '2-digit' });
 
 export type DateOptions = {
   /** 무엇을 "올해" 로 볼 것인가. 테스트가 시계를 주입한다. */
@@ -151,16 +149,4 @@ export function displayTime(value: string | Date | number | null | undefined): s
 export function displayWeekday(value: string | Date | number | null | undefined): string | null {
   const date = parse(value);
   return date ? DOW_SHORT.format(date) : null;
-}
-
-/**
- * `08-26` — **차트 축 전용**.
- *
- * ⚠️ 문장 안에 쓰지 마라. 축은 눈금이 촘촘해야 하므로 짧은 것이 옳지만, 문장 속에서는
- *    그 형태가 곧 리뷰가 센 여덟 모양 중 하나가 된다.
- */
-export function chartTick(value: string | Date | number | null | undefined): string | null {
-  const date = parse(value);
-  // ⚠️ `en-CA` 에 월·일만 주면 이미 `08-26` 이다 — 자르면 빈 문자열이 된다(생각하지 말고 재라).
-  return date ? TICK.format(date) : null;
 }

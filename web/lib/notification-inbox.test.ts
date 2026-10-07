@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary, type NormalSummary } from '@/lib/normal-summary';
 import {
-  CATEGORY_ORDER,
   hasNoDuplicates,
   inboxInfo,
   inboxSections,
@@ -68,9 +67,6 @@ function briefingOf(
 }
 
 describe('분류 순서', () => {
-  it('긴급 → 결정 → 대기 → 정보', () => {
-    expect([...CATEGORY_ORDER]).toEqual(['urgent', 'decision', 'waiting', 'info']);
-  });
 
   it('🔒 공허한 통과 방지 — 항목 칸 셋이 실제로 만들어진다', () => {
     const sections = inboxSections(briefingOf([item()]));

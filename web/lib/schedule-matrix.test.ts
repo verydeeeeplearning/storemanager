@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildScheduleMatrix,
-  cellState,
   dayLabel,
   hoursLabel,
   matrixTotals,
@@ -257,15 +256,6 @@ describe('빈 칸 — 휴무와 미배정은 다르다', () => {
   it('🔴 그 날은 `vacant` 로 표시된다 — 남의 휴무와 같게 그리면 공석이 안 보인다', () => {
     const matrix = buildScheduleMatrix([shift({ startAt: '2026-08-25T00:00:00Z' })], [vacancy]);
     expect(matrix.coverage).toEqual({ '2026-08-25': 'covered', '2026-08-27': 'vacant' });
-  });
-
-  it('🔒 사람의 빈 칸은 휴무다 — 그 사람이 안 나오는 것이지 자리가 빈 것이 아니다', () => {
-    const matrix = buildScheduleMatrix([
-      shift({ id: 'a', staffId: 'staff-1', startAt: '2026-08-25T00:00:00Z' }),
-      shift({ id: 'b', staffId: 'staff-2', startAt: '2026-08-26T00:00:00Z' }),
-    ]);
-    expect(cellState(matrix, 'staff-1', '2026-08-26')).toBe('off');
-    expect(cellState(matrix, 'staff-1', '2026-08-25')).toBe('worked');
   });
 
   it('🔒 공석 목록이 없으면 모든 날이 covered 다 — 양성 대조', () => {

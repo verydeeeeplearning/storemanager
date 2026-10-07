@@ -35,8 +35,8 @@
  *
  * ⚠️ **2026-08-17 정정** — 이 표에는 *"오류 신고하기 → `G3`: `G3` 은 백엔드가 없다"* 가
  * 있었다. **틀렸다.** `POST`·`GET /v1/inquiries` 는 2026-07-13 부터 실재했고 지금은 화면도
- * 있다(`/support` · `/work/support`). 그래서 신고 경로를 되살렸다 — 다만 `traceLabel` 은
- * 그대로 둔다. 참조값은 **문의를 쓸 때 그대로 읽어 주면 되는 것**이라 여전히 쓸모가 있다.
+ * 있다(`/support` · `/work/support`). 그래서 신고 경로를 되살렸다 — 다만 오류 참조 표시
+ * (`traceLabel`)는 호출처가 없어 PLAN_70 Phase 2 W5 에서 지웠다. 필요하면 git 이력에서 복원한다.
  */
 
 /** 실패의 종류. 🔒 각 값은 **서로 다른 다음 행동**을 뜻한다 — 표시용 세분화가 아니다. */
@@ -182,15 +182,4 @@ export function failureCopy(kind: FailureKind, gateNotice?: string): FailureCopy
         actions: [HOME],
       };
   }
-}
-
-/**
- * 추적 참조 표시 문자열.
- *
- * 🔒 **문의를 쓸 때 그대로 읽어 주면 되는 값**이다. `G3`(`/support`)이 생긴 뒤에도 이것은
- *    남는다 — 문의 본문에 "오류 참조 xxx" 한 줄이 있으면 우리가 그 요청을 바로 찾는다.
- *    없으면 아무것도 그리지 않는다(빈 라벨을 그리면 "참조가 있는데 비었다"로 읽힌다).
- */
-export function traceLabel(traceRef: string | null | undefined): string | null {
-  return traceRef ? `오류 참조 ${traceRef}` : null;
 }

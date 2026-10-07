@@ -5,7 +5,6 @@ import {
   availabilityIssues,
   availabilityOutcome,
   draftFromSubmission,
-  emptyDraft,
   weekDays,
   type DayDraft,
 } from './availability-draft';
@@ -71,12 +70,12 @@ describe('draftFromSubmission', () => {
 
   it('낸 것이 없으면 7일 전부 미정이다', () => {
     expect(draftFromSubmission(submission()).every((day) => day.choice === 'unset')).toBe(true);
-    expect(emptyDraft(WEEK)).toHaveLength(7);
+    expect(draftFromSubmission(submission())).toHaveLength(7);
   });
 });
 
 describe('availabilityIssues', () => {
-  const base = emptyDraft(WEEK);
+  const base = draftFromSubmission(submission());
 
   function withDay(date: string, patch: Partial<DayDraft>): readonly DayDraft[] {
     return base.map((day) => (day.date === date ? { ...day, ...patch } : day));
@@ -110,7 +109,7 @@ describe('availabilityIssues', () => {
 });
 
 describe('availabilityBody', () => {
-  const days = emptyDraft(WEEK).map((day) =>
+  const days = draftFromSubmission(submission()).map((day) =>
     day.date === '2026-07-14'
       ? { ...day, choice: 'available' as const, from: '09:00', to: '18:00' }
       : day.date === '2026-07-16'
@@ -146,7 +145,7 @@ describe('availabilityBody', () => {
   });
 
   it('막아야 하는 입력이면 본문을 만들지 않는다', () => {
-    expect(availabilityBody({ days: emptyDraft(WEEK), expectedVersion: 0, idempotencyKey: 'a' })).toBeNull();
+    expect(availabilityBody({ days: draftFromSubmission(submission()), expectedVersion: 0, idempotencyKey: 'a' })).toBeNull();
   });
 
   it('⚠️ 선호·기피는 **아직 입력받지 않는다** — 없는 칸을 만들어 놓고 버리지 않는다', () => {

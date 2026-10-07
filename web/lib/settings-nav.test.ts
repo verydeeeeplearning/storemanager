@@ -7,9 +7,7 @@ import { ICON_NAMES } from '@/lib/icons';
 import {
   SETTINGS_ENTRIES,
   SETTINGS_GROUPS,
-  blockedEntries,
   groupedEntries,
-  readyEntries,
 } from '@/lib/settings-nav';
 
 /**
@@ -30,11 +28,14 @@ function pageOf(href: string): string {
   return join(APP, ...href.replace(/^\//, '').split('/'), 'page.tsx');
 }
 
+const entriesOfKind = (kind: 'ready' | 'blocked') =>
+  SETTINGS_ENTRIES.filter((entry) => entry.state.kind === kind);
+
 describe('설정 허브 레지스트리', () => {
   it('열거가 비어 있지 않다', () => {
     // 0건이면 아래 전부가 공허하게 통과한다.
     expect(SETTINGS_ENTRIES.length).toBeGreaterThanOrEqual(5);
-    expect(readyEntries().length).toBeGreaterThanOrEqual(4);
+    expect(entriesOfKind('ready').length).toBeGreaterThanOrEqual(4);
   });
 
   it('id 와 href 가 중복되지 않는다', () => {
@@ -78,7 +79,7 @@ describe('설정 허브 레지스트리', () => {
   }
 
   it('막힌 항목은 사유와 해제 조건을 **둘 다** 말한다', () => {
-    for (const entry of blockedEntries()) assertBlockedShape(entry);
+    for (const entry of entriesOfKind('blocked')) assertBlockedShape(entry);
   });
 
   it('🔒 위 검사가 실제로 작동한다 — 양성 대조', () => {
@@ -130,7 +131,7 @@ describe('설정 허브 레지스트리', () => {
   });
 
   it('🔒 준비된 항목은 실제 상류 경로를 명시한다', () => {
-    for (const entry of readyEntries()) {
+    for (const entry of entriesOfKind('ready')) {
       expect(entry.upstream, `${entry.id}: 상류 경로가 없다`).toMatch(/^\/api\//);
     }
   });

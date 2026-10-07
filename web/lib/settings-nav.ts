@@ -169,14 +169,6 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   },
 ];
 
-export function readyEntries(): SettingsEntry[] {
-  return SETTINGS_ENTRIES.filter((entry) => entry.state.kind === 'ready');
-}
-
-export function blockedEntries(): SettingsEntry[] {
-  return SETTINGS_ENTRIES.filter((entry) => entry.state.kind === 'blocked');
-}
-
 /**
  * 묶음 순서대로, 각 묶음의 항목과 함께.
  *

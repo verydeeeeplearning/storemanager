@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { classifyFailure, failureCopy, traceLabel, type FailureKind } from '@/lib/error-surface';
+import { classifyFailure, failureCopy, type FailureKind } from '@/lib/error-surface';
 
 /**
  * `G2` 판정 (`SPEC_화면_배선` §5.6·§7.6).
@@ -117,17 +117,5 @@ describe('failureCopy', () => {
   it('일시 장애만 재시도를 허용한다', () => {
     const retryable = ALL.filter((kind) => failureCopy(kind).retryable);
     expect(retryable).toEqual(['transient']);
-  });
-});
-
-describe('traceLabel', () => {
-  it('참조가 있으면 사용자가 읽어 줄 수 있는 형태로 보여 준다', () => {
-    expect(traceLabel('abc123')).toBe('오류 참조 abc123');
-  });
-
-  it('🔒 없으면 아무것도 그리지 않는다 — 빈 라벨은 "참조가 있는데 비었다"로 읽힌다', () => {
-    expect(traceLabel(null)).toBeNull();
-    expect(traceLabel(undefined)).toBeNull();
-    expect(traceLabel('')).toBeNull();
   });
 });

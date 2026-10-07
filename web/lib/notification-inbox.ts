@@ -49,13 +49,6 @@ export type InboxInfo = {
   readonly connectionWarnings: string[];
 };
 
-export const CATEGORY_ORDER: readonly InboxCategory[] = [
-  'urgent',
-  'decision',
-  'waiting',
-  'info',
-];
-
 export function inboxSections(briefing: ManagerBriefing | null): InboxSection[] {
   const { urgent, awaitingApproval, decisions, inProgress } = triage(briefing);
   return [
