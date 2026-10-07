@@ -70,14 +70,13 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 🔒 `seed_franchise_demo.py` 는 raw `INSERT` 가 아니라 제품 서비스 메서드를 부른다.
 `test/unit/test_demo_seed_uses_the_product_path.py` 가 AST 로 그것을 고정한다.
 
-## e2e/ — 스위트 출발 상태 · 증거 (5)
+## e2e/ — 스위트 출발 상태 · 증거 (4)
 
 | 파일 | 하는 일 |
 |---|---|
 | `reset_live_e2e.py` | `e2e:live` 출발 상태 생성(시작 시점, teardown 아님) |
 | `reset_demo_runs.py` | 시연·리허설 출발 상태 되돌리기 · 실행 아티팩트 핀 갱신 |
 | `live_e2e_probe.py` | 라이브 E2E 가 실 DB 에 남긴 것을 컬럼으로 되읽기 |
-| `qa_collect_artifacts.py` | QA 스위트가 테스트마다 남긴 관측 파일 수집 |
 | `build_demo_backup.mjs` | 시연 캡처를 백업 PDF 한 장으로 |
 
 🔒 판정은 화면이 아니라 컬럼으로 한다. 화면의 "등록 완료" 와 `onboarding_state` 가
