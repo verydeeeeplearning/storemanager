@@ -190,18 +190,3 @@ export const surfaces = {
 } as const satisfies Record<string, SurfaceDefinition>;
 
 export type SurfaceKey = keyof typeof surfaces;
-
-export const navigation: readonly { label: string; href: `/${SurfaceKey}` }[] = [
-  { label: '점주 홈', href: '/owner' }, { label: '본사', href: '/hq' },
-  { label: '자동 처리 권한', href: '/policies' },
-  { label: '직원', href: '/staff' }, { label: '제안 검토', href: '/approvals' },
-  { label: '근무표', href: '/schedule' }, { label: '인건비', href: '/labor' },
-  { label: '마진', href: '/margin' }, { label: '지원사업', href: '/grants' },
-  { label: '리뷰', href: '/reviews' }, { label: 'SNS', href: '/social' },
-  { label: '사건', href: '/incidents' },
-  { label: '캠페인', href: '/campaigns' }, { label: '모니터링', href: '/monitoring' },
-  { label: '예측', href: '/forecast' }, { label: '상권', href: '/location' },
-  { label: '발주', href: '/orders' }, { label: '로드맵', href: '/franchise' },
-  { label: '세무', href: '/tax' }, { label: '문의', href: '/inquiries' },
-  { label: '온보딩', href: '/store-onboarding' }, { label: 'AgentOps', href: '/agent-ops' },
-];

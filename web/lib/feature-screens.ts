@@ -132,6 +132,3 @@ const OPS_SCREEN_HREF: Record<string, string> = {
 export function caseScreenHref(feature: string): string | null {
   return featureScreenOf(feature)?.href ?? OPS_SCREEN_HREF[feature] ?? null;
 }
-
-/** 🔒 센서가 대조하는 표면 — 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
-export const OPS_SCREEN_HREF_FOR_TEST = OPS_SCREEN_HREF;

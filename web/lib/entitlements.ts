@@ -11,12 +11,6 @@
 
 import type { IconName } from '@/lib/icons';
 
-export type EntitlementState =
-  | 'UNLOCKED'
-  | 'LOCKED_PAYMENT'
-  | 'LOCKED_PENDING'
-  | 'LOCKED_POLICY';
-
 export type Entitlement = { feature: string; state: string };
 
 /** 자물쇠 종류 → 사용자가 읽을 **해제 조건**. 모르는 상태는 잠긴 쪽으로 떨어뜨린다. */

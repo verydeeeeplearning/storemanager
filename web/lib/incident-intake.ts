@@ -36,7 +36,6 @@ export function isIncidentType(value: string): value is IncidentTypeValue {
   return TYPE_VALUES.has(value);
 }
 
-export const SUMMARY_MAX = 2000;
 /** 🔒 저장소 CHECK 는 `octet_length` 기준 2000바이트다 — 한글은 3바이트라 훨씬 짧다. */
 export const SUMMARY_MAX_BYTES = 2000;
 

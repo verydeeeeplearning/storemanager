@@ -76,10 +76,6 @@ export const RESOLUTION_CODES: readonly {
   { value: 'human_handoff', label: '사람에게 넘김', hint: '외부 업체·전문가가 이어서 처리합니다' },
 ];
 
-export function isResolutionCode(value: unknown): boolean {
-  return RESOLUTION_CODES.some((item) => item.value === value);
-}
-
 /** 다음 확인 시각의 기본값 — 지금부터 `hours` 뒤. */
 export function nextCheckAt(now: Date, hours: number): string {
   return new Date(now.getTime() + hours * 3_600_000).toISOString();

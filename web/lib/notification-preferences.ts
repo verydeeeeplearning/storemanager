@@ -49,8 +49,6 @@ export const NOTIFICATION_CHANNELS = [
   //    `web/lib/notification-preferences.test.ts` 의 센서가 그 순서를 고정한다.
 ] as const;
 
-export type ChannelKey = (typeof NOTIFICATION_CHANNELS)[number]['key'];
-
 /** `topic:channel` → 수신거부 여부. 🔒 없는 키는 **수신**이다. */
 export type OptOutMap = ReadonlyMap<string, boolean>;
 
