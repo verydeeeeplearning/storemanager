@@ -1,6 +1,6 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: In Progress (Phase 1)
+**Status**: In Progress (Phase 2)
 **Started**: 2026-10-07
 **Last Updated**: 2026-10-07
 
@@ -125,19 +125,20 @@ LangGraph Agent Server, cron API, apscheduler, celery, arq는 설치되어 있�
 
 ### Phase 1: 기준선 고정과 계약 개정
 **Goal**: 재설계를 막는 계약 문장을 개정하고, 입력 문서를 레포에 등록하고, 시작 시점의 시험 결과를 기록합니다.
-**Status**: In Progress
+**Status**: Complete (2026-10-07)
 
 - [x] 1.1 커밋하지 않은 Phase 5.1 작업(소스 7개, migration 0177, 시험 1개)을 보존 브랜치에 커밋하고, 재설계 브랜치 `codex/plan70-agent-manager`를 `4aceec78`에서 만듭니다.
-- [ ] 1.2 문서
-  - [ ] 설계, 쓸모없는 코드 목록, 조사 보고서 12건을 레포로 옮기고 참조 경로를 고칩니다.
-  - [ ] PLAN_00 §1.1 등록부에 이 계획의 행을 추가합니다.
-  - [ ] SPEC §5, PLAN_68A §1.1, PLAN_68 ADR68-01·ADR68-06·D68-11을 개정합니다.
-- [ ] 1.3 기준선: `pnpm run verify:static`, 등록 센서, 매니저 관련 단위 시험과 하네스 센서를 실행하고 결과를 Notes에 기록합니다. PG 시험 환경을 확인하고, 사용할 수 있으면 매니저 PG 시험 묶음의 결과도 기록합니다.
+- [x] 1.2 문서
+  - [x] 설계, 쓸모없는 코드 목록, 조사 보고서 12건을 레포로 옮기고 참조 경로를 고칩니다.
+  - [x] PLAN_00 §1.1 등록부에 이 계획의 행을 추가합니다.
+  - [x] SPEC §5, PLAN_68A §1.1, PLAN_68 ADR68-01·ADR68-06·D68-11을 개정합니다. D68-18도 함께 개정하고 D-47을 정정했습니다.
+- [x] 1.3 기준선: `pnpm run verify:static`, 등록 센서, 매니저 관련 단위 시험과 하네스 센서를 실행하고 결과를 Notes에 기록합니다. PG 시험 환경을 확인하고, 사용할 수 있으면 매니저 PG 시험 묶음의 결과도 기록합니다.
+- [x] 1.4 Phase 2 준비: 영역별 삭제 명세 6건을 작성했습니다([phase2-manifests](../release/plan70/phase2-manifests/)). 명세는 읽기 전용 조사로 만들었고, 각 항목을 HEAD `79001c46` 기준으로 다시 검색했습니다.
 
 #### Quality Gate
-- [ ] 개정한 문서가 계약 위계(SPEC > ports > PLAN_27/28/29 > 개별 PLAN)와 충돌하지 않습니다.
-- [ ] `test/harness/test_plans_are_registered.py`가 통과합니다.
-- [ ] 기준선 결과가 Notes에 기록되어 있습니다.
+- [x] 개정한 문서가 계약 위계(SPEC > ports > PLAN_27/28/29 > 개별 PLAN)와 충돌하지 않습니다. SPEC §5를 먼저 개정하고, 그 아래 PLAN_68A와 PLAN_68을 SPEC에 맞췄습니다.
+- [x] `test/harness/test_plans_are_registered.py`가 통과합니다(11 passed).
+- [x] 기준선 결과가 Notes에 기록되어 있습니다.
 
 **Rollback**: 문서 커밋을 되돌립니다. 보존 브랜치는 그대로 둡니다.
 
@@ -151,6 +152,34 @@ LangGraph Agent Server, cron API, apscheduler, celery, arq는 설치되어 있�
 - 재사용 후보(soft memory 테이블 3개, 함수 10개, 트리거 3개): 결정 6에 따라 남깁니다.
 - Phase 3의 분류에서 '코드 수정'이나 '판단 후 수정'으로 정한 결함 항목: 지우지 않고 고칩니다.
 - 목록 부록 A의 유지 항목 63행.
+
+#### 2.0 삭제 명세와 선행 결정
+
+Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명세 6건을 따릅니다. 명세는 목록의 각 행을 HEAD에서 다시 검색해 `삭제`, `이관`, `보류`, `유지로 바뀜`으로 판정하고, 서로 독립적으로 시험할 수 있는 커밋 묶음을 제안합니다.
+
+| 명세 | 영역 | 판정 요약 | 커밋 묶음 |
+|---|---|---|---|
+| `p2-manifest-a1.md` | 도메인·애플리케이션 | 삭제 64(조건부 9 포함), 이관 1, 보류 19, 유지로 바뀜 7 | C1a~C14 |
+| `p2-manifest-a2.md` | 인프라·스크립트 Python | 삭제 50, 이관 7, 보류 4, 유지로 바뀜 2 | B1~B9, 선행 수정 P-a·P-b |
+| `p2-manifest-web.md` | 웹·e2e | 삭제 24, 이관 2, 보류 1, 조건부 10(구 `[surface]` 표면) | W1~W7, GS |
+| `p2-manifest-dg.md` | 플래그·scripts·시험 지원 | 삭제 11, 확신 낮은 삭제 3, 조건부 4, 보류 10, 유지로 바뀜 5 | 묶음 1~10 |
+| `p2-manifest-db.md` | DB 객체 | 삭제 18개 객체(표 8, 함수 9, 트리거 1), 유지로 바뀜 표 3, 보류 표 1 | DB-0~DB-3 |
+| `p2-manifest-routes.md` | 화면 없는 API 13묶음(87 route) | 제거 권고 9, 조건부 9, 유지 권고 69 | 묶음 1~13 |
+
+명세가 찾은 사용자 결정은 다음과 같습니다. 결정이 필요 없는 묶음을 먼저 처리하고, 아래 결정은 해당 묶음 직전에 묻습니다.
+
+| 번호 | 결정 | 걸린 묶음 |
+|---|---|---|
+| P2-Q1 | 보안 표시 시험 삭제 승인: 도메인 쪽 14개(C1c, C3, C6, C7b, C8b, C11)와 인프라 쪽 45개(MCP 인바운드, Langfuse 데이터셋, 카카오 드라이버 등). 시험 대상 코드가 사라지는 경우입니다 | a1, a2 |
+| P2-Q2 | 승인 도구 표면(`application/tools/`)을 접을지. 제품 승인은 `api/product_approvals.py`가 이미 수행합니다 | C6 |
+| P2-Q3 | `context.py`를 지우기 전에 두 보안 불변식을 `RunContextResolver` 경로 시험으로 옮길지, 구조적으로 성립한다고 기록할지 | C7a, C7b |
+| P2-Q4 | 제품 규칙을 어디에도 두지 않아도 되는지: 지원사업 마감 임박(D-7) 표시, 동의 이력 접기(GOV-01), R3/R4 dry-run 필수 | C1c, C6 |
+| P2-Q5 | 계약 문서 선행 개정: SPEC §3.0.2·417행, PLAN_27·PLAN_28의 포트 계약 문구, PLAN_44의 `BudgetLedger` 존치 판정, PLAN_61의 배포 엔진 '남긴다' 결정 | C7b, C11, C12 |
+| P2-Q6 | Langfuse 실험 어댑터 3모듈을 지울지. 이 계획의 위험 대응은 '품질은 Langfuse 평가 세트로 측정'이라고 적습니다 | B7d |
+| P2-Q7 | 구 `[surface]` 표면 정리(GS): 모델 비용 표시 화면, 승인함 대상 라벨 표, e2e 필수 spec 집합, 새 셸의 e2e 대체 여부. 정리 시점은 D-31과 같이 정합니다 | GS |
+| P2-Q8 | DB: inner model replay(비용 사고 방지 장치로 PLAN_45가 유지를 권했음)와 sandbox v1 함수(롤링 배포 호환 래퍼)를 지울지. hosted DB의 행 수 확인은 사람이 합니다 | DB-2 |
+| P2-Q9 | 화면 없는 API 13묶음: 묶음마다 명세의 권고(제거·조건부·유지)를 보여 주고 확인합니다(U2) | routes |
+| P2-Q10 | 보류로 둔 등급 3 항목: 법령·출처 감시 스크립트(D-21, ext-pub-1), 청구·비용 스크립트 3개(지우면 `src` 파일 8개가 도달 불가), Supabase → Cloud SQL 이전 도구(열린 작업 data-plane-6~8), `PEO02_INSTRUCTION` 제품 문구 | dg, a2 |
 
 #### RED
 - [ ] 2.1 제거 대상을 센서에서 먼저 바꿉니다. 등재 사전(`test_declared_surface_has_a_runtime_path.py`의 `_UNWIRED_USE_CASES`, `_PORTS_WITHOUT_AN_ADAPTER`), `test_donor_reachability.py`의 등재 항목, `test_legacy_inventory.py`의 대체 관계, 보안 기준선 상수를 묶음별 목표 값으로 바꿉니다. 코드가 아직 남아 있으므로 센서가 실패해야 합니다. 목록 §9.1이 함께 고칠 센서를 적어 두었습니다.
@@ -343,7 +372,7 @@ LangGraph Agent Server, cron API, apscheduler, celery, arq는 설치되어 있�
 
 ## 7. 진행 기록
 
-- Phase 1: 30%
+- Phase 1: 100%
 - Phase 2: 0%
 - Phase 3: 0%
 - Phase 4: 0%
@@ -354,4 +383,23 @@ LangGraph Agent Server, cron API, apscheduler, celery, arq는 설치되어 있�
 
 ## 8. Notes
 
-- (구현 중에 기록합니다)
+### 8.1 Phase 1 기준선 (2026-10-07, HEAD `79001c46`, Windows PC)
+
+| 대상 | 명령과 조건 | 결과 |
+|---|---|---|
+| 정적 검사 | `pnpm run verify:static` | 통과. `uv lock --check`, `ruff check`, `ruff format --check`(2,016개 파일), `mypy`(763개 소스 파일) |
+| 하네스 센서와 매니저 단위 시험 | `pytest test/harness` + `test/unit`의 매니저 관련 101개 파일, PG 환경 변수 없음, `PYTHONUTF8` 미설정 | 2,324 passed, 68 failed, 2 skipped(289.56초) |
+| 같은 실패 중 65건 재실행 | 실패한 5개 파일을 `PYTHONUTF8=1`로 실행 | 89 passed |
+| 매니저 PG 시험 | `test/integration`, `test/security`의 매니저 관련 78개 파일, `127.0.0.1:55468/storeos_k05`, `PYTHONUTF8=1` | 929 passed, 1 failed(1시간 45분 54초) |
+| PG 실패 1건 재실행 | `test_manager_message_recovery_pg.py` 단독 실행 | 4 passed(195초) |
+
+실패의 원인은 다음과 같습니다.
+
+- **기존 실패 3건(하네스).** `test_env_key_parity.py`는 `MANAGER_RESPONSIBILITIES_ENABLED`가 `.env.example`에 없어 실패합니다. `test_security_gate_scope.py`는 보안 시험 기준선이 실측보다 10% 넘게 뒤처져 실패합니다. `test_tracked_binary_assets_stay_bounded.py`는 추적 이진 자산이 상한 25.0MB를 넘어 실패합니다. 세 건 모두 `docs/release/plan68/p1-reassess-binding-restore-plan-20261007.md` §7이 HEAD `6b70a39f`에 이미 있던 실패로 기록했습니다. 보안 기준선은 Phase 2 마지막 묶음에서 다시 고정하고, 나머지 두 건은 Phase 3에서 처리합니다.
+- **D-51(새 항목).** 시험 5곳이 fixture JSON이나 SQL을 `read_text()`로 인코딩 지정 없이 읽습니다(`test/unit/domain/test_manager_recurring_review.py:40` 외 4곳). Windows 기본 인코딩(cp949)에서는 UTF-8 파일을 읽지 못해 65건이 실패합니다. Linux CI와 `PYTHONUTF8=1`에서는 통과합니다. 따라서 제품 결함이 아니라 시험의 이식성 결함이며, Phase 3 '가' 분류에서 `encoding="utf-8"`을 지정해 고칩니다. 고치기 전까지 이 PC에서는 `PYTHONUTF8=1`로 시험을 실행합니다.
+- **PG 실패 1건.** `test_worker_killed_right_after_the_review_commits_is_not_published_twice`에서 자식 worker가 `os._exit(137)` 지점에 닿기 전에 `IllegalTransition`으로 종료 코드 3을 냈습니다. 같은 파일을 단독으로 다시 실행하자 4건 모두 통과했습니다. 기준선 실행 중에는 읽기 전용 subagent 6개가 함께 실행되어 CPU 부하가 높았습니다. 원인은 확정하지 못했고 시점 경합으로 추정합니다. 이 경로(메시지 처리 복구)는 Phase 5에서 바뀌므로, Phase 5의 PG 시험에서 다시 관찰합니다.
+
+### 8.2 시험 실행 환경 메모
+
+- PG 시험 DB는 `127.0.0.1:55468/storeos_k05`를 씁니다. 환경 변수는 `STOREOS_TEST_ADMIN_DSN`, `STOREOS_TEST_APP_DSN`, `STOREOS_TEST_SANDBOX_CONTROL_DSN` 3개이며, 값은 `test/conftest.py` 기본값과 같은 로컬 시험용 역할을 쓰고 DB 이름과 포트만 바꿉니다. 같은 컨테이너의 `storeos_dev`는 시험에 쓰지 않습니다.
+- 매니저 PG 시험 78개 파일은 이 PC에서 약 1시간 46분이 걸립니다. 따라서 Phase마다 바뀐 파일의 PG 시험만 실행하고, 전체는 계약을 바꾸는 Phase 끝에 실행합니다.
