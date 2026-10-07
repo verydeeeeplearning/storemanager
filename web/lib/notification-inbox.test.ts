@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary, type NormalSummary } from '@/lib/normal-summary';
 import {
-  hasNoDuplicates,
   inboxInfo,
   inboxSections,
+  type InboxSection,
 } from '@/lib/notification-inbox';
 
 /**
@@ -17,6 +17,22 @@ import {
  * 🔒 **정보 칸을 카드로 펼치지 않는다.** 정상 운영이 개별 알림이 되면 그건 알림이
  *    아니라 소음이고, 소음 속에서 긴급이 묻힌다.
  */
+
+/**
+ * 🔒 **같은 사건이 두 칸에 나타나지 않는다.** 이 술어가 거짓이면 점주는 하나의 일을
+ * 두 개로 세고, 하나를 처리한 뒤 나머지를 찾아 헤맨다. 제품 코드는 이 술어를 부르지
+ * 않아 시험 파일의 지역 술어로 옮겼다(PLAN_70 Phase 2 W6).
+ */
+function hasNoDuplicates(sections: readonly InboxSection[]): boolean {
+  const seen = new Set<string>();
+  for (const section of sections) {
+    for (const entry of section.items) {
+      if (seen.has(entry.id)) return false;
+      seen.add(entry.id);
+    }
+  }
+  return true;
+}
 
 function item(overrides: Partial<ManagerBriefingItem> = {}): ManagerBriefingItem {
   return {

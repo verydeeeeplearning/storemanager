@@ -209,7 +209,7 @@
 ### P68-U09 — 마진 조사·자료 공백·원천 근거
 
 - **단계/직접 완료선행/공수:** M3 / U05, K04, K07, K11 / 4~7일.
-- **기존:** `/store/margin`, `/api/finance/margins`, `/margin-trend`, `/margin-observations`, `MarginEntryForm`, `MarginBreakdown`, `MarginTrendPanel`, `margin-analysis.ts`. 범위는 직접 원재료비 기반 상품 마진이며 매장 순이익으로 이름을 바꾸지 않음.
+- **기존:** `/store/margin`, `/api/finance/margins`, `/margin-trend`, `/margin-observations`, `MarginEntryForm`, `MarginBreakdown`, `MarginTrendPanel`, `margin-analysis.ts`. 범위는 직접 원재료비 기반 상품 마진이며 매장 순이익으로 이름을 바꾸지 않음. (PLAN_70 Phase 2에서 `/api/finance/margin-trend` BFF route 제거, 필요하면 git 이력에서 복원)
 - **중요 기존 제약:** `web/lib/margin-observation.ts`는 관찰 스냅샷을 사람이 누른 순간만 기록하고 관리자 created_by를 요구한다고 설명한다. 에이전트가 기존 endpoint를 사람으로 사칭 호출하지 않는다. M0/K01에서 autonomous 조사 evidence와 수동 observation의 관계를 명시한다. 별도 권한 계약 개정 전에는 읽기·case 근거 준비만 연결한다.
 - **제안:** `MarginInvestigationSummary.tsx`, `SourceCoverage.tsx`; 요청 기간/자료별 시점/누락/계산 범위/가설/확인된 원인/수정 제안 분리. 첫 자료 보완은 아래 기존 직접 입력 경로로 확정한다. 파일 업로드·OCR·신규 매입명세 ingestion은 첫 GREEN의 암묵적 선행조건으로 두지 않고 별도 필요성이 확인될 때 K01 계약과 검증 범위를 명시한다.
 - **확인한 첫 입력 경로:** `web/app/store/margin/page.tsx:69`의 `MarginEntryForm`에서 사람이 메뉴 원가·판매량을 직접 입력한다. `web/components/MarginEntryForm.tsx:117`은 `POST /api/finance/menu-costs`→기존 `/v1/finance/menu-costs`, `:126`은 `POST /api/finance/sales-entries`→기존 `/v1/finance/sales-entries`를 순서대로 호출한다. 관련 BFF는 `web/app/api/finance/menu-costs/route.ts`, `sales-entries/route.ts`다. 원가는 `store_id/menu_id/name/unit_cost_krw/sell_price_krw/effective_from`, 판매량은 `store_id/business_date/menu_id/units_sold/idempotency_key`의 기존 계약을 따른다. 원천은 서버가 `user_input`으로 정하고, 입력은 사람의 현재 세션·권한으로 수행한다.

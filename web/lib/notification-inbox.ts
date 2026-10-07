@@ -77,18 +77,3 @@ export function inboxSections(briefing: ManagerBriefing | null): InboxSection[] 
 export function inboxInfo(briefing: ManagerBriefing | null): InboxInfo {
   return { connectionWarnings: briefing?.connection_warnings ?? [] };
 }
-
-/**
- * 🔒 **같은 사건이 두 칸에 나타나지 않는다.** 이 술어가 거짓이면 점주는 하나의 일을
- * 두 개로 세고, 하나를 처리한 뒤 나머지를 찾아 헤맨다.
- */
-export function hasNoDuplicates(sections: readonly InboxSection[]): boolean {
-  const seen = new Set<string>();
-  for (const section of sections) {
-    for (const item of section.items) {
-      if (seen.has(item.id)) return false;
-      seen.add(item.id);
-    }
-  }
-  return true;
-}

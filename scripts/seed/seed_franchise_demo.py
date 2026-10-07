@@ -909,7 +909,7 @@ def daily_units(store_index: int) -> list[int]:
 
 
 #: 추이 창의 길이 — **화면이 보내는 기본값과 같은 수여야 한다**
-#: (`web/app/api/finance/margin-trend/route.ts`: `params.get('days') ?? '7'`).
+#: (`web/lib/feature-server.ts` 의 `loadMarginTrend(storeId, businessDate, days = 7)`).
 #: 이보다 짧게 심으면 앞쪽 칸이 `자료 없음` 으로 남고, 그것이 시연에서는 기능 설명이
 #: 아니라 **미완성**으로 읽힌다.
 TREND_DAYS = 7

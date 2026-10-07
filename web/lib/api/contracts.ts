@@ -13,11 +13,3 @@ export {
 export type { ApiMethod, ApiPath, SchemaName, components } from './generated';
 
 export type BriefingDTO = components['schemas']['BriefingDTO'];
-export type ManagerCaseDTO = components['schemas']['CaseDetailDTO'];
-export type OperationSessionDTO = components['schemas']['OperationSessionFeatureEnvelopeDTO'];
-export type ScheduleDTO = components['schemas']['ScheduleDetailEnvelopeDTO'];
-export type MarginDTO = components['schemas']['MarginFeatureEnvelopeDTO'];
-export type GrantDossierDTO = components['schemas']['GrantDossierFeatureEnvelopeDTO'];
-export type CustomerCaseDTO = components['schemas']['CustomerCaseDTO'];
-export type IncidentDTO = components['schemas']['IncidentDTO'];
-export type CampaignOpportunityDTO = components['schemas']['CampaignOpportunityFeatureEnvelopeDTO'];
