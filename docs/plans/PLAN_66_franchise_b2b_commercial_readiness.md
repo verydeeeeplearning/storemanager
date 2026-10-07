@@ -529,7 +529,7 @@ REL-01의 준비와 REL-02 복원 시험은 병렬로 진행할 수 있지만, R
 
 **변경 지점:** [WorkPlan ports](../../src/domain/interfaces/ports/work_plan.py), [배포 use case](../../src/application/use_cases/distribute_declaration.py), [배포 저장소](../../src/infrastructure/persistence/declaration_distributions.py), [operations API](../../src/infrastructure/api/operations.py), [기준 API](../../src/infrastructure/api/standards.py), web의 /ops 및 본사 설정 표면.
 
-> **2026-10-07 PLAN_70 개정.** 위 '변경 지점' 중 배포 use case(`distribute_declaration.py`)는 `src/` 호출처가 없어 삭제했다. HQ 발행과 재승인은 `work_plan_authoring.py`가 `capture_session_impacts`, `replace_reviewed_sessions`로 수행하고, 수신 기록과 도달 확인은 `declaration_distributions.py`, `declaration_inbox.py`가 소유한다. 어댑터 `PostgresInFlightSessions`는 이 use case 의 유일한 소비자가 사라져 정의만 남았다.
+> **2026-10-07 PLAN_70 개정.** 위 '변경 지점' 중 배포 use case(`distribute_declaration.py`)는 `src/` 호출처가 없어 삭제했다. HQ 발행과 재승인은 `work_plan_authoring.py`가 `capture_session_impacts`, `replace_reviewed_sessions`로 수행하고, 수신 기록과 도달 확인은 `declaration_distributions.py`, `declaration_inbox.py`가 소유한다. 어댑터 `PostgresInFlightSessions`는 이 use case 의 유일한 소비자가 사라져 정의만 남았고, 어댑터와 포트 `InFlightSessionPort`는 이후 PLAN_70 Phase 2(B7n)에서 삭제했다.
 
 **커스터마이징 원칙:** 브랜드 공통 기준·매장 예외·유효일·버전·근거는 기존 도메인 모델로 표현한다. 프롬프트 문자열에 고객별 권한·기준을 숨기지 않는다. 전체 JSON 편집기를 먼저 만들기보다 실제 도입 업무에 필요한 필드와 preview부터 제공한다.
 

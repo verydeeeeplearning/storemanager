@@ -257,32 +257,6 @@ class DeclarationDistributionPort(Protocol):
 
 
 @runtime_checkable
-class InFlightSessionPort(Protocol):
-    """배포 시점에 **이미 열려 있던** 세션 (PLAN_61 Phase 7.2).
-
-    🔴 **전환은 "고쳐 쓰기" 가 될 수 없다.** `operation_sessions` 는 `template_version`
-    ·`template_sha256`·`template_snapshot` 을 트리거로 **동결**한다(`0062`) — 바꾸려 들면
-    `42501` 이다. 그것이 옳다: 세션이 든 판이 실행 도중 바뀌면 사람이 보고 시작한 것과
-    다른 것이 집행되고, 그 사실을 알 방법이 없다.
-
-    🔒 그래서 `switch` 는 **취소**다. 옛 세션은 무효가 되고 다음 편성이 새 판으로
-    연다. 행은 남으므로(취소는 삭제가 아니다) 모은 증빙도 남는다.
-    """
-
-    def cancel_open_sessions(
-        self,
-        *,
-        tenant_id: str,
-        template_id: str,
-        from_version: int,
-        reason_ref: str,
-        at: datetime,
-    ) -> tuple[str, ...]:
-        """그 판으로 열린 세션을 취소한다. 반환 = 취소된 `session_id`."""
-        ...
-
-
-@runtime_checkable
 class DocumentGroundingReaderPort(Protocol):
     """이 문서들을 **인용한** 선언 항목 (PLAN_61 Phase 7.3).
 
