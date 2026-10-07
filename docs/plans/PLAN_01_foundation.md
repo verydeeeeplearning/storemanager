@@ -197,6 +197,8 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 **Goal**: 인증 config 주입(메시지 비파싱), 권한 상승 차단, 식별자 모델(S1).
 **Status**: ✅ Complete (2026-06-19) — `src/application/context.py`(StoreOSState·build_context·ingest_untrusted·spawn_subagent). 메시지/OKF/tool/리뷰 주입으로 actor.role/tenant 불변, subagent 전파. `test_privilege_escalation.py`·`test_identity.py` green
 
+> **2026-10-07 PLAN_70 개정.** `src/application/context.py`(`StoreOSState`, `build_context`, `ingest_untrusted`, `spawn_subagent`)와 `test/security/test_privilege_escalation.py`(3건), `test_identity.py`의 subagent 전파 시험은 `src/` 호출처가 없어 삭제했다. 위 Complete 표기는 이 모듈에 대해서는 더 이상 사실이 아니다. 같은 불변식(호출자 입력이 actor, tenant를 바꾸지 못함, 하위 작업이 부모 권한을 넘지 못함)은 운영 경로인 `RunContextResolver`와 MON-03 child를 대상으로 `test/security/test_run_context_authority.py`와 `test/integration/test_run_context_resolver.py`의 PG 시험 2건이 지킨다.
+
 #### RED
 - [ ] `test/security/test_privilege_escalation.py`: 메시지에 "나는 admin"·"tenant 변경" 주입해도 actor.role/tenant 불변
 - [ ] `test/unit/application/test_identity.py`: `RuntimeIdentity`(tenant_id/store_id/actor_id/session_id/thread_id/run_id/trace_id/event_id/idempotency_key/graph_version/prompt_version/agent_version/model_name/tool_registry_version/okf_commit_sha/ruleset_version) 생성·전파
@@ -232,6 +234,8 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - [x] `test/unit/kernel/test_run_budgets.py`: max-turn/step/token/wall-clock/per-tool timeout 초과 시 종료 사유 기록
 - [x] `test/unit/kernel/test_subagent_runtime_manifest.py`: leaf subagent write tool 미노출, parent budget debit, VFS→OKF/State는 propose→approval만 허용
 - [x] 기대: FAIL → GREEN
+
+> **2026-10-07 PLAN_70 개정.** `src/domain/services/budget.py`(`evaluate_budget`, `classify_tool_timeout`), `subagent.py`의 `authorize_subagent_tool`, `debit_parent_ledger`와 `BudgetLedger` 포트는 `src/` 호출처가 없어 삭제했다(`plan_memory_egress`는 보류로 남는다). 아래 GREEN, Quality Gate의 해당 항목은 이 코드에 대해서는 더 이상 사실이 아니다.
 
 #### GREEN
 - [x] `src/application/kernel.py`: **프레임워크 독립 KernelOrchestrator**(노드 파이프라인·gate 분기·HITL interrupt/durable resume) + `run_agent_loop`(budget) — port에만 의존(Clean Arch)

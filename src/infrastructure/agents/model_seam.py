@@ -10,8 +10,9 @@ Store OS는 *모든* LLM 호출이 `ModelGatewayPort` 하나를 지나야 한다
 도너의 접합점이 **단 하나**(`resolve_chat_model`)라는 게 다행이다. 그 자리에 이 팩토리를
 꽂으면 도너 코드는 그대로 두고 모든 모델콜이 게이트웨이를 지난다.
 
-**🚨 `token_budget` 미바인딩은 fail-closed**. 도메인 `evaluate_budget`은 예산 미설정을
-"무제한"으로 읽는다. 삭제된 `capability_tick`이 그 앞에서 fail-closed 하던 전제를
+**🚨 `token_budget` 미바인딩은 fail-closed**. 예산 한도를 읽는 쪽은 미설정(0/None)을
+"무제한"으로 해석하던 규칙이었다(그 도메인 함수 `evaluate_budget`은 호출처가 없어 2026-10-07
+PLAN_70 에서 지웠다). 삭제된 `capability_tick`이 그 앞에서 fail-closed 하던 전제를
 여기서 되살린다 — 없으면 예산 없는 run이 무제한 지출로 통과한다.
 
 **🔍 `PrivacyDecision`은 반드시 실어야 한다.** 실 `StaticModelGateway`는 이것이 없으면

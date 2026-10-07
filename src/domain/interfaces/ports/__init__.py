@@ -203,7 +203,6 @@ from src.domain.interfaces.ports.schedule_acknowledgements import (
 from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
 from src.domain.interfaces.ports.state_runtime import (
     ApprovalDecisionReader,
-    BudgetLedger,
     Checkpointer,
     Clock,
     FailureEnvelope,
@@ -321,7 +320,6 @@ __all__ = [
     "AuthoringIdentity",
     "Automation",
     "AutomationInbox",
-    "BudgetLedger",
     # PLAN_55 Phase 5.B — 대화 표면 read model (SPEC_에이전트_대화표면_v2 §8)
     "CaseRef",
     "ClassifiedIntent",

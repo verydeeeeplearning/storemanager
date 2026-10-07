@@ -336,9 +336,13 @@ ingress
 - **context management**: MON-03 scope는 bounded input/output과 tool/model quota로 제한한다. 범용 history compaction과 장기 context offload는 아직 active 범위가 아니다.
 - **HITL**: 승인 지점은 현재 LangGraph `interrupt()`로 구현한다.
 
+> **2026-10-07 PLAN_70 개정.** 위 `subagents` 항목의 'parent budget ledger를 강제한다'는 현재 코드와 맞지 않아 정정한다. 부모 `BudgetLedger`를 차감하던 `debit_parent_ledger`와 `BudgetLedger` 포트, 종료 규칙 `src/domain/services/budget.py`(`evaluate_budget`, `classify_tool_timeout`)는 `src/` 호출처가 없어 삭제했다. MON-03 dossier child는 부모 run의 frozen identity, policy, 예산 한도를 `RunContextResolver`로 복원해 그대로 쓰며, 부모 잔여 예산에서 child 사용량만큼 따로 차감하는 원장은 지금 없다. child 사용량을 부모 한도 안에서 따로 차감해야 하는지는 열린 제품 결정이다. child가 부모의 identity, 정책, 예산을 벗어나지 못하는 불변식은 `test/security/test_run_context_authority.py`의 `test_a_child_model_call_spends_the_parents_frozen_identity_policy_and_budget` 등 31건과 `test/integration/test_run_context_resolver.py`의 PG 시험 2건이 지킨다.
+
 ### 3.3.1 Subagent/VFS runtime manifest
 
 Status note: the manifest contract applies to the active MON-03 dossier lifecycle. Other future Deep Agents lifecycle subagents remain out of active scope. The legacy `spawn_subagent` helper only clones actor/tenant/identity context and is not a runtime lifecycle creation path.
+
+> **2026-10-07 PLAN_70 개정.** 위 Status note의 `spawn_subagent` helper를 포함한 `src/application/context.py`(`StoreOSState`, `build_context`, `ingest_untrusted`, `spawn_subagent`)는 `src/` 호출처가 없어 삭제했다. 아래 'leaf subagent의 기본 `max_action_risk_tier`는 `R1`이며, write tool 노출은 … 허용한다' 규칙을 재던 `authorize_subagent_tool`도 같은 이유로 삭제했으므로, 이 규칙은 지금 코드가 강제하는 것이 아니라 설계 목표다. 실제 하위 작업인 MON-03 dossier child는 `tools=[]`로 생성되어 write tool에 닿을 수 없고, 이는 `test_the_child_agent_is_built_on_the_parents_restored_context_and_has_no_tools`가 지킨다. 호출자 입력이 actor와 tenant를 바꾸지 못하는 불변식과 child가 부모 권한을 넘지 못하는 불변식은 `test/security/test_run_context_authority.py`와 `test/integration/test_run_context_resolver.py`의 PG 시험 2건이 지킨다. 하위 작업 수 상한 `max_subagents`는 정책에서 복원되지만 이 값을 집행하는 코드는 없다(열린 항목). `plan_memory_egress`와 `SubagentRuntimeManifest`는 소프트 메모리 재사용 결정이 날 때까지 보류로 남긴다.
 
 subagent 생성 시 `SubagentRuntimeManifest`를 기록한다 (`MUST`). leaf subagent의 기본 `max_action_risk_tier`는 `R1`이며, write tool 노출은 parent run의 policy decision과 manifest에 모두 명시된 경우만 허용한다.
 
@@ -385,6 +389,8 @@ class FailureEnvelope:
 ```
 
 모든 child model/tool/subagent/outbox dispatch는 parent `BudgetLedger`를 차감하고, 실패는 `FailureEnvelope`로 parent run에 roll up한다.
+
+> **2026-10-07 PLAN_70 개정.** 위 `BudgetLedger` 코드 블록과 'parent `BudgetLedger`를 차감한다'는 문장은 현재 구현이 아니다. `BudgetLedger` 포트와 `debit_parent_ledger`는 삭제했고 `FailureEnvelope`와 roll up 규칙은 그대로 둔다. 근거와 대체 시험은 위 §3.3 개정 문단에 적었다.
 
 ### 3.4 실행 모드
 

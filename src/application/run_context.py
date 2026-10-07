@@ -25,8 +25,9 @@ from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import require_capability, require_runtime_capability
 
-# 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. budget.py는
-# 0/None을 '무제한'으로 해석하므로 누락 cap을 0으로 채우면 게이트가 조용히 꺼진다(fail-open).
+# 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. 예전 도메인 함수
+# `evaluate_budget`(2026-10-07 PLAN_70 에서 삭제)은 0/None을 '무제한'으로 해석했으므로, 누락 cap을
+# 0으로 채우는 일은 지금도 하지 않는다(채우면 한도가 조용히 꺼질 수 있다, fail-open).
 _REQUIRED_BUDGET_CAPS = (
     "max_turns",
     "step_budget",

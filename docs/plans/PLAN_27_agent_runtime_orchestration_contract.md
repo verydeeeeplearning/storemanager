@@ -1068,6 +1068,8 @@ Expected: SPEC, PLAN_01/06/11 and tests contain the handoff/replay contract.
 
 > ✅ Status (2026-06-25): GREEN. `test/unit/kernel/test_subagent_runtime_manifest.py` verifies leaf R1 cap/write-tool approval, parent `BudgetLedger` debit, and VFS→OKF/State propose boundary.
 
+> **2026-10-07 PLAN_70 개정.** 아래 Step 3의 `BudgetLedger`와 Step 4의 'leaf subagent default max tier is R1', 'write tools require explicit manifest entry and parent approval policy', 'all child model/tool calls debit parent `BudgetLedger`' 규칙을 코드로 재던 `authorize_subagent_tool`, `debit_parent_ledger`, `BudgetLedger` 포트(`src/domain/interfaces/ports/state_runtime.py`)는 `src/` 호출처가 없어 삭제했고, 이를 재던 `test_subagent_runtime_manifest.py`의 두 시험(`test_leaf_subagent_cannot_receive_write_tools`, `test_subagent_budget_debits_parent_ledger`)도 함께 지웠다. 위 GREEN 표기는 이 규칙들에 대해서는 더 이상 사실이 아니다. 남은 것은 VFS→OKF/State propose 경계(`plan_memory_egress`)와 `FailureEnvelope`다. 실제 하위 작업(MON-03 dossier child)이 부모 run의 identity, 정책, 예산 한도에 묶이는 것과 `tools=[]`로 생성되는 것은 `test/security/test_run_context_authority.py`가 지킨다. `max_subagents`는 정책에서 복원되지만 집행 코드가 없다(열린 항목).
+
 **Files:**
 - Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
 - Modify: `docs/plans/PLAN_01_foundation.md`
@@ -1362,6 +1364,8 @@ PLAN_33 §0 위임표가 아래를 PLAN_27 소유로 라우팅한다: **런타�
 ### CS-1 — 무진전/오실레이션 정지 조건 (NO_PROGRESS / STALLED)
 
 현재 정지 강제(`budget.py::evaluate_budget`)는 turn/step/token/cost/wall-clock 5종 한도만 본다. L1 정지 3중(반복/무진전/예산) 중 **무진전·오실레이션 축이 없다**. PLAN_27이 이를 **코드로 강제**한다(외부강제 원칙: 종료/안전은 런타임이 강제하지 프롬프트가 아니다 — SPEC §5.1).
+
+> **2026-10-07 PLAN_70 개정.** `budget.py::evaluate_budget`은 호출자(`capability_tick.py`, `kernel.py`의 `run_agent_loop`)가 PLAN_44 Phase 3에서 삭제된 뒤 `src/` 호출처가 없어 `budget.py`와 함께 삭제했다. 아래 CS-1~CS-5에서 `evaluate_budget`, `BudgetUsage`, `BudgetLedger`에 붙이기로 한 확장(`BudgetUsage` 진전 추적 필드, `evaluate_budget` 분기, `BudgetLedger` 필드)은 적용할 대상 코드가 사라졌다. 무진전 정지의 순수 판정 `progress.detect_no_progress`와 `TerminationReason.NO_PROGRESS`·`STALLED`는 그대로다.
 
 - **정지 사유 입력(계약, ports.py 단일 vocabulary)**: 순수 도메인 함수 `progress.detect_no_progress(history, *, max_repeats, oscillation_window)`가 산출하는 사유를 받는다.
   - `NO_PROGRESS = "no_progress"` — 연속 N턴 동안 run state의 진전 서명(progress signature)이 동일하거나 도구 결과가 동일 에러로 반복.

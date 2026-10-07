@@ -109,7 +109,6 @@ def test_runtime_contract_names_exist():
         "Observation",
         "PolicySnapshotRef",
         "SubagentRuntimeManifest",
-        "BudgetLedger",
         "FailureEnvelope",
         "ObservabilityEnvelope",
         "EvaluatorVersion",
@@ -889,9 +888,13 @@ def test_port_aliases_are_real_types():
 
 
 def test_subagent_lifecycle_contracts_match_plan_27_task_7():
-    """PLAN_31 T0-4: subagent 격리/budget/failure 계약(PLAN_27 §5 Task 7 Step 2/3)."""
+    """PLAN_31 T0-4: subagent 격리/failure 계약(PLAN_27 §5 Task 7 Step 2/3).
+
+    `BudgetLedger` 는 호출처가 없어 2026-10-07 PLAN_70 에서 지웠다(예산 한도는
+    `RunContextResolver` 가 frozen 정책에서 복원하고, 모델 호출 예산은 `ModelBudgetLedger` 가
+    예약·정산한다).
+    """
     assert is_dataclass(ports.SubagentRuntimeManifest)
-    assert is_dataclass(ports.BudgetLedger)
     assert is_dataclass(ports.FailureEnvelope)
     _assert_exact_fields(
         ports.SubagentRuntimeManifest,
@@ -925,19 +928,6 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
         "archive_30d",
         "archive_policy_ref",
     }
-    _assert_exact_fields(
-        ports.BudgetLedger,
-        {
-            "run_id",
-            "max_turns",
-            "step_budget",
-            "token_budget",
-            "wall_clock_deadline",
-            "per_tool_timeout_ms",
-        },
-    )
-    # PLAN_38 domain-3: BudgetLedger는 frozen(불변) — 동시 subagent lost-update 차단.
-    assert ports.BudgetLedger.__dataclass_params__.frozen is True
     _assert_exact_fields(
         ports.FailureEnvelope,
         {

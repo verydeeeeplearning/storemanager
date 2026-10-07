@@ -524,6 +524,8 @@ Phase 1.2 재작성 시 남긴 **docstring 산문**이지 import가 아님).
 (`capability_tick.py:178`·`kernel.py:72`) 모두 Phase 3 삭제 대상이다.
 → Phase 3 후 이 도메인 규칙은 **호출자 0 · 테스트 0**이 된다.
 
+> **2026-10-07 PLAN_70 개정.** 이 절이 세운 `test_budget_evaluation.py`(13건)는 규칙을 호출자 0인 채로 지키는 시험이었고, 호출자가 Phase 3에서 삭제된 뒤에도 `src/` 호출처가 생기지 않아 `budget.py`와 함께 삭제했다. 같은 이유로 `test_budget_ledger_atomic.py`(4건)도 삭제했다. 이 절 아래의 '결합 0' 집계와 신설 센서 누계는 당시 기록으로 남긴다.
+
 새 센서가 고정하는 계약:
 
 | 계약 | 왜 중요한가 |

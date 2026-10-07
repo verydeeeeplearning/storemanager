@@ -92,19 +92,6 @@ class SubagentRuntimeManifest:
 
 
 @dataclass(frozen=True)
-class BudgetLedger:
-    """부모 run의 budget 원장 — frozen(불변). child subagent의 debit는 새 ledger를 반환한다
-    (PLAN_27 §5 Task 7 Step 3 · PLAN_38 domain-3: in-place 변형 제거로 동시 lost-update 차단)."""
-
-    run_id: str
-    max_turns: int
-    step_budget: int
-    token_budget: int
-    wall_clock_deadline: datetime
-    per_tool_timeout_ms: int
-
-
-@dataclass(frozen=True)
 class FailureEnvelope:
     """노드/subagent/outer run 실패의 구조화 rollup (PLAN_27, PLAN_66 RUN-03)."""
 

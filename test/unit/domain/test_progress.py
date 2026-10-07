@@ -1,6 +1,6 @@
 """PLAN_33 P2 — 무진전/오실레이션 감지 순수 도메인 테스트 (non-awaiting, GREEN).
 
-budget.py 테스트와 동급의 순수 결정 함수. 외부 강제 정지(SPEC §5.1)의 빠진 축.
+예산 한도와 동급의 순수 결정 함수. 외부 강제 정지(SPEC §5.1)의 빠진 축.
 """
 
 from src.domain.interfaces.ports import TerminationReason

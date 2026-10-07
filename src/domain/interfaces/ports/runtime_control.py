@@ -34,7 +34,7 @@ class TerminationReason(StrEnum):
     POLICY_DRIFT = "policy_drift"
     VERSION_UNAVAILABLE = "version_unavailable"
     # PLAN_33 (EDD×Loop) L1 정지 3중 중 무진전/오실레이션 축. 값(vocabulary)만 여기 소유 —
-    # 감지 임계·배선은 PLAN_27(정지 강제)·budget.py/progress.py가 소유한다.
+    # 감지 임계·배선은 PLAN_27(정지 강제)·progress.py가 소유한다.
     NO_PROGRESS = "no_progress"  # checker가 N스텝 연속 진전 없음 판정(maker≠checker)
     STALLED = "stalled"  # 동일 state/action 반복(oscillation) 감지
     # PLAN_61 Phase 9.5: 업무 엔진이 완주했는데 **판정을 단정하지 못했다**(M0·M1).

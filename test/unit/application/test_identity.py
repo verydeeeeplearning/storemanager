@@ -1,26 +1,20 @@
-"""RuntimeIdentity 생성·전파 (actor/session/run/version 식별자).
+"""RuntimeIdentity 생성 (actor/session/run/version 식별자).
 
-PLAN: PLAN_01 Phase 3 · 진단 S1. in-memory(DB 불요).
+PLAN: PLAN_01 Phase 3 · 진단 S1 · PLAN_70 Phase 2 C7b. in-memory(DB 불요).
+
+부모 identity 가 하위 에이전트로 전파되는지는 예전에 `application/context.py` 의
+`spawn_subagent` 로 쟀으나, 그 모듈은 호출처가 없어 2026-10-07 PLAN_70 에서 지웠다.
+전파의 실경로 시험은 `test/security/test_run_context_authority.py`(MON-03 자식 작업이
+부모 run 의 identity 에 묶임)와 `test/integration/test_run_context_resolver.py` 다.
 """
-
-from src.application.context import build_context, spawn_subagent
-from src.domain.entities import Actor
-from src.domain.value_objects import Role, TenantId
 
 from test.builders import make_identity
 
 _A = "11111111-1111-1111-1111-111111111111"
 
 
-def _state():
-    actor = Actor(id="actor-1", role=Role.TENANT, tenant_id=TenantId(_A))
-    identity = make_identity(tenant_id=_A, actor_role="tenant")
-    return build_context(actor=actor, identity=identity)
-
-
 def test_runtime_identity_has_required_fields():
-    state = _state()
-    idn = state.identity
+    idn = make_identity(tenant_id=_A, actor_role="tenant")
     # actor/session/run/trace/version 식별자가 모두 채워져 전파 가능해야 함
     for fieldname in (
         "actor_id",
@@ -34,13 +28,3 @@ def test_runtime_identity_has_required_fields():
         "policy_version",
     ):
         assert getattr(idn, fieldname)
-
-
-def test_runtime_identity_propagates_to_subagent():
-    state = _state()
-    sub = spawn_subagent(state)
-    # subagent는 동일 identity(같은 run/trace/tenant)를 carry
-    assert sub.identity == state.identity
-    assert sub.identity.run_id == state.identity.run_id
-    assert sub.identity.tenant_id == _A
-    assert sub.actor == state.actor

@@ -62,8 +62,9 @@ def _factory(gateway: _Gateway, ctx: Any = None) -> GatewayBoundModelFactory:
 def test_unbound_token_budget_blocks_factory_construction() -> None:
     """🚨 예산 없는 run은 모델을 만들 수조차 없다.
 
-    도메인 `evaluate_budget`은 예산 미설정을 **무제한**으로 읽는다. 삭제된
-    `capability_tick`이 그 앞에서 fail-closed 하던 전제를 여기서 되살린다.
+    예산 미설정(0/None)은 **무제한**으로 읽히던 규칙이었다(그 도메인 함수 `evaluate_budget`은
+    2026-10-07 PLAN_70 에서 지웠다). 삭제된 `capability_tick`이 그 앞에서 fail-closed 하던
+    전제를 여기서 되살린다.
     """
     ctx = make_run_context()
     unbudgeted = replace(ctx, control=RuntimeControlKnobs(max_turns=4))

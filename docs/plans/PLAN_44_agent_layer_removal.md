@@ -63,6 +63,8 @@
 | 4 | `subagent.py` 삭제 | **분할** — `debit_parent_ledger`는 예산 원장 규칙 (Phase 3 선결) |
 | 5 | `ports/inner_agent.py` 삭제 | **분할** — 공유 타입 3종을 존치 파일 13개가 쓴다 (Phase 1 A2) |
 
+> **2026-10-07 PLAN_70 개정.** 위 표 4행의 '분할'과 아래 `subagent.py` 분할 표의 판정을 정정한다. `authorize_subagent_tool`은 '삭제'로 처분됐으나 소비자 `agents/mon03_deep_agent.py`만 지워지고 함수는 `src/domain/services/subagent.py`에 남아 있었다. `debit_parent_ledger`는 '존치' 판정이었지만 `src/` 호출처가 0건이고 부르는 곳이 시험 2파일뿐이라 '삭제'로 바꿨고 `BudgetLedger` 포트와 함께 지웠다. 이에 따라 `test/unit/domain/test_budget_ledger_atomic.py`(4건)와, 이 계획이 신설 센서로 세웠던 `test/unit/domain/test_budget_evaluation.py`(13건)도 사라졌다. 후자가 지키던 `evaluate_budget`은 호출자(`capability_tick.py`, `kernel.py`의 `run_agent_loop`)가 Phase 3에서 삭제된 뒤 `src/` 호출처가 없었다. `plan_memory_egress`는 '제품 결정 종속' 판정을 바꾸지 않고 보류로 남겼다. 삭제된 시험이 지키던 보안 불변식은 `test/security/test_run_context_authority.py`와 `test/integration/test_run_context_resolver.py`의 PG 시험 2건이 대신 지킨다.
+
 그리고 Phase 1이 **삭제 전에** 찾아낸 두 개의 구멍:
 
 - **A4** — "outbox 범주는 직접 실행 안 됨"의 가드와 **유일한 센서가 둘 다 삭제 대상 안에** 있었다.
@@ -447,6 +449,8 @@ Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적
 > ⚠️ **A5 (ii) 집계 보정**: `test_budget_ledger_atomic.py` 4건을 "결합 0"으로 셌으나,
 > A5 재검사에 쓴 인라인 패턴에 `services.subagent`가 빠져 있었다. `/tmp/coupling.sh`의
 > 정본 패턴에는 있다. 결론(예산 규칙은 도메인에 존치)은 유효하나 **경로가 하나 더 있다.**
+
+> **2026-10-07 PLAN_70 개정.** 위 표의 `authorize_subagent_tool`은 '삭제', `debit_parent_ledger`의 '존치'는 '삭제'로 정정하고 둘 다 지웠다. `test_subagent_runtime_manifest.py`의 3건 중 2건(`test_leaf_subagent_cannot_receive_write_tools`, `test_subagent_budget_debits_parent_ledger`)을 지우고 `plan_memory_egress` 시험 1건이 남는다. 자세한 사유와 대체 시험은 이 문서 4행 아래 개정 문단에 있다.
 
 #### 📦 이동 필요 — `DecideResult`
 

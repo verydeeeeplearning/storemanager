@@ -1,6 +1,6 @@
 """무진전/오실레이션 감지 — 순수 도메인 (PLAN_33 P2 · Loop Engineering 정지 3중).
 
-budget.py는 turn/step/token/cost/wall-clock(예산축)만 강제한다. 이 모듈은 정지 3중의 빠진 축인
+예산 한도는 turn/step/token/cost/wall-clock(예산축)만 강제한다. 이 모듈은 정지 3중의 빠진 축인
 **무진전(no-progress)·오실레이션(oscillation)**을 보완한다. 종료는 프롬프트가 아니라 이 판정으로
 외부 강제한다(SPEC §5.1). 상태머신 CAS 전이 배선은 PLAN_27이 소유 — 여기는 순수 판정만 한다.
 

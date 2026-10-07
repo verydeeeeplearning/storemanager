@@ -70,7 +70,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | `ModelGatewayPort.embed()` + `EmbeddingResult` | OKF embedding egress도 privacy/provider/budget gateway 경계 경유 | PLAN_27 Task 4 · PLAN_32 |
 | `PolicySnapshot.embedding_provider/embedding_model` + `ModelRequest.model_route` | frozen NVIDIA text identity와 별도 embedding route를 정책 snapshot·budget 원장에 결박 | PLAN_39 M0.2 |
 | `ModelRequest.purpose` = shared `ModelPurpose` + PLAN_40 phase2 purposes | catalog와 model egress 목적의 중복 Literal drift 차단 | PLAN_40 WP1 |
-| `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
+| `SubagentRuntimeManifest`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
 
 이 테스트들은 `ports` 패키지 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
 
@@ -97,7 +97,6 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | 검증 대상 | 계약 변경 | 근거 |
 |---|---|---|
 | `ports.DeliveryResult`·`Actor`·`PendingWrite` | `Any` 자리표시자 → 실제 도메인 타입(DeliveryResult=런타임 import, Actor/PendingWrite=TYPE_CHECKING). `test_port_aliases_are_real_types` sentinel | 감사 F-K |
-| `ports.BudgetLedger` | `@dataclass` → `@dataclass(frozen=True)`(불변). `__dataclass_params__.frozen` sentinel + `debit_parent_ledger`가 새 ledger 반환(순수) | 감사 domain-3 |
 | `ports.AuditSink` | 신규 `@runtime_checkable Protocol`(`record(entry)`). ModelGateway durable audit seam(인메모리 list 보완). names sentinel + `hasattr(record)` | 감사 infra-api-observ-deploy-8 |
 | `ports.SensorPort`·`RunContext`·`Observation` + `RuntimeState.capability` | F-D /tick 실배선 기질: ClaimedRun→RunContext 하이드레이션. SensorPort(observe)·RunContext(identity·policy·control·capability)·Observation DTO 신규, RuntimeState에 `capability` default 필드. `test_fd2_run_context_substrate_contracts` sentinel | 감사 F-D Phase 4(F-D-2) |
 | `ports.ApprovalDecisionReader` | 신규 `@runtime_checkable Protocol`(`decision_for_run(run_id, scope)->str|None`). HITL durable resume tri-state 신호('yes'/'no'/None) — 거부 run terminal화로 park starvation 차단. names sentinel + `hasattr(decision_for_run)` | 감사 F-D Phase 6(F-D-3·INV-3) |
@@ -395,7 +394,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 |---|---|---|
 | P1 도메인·포트 | `test/unit/domain/test_entities.py`·`test_value_objects.py`·`test_write_path.py`·`test_runtime_contracts.py` | — |
 | P2 State/RLS | `test/integration/test_rls_isolation.py`·`test_composite_fk.py` · `test/security/test_cross_tenant.py`·`test_jwt_rls.py` | integration/security |
-| P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_privilege_escalation.py` · `test/security/test_run_context_authority.py` · ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수) | security |
+| P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_run_context_authority.py` · ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수) | security |
 | P4 Kernel/HITL | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
 | P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py` | security |
 | P6 Outbox | `test/integration/test_outbox_idempotency.py`·`test_outbox_retry.py`·`test_approval_outbox_atomicity.py`·`test_async_identity_handoff.py` | integration |
