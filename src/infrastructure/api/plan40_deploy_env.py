@@ -8,7 +8,7 @@
 `503 feature_disabled` 를 받고 화면에는 *"준비 중"* 으로 그려진다 — 장애로
 보이지 않아서 아무도 신고하지 않는다.
 
-🔒 **어휘의 출처는 하나다.** 워크플로 bash 가 23개 이름을 다시 적으면 목록이 둘이
+🔒 **어휘의 출처는 하나다.** 워크플로 bash 가 이름을 다시 적으면 목록이 둘이
 되고, 플래그를 추가할 때 한쪽만 바뀐다. 그래서 배포는 `feature_flags.py` 를 그대로
 읽는 이 모듈을 **호출**한다(`python -m ...`) — `executable_digest` 와 같은 방식이다.
 
@@ -18,6 +18,9 @@ fail-closed 로 같지만, 배포된 상태를 워크플로만 보고 **설명�
 
 🔒 **빈 값은 '전부 끄기'가 아니다.** 미설정과 구분되지 않기 때문이다. 전부 끄려면
 `none` 이라고 **말해야** 한다 — 침묵이 동작이 되는 것을 막는다.
+
+PLAN_70 Phase 2 에서 외부 커넥터 플래그 7개와 그 배포 변수(`PLAN40_ENABLED_CONNECTOR_FLAGS`)를
+지웠다. 게이트하는 코드가 없어 켜도 아무 일이 없었고, 배포 목록은 제품 플래그 하나만 남는다.
 
 러너에는 의존성이 설치돼 있지 않다. 여기서 stdlib 밖을 import 하면 배포 검증
 step 이 그 자리에서 죽는다.
@@ -29,43 +32,34 @@ import os
 import sys
 from collections.abc import Iterable, Mapping
 
-from src.infrastructure.api.feature_flags import (
-    PLAN40_CONNECTOR_FLAGS,
-    PLAN40_FEATURE_FLAGS,
-)
+from src.infrastructure.api.feature_flags import PLAN40_FEATURE_FLAGS
 
 #: 전부 끄겠다는 **명시적** 표명. 빈 문자열은 받지 않는다.
 DISABLE_ALL = "none"
 
 PRODUCT_ENV_VAR = "PLAN40_ENABLED_FEATURE_FLAGS"
-CONNECTOR_ENV_VAR = "PLAN40_ENABLED_CONNECTOR_FLAGS"
 
 
 class Plan40DeployEnvError(ValueError):
     """배포 플래그 선언이 검토된 어휘와 맞지 않는다."""
 
 
-def render_plan40_runtime_env(*, products: str, connectors: str) -> str:
-    """켤 플래그 목록 둘을 받아 `NAME=true|NAME=false` 조각을 만든다.
+def render_plan40_runtime_env(*, products: str) -> str:
+    """켤 플래그 목록을 받아 `NAME=true|NAME=false` 조각을 만든다.
 
     반환 문자열은 `gcloud run deploy --set-env-vars "^|^..."` 의 `|` 구분자 계약을
     따르는 단일 라인이며, 이름 순으로 정렬돼 있어 배포 diff 를 읽을 수 있다.
     """
 
-    enabled = _select(products, PLAN40_FEATURE_FLAGS, tier="product") | _select(
-        connectors, PLAN40_CONNECTOR_FLAGS, tier="connector"
-    )
-    names = sorted(PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS)
+    enabled = _select(products)
+    names = sorted(PLAN40_FEATURE_FLAGS)
     return "|".join(f"{name}={'true' if name in enabled else 'false'}" for name in names)
 
 
 def render_from_env(env: Mapping[str, str]) -> str:
-    """배포 워크플로가 넘긴 두 변수에서 조각을 만든다."""
+    """배포 워크플로가 넘긴 변수에서 조각을 만든다."""
 
-    return render_plan40_runtime_env(
-        products=_require(env, PRODUCT_ENV_VAR),
-        connectors=_require(env, CONNECTOR_ENV_VAR),
-    )
+    return render_plan40_runtime_env(products=_require(env, PRODUCT_ENV_VAR))
 
 
 def _require(env: Mapping[str, str], name: str) -> str:
@@ -77,14 +71,11 @@ def _require(env: Mapping[str, str], name: str) -> str:
     return value
 
 
-def _select(raw: str, vocabulary: frozenset[str], *, tier: str) -> frozenset[str]:
-    other = "connector" if tier == "product" else "product"
-    foreign = PLAN40_CONNECTOR_FLAGS if tier == "product" else PLAN40_FEATURE_FLAGS
-
+def _select(raw: str) -> frozenset[str]:
     value = raw.strip()
     if not value:
         raise Plan40DeployEnvError(
-            f"{tier} flag list is empty; use '{DISABLE_ALL}' to disable every {tier} flag"
+            f"product flag list is empty; use '{DISABLE_ALL}' to disable every product flag"
         )
     if value == DISABLE_ALL:
         return frozenset()
@@ -93,17 +84,14 @@ def _select(raw: str, vocabulary: frozenset[str], *, tier: str) -> frozenset[str
     for token in value.split(","):
         name = token.strip()
         if not name:
-            raise Plan40DeployEnvError(f"{tier} flag list contains an empty entry: {raw!r}")
-        if name in foreign:
+            raise Plan40DeployEnvError(f"product flag list contains an empty entry: {raw!r}")
+        if name not in PLAN40_FEATURE_FLAGS:
             raise Plan40DeployEnvError(
-                f"{name} is a {other} flag and cannot be enabled through the {tier} list"
-            )
-        if name not in vocabulary:
-            raise Plan40DeployEnvError(
-                f"{name} is not a known {tier} flag; expected one of {_render(vocabulary)}"
+                f"{name} is not a known product flag; "
+                f"expected one of {_render(PLAN40_FEATURE_FLAGS)}"
             )
         if name in selected:
-            raise Plan40DeployEnvError(f"{name} is listed twice in the {tier} flag list")
+            raise Plan40DeployEnvError(f"{name} is listed twice in the product flag list")
         selected.add(name)
     return frozenset(selected)
 

@@ -178,7 +178,6 @@ def test_bootstrap_sets_complete_github_environment_without_secret_values() -> N
         "RUNTIME_LIVE_DEPENDENCY_PROBES_JSON",
         # PLAN_49 M6.1 — 플래그가 배포 계약 밖에 있으면 배포 후 32개 라우트가 503이다(D-1).
         "PLAN40_ENABLED_FEATURE_FLAGS",
-        "PLAN40_ENABLED_CONNECTOR_FLAGS",
         "RUNTIME_ARTIFACTS_JSON",
         "RUNTIME_BASELINE_ROUTES_JSON",
     }

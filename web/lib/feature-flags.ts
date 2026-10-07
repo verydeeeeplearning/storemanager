@@ -14,7 +14,7 @@
  */
 
 /**
- * 백엔드 `PLAN40_FEATURE_FLAGS` ∪ `PLAN40_CONNECTOR_FLAGS` 의 웹측 사본.
+ * 백엔드 `PLAN40_FEATURE_FLAGS` 의 웹측 사본.
  *
  * 🔒 **allowlist 다.** upstream 이 준 문자열을 검증 없이 통과시키면 게이트 응답이
  *    임의 텍스트를 화면까지 실어 나르는 통로가 된다. 여기 없는 이름은 버린다.
@@ -40,13 +40,6 @@ export const PLAN40_FLAGS = [
   'F08_CUSTOMER_CASES',
   'F09_INCIDENTS',
   'F10_CAMPAIGN_OPPORTUNITIES',
-  'CONNECTOR_POS_READ',
-  'CONNECTOR_GOOGLE_REVIEW_READ',
-  'CONNECTOR_GOOGLE_REPLY_WRITE',
-  'CONNECTOR_KAKAO_EMPLOYEE_NOTIFY',
-  'CONNECTOR_KAKAO_CAMPAIGN_WRITE',
-  'CONNECTOR_SUPPLIER_ORDER_WRITE',
-  'CONNECTOR_INCIDENT_CONTACT_WRITE',
 ] as const;
 
 export type Plan40Flag = (typeof PLAN40_FLAGS)[number];

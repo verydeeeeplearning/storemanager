@@ -165,20 +165,14 @@ def test_the_joined_staff_gets_a_tenant_scoped_identity() -> None:
     )
 
 
-def test_connector_flags_stay_off() -> None:
-    """🔒 외부 쓰기의 관문은 로컬에서도 열지 않는다.
-
-    화면을 막고 있는 것은 제품 플래그다. 커넥터 플래그(카카오 발송·발주 전송 등)까지
-    켜면 "화면 보려고 켠 스위치"가 바깥으로 나가는 문을 함께 연다.
-    """
-    from src.infrastructure.api.feature_flags import PLAN40_CONNECTOR_FLAGS, PLAN40_FEATURE_FLAGS
+def test_every_product_flag_is_on_locally() -> None:
+    """화면을 막고 있는 것은 제품 플래그다 — 로컬에서는 전부 켜져 있어야 화면이 뜬다."""
+    from src.infrastructure.api.feature_flags import PLAN40_FEATURE_FLAGS
 
     module = _load()
     flags = module.build_local_dev_feature_flags()
 
-    assert PLAN40_CONNECTOR_FLAGS, "커넥터 플래그 목록이 비었다 — 검사가 공허해졌다"
-    for name in PLAN40_CONNECTOR_FLAGS:
-        assert flags.enabled(name) is False, f"{name} 이 켜져 있다"
+    assert PLAN40_FEATURE_FLAGS, "제품 플래그 목록이 비었다 — 검사가 공허해졌다"
     for name in PLAN40_FEATURE_FLAGS:
         assert flags.enabled(name) is True, f"{name} 이 꺼져 있어 화면이 준비 중으로 뜬다"
 

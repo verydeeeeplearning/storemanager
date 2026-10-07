@@ -96,10 +96,6 @@ UNDERIVABLE: dict[str, str] = {
         "어떤 기능을 켤지는 제품 결정이다. 어휘 정본은 `feature_flags.py` 이고 여기서는 "
         "켤 것만 고른다. 미설정은 false 로 접혀 BFF 라우트가 503 이 된다."
     ),
-    "PLAN40_ENABLED_CONNECTOR_FLAGS": (
-        "위와 같다. 외부 커넥터를 켜는 목록이며, 어느 것을 켤지는 계약과 검토에 달려 "
-        "있어 Terraform 출력에서 파생되지 않는다."
-    ),
     "OUTBOX_DISPATCH_ENDPOINT": (
         "worker 서비스 URL 에서 파생되는데, 그 서비스가 아직 Ready 가 아니라 URL 이 "
         "비어 있다. worker 가 뜬 뒤 다시 돌리면 이 표에서 내려간다."

@@ -2,30 +2,29 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 from src.infrastructure.api.feature_flags import (
-    PLAN40_CONNECTOR_FLAGS,
-    PLAN40_FEATURE_FLAGS,
     Plan40FeatureFlags,
     required_plan40_flag,
 )
 from src.infrastructure.api.main import create_app
 
 
-def test_flag_snapshot_is_fail_closed_and_keeps_connectors_independent() -> None:
+def test_flag_snapshot_is_fail_closed_and_ignores_retired_connector_names() -> None:
     flags = Plan40FeatureFlags.from_env(
         {
             "F08_CUSTOMER_CASES": "true",
-            "CONNECTOR_GOOGLE_REVIEW_READ": "1",
-            "CONNECTOR_GOOGLE_REPLY_WRITE": "false",
             "F09_INCIDENTS": "unexpected",
+            # 🔒 PLAN_70 Phase 2 에서 커넥터 플래그 어휘를 지웠다. 옛 이름이 환경에 남아 있어도
+            #    어휘 밖의 이름이므로 켜지지 않는다.
+            "CONNECTOR_GOOGLE_REVIEW_READ": "1",
+            "CONNECTOR_KAKAO_EMPLOYEE_NOTIFY": "true",
         }
     )
 
     assert flags.enabled("F08_CUSTOMER_CASES") is True
-    assert flags.enabled("CONNECTOR_GOOGLE_REVIEW_READ") is True
-    assert flags.enabled("CONNECTOR_GOOGLE_REPLY_WRITE") is False
     assert flags.enabled("F09_INCIDENTS") is False
+    assert flags.enabled("CONNECTOR_GOOGLE_REVIEW_READ") is False
+    assert flags.enabled("CONNECTOR_KAKAO_EMPLOYEE_NOTIFY") is False
     assert flags.enabled("UNKNOWN_FLAG") is False
-    assert PLAN40_FEATURE_FLAGS.isdisjoint(PLAN40_CONNECTOR_FLAGS)
 
 
 def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback() -> None:

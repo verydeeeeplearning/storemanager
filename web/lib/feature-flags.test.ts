@@ -30,19 +30,23 @@ function frozensetOf(name: string): string[] {
 
 describe('PLAN_40 기능 플래그 어휘', () => {
   const feature = frozensetOf('PLAN40_FEATURE_FLAGS');
-  const connector = frozensetOf('PLAN40_CONNECTOR_FLAGS');
 
   it('정본 추출 자체가 비어 있지 않다', () => {
     // 🔒 추출이 0건이면 아래 부분집합 단언이 **전부 공허하게 통과**한다.
     expect(feature.length).toBeGreaterThanOrEqual(10);
-    expect(connector.length).toBeGreaterThanOrEqual(5);
     // positive control — 정본에 확실히 있는 이름이 실제로 잡혔는지.
     expect(feature).toContain('F03_SCHEDULE_CYCLES');
-    expect(connector).toContain('CONNECTOR_POS_READ');
   });
 
   it('웹 사본이 정본과 정확히 일치한다', () => {
-    expect([...PLAN40_FLAGS].sort()).toEqual([...feature, ...connector].sort());
+    expect([...PLAN40_FLAGS].sort()).toEqual([...feature].sort());
+  });
+
+  it('폐기한 커넥터 플래그 이름은 어휘 밖이다', () => {
+    // PLAN_70 Phase 2 에서 커넥터 플래그 7개를 지웠다. 소비하는 코드가 없었다.
+    expect(isPlan40Flag('CONNECTOR_POS_READ')).toBe(false);
+    expect(isPlan40Flag('CONNECTOR_KAKAO_EMPLOYEE_NOTIFY')).toBe(false);
+    expect(PLAN40_FLAGS.some((flag) => flag.startsWith('CONNECTOR_'))).toBe(false);
   });
 
   it('정본에 없는 이름은 플래그가 아니다', () => {

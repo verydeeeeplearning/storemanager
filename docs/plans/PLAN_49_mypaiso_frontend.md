@@ -601,7 +601,7 @@ entitlements 10개를 전부 `UNLOCKED` 로 만든 뒤 — `/store` 에 링크 *
 
 | 조각 | 역할 |
 |---|---|
-| `vars.PLAN40_ENABLED_FEATURE_FLAGS` · `vars.PLAN40_ENABLED_CONNECTOR_FLAGS` | protected `production` environment 의 검토된 값. 계층이 둘로 갈려 있다 |
+| `vars.PLAN40_ENABLED_FEATURE_FLAGS` · `vars.PLAN40_ENABLED_CONNECTOR_FLAGS` | protected `production` environment 의 검토된 값. 계층이 둘로 갈려 있다 (PLAN_70 Phase 2에서 커넥터 변수 `PLAN40_ENABLED_CONNECTOR_FLAGS` 제거, 필요하면 git 이력에서 복원) |
 | `src/infrastructure/api/plan40_deploy_env.py` | `feature_flags.py` 를 읽어 23개를 `NAME=true\|NAME=false` 로 렌더 |
 | `backend-deploy.yml` 검증 step | `python -m …plan40_deploy_env` → `$GITHUB_ENV` → rollout 의 `runtime_env` |
 | `deploy/gcp/{production.env.example,bootstrap-production.sh}` | 운영자가 콘솔에서 손으로 넣지 않도록 vars 발행 경로에 편입 |

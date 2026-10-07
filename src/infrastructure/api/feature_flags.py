@@ -6,6 +6,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+# PLAN_70 Phase 2: 외부 커넥터 플래그 7개(`CONNECTOR_*`)는 이 어휘에서 지웠다. 켜도 게이트하는
+# 라우트나 기능이 없었다. 커넥터를 구현하는 날에는 소비 지점과 함께 안전 어휘를 새로 만든다.
 PLAN40_FEATURE_FLAGS = frozenset(
     {
         "MANAGER_CASES_READ",
@@ -32,18 +34,6 @@ PLAN40_FEATURE_FLAGS = frozenset(
     }
 )
 
-PLAN40_CONNECTOR_FLAGS = frozenset(
-    {
-        "CONNECTOR_POS_READ",
-        "CONNECTOR_GOOGLE_REVIEW_READ",
-        "CONNECTOR_GOOGLE_REPLY_WRITE",
-        "CONNECTOR_KAKAO_EMPLOYEE_NOTIFY",
-        "CONNECTOR_KAKAO_CAMPAIGN_WRITE",
-        "CONNECTOR_SUPPLIER_ORDER_WRITE",
-        "CONNECTOR_INCIDENT_CONTACT_WRITE",
-    }
-)
-
 _TRUE = frozenset({"1", "true", "on"})
 _FALSE = frozenset({"", "0", "false", "off"})
 _DOSSIER_CREATE_RE = re.compile(r"^/v1/grants/[^/]+/dossiers/?$")
@@ -64,11 +54,10 @@ class Plan40FeatureFlags:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Plan40FeatureFlags:
-        names = PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS
-        return cls({name: _parse_bool(env.get(name)) for name in names})
+        return cls({name: _parse_bool(env.get(name)) for name in PLAN40_FEATURE_FLAGS})
 
     def enabled(self, name: str) -> bool:
-        if name not in PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS:
+        if name not in PLAN40_FEATURE_FLAGS:
             return False
         return self.values.get(name) is True
 
@@ -190,7 +179,6 @@ def _parse_bool(value: str | None) -> bool:
 
 
 __all__ = [
-    "PLAN40_CONNECTOR_FLAGS",
     "PLAN40_FEATURE_FLAGS",
     "Plan40FeatureFlags",
     "required_plan40_flag",

@@ -25,7 +25,6 @@ from pathlib import Path
 
 import pytest
 from src.infrastructure.api.feature_flags import (
-    PLAN40_CONNECTOR_FLAGS,
     PLAN40_FEATURE_FLAGS,
     Plan40FeatureFlags,
 )
@@ -37,8 +36,6 @@ from src.infrastructure.api.plan40_deploy_env import (
 WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 BOOTSTRAP = Path("deploy/gcp/bootstrap-production.sh")
 PRODUCTION_ENV_EXAMPLE = Path("deploy/gcp/production.env.example")
-
-_ALL_FLAGS = PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS
 
 
 def _source() -> str:
@@ -53,18 +50,16 @@ def _parse(block: str) -> dict[str, str]:
 def test_the_vocabulary_is_not_empty() -> None:
     """열거가 0건이면 아래 전부가 **공허하게** 통과한다."""
     assert len(PLAN40_FEATURE_FLAGS) >= 10
-    assert len(PLAN40_CONNECTOR_FLAGS) >= 5
-    assert PLAN40_FEATURE_FLAGS.isdisjoint(PLAN40_CONNECTOR_FLAGS)
 
 
 def test_every_known_flag_is_declared_explicitly() -> None:
-    """23개 전부가 나와야 한다 — 빠진 이름은 배포 후 조용히 `False` 다.
+    """어휘 전부가 나와야 한다 — 빠진 이름은 배포 후 조용히 `False` 다.
 
     `--set-env-vars` 는 env 집합을 **통째로 교체**하므로, 여기 없는 이름은
     Cloud Run 에서 아예 사라진다. 그래서 끄는 것도 `=false` 로 **명시**한다.
     """
-    block = render_plan40_runtime_env(products="none", connectors="none")
-    assert set(_parse(block)) == _ALL_FLAGS
+    block = render_plan40_runtime_env(products="none")
+    assert set(_parse(block)) == PLAN40_FEATURE_FLAGS
 
 
 def test_the_rendered_block_round_trips_through_the_runtime_parser() -> None:
@@ -74,18 +69,17 @@ def test_the_rendered_block_round_trips_through_the_runtime_parser() -> None:
     **실제 게이트를 여는지**를 묻는다.
     """
     products = sorted(PLAN40_FEATURE_FLAGS)[:3]
-    connectors = sorted(PLAN40_CONNECTOR_FLAGS)[:1]
-    block = render_plan40_runtime_env(products=",".join(products), connectors=",".join(connectors))
+    block = render_plan40_runtime_env(products=",".join(products))
 
     flags = Plan40FeatureFlags.from_env(_parse(block))
-    enabled = {name for name in _ALL_FLAGS if flags.enabled(name)}
-    assert enabled == set(products) | set(connectors)
+    enabled = {name for name in PLAN40_FEATURE_FLAGS if flags.enabled(name)}
+    assert enabled == set(products)
 
 
 def test_none_disables_every_flag_through_the_real_parser() -> None:
-    block = render_plan40_runtime_env(products="none", connectors="none")
+    block = render_plan40_runtime_env(products="none")
     flags = Plan40FeatureFlags.from_env(_parse(block))
-    assert not any(flags.enabled(name) for name in _ALL_FLAGS)
+    assert not any(flags.enabled(name) for name in PLAN40_FEATURE_FLAGS)
 
 
 def _declared_posture(name: str) -> str:
@@ -107,37 +101,18 @@ def test_the_reviewed_production_posture_round_trips() -> None:
     이제 **파일을 읽는다.** 예시가 곧 주장이고, 주장이 바뀌면 여기가 그 변화를 본다.
     """
     products = _declared_posture("PLAN40_ENABLED_FEATURE_FLAGS")
-    connectors = _declared_posture("PLAN40_ENABLED_CONNECTOR_FLAGS")
 
     # 양성 대조 — 빈 값이면 아래 비교가 공허해진다(렌더러도 빈 값을 거부하지만 명시한다).
-    assert products and connectors, "배포 예시의 자세가 비었다 — 읽을 것이 없다"
+    assert products, "배포 예시의 자세가 비었다 — 읽을 것이 없다"
 
-    block = render_plan40_runtime_env(products=products, connectors=connectors)
+    block = render_plan40_runtime_env(products=products)
     flags = Plan40FeatureFlags.from_env(_parse(block))
-    enabled = {name for name in _ALL_FLAGS if flags.enabled(name)}
+    enabled = {name for name in PLAN40_FEATURE_FLAGS if flags.enabled(name)}
 
     expected = set() if products == "none" else set(products.split(","))
-    if connectors != "none":
-        expected |= set(connectors.split(","))
     assert enabled == expected, (
         f"배포 예시가 켜라고 한 것({sorted(expected)})과 런타임이 켜는 것"
         f"({sorted(enabled)})이 다르다"
-    )
-
-
-def test_no_outbound_connector_is_open_in_the_reviewed_posture() -> None:
-    """🔒 **커넥터는 전부 닫혀 있어야 한다** — 하나라도 열리면 실제 고객·직원에게 나간다.
-
-    각 커넥터는 자기 사업 검토(카카오 채널·템플릿 심사, POS 배선)를 통과해야 한다.
-    특히 `CONNECTOR_KAKAO_EMPLOYEE_NOTIFY` 는 방금 만든 알림 채널 정책
-    (`notification_channel_policy`)이 지키는 바로 그 경로이고, 그 정책 뒤의
-    카카오 알림톡 드라이버는 PLAN_70 Phase 2 에서 지웠다(실 send 는 한 번도 구현되지 않았다).
-    배포에서 열어도 발신 경로가 없다.
-    """
-    assert _declared_posture("PLAN40_ENABLED_CONNECTOR_FLAGS") == "none", (
-        "커넥터가 배포 예시에서 열렸다. 해당 커넥터의 사업 검토가 끝났는지, 그리고 "
-        "대응 드라이버가 실제로 구현됐는지 확인하고 이 단언을 갱신하라 — 지금 문구는 "
-        "'외부로 나가는 것이 없다' 를 보증한다."
     )
 
 
@@ -171,20 +146,18 @@ def test_f09_rides_in_the_posture_only_because_runbook_execution_is_db_locked() 
 def test_an_unknown_flag_name_is_rejected() -> None:
     """오타는 **조용한 no-op** 이 되면 안 된다 — 그게 D-1 과 같은 실패 모양이다."""
     with pytest.raises(Plan40DeployEnvError, match="F05_MARGIN_GAURD"):
-        render_plan40_runtime_env(products="F05_MARGIN_GAURD", connectors="none")
+        render_plan40_runtime_env(products="F05_MARGIN_GAURD")
 
 
-def test_a_connector_cannot_ride_in_the_product_list() -> None:
-    """계층 혼동은 오류다 — 외부 write 커넥터가 제품 목록으로 새어 들어오면 안 된다."""
-    connector = sorted(PLAN40_CONNECTOR_FLAGS)[0]
-    with pytest.raises(Plan40DeployEnvError, match="connector"):
-        render_plan40_runtime_env(products=connector, connectors="none")
+def test_a_retired_connector_flag_name_is_unknown() -> None:
+    """🔒 폐기한 커넥터 플래그 이름은 오타와 같다 — 어휘에 없으므로 켤 수 없다.
 
-
-def test_a_product_flag_cannot_ride_in_the_connector_list() -> None:
-    product = sorted(PLAN40_FEATURE_FLAGS)[0]
-    with pytest.raises(Plan40DeployEnvError, match="product"):
-        render_plan40_runtime_env(products="none", connectors=product)
+    PLAN_70 Phase 2 에서 커넥터 플래그 7개를 어휘에서 지웠다. 소비하는 코드가 한 곳도
+    없어서 `=true` 로 켜도 아무 일이 일어나지 않았다. 배포 목록에 옛 이름이 남아 있으면
+    조용히 무시되는 대신 배포 첫 단계에서 거부돼야 한다.
+    """
+    with pytest.raises(Plan40DeployEnvError, match="not a known"):
+        render_plan40_runtime_env(products="CONNECTOR_POS_READ")
 
 
 @pytest.mark.parametrize(
@@ -195,20 +168,18 @@ def test_a_product_flag_cannot_ride_in_the_connector_list() -> None:
 def test_malformed_lists_are_rejected(products: str) -> None:
     """빈 값은 '전부 끄기'가 아니다 — 미설정과 구분되지 않으므로 `none` 을 요구한다."""
     with pytest.raises(Plan40DeployEnvError):
-        render_plan40_runtime_env(products=products, connectors="none")
+        render_plan40_runtime_env(products=products)
 
 
 def test_the_block_is_single_line_and_delimiter_safe() -> None:
     """`^|^` 구분자 계약을 깨면 Cloud Run 이 env 를 통째로 잘못 자른다."""
-    block = render_plan40_runtime_env(
-        products=",".join(sorted(PLAN40_FEATURE_FLAGS)), connectors="none"
-    )
+    block = render_plan40_runtime_env(products=",".join(sorted(PLAN40_FEATURE_FLAGS)))
     assert "\n" not in block and "\r" not in block
     segments = block.split("|")
-    assert len(segments) == len(_ALL_FLAGS)
+    assert len(segments) == len(PLAN40_FEATURE_FLAGS)
     for segment in segments:
         name, _, value = segment.partition("=")
-        assert name in _ALL_FLAGS, segment
+        assert name in PLAN40_FEATURE_FLAGS, segment
         assert value in {"true", "false"}, segment
     assert segments == sorted(segments), "결정론적 순서여야 diff 가 읽힌다"
 
@@ -218,11 +189,10 @@ def test_the_deploy_workflow_carries_the_flag_block_into_runtime_env() -> None:
     source = _source()
 
     assert "PLAN40_ENABLED_FEATURE_FLAGS: ${{ vars.PLAN40_ENABLED_FEATURE_FLAGS }}" in source
-    assert "PLAN40_ENABLED_CONNECTOR_FLAGS: ${{ vars.PLAN40_ENABLED_CONNECTOR_FLAGS }}" in source
+    assert "PLAN40_ENABLED_CONNECTOR_FLAGS" not in source, "폐기한 커넥터 변수가 워크플로에 남았다"
 
     required = source.split("for name in ", 1)[1].split("; do", 1)[0]
     assert "PLAN40_ENABLED_FEATURE_FLAGS" in required
-    assert "PLAN40_ENABLED_CONNECTOR_FLAGS" in required
 
     assert "python -m src.infrastructure.api.plan40_deploy_env" in source
     assert "PLAN40_RUNTIME_ENV=" in source
@@ -243,9 +213,9 @@ def test_the_flag_block_is_rendered_before_the_rollout_consumes_it() -> None:
 
 
 def test_every_flag_stays_documented_in_the_local_env_template() -> None:
-    """24번째 플래그가 생겨도 `.env.example` 이 따라오는가.
+    """새 플래그가 생겨도 `.env.example` 이 따라오는가.
 
-    `test_env_key_parity.py` 는 AST 로 리터럴 키를 모으는데 이 23개는 frozenset 을
+    `test_env_key_parity.py` 는 AST 로 리터럴 키를 모으는데 이 플래그들은 frozenset 을
     순회하는 `env.get(name)` 이라 **리터럴이 없다** — 그 센서의 사각지대다.
     여기서 어휘를 정본 삼아 문서를 대조한다.
     """
@@ -254,7 +224,9 @@ def test_every_flag_stays_documented_in_the_local_env_template() -> None:
         for line in Path(".env.example").read_text(encoding="utf-8").splitlines()
         if "=" in line and not line.lstrip().startswith("#")
     }
-    assert _ALL_FLAGS <= documented, f"미문서 플래그: {sorted(_ALL_FLAGS - documented)}"
+    assert PLAN40_FEATURE_FLAGS <= documented, (
+        f"미문서 플래그: {sorted(PLAN40_FEATURE_FLAGS - documented)}"
+    )
 
 
 def test_bootstrap_publishes_the_flag_variables() -> None:
@@ -262,6 +234,8 @@ def test_bootstrap_publishes_the_flag_variables() -> None:
     bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
     example = PRODUCTION_ENV_EXAMPLE.read_text(encoding="utf-8")
 
-    for name in ("PLAN40_ENABLED_FEATURE_FLAGS", "PLAN40_ENABLED_CONNECTOR_FLAGS"):
-        assert f"{name}=''" in example or f"{name}='" in example, name
-        assert bootstrap.count(name) >= 3, f"{name}: allowlist·검증·발행 셋 다 필요하다"
+    name = "PLAN40_ENABLED_FEATURE_FLAGS"
+    assert f"{name}=''" in example or f"{name}='" in example, name
+    assert bootstrap.count(name) >= 3, f"{name}: allowlist·검증·발행 셋 다 필요하다"
+    assert "PLAN40_ENABLED_CONNECTOR_FLAGS" not in bootstrap
+    assert "PLAN40_ENABLED_CONNECTOR_FLAGS" not in example
