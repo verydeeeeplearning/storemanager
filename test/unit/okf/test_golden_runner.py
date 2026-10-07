@@ -9,7 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.domain.services.golden_runner import GoldenDoc, run_golden_metrics
-from src.infrastructure.okf.golden_loader import load_golden_dir
+
+from test.support.golden_loader import load_golden_dir
 
 _GOLDEN_DIR = Path(__file__).resolve().parents[2] / "data" / "golden"
 

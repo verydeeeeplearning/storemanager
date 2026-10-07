@@ -143,7 +143,7 @@ P3: Tier 4(부가세·소득세) 선적재 — MON-01 Phase 2 노출 대기
   **composition ingest_law**(fetch→map→AgeOKFAdapter.upsert law_common).
 - ✅ **라이브 e2e 적재**(`test_law_ingest_live.py`): 실 법제처→실 OpenAI 임베딩→kp-db law_common→검색
   회수, **근로기준법 8조문 실적재 PASS**(richness-first). skip-if-no-key.
-- ✅ **golden 러너**(`golden_runner.py`+`golden_loader.py`+`test/data/golden/` 6형태 JSON): 형태별
+- ✅ **golden 러너**(`golden_runner.py`+`golden_loader.py`+`test/data/golden/` 6형태 JSON): 형태별 (2026-10-07 PLAN_70 B5: `golden_loader.py` 는 `test/support/` 로 옮겼다)
   결정론 baseline + **영구 held-out 분리**(L5). PLAN_32A P0 충족.
 - ✅ **pgcrypto at-rest**(`okf/at_rest.py`, A10): pgp_sym 암복호·`okf_source_audit` 암호화 컬럼·
   잘못된 키 실패·멱등. **경계: 검색 chunk=평문(LightRAG·DB-level 암호화 영역), 비검색 민감 원본=

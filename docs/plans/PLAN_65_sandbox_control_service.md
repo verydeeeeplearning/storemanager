@@ -77,7 +77,7 @@
 - 🔴 원장이 없으면 멱등성이 없다. 재시도가 두 번째 실행을 만든다.
 
 🔴 **2026-09-06 정정 — 내구 원장(PG)은 Phase 3 으로 옮겼다.** 이 단계가 만든 것은 포트와
-`InMemorySandboxControlLedger` 이고, 그것은 인스턴스가 둘이면 원장도 둘이라 멱등성이
+`InMemorySandboxControlLedger` 이고, 그것은 인스턴스가 둘이면 원장도 둘이라 멱등성이 (2026-10-07 PLAN_70 B5: `InMemorySandboxControlLedger` 는 시험 대역이 되어 `test/support/sandbox_control_ledger.py` 로 옮겼다)
 사라진다. 옮긴 이유는 내구 원장이 마이그레이션·RLS·연결 팩토리를 함께 요구해서 실행 엔진과
 같은 묶음이 되기 때문이다. 그때까지 이 서비스는 **단일 인스턴스로만** 배포할 수 있다.
 
@@ -143,7 +143,7 @@
 식별자 형식의 정본이고, 클라이언트와 제어 서비스가 그 함수를 함께 부른다. 두 쪽이 규칙을
 각자 적으면 한쪽만 고쳐지는 순간 서버가 만든 참조를 클라이언트가 거절한다.
 
-🔴 **원장은 아직 프로세스 안에 있다.** `InMemorySandboxControlLedger` 는 인스턴스가 둘이면
+🔴 **원장은 아직 프로세스 안에 있다.** `InMemorySandboxControlLedger` 는 인스턴스가 둘이면 (2026-10-07 PLAN_70 B5: `InMemorySandboxControlLedger` 는 시험 대역이 되어 `test/support/sandbox_control_ledger.py` 로 옮겼다)
 원장도 둘이라 멱등성이 사라진다. 내구 원장(Postgres)과 RLS 는 Phase 3 과 함께 붙인다.
 그때까지 이 서비스는 **단일 인스턴스로만** 배포할 수 있다.
 

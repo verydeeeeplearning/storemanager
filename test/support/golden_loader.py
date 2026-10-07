@@ -1,5 +1,9 @@
 """golden 코퍼스 로더 — JSON 디렉터리 → GoldenDoc[] (PLAN_32B §3).
 
+2026-10-07 PLAN_70 B5: `src/` 에서 import 하는 곳이 없고 `test/unit/okf/test_golden_runner.py` 만
+써서 `test/support/` 아래로 옮겼다(품질 평가 러너 `domain/services/golden_runner.py` 는 `src/` 에
+남는다).
+
 각 *.json = {"form": str, "held_out": bool, "content_list": [parse 블록...]}. 형태별 1파일.
 실제 golden셋(공개 법령·공고·합성 표/이미지)을 언어중립 JSON으로 보관·확장한다.
 """

@@ -22,10 +22,10 @@ from fastapi.testclient import TestClient
 from src.domain.interfaces.ports import SandboxLimits
 from src.infrastructure.api.sandbox_control import (
     ExecutionOutcome,
-    InMemorySandboxControlLedger,
     build_sandbox_control_app,
 )
 from src.infrastructure.sandbox.refs import sandbox_artifact_ref
+from test.support.sandbox_control_ledger import InMemorySandboxControlLedger
 
 _API_VERSION = "sandbox.v1"
 _SECRET = "sandbox-control-secret"

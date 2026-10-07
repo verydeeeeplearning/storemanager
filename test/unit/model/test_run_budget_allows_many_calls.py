@@ -80,7 +80,7 @@ def _calls_that_fit(
 
 def test_a_run_can_call_the_model_more_than_once() -> None:
     """🚨 **정본 RED** — 실 워커에서 잰 그 상황이다."""
-    from src.infrastructure.policy.static_policy_provider import _DEFAULT_BUDGET_CAPS
+    from test.support.static_policy_provider import _DEFAULT_BUDGET_CAPS
 
     caps = dict(_DEFAULT_BUDGET_CAPS)
     fits = _calls_that_fit(caps, per_call_output=caps["max_output_tokens_per_call"], attempts=8)

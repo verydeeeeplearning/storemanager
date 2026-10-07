@@ -38,7 +38,7 @@ import re
 from pathlib import Path
 
 from src.domain.services.model_pricing import _USD_PER_1M
-from src.infrastructure.policy.static_policy_provider import (
+from test.support.static_policy_provider import (
     _DEFAULT_MODEL,
     _DEFAULT_REVIEW_MODEL,
 )

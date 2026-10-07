@@ -19,13 +19,6 @@ from src.domain.agents.errors import NotifierError
 from src.domain.agents.value_objects.ids import CaseId, StoreId
 
 
-class NullNotifier:
-    """아무 데도 보내지 않는다. 발송 자체가 관심사가 아닌 테스트의 자리표시자."""
-
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None:
-        return None
-
-
 class ConsoleNotifier:
     """표준출력(또는 주입된 스트림)으로 알림을 낸다."""
 

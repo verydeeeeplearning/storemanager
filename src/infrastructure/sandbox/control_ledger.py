@@ -10,13 +10,17 @@ import 하면 그 순간 순환이 생긴다.
 🔒 그래서 여기에는 **상태와 규칙만** 둔다. 라우팅·인증·응답 조립은
 `src/infrastructure/api/sandbox_control.py` 가 소유하고, 그 모듈이 이 이름들을 다시
 내보내므로 기존 호출자는 그대로 쓴다.
+
+2026-10-07 PLAN_70 B5: 단일 프로세스 구현 `InMemorySandboxControlLedger` 는 시험 fixture 로만
+쓰여 `test/support/sandbox_control_ledger.py` 로 옮겼다. 운영 원장은
+`persistence/sandbox_control_ledger.py`(Postgres)다. `_require` 는 두 구현이 같은 예외를
+던지도록 여기 남긴다.
 """
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Protocol
 
 from src.domain.interfaces.ports import SandboxLimits
@@ -115,73 +119,3 @@ def _require(record: WorkspaceRecord | None) -> WorkspaceRecord:
     if record is None:
         raise LookupError("sandbox_control_request_not_found")
     return record
-
-
-class InMemorySandboxControlLedger:
-    """단일 프로세스 원장.
-
-    🔴 **운영에 쓰면 안 된다.** 인스턴스가 둘이면 원장도 둘이고, 그러면 재시도가 다른
-       인스턴스에 닿는 순간 멱등성이 사라진다. 이 구현은 로컬 관통 검증과 계약 대조용이며,
-       내구 원장은 PLAN_65 Phase 2 후속(Postgres)이 소유한다.
-    """
-
-    def __init__(self) -> None:
-        self._rows: dict[tuple[str, str], WorkspaceRecord] = {}
-        self._lock = threading.Lock()
-
-    def read(self, *, tenant_id: str, request_id: str) -> WorkspaceRecord | None:
-        with self._lock:
-            return self._rows.get((tenant_id, request_id))
-
-    def open(self, record: WorkspaceRecord) -> WorkspaceRecord:
-        key = (record.tenant_id, record.request_id)
-        with self._lock:
-            existing = self._rows.get(key)
-            if existing is not None:
-                return existing
-            self._rows[key] = record
-            return record
-
-    def begin_execution(self, *, tenant_id: str, request_id: str) -> ExecutionClaim | None:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = self._rows.get(key)
-            if existing is None:
-                return None
-            if existing.phase != "created":
-                return ExecutionClaim(existing, claimed=False)
-            moved = replace(existing, phase="executing")
-            self._rows[key] = moved
-            return ExecutionClaim(moved, claimed=True)
-
-    def complete_execution(
-        self, *, tenant_id: str, request_id: str, outcome: ExecutionOutcome
-    ) -> WorkspaceRecord:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = _require(self._rows.get(key))
-            if existing.phase != "executing":
-                # 🔒 **두 번째 완료는 첫 번째를 덮지 않는다.** 재시도가 결과를 갈아 끼우면
-                #    이미 그 값을 읽어 간 호출자와 원장이 어긋난다. 내구 원장은 같은 규칙을
-                #    `WHERE phase = 'executing'` 으로 강제하므로 두 구현이 같아야 한다.
-                return existing
-            finished = replace(
-                existing,
-                phase="executed",
-                exit_code=outcome.exit_code,
-                stdout_ref=outcome.stdout_ref,
-                stderr_ref=outcome.stderr_ref,
-                artifact_refs=tuple(outcome.artifact_refs),
-            )
-            self._rows[key] = finished
-            return finished
-
-    def tear_down(self, *, tenant_id: str, request_id: str, teardown_ref: str) -> WorkspaceRecord:
-        key = (tenant_id, request_id)
-        with self._lock:
-            existing = _require(self._rows.get(key))
-            if existing.phase == "torn_down" and existing.teardown_ref is not None:
-                return existing
-            removed = replace(existing, phase="torn_down", teardown_ref=teardown_ref)
-            self._rows[key] = removed
-            return removed

@@ -15,8 +15,8 @@ from src.infrastructure.api.pos_webhooks import (
     PostgresPosWebhookService,
     canonical_pos_webhook_bytes,
     create_pos_webhook_router,
-    sign_pos_webhook_envelope,
 )
+from test.support.pos_webhook import sign_pos_webhook_envelope
 
 _TENANT = "11111111-1111-1111-1111-111111111111"
 _CONNECTION = "cccccccc-1111-1111-1111-111111111111"

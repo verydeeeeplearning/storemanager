@@ -12,9 +12,9 @@ from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 
 from test.builders import make_identity
+from test.support.static_policy_provider import StaticPolicyProvider
 
 pytestmark = [pytest.mark.integration]
 

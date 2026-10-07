@@ -25,13 +25,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from src.domain.interfaces.ports import SandboxLimits
-from src.infrastructure.api.sandbox_control import (
-    InMemorySandboxControlLedger,
-    build_sandbox_control_app,
-)
+from src.infrastructure.api.sandbox_control import build_sandbox_control_app
 from src.infrastructure.api.sandbox_control_main import (
     create_sandbox_control_app,
 )
+from test.support.sandbox_control_ledger import InMemorySandboxControlLedger
 
 _MODULE = Path("src/infrastructure/api/sandbox_control_main.py")
 

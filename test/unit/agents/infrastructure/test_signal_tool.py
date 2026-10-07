@@ -13,8 +13,9 @@ from src.application.agents.use_cases.emit_signal import EmitSignalUseCase
 from src.domain.agents.entities.delivery import DeliveryRecord
 from src.domain.agents.entities.judgment import JudgmentCandidate
 from src.domain.agents.value_objects.ids import CaseId, StoreId
-from src.infrastructure.agents.external.notifier import NullNotifier
 from src.infrastructure.agents.tools.signal import EMIT_SIGNAL_TOOL, build_emit_signal_tool
+
+from test.support.notifiers import NullNotifier
 
 NOW = datetime(2026, 8, 9, 12, 0, tzinfo=UTC)
 

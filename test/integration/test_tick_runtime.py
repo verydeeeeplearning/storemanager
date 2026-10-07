@@ -194,9 +194,9 @@ def test_build_tick_runtime_runs_per_tenant(
 ):
     """composition.build_tick_runtime — 테넌트별 GucTenantScope 순회 구동(seam driver 완료)."""
     from src.infrastructure.composition import build_tick_runtime
-    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 
     from test.builders import make_identity
+    from test.support.static_policy_provider import StaticPolicyProvider
 
     run_id = str(uuid.uuid4())
     identity = make_identity(
@@ -620,9 +620,8 @@ def test_agent_driver_is_wired_when_a_state_dsn_exists(
 
 def _create_agent_run(app_conn_factory, scope, *, capability: str) -> str:
     """제대로 된 run을 만든다 — 스냅샷 없는 bare INSERT는 `VersionUnavailable`로 끝난다."""
-    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
-
     from test.builders import make_identity
+    from test.support.static_policy_provider import StaticPolicyProvider
 
     run_id = str(uuid.uuid4())
     identity = make_identity(

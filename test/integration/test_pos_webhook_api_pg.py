@@ -17,10 +17,10 @@ from src.infrastructure.api.pos_webhooks import (
     POS_WEBHOOK_CONTRACT_VERSION,
     PostgresPosWebhookService,
     canonical_pos_webhook_bytes,
-    sign_pos_webhook_envelope,
 )
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
+from test.support.pos_webhook import sign_pos_webhook_envelope
 
 pytestmark = pytest.mark.integration
 

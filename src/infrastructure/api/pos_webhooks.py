@@ -241,12 +241,6 @@ def canonical_pos_webhook_bytes(
     return _canonical_json_bytes(values)
 
 
-def sign_pos_webhook_envelope(secret: str | bytes, canonical_bytes: bytes) -> str:
-    """Sign canonical v2 bytes using the existing local HMAC-SHA256 boundary."""
-    key = secret if isinstance(secret, bytes) else secret.encode()
-    return f"sha256={hmac.new(key, canonical_bytes, hashlib.sha256).hexdigest()}"
-
-
 def _source_row_ids(provider: str, payload: Mapping[str, Any], event_id: str) -> tuple[str, ...]:
     """Extract stable source ids before the mapper can persist any normalized row."""
     if provider == "codef":

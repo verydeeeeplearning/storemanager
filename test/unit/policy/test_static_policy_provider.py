@@ -4,12 +4,12 @@ tenant별 PolicySnapshot(budget_caps·provider_allowlist 포함)을 정적으로
 """
 
 from src.domain.interfaces import ports
-from src.infrastructure.policy.static_policy_provider import (
+from test.builders import make_identity
+from test.support.static_policy_provider import (
     _DEFAULT_MODEL,
     _DEFAULT_REVIEW_MODEL,
     StaticPolicyProvider,
 )
-from test.builders import make_identity
 
 
 def test_is_policy_provider_port():

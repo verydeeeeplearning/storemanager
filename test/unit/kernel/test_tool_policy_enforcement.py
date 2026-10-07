@@ -14,8 +14,8 @@ from src.infrastructure.kernel.policy_hook import (
     ToolArgumentSchema,
     ToolPolicyViolation,
 )
-from src.infrastructure.model.audit_sink import InMemoryAuditSink
 from test.builders import make_identity, make_policy, make_tool_call
+from test.support.audit_sinks import InMemoryAuditSink
 
 
 def _canonical_call(tool_name: str = "state_query"):

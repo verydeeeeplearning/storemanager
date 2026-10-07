@@ -7,13 +7,10 @@
 
 from src.domain.interfaces import ports
 from src.domain.interfaces.ports import ModelDecision, PrivacyDecision, TokenBudget
-from src.infrastructure.model.audit_sink import (
-    InMemoryAuditSink,
-    NullAuditSink,
-    RepositoryAuditSink,
-)
+from src.infrastructure.model.audit_sink import RepositoryAuditSink
 from src.infrastructure.model.gateway import StaticModelGateway
 from test.builders import make_model_request, make_model_usage, make_policy
+from test.support.audit_sinks import InMemoryAuditSink, NullAuditSink
 
 _BUDGET = TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000)
 

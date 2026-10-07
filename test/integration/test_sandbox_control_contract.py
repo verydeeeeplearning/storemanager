@@ -209,10 +209,9 @@ def _adapter_over(app: Any) -> tuple[Any, _StubAudit, _StubCredentials, TestClie
 
 def _build_app(executor: Any | None = None) -> Any:
     """제어 서비스 앱을 조립한다 — 원장과 실행 엔진만 대역이다."""
-    from src.infrastructure.api.sandbox_control import (
-        InMemorySandboxControlLedger,
-        build_sandbox_control_app,
-    )
+    from src.infrastructure.api.sandbox_control import build_sandbox_control_app
+
+    from test.support.sandbox_control_ledger import InMemorySandboxControlLedger
 
     return build_sandbox_control_app(
         ledger=InMemorySandboxControlLedger(),

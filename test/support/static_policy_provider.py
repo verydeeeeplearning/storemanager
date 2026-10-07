@@ -1,4 +1,8 @@
-"""StaticPolicyProvider — PolicyProviderPort Phase 1 구현 (PLAN_38 F-D-2).
+"""StaticPolicyProvider — PolicyProviderPort 의 시험 대역 (PLAN_38 F-D-2).
+
+2026-10-07 PLAN_70 B5: 운영은 `PostgresPolicyProvider`(`infrastructure/policy/
+postgres_policy_provider.py`, `build_runtime_policy_provider` 가 조립)만 쓰므로 이 정적 구현은
+시험 13개 파일의 대역으로 `test/support/` 아래로 옮겼다. 옛 설명은 아래에 그대로 둔다.
 
 identity(tenant)별 PolicySnapshot을 정적 레지스트리로 구성한다(Phase 2는 control plane backing
 store로 교체). 신규 run 생성 시 한 번 조회해 full snapshot과 selected model을 영속한다.

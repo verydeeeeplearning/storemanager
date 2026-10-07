@@ -20,12 +20,12 @@ from src.infrastructure.kernel.run_queue import DEFAULT_OUTER_RETRY_POLICY, Post
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.outbox.worker import OutboxService
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
 from src.infrastructure.runtime.tick import DriveOutcome, run_tick
 
 from test.builders import make_identity
 from test.conftest import _ADMIN_DSN, _APP_DSN, DB_STORE_A, DB_TENANT_A
+from test.support.static_policy_provider import StaticPolicyProvider
 
 pytestmark = pytest.mark.integration
 _ROOT = Path(__file__).resolve().parents[2]

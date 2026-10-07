@@ -37,12 +37,10 @@ from src.domain.interfaces.ports import SandboxLimits
 from src.infrastructure.persistence.sandbox_control_ledger import (
     PostgresSandboxControlLedger,
 )
-from src.infrastructure.sandbox.control_ledger import (
-    ExecutionOutcome,
-    InMemorySandboxControlLedger,
-    WorkspaceRecord,
-)
+from src.infrastructure.sandbox.control_ledger import ExecutionOutcome, WorkspaceRecord
 from src.infrastructure.sandbox.refs import sandbox_artifact_ref
+
+from test.support.sandbox_control_ledger import InMemorySandboxControlLedger
 
 _TENANT = "tenant-alpha"
 _OTHER_TENANT = "tenant-beta"

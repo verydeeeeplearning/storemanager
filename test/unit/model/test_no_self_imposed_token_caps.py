@@ -34,7 +34,7 @@ from src.infrastructure.model.deepseek_provider import DEFAULT_MAX_COMPLETION_TO
 from src.infrastructure.policy.postgres_policy_provider import (
     _DEFAULT_BUDGET_CAPS as PG_CAPS,
 )
-from src.infrastructure.policy.static_policy_provider import (
+from test.support.static_policy_provider import (
     _DEFAULT_BUDGET_CAPS as STATIC_CAPS,
 )
 

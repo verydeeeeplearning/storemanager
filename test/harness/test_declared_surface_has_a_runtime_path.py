@@ -236,10 +236,21 @@ _PORTS_WITHOUT_AN_ADAPTER = {
         "🔒 `PLAN_36`·`PLAN_28` 레지스트리 행이 `gate=Blocking` 이고 차단 사유가 독립 노무 "
         "사인오프다. 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다."
     ),
+    "PolicyProviderPort": (
+        "포트 시그니처 `snapshot_for(identity)` 를 만족하는 구현은 `StaticPolicyProvider` "
+        "하나였고, 2026-10-07 PLAN_70 B5 에서 그것을 `test/support/` 로 옮기자 "
+        "`src/infrastructure/` 에서 이 이름이 사라졌다. 운영 구현 "
+        "`PostgresPolicyProvider.snapshot_for(identity, *, capability)` 는 필수 키워드 "
+        "`capability` 를 받아 포트 시그니처를 만족하지 않고, 소비자 "
+        "`kernel/capability_sensors.py` 는 `Any` 로 받은 provider 에 `snapshot_for(identity, "
+        "capability=...)` 를 부른다. `src/` 에 이 포트를 타입으로 받는 곳은 없다. 포트를 운영 "
+        "시그니처로 고칠지 지울지는 도메인 계약 결정이다."
+    ),
 }
-"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 → 2026-10-07 1개).
+"""infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 →
+2026-10-07 1개 → 같은 날 B5 에서 2개).
 
-🔒 현재값 고정이다. 4번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
+🔒 현재값 고정이다. 3번째가 생기면 실패한다. 각 항목은 **측정된 사실**을 적는다 -
    추정한 소유 계획을 적지 않는다.
 
 ✅ **2026-09-05 에 둘이 빠졌다(ARCH-4).**
@@ -260,7 +271,13 @@ _PORTS_WITHOUT_AN_ADAPTER = {
 ✅ **2026-10-07 PLAN_70 Phase 2 에서 `InquiryPort` 도 빠졌다.** 구현과 소비자가 모두 0이었고, 실제
 문의 기능은 `domain/services/support_inquiry.py`, `api/internal_operations.py`,
 `web/components/SupportInquiry.tsx` 가 다른 설계로 수행하므로 포트를 지웠다(`InquiryThread`,
-`InquiryResult` 별칭 포함). 남은 하나는 `LaborerOutsourcingPort` 다.
+`InquiryResult` 별칭 포함). 그때 남은 하나가 `LaborerOutsourcingPort` 였다.
+
+⚠️ **2026-10-07 PLAN_70 B5 에서 `PolicyProviderPort` 가 새로 들어왔다.** 정적 구현을
+`test/support/` 로 옮기면서 `src/infrastructure/` 의 마지막 이름 언급이 사라졌다. `TYPE_CHECKING`
+적합 확인을 `PostgresPolicyProvider` 옆에 두는 방법(`VisionDriver` 와 같은 방식)은 쓸 수 없었다 -
+운영 구현이 포트를 **실제로 만족하지 않기** 때문이다(위 항목의 사유). 구현이 있는 것처럼 적으면
+거짓 등재가 되므로 측정한 사실을 적어 등재했다.
 """
 
 
