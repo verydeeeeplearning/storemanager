@@ -2,18 +2,58 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
+from uuid import NAMESPACE_DNS, uuid4, uuid5
 
 import pytest
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.document_revision import DocumentManifest
+from src.domain.entities.operation_session import (
+    EvidenceKind,
+    OperationEvidenceRule,
+    OperationItemDefinition,
+)
+from src.domain.entities.work_plan import WorkPlan
 from src.domain.errors import PermissionDenied
 from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
-from test.integration.test_standard_revision_review import _plan
 
 pytestmark = pytest.mark.integration
+
+_NOW = datetime(2026, 8, 31, 12, 0, tzinfo=UTC)
+_KIND = "open"
+
+
+def _item(item_id: str) -> OperationItemDefinition:
+    return OperationItemDefinition(
+        item_id=item_id,
+        label=f"{item_id} 확인",
+        required_role="staff",
+        due_offset_minutes=30,
+        severity_on_miss="warning",
+        evidence_rule=OperationEvidenceRule(allowed_kinds=(EvidenceKind.CHECK,), minimum_count=1),
+        privacy_class="internal",
+    )
+
+
+def _plan(tenant: str) -> WorkPlan:
+    """두 항목이 **같은 문서의 다른 쪽**을 인용한다 — 개정이 지목하는 쪽과 지목하지 않는 쪽.
+
+    PLAN_70 Phase 2(B7m): 시험만 쓰던 재승인 대기 어댑터의 시험 파일에서 이 보조 함수를 옮겨 왔다.
+    """
+    return WorkPlan(
+        template_id=str(uuid5(NAMESPACE_DNS, f"{tenant}:brand:{_KIND}")),
+        tenant_id=tenant,
+        store_id=None,
+        operation_kind=_KIND,
+        version=1,
+        effective_from=_NOW - timedelta(days=30),
+        timezone="Asia/Seoul",
+        calendar_rule="daily",
+        items=(_item("fridge_temp"), _item("floor_clean")),
+        created_by="hq-1",
+    )
 
 
 @pytest.fixture

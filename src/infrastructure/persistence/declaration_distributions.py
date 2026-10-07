@@ -1,4 +1,4 @@
-"""배포 이력·도달, 그리고 재승인 대기 어댑터 (PLAN_61 Phase 7).
+"""배포 이력·도달 어댑터 (PLAN_61 Phase 7).
 
 ## 🔒 수렴은 `ON CONFLICT` 가 아니라 **id 에서** 나온다
 
@@ -6,6 +6,10 @@
 로만 수렴할 수 있고, 그러려면 id 가 값에서 파생돼야 한다 — `distribution_id` 는 use
 case 가, `review_id` 는 `revision_impact` 가 만든다. 랜덤 id 면 같은 배포를 두 번 눌러도
 **행이 둘**이 되고, 그때 *"몇 번 내렸나"* 가 증거가 아니게 된다.
+
+PLAN_70 Phase 2(B7m): 이 모듈에 있던 재승인 대기 어댑터(`PostgresStandardRevisionReviews`)는
+시험만 쓰고 있어 지웠다. 문서 개정이 만드는 재승인 대기는 `document_revisions.py` 의
+`_RevisionTransaction.open_reviews` 가 쓴다.
 
 ## ⚠️ 배포는 한 트랜잭션이다
 
@@ -17,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
 from psycopg import Connection, Cursor
@@ -25,9 +29,6 @@ from psycopg.rows import dict_row
 
 from src.domain.errors import InvalidValue
 from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlanRepository
-
-if TYPE_CHECKING:
-    from src.domain.services.revision_impact import StandardRevisionReview
 
 ConnFactory = Callable[[], Connection]
 
@@ -52,17 +53,6 @@ _INSERT_TARGET = (
 _MARK_REACHED = (
     "UPDATE declaration_distribution_targets SET reached_at = %s "
     "WHERE tenant_id = %s AND distribution_id = %s AND store_id = %s AND reached_at IS NULL"
-)
-
-_INSERT_REVIEW = (
-    "INSERT INTO standard_revision_reviews("
-    "tenant_id, review_id, template_id, template_version, item_id, "
-    "doc_id, page_idx, old_excerpt_hash, new_excerpt_hash) "
-    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
-    "ON CONFLICT (tenant_id, template_id, template_version, item_id, doc_id, page_idx, "
-    "new_excerpt_hash) "
-    "DO NOTHING "
-    "RETURNING review_id::text"
 )
 
 
@@ -170,41 +160,3 @@ class PostgresDeclarationDistributions:
             return
         with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
             cur.execute(_MARK_REACHED, (at, tenant_id, distribution_id, store_id))
-
-
-class PostgresStandardRevisionReviews:
-    """`StandardRevisionReviewPort` 구현.
-
-    🔒 **갈라 둔 것이 설계다.** 배포는 본사가 누르는 행위고 재승인 대기는 문서 인입이
-    만드는 것이다 — 한 어댑터로 묶으면 인입 Job 이 배포 이력을 쓸 권한을 함께 얻는다.
-    """
-
-    def __init__(self, conn_factory: ConnFactory) -> None:
-        self._connect = conn_factory
-
-    def open_reviews(self, reviews: Sequence[StandardRevisionReview]) -> tuple[str, ...]:
-        if not reviews:
-            return ()
-        opened: list[str] = []
-        with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
-            for review in reviews:
-                cur.execute(
-                    _INSERT_REVIEW,
-                    (
-                        review.tenant_id,
-                        review.review_id,
-                        review.template_id,
-                        review.template_version,
-                        review.item_id,
-                        review.doc_id,
-                        review.page_idx,
-                        review.old_excerpt_hash,
-                        review.new_excerpt_hash,
-                    ),
-                )
-                row = cur.fetchone()
-                # 🔒 `RETURNING` 은 **실제로 쓴 행만** 준다 — 수렴하면 `None` 이다.
-                #    "몇 건 열렸나" 를 재실행마다 같은 수로 보고하면 그것이 소음이 된다.
-                if row is not None:
-                    opened.append(row[0])
-        return tuple(opened)

@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from psycopg import Connection
@@ -570,6 +570,20 @@ class _RevisionTransaction:
             if row:
                 opened.append(row["review_id"])
         return tuple(opened)
+
+
+if TYPE_CHECKING:
+    from src.domain.interfaces.ports import StandardRevisionReviewPort
+
+    def _revision_transaction_satisfies_the_review_port(
+        transaction: _RevisionTransaction,
+    ) -> StandardRevisionReviewPort:
+        """타입 검사 전용. 재승인 대기를 여는 운영 구현이 포트를 그대로 만족하는지 mypy 가 확인한다.
+
+        PLAN_70 Phase 2(B7m): 시험만 쓰던 어댑터 `PostgresStandardRevisionReviews` 를 지우면서,
+        포트의 운영 구현이 이 클래스라는 사실을 이름으로 남긴다.
+        """
+        return transaction
 
 
 def drain_document_revisions(conn: Connection, *, max_jobs: int = 50) -> int:
