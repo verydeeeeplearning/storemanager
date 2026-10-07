@@ -52,6 +52,13 @@ _REACHED_OTHERWISE: dict[str, str] = {
     "/store/incidents/[incidentId]": "사고 목록 행에서 계산된 링크로 들어온다",
     "/store/inquiries/[caseId]": "문의 목록 행에서 계산된 링크로 들어온다",
     "/store/grants/[opportunityId]": "지원사업 목록 행에서 계산된 링크로 들어온다",
+    # 🔒 직원 점검 목록(`StaffInspections` → `InspectionSessionList`,
+    #    `detailBase="/work/inspections"`)이 `${detailBase}/${sessionId}?storeId=…` 로
+    #    데려간다. 그 href 는
+    #    `web/components/InspectionSessionListStaff.test.tsx` 가 고정한다.
+    #    (2026-10-07 PLAN_70 W5 전까지는 지운 `activeStaffTab` 의 경로 비교 문자열이
+    #    우연히 이 센서를 통과시키고 있었다.)
+    "/work/inspections/[sessionId]": "직원 점검 목록 행에서 계산된 링크로 들어온다",
 }
 
 
