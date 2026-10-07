@@ -1,7 +1,7 @@
 """지원금 소스 레지스트리 + 신선도 규칙 — 순수 도메인 (PLAN_04 Phase 2 · PLAN_31 T5-F4·T11-F5).
 
 소스별 trust/injection_policy/confidence/TTL 기본값(SPEC §9.4 source registry)과, 신선도(TTL)
-및 draft 차단(degraded-mode) 판정을 결정적으로 제공한다. 외부 무의존(stdlib datetime만).
+및 draft 차단(degraded-mode) 판정을 결정적으로 제공한다. 외부 무의존(stdlib 만).
 
 T5-F4: crawl 비정형 소스는 injection_policy='sanitize' 기본, 신뢰 미달이면 'quarantine'으로
 강등한다('block'은 수집 자체 차단이므로 MON-03 미사용 — draft 차단으로 처리). PLAN_28 §7 어휘 정본.
@@ -10,7 +10,6 @@ T5-F4: crawl 비정형 소스는 injection_policy='sanitize' 기본, 신뢰 미�
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 from typing import Literal
 
 SourceRole = Literal["primary", "secondary", "supplemental"]
@@ -81,11 +80,6 @@ def resolve_injection_policy(spec: GrantSourceSpec, *, low_confidence: bool = Fa
     if low_confidence and spec.injection_policy == "sanitize":
         return "quarantine"
     return spec.injection_policy
-
-
-def is_stale(extracted_at: date, *, today: date, ttl_days: int) -> bool:
-    """TTL(일) 초과 여부 — 초과면 stale(신선도 만료)."""
-    return (today - extracted_at).days > ttl_days
 
 
 def can_generate_draft(

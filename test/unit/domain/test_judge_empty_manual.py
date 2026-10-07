@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import pytest
 from src.domain.entities.manual import ChecklistItem, CheckStatus, Manual
-from src.domain.value_objects.manual_eval import ItemResult, judge, judge_reason
+from src.domain.value_objects.manual_eval import ItemResult, judge
 
 _TENANT = "11111111-1111-1111-1111-111111111111"
 
@@ -52,35 +52,6 @@ def test_a_manual_with_only_optional_items_is_also_invalid() -> None:
 
     assert optional_only.required_item_ids() == frozenset()
     assert judge(optional_only, (), photo_valid=True) is CheckStatus.INVALID
-
-
-def test_invalid_carries_a_reason() -> None:
-    """`INVALID` 가 두 사유를 겸하므로 사유를 따로 남긴다.
-
-    🔒 화면이 *"사진을 다시 찍어 주세요"* 와 *"점검 기준이 아직 없습니다"* 를 갈라 말해야
-    한다 — 같은 문장을 쓰면 점주가 사진을 다시 찍고 또 같은 화면을 본다.
-    """
-    assert judge_reason(_manual(), (), photo_valid=True) == "no_standard"
-    assert judge_reason(_manual(), (), photo_valid=False) == "photo_invalid"
-
-
-def test_photo_invalid_wins_over_missing_standard() -> None:
-    """🔒 둘 다면 **사진**이 사유다 — 사진이 없으면 기준이 있어도 판정 못 한다."""
-    full = _manual(ChecklistItem("i1", "가스 잠금", required=True))
-
-    assert judge_reason(_manual(), (), photo_valid=False) == "photo_invalid"
-    assert judge_reason(full, (), photo_valid=False) == "photo_invalid"
-
-
-def test_a_judged_result_has_no_reason() -> None:
-    """🥇 **양성 대조** — 판정이 난 경우엔 사유가 `None` 이다.
-
-    없으면 `judge_reason` 이 *"언제나 무언가를 돌려준다"* 로 통과할 수 있다.
-    """
-    full = _manual(ChecklistItem("i1", "가스 잠금", required=True))
-
-    assert judge_reason(full, (ItemResult("i1", True),), photo_valid=True) is None
-    assert judge_reason(full, (), photo_valid=True) is None
 
 
 def test_photo_invalid_still_returns_invalid() -> None:

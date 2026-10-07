@@ -74,7 +74,7 @@ pytest -m awaiting_impl --collect-only -q
 | WP | 로컬 구현 상태 | 대표 증거 | 다음 경계 |
 |---|---|---|---|
 | WP0 | GREEN | F07 exact A2, F10 exact A1, F04 absence 의미 분리, F05 직접 원재료비 기준 마진 | 외부 write flag는 계속 off |
-| WP1 | GREEN | canonical catalog **12종**(`CAPABILITY_IDS`), unknown/non-runnable fail-closed, model purpose·artifact·sensor·readiness·risk parity | 새 capability는 catalog parity 없이 실행 불가 |
+| WP1 | GREEN | canonical catalog **12종**(`CAPABILITY_CATALOG`), unknown/non-runnable fail-closed, model purpose·artifact·sensor·readiness·risk parity | 새 capability는 catalog parity 없이 실행 불가 |
 | WP2 | GREEN | server-only service principal, frozen runtime identity/policy, quota·audit·event dedupe 원자 run 생성 | 공개 trigger/actor/capability 선택 endpoint 없음 |
 | WP3-A | GREEN | `ManagerCase`/`CaseEvent`/completion contract, authority matrix, execution projection, PG CAS·dedupe·FORCE RLS·append-only links | *(통과)* briefing/API·delegation freeze 연결 완료 |
 | WP3-B | **GREEN (local)** | `/v1/manager` **GET 8 + POST 10**(briefing·case 조회 + acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover·delegation policy 생성/활성화), F02 version-frozen operation session lifecycle, delegation versioned policy CAS·replay·precedence·RLS, frozen v3 snapshot 게이트, `e2e/tests/owner-briefing.spec.ts` 5시나리오 | *(잔여 증거 없음)* |

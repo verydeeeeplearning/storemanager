@@ -1,8 +1,8 @@
-"""MON-03 지원금 도메인 — 공고·테넌트프로필·신청서(초안) (PLAN_04 Phase 1 · SPEC §9.4).
+"""MON-03 지원금 도메인 — 공고·테넌트프로필·신청서 상태(초안) (PLAN_04 Phase 1 · SPEC §9.4).
 
 외부 무의존(Clean Arch). 매칭은 결정적 룰(`grant_match`)로 판정한다.
 
-T3 구조적 차단: `GrantApplication`의 상태에는 `submitted`/`qualified`/`confirmed`가
+T3 구조적 차단: 신청서 상태(`ApplicationStatus`)에는 `submitted`/`qualified`/`confirmed`가
 **의도적으로 부재**한다. 자동 제출·자격 확정 경로를 도메인에 두지 않는다(SPEC §9.4 MUST).
 초안(L1)까지만 모델링하고, 실제 제출은 사람이 외부에서 수행한다.
 """
@@ -59,15 +59,3 @@ class ApplicationStatus(StrEnum):
 
     DRAFT = "draft"
     EXPIRED = "expired"
-
-
-@dataclass(frozen=True)
-class GrantApplication:
-    """지원금 신청서 초안 — 테넌트 소유(grant_applications, RLS tenant)."""
-
-    grant_id: str
-    tenant_id: str
-    store_id: str
-    draft_ref: str
-    confidence: float
-    status: ApplicationStatus = ApplicationStatus.DRAFT

@@ -235,10 +235,6 @@ def has_model_trace_event_order(event_names: Sequence[str]) -> bool:
 #: 이 이름이어야 세션 묶기가 동작한다 — 다른 이름이면 generic metadata로만 남는다.
 LANGFUSE_SESSION_ID_ATTR = "langfuse.session.id"
 
-#: 우리 필드는 **우리 네임스페이스**로 낸다. 벤더 이름을 접두사로 쓰면(예전 `langsmith.*`)
-#: 싱크를 바꿀 때마다 이름이 거짓말이 된다 — 실제로 그렇게 됐다(PLAN_46, 2026-08-15).
-STOREOS_ATTR_PREFIX = "storeos."
-
 #: OTel semantic conventions — **벤더 중립**이라 §5 예외가 아니다. 이 이름들만으로 Langfuse가
 #: 관측을 `GENERATION`으로 승격하고 model·토큰을 채운다(2026-08-17 실측).
 GEN_AI_ATTR_PREFIX = "gen_ai."

@@ -65,7 +65,7 @@
 
 | Layer | Components | Responsibility |
 |---|---|---|
-| Domain | `RedactedSummary` 값 검증 · `redacted_summary_ref()` | 길이·PII·시크릿 규칙, ref 형식 |
+| Domain | 본문 검증(`summary_rejection()`) · `redacted_summary_ref()` | 길이·PII·시크릿 규칙, ref 형식 |
 | Application | — (얇다) | 이 슬라이스는 CRUD 에 가깝다. 규칙은 도메인, 배선은 infra |
 | Infrastructure | `PostgresRedactedSummaryService` · 라우터 2개 · 마이그레이션 `0078` | 저장·조회·인가 |
 | Presentation | `F4` 접수 폼 · 점주 사고 표면의 요약 노출 | 입력/표시 |

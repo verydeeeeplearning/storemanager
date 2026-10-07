@@ -13,7 +13,6 @@ from src.application.use_cases.phase2_foundations import (
     fire_automation,
     ingest_pos_webhook,
     issue_break_glass,
-    list_inbox,
     merge_brand,
     move_store,
     onboard_tenant,
@@ -750,12 +749,6 @@ def test_schedule_event_automation_and_inbox_fail_closed() -> None:
         persist_if_absent=lambda item: inbox.append(item) is None,
     )
     assert routed.route == "await_approval" and len(inbox) == 1
-    assert list_inbox(tenant_id=T1, load=lambda _: tuple(inbox)) == tuple(inbox)
-    with pytest.raises(CrossTenantAccess):
-        list_inbox(
-            tenant_id=T1,
-            load=lambda _: (AutomationInboxItem(T2, "a", "r", "human_review", "payload://x"),),
-        )
 
 
 def test_goal_automation_remains_fail_closed() -> None:

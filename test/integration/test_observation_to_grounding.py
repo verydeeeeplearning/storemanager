@@ -47,16 +47,16 @@ def _series(conn_factory: Any) -> Any:
 
 
 def _derive(conn_factory: Any, tenant: str, store: str) -> tuple[str, ...]:
-    from src.application.use_cases.derive_observed_grounding import derive_observed_groundings
+    from src.application.use_cases.derive_observed_grounding import derive_with_report
 
-    return derive_observed_groundings(
+    return derive_with_report(
         tenant_id=tenant,
         store_id=store,
         series=_series(conn_factory),
         writer=_writer(conn_factory),
         window_days=_WINDOW,
         now=_NOW,
-    )
+    ).groundings_written
 
 
 def _bootstrap(conn_factory: Any, tenant: str, store: str) -> None:

@@ -183,7 +183,6 @@ worker는 tenant별·전체 claim 수와 wall-clock을 제한하고, model/tool 
 
 | 검증 대상 | 센서 |
 |---|---|
-| selective enqueue, frozen projection, deterministic idempotency | `test/unit/application/test_mon03_dossier.py` |
 | bounded specialist graph, attempt-scoped replay, timeout/heartbeat | ~~`test/unit/agents/test_mon03_deep_agent.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | parent pending→terminal exact rollup과 missing resolver fail-closed | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | `test/integration/test_deep_agent_jobs_pg.py` (PLAN_44가 지웠고 **PLAN_45 Phase 3.5가 그대로 되살렸다** — 이 계약은 그래프가 아니라 `0033` 스키마에 걸려 있어 도너 이식과 무관하게 유효하다) |

@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -66,25 +65,6 @@ class EvidenceKind(StrEnum):
 
     COMPUTATION = "computation"
     """계산된 값. 저장된 행이 없다 → 근거 = **입력 + 계산식**(사용자 결정 2026-08-25)."""
-
-
-def resolve_status(statuses: Iterable[ObservationStatus]) -> ObservationStatus:
-    """여러 조회 결과를 하나의 단정 가능성으로 접는다.
-
-    🔴 **빈 입력은 UNKNOWN 이다.** 아무것도 안 봤으면 없다고 말할 수 없다 — 이 한 줄이
-       없으면 조회를 하나도 못 돌린 경우가 *"없습니다"* 로 나간다.
-
-    🔒 **하나라도 UNKNOWN 이면 결론도 UNKNOWN.** 확실한 입력만 골라 답하면, 답은 그럴듯한데
-       근거의 절반이 비어 있다. 그 상태는 화면에서 구별되지 않는다.
-    """
-    seen = tuple(statuses)
-    if not seen:
-        return ObservationStatus.UNKNOWN
-    if ObservationStatus.UNKNOWN in seen:
-        return ObservationStatus.UNKNOWN
-    if ObservationStatus.FOUND in seen:
-        return ObservationStatus.FOUND
-    return ObservationStatus.ABSENT
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,5 +187,4 @@ __all__ = [
     "QueryAnswer",
     "QueryScope",
     "RefusalReason",
-    "resolve_status",
 ]

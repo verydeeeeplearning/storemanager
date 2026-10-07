@@ -14,7 +14,6 @@ from src.domain.entities.redacted_summary import (
     SummaryPurpose,
     normalize_summary_body,
     redacted_summary_ref,
-    summary_id_from_ref,
     summary_rejection,
 )
 from src.domain.errors import InvalidValue
@@ -112,10 +111,8 @@ class TestNormalize:
 
 
 class TestRef:
-    def test_ref_round_trips(self) -> None:
-        ref = redacted_summary_ref(_ID)
-        assert ref == f"redacted:{_ID}"
-        assert summary_id_from_ref(ref) == _ID
+    def test_ref_has_the_redacted_prefix(self) -> None:
+        assert redacted_summary_ref(_ID) == f"redacted:{_ID}"
 
     def test_ref_matches_the_incident_contract(self) -> None:
         # 🔒 사고 인입은 `^redacted:[A-Za-z0-9._:/-]{1,480}$` 를 요구한다. 우리가 만드는
@@ -124,22 +121,6 @@ class TestRef:
 
         contract = re.compile(r"^redacted:[A-Za-z0-9._:/-]{1,480}$")
         assert contract.fullmatch(redacted_summary_ref(_ID))
-
-    @pytest.mark.parametrize(
-        "ref",
-        [
-            "redacted:incident-summary-1",  # 저장소 이전의 dangling ref
-            "redacted:not-a-uuid",
-            "quarantine:3f8a1c2e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
-            "3f8a1c2e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
-            "",
-        ],
-    )
-    def test_foreign_refs_do_not_resolve(self, ref: str) -> None:
-        # 🔒 `None` 은 "읽기 실패"가 아니라 **"우리 저장소의 ref 가 아니다"** 이다.
-        #    에이전트 경로가 만든 ref 가 전부 이 모양이라, 여기서 예외를 던지면
-        #    정상 사고가 통째로 고장으로 보인다(PLAN_50 D-4).
-        assert summary_id_from_ref(ref) is None
 
 
 def test_purposes_are_bounded() -> None:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Literal
 
@@ -369,7 +369,6 @@ if any(item.async_job_kind is not None and item.capability_id != "mon03" for ite
     raise RuntimeError("MON-03 is the only admitted async Deep Agent capability")
 
 CAPABILITY_CATALOG: Mapping[str, CapabilityDefinition] = _BY_ID
-CAPABILITY_IDS = frozenset(_BY_ID)
 AGENT_RUN_CAPABILITY_IDS = frozenset(
     item.capability_id for item in _DEFINITIONS if item.agent_run_enabled
 )
@@ -404,12 +403,6 @@ def require_runtime_capability(
     if capability_id in staged_admission and capability_id in STAGED_ADMISSION_CANDIDATES:
         return require_capability(capability_id)
     return require_agent_run_capability(capability_id)
-
-
-def capability_definition_field_names() -> tuple[str, ...]:
-    """Stable contract helper used by parity tests and OpenAPI tooling."""
-
-    return tuple(field.name for field in fields(CapabilityDefinition))
 
 
 def missing_readiness_requirements(

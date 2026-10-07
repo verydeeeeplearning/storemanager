@@ -22,7 +22,6 @@ from src.domain.services.grace_period import (
     GracePolicy,
     days_remaining,
     dday,
-    grace_expired,
     notice_due,
 )
 from src.domain.services.korea_time import KST
@@ -68,7 +67,7 @@ class TestServerTimezoneDoesNotMoveTheDeadline:
         """
         expiry_morning = _kst(2026, 8, 30, 8, 0)
         assert expiry_morning.astimezone(_UTC).date() == date(2026, 8, 29)
-        assert grace_expired(expiry_morning, _SIGNUP) is True
+        assert days_remaining(expiry_morning, _SIGNUP) <= 0
 
     def test_a_signup_recorded_in_utc_lands_on_the_right_kst_day(self) -> None:
         # KST 8/17 01:00 = UTC 8/16 16:00 — 가입일은 **17일**이어야 한다.
@@ -83,12 +82,6 @@ class TestServerTimezoneDoesNotMoveTheDeadline:
 
 
 class TestExpiry:
-    def test_it_is_not_expired_on_the_last_free_day(self) -> None:
-        assert grace_expired(_kst(2026, 8, 29, 23, 59), _SIGNUP) is False
-
-    def test_it_is_expired_on_the_dday_itself(self) -> None:
-        assert grace_expired(_kst(2026, 8, 30, 0, 1), _SIGNUP) is True
-
     def test_remaining_keeps_counting_down_after_expiry(self) -> None:
         """0 에서 멈추면 "오늘 만료"와 "3일째 만료"를 구분할 수 없다."""
         assert days_remaining(_kst(2026, 9, 2), _SIGNUP) == -3
@@ -120,7 +113,7 @@ class TestPolicyIsExternalised:
     def test_the_period_length_is_a_setting_not_a_constant(self) -> None:
         short = GracePolicy(days=3, notice_days_remaining=(1,))
         assert dday(_SIGNUP, short) == date(2026, 8, 19)
-        assert grace_expired(_kst(2026, 8, 19), _SIGNUP, short) is True
+        assert days_remaining(_kst(2026, 8, 19), _SIGNUP, short) <= 0
 
     def test_the_other_reading_of_r2_is_a_config_change_not_a_code_change(self) -> None:
         """[R2] ⓑ("13일차" = 만료 1일 전)로 확정돼도 값만 바꾸면 된다."""

@@ -96,7 +96,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 **stdlib + `src.domain` 외 import 0.** ORM·HTTP·프레임워크 객체가 이 층에 들어오지 않는다.
 
 **`src/application/` — 50 파일**
-`use_cases/` 34개가 중심. `tools/` `automations/` `rbac` `privileged` `notify_boundary` `capability_tick` `run_context` `context` `kernel` `mon03_dossier`.
+`use_cases/` 34개가 중심. `tools/` `automations/` `rbac` `privileged` `notify_boundary` `capability_tick` `run_context` `context` `kernel`.
 **infrastructure를 직접 import하지 않는다** — 포트 인터페이스에만 의존한다.
 
 **`src/infrastructure/` — 148 파일**

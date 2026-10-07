@@ -32,7 +32,7 @@
 ## 1. Architecture Decisions
 | Layer | Components |
 |---|---|
-| Domain | `GrantCatalog`·`GrantApplication`(draft·status) 엔티티, 매칭 규칙(업종·지역·매출 VO), 마감임박도 |
+| Domain | `GrantCatalog`·`ApplicationStatus`(draft·status) 엔티티, 매칭 규칙(업종·지역·매출 VO), 마감임박도 |
 | Application | `MatchGrants`·`DraftApplication`·`NotifyDeadline` 유스케이스 (포트) |
 | Infrastructure | 기업마당/K-Startup 어댑터(PLAN_02), `grants_catalog`·`grant_applications` repo(RLS, 전역 카탈로그는 tenant_id NULL), cron, notify |
 
@@ -146,7 +146,7 @@ Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 ### 구현 노트 (2026-06-19)
 - **[2026-06-25] bizinfo 실배선 + 실 PG 전체 루프**: `CredentialInjectingTransport`(crtfcKey 주입, raw secret 미노출) + `composition.ingest_bizinfo_grants`(build_bizinfo_driver→fetch_all→ingest_grants) + 전역 service-role 적재(app role 전역 INSERT 차단 WITH CHECK 회귀) + jsonb 어댑터. 신규: `test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated). **실 기업마당 API→실 PG end-to-end 라이브 검증 통과**.
 - **TDD GREEN 29 테스트** (unit/mon 3개 파일 + integration grant_ingest/draft/deadline + security no_auto_submit + e2e mon03_loop). 전체 active suite **209 passed**(2026-06-19 기준).
-- **도메인**: `entities/grant.py`(Grant·TenantProfile·GrantApplication·ApplicationStatus) + `services/grant_match.py`(적격·D-n·정렬) + `value_objects/grant_source.py`(소스 레지스트리·신선도·degraded) + `events/grant_outcome.py`(telemetry).
+- **도메인**: `entities/grant.py`(Grant·TenantProfile·ApplicationStatus) + `services/grant_match.py`(적격·D-n·정렬) + `value_objects/grant_source.py`(소스 레지스트리·신선도·degraded) + `events/grant_outcome.py`(telemetry).
 - **application**: `ingest_grants`(idempotent 전역 적재) · `match_and_draft`(L1 초안·degraded) · `notify_deadline`(D-7/D-3·만료) · `improve_matching`(업종별 propose). 모두 포트에만 의존(app→infra=0).
 - **infra**: migration `0005_mon03.sql`(grants_catalog 추적 메타 + external_id UNIQUE) — 로컬 Postgres 검증.
 - **T3 구조적 차단**: ApplicationStatus에 submitted/qualified/confirmed 부재 + use case에 submit/confirm callable 부재(보안 침투 `test_no_auto_submit`).

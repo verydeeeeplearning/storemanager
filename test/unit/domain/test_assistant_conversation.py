@@ -20,11 +20,9 @@ from src.domain.entities.assistant import (
     EvidenceKind,
     EvidenceLink,
     EvidenceTable,
-    ObservationStatus,
     QueryAnswer,
     QueryScope,
     RefusalReason,
-    resolve_status,
 )
 
 _LINK = EvidenceLink(label="마진 분석 — 칠곡점 8월", href="/store/margin?store=chilgok")
@@ -70,37 +68,6 @@ def test_scope_narrow_with_no_request_returns_whole_scope() -> None:
     """*"12개 매장 비교해줘"* — 매장을 안 찍으면 범위 전체가 대상이다."""
     scope = QueryScope(tenant_id="t1", store_ids=("s1", "s2"))
     assert scope.narrow([]) == ("s1", "s2")
-
-
-# ── resolve_status — 비었을 때 무엇이라 말할 것인가 ───────────────────────────
-
-
-def test_no_observation_is_unknown_not_absent() -> None:
-    """🔴 근거 0건은 *"없습니다"* 가 아니다. 이 한 줄이 없으면 모델이 단정한다."""
-    assert resolve_status([]) is ObservationStatus.UNKNOWN
-
-
-def test_any_unknown_input_makes_the_whole_answer_unknown() -> None:
-    """입력 하나가 불확실하면 결론도 불확실하다 — 확실한 쪽만 보고 답하지 않는다."""
-    assert (
-        resolve_status([ObservationStatus.FOUND, ObservationStatus.UNKNOWN])
-        is ObservationStatus.UNKNOWN
-    )
-
-
-def test_all_absent_is_absent() -> None:
-    """전수 확인이 가능한 조회(EXHAUSTIVE)만 여기 온다 — 그때는 *"없습니다"* 가 참이다."""
-    assert (
-        resolve_status([ObservationStatus.ABSENT, ObservationStatus.ABSENT])
-        is ObservationStatus.ABSENT
-    )
-
-
-def test_one_found_beats_absent() -> None:
-    assert (
-        resolve_status([ObservationStatus.ABSENT, ObservationStatus.FOUND])
-        is ObservationStatus.FOUND
-    )
 
 
 # ── Evidence — 근거의 두 형태 ────────────────────────────────────────────────

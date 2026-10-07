@@ -26,7 +26,6 @@ from typing import Any
 _TEXT_PATTERN = re.compile(r"^[^\x00\r\n]{1,300}$")
 _PERIOD_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _CURRENCY_PATTERN = re.compile(r"^[A-Z]{3}$")
-_HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 class CostEvidenceValidationError(ValueError):

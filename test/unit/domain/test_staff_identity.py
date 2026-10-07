@@ -8,7 +8,6 @@
   10^8 전수로 원문이 복원된다. 그러면 "원문 미저장"이 공허해진다.
 - **오타가 동일인이 되지 않는다** — 정규화 실패를 조용히 빈 문자열로 흘리면 서로 남남인
   두 사람이 같은 해시로 붙는다. 그건 미검출보다 나쁘다.
-- **감지하되 차단하지 않는다** — 후보를 만들 뿐, 예외를 던지지 않는다.
 """
 
 from __future__ import annotations
@@ -16,10 +15,8 @@ from __future__ import annotations
 import pytest
 from src.domain.errors import InvalidValue
 from src.domain.services.staff_identity import (
-    SamePersonCandidate,
     hash_phone,
     normalize_phone,
-    same_person_candidates,
 )
 
 _PEPPER = "pepper-that-is-long-enough"
@@ -86,31 +83,3 @@ class TestHashing:
     def test_a_pepper_at_the_boundary_is_accepted(self) -> None:
         """공허한 통과 방지 — 전부 거부하는 구현도 위 테스트를 통과한다."""
         assert hash_phone("010-1234-5678", pepper="x" * 16)
-
-
-class TestCandidates:
-    def test_two_staff_ids_sharing_a_hash_become_one_candidate(self) -> None:
-        candidates = same_person_candidates({"B01": "h1", "A01": "h1"})
-        assert candidates == (SamePersonCandidate(phone_hash="h1", staff_ids=("A01", "B01")),)
-
-    def test_a_lone_staff_id_is_not_a_candidate(self) -> None:
-        assert same_person_candidates({"A01": "h1", "B01": "h2"}) == ()
-
-    def test_missing_hashes_do_not_group_together(self) -> None:
-        # 🔒 "해시 없음"끼리 묶이면 번호 미입력 직원 전원이 동일인 후보가 된다.
-        assert same_person_candidates({"A01": "", "B01": "", "C01": "h1"}) == ()
-
-    def test_the_output_is_deterministic(self) -> None:
-        """순서가 흔들리면 같은 상황에서 화면 문구가 매번 달라진다."""
-        first = same_person_candidates({"B01": "h2", "A01": "h1", "C01": "h2", "D01": "h1"})
-        second = same_person_candidates({"D01": "h1", "C01": "h2", "A01": "h1", "B01": "h2"})
-        assert first == second
-        assert [candidate.staff_ids for candidate in first] == [("A01", "D01"), ("B01", "C01")]
-
-    def test_detection_never_raises(self) -> None:
-        """🔒 감지는 차단이 아니다 — 가족·부부가 한 번호를 쓰는 경우가 실제로 있다."""
-        assert len(same_person_candidates({"A01": "h1", "B01": "h1", "C01": "h1"})) == 1
-
-    def test_a_candidate_needs_at_least_two_ids(self) -> None:
-        with pytest.raises(InvalidValue):
-            SamePersonCandidate(phone_hash="h1", staff_ids=("A01",))

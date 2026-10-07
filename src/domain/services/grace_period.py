@@ -75,11 +75,6 @@ def days_remaining(now: datetime, signed_up_at: datetime, policy: GracePolicy | 
     return (dday(signed_up_at, policy) - kst_date(now)).days
 
 
-def grace_expired(now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None) -> bool:
-    """D-day 에 도달했는가. `23` [L4] lazy 평가가 이 술어를 쓴다."""
-    return days_remaining(now, signed_up_at, policy) <= 0
-
-
 def notice_due(
     now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None
 ) -> int | None:

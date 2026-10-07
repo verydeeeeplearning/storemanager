@@ -63,28 +63,6 @@ class DerivationReport:
         }
 
 
-def derive_observed_groundings(
-    *,
-    tenant_id: str,
-    store_id: str,
-    series: ObservationSeriesPort,
-    writer: GroundingWriterPort,
-    now: datetime,
-    window_days: int = DEFAULT_WINDOW_DAYS,
-    minimum_samples: int = MINIMUM_SAMPLES,
-) -> tuple[str, ...]:
-    """새 `OBSERVED` 근거가 생긴 `item_id` 를 돌려준다. 상세는 `derive_with_report`."""
-    return derive_with_report(
-        tenant_id=tenant_id,
-        store_id=store_id,
-        series=series,
-        writer=writer,
-        now=now,
-        window_days=window_days,
-        minimum_samples=minimum_samples,
-    ).groundings_written
-
-
 def derive_with_report(
     *,
     tenant_id: str,

@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import pytest
 from src.domain.errors import InvalidValue
@@ -6,7 +6,7 @@ from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import (
     AGENT_RUN_CAPABILITY_IDS,
     CAPABILITY_CATALOG,
-    capability_definition_field_names,
+    CapabilityDefinition,
     missing_readiness_requirements,
     require_agent_run_capability,
     require_capability,
@@ -15,7 +15,8 @@ from src.domain.services.capability_catalog import (
 
 
 def test_capability_definition_exact_shape_and_no_routing_authority():
-    assert capability_definition_field_names() == (
+    field_names = tuple(field.name for field in fields(CapabilityDefinition))
+    assert field_names == (
         "capability_id",
         "feature_ids",
         "purpose",
@@ -30,9 +31,7 @@ def test_capability_definition_exact_shape_and_no_routing_authority():
         "projector_key",
         "readiness_requirements",
     )
-    assert not {"version", "artifact_ref", "traffic_percent", "route"}.intersection(
-        capability_definition_field_names()
-    )
+    assert not {"version", "artifact_ref", "traffic_percent", "route"}.intersection(field_names)
 
 
 def test_runtime_and_staged_capabilities_have_one_catalog():
@@ -129,7 +128,6 @@ def test_runtime_admission_is_closed_for_staged_manager_by_default():
 
 def test_staged_admission_cannot_open_an_unknown_or_unlisted_capability():
     from src.domain.services.capability_catalog import (
-        CAPABILITY_IDS,
         STAGED_ADMISSION_CANDIDATES,
         require_runtime_capability,
     )
@@ -139,7 +137,7 @@ def test_staged_admission_cannot_open_an_unknown_or_unlisted_capability():
         require_runtime_capability("unknown", staged_admission=frozenset({"unknown"}))
     staged_other = next(
         cap
-        for cap in CAPABILITY_IDS
+        for cap in CAPABILITY_CATALOG
         if cap != "mgr01" and not require_capability(cap).agent_run_enabled
     )
     with pytest.raises(InvalidValue, match="not enabled"):

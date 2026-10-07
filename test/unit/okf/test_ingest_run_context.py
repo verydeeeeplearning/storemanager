@@ -82,13 +82,13 @@ def test_the_ingest_capability_gap_is_registered_here_not_in_prose() -> None:
     ⚠️ 넣으려면 함께 필요한 것: 위임 정책 출처 확정 · readiness 요구 면제 ·
     `graph_runs` 수명주기(생성·claim·리스·해제) · `PlatformCorpusBudgetLedger` 철거 판단.
     """
-    from src.domain.services.capability_catalog import CAPABILITY_IDS
+    from src.domain.services.capability_catalog import CAPABILITY_CATALOG
     from src.infrastructure.composition import _OKF_INGEST_CAPABILITY
 
     # 양성 대조 — 카탈로그가 비어 있거나 이름이 바뀌어 검사가 공허해지지 않게 한다.
-    assert "mon03" in CAPABILITY_IDS, "카탈로그 자체가 비었다면 아래 단언은 아무 뜻이 없다"
+    assert "mon03" in CAPABILITY_CATALOG, "카탈로그 자체가 비었다면 아래 단언은 아무 뜻이 없다"
 
-    assert _OKF_INGEST_CAPABILITY not in CAPABILITY_IDS, (
+    assert _OKF_INGEST_CAPABILITY not in CAPABILITY_CATALOG, (
         f"{_OKF_INGEST_CAPABILITY!r}가 카탈로그에 생겼습니다. 이는 결정 ⓑ(2026-08-18)를 "
         "뒤집는 변경입니다 — 인입은 지금 `PlatformCorpusBudgetLedger` 로 돌고 있어 "
         "capability 가 필요 없습니다. 되돌리려면: (1) 위임 정책 출처 확정, "

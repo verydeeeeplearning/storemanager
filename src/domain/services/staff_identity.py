@@ -26,13 +26,12 @@
 
 **차단하지 않는다.** 같은 해시가 둘이면 질문거리이지 오류가 아니다 — 가족·부부가 한
 번호를 쓰는 경우가 실제로 있다(D4·`0074` 인덱스가 NON-UNIQUE 인 이유). 판정은 사람이
-한다. 이 모듈은 **후보를 만들 뿐**이다.
+한다. 이 모듈은 **같은 사람을 가리키는 해시를 만들 뿐**이다.
 """
 
 from __future__ import annotations
 
 import hmac
-from dataclasses import dataclass
 from hashlib import sha256
 from typing import Final
 
@@ -87,41 +86,3 @@ def hash_phone(raw: str, *, pepper: str) -> str:
         raise InvalidValue(f"phone hash pepper must be at least {_MIN_PEPPER_LENGTH} characters")
     normalized = normalize_phone(raw)
     return hmac.new(pepper.encode("utf-8"), normalized.encode("utf-8"), sha256).hexdigest()
-
-
-@dataclass(frozen=True)
-class SamePersonCandidate:
-    """같은 전화 해시를 공유하는 두 사번. **차단 근거가 아니라 질문거리다.**"""
-
-    phone_hash: str
-    staff_ids: tuple[str, ...]
-
-    def __post_init__(self) -> None:
-        if len(self.staff_ids) < 2:
-            raise InvalidValue("a same-person candidate needs at least two staff ids")
-
-
-def same_person_candidates(
-    staff_phone_hashes: dict[str, str],
-) -> tuple[SamePersonCandidate, ...]:
-    """사번→해시 표에서 **같은 사람일 수 있는** 묶음을 뽑는다.
-
-    Args:
-        staff_phone_hashes: `{staff_id: phone_hash}`. 해시가 없는 직원은 넣지 않는다
-            (없음끼리 묶이면 전원이 동일인 후보가 된다).
-
-    Returns:
-        사번이 2개 이상인 묶음만. 사번 순으로 정렬해 **결정적**이다 — 순서가 흔들리면
-        같은 상황에서 화면 문구가 매번 달라진다.
-    """
-    grouped: dict[str, list[str]] = {}
-    for staff_id, phone_hash in staff_phone_hashes.items():
-        if not phone_hash:
-            continue
-        grouped.setdefault(phone_hash, []).append(staff_id)
-
-    return tuple(
-        SamePersonCandidate(phone_hash=phone_hash, staff_ids=tuple(sorted(staff_ids)))
-        for phone_hash, staff_ids in sorted(grouped.items())
-        if len(staff_ids) >= 2
-    )

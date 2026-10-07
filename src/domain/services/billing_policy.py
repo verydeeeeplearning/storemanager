@@ -679,10 +679,6 @@ def calculate_period_charge_input(
     )
 
 
-# Short name for callers that treat the result as a period calculation.
-calculate_period_charge = calculate_period_charge_input
-
-
 __all__ = [
     "BillingLifecycleError",
     "BillingPeriodChargeInput",
@@ -696,7 +692,6 @@ __all__ = [
     "LifecycleEffect",
     "StoreCountBasis",
     "StoreEventKind",
-    "calculate_period_charge",
     "calculate_period_charge_input",
     "intervals_from_events",
 ]

@@ -580,13 +580,3 @@ def route_automation_result(
     item = AutomationInboxItem(tenant_id, automation.automation_id, run_id, route, summary_ref)
     created = persist_if_absent(item)
     return AutomationRouteResult(route, item if created else None, duplicate=not created)
-
-
-def list_inbox(
-    *,
-    tenant_id: str,
-    load: Callable[[str], Sequence[AutomationInboxItem]],
-) -> tuple[AutomationInboxItem, ...]:
-    rows = tuple(load(tenant_id))
-    assert_tenant(tenant_id, *(row.tenant_id for row in rows))
-    return rows

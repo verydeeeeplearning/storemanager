@@ -23,41 +23,22 @@ grader/application 소관).
 기존 의미가 이미 *"판정할 수 없음"* 이고, 화면(`ChecklistJudgmentBoard`)이 그것을 받아 사람에게
 `PASS`·`FAIL` 선택지를 준다 — 빈 선언이 갈 자리가 정확히 거기다.
 
-⚠️ 대신 **사유**가 필요하다. `INVALID` 하나가 두 가지를 뜻하게 됐으므로, 화면이
-*"사진을 다시 찍어 주세요"* 와 *"점검 기준이 아직 없습니다"* 를 갈라 말할 수 있어야 한다 —
-같은 문장을 쓰면 점주가 사진을 다시 찍고 또 같은 화면을 본다. `judge_reason()` 이 그것이다.
+⚠️ `INVALID` 하나가 두 가지를 뜻하게 됐다(사진 무효, 기준 없음). 사유를 갈라 돌려주던
+`judge_reason()` 은 호출자가 없어 PLAN_70 Phase 2 에서 지웠다. 화면이 두 사유를 갈라 말해야
+하면 호출 쪽에서 `photo_valid` 와 `manual.required_item_ids()` 로 다시 만든다.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 from src.domain.entities.manual import CheckStatus, Manual
-
-JudgeReason = Literal["photo_invalid", "no_standard"]
-"""`INVALID` 의 사유. 판정이 난 경우엔 `None` 이다."""
 
 
 @dataclass(frozen=True)
 class ItemResult:
     item_id: str
     done: bool
-
-
-def judge_reason(
-    manual: Manual, item_results: tuple[ItemResult, ...], *, photo_valid: bool
-) -> JudgeReason | None:
-    """`INVALID` 라면 왜인가. 판정이 났으면 `None`.
-
-    🔒 **사진이 사유를 이긴다.** 둘 다여도 사진이 먼저다 — 사진이 없으면 기준이 있어도
-    판정할 수 없고, 점주가 먼저 할 일은 사진을 다시 찍는 것이다.
-    """
-    if not photo_valid:
-        return "photo_invalid"
-    if not manual.required_item_ids():
-        return "no_standard"
-    return None
 
 
 def judge(

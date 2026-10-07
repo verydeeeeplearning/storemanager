@@ -107,23 +107,10 @@ def require_idempotency_key(value: str | None, *, required: bool = True) -> str:
     return key
 
 
-def event_for_transition(target: InquiryState) -> InquiryEventKind:
-    """Map a new state to its append-only event kind."""
-
-    return {
-        InquiryState.ASSIGNED: InquiryEventKind.ASSIGNED,
-        InquiryState.ANSWERED: InquiryEventKind.REPLIED,
-        InquiryState.CUSTOMER_CONFIRMED: InquiryEventKind.CUSTOMER_CONFIRMED,
-        InquiryState.CLOSED: InquiryEventKind.CLOSED,
-        InquiryState.REOPENED: InquiryEventKind.REOPENED,
-    }[target]
-
-
 __all__ = [
     "InquiryEventKind",
     "InquiryState",
     "canonical_inquiry_role",
-    "event_for_transition",
     "inquiry_target_for",
     "require_idempotency_key",
     "require_inquiry_transition",
