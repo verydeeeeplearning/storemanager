@@ -203,12 +203,10 @@ from src.domain.interfaces.ports.schedule_acknowledgements import (
 from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
 from src.domain.interfaces.ports.state_runtime import (
     ApprovalDecisionReader,
-    ApprovalGate,
     BudgetLedger,
     Checkpointer,
     Clock,
     FailureEnvelope,
-    IdGen,
     ObservabilityEnvelope,
     PolicyProviderPort,
     RenderedResultStore,
@@ -317,7 +315,6 @@ __all__ = [
     "AgentContextProjection",
     "AgentDecision",
     "ApprovalDecisionReader",
-    "ApprovalGate",
     "ApprovalRequestId",
     "AuditSink",
     "AuthDirectoryPort",
@@ -360,7 +357,6 @@ __all__ = [
     "HITL_APPROVAL_TIMEOUT_KEY",
     "HandoffResult",
     "HoldoutDatasetRef",
-    "IdGen",
     "ImageSanitizerPort",
     "IngestStatus",
     "InjectionPolicy",

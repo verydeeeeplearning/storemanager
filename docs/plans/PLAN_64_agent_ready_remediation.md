@@ -234,11 +234,11 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
 
 `IdGen` 은 정말 없었다. `infrastructure/runtime/id_gen.py` 의 `UuidIdGen` 을 만들고
 `propose_write` 에 주입을 열었다. 전에는 `uuid4()` 를 함수 안에서 직접 불러 승인 요청 id 를
-테스트가 고정할 수 없었다.
+테스트가 고정할 수 없었다. (2026-10-07 PLAN_70 Phase 2에서 `IdGen` 포트, `UuidIdGen`, `propose_write` 를 모두 제거했다.)
 
 남은 셋은 각각 다른 이유로 지금 붙일 수 없고, 그 사유를 센서 등재에 실측으로 적었다.
 특히 `ApprovalGate` 는 **등재 사유 자체가 틀려 있었다**. *"어댑터가 조립되지 않았다"* 가
-아니라, 소비자인 `propose_write`·`approve_request` 를 부르는 곳이 `src/` 안에 0개다.
+아니라, 소비자인 `propose_write`·`approve_request` 를 부르는 곳이 `src/` 안에 0개다. (2026-10-07 PLAN_70 Phase 2에서 두 도구와 `ApprovalGate` 포트를 제거했다.)
 
 #### env 키 3건 해소
 
@@ -387,7 +387,7 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 | verify 범위 (4건) | 🔴 **넷 다 거짓** | 등재된 묶음을 **실제로 돌린다** |
 | readiness 공백 (1건) | 🔴 낡음(벤더는 결정됨) | `VENDOR_TRANSPORTS` 를 부른다 |
 | 미배선 use case (21건) | 🔴 2건 오분류 | 지목한 파일·라우트·게이트를 대조 |
-| 어댑터 없는 포트 (3건) | 🔴 1건 숫자 오류 | `propose_write` 소비자 수를 센다 |
+| 어댑터 없는 포트 (3건) | 🔴 1건 숫자 오류 | `propose_write` 소비자 수를 센다 (2026-10-07 PLAN_70 Phase 2에서 제거) |
 | 죽은 env 키 (5건) | ✅ 사실 | 규칙 자신이 등재를 정한다(산문 아님) |
 
 함께 고친 것: `verify:sensors` 범위(`test/` 전 묶음, 5,652 passed) · `TESTING.md` 의 활성

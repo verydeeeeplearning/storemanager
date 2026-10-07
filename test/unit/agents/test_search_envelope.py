@@ -6,7 +6,8 @@
 검사 대상에게서 받는 셈이 된다 — 이번 세션 Phase 7에서 걷어낸 **거짓 권위**와 같은 모양이다.
 
 그래서 빌더는 canonical 레지스트리(`TOOL_SPECS`)에서만 등급·범주·스키마를 읽는다.
-`notify_boundary.py`가 이미 세운 선례다(`tool_registry.resolve(tool_name, "")`).
+삭제된 `notify_boundary.py`(2026-10-07 PLAN_70 에서 제거)가 세웠던 선례다
+(`tool_registry.resolve(tool_name, "")`).
 
 멱등키도 여기서 만든다. 같은 질의를 두 번 물으면 같은 키가 나와야 감사·중복 판정이
 성립한다 — 호출자가 매번 새 키를 지어내면 그 판정이 무력해진다.

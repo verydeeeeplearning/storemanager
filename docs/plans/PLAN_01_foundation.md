@@ -149,6 +149,8 @@ class Clock(Protocol): ...
 class IdGen(Protocol): ...
 ```
 
+> **2026-10-07 PLAN_70 개정.** `ApprovalGate` Protocol(`src/domain/interfaces/ports/state_runtime.py`)과 이를 쓰던 `src/application/tools/`(`propose_write`, `approve_request`, `reject_request`), `IdGen` 포트와 `UuidIdGen` 은 `src/` 호출처가 없어 삭제했다. 이 문서에서 `ApprovalGate` 라고 적힌 승인 대기 소유자는 이제 포트 이름이 아니라 역할 이름이며, 실제 승인과 거부는 `src/infrastructure/api/product_approvals.py`(제품 승인)와 `src/infrastructure/kernel/approval_resume.py`(실행 재개)가 소유한다.
+
 Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `RuntimeIdentity`는 `event_id`, `idempotency_key`, `model_name`과 모든 version pin을 포함한다. `PolicySnapshot`은 `snapshot_hash`를 포함하고 resume/retry/eval/outbox는 최신 정책이 아니라 원 run의 pinned snapshot을 사용한다. `ToolDecision`은 `preview_ref`, `required_approval_role`, `audit_ref`, `rate_limit_key`, `sanitizer_policy_ref`, `output_schema_hash`, `degraded_reason`을 표현해야 한다.
 
 #### REFACTOR
@@ -260,14 +262,14 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - [x] `test/security/test_rbac_matrix.py`: role×tool 매트릭스 — agent는 `propose_*`만, `commit_*`/`approve_*`는 admin role만, 우회 직접호출 거부
 - [x] `test/security/test_tool_gateway_policy.py`: 모든 read/context/driver/domain/propose/commit tool call이 `ToolPolicyGateway`를 경유하고 tenant policy·permission·schema·ActionRiskTier·audit 누락 시 거부 (PLAN_27 Task 2, 직전 세션 GREEN)
 - [x] `test/security/test_model_gateway_privacy.py`: privacy/data-classification decision 없는 LLM/Vision provider 호출 거부 (PLAN_27 Task 4, 직전 세션 GREEN)
-- [x] `test/security/test_privileged_actions.py`: R3/R4 action은 idempotency·dry-run·approval·audit·compensation 없으면 실행 거부
-- [x] `test/unit/application/test_approval_model.py`: agent graph는 `ApprovalRequest`만 생성, 별도 admin 세션 승인 → server-side commit (진단 S3)
+- [x] `test/security/test_privileged_actions.py`: R3/R4 action은 idempotency·dry-run·approval·audit·compensation 없으면 실행 거부 (2026-10-07 PLAN_70에서 제거)
+- [x] `test/unit/application/test_approval_model.py`: agent graph는 `ApprovalRequest`만 생성, 별도 admin 세션 승인 → server-side commit (진단 S3) (2026-10-07 PLAN_70에서 제거)
 - [x] 기대: FAIL → GREEN
 
 #### GREEN
-- [x] `src/application/tools/propose.py`·`commit.py`: propose는 staging만, commit/approve는 내부 `actor.role` 재검증 (SPEC §4.3·§4.4)
+- [x] `src/application/tools/propose.py`·`commit.py`: propose는 staging만, commit/approve는 내부 `actor.role` 재검증 (SPEC §4.3·§4.4) (2026-10-07 PLAN_70에서 제거)
 - [x] `src/application/rbac.py`: role×tool 매트릭스(agent=propose까지·admin=commit/approve·우회 server-side 거부)
-- [x] `src/application/privileged.py`: R3/R4 안전장치 게이트(dry-run·approval·audit·idempotency·compensation, fail-closed)
+- [x] `src/application/privileged.py`: R3/R4 안전장치 게이트(dry-run·approval·audit·idempotency·compensation, fail-closed) (2026-10-07 PLAN_70에서 제거)
 - [x] `src/infrastructure/kernel/policy_hook.py`: `StaticToolPolicyGateway`(권한·schema·ActionRiskTier·audit·rate limit·sanitizer) — 진단 §A-4 + PLAN_26/27 (직전 세션)
 - [ ] *(연기 → PLAN_06/Phase 2)* `static_registry.py`(PolicyProviderPort 영속)·`approval_repo.py`(ApprovalGate DB 어댑터) — 현재 in-memory fake로 계약 검증, 실제 DB 어댑터는 후속
 
@@ -275,7 +277,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - [x] 권한 검사 단일 지점(`authorize_tool_for_role`), 게이트+엔티티 이중 방어
 
 #### Quality Gate
-- [x] `pytest test/security/test_rbac_matrix.py test/security/test_tool_gateway_policy.py test/security/test_model_gateway_privacy.py test/security/test_privileged_actions.py test/unit/application/test_approval_model.py` 통과
+- [x] `pytest test/security/test_rbac_matrix.py test/security/test_tool_gateway_policy.py test/security/test_model_gateway_privacy.py test/security/test_privileged_actions.py test/unit/application/test_approval_model.py` 통과 (두 시험 파일은 2026-10-07 PLAN_70에서 제거)
 - [x] 승인 actor·제안 actor 분리 강제(도메인 `ApprovalRequest`: 제안자≠승인자, admin role 재검증)
 - [x] commit/approve/reject는 admin role server-side 재검증(우회 직접호출 차단)
 - [ ] *(연기 — DB 어댑터)* `gateway_shadow_mode` Monitor→Enforce, `NotifyPort` category='notify' 경유, `auth_type` audit 기록 — ports.py에 계약 존재(`auth_type`·`category='notify'`), Enforce 배선은 PLAN_06 `[PLAN_31 T2-F4 / T0-3 / T10-F3]`

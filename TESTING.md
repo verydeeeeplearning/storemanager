@@ -397,7 +397,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | P2 State/RLS | `test/integration/test_rls_isolation.py`·`test_composite_fk.py` · `test/security/test_cross_tenant.py`·`test_jwt_rls.py` | integration/security |
 | P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_privilege_escalation.py` · `test/security/test_run_context_authority.py` · ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수) | security |
 | P4 Kernel/HITL | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
-| P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py`·`test_privileged_actions.py` · `test/unit/application/test_approval_model.py` | security |
+| P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py` | security |
 | P6 Outbox | `test/integration/test_outbox_idempotency.py`·`test_outbox_retry.py`·`test_approval_outbox_atomicity.py`·`test_async_identity_handoff.py` | integration |
 | P7 OKF | `test/integration/test_okf_adapter.py` · `test/unit/test_okf_validate.py`·`test_okf_backlinks.py` | integration |
 
@@ -478,7 +478,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Area | 테스트 |
 |---|---|
 | runtime budgets/cost | ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/observability/test_cost_budget.py` |
-| trust boundary/privileged actions | `test/security/test_trust_boundary.py`·`test/security/test_privileged_actions.py` |
+| trust boundary | `test/security/test_trust_boundary.py` |
 | isolation/credentials | `test/security/test_isolation_surfaces.py`·`test/security/test_connector_credentials.py` |
 | trace/metrics/SLO | `test/unit/observability/test_trace_schema.py`·`test_metric_dimensions.py`·`test_slo_readiness.py`·`test/integration/test_agent_trace_spans.py` |
 | eval/degraded/readiness | `test/integration/test_eval_sampling_retention.py`·`test_degraded_mode.py`·`test_quality_readiness.py`·`test/readiness/test_runbooks_minimal.py` |

@@ -1218,7 +1218,7 @@ SPEC 위반이고, 대가가 구체적이다: `canary.py:323` 이 라이브 run 
 `ACTIVE_TRACE_BASELINE` 이 `policy_deny` 와 `tool_failure` 를 **다른 경로**로 갖고 있으므로
 이 구분이 곧 커버리지 판정의 입력이다.
 
-🔒 `ToolResult.payload_ref` 는 자유 문자열이 올 수 있다 — `notify_boundary.py:136` 이
+🔒 `ToolResult.payload_ref` 는 자유 문자열이 올 수 있다 — `notify_boundary.py:136`(2026-10-07 PLAN_70에서 제거) 이
 `result.detail`(사람이 읽는 실패 문장)을 넣는다. 그래서 경계에서 해싱한다(D-7 제약).
 
 ### ✅ 배선 — `tracer` 를 3층으로 관통시켰다

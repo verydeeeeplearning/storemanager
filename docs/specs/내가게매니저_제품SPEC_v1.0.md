@@ -246,6 +246,8 @@ run 상태 전이는 DB의 compare-and-set(CAS)로만 수행한다 (`MUST`). ter
 | `cancelling` | RunSupervisor | `cancelled` |
 | terminal states | system | none |
 
+> **2026-10-07 PLAN_70 개정.** `ApprovalGate` Protocol(`src/domain/interfaces/ports/state_runtime.py`)과 이를 쓰던 `src/application/tools/`(`propose_write`, `approve_request`, `reject_request`), `IdGen` 포트와 `UuidIdGen` 은 `src/` 호출처가 없어 삭제했다. 이 문서에서 `ApprovalGate` 라고 적힌 승인 대기 소유자는 이제 포트 이름이 아니라 역할 이름이며, 실제 승인과 거부는 `src/infrastructure/api/product_approvals.py`(제품 승인)와 `src/infrastructure/kernel/approval_resume.py`(실행 재개)가 소유한다.
+
 HITL resume은 `(tenant_id, approval_request_id)`와 `resume_nonce`를 정확히 한 번만 소비한다. 중복 resume은 기존 결정과 outbox id를 반환하거나 거부하며, 두 번째 job enqueue를 만들 수 없다 (`MUST`).
 
 ### 3.1 그래프 상태 스키마
@@ -1523,6 +1525,8 @@ EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모�
 - 모든 tool call은 `ToolPolicyGateway` 경유 및 `ActionRiskTier` 보유 (`MUST`).
 - R3/R4 action은 idempotency, dry-run, approval, audit, compensation 조건을 충족해야 실행 가능 (`MUST`).
 - trace redaction default-on, trust boundary, quality readiness(task success·hallucination/citation·user correction) 검증.
+
+> **2026-10-07 PLAN_70 개정.** 위 `R3/R4 action은 idempotency, dry-run, approval, audit, compensation 조건을 충족해야 실행 가능` 을 코드로 재던 `src/application/privileged.py`(`authorize_privileged_action`)는 `src/` 호출처가 없어 삭제했다. 운영 경로(`src/infrastructure/kernel/policy_hook.py` 와 승인 saga)는 idempotency key, 승인, 감사를 강제하지만 dry-run 선행과 `compensation_ref` 필수는 코드로 강제하지 않는다(`compensation_ref` 는 선택이다). PLAN_70 Phase 2 에서 이 두 조건을 코드 게이트로 두지 않기로 하고 게이트를 삭제했으므로, 이 문장과 18.1.1 의 같은 취지 항목에서 dry-run 과 compensation 조건은 현재 구현이 강제하는 규칙이 아니라 설계 목표로 읽는다.
 
 ### 18.1.1 Production Readiness Checklist
 

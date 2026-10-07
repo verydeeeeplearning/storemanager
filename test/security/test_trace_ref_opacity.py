@@ -72,10 +72,12 @@ LEAKING_SHAPES = (
 )
 
 #: production 이 실제로 만드는 ref 들. 해싱되면 조인이 끊긴다(회귀 방지).
-#: 출처는 전부 `src/` 실코드다 — 추측한 모양을 넣지 않는다.
+#: 출처는 전부 `src/` 실코드다 — 추측한 모양을 넣지 않는다. 예외는 `payload:notify:` 한 건이다.
+#: 그 ref 를 만들던 `notify_boundary.py` 는 2026-10-07 PLAN_70 에서 지웠고, 도메인 판별식과
+#: DB CHECK 가 허용하는 계층 모양의 대조용으로 남겼다.
 PRODUCTION_REF_SHAPES = (
     "sha256:" + "a" * 64,  # policy_hook.py:443
-    "payload:notify:" + "b" * 64,  # notify_boundary.py:71
+    "payload:notify:" + "b" * 64,  # 삭제된 notify_boundary.py:71 (계층 모양 대조용)
     "case-event:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f",  # manager_case.py:440
     "outbox:0f9c1a2b-3d4e-5f60-8712-9a0b1c2d3e4f",  # runtime_trace.py:989
     "okf-search:sha256:" + "c" * 64,  # tool_execution.py:410

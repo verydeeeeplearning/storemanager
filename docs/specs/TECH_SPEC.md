@@ -95,7 +95,7 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 **stdlib + `src.domain` 외 import 0.** ORM·HTTP·프레임워크 객체가 이 층에 들어오지 않는다.
 
 **`src/application/` — 50 파일**
-`use_cases/` 34개가 중심. `tools/` `automations/` `rbac` `privileged` `notify_boundary` `capability_tick` `run_context` `context` `kernel`.
+`use_cases/` 34개가 중심. `automations/` `rbac` `capability_tick` `run_context` `context` `kernel`.
 **infrastructure를 직접 import하지 않는다** — 포트 인터페이스에만 의존한다.
 
 **`src/infrastructure/` — 148 파일**
@@ -391,7 +391,7 @@ cheap_grader / llm_judge / capability / regression   EDD×Loop 평가 게이트
 
 - **테넌트 격리**: `cross_tenant` `jwt_rls` `okf_kp_rls` `checkpoint_tenant_isolation` `rls_global_row_readonly` `isolation_surfaces`
 - **자동 제출 금지**: `no_auto_submit` `capability_graph_no_auto_submit` `labor_no_autosubmit` `labor_eligibility_no_verdict_submit` `campaign_direct_dispatch_forbidden`
-- **권한 상승**: `privilege_escalation` `privileged_actions` `rbac_matrix` `manager_case_control_authority`
+- **권한 상승**: `privilege_escalation` `rbac_matrix` `manager_case_control_authority`
 - **인젝션**: `prompt_injection` `okf_cypher_injection` `okf_cypher_static_guard` `okf_search_injection` `kakao_template_injection`
 - **프라이버시**: `pii_policy` `trace_redaction` `notify_secret_redaction` `model_gateway_privacy` `consent_and_purpose` `staff_consent`
 - **업로드**: `upload_magic_bytes` `upload_path_traversal` `vision_image_sanitization`

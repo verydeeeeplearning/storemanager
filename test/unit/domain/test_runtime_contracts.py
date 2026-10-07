@@ -873,27 +873,19 @@ def test_async_carriers_freeze_policy_snapshot_ref():
 
 
 def test_port_aliases_are_real_types():
-    """PLAN_38 F-K: PendingWrite/DeliveryResult/Actor 별칭이 실제 도메인 타입(Any 아님).
+    """PLAN_38 F-K: DeliveryResult 별칭이 실제 도메인 타입(Any 아님).
 
-    DeliveryResult는 런타임 import(notify use case가 의존), Actor/PendingWrite는 순환 회피용
-    TYPE_CHECKING import. contract-first 계약이 Any로 퇴화하면 Protocol/mypy 검증력 상실.
+    DeliveryResult는 런타임 import(notify use case가 의존). contract-first 계약이 Any로 퇴화하면
+    Protocol/mypy 검증력 상실. (PendingWrite/Actor 별칭 단언은 `ApprovalGate` 포트와 함께
+    2026-10-07 PLAN_70 에서 지웠다.)
     """
     import typing
 
-    from src.domain.entities.core import Actor
-    from src.domain.entities.write import PendingWrite
     from src.domain.value_objects.driver_data import DeliveryResult
 
     # DeliveryResult: 런타임 동일성(3개 notify use case가 ports에서 import).
     assert ports.DeliveryResult is DeliveryResult
     assert typing.get_type_hints(ports.NotifyPort.send)["return"] is DeliveryResult
-    # Actor/PendingWrite: TYPE_CHECKING annotation이 실타입으로 해석.
-    stage_hints = typing.get_type_hints(
-        ports.ApprovalGate.stage, localns={"PendingWrite": PendingWrite}
-    )
-    assert stage_hints["pw"] is PendingWrite
-    approve_hints = typing.get_type_hints(ports.ApprovalGate.approve, localns={"Actor": Actor})
-    assert approve_hints["approver"] is Actor
 
 
 def test_subagent_lifecycle_contracts_match_plan_27_task_7():

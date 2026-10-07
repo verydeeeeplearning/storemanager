@@ -341,6 +341,8 @@ Add this table to SPEC §3:
 | `dispatching` | Outbox worker | `completed`, `failed` |
 | terminal states | system | none |
 
+> **2026-10-07 PLAN_70 개정.** `ApprovalGate` Protocol(`src/domain/interfaces/ports/state_runtime.py`)과 이를 쓰던 `src/application/tools/`(`propose_write`, `approve_request`, `reject_request`), `IdGen` 포트와 `UuidIdGen` 은 `src/` 호출처가 없어 삭제했다. 이 문서에서 `ApprovalGate` 라고 적힌 승인 대기 소유자는 이제 포트 이름이 아니라 역할 이름이며, 실제 승인과 거부는 `src/infrastructure/api/product_approvals.py`(제품 승인)와 `src/infrastructure/kernel/approval_resume.py`(실행 재개)가 소유한다.
+
 #### PLAN_31 반영(proposed) — T11-F7: Double-texting 정책
 
 §4.2 전이표에 아래 두 행을 추가한다. CAS만으로는 "실행 중 run에 동일 thread의 신규 입력"이 도착했을 때의 처리가 미결이다.

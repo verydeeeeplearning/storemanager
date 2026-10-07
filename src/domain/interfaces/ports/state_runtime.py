@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
-from src.domain.interfaces.ports.common import ApprovalRequestId, CommitResult, Row
+from src.domain.interfaces.ports.common import Row
 from src.domain.interfaces.ports.policy import PolicySnapshot
 from src.domain.interfaces.ports.runtime_control import (
     RuntimeControlKnobs,
@@ -15,11 +15,6 @@ from src.domain.interfaces.ports.runtime_control import (
     TerminationReason,
 )
 from src.domain.interfaces.ports.workflow import WorkflowBinding
-
-if TYPE_CHECKING:
-    # 순환 회피(write.py→ports 패키지): 런타임 미참조라 TYPE_CHECKING import로 mypy만 실타입 해석.
-    from src.domain.entities.core import Actor
-    from src.domain.entities.write import PendingWrite
 
 
 @dataclass(frozen=True)
@@ -221,15 +216,6 @@ class Checkpointer(Protocol):
 
 
 @runtime_checkable
-class ApprovalGate(Protocol):
-    """write-path: propose(staging) → admin approve/reject (SPEC §5.5)."""
-
-    def stage(self, pw: PendingWrite) -> ApprovalRequestId: ...
-    def approve(self, req_id: str, approver: Actor) -> CommitResult: ...  # role 재검증 필수
-    def reject(self, req_id: str, approver: Actor, reason: str) -> None: ...
-
-
-@runtime_checkable
 class RenderedResultStore(Protocol):
     """렌더된 판정결과 공유상태 — 사장 후속질문 시 agent 재조회 (PLAN_03 · PLAN_31 T12-F5).
 
@@ -261,8 +247,3 @@ class ApprovalDecisionReader(Protocol):
 @runtime_checkable
 class Clock(Protocol):
     def now(self) -> Any: ...
-
-
-@runtime_checkable
-class IdGen(Protocol):
-    def new(self) -> str: ...

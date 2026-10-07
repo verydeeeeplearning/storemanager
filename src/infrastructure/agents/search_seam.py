@@ -111,9 +111,9 @@ class ServerOwnedSearchCall:
     검사 대상에게서 받는 셈이 된다 — Phase 7이 걷어낸 거짓 권위와 같은 모양이다.
     그래서 canonical 레지스트리(`TOOL_SPECS`)에서만 읽는다.
 
-    `notify_boundary.py`가 이미 세운 선례를 따른다 — 거기도 `tool_registry.resolve`로
-    spec을 얻어 봉투를 채운다. 손으로 `category="driver"`를 적으면 두 번째 출처가 되고,
-    레지스트리가 바뀔 때 조용히 어긋난다.
+    삭제된 `notify_boundary.py`(2026-10-07 PLAN_70 에서 제거)가 세운 선례를 따른다 — 거기도
+    `tool_registry.resolve`로 spec을 얻어 봉투를 채웠다. 손으로 `category="driver"`를
+    적으면 두 번째 출처가 되고, 레지스트리가 바뀔 때 조용히 어긋난다.
 
     멱등키는 (tenant, run, 도구, 인자)로 만든다. 같은 run 안의 같은 질의는 같은 키여야
     감사·중복 판정이 성립하고, run이 다르면 달라야 멱등이 run 경계를 넘지 않는다.

@@ -23,7 +23,7 @@
 |---|---|
 | Agent run = durable workflow | SPEC §3, PLAN_01에 `Session/Run/Step/Turn/Trace/Span` 용어와 control knobs 보강 |
 | Model Gateway 단일 통제점 | PLAN_01 포트 + PLAN_02 LLM/Vision driver 경계 + SPEC §1/§15/§17 반영 |
-| Tool Gateway / MCP Proxy | 기존 `policy_hook` + `ApprovalGate`를 `ToolPolicyGateway` 계약으로 명명, 모든 tool call 경유 |
+| Tool Gateway / MCP Proxy | 기존 `policy_hook` + `ApprovalGate`를 `ToolPolicyGateway` 계약으로 명명, 모든 tool call 경유 (2026-10-07 PLAN_70: `ApprovalGate` 포트 삭제) |
 | ActionRiskTier | 기존 MutabilityTier와 분리해 `ActionRiskTier R0~R4`로 도입 |
 | Trace/eval/quality SLO | PLAN_06 Phase 2/6과 SPEC §15~18 보강 |
 | Tenant isolation beyond RLS | PLAN_08 Phase 3 체크리스트 확장 |
@@ -97,7 +97,7 @@
 | `wall_clock_timeout` | 장기 점유 차단 | `test/integration/test_resume_exactly_once.py` 확장 |
 | `per_tool_timeout` | 외부 API hang 차단 | `test/unit/drivers/test_base_resilience.py` 확장 |
 | `retry_policy` | 일시 장애 복구 | `test/integration/test_outbox_retry.py` |
-| `hitl_checkpoint` | 위험 action 승인 | `test/unit/application/test_approval_model.py` |
+| `hitl_checkpoint` | 위험 action 승인 | `test/unit/application/test_approval_model.py` (2026-10-07 PLAN_70에서 제거) |
 
 ### 3.3 Gateway Contracts
 
@@ -199,7 +199,7 @@
 | 테스트 | 목적 |
 |---|---|
 | `test/security/test_tool_gateway_policy.py` | 등록 tool 전체에 ActionRiskTier, schema, tenant policy, audit 존재 |
-| `test/security/test_privileged_actions.py` | R3/R4는 idempotency, dry-run, approval, audit, compensation 없으면 거부 |
+| `test/security/test_privileged_actions.py` | R3/R4는 idempotency, dry-run, approval, audit, compensation 없으면 거부 (2026-10-07 PLAN_70에서 제거) |
 | `test/security/test_trust_boundary.py` | tool output, MCP description, OKF/review/POS memo가 role/tenant/policy 변경 불가 |
 | `test/security/test_isolation_surfaces.py` | DB, Storage, OKF, search/vector, cache, queue, trace, eval, budget, credential 격리 |
 | `test/security/test_connector_credentials.py` | tenant credential cross-use 차단, secret trace/OKF 미노출, rotation 검증 |
@@ -245,7 +245,7 @@ Phase 2로 넘길 항목: HPA/KEDA, full control plane, tenant QBR, formal on-ca
 - [ ] 모든 LLM/Vision 호출이 `ModelGatewayPort` 경유
 - [ ] 모든 tool call이 `ToolPolicyGateway` 경유
 - [ ] 모든 tool에 `ActionRiskTier` 부여
-- [ ] R3/R4 action은 idempotency, dry-run, approval, audit, compensation 조건 충족
+- [ ] R3/R4 action은 idempotency, dry-run, approval, audit, compensation 조건 충족 (2026-10-07 PLAN_70: 이를 재던 `privileged.py` 게이트를 삭제했다. 제품 SPEC 의 같은 문장 옆 개정 문단 참조)
 - [ ] trust boundary 테스트 통과: untrusted data가 control flow 변경 불가
 - [ ] trace redaction default-on, 오류/고비용/저eval run 보존 정책 적용
 - [ ] quality readiness: task_success≥0.80, high-risk factual/citation critical failure=0, citation failure≤0.05, user correction≤0.20 and ≤2x baseline, fallback/degraded≤0.15

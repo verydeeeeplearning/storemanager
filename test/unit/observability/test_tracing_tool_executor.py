@@ -15,8 +15,9 @@
 ## D-7 제약 — ref 만
 
 `ToolResult.payload_ref` 는 드라이버가 채우는 값이고 **자유 문자열이 올 수 있다**
-(`notify_boundary.py:136` 이 `result.detail` 을 넣는다 — 사람이 읽는 문장이다). 그래서 이
-경계도 해싱한다. `_safe_ref` 가 뒤에서 한 번 더 걸러 주지만 경계에서 먼저 좁힌다.
+(예전 `notify_boundary.py:136`(2026-10-07 PLAN_70 에서 제거)이 `result.detail` 을 넣었다 —
+사람이 읽는 문장이다). 그래서 이 경계도 해싱한다.
+`_safe_ref` 가 뒤에서 한 번 더 걸러 주지만 경계에서 먼저 좁힌다.
 
 ## 범위 밖 — OKF vision 조립
 

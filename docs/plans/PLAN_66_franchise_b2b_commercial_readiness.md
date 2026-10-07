@@ -215,7 +215,7 @@ E01~E25는 원 리뷰를 계획 관리용으로 묶은 항목이며 동일한 �
 
 ### 3.3 기각·축소한 주장
 
-1. 레거시 ApprovalGate/propose_write 미사용을 활성 승인 부재로 해석하지 않는다. 실제 bridge는 [composition/runtime.py](../../src/infrastructure/composition/runtime.py):1214에 있다.
+1. 레거시 ApprovalGate/propose_write 미사용을 활성 승인 부재로 해석하지 않는다. 실제 bridge는 [composition/runtime.py](../../src/infrastructure/composition/runtime.py):1214에 있다. (2026-10-07 PLAN_70 Phase 2에서 두 레거시 표면을 삭제했다.)
 2. Identity Platform 어댑터 존재만으로 현재 로그인 장애를 주장하지 않는다. 현재 기본 배포의 Supabase 일관성과 전환 리허설을 따로 본다.
 3. HQ의 tenant 전체 권한을 cross-tenant IDOR로 부르지 않는다. 이미 확정된 조직 경계를 IAM-03에서 검증한다.
 4. 백업 부재로 결론 내리지 않는다. 복원 결과·시간·외부 효과 중복 방지 증거가 부족하다.

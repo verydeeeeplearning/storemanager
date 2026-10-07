@@ -154,7 +154,7 @@ checkpointer.py·0003_durable.sql·eval 파이프라인 등은 "잘못 설계됨
 | model neutrality | CH-74/81 | use case에 model_id 하드코딩 없음, `purpose`/`provider_allowlist`로 라우팅 |
 | interpreter skill(결정론) | CH-51 | 근로기준법 제약=결정적 코드(LLM 아님), 요율 테이블 `effective_from` |
 | 4계층 trace | CH-55 | telemetry/redacted/debug/eval + redaction default-on + per-tenant opt-out |
-| 메모리 거버넌스 HITL | CH-39 | `ApprovalGate` stage→approve, propose=staging only |
+| 메모리 거버넌스 HITL | CH-39 | `ApprovalGate` stage→approve, propose=staging only (2026-10-07 PLAN_70: `ApprovalGate` 포트 삭제) |
 | durable 토대 | CH-13 | CAS `RunStateStore` + `Checkpointer` + Postgres day-1 |
 | 법제처→OKF 분리 | CH-38 | `source_type='law_ref'`는 근거 전용, 계산 경로 미사용 |
 | PIPA 대응 | CH-92 | DCM 8행(legal_basis·consent·retention·purpose) = EU AI Act 4-layer 틀로 커버 |

@@ -26,7 +26,6 @@ def test_contracts_import():
     """contract-first 포트 표면이 존재한다 (PLAN_01 P1)."""
     for name in (
         "StateRepository",
-        "ApprovalGate",
         "OKFPort",
         "NotifyPort",
         "Outbox",
