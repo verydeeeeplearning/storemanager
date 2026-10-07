@@ -6,7 +6,7 @@
 
 | 쓰는 곳 | 묻는 것 |
 |---|---|
-| `src/infrastructure/deploy/auto_deploy.py` | 이 변경을 자동 배포해도 되는가 |
+| `auto_deploy.py`(PLAN_70 Phase 2 에서 지움) | 이 변경을 자동 배포해도 되는가 |
 | `src/domain/ops/remediation.py` | 자동 대응이 이 파일을 고쳐도 되는가 |
 
 ⚠️ 같은 정규화를 두 벌로 두면 한쪽만 고쳐졌을 때 **두 판정이 갈린다.** 그리고 그 갈림은

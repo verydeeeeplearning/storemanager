@@ -647,11 +647,11 @@ GitHub 토큰을 요구하므로 실행하지 못했다.** 단위 검증이 그�
 
 **RED**
 - [x] `test/unit/ops/test_remediation_authority.py`: ① 머지·배포 권한이 없다 ② main 직접 push가 거부된다 ③ **이슈당 재시도가 2회를 넘지 않는다** ④ 라벨 게이팅이 동작한다.
-- [x] `test/unit/deploy/test_conditional_deploy_classifier.py`: 마이그레이션을 포함한 변경은 자동 배포로 분류되지 않는다(D-006).
+- [x] `test/unit/deploy/test_conditional_deploy_classifier.py`: 마이그레이션을 포함한 변경은 자동 배포로 분류되지 않는다(D-006). (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 **GREEN**
 - [x] 자동 대응 실행체를 구현한다(propose-only, D62-07).
-- [x] 조건부 자동배포 판정기를 구현한다.
+- [x] 조건부 자동배포 판정기를 구현한다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 **⚠ 함정** 무한 PR 루프를 막는 재시도 상한과 라벨 게이팅을 처음부터 넣는다. 나중에 붙이면 이미 스팸을 맞은 뒤다.
 
