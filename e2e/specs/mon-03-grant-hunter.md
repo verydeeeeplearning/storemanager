@@ -4,7 +4,7 @@
 > 정렬: **PLAN_04 (MON-03)** · SPEC §9.4. 백엔드 전체 루프는 `test/e2e/test_mon03_loop.py`, 자동제출 금지(T3)는 `test/security/test_no_auto_submit.py`.
 
 ## Flow
-- id: `mon-03-grant-hunter` / 시작 경로: `/grants`
+- id: `mon-03-grant-hunter` / 시작 경로: `/store/grants`
 - 한 줄: 매칭된 지원사업 목록 확인 → 신청서 초안 생성. **자동 제출 없음(T3)**.
 
 ## 사전조건
@@ -12,7 +12,7 @@
 - seed: `seedTo('mon03:catalog-seeded')` — 업종/지역 매칭되는 공고 N개(전역 카탈로그) + 테넌트 프로필.
 
 ## 단계 (사용자 관점)
-1.1 `/grants` 진입 → 매칭된 지원사업 목록 + 마감 임박도(D-7/D-3) 표시.
+1.1 `/store/grants` 진입 → 매칭된 지원사업 목록 + 마감 임박도(D-7/D-3) 표시.
 1.2 항목 선택 → 상세(소관/접수기관·신청기간·상세URL) 확인.
 1.3 "신청서 초안 생성" → 초안이 생성되어 표시(L1). confidence/근거(source_url·공고ID) 표시.
 1.4 **자동 제출 버튼이 존재하지 않음**을 확인 — 제출은 사람이 외부에서 수행.

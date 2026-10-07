@@ -6,7 +6,7 @@
 
 ## Flow
 - id: `owner-briefing` / 시작 경로: `/owner` (동일 표면 `/hq`)
-- 한 줄: 점주가 `/owner` 진입 → 결정 필요/진행 중 카드와 정상 운영 1줄 요약 확인 → 승인 카드에서 `/approvals`로 이동.
+- 한 줄: 점주가 `/owner` 진입 → 결정 필요/진행 중 카드와 정상 운영 1줄 요약 확인 → 승인 카드에서 `/notifications/approvals`로 이동.
 - 렌더 경로: `web/app/[surface]/page.tsx` → 서버측 `loadManagerBriefing()`(`web/lib/manager-server.ts`, upstream `GET /v1/manager/briefings/today`) → `web/components/ManagerBriefingSurface.tsx`. briefing이 null이면 정직한 비가용 상태만 렌더.
 
 ## 사전조건
@@ -22,7 +22,7 @@
 1.2 `region "내 결정이 필요한 일"` 안에 카드(`article`)가 **정확히 1개**다. 카드에는 제목(케이스 링크), 한 줄 영향, agent 작업 요약, 근거 N건이 보인다.
 1.3 카드 제목 텍스트는 보드 전체에서 **1회만** 나타난다(중복 카드 없음).
 1.4 카드 우측 상태에 실행 상태(예: `NOT_EXECUTED`)와 "근거: …"(status_basis)가 보이고, `link "승인 검토"`(next_user_action.label)가 있다.
-1.5 "승인 검토" 링크 클릭 → `/approvals`로 이동한다(승인 실행 자체는 owner-approval flow 담당 — 여기서는 이동까지만).
+1.5 "승인 검토" 링크 클릭 → `/notifications/approvals`로 이동한다(승인 실행 자체는 owner-approval-shell flow 담당 — 여기서는 이동까지만).
 1.6 헤더 카운트(`결정`/`진행 중`/`매장 범위`)가 seed 건수와 일치한다(결정=1).
 
 ### 시나리오 2 — run+outbox technical event는 중복 카드를 만들지 않는다 (수용 기준 2)
@@ -50,7 +50,7 @@
 - 승인 대기 1건 = 화면 카드 1개. 같은 사안의 run/outbox event는 카드로 분리되지 않고 근거 건수로 합산된다.
 - 정상 20건은 카드 0개 + footer 1줄 요약으로 접힌다.
 - briefing이 없으면(연결 미구성/실패) 비가용 상태를 정직하게 표시하고, 실제 없는 capability item·정적 예시 수치를 운영 사실처럼 렌더하지 않는다.
-- 카드의 케이스 링크는 `/cases/{case_id}`, 승인 액션 링크는 `/approvals`로 향한다.
+- 카드의 케이스 링크는 `/cases/{case_id}`, 승인 액션 링크는 `/notifications/approvals`로 향한다.
 
 ## 성공/실패 기준
 - 성공: 시나리오 1~5 전부 green — 카드 1개·중복 0·summary 1줄·비가용 정직 표시·hq 렌더.

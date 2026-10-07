@@ -19,22 +19,28 @@ import { clippedContent } from '../fixtures/clipping';
 import { MIN_READABLE_CELL_PX, squashedCells } from '../fixtures/table-geometry';
 
 const SURFACES = [
-  '/login', '/consent',
-  '/today', '/manager', '/manager/work', '/manager/context', '/ops', '/margin', '/labor', '/schedule', '/staff', '/orders',
+  '/login',
+  '/today', '/manager', '/manager/work', '/manager/context', '/ops', '/labor',
   '/ops/schedule', '/ops/attendance', '/ops/tasks', '/ops/checklist-status',
   '/ops/standards', '/ops/standards/rechecks', '/settings/data-return', '/ops/distributions', '/notifications/standards', '/work/standards',
-  '/grants', '/inquiries', '/approvals', '/notifications', '/settings',
-  '/hq', '/owner', '/agent-ops', '/store-onboarding',
+  '/notifications', '/settings',
+  '/hq', '/owner',
   '/work', '/work/attendance',
   '/work/inspections/00000000-0000-4000-8000-000000000001',
   /*
    * 🔴 **여덟 화면이 목록 밖에 있었다** (PLAN_55 Phase 6.1 · 실측 2026-08-25).
-   *    위 목록의 `/margin`·`/labor`·`/orders` 등은 구 `[surface]` 프로토타입이고,
-   *    점주가 실제로 여는 제품 화면은 `/store/margin`·`/ops/attendance` 처럼 **다른
-   *    주소**다. 이름이 닮아서 "이미 있다"로 읽히기 쉬웠다(`existence-check-is-not-correctness`).
+   *    점주가 실제로 여는 제품 화면은 `/store/margin`·`/ops/attendance` 처럼 구 `[surface]`
+   *    프로토타입과 **다른 주소**였다. 이름이 닮아서 "이미 있다"로 읽히기 쉬웠다
+   *    (`existence-check-is-not-correctness`).
    *
    * 🔒 Phase C 가 이 여덟 화면에 **표·타일·스텝퍼·진행바**를 새로 얹었다. 새 관용구는
    *    새 색을 쓰므로, 목록에 없으면 그 색은 아무도 재지 않는다.
+   *
+   * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 위 목록에서 구 `[surface]` 프로토타입 16개
+   *    (`/consent`·`/margin`·`/schedule`·`/staff`·`/orders`·`/grants`·`/inquiries`·`/approvals`·
+   *    `/agent-ops`·`/store-onboarding`·`/policies`·`/incidents`·`/reviews`·`/campaigns`·`/tax`·
+   *    `/reports`)를 뺐다. 키가 레지스트리에서 사라져 404 이므로 남기면 `checked > 5` 양성 대조에서
+   *    빨개진다. 같은 일을 하는 제품 화면은 아래에 이미 있다.
    */
   '/store', '/store/margin', '/store/inventory', '/store/grants',
   '/notifications/approvals', '/settings/members', '/settings/policy', '/settings/stores',
@@ -47,18 +53,6 @@ const SURFACES = [
    *    나머지 다섯은 같은 `[surface]` 라우트인데도 아무도 열지 않아 빠져 있었다.
    */
   '/monitoring', '/forecast', '/franchise', '/social', '/location',
-  /*
-   * 🔴 **남은 여섯이 R3 의 "미확인" 이었다** (PLAN_60 P6.5 · 실측 2026-08-29).
-   *    `[surface]` 22장 중 이 여섯만 어떤 스위트도 열지 않았다 — 즉 *"렌더되는가"* 조차
-   *    아무도 묻지 않았다. 진단이 이것을 **URL 실측 숙제**로 남겼는데, 한 번 손으로 여는
-   *    것은 그 시점에 대한 진술일 뿐이라 다음 변경에 다시 모른다. 목록에 넣어 **매번**
-   *    묻게 한다([[register-gaps-as-sensors]]).
-   *
-   * ⚠️ `/tax`·`/reports` 는 openapi 경로가 **0건**인 정적 껍데기라 허브에서 링크하지
-   *    않았다(P6.1). 링크하지 않는 것과 **렌더를 확인하지 않는 것**은 다른 일이다 —
-   *    주소는 살아 있고 누구든 칠 수 있다.
-   */
-  '/policies', '/incidents', '/reviews', '/campaigns', '/tax', '/reports',
   /*
    * 🔴 **기준 확인**(PLAN_61 P6.13).
    * ⚠️ 여기서 재는 것은 **매장 없는 껍데기**다 — 위 목록은 시드 없이 열기 때문이다.

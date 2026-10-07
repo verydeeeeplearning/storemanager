@@ -4,8 +4,8 @@ import { rows } from '../fixtures/table';
 /**
  * 새 셸 승인 검토함 `/notifications/approvals` (PLAN_49 M4 잔여).
  *
- * `owner-approval.spec.ts` 는 구 셸 `/approvals` 를 계속 지킨다. 두 표면이 당분간
- * 공존하므로 센서도 둘이다 — 구 표면을 걷어낼 때 이 파일만 남는다.
+ * 구 셸 `/approvals`(`SurfaceClient`)와 그 센서 `owner-approval.spec.ts` 는 PLAN_70 Phase 2 GS
+ * (2026-10-07)에서 걷어냈다. 이 파일이 승인 검토함의 유일한 e2e 센서다.
  *
  * 🔒 **여기가 `components/ApprovalQueue.tsx` 의 유일한 센서다.** 이 레포의 vitest 는
  *    `environment: 'node'` 라 컴포넌트를 렌더하는 유닛 테스트가 없다. 승인 액션이

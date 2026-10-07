@@ -4,7 +4,7 @@
 > 정렬: **PLAN_05 (PEO-01)** · SPEC §8.2. 근로기준법 위반 0건·룰엔진 결정성은 `test/unit/peo/test_labor_constraints.py`, 전체 루프는 `test/e2e/test_peo01_loop.py`.
 
 ## Flow
-- id: `peo-01-scheduler` / 시작 경로: `/schedule`
+- id: `peo-01-scheduler` / 시작 경로: `/ops/schedule`
 - 한 줄: 근무 스케줄 생성 → 근로기준법 충족 확인 → 1-click 확정(L2).
 
 ## 사전조건
@@ -12,7 +12,7 @@
 - seed: `seedTo('peo01:availability-seeded')` — 직원 가용시간·직원별 가중치/선호도·본인 동의 ref·피크타임·매장 운영규칙(OKF).
 
 ## 단계 (사용자 관점)
-1.1 `/schedule` 진입 → 직원별 가중치/선호도와 동의 상태가 입력 요약에 표시된다.
+1.1 `/ops/schedule` 진입 → 직원별 가중치/선호도와 동의 상태가 입력 요약에 표시된다.
 1.2 "스케줄 생성" → 제약 충족 draft가 표시된다.
 1.3 인력 부족 시 **미충족 슬롯**이 명시되고 대체 인력 추천 표시.
 1.4 충돌(중복 배정·휴게 미준수)이 있으면 경고 표시.

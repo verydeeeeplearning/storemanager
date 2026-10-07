@@ -15,25 +15,25 @@
 |---|---|---|---|
 | login | 매직링크 로그인 | /login | 인증 prerequisite/smoke: 사용자가 로그인하여 대시보드에 도달 |
 | exe-01-manual-check | EXE-01 매뉴얼 사진 인증 | /m/check | 모바일웹 사진 업로드 → 체크리스트 이행 판정 → 관리자 대시보드 반영 |
-| mon-02-margin | MON-02 직접원가 상품 마진 | /margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 |
-| mon-03-grant-hunter | MON-03 지원금 헌터 | /grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
-| peo-01-scheduler | PEO-01 AI 스케줄러 | /schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
-| staff-workspace | PEO-02·03 직원 업무/출퇴근 | /staff | 동의 게이트 → 체크리스트 → 출근 기록 |
+| mon-02-margin | MON-02 직접원가 상품 마진 | /store/margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 |
+| mon-03-grant-hunter | MON-03 지원금 헌터 | /store/grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
+| peo-01-scheduler | PEO-01 AI 스케줄러 | /ops/schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
+| staff-work | PEO-02·03 직원 업무/출퇴근 | /work | 체크리스트 → 출근 기록(새 셸). 구 `/consent`·`/staff` 표면은 PLAN_70 Phase 2 GS 에서 삭제 |
 | hq-authoring | HQ-01 본사 수기 기준 작성 | /ops/standards | `pnpm e2e:hq`: 별도 초기화에서 초안→검토→첫 v1 발행→두 매장 적용·새로고침 복구. 직원 도달/수행(HQ-02~04) 인수와 구별 |
 | hq-revision | HQ-03 기준 개정·매장 예외·과거 복원 | /ops/standards | `pnpm e2e:hq-revision`: 전용 빈 로컬 DB에서 계정·매장만 준비. 실제 UI v1→v2·매장 v1·미래 head·과거 원본의 최신 CAS 복원, 기존 세션 pin/증빙 보존·375px 가독성·DB 대조. 실행 결과는 HQ delivery 증거를 따름 |
 | hq-switch | HQ-03 진행 중 기준 전환 | /ops/standards → /work | `pnpm e2e:hq-switch`: 실제 두 매장 진행 기록→영향 검토·새 담당자 지정→원자적 취소/새 점검·응답 유실 재전송→직원 목록에서 새 점검 수행·이전 증빙 보존·DB 대조. 매장 링크는 명시 선택 후 전역 매장과 일치시킴 |
 | hq-execution | HQ-03 두 매장 점검 수행 | /ops/standards → /work | `pnpm e2e:hq03`: 본사 작성·발행→두 매장 별도 직원 수신→현재 원문으로 점검 생성·시작→직원 목록에서 발견·수행→관리자 마감과 DB 기록 대조. 2026-09-11 통합 사본에서 독립 초기화 5회, 매회 고객 1 + setup 2 통과. 근거 `.omx/plan66/hq-current-browsers-20260911/results.json`; 완료 의존성·문서 재검토·출시 판정은 별도 |
 
 2026-09-11 통합 후보의 `hq-revision`은 1회, `hq-switch`는 독립 초기화 2회 통과했다(각 reset 1 + 고객 1). 부분 수신 HQ02도 같은 후보에서 고객 1 + setup 2를 통과했다. 전체 범위·이전 실패·외부 조건은 `docs/release/plan66/integrated-candidate-evidence-20260911.json`과 실행 대장을 따른다.
-| owner-approval | 점주 홈·승인·온보딩 | /owner | 확인 필요 → 승인 Inbox → 매장 연결 |
+| owner-approval-shell | 점주 승인 검토함 | /notifications/approvals | 알림함 → 승인 검토함 → 제안 채택·실행 승인 → 빈 상태. 구 `/approvals`·`/store-onboarding` 표면은 PLAN_70 Phase 2 GS 에서 삭제 |
 | owner-briefing | Manager Briefing 보드 | /owner | 결정 필요/진행 중 카드·정상 1줄 요약·정직한 비가용 표시 (동일 표면 /hq). dedupe/folding projection 정본은 pytest |
 | labor-correction | F04 근태 예외·A2 정정 검토 | /labor | 예외 inbox(사실 서술·정상 접힘) → A2 결정 기록(원본 불변) → 미서명 close fail-closed. 체인/maker-checker 정본은 pytest |
-| phase2-surfaces | GRO/INT/EXE/MON Phase 2 prototype | /reviews | 정적 fixture 기반 성장·예측·발주·세무·AgentOps 표면과 action guardrail smoke; capability read-model E2E 아님 |
+| phase2-surfaces | GRO/INT/MON Phase 2 표면 | /social | 성장·예측·모니터링 `[surface]` 화면의 제목 smoke(구 /reviews·/campaigns·/orders·/tax·/agent-ops 는 PLAN_70 Phase 2 GS 에서 삭제하거나 새 셸로 이관); capability read-model E2E 아님 |
 
 - 원칙: 모든 분기·기능이 아니라, 실패 시 매출/데이터/신뢰가 깨지는 **핵심 경로**만.
 - Phase 1 MVP capability flow는 EXE-01·MON-02·MON-03·PEO-01 4개다(SPEC §19). `login`은 모든 flow의 인증 prerequisite/smoke로 계산한다. 자율성 게이트·룰엔진 같은 **백엔드 불변식은 여기서 검증하지 않는다**(→ 루트 `TESTING.md`). 웹 E2E는 "사용자가 화면에서 올바른 결과를 본다"까지.
 - backend readiness/security, C5/RLS, ToolPolicyGateway, ModelGateway, 룰엔진 결정성은 루트 `TESTING.md`가 SSOT다.
-- `phase2-surfaces`의 heading/버튼 통과는 UI shell·정적 정의·generic action route가 동작한다는 뜻이다. production capability output, live metrics, vendor 호출 또는 persistence round-trip 증거로 사용하지 않는다.
+- `phase2-surfaces`의 heading 통과는 UI shell·정적 정의가 동작한다는 뜻이다. production capability output, live metrics, vendor 호출 또는 persistence round-trip 증거로 사용하지 않는다.
 
 ## 2. 실행 환경
 - 프레임워크: nextjs / 패키지매니저: pnpm
