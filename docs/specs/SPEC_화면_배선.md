@@ -468,6 +468,8 @@ build·tsc·유닛이 전부 통과한다. `web/lib/surfaces.test.ts` 섀도잉 
 → 그래서 직원 홈은 `/staff` 가 아니라 **`/work`**, 승인함은 `/approvals` 가 아니라
 **`/notifications/approvals`** 다.
 
+> **2026-10-07 PLAN_70 개정.** 위 예시 키 중 `staff`·`approvals`·`store-onboarding` 은 PLAN_70 Phase 2 GS에서 구 `[surface]` 표면과 함께 삭제했다. 지금 `app/[surface]` 에 남은 키는 8개(`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`·`owner`·`hq`)이고, 같은 이름의 정적 라우트가 이 키를 가리면 안 된다는 규칙과 `web/lib/surfaces.test.ts` 섀도잉 센서는 그 8개에 대해 유지한다. 삭제한 키는 같은 파일의 `REMOVED_SURFACE_KEYS` 가 새 셸에서 다시 링크되지 않도록 지킨다.
+
 ### 5.3 3상태 로드 — "없음"과 "못 읽음"을 같게 그리지 않는다
 
 | 상태 | 뜻 | 문구 규칙 |

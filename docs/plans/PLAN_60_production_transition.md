@@ -1467,6 +1467,7 @@ provider 를 직접 부르면 빈 응답이 0/6 인데 `max_tokens=512` 를 걸�
   - 🔒 정적 라우트를 만들지 않았다(링크만) — 만들면 `[surface]` 가 조용히 가려진다. 그 부재도 센서가 지킨다
   - ⚠️ `tax`·`reports` 는 제외했다 — openapi 경로 **0건**인 정적 껍데기라 링크를 걸면 빈 화면으로 데려간다
 - [x] **P6.2** **A12 종료** (2026-08-29) — `[surface]` 22장을 **제품 셸로** 옮겼다
+  - ⚠️ **2026-10-07 각주.** PLAN_70 Phase 2 GS에서 구 `[surface]` 표면 16개 키를 제거했다. 아래는 당시 기록이므로 원문을 그대로 둔다. 지금 `web/lib/surfaces.ts` 에 남은 키는 8개(라이브 화면 6장 `labor`·`monitoring`·`forecast`·`franchise`·`social`·`location` 과 `owner`·`hq`)이고, `SurfaceClient`·`IncidentOwnerSurface` 는 삭제했으며 `LIVE_FEATURE_FETCHABLE` 은 12개에서 6개로 줄었다.
   - 🔴 **진단의 전제가 grep 모양이었다.** *"`lab01` 문자열이 `web/` 에 0건"* 은 맞지만,
     웹 표면의 키는 `lab01` 이 아니라 **`labor`** 다. S11 은 사라진 적이 없다 — 진단서도
     스스로 §6.5 에서 그렇게 정정했다(*"`[surface]/labor` 에 A등급으로 살아 있다"*).
@@ -1572,6 +1573,7 @@ provider 를 직접 부르면 빈 응답이 0/6 인데 `max_tokens=512` 를 걸�
     작업**이 있었다. 무해했음을 확인했다(`format` 140파일 unchanged · `--fix` 5건이 내가
     넣은 `import pytest` 5개와 정확히 일치). 다음부터 **파일을 지정**한다.
 - [x] **P6.5** **R3 종료** (2026-08-29) — 22/22 가 이제 **매번** 열린다
+  - ⚠️ **2026-10-07 각주.** 아래 '22장 전부'는 당시 기록이다. PLAN_70 Phase 2 GS에서 구 표면 16개 키를 제거하면서 `readable-surfaces.spec.ts` 목록에서도 그 16개 주소(`/consent`·`/margin`·`/schedule`·`/staff`·`/orders`·`/grants`·`/inquiries`·`/approvals`·`/agent-ops`·`/store-onboarding`·`/policies`·`/incidents`·`/reviews`·`/campaigns`·`/tax`·`/reports`)를 뺐다. 그 목록에 남은 `[surface]` 주소는 `/labor`·`/monitoring`·`/forecast`·`/franchise`·`/social`·`/location`·`/owner`·`/hq` 8개다.
   - 🔴 R3 의 걱정은 *"승격 6장 중 실측한 것은 1장뿐 — 나머지 5장이 A등급이 아니면 P6.1 이
     내비 배선이 아니라 **구현**이 된다"* 였다. 두 축으로 답했다.
   - **① 배선** — 다섯 화면 전부 BFF→백엔드가 실재한다:
@@ -1999,7 +2001,7 @@ T3 지도의 **첫 행**이 정확히 그 게이트를 등재하고 있으므로
 | P3 | 도구 개방은 카탈로그 `tool_names` 편집 — 항목 제거로 즉시 봉인 |
 | P4 | 알림 원천 변경은 브리핑 조립 지점 1곳 |
 | P5 | 봉인 복원 = `assistant.py` revert. 검증기는 남긴다 |
-| P6 | 내비 등록 제거 — `[surface]` 경로는 그대로 살아 있다 |
+| P6 | 내비 등록 제거 — `[surface]` 경로는 그대로 살아 있다 (2026-10-07 PLAN_70 Phase 2 GS에서 구 [surface] 표면 16개 키를 제거했다. P6이 승격한 화면 여섯(`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`)은 남아 있으므로 이 절차는 그대로 성립한다) |
 
 🔒 **모든 Phase 에서 `git checkout`/`git restore` 금지.** 이 레포는 그 명령으로 미커밋
 세션 작업 전부를 잃은 적이 있다. 되돌림은 **원본 바이트를 변수에 담았다가 되쓰기** 또는

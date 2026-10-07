@@ -70,6 +70,8 @@
 나머지 전부는 ① 사람 결정(P1·P5·B1·B10·B3·POS·인증 제안 3건) ② 타 PLAN 소유(32·37·41·45·46)
 ③ 실 자격증명·외부 심사 ④ 렌더러 도입 판단 중 하나에 걸려 있다.
 
+> **2026-10-07 PLAN_70 개정.** 이 문서가 `SurfaceClient`·`/api/actions`·`/api/onboarding`·`live-feature-onboarding.test.ts` 를 현재 코드처럼 적은 곳(위 2.2 행과 §4, §5)은 당시 기록이다. PLAN_70 Phase 2 GS에서 구 `[surface]` 표면 16개 키와 이 파일들을 삭제했다. onboarding 상태 조회와 유예 판정은 `web/lib/onboarding-server.ts`·`onboarding-status.ts` 가 `/v1/onboarding/status` 를 읽는 경로로 남아 있고, `onboarding-status.test.ts` 가 그 부분을 지킨다. 원문은 고치지 않았다.
+
 ### 0.3 LAB-01 서명이 막는 것은 마이그레이션이 아니다 (2026-08-16 실측 정정)
 
 §0.2가 *"LAB-01 기능이 아니라 마이그레이션 73개 전체가 여기 물려 있다"* 고 적었는데,

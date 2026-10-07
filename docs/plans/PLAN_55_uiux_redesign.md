@@ -96,7 +96,7 @@
 |---|---|---|
 | J | 프리미티브 소비자 = **114개 파일 중 2개**(`BriefingBoard`·`AssistantPanel`) | Phase 3 은 "RED·GREEN 완료"로 적혀 있으나 **캐스케이드가 일어나지 않았다**. 만든 것과 쓰이는 것이 다르다 |
 | K | **`.pos-cols` 소비자 0건** | 셸이 `--content-cols` 로 2·3컬럼을 선언하는데 **그 그리드를 쓰는 화면이 없다**. 프리셋이 컬럼을 바꿔도 화면은 1컬럼 — §0.1 H(운영 허브 대량 여백)의 진짜 원인이 이것이다 |
-| L | 제품 화면 4개가 `.hero` 렌더(`LiveFeatureSurface`·`SurfaceClient`·`IncidentOwnerSurface`·`DelegationPolicySurface`) | `min-height:330px` + `clamp(40px,4.4vw,60px)` 랜딩 히어로가 **운영 화면 맨 위**에 있다. `pos-head` 가 이미 제목을 갖는데 중복이고, 첫 화면의 절반을 먹는다 |
+| L | 제품 화면 4개가 `.hero` 렌더(`LiveFeatureSurface`·`SurfaceClient`·`IncidentOwnerSurface`·`DelegationPolicySurface`. 이 중 `SurfaceClient`·`IncidentOwnerSurface` 는 2026-10-07 PLAN_70 Phase 2 GS에서 삭제) | `min-height:330px` + `clamp(40px,4.4vw,60px)` 랜딩 히어로가 **운영 화면 맨 위**에 있다. `pos-head` 가 이미 제목을 갖는데 중복이고, 첫 화면의 절반을 먹는다 |
 | M | 구식 어휘 **99건** — `.field` 34 · `.panel` 23 · `.status` 10 · `.list-row` 9 · `.live-state` 8 · `.metric` 6 · `.content-grid` 5 · `.action-panel` 4 | 정본 어휘(`.blk`·`.stat`·`.kv`·`.tb`·`.bdg`)와 두 양식 공존 |
 
 🔒 **셸 구조 자체는 이미 정본을 따른다** — `pos-shell`(레일+헤더+본문) · 프리셋 4종이

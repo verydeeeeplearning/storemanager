@@ -275,7 +275,7 @@ F01~F10 백엔드는 이미 있다 — **"배선만 하면 된다"는 전제는 
 |---|---|---|
 | BFF 50 route · `lib/auth.ts` · supabase · e2e-session | **살린다** | D10·디자인과 무관, parity 100% |
 | `lib/live-feature-*.ts` 파서 | **선별해 살린다** | 서버 DTO→뷰모델 변환은 재사용 |
-| `lib/surfaces.ts` 24키 · `SurfaceClient` · `AppNav` · `LiveFeatureSurface` | **버린다** | IA·셸이 통째로 다름 |
+| `lib/surfaces.ts` 24키 · `SurfaceClient` · `AppNav` · `LiveFeatureSurface` | **버린다** | IA·셸이 통째로 다름 (2026-10-07 PLAN_70 Phase 2 GS에서 `SurfaceClient` 와 구 표면 16개 키를 삭제했다. `LiveFeatureSurface` 와 8개 키는 라이브 화면 6장과 `owner`·`hq` 가 쓰므로 남겼다) |
 | `globals.css` | **재작성** | 색상값만 승계 |
 | `mobile/` 기존 오프라인 큐·직원 로직 | **동결(삭제 금지)** | `11` P5·P8의 핵심 근거 · 61 tests 회귀 센서로 계속 돈다 |
 | E2E 6 spec · 웹 표면 테스트 | **재작성** | 라우트·셀렉터 전면 변경 |
@@ -1190,6 +1190,8 @@ E2E 를 처음 돌리고서야 드러났고, §0.6 이 "구 표면은 M3 정리 
 `app/<key>/page.tsx` 가 **없어야** 한다. 충돌을 되돌려 실패함을 확인했다(DETECTED).
 
 **전체 E2E: 31/31 GREEN** (최초 통과).
+
+> **2026-10-07 PLAN_70 개정.** 위 표의 `agent-ops`·`store-onboarding` 를 포함해 구 `[surface]` 표면 16개 키는 PLAN_70 Phase 2 GS에서 제거했다. 본문은 당시 결함 기록이므로 고치지 않았다. 섀도잉 센서(`surfaces.test.ts` 의 `라우트 섀도잉`)는 남은 8개 키에 대해 계속 적용하고, 제거한 키를 새 셸 화면이 다시 링크하지 않도록 같은 파일의 `REMOVED_SURFACE_KEYS` 가 지킨다.
 
 ### M2 잔여 해소 — 자동 지도 검색을 **응답 밖으로** (2026-08-16)
 

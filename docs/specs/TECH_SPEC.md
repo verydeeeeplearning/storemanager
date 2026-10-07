@@ -348,6 +348,8 @@ Next.js App Router. `app/[surface]` 동적 라우트가 표면들을 다룬다.
 
 주요 컴포넌트: `ManagerBriefingSurface` `ManagerCaseDetailSurface` `IncidentOwnerSurface` `DelegationPolicySurface` `LaborCorrectionSection` `LiveFeatureSurface` `SurfaceClient` `AppNav`.
 
+> **2026-10-07 PLAN_70 개정.** 위 목록에서 `IncidentOwnerSurface` 와 `SurfaceClient` 는 PLAN_70 Phase 2 GS에서 삭제했고, `AppNav` 는 파일이 이미 없다. `app/[surface]` 가 다루는 표면은 `web/lib/surfaces.ts` 의 8개 키(라이브 화면 6장 `labor`·`monitoring`·`forecast`·`franchise`·`social`·`location` 과 브리핑 `owner`·`hq`)이고, 키별 렌더러 선택은 `web/lib/surface-render.ts` 가 맡는다. 원문 문장은 당시 기록으로 남긴다.
+
 `app/api/`가 **BFF 계층**이다. 신형 `manager-*` BFF는 타임아웃(504)·연결실패(502)·상태 화이트리스트·크기 제한을 갖춘다.
 
 ### 9.2 모바일 (`mobile/`, 20 파일)

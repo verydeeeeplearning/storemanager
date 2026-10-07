@@ -1683,7 +1683,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
   - 🥇 두 번째가 핵심이다. **지어낸 기한은 틀린 기한보다 나쁘다** — 사람이 검토를 건너뛰게 만든다
 - [x] **8.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
   - 파일: `web/app/api/promotions/route.test.ts` · `e2e/tests/promotions.spec.ts`
-  - 🔴 현재 `web/app/api/dashboard/route.ts:68` 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다.
+  - 🔴 현재 `web/app/api/dashboard/route.ts:68`(PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다.
     화면이 그것을 읽으면 언제나 `1` 이고, 그 `1` 은 **아무것도 뜻하지 않는다**
 
 #### GREEN
@@ -1996,7 +1996,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
   안의 상수라 언제나 1이고 아무것도 뜻하지 않는다"* 라고 적었는데, 실측하니 그 상수는
   **`E2E_MOCK` 분기에만** 있고 운영 경로는 `api/dashboard.py` 가 `promotion_proposals` 를
   **실제로 센다**. 그리고 그 숫자를 그리는 곳은 하나가 아니라 **둘**이었다
-  (`SurfaceClient.tsx:186`·`:240`).
+  (`SurfaceClient.tsx:186`·`:240`. 파일은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원).
   🥇 진짜 결함은 *"가짜 숫자"* 가 아니라 **갈 곳이 없는 진짜 숫자**였다 — 점주는
   *"N 건이 당신을 기다립니다"* 를 읽고 아무 데도 갈 수 없었다(목록·결정 표면 0건).
 - 🔴 **`/v1/evals` 의 게이트 면제 사유가 이 하위 경로에 대해서는 사실이 아니다.**

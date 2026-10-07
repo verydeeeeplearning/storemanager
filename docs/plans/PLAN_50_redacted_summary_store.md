@@ -204,7 +204,7 @@
       `redactedSummaryRef` 는 **상세**(`IncidentDTO`)에만 있고 목록(`IncidentSummaryDTO`)에는
       없다. 옳은 설계다 — 사고 20건 목록이 요약 20건을 부르면 안 된다. 그런데 **신규 셸에
       점주 사고 상세 뷰가 없다**: `/store/incidents` 는 범용 `FeatureScreenShell` +
-      `parseListView` 로 목록만 그리고, 상세를 가진 것은 구 셸(`IncidentOwnerSurface`)이다.
+      `parseListView` 로 목록만 그리고, 상세를 가진 것은 구 셸(`IncidentOwnerSurface`)이다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
       즉 이 항목은 "요약을 붙인다"가 아니라 **"점주 사고 상세 화면을 만든다"** 이고, 그것은
       `SPEC` 이 *"`/store/incidents` 는 스토리보드에 독립 ID 가 없다"* 고 적어 둔 화면이다.
       → 스토리보드 ID 를 먼저 받는다(§8 갱신 규칙)
