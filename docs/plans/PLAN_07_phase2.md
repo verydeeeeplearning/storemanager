@@ -17,7 +17,7 @@
 | WS | 검증된 로컬 범위 | 아직 구현/활성화하지 않은 범위 |
 |---|---|---|
 | WS-1 | tenant/membership/move/merge/break-glass/quota 규칙, `app_metadata` JWT helper, migration/RLS 및 control-plane 정책·동의·store/membership·일일 quota ledger FastAPI API | 실제 platform identity/config, hosted Supabase 적용·실 JWT/RLS smoke |
-| WS-2 | Kakao 동의·템플릿·멱등·fallback 정책과 payload sanitizer 단위 테스트 | 챗봇 Skill/사진 fetch endpoint, 실제 발송 transport. `KakaoNotifyDriver.send`와 `kakao_alimtalk_send`는 fail-closed `NotImplementedError` |
+| WS-2 | Kakao 동의·템플릿·멱등·fallback 정책과 payload sanitizer 단위 테스트 | 챗봇 Skill/사진 fetch endpoint, 실제 발송 transport. `KakaoNotifyDriver.send` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)와 `kakao_alimtalk_send`는 fail-closed `NotImplementedError` |
 | WS-3 | POS mapper/ingest, HMAC/replay/idempotency를 강제하는 signed webhook API와 local normalized event persistence | partner OAuth·가맹점 동의·live credential, 실제 worker/downstream 활성화 |
 | WS-4 | dataset·pinned model·eval run·promotion 승인/반려·canary/rollback local persistence/API와 eval smoke | LangSmith dataset/telemetry ingestion, 실제 운영 데이터·online traffic activation |
 | WS-5 | 성장 draft/preview와 내부 지표·예측·발주추천·로드맵·문의 read model FastAPI API; PLAN_21은 PLAN_35/36으로 대체 | Google/Meta/Kakao/MOLIT/supplier adapter, 실제 publish/send/live source, MON-01 법률승인 |

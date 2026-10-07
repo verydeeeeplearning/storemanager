@@ -78,9 +78,12 @@ PLAN_37 §3은 넷을 열어 두었다 — `schedule_published` · `shift_remind
 ⚠️ **막고 있는 것이 정책인지 미구현인지 헷갈리지 마라.** 이 파일이 생기기 전에는
 `KakaoNotifyDriver.send`의 `NotImplementedError`가 막고 있었고, 그때 심사 통과일이 곧
 결함 노출일이었다. 지금은 **정책이 먼저 막는다** — 실 send가 구현돼도 이 집합이 비어
-있는 한 나가지 않는다. `test/security/test_kakao_channel_policy.py`가 그것을 고정한다.
+있는 한 나가지 않는다. `test/unit/domain/test_notification_channel_policy.py`가 그것을 고정한다
+(드라이버 쪽 `test/security/test_kakao_channel_policy.py`는 PLAN_70 Phase 2에서 지웠다).
 
-🔒 상수·`KAKAO_CHANNEL`·드라이버를 **지우지 않았다.** 지우면 *"카카오를 검토했고 닫았다"*가
+🔒 상수·`KAKAO_CHANNEL`을 **지우지 않았다.** 드라이버(`KakaoNotifyDriver`)는 호출처가 없어
+PLAN_70 Phase 2(2026-10-07)에서 지웠고, 이 정책이 그 기록을 이어 간다. 정책까지 지우면
+*"카카오를 검토했고 닫았다"*가
 *"카카오를 생각해 본 적 없다"*와 구별되지 않고, 되열 때 정책 없이 배선부터 되살아난다.
 """
 

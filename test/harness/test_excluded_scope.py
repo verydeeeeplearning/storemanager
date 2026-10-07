@@ -52,23 +52,6 @@ def test_no_kakao_send_path_is_implemented() -> None:
             fn(topic="schedule_published", message={}, channel="kakao")
 
 
-def test_kakao_guard_stands_before_the_raise() -> None:
-    """정책 확인이 `raise` **앞**에 있다.
-
-    🔒 뒤에 두면 *"가드가 있다"* 로 읽히지만 실제로는 미구현이 막는 것이고, 구현되는 날
-    가드는 한 번도 안 돈 채 통과한다. `[[red-gate-hides-defects]]` 가 이 레포에서 배운
-    처방이 정확히 *"가드는 raise 앞에 두고 순서를 뮤테이션으로 확인"* 이었다.
-
-    ⚠️ 여기서는 소스 순서로 잰다 — 미구현이라 실행으로는 가드 통과 여부를 못 본다.
-    """
-    src = inspect.getsource(notify_drivers)
-    guard = src.find("require_channel_allowed(_message_topic(message), channel)")
-    assert guard != -1, "정책 가드 호출이 사라졌다"
-    raise_at = src.find("Phase 2 — 카카오 알림톡 실 send", guard)
-    assert raise_at != -1, "가드 뒤의 미구현 raise 를 못 찾았다 — 구조가 바뀌었다"
-    assert guard < raise_at, "가드가 raise 뒤로 갔다 — 구현되는 날 가드가 안 돈다"
-
-
 # ── U7: 지원사업 자동 제출 ──────────────────────────────────────────────────
 
 

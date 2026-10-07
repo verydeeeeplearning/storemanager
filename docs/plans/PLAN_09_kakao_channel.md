@@ -45,7 +45,7 @@
 | 채널 종속 | 중 | 중 | 데이터 자체 서버, 모바일웹 병행 |
 Rollback: 카카오 장애 시 모바일웹 채널로 degrade(notify_send 라우팅).
 
-## 5. Progress: P1~P3 not GREEN — callback-based dispatch policy is unit-tested, but chatbot Skill/photo fetch endpoints are absent and `KakaoNotifyDriver.send`/`kakao_alimtalk_send` remain fail-closed `NotImplementedError`; channel review/credentials follow implementation
+## 5. Progress: P1~P3 not GREEN — callback-based dispatch policy is unit-tested, but chatbot Skill/photo fetch endpoints are absent and `KakaoNotifyDriver.send` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)/`kakao_alimtalk_send` remain fail-closed `NotImplementedError`; channel review/credentials follow implementation
 ## 6. Notes: NotifyPort 어댑터 추가만으로 흡수 = Phase 1 계약우선 ADR 검증.
 
 ---

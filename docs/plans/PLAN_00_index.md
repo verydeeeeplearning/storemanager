@@ -69,7 +69,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 >
 > 🔒 **카카오 보류는 코드 상태와 이미 일치한다** — `production.env.example` 의 커넥터 목록이
 > `none` 이고 `test_no_outbound_connector_is_open_in_the_reviewed_posture` 가 그것을 지킨다.
-> ⚠️ 다만 지금 카카오를 막고 있는 것은 그 플래그만이 아니라 **`KakaoNotifyDriver.send` 미구현**
+> ⚠️ 다만 지금 카카오를 막고 있는 것은 그 플래그만이 아니라 **`KakaoNotifyDriver.send` 미구현** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 > 이기도 하다. 미구현이 정책 노릇을 하는 상태이므로, 구현하는 날 플래그가 유일한 벽이 된다.
 >
 > ⚠️ **Supabase 이전은 "콘솔 작업 하나" 보다 훨씬 크다.** Supabase 는 이 레포에서 DB 만이

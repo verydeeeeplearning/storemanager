@@ -374,8 +374,8 @@ U8(앱 알림함만)도 같은 상수가 만족시킨다.
 | 파일 | 무엇이 뒤집혔나 |
 |---|---|
 | `test_notification_channel_policy.py` | `..._may_use_kakao` → `test_the_former_pilot_topics_can_no_longer_use_kakao` + **등록된 전 주제**를 훑는 검사 추가 |
-| `test_kakao_channel_policy.py` | 🔴 **양성 대조가 성립 불가능해졌다** — 아래 |
-| `test_kakao_template_injection.py` | 키 노출 검사가 닿던 길이 막혀, **다른 길 + 새 거부 경로 하나 더** |
+| `test_kakao_channel_policy.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) | 🔴 **양성 대조가 성립 불가능해졌다** — 아래 |
+| `test_kakao_template_injection.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) | 키 노출 검사가 닿던 길이 막혀, **다른 길 + 새 거부 경로 하나 더** |
 
 🔴 **두 번째가 이 작업에서 가장 조심스러운 자리였다.** 그 테스트는 *"게이트가 전부를
 막는 것은 아니다"* 를 증명하는 **양성 대조**였다. U6 이후 카카오에서는 그 대조가

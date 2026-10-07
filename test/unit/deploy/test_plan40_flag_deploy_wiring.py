@@ -131,8 +131,8 @@ def test_no_outbound_connector_is_open_in_the_reviewed_posture() -> None:
     각 커넥터는 자기 사업 검토(카카오 채널·템플릿 심사, POS 배선)를 통과해야 한다.
     특히 `CONNECTOR_KAKAO_EMPLOYEE_NOTIFY` 는 방금 만든 알림 채널 정책
     (`notification_channel_policy`)이 지키는 바로 그 경로이고, 그 정책 뒤의
-    `KakaoNotifyDriver.send` 는 아직 미구현이다. 배포에서 열면 정책은 통과하는데
-    발신이 죽는 상태가 된다.
+    카카오 알림톡 드라이버는 PLAN_70 Phase 2 에서 지웠다(실 send 는 한 번도 구현되지 않았다).
+    배포에서 열어도 발신 경로가 없다.
     """
     assert _declared_posture("PLAN40_ENABLED_CONNECTOR_FLAGS") == "none", (
         "커넥터가 배포 예시에서 열렸다. 해당 커넥터의 사업 검토가 끝났는지, 그리고 "

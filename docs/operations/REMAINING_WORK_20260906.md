@@ -1012,7 +1012,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: CONNECTOR_POS_READ 등 7개는 feature_flags.py 의 집합과 배포 렌더러, 웹 목록에만 등장하고 이를 조회해 라우트나 기능을 막는 코드가 없다. 지금은 해당 기능 자체가 없어서 무해하지만, 기능이 생기는 날 플래그가 켜져 있어도 아무 일이 없거나 꺼져 있어도 막지 못하는 상태가 된다. readiness 테스트도 '금지 라우트가 없다'만 확인하고 플래그의 효력은 확인하지 않는다. 따라서 커넥터를 구현할 때 플래그 소비 지점을 함께 만들어야 한다.
   - 근거: src/infrastructure/api/feature_flags.py:33-43(집합 선언). `git grep -n CONNECTOR_POS_READ -- ':!archive/reference'` → .env.example:40, feature_flags.py:35, web/lib/feature-flags.ts:42, web/lib/feature-flags.test.ts:41 뿐이고 소비 지점 0건. readiness 항목은 test/readiness/test_plan40_connector_boundaries.py::test_plan40_connector_writes_default_off_and_forbidden_routes_absent 다.
 
-- [ ] **[ext-kakao-1] 카카오를 보류한 상태에서 외부 발신 채널이 0개이고, 알림은 웹 인앱 하나로만 나간다**
+- [ ] **[ext-kakao-1] 카카오를 보류한 상태에서 외부 발신 채널이 0개이고, 알림은 웹 인앱 하나로만 나간다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 사업 판단 · 결정 0.5일. 대체 채널을 만들면 3~5일
   - 남은 것: 카카오는 코드가 아니라 정책으로 닫혀 있다(KAKAO_PILOT_TOPICS 가 빈 집합). 대체 채널로 문자·이메일·푸시 드라이버가 레포에 없고, Discord 는 운영 결함 미러 전용이라 점주·직원용 채널이 아니다. 결과적으로 근무표 확정, 근무 알림, 업무 지시, 근태 승인 알림은 사용자가 웹을 직접 열어야만 확인할 수 있다. 따라서 출시 전에 '인앱만으로 운영한다'를 명시적으로 결정하거나, 대체 채널을 하나 확보해야 한다.
   - 근거: src/domain/services/notification_channel_policy.py:64 `KAKAO_PILOT_TOPICS: frozenset[str] = frozenset()`. src/infrastructure/drivers/notify.py:210 카카오 실 send 는 NotImplementedError. src/infrastructure/ops/discord_mirror.py:1-16(운영 결함 미러, 읽는 메서드 없음). 인앱 경로는 완결돼 있다: notify.py:26-93 기록 → src/infrastructure/api/manager.py:1652 브리핑 조회.

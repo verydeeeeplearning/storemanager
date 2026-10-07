@@ -3,6 +3,10 @@
 Phase 1은 모바일웹/대시보드 인앱 전달(channel=web/app/magiclink). 전달 실패는 fallback
 queue로 적재(유실 방지, 추후 재시도), opt-out 사용자에겐 보내지 않는다(존중). 카카오 알림톡·
 POS는 Phase 2 stub(파트너 절차/채널 확정 후) — 포트 계약만 유지한다.
+
+PLAN_70 Phase 2(B7i): 이 모듈에 있던 카카오 알림톡 드라이버(`KakaoNotifyDriver`, 템플릿 렌더와
+파라미터 sanitizer)는 호출처가 없고 실 send 가 `NotImplementedError` 라 지웠다. 카카오 채널을
+닫아 둔 채널 정책은 도메인(`notification_channel_policy.py`)이 계속 소유한다.
 """
 
 from __future__ import annotations
@@ -14,10 +18,6 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.errors import DriverError
-from src.domain.services.notification_channel_policy import (
-    KAKAO_CHANNEL,
-    require_channel_allowed,
-)
 from src.domain.value_objects.driver_data import DeliveryResult
 
 # 실제 전달 구현 — 실패 시 예외를 던지면 fallback queue로 격리된다.
@@ -150,65 +150,6 @@ class InAppNotifyDriver:
                 status="failed", channel=channel, target_id=target_id, detail=_redact_error(exc)
             )
         return DeliveryResult(status="delivered", channel=channel, target_id=target_id)
-
-
-# ── 카카오 알림톡 — 승인 템플릿 allowlist + 파라미터 sanitizer (PLAN_38 9A sec-notify) ──
-
-# 알림톡 템플릿 변수 주입 문자 — `#{var}`(카카오 변수 문법)·개행 탈출 차단.
-_KAKAO_INJECTION_TOKENS = ("#{", "}", "\n", "\r")
-
-
-def _sanitize_kakao_param(value: str) -> str:
-    """알림톡 템플릿 파라미터 주입 차단 — `#{`·`}`·개행 포함 시 거부(템플릿 변수 탈출 방지)."""
-    if any(token in value for token in _KAKAO_INJECTION_TOKENS):
-        raise DriverError("카카오 템플릿 파라미터 주입 문자 거부(#{·}·개행)")
-    return value
-
-
-def _message_topic(message: Any) -> str:
-    """발신 메시지가 스스로 밝힌 알림 종류.
-
-    🔒 **기본값을 두지 않는다.** 주제를 안 실은 메시지는 "아무 주제나"가 아니라 미상이고,
-    미상은 `notification_channel_policy`에서 인앱 전용으로 떨어진다. 기본값을 주면 그 값이
-    파일럿 범위를 우회하는 통로가 된다.
-    """
-    if isinstance(message, Mapping):
-        return str(message.get("topic") or "")
-    return str(getattr(message, "topic", "") or "")
-
-
-@dataclass
-class KakaoNotifyDriver:
-    """[Phase 2] 카카오 알림톡 — 채널 정책 + 승인 템플릿 allowlist + 파라미터 sanitizer.
-
-    approved_templates에 없는 템플릿은 거부(미승인 발송 차단). 파라미터는 템플릿 변수 주입을
-    sanitize한다. api_key는 보관만 하고 절대 로그·예외·페이로드에 노출하지 않는다. 실 send 경로는
-    알림톡 템플릿 심사 게이트 후(PLAN_37 §3) — 그 전까지 NotImplementedError(fail-closed).
-
-    🔒 **알림 종류 게이트는 그 미구현보다 *앞*에 있다**(감사 §5, 2026-08-18). 뒤에 두면 지금은
-    똑같이 안 나가지만 심사가 끝나 아래 본문이 채워지는 날 게이트가 사라진 것과 같다 —
-    사람 대기 뒤에 코드 대기가 숨는 형태다. 정책 자체는 도메인이 소유한다
-    (`src/domain/services/notification_channel_policy.py`).
-    """
-
-    approved_templates: frozenset[str]
-    api_key: str = ""
-
-    def render(self, template_id: str, params: Mapping[str, str]) -> dict[str, str]:
-        """승인 템플릿 + sanitized 파라미터로 발송 페이로드를 구성한다(실 send 전 검증 경계)."""
-        if template_id not in self.approved_templates:
-            raise DriverError(f"미승인 카카오 템플릿 거부: {template_id!r}")
-        return {k: _sanitize_kakao_param(str(v)) for k, v in params.items()}
-
-    def send(self, target: Any, message: Any, channel: str) -> DeliveryResult:
-        # 🔒 정책이 먼저다. 카카오가 아닌 채널은 이 드라이버가 판단하지 않는다 —
-        #    인앱 정책은 `InAppNotifyDriver`의 allowlist가 소유하고, 같은 판단을 두 곳에
-        #    두면 한쪽만 고쳤을 때 어긋난다.
-        if channel == KAKAO_CHANNEL:
-            require_channel_allowed(_message_topic(message), channel)
-        raise NotImplementedError(
-            "Phase 2 — 카카오 알림톡 실 send(템플릿 심사 게이트 후, PLAN_37 §3)"
-        )
 
 
 # ── Phase 2 stub (포트 계약만 유지, 미구현) ──
