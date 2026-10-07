@@ -47,14 +47,8 @@ _PORTS_DIR = "src/domain/interfaces/ports"
 # ---------------------------------------------------------------------------
 
 _UNWIRED_USE_CASES: dict[str, str] = {
-    # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (8건) ────────────────────
+    # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (3건) ────────────────────
     #    배선하면 도는 경로를 갈아 끼우는 것이고, 그것은 리팩터가 아니라 제품 판정이다.
-    #    예: `api/finance.py` 는 원시 SQL + RLS GUC 로 마진을 계산하는데(동료 기준선 포함)
-    #    `compute_margin` 은 `StateRepository` 로 읽는다. 두 경로는 같은 답을 주지 않는다.
-    "compute_margin": "api/finance.py 가 GET /v1/finance/margins 에서 직접 계산한다",
-    "alert_loss": "같은 마진 경로. 손실 경보도 finance 라우터가 소유한다",
-    "emit_margin_signal": "같은 마진 경로. 신호 방출도 finance 라우터가 소유한다",
-    "register_recipe": "api/finance.py 의 POST /v1/finance/menu-costs 가 소유한다",
     "register_staff": "api/onboarding.py·operations.py 가 직원 등록 표면을 소유한다",
     "confirm_schedule": "api/schedules.py 가 확정 전이를 소유한다",
     "grade_manual_check": (
@@ -66,31 +60,16 @@ _UNWIRED_USE_CASES: dict[str, str] = {
         "고르는 일이 아니라 **이중 알림을 만드는 일**이다. `work_engine_judges.py:120` 은 "
         "그 결과의 `escalated` 를 읽어 투영만 한다"
     ),
-    "ingest_sales": (
-        "🔴 2026-09-05 재분류(④→①). 종전 사유는 *'POS 웹훅과 배치 중 어느 쪽이 소유할지 "
-        "미정'* 이었지만 실측하면 **이미 정해져 있다** - api/pos_webhooks.py 가 매출 인입을 "
-        "소유하고, 그 라우터는 이 모듈이 아니라 `phase2_foundations.ingest_pos_webhook` 을 "
-        "부른다. 즉 소비자 미정이 아니라 **같은 관심사의 구현이 둘**이고, 이 쪽이 안 불리는 "
-        "쪽이다. 배선하면 도는 경로를 갈아 끼우게 되므로 제품 판정이다"
-    ),
-    # ── ② 제품 표면이 **아직 없다** (4건; 2026-09-10 HQ resolver 연결 후) ─────────
+    # ── ② 제품 표면이 **아직 없다** (3건; 2026-09-10 HQ resolver 연결 후) ─────────
     #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
     #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
     #
-    #    🔒 다섯의 도메인 기호(`ParkingReserve`·`WorkPlanRepositoryPort`·`entities.work_plan`·
-    #       `declaration_draft`·`PaymentObligationForecast`)를 `src/` 전체에서 찾아 **api/ 에
-    #       걸리는 것이 하나도 없음**을 확인했다.
+    #    🔒 도메인 기호(`WorkPlanRepositoryPort`·`entities.work_plan`·`declaration_draft`·
+    #       `PaymentObligationForecast`)를 `src/` 전체에서 찾아 **api/ 에 걸리는 것이 하나도
+    #       없음**을 확인했다.
     #
-    #    ⚠️ `suggest_parking_reserve` 는 한 칸 더 파야 했다. `phase2_operations.py:269`
-    #       (`prepare_tax_review_package`)가 `inputs.parking_reserve` 를 **요구**하고 그
-    #       모듈은 `api/internal_operations.py` 가 import 하므로, 얼핏 살아 있는 소비자가
-    #       있는 것처럼 보인다. 그런데 그 라우터가 가져가는 것은
-    #       `build_franchise_roadmap`·`recommend_order`·`recommend_order_with_policy` 셋뿐이고
-    #       `prepare_tax_review_package` 는 **가져가지 않는다.** 즉 적립을 요구하는 함수
-    #       자체가 어느 라우터에도 닿지 않는다.
-    #       🔴 이 센서는 **모듈 단위**로 소비를 센다. 모듈이 import 되면 그 안의 함수가
-    #          전부 도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다 - 위가 그 예다.
-    "suggest_parking_reserve": "라우트 0개. 주차 적립 표면이 제품에 없다",
+    #    🔴 이 센서는 **모듈 단위**로 소비를 센다. 모듈이 import 되면 그 안의 함수가 전부
+    #       도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다.
     # HQ01 manual authoring review now calls resolve_work_plan through
     # work_plan_authoring.py; real two-store preview/publication is verified.
     "distribute_declaration": "라우트 0개. 신고 배포 표면이 제품에 없다",
@@ -146,8 +125,8 @@ _UNWIRED_USE_CASES: dict[str, str] = {
 🔴 **사유를 넷으로 갈라 두는 것이 요점이다.** 21개를 한 덩어리로 두면 *"배선하면 되는 일"*
    로 읽히는데, 실측하면 넷 다 다른 결정을 요구한다.
 
-   ① 제품 API 가 같은 판정을 이미 한다(8) - 배선은 **도는 경로를 갈아 끼우는 것**이다
-   ② 제품 표면이 없다(4) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
+   ① 제품 API 가 같은 판정을 이미 한다(3) - 배선은 **도는 경로를 갈아 끼우는 것**이다
+   ② 제품 표면이 없다(3) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
    ④ 소비자가 미정이다(7) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
 

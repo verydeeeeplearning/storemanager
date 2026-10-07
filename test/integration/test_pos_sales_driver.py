@@ -1,4 +1,4 @@
-"""POS 매출 드라이버 fetch 계약 — [Phase2 실POS] SalesSourcePort seam (§5.3 · PLAN_02).
+"""POS 매출 드라이버 fetch 계약 — [Phase2 실POS] `fetch` → SalesSnapshot 계약 (§5.3 · PLAN_02).
 
 httpx.MockTransport로 토스플레이스(GET)·CODEF(POST) 조립·정규화·egress fail-closed·raw secret
 거부·일 한도를 검증 + LIVE 스모크(env 미설정 skip) + fail-closed 명세(파트너십/크레덴셜 부재 시

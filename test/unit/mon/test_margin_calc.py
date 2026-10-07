@@ -8,22 +8,9 @@ PLAN: PLAN_05B Phase 1 · SPEC §9.3
 
 import pytest
 from src.domain.entities.margin import LossZone
-from src.domain.entities.recipe import Ingredient, MenuCost, Recipe
 from src.domain.services.margin_calc import classify_zone, compute_menu_margin
 
-
-def test_recipe_material_cost_from_bom():
-    """레시피 BOM(재료×수량) 합 = 원재료비 (결정적)."""
-    recipe = Recipe(
-        menu_id="m1",
-        name="김치찌개",
-        sell_price_krw=8000,
-        ingredients=(
-            Ingredient(name="돼지고기", unit_cost_krw=1200, quantity=1.0),
-            Ingredient(name="김치", unit_cost_krw=500, quantity=2.0),
-        ),
-    )
-    assert recipe.material_cost_krw == 2200  # 1200*1 + 500*2
+from test.support.recipe_inputs import MenuCost
 
 
 def test_compute_menu_margin_healthy():

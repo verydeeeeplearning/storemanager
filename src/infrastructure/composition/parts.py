@@ -1662,7 +1662,7 @@ _CODEF_CRED_REF = "cred://codef/access_token"
 
 
 def build_pos_sales_driver(source: str = "tossplace") -> object:
-    """POS/카드사 매출 드라이버 조립 — [Phase2 실POS] SalesSourcePort seam (§5.3).
+    """POS/카드사 매출 드라이버 조립 — [Phase2 실POS] `fetch` → SalesSnapshot 계약 (§5.3).
 
     source='tossplace'(Open API, GET) 또는 'codef'(카드 승인, POST). access_token(env)을
     CredentialInjectingTransport가 credential_ref 해석 후 주입한다. 키 미설정이어도 객체는

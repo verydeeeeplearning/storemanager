@@ -1,7 +1,7 @@
-"""순마진·로스 구간·파킹통장 적립 계산 규칙 — 결정적(LLM 없음) (PLAN_05B · SPEC §9.3).
+"""순마진·로스 구간 계산 규칙 — 결정적(LLM 없음) (PLAN_05B · SPEC §9.3).
 
 도메인 순수: 외부 의존 0, now() 미사용(`generated_at` 주입). 마진율·로스 구간은 코드 룰로
-결정되며 추정이 없다. 파킹통장 적립 산식은 MON-01 ParkingReserve와 단일 소스(중복 산출 금지).
+결정되며 추정이 없다.
 """
 
 from __future__ import annotations
@@ -12,13 +12,10 @@ from src.domain.entities.margin import (
     LossZone,
     MarginReport,
     MenuMargin,
-    ParkingReserve,
 )
 
 # 건전 마진 임계 — 마진율이 이 미만이면 THIN(경고), 음수면 LOSS.
 THIN_MARGIN_THRESHOLD = 0.15
-# 파킹통장 적립 권장 비율(순마진 대비) — 면책 가이드 기본값.
-DEFAULT_RESERVE_RATE = 0.10
 _RATE_PRECISION = 6
 
 
@@ -94,16 +91,3 @@ def input_quality_score(*, total_menus: int, menus_priced: int, sales_from_pos: 
     # POS 없이 USER-INPUT 판매량은 신뢰도 0.8배(품질 score로 표시, 동작은 유지).
     pos_factor = 1.0 if sales_from_pos else 0.8
     return round(completeness * pos_factor, _RATE_PRECISION)
-
-
-def suggest_parking_reserve(
-    net_margin_krw: int, *, rate: float = DEFAULT_RESERVE_RATE
-) -> ParkingReserve:
-    """순마진의 일정 비율을 적립 가이드로 제안(면책). 적자면 0 — 단일 산식(MON-01 정합)."""
-    base = max(net_margin_krw, 0)
-    return ParkingReserve(
-        base_krw=base,
-        rate=rate,
-        suggested_krw=int(base * rate),
-        disclaimer="적립 가이드는 참고용 추정이며 세무·재무 자문이 아닙니다 (면책).",
-    )

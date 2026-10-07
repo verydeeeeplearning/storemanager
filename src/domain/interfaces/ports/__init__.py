@@ -26,7 +26,6 @@ from src.domain.interfaces.ports.adapters import (
     LaborerHandoff,
     LaborerOutsourcingPort,
     NotifyPort,
-    SalesSourcePort,
     StoragePort,
 )
 from src.domain.interfaces.ports.assistant import (
@@ -443,7 +442,6 @@ __all__ = [
     "UNPINNED_NO_GRAPH",
     "RuntimeState",
     "SalesSnapshot",
-    "SalesSourcePort",
     "SandboxLimits",
     "SandboxPort",
     "SandboxRequest",

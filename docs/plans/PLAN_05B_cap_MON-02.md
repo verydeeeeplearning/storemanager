@@ -34,8 +34,8 @@
 ## 1. Architecture Decisions
 | Layer | Components |
 |---|---|
-| Domain | `Recipe`·`MenuCost`·`MarginReport`·`LossZone`·`ParkingReserve`(적립 가이드) 엔티티, 마진/로스/적립 계산 규칙(결정적 VO) |
-| Application | `ComputeMargin`·`AlertLoss`·`SuggestParkingReserve` 유스케이스 |
+| Domain | `Recipe`·`MenuCost`·`MarginReport`·`LossZone`·`ParkingReserve`(적립 가이드) 엔티티, 마진/로스/적립 계산 규칙(결정적 VO) | (`Recipe`·`MenuCost` 는 PLAN_70 Phase 2에서 `test/support/recipe_inputs.py` 로 이관)
+| Application | `ComputeMargin`·`AlertLoss`·`SuggestParkingReserve` 유스케이스 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | Infrastructure | `sales`(POS/입력)·원가 repo(RLS), `margin_calc`·`state_query`, telemetry(연계 신호) |
 
 **Key**: 순수 결정적 계산 — 룰엔진/LLM 불필요. 원가는 USER-INPUT(레시피 BOM), 판매량은 POS(Phase 2)/입력. 연계 신호(SPEC §7.6)를 telemetry로 발행.
@@ -63,31 +63,31 @@ MON-02는 외부 I/O 0 + 결정적 계산만 수행하므로 **pure tool loop** 
 #### RED
 - [ ] `test/unit/mon/test_margin_calc.py`: 원가·판매가·판매량 → 순마진·마진율·로스 구간, 경계값(원가>판매가 등) 케이스 표
 #### GREEN
-- [ ] `src/domain/entities/recipe.py`·`margin.py`, `src/domain/services/margin_calc.py`(결정적)
+- [ ] `src/domain/entities/recipe.py`·`margin.py`, `src/domain/services/margin_calc.py`(결정적) (`recipe.py` 는 PLAN_70 Phase 2에서 `test/support/recipe_inputs.py` 로 이관, 시험 입력 생성기로만 남음)
 #### Quality Gate
 - [ ] 단위 ≥90%, 도메인 외부 import 0
 
 ### Phase 2: 원가/판매량 입력
 #### RED
-- [ ] `test/integration/test_margin_input.py`: 레시피/원가 USER-INPUT 등록, 판매량 POS(Phase 2)/입력, 결측 시 품질 score 표시
+- [ ] `test/integration/test_margin_input.py`: 레시피/원가 USER-INPUT 등록, 판매량 POS(Phase 2)/입력, 결측 시 품질 score 표시 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
-- [ ] `src/application/use_cases/register_recipe.py`·`ingest_sales.py`(POS 옵션)
+- [ ] `src/application/use_cases/register_recipe.py`·`ingest_sales.py`(POS 옵션) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 입력·결측·품질 score 통과
 
 ### Phase 3: 실시간 순마진 + 로스 경보 + 파킹통장 적립 (L1)
 #### RED
-- [ ] `test/integration/test_margin_report.py`: 실시간 순마진 리포트(`margin_calc`+`state_query`), 로스 구간 경보, **파킹통장 적립액 리포트(결정적)**, cross-tenant 격리
+- [ ] `test/integration/test_margin_report.py`: 실시간 순마진 리포트(`margin_calc`+`state_query`), 로스 구간 경보, **파킹통장 적립액 리포트(결정적)**, cross-tenant 격리 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
-- [ ] `src/application/use_cases/compute_margin.py`·`alert_loss.py`·`suggest_parking_reserve.py`(L1 표시, 면책)
+- [ ] `src/application/use_cases/compute_margin.py`·`alert_loss.py`·`suggest_parking_reserve.py`(L1 표시, 면책) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 계산·경보·적립 가이드·RLS 통과, 적립 산식 MON-01과 단일 소스
 
 ### Phase 4: 연계 신호 + E2E
 #### RED
-- [ ] `test/e2e/test_mon02.py`: 입력→계산→경보, 순마진 악화 → 연계 신호(telemetry) 발행(인텔리전스/성장 입력) — SPEC §7.6
+- [ ] `test/e2e/test_mon02.py`: 입력→계산→경보, 순마진 악화 → 연계 신호(telemetry) 발행(인텔리전스/성장 입력) — SPEC §7.6 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
-- [ ] `src/application/use_cases/emit_margin_signal.py`
+- [ ] `src/application/use_cases/emit_margin_signal.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] E2E·연계 신호 통과
 
@@ -107,7 +107,7 @@ MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 �
 ## 6. Progress Tracking
 - P1 도메인:100% P2 입력:100% P3 계산/경보:100% P4 연계/E2E:100% · **Overall 100% (GREEN)**
 
-**구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **[2026-06-25] 실 PG end-to-end**: `migration 0006_mon02.sql`(menu_costs + sales units_sold/source) + walking skeleton(`test/integration/test_mon02_real_repo.py`)로 register_menu_cost→ingest_sales→compute_margin을 실 PostgresStateRepository+RLS로 재현(fake e2e와 동일 결과). ModelGateway OpenAI provider는 composition root 배선. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·프레젠테이션(레시피 등록 UI).
+**구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **[2026-06-25] 실 PG end-to-end**: `migration 0006_mon02.sql`(menu_costs + sales units_sold/source) + walking skeleton(`test/integration/test_mon02_real_repo.py`)로 register_menu_cost→ingest_sales→compute_margin을 실 PostgresStateRepository+RLS로 재현(fake e2e와 동일 결과). ModelGateway OpenAI provider는 composition root 배선. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·프레젠테이션(레시피 등록 UI). (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 ## 7. Notes
 - MVP 중 **리스크 최저**(외부 의존 0, 결정적). 빠른 win.

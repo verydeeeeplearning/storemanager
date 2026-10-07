@@ -59,7 +59,6 @@ from src.domain.entities.operation_session import (
     OperationTemplate,
 )
 from src.domain.entities.phase2_operations import InventoryPolicy, InventorySnapshotLine
-from src.domain.entities.recipe import Ingredient, Recipe
 from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.attendance_correction import (
     AttendanceCorrectionEvent,
@@ -110,6 +109,8 @@ from src.infrastructure.api.internal_operations import (
 from src.infrastructure.api.manager import _case_briefing_item
 from src.infrastructure.api.operations import _payroll_close_envelope
 from src.infrastructure.api.schedules import _preparation_from_row
+
+from test.support.recipe_inputs import Ingredient, Recipe
 
 pytestmark = [pytest.mark.e2e_loop]
 

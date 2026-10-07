@@ -143,8 +143,6 @@ def test_runtime_contract_names_exist():
         # PLAN_38 9A sec-vision: 이미지 정화 경계
         "ImageSanitizerPort",
         "SanitizedImage",
-        # PLAN_02 §5.3 POS/매출 수집 경계(seam, 실 POS는 Phase 2)
-        "SalesSourcePort",
         # PLAN_47 1.3 온보딩 외부 경계 [D10] — 인증 포트 3종이 소멸하고 둘만 남았다
         "MapSearchPort",
         "MapCandidate",
@@ -397,7 +395,6 @@ def test_sales_source_and_business_verification_contracts_match_plan_02():
         SalesSnapshot,
     )
 
-    assert hasattr(ports.SalesSourcePort, "fetch")  # POS/카드사 매출 fetch seam
     _assert_exact_fields(
         SalesLine,
         {"menu_id", "units_sold", "amount_krw", "source_row_id", "business_date"},

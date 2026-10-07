@@ -1,6 +1,8 @@
-"""레시피·메뉴 원가 엔티티 — 순마진 계산의 USER-INPUT 원천 (PLAN_05B Phase 1 · SPEC §9.3).
+"""순마진 시험이 입력을 만들 때 쓰는 레시피·메뉴 원가 값 객체 (PLAN_05B · PLAN_70 Phase 2 C2).
 
-도메인 순수: 외부 의존 0. 원가는 BOM(레시피) 또는 메뉴별 직접 입력으로 들어온다.
+제품 코드는 레시피 BOM 을 도메인 엔티티로 다루지 않는다. 마진 입력은 `api/finance.py` 가 SQL 행
+(`menu_costs`)으로 받으므로 이 값 객체를 쓰는 `src/` 코드는 없다. 다만 `margin_calc` 의 순수 함수를
+시험하는 파일이 원재료비(BOM 합)와 메뉴별 원가를 손으로 만들 때 쓰므로 시험 지원 코드로 옮겨 두었다.
 """
 
 from __future__ import annotations

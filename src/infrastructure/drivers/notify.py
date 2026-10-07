@@ -218,4 +218,4 @@ def kakao_alimtalk_send(*_args: Any, **_kwargs: Any) -> DeliveryResult:
 
 
 # POS(토스플레이스·CODEF) 매출 수집은 src/infrastructure/drivers/pos_sales.py로 이관됨
-# (TossPlaceSalesDriver·CodefCardSalesDriver, SalesSourcePort seam, §5.3).
+# (TossPlaceSalesDriver·CodefCardSalesDriver, `fetch` → SalesSnapshot 계약, §5.3).

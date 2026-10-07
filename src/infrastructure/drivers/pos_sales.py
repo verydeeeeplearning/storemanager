@@ -197,7 +197,7 @@ def map_codef_card_sales(
 
 @dataclass
 class TossPlaceSalesDriver:
-    """토스플레이스 Open API 매출 수집(per-menu, GET) — SalesSourcePort seam.
+    """토스플레이스 Open API 매출 수집(per-menu, GET) — `fetch` 가 SalesSnapshot 을 돌려준다.
 
     access_token은 credential_ref(`cred://…`)로만(raw 거부). 일 조회 한도 초과 시 DriverError.
     실 응답 계약 확정 전에는 fake 위장 금지 — transport 실패는 DriverError로 전파(fail-closed).
@@ -245,7 +245,7 @@ class TossPlaceSalesDriver:
 
 @dataclass
 class CodefCardSalesDriver:
-    """쿠콘 CODEF 카드 승인 매출 수집(aggregate, POST+JSON) — SalesSourcePort seam.
+    """쿠콘 CODEF 카드 승인 매출 수집(aggregate, POST+JSON) — `fetch` 가 SalesSnapshot 을 돌려준다.
 
     access_token은 credential_ref(`cred://…`)로만(raw 거부). 카드 승인 총액만 반환(메뉴 분해 없음).
     실 응답 계약(암호화·조직코드) 확정 전에는 fake 위장 금지 — transport 실패는 DriverError.

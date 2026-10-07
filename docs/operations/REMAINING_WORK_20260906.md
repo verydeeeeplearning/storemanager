@@ -626,7 +626,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-unwired-1] 제품 API 가 같은 판정을 다른 경로로 하는 use case 8건이 도달 불가로 남는다**
   - 사업 판단 · 판정 8건 · 배선 포함 4~8일
-  - 남은 것: `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`register_staff`·`confirm_schedule`·`grade_manual_check`·`ingest_sales` 여덟은 `src/` 안의 어떤 파일도 import 하지 않는다. 이들은 구현과 테스트가 있으나 라우터가 같은 관심사를 다른 코드로 이미 처리한다. 따라서 남은 일은 배선이 아니라 어느 경로를 정본으로 삼을지 정하는 제품 판정이며, 지금 그대로 배선하면 기능이 줄어든다. 예를 들어 `api/finance.py` 는 원시 SQL 과 RLS GUC 로 동료 기준선까지 포함해 마진을 계산하는데 `compute_margin` 은 `StateRepository` 로만 읽어 같은 답을 주지 않는다.
+  - 남은 것: `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`register_staff`·`confirm_schedule`·`grade_manual_check`·`ingest_sales` 여덟은 `src/` 안의 어떤 파일도 import 하지 않는다. 이들은 구현과 테스트가 있으나 라우터가 같은 관심사를 다른 코드로 이미 처리한다. 따라서 남은 일은 배선이 아니라 어느 경로를 정본으로 삼을지 정하는 제품 판정이며, 지금 그대로 배선하면 기능이 줄어든다. 예를 들어 `api/finance.py` 는 원시 SQL 과 RLS GUC 로 동료 기준선까지 포함해 마진을 계산하는데 `compute_margin` 은 `StateRepository` 로만 읽어 같은 답을 주지 않는다. (이 중 `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`ingest_sales` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_declared_surface_has_a_runtime_path.py:49-77 의 `_UNWIRED_USE_CASES` ① 묶음. 실측 재현: `uv run python -c "...m._unwired_use_cases()"` → live count 21, registry count 21, live-only [], registry-only []. 센서 실행 `uv run pytest test/harness/test_declared_surface_has_a_runtime_path.py` → 12 passed.
 
 - [ ] **[impl-unwired-2] 제품 표면 자체가 없어 도달 불가인 use case 5건은 배선이 아니라 기능 신설이 필요하다**
