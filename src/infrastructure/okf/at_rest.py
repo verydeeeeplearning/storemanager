@@ -6,42 +6,17 @@
 한정). 키는 env(`AT_REST_KEY`)로만 — 코드/DB에 평문 키 미보관.
 
 kp-db(PG16) 전용. psycopg conn 주입(composition root에서 키 resolve).
+
+2026-10-07 PLAN_70 B6b: 이 모듈은 DDL 을 만들지 않는다. 시험 준비용이던 `ensure_pgcrypto`,
+`ensure_source_audit_table` 과 `_AUDIT_DDL` 은 호출처가 시험뿐이어서 지웠다. 스키마(테이블,
+기본 키, RLS)는 `kp_migrations/0003_okf_source_audit.sql`, pgcrypto 확장은
+`0005_source_audit_pgcrypto.sql` 이 소유하고, 시험은 `test/conftest.py::_apply_kp_migrations`
+로 그 마이그레이션을 적용한다.
 """
 
 from __future__ import annotations
 
 from typing import Any
-
-_AUDIT_DDL = (
-    "CREATE TABLE IF NOT EXISTS okf_source_audit ("
-    "  doc_id text NOT NULL, tenant text NOT NULL DEFAULT '', "
-    "  content_cipher bytea NOT NULL, "
-    "  content_encoding text NOT NULL DEFAULT 'utf-8', "
-    "  created_at timestamptz NOT NULL DEFAULT now())"
-)
-
-
-def ensure_pgcrypto(conn: Any) -> None:
-    """pgcrypto extension 활성화(idempotent). 운영은 kp_migrations로 승급."""
-    conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
-
-
-def ensure_source_audit_table(conn: Any) -> None:
-    """비검색 민감 원본 보관 테이블(암호화 컬럼) 생성(idempotent)."""
-    ensure_pgcrypto(conn)
-    conn.execute(_AUDIT_DDL)
-    # 🔒 `CREATE TABLE IF NOT EXISTS` 는 **이미 있는 테이블의 모양이 낡았어도 조용히
-    #    넘어간다.** 컬럼을 더한 날 실제로 여기서 걸렸다(`content_encoding` 없음). 멱등
-    #    DDL 은 "존재" 만 보장하지 "일치" 를 보장하지 않는다 — 컬럼은 따로 맞춘다.
-    conn.execute(
-        "ALTER TABLE okf_source_audit "
-        "ADD COLUMN IF NOT EXISTS content_encoding text NOT NULL DEFAULT 'utf-8'"
-    )
-    conn.execute("ALTER TABLE okf_source_audit DROP CONSTRAINT IF EXISTS okf_source_audit_pkey")
-    conn.execute(
-        "ALTER TABLE okf_source_audit "
-        "ADD CONSTRAINT okf_source_audit_pkey PRIMARY KEY (tenant, doc_id)"
-    )
 
 
 def encrypt_at_rest(conn: Any, plaintext: str, key: str) -> bytes:
@@ -65,7 +40,7 @@ def store_source_document(
     🔴 **여기서 DDL 을 돌리지 않는다**(2026-08-19). 예전엔 `ensure_source_audit_table` 을
     매 호출마다 불렀는데, 그 함수는 PK 를 **DROP 후 재생성**한다 — 문서 한 건 저장할
     때마다 ACCESS EXCLUSIVE 락을 잡고 인덱스를 다시 만든다는 뜻이다. 스키마는
-    `kp_migrations/0003_okf_source_audit.sql` 이 소유한다.
+    `kp_migrations/0003_okf_source_audit.sql` 이 소유한다(그 함수는 2026-10-07 에 지웠다).
     """
     cipher = encrypt_at_rest(conn, content, key)
     conn.execute(

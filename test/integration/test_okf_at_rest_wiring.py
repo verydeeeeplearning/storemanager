@@ -33,12 +33,12 @@ import psycopg
 import pytest
 from src.infrastructure.okf.at_rest import (
     delete_source_document,
-    ensure_source_audit_table,
     read_source_document,
 )
 from src.infrastructure.okf.ingest_handler import build_ingest_handler
 from src.infrastructure.okf.ingest_processor import IngestNotConfirmed
 
+from test.conftest import _apply_kp_migrations
 from test.okf_lightrag_stub import ensure_lightrag_tables
 
 pytestmark = [pytest.mark.integration]
@@ -57,7 +57,8 @@ def _conn() -> Any:
 @pytest.fixture
 def kp() -> Any:
     conn = _conn()
-    ensure_source_audit_table(conn)
+    # 스키마 소유자는 kp 마이그레이션 0003·0005 다(시험 전용 DDL 도우미는 PLAN_70 B6b 에서 지움).
+    _apply_kp_migrations()
     # 🔴 2026-08-19 — 이 줄이 없어서 **CI 만** 빨갰다. `lightrag_doc_status` 는
     #    LightRAG 가 런타임에 만드는 것이라, 실 인입을 돌린 적 있는 개발자 기계에만
     #    존재했다. 없으면 확인 단계가 `IngestNotConfirmed` 가 아니라 `UndefinedTable`

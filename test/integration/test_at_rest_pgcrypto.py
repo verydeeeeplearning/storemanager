@@ -7,11 +7,11 @@ import pytest
 from src.infrastructure.okf.at_rest import (
     decrypt_at_rest,
     encrypt_at_rest,
-    ensure_pgcrypto,
-    ensure_source_audit_table,
     read_source_document,
     store_source_document,
 )
+
+from test.conftest import _apply_kp_migrations
 
 pytestmark = pytest.mark.integration
 
@@ -20,15 +20,18 @@ _KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@127.0.0.1:5432/k
 
 def _kp_conn():
     try:
-        return psycopg.connect(_KP_DSN, autocommit=True, connect_timeout=2)
+        conn = psycopg.connect(_KP_DSN, autocommit=True, connect_timeout=2)
     except Exception:
         pytest.skip("kp-db unavailable; skipping at-rest tests")
+    # pgcrypto 확장(0005)과 `okf_source_audit` 스키마(0003)의 소유자는 kp 마이그레이션이다.
+    # 시험 전용 DDL 도우미를 지웠으므로(PLAN_70 B6b) 운영과 같은 마이그레이션을 적용한다.
+    _apply_kp_migrations()
+    return conn
 
 
 def test_encrypt_decrypt_roundtrip():
     conn = _kp_conn()
     try:
-        ensure_pgcrypto(conn)
         plain = "sensitive source document"
         cipher = encrypt_at_rest(conn, plain, "key-A")
         assert isinstance(cipher, bytes)
@@ -41,7 +44,6 @@ def test_encrypt_decrypt_roundtrip():
 def test_wrong_key_fails_to_decrypt():
     conn = _kp_conn()
     try:
-        ensure_pgcrypto(conn)
         cipher = encrypt_at_rest(conn, "secret", "right-key")
         with pytest.raises(psycopg.Error):
             decrypt_at_rest(conn, cipher, "wrong-key")
@@ -53,9 +55,8 @@ def test_source_document_is_keyed_by_tenant_and_doc_id():
     conn = _kp_conn()
     doc_id = "d-atrest-test-1"
     try:
-        # 스키마 소유자는 `kp_migrations/0003` 이다. 저장 함수가 더 이상 DDL 을 돌리지
-        # 않으므로(문서마다 PK 재생성이라 뺐다) 여기서 명시적으로 준비한다.
-        ensure_source_audit_table(conn)
+        # 스키마 소유자는 `kp_migrations/0003` 이고 `_kp_conn()` 이 그것을 적용한다.
+        # 저장 함수는 DDL 을 돌리지 않는다(문서마다 PK 재생성이라 뺐다).
         store_source_document(conn, doc_id=doc_id, tenant="t1", content="tenant one", key="kk")
         store_source_document(conn, doc_id=doc_id, tenant="t2", content="tenant two", key="kk")
 

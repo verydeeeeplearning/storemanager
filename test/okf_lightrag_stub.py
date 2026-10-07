@@ -60,7 +60,7 @@ def ensure_lightrag_tables(conn: Any) -> None:
     #    넘어간다.** 실제로 여기서 걸렸다 — 첫 판이 `content_summary` 를 빠뜨렸는데,
     #    at-rest 픽스처가 먼저 도는 바람에 뒤따르는 미러 테스트가 `UndefinedColumn` 으로
     #    죽었다. 멱등 DDL 은 "존재" 만 보장하지 "일치" 를 보장하지 않는다.
-    #    (`at_rest.ensure_source_audit_table` 이 같은 이유로 같은 방어를 한다.)
+    #    (지금은 없는 `at_rest.ensure_source_audit_table` 이 같은 이유로 같은 방어를 했다.)
     for column, ddl_type in _STATUS_COLUMNS:
         conn.execute(
             f"ALTER TABLE ag_catalog.{LIGHTRAG_STATUS_TABLE} "
