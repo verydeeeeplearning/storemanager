@@ -27,7 +27,7 @@ Gumloop는 Store OS의 자율형 매니저를 제품으로 표현하고 SMB 전�
 | [manager_next_action.py](../../src/domain/entities/manager_next_action.py) | 읽기·계산·자료 요청·제안·대기·재확인·인계·완료 후보를 구분한다. 다음 행동 제안을 실행 권한으로 취급하지 않는다. |
 | [delegation_policy.py](../../src/domain/services/delegation_policy.py) | 범위·버전·유효기간·허용·금지·보고 조건을 결정론적으로 조합한다. 정책 엔진을 새로 도입할 이유가 없다. |
 | [work_engine.py](../../src/infrastructure/agents/work_engine.py) | 관측·산술·판단·인가·집행을 분리하고 기존 그래프 실행 경로를 사용한다. |
-| [mcp_seam.py](../../src/infrastructure/agents/mcp_seam.py) | 인증된 요청의 tenant 경계와 직접 실행 가능한 도구 등급의 제한이 있다. 커넥터 수가 권한의 기준이 아니다. |
+| [mcp_seam.py](../../src/infrastructure/agents/mcp_seam.py) | 인증된 요청의 tenant 경계와 직접 실행 가능한 도구 등급의 제한이 있다. 커넥터 수가 권한의 기준이 아니다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | [manager_case_control.py](../../src/infrastructure/runtime/manager_case_control.py) | Case 제어가 연결된 run·승인·outbox와 조정된다. ‘일시정지 버튼’만 새로 만들 문제가 아니다. |
 | [attention_policy.py](../../src/domain/services/attention_policy.py) | 중요도·자료의 오래됨을 처리하는 기반이 있다. 선제 보고를 전부 신규 기능으로 분류하면 안 된다. |
 

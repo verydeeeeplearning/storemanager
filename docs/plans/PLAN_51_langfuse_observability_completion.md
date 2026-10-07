@@ -1262,7 +1262,7 @@ AssertionError: 도구 경계가 배선됐다 — PLAN_51 Phase 5b 를 완료로
 | `model_seam` | `ModelGatewayPort` | **`model.turn`** | Phase 5a ✅ |
 | `executor_seam` | 승인 기록 → approval-linked outbox | `approval.gate` · `outbox.dispatch` | Phase 4 / `record_outbox` ✅ |
 | `notifier_seam` | 인앱 직접 · 그 외 outbox | `outbox.dispatch` | `record_outbox` ✅ |
-| `mcp_seam` | **실행하지 않는다** — job handle 반환 | `outbox.dispatch` | `record_outbox` ✅ |
+| `mcp_seam` | **실행하지 않는다** — job handle 반환 | `outbox.dispatch` | `record_outbox` ✅ (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `store_seam` | RLS 스코프(권위 아님) | 없음 | — |
 | `dossier_draft_seam` · `dossier_link_seam` | 상태 쓰기 | 없음 | — |
 

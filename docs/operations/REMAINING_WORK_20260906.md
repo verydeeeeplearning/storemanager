@@ -211,10 +211,10 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: 주 데이터베이스의 가용성 유형 기본값이 ZONAL 이고 환경에서 덮어쓰지 않는다. 파일럿 단계의 의도적 선택이라고 변수 설명에 적혀 있으나, 실제 매장에 서비스를 여는 시점에는 그 선택을 다시 확인해야 한다. REGIONAL 로 올리면 비용이 대략 두 배가 되므로 이것은 기술 결정이 아니라 사업 판단이다. 결정 뒤 변수 하나를 바꾸고 재적용하면 된다.
   - 근거: infra/terraform/modules/data/variables.tf:46-50 `variable "sql_availability_type" { ... default = "ZONAL" }`. 환경에서의 재정의 없음: `grep -n sql_availability_type infra/terraform/envs/prod/*.tf*` → 0건. 감사 지적: docs/operations/PRODUCTION_READINESS_20260903.md:525-534 §14.2
 
-- [ ] **[gcp-deploy-9] MCP 서버 진입점이 의도적으로 SystemExit 를 던져 배포할 수 없다**
+- [ ] **[gcp-deploy-9] MCP 서버 진입점이 의도적으로 SystemExit 를 던져 배포할 수 없다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 코드 구현 · 1.5일
   - 남은 것: 워크플로가 MCP_ENABLED=true 를 고정하는데 MCP 서버의 main() 은 배선이 없다는 이유로 스스로 종료한다. 도너 코드의 자체 DSN 경로에 테넌트 개념이 없어 데이터베이스 RLS 를 지나지 않고 체크포인터 규약도 다르므로, 테넌시를 아는 store 를 넘기는 배선을 composition root 위에 만들어야 한다. 그다음 Cloud Run 서비스로 세우고 매니페스트를 조립해 넣는 순서다. 다만 주 도구 경로는 인프로세스 도구이므로 MCP 가 없어도 도구 호출 자체는 되고, 따라서 이것은 기능 축소이지 부팅 차단은 아니다.
-  - 근거: src/infrastructure/agents/mcp/server.py:126-127 `raise SystemExit("MCP 서버 진입점은 아직 배선되지 않았습니다(PLAN_45 Phase 5). ...")`. 워크플로 강제: .github/workflows/backend-deploy.yml:664. 작업 분해와 비차단 근거: docs/operations/REMAINING_WORK_20260903.md 그룹 2 항목 2.1~2.3
+  - 근거: src/infrastructure/agents/mcp/server.py:126-127 `raise SystemExit("MCP 서버 진입점은 아직 배선되지 않았습니다(PLAN_45 Phase 5). ...")`. 워크플로 강제: .github/workflows/backend-deploy.yml:664. 작업 분해와 비차단 근거: docs/operations/REMAINING_WORK_20260903.md 그룹 2 항목 2.1~2.3 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 검증자 정정: 잔여 작업 자체는 사실이지만 제목의 '배포할 수 없다'는 과장이다. api·worker 컨테이너는 MCP 서버 프로세스를 필요로 하지 않는다. 조립이 요구하는 것은 MCP_ENABLED=true 와 MCP_MANIFEST_JSON 이고(src/infrastructure/composition/runtime.py:676-684), 그 매니페스트는 Secret Manager 의 `mcp-manifest-json` 에서 온다(infra/terraform/envs/prod/main.tf:154, backend-deploy.yml:482). 따라서 막히는 것은 MCP 서버를 서비스로 세우는 일이고, 제품 배포는 매니페스트 값만 있으면 진행된다. blocks_launch=false 판정은 옳다.
 
 ### 시크릿·키 회전 · 14건 (차단 9)
@@ -609,7 +609,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 근거: AST 스캔 실행 결과: customer_cases 3건, derive_observed_grounding 1건, phase2_foundations 9건, phase2_growth 6건, phase2_operations 6건, run_payroll 1건, 합계 26건. 직접 대조 두 건: `src/infrastructure/api/internal_operations.py:25-29` 는 phase2_operations 에서 `build_franchise_roadmap`·`recommend_order`·`recommend_order_with_policy` 셋만 가져온다. `grep -rn "prepare_tax_review_package|execute_approved_order|cancel_approved_order|build_staff_workspace|build_manager_view|order_approval_payload_hash" src/` 는 정의 파일 밖 히트가 0건이다. `grep -rn "enforce_quota|break_glass" src/infrastructure/api/*.py` 도 0줄이다. 센서의 한계는 test/harness/test_declared_surface_has_a_runtime_path.py:85-92 가 스스로 적어 두었다.
   - 검증자 정정: 수가 26이 아니라 **28**이다. 같은 방법(배선된 24개 모듈의 공개 최상위 함수 중 `src/` 안에서 자기 정의 파일 밖 참조가 0인 것)으로 재면 `evaluate_manual_check.evaluate_manual_check` 와 `next_confirmation_card.next_confirmation_card` 둘이 더 나온다. 둘 다 모듈은 소비되지만(각각 `work_engine_judges.py:18` 이 `finalize_projection` 을, `api/standards.py:46` 이 `standards_overview` 를 가져간다) **모듈과 동명인 대표 함수 자신은 아무도 부르지 않는다.** 이것은 조사자가 지적한 '모듈 단위 센서가 함수 공백을 못 본다' 는 결함의 가장 선명한 사례이므로 목록에서 빠지면 안 된다.
 
-- [ ] **[impl-mcp-1] MCP 인바운드 서버 표면이 api 프로세스에 마운트되지 않았다**
+- [ ] **[impl-mcp-1] MCP 인바운드 서버 표면이 api 프로세스에 마운트되지 않았다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 코드 구현 · 2~4일
   - 남은 것: PLAN_45 Phase 5 의 5.2c(api 프로세스 mount 와 실 인증 결속), 5.3(MCP 도구의 ToolPolicyGateway 경유 배선), 5.4·5.5(문서)가 미완이다. `create_server` 는 `src/` 와 `test/` 어디에서도 호출되지 않고, `main()` 은 SystemExit 로 거부하며, `mount_mcp` 도 `src/` 안 호출자가 0이다. 즉 외부 MCP 클라이언트가 Store OS 도구를 부를 경로가 아직 없다. 인가 모델 판정(D 안, 신원 3축 분할)은 2026-08-15 에 끝났고 티어 게이트 코드(`tier_gated`)도 있으므로, 남은 것은 조립과 인증 결속이다.
   - 근거: `grep -rn "mount(|/mcp" src/infrastructure/api/*.py src/infrastructure/composition/*.py` 출력 0줄. `grep -rn create_server test/ src/ --include=*.py | grep -v mcp/server.py` 출력 0줄. `grep -rn mcp_seam src/ --include=*.py` 는 src/infrastructure/agents/mcp/server.py:63 한 줄만 돌려준다. 진입점 거부는 src/infrastructure/agents/mcp/server.py:112-133. 계획 체크박스는 docs/plans/PLAN_45_donor_transplant.md:928(5.2c)·931(5.3)·1003(5.4)·1004(5.5) 이 모두 미체크다. 도너 도달성 등재는 test/harness/test_donor_reachability.py:71-75 의 MCP 5모듈.

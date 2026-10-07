@@ -243,7 +243,7 @@ Phase 6.1(살리기로 승인됨) 전에 F-11이 해결돼야 한다 — 순서�
 | 모듈 | 왜 미도달인가 |
 |---|---|
 | `executor_seam` · `tools/execute` | patrol에 execute 툴이 **없다**(설계상 정상, `apps.py`). concierge 전용 |
-| `mcp_seam` · `mcp/{server,handlers}` · `mcp_client` | PLAN_45 Phase 5 소유 |
+| `mcp_seam` · `mcp/{server,handlers}` · `mcp_client` | PLAN_45 Phase 5 소유 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `dossier_*` · `deep_agent_jobs` | Phase 3.5b 진행 중(본 PLAN Phase 5) |
 
 #### (b) 검색·subagent 축 — **판정 필요**

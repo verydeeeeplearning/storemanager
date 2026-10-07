@@ -73,12 +73,9 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    `test_approval_queue_producer.py`가 따로 등재한다. 도달성과 가동은 다른 질문이다.
     # ✅ `subagent_authority`는 Phase 6.1에서 도달했다 — analyst/searcher를 만들 때
     #    `seal_subagent`가 위임 권한 상한(R1)을 봉인한다. 컷오버를 기다릴 일이 아니었다.
-    # MCP는 PLAN_45 Phase 5 소유. 5.3 인가 모델 판정 대기.
-    "src.infrastructure.agents.mcp_seam": "PLAN_45 Phase 5 (5.3 인가 판정 대기)",
-    "src.infrastructure.agents.mcp_client": "PLAN_45 Phase 5",
-    "src.infrastructure.agents.mcp.__init__": "PLAN_45 Phase 5",
-    "src.infrastructure.agents.mcp.server": "PLAN_45 Phase 5",
-    "src.infrastructure.agents.mcp.handlers": "PLAN_45 Phase 5",
+    # 2026-10-07 PLAN_70 B7a: MCP 인바운드 서버 5모듈(`mcp_seam`, `mcp_client`, `mcp/`)을
+    #    지웠다. PLAN_45 Phase 5(5.2c mount, 5.3 인가 판정)를 기다리던 항목이었으나 그 배선은
+    #    착수되지 않았다. 필요하면 git 이력에서 복원한다.
     # ✅ `deep_agent_jobs`·`dossier_producer`는 Phase 5.2에서 도달했다 — tick이 선택자와
     #    생산자를 부른다(`build_dossier_research`). 이 센서가 그 순간 빨개져 삭제를
     #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.

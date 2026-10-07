@@ -12,7 +12,7 @@
 | `model_seam` | `ModelGatewayPort` | **`model.turn`** | Phase 5a ✅ |
 | `executor_seam` | 승인 → approval-linked outbox | `approval.gate`·`outbox.dispatch` | Phase 4 ✅ |
 | `notifier_seam` | 인앱 직접 · 그 외 outbox | `outbox.dispatch` | `record_outbox` ✅ |
-| `mcp_seam` | **실행하지 않는다** — job handle 반환 | `outbox.dispatch` | `record_outbox` ✅ |
+| `mcp_seam` | **실행하지 않는다** — job handle 반환 | `outbox.dispatch` | 삭제(PLAN_70 B7a) |
 | `store_seam` | RLS 스코프(권위 아님) | 없음 | — |
 | `dossier_draft_seam` · `dossier_link_seam` | 상태 쓰기 | 없음 | — |
 

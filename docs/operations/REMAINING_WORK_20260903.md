@@ -81,7 +81,7 @@ SERVICE_VERSION                    매니페스트 검증이 함께 읽는다
 | 2.2 | MCP 서버를 Cloud Run 서비스로 세운다 | 나 | 반나절 |
 | 2.3 | `mcp-manifest-json` 을 조립해 넣는다 | 나 | 1시간 |
 
-**왜 막혀 있는가.** `src/infrastructure/agents/mcp/server.py:main()` 이 스스로 죽는다.
+**왜 막혀 있는가.** `src/infrastructure/agents/mcp/server.py:main()` 이 스스로 죽는다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 ```python
 raise SystemExit("MCP 서버 진입점은 아직 배선되지 않았습니다(PLAN_45 Phase 5)...")

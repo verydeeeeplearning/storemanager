@@ -909,7 +909,7 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   `store_for` 미주입 시 구동 거부. 센서 11건 · 뮤테이션 5/6 검출.
 
 - [x] **5.2b: 요청별 테넌트 결속 완료** ✅ 2026-08-15 —
-  [`mcp_seam.py`](../../src/infrastructure/agents/mcp_seam.py)
+  [`mcp_seam.py`](../../src/infrastructure/agents/mcp_seam.py) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
   실측 2건이 설계를 정했다:
   ① stateless streamable HTTP에서 `ctx.request_context.request`는 Starlette `Request`이고
@@ -925,7 +925,7 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   §2.7 Phase 5 부채(`test_mcp_tools` 3건)를 **테넌시 축을 더해** 갚았다 — 두 테넌트가
   같은 `store_id` 인자로 불러도 서로를 못 본다.
 
-- [ ] **5.2c: api 프로세스 mount + 실 인증 결속** — `app.mount("/mcp", …)`와
+- [ ] **5.2c: api 프로세스 mount + 실 인증 결속** — `app.mount("/mcp", …)`와 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   `resolve`를 골격 `api.auth`에 연결. 테넌트 해석 메커니즘은 5.2b가 이미 증명했다.
 
 - [ ] 5.3: **MCP 도구도 `ToolPolicyGateway` 경유** — ⚠️ **구조적 장애물 (2026-08-15 실측)**
@@ -1199,7 +1199,7 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): **~55%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store**(0072 +
   `store_seam.py`, production이 `InMemoryStore`로 떨어져 있던 결함 시정) ·
-  **5.2b 요청별 테넌트 결속**(`mcp_seam.py`, FastMCP가 동기 툴로 루프를 막는 문제까지 시정) ·
+  **5.2b 요청별 테넌트 결속**(`mcp_seam.py`, FastMCP가 동기 툴로 루프를 막는 문제까지 시정) · (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   **5.2c 조립+골격 인증 결속**(`register_tools` wrap 훅 — 도너가 툴을 늘려도 자동 포함).
   센서 10 · 뮤테이션 8종 중 6 즉시 검출, 1은 행동보존, 1은 진짜 공백이라 테스트 추가 후 검출.
   잔여 = **5.3 인가 모델 판정**(A/B/C — 사람) · 5.4/5.5 문서

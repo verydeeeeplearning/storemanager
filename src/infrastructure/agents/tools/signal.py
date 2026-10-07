@@ -46,9 +46,10 @@ def signal_description() -> str:
 def signal_handler(emit: EmitSignalUseCase) -> Callable[..., dict[str, Any]]:
     """알림 툴의 핸들러 코어(순수 함수).
 
-    in-process `StructuredTool`과 MCP 서버 사양(`handlers.build_signal_spec`)이
-    **이 코어를 공유**한다 — 발송·게이트-우회 검사 로직이 한 곳에만 있어야 두 전송
-    경로가 어긋나지 않는다(조회 툴의 `retrieval_handler`와 같은 원리).
+    in-process `StructuredTool`이 이 코어를 쓴다. 한때는 MCP 서버 사양
+    (`handlers.build_signal_spec`)도 같은 코어를 공유했으나 MCP 인바운드 서버는
+    2026-10-07 PLAN_70 B7a 에서 지웠다. 발송·게이트-우회 검사 로직은 계속 이 코어
+    한 곳에만 둔다(조회 툴의 `retrieval_handler`와 같은 원리).
     """
 
     def emit_signal(
