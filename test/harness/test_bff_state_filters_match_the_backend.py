@@ -18,8 +18,9 @@
 네 쌍을 정확히 대조한다. 백엔드는 AST 로 읽고(값을 손으로 적지 않는다), BFF 는 소스에서
 읽는다. 여기에 기대 목록을 손으로 적으면 검사가 아니라 **정의**가 된다.
 
-⚠️ `web/lib/incident-types.ts` 도 `INCIDENT_STATES` 를 따로 갖고 있다(같은 6개). 이 센서는
-   그것까지 함께 본다. 사본이 셋이면 둘만 맞춰도 하나가 남는다.
+⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-2): `INCIDENT_STATES` 의 세 번째 사본이던
+   `web/lib/incident-types.ts` 는 그것을 쓰는 `IncidentOwnerSurface` 와 함께 삭제됐다. 사본은
+   BFF(`manager-bff.ts`) 하나만 남았고, 이 센서는 그것을 백엔드 enum 과 대조한다.
 """
 
 from __future__ import annotations
@@ -36,7 +37,6 @@ _INCIDENT = _ROOT / "src" / "domain" / "entities" / "incident.py"
 _GRANT_MATCH = _ROOT / "src" / "domain" / "services" / "grant_match.py"
 
 _BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
-_INCIDENT_TYPES = _ROOT / "web" / "lib" / "incident-types.ts"
 
 #: (BFF 상수, 웹 파일, 백엔드 파일, 백엔드 이름). 백엔드 값은 읽어서 얻는다.
 _PAIRS = (
@@ -44,8 +44,6 @@ _PAIRS = (
     ("CUSTOMER_CASE_STATES", _BFF, _CUSTOMER_CASE, "CustomerCaseState"),
     ("INCIDENT_STATES", _BFF, _INCIDENT, "IncidentState"),
     ("GRANT_MATCH_STATUSES", _BFF, _GRANT_MATCH, "EligibilityRuleStatus"),
-    # 🔴 세 번째 사본. 둘만 맞추면 이것이 남는다.
-    ("INCIDENT_STATES", _INCIDENT_TYPES, _INCIDENT, "IncidentState"),
 )
 
 

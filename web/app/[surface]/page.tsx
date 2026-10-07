@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { BackLink } from '@/components/BackLink';
 import { DelegationPolicySurface } from '@/components/DelegationPolicySurface';
-import { IncidentOwnerSurface } from '@/components/IncidentOwnerSurface';
 import { LiveFeatureSurface } from '@/components/LiveFeatureSurface';
 import { ManagerBriefingSurface } from '@/components/ManagerBriefingSurface';
 import { getVerifiedIdentity } from '@/lib/auth';
@@ -69,8 +68,6 @@ export default async function SurfacePage({ params }: Props) {
       <BackLink href={`/${hub}`} label={hubLabel} />
       {render.kind === 'policies' ? (
         <DelegationPolicySurface definition={definition} shellOwnsHeading />
-      ) : render.kind === 'incidents' ? (
-        <IncidentOwnerSurface definition={definition} shellOwnsHeading />
       ) : render.kind === 'live' ? (
         <LiveFeatureSurface definition={definition} surface={render.surface} shellOwnsHeading />
       ) : (

@@ -28,7 +28,7 @@ import type { SurfaceKey } from '@/lib/surfaces';
 const SURFACES_BY_HUB: Record<NavKey, readonly string[]> = {
   today: ['owner', 'hq'],
   notifications: [],
-  ops: ['schedule', 'incidents', 'reviews'],
+  ops: ['schedule', 'reviews'],
   store: ['margin', 'grants', 'campaigns', 'orders'],
   // 🔴 `store-onboarding`·`agent-ops` 는 손으로 센 목록에서 빠졌었다 — 키에 하이픈이
   //    있어 내 열거 정규식이 놓쳤고, **전수성 센서가 그 자리에서 잡았다**

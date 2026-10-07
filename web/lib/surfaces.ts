@@ -71,12 +71,6 @@ export const surfaces = {
     metrics: [], sections: [], primary: '새로고침',
     guardrail: '자동 게시·환불·교환은 제공하지 않습니다. 수동 조치는 attestation과 provider receipt를 구분합니다.',
   },
-  incidents: {
-    title: '매장 사건 현황', eyebrow: '현장 보고',
-    summary: '직원 보고와 내부 신호를 사실·미확인·분쟁 상태로 나누고 다음 사람 확인 시각을 추적합니다.',
-    metrics: [], sections: [], primary: '새로고침',
-    guardrail: '외부 연락·물리 조치·의료·법률·기관 판단은 자동 실행하지 않습니다.',
-  },
   social: {
     title: 'SNS 콘텐츠', eyebrow: '마케팅', summary: '브랜드 보이스와 행사 정보를 바탕으로 게시물 초안을 예약합니다.',
     metrics: [{ label: '예약', value: '3' }, { label: '이번 주 게시', value: '2', tone: 'good' }],

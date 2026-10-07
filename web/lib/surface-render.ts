@@ -16,7 +16,6 @@ import type { SurfaceKey } from '@/lib/surfaces';
  */
 export type SurfaceRender =
   | { kind: 'policies' }
-  | { kind: 'incidents' }
   | { kind: 'live'; surface: LiveFetchableSurface }
   | { kind: 'manager' };
 
@@ -26,7 +25,6 @@ function isLiveSurface(value: string): value is LiveFetchableSurface {
 
 export function surfaceRender(surface: SurfaceKey): SurfaceRender | null {
   if (surface === 'policies') return { kind: 'policies' };
-  if (surface === 'incidents') return { kind: 'incidents' };
   if (isLiveSurface(surface)) return { kind: 'live', surface };
   if (surface === 'owner' || surface === 'hq') return { kind: 'manager' };
   return null;

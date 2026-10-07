@@ -53,6 +53,8 @@ describe('정적 표면은 지어낸 실적을 붙이지 않는다', () => {
 const REMOVED_SURFACE_KEYS = [
   // GS-1 — SurfaceClient 계열
   'consent', 'staff', 'approvals', 'store-onboarding', 'inquiries', 'tax', 'reports', 'agent-ops',
+  // GS-2 — IncidentOwnerSurface 계열
+  'incidents',
 ] as const;
 
 describe('걷어낸 구 표면 키', () => {
@@ -147,7 +149,8 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
   /**
    * `[surface]` **전용** 렌더러. 여기서 구 표면 키를 가리키는 것은 정상이다.
    *
-   * ⚠️ 2026-10-07: `SurfaceClient.tsx` 는 삭제됐다(PLAN_70 GS-1). 남은 넷만 적는다.
+   * ⚠️ 2026-10-07: `SurfaceClient.tsx`(GS-1)와 `IncidentOwnerSurface.tsx`(GS-2)는 삭제됐다(PLAN_70).
+   *    남은 셋만 적는다.
    * ⚠️ 2026-08-29 (P6.2) 이후 이 다섯은 **`AppShell` 안에서** 그려진다 — 더는 "구 셸"이
    *    아니다. 제외 사유가 바뀌었다: *셸이 낡아서*가 아니라 **이 파일들만이 구 표면 키를
    *    합법적으로 참조하기 때문**이다.
@@ -155,7 +158,6 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
   const LEGACY_ONLY = new Set([
     'LiveFeatureSurface.tsx',
     'DelegationPolicySurface.tsx',
-    'IncidentOwnerSurface.tsx',
     'ManagerBriefingSurface.tsx',
   ]);
 
