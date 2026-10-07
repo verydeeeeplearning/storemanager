@@ -531,9 +531,9 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 |---|---|---|
 | 1 | `test/unit/deploy/test_build_contract.py` | non-root · `uv.lock` frozen · 시크릿 비-bake |
 | 2 | `test/unit/deploy/test_health.py` · `test/integration/test_graceful_drain.py` | liveness 의존성 미검사 · readiness 의존성 반영 · drain in-flight 유실 0 |
-| 3 | `test/integration/test_tick_driver.py` | 동시 tick 중복 claim 0 · 부분진행 resume · 가시성 타임아웃 회수 · outbox 중복 dispatch 0 |
+| 3 | `test/integration/test_tick_driver.py` | 동시 tick 중복 claim 0 · 부분진행 resume · 가시성 타임아웃 회수 (outbox 중복 dispatch 시험은 2026-10-07 PLAN_70 B7l 에서 삭제) |
 | 4 | `test/security/test_deploy_surface.py` | 시크릿 런타임 주입(이미지 비노출) · service_role 경로 분리 · checkpoint RLS(D34-8) |
-| 5 | `test/unit/deploy/test_ci_contract.py` | 게이트 실패 시 배포 차단 · Discord notify-only · webhook 시크릿 env-only |
+| 5 | (시험 파일은 2026-10-07 PLAN_70 B7l 에서 삭제) | 게이트 실패 시 배포 차단 · Discord notify-only · webhook 시크릿 env-only 를 재던 계약 함수와 함께 삭제했다. 실제 배포 게이트는 workflow 의 `needs.gate.result == success` 조건이 집행한다 |
 
 **readiness 기여(PLAN_28 §4 deployment-readiness entries)**: `health_liveness_no_dependency` · `readiness_reflects_dependencies` · `graceful_drain_no_inflight_loss` · `tick_idempotent_claim` · `checkpoint_schema_rollback_compatible` · `secret_not_baked_in_image` · `service_role_path_isolated`. Blocking entry는 collected · non-`awaiting_impl` · non-skipped · passing일 때만 release claim 가능(PLAN_06 P6 정합).
 

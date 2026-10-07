@@ -53,9 +53,6 @@ UNWIRED = frozenset(
         "secret_not_baked_in_image",
         "checkpoint_schema_rollback_compatible",
         "service_role_path_isolated",
-        "deploy_allowed",
-        "discord_is_notify_only",
-        "webhook_secret_env_only",
     }
 )
 

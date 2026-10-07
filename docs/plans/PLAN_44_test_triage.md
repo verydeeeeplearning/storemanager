@@ -763,6 +763,8 @@ tick 층의 fail-closed는 이미 경계에 있다:
 - `test_concurrent_tick_no_double_claim` · `test_visibility_timeout_reclaims`
 - `test_outbox_no_duplicate_dispatch_on_reclaim`
 
+> **2026-10-07 PLAN_70 개정.** 위 `test_outbox_no_duplicate_dispatch_on_reclaim` 는 `src/infrastructure/deploy/contracts.py` 의 `OutboxRelay`(운영 호출처 없는 계약 함수)를 재던 시험이라 `OutboxRelay` 와 함께 삭제했다. `test_tick_driver.py` 의 나머지 시험은 그대로 둔다. 필요하면 git 이력에서 복원한다.
+
 **(iii) 14** — `capability_tick`·`graph_driver` 소재가 전부다:
 app-3 EXECUTE_SYNC executor 필수 · unmapped capability · typed decision 누락 ·
 async job status resolver · 재수화 fact drift · checkpoint 실패 terminal(2) ·

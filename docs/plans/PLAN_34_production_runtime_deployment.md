@@ -476,9 +476,9 @@ jobs:
 | 1 | `test/unit/deploy/test_build_contract.py` | `test_image_runs_as_non_root` · `test_uv_lock_is_frozen` · `test_secret_not_baked_in_image` |
 | 2 | `test/unit/deploy/test_health.py` | `test_liveness_skips_dependency_check` · `test_readiness_reflects_dependencies` |
 | 2 | `test/integration/test_graceful_drain.py` | `test_sigterm_stops_new_claims` · `test_drain_loses_no_inflight_run` |
-| 3 | `test/integration/test_tick_driver.py` | `test_concurrent_tick_no_double_claim` · `test_partial_progress_resumes_next_tick` · `test_visibility_timeout_reclaims` · `test_outbox_no_duplicate_dispatch_on_reclaim` |
+| 3 | `test/integration/test_tick_driver.py` | `test_concurrent_tick_no_double_claim` · `test_partial_progress_resumes_next_tick` · `test_visibility_timeout_reclaims` · `test_outbox_no_duplicate_dispatch_on_reclaim` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | 4 | `test/security/test_deploy_surface.py` | `test_secret_runtime_injected_not_in_image` · `test_service_role_path_isolated` |
-| 5 | `test/unit/deploy/test_ci_contract.py` | `test_gate_failure_blocks_deploy` · `test_discord_is_notify_only` · `test_webhook_secret_env_only` |
+| 5 | `test/unit/deploy/test_ci_contract.py` | `test_gate_failure_blocks_deploy` · `test_discord_is_notify_only` · `test_webhook_secret_env_only` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 
 > Phase 3·4의 cross-tenant/service_role 케이스는 PLAN_27 T3/T5에 추가한 RED(§12.5 #2·#3)와 짝을 이룬다 — 같은 불변식을 배포 표면에서 재확인.
 

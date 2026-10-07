@@ -162,20 +162,6 @@ def checkpoint_schema_rollback_compatible(
     )
 
 
-@dataclass
-class OutboxRelay:
-    dispatched_keys: set[str] = field(default_factory=set)
-
-    def dispatch_once(self, idempotency_keys: Sequence[str]) -> tuple[str, ...]:
-        dispatched_now: list[str] = []
-        for key in idempotency_keys:
-            if key in self.dispatched_keys:
-                continue
-            self.dispatched_keys.add(key)
-            dispatched_now.append(key)
-        return tuple(dispatched_now)
-
-
 def service_role_path_isolated(
     route_credentials: Mapping[str, str],
     *,
@@ -187,29 +173,3 @@ def service_role_path_isolated(
         if not any(route.startswith(prefix) for prefix in service_role_prefixes):
             return False
     return True
-
-
-@dataclass(frozen=True)
-class DeployGate:
-    readiness_green: bool
-    security_green: bool
-    manifest_release_allowed: bool
-    smoke_readyz_green: bool
-
-
-def deploy_allowed(gate: DeployGate) -> bool:
-    return (
-        gate.readiness_green
-        and gate.security_green
-        and gate.manifest_release_allowed
-        and gate.smoke_readyz_green
-    )
-
-
-def discord_is_notify_only(actions: Sequence[str]) -> bool:
-    return "notify" in actions and not any(action in {"deploy", "approve"} for action in actions)
-
-
-def webhook_secret_env_only(env_names: Sequence[str], repository_values: Mapping[str, str]) -> bool:
-    secret_names = {name for name in env_names if name.endswith("_SECRET") or "TOKEN" in name}
-    return bool(secret_names) and secret_names.isdisjoint(repository_values)

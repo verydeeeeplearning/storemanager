@@ -1,7 +1,6 @@
 import pytest
 from src.infrastructure.deploy.contracts import (
     InMemoryRunQueue,
-    OutboxRelay,
     RunQueueItem,
     checkpoint_schema_rollback_compatible,
 )
@@ -62,13 +61,6 @@ def test_visibility_timeout_reclaims():
     claimed = queue.claim_due("tick-b")
     assert tuple(item.run_id for item in claimed) == ("run-1",)
     assert queue.runs["run-1"].claimed_by == "tick-b"
-
-
-def test_outbox_no_duplicate_dispatch_on_reclaim():
-    relay = OutboxRelay()
-
-    assert relay.dispatch_once(["notify:run-1", "notify:run-1"]) == ("notify:run-1",)
-    assert relay.dispatch_once(["notify:run-1"]) == ()
 
 
 @pytest.mark.readiness
