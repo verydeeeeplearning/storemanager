@@ -20,7 +20,7 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
  *
  * ## 🔴 이 숫자에 갈 곳이 없었다
  *
- * 대시보드가 **승급 대기 N** 을 두 곳에서 보여 준다(`SurfaceClient.tsx`). 그 숫자는 진짜다
+ * 대시보드가 **승급 대기 N** 을 두 곳에서 보여 줬다(`SurfaceClient.tsx` — 2026-10-07 PLAN_70 GS-1 에서 삭제). 그 숫자는 진짜다
  * — 백엔드가 `promotion_proposals` 를 실제로 센다. 그런데 목록도, 결정 표면도 **0건**이라
  * 점주는 *"N 건이 당신을 기다립니다"* 를 읽고 아무 데도 갈 수 없었다.
  *

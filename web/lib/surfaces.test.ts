@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { entryDestination } from './entry-routing';
 import { primaryNav } from './nav';
-import { surfaces } from './surfaces';
+import { surfaceRender } from './surface-render';
+import { surfaces, type SurfaceKey } from './surfaces';
 
 /**
  * 정적 표면이 **지어낸 수치를 실측처럼** 보여주지 않는지 고정한다 (2026-08-16 진단).
@@ -24,32 +25,68 @@ import { surfaces } from './surfaces';
  * 않는다"* 가 적혀 있다. 이 셋이 그 원칙을 빠져나가 있었을 뿐이다.
  */
 
-/** 백엔드 read model 이 없어 **정적 정의만으로** 렌더되는 표면. */
-const STATIC_ONLY = ['tax', 'reports', 'agent-ops'] as const;
-
-const HAS_DIGIT = /\d/;
-
-describe('정적 표면은 수치를 지어내지 않는다', () => {
-  it('공허한 통과 방지 — 검사 대상과 정규식이 실제로 동작한다', () => {
-    // 목록이 비면 아래 루프가 0회 돌아 "통과"한다. 그 통과는 아무것도 뜻하지 않는다.
-    expect(STATIC_ONLY.length).toBe(3);
-    for (const key of STATIC_ONLY) expect(surfaces[key].metrics.length).toBeGreaterThan(0);
-    // 정규식이 실제로 걸러내는지 — 걷어낸 원래 값들로 확인한다.
-    for (const removed of ['₩1,240,000', '98.6%', '1.8s', '86%', '+21%']) {
-      expect(removed).toMatch(HAS_DIGIT);
-    }
-  });
-
-  it.each(STATIC_ONLY)('%s 지표에 숫자가 없다', (key) => {
-    for (const metric of surfaces[key].metrics) {
-      expect(metric.value, `${key} — "${metric.label}"`).not.toMatch(HAS_DIGIT);
-    }
-  });
-
+/**
+ * 🔒 2026-10-07 (PLAN_70 Phase 2 GS): 정적 표면 셋(`tax`·`reports`·`agent-ops`)을 레지스트리에서
+ *    걷어냈다. 여기 있던 *"지표에 숫자가 없다"* 검사(`STATIC_ONLY`)는 그 셋만 대상이었으므로
+ *    함께 지웠다. 아래 검사는 남은 레지스트리 전체를 본다.
+ */
+describe('정적 표면은 지어낸 실적을 붙이지 않는다', () => {
   it('실존 파일럿 매장 이름에 지어낸 실적을 붙이지 않는다', () => {
     // 🔒 이름을 쓰지 말라는 게 아니라, **정적 정의 안에서** 성과와 묶지 말라는 것이다.
     const serialized = JSON.stringify(surfaces);
     expect(serialized).not.toContain('청춘로');
+  });
+});
+
+/**
+ * 레지스트리에서 **걷어낸** 구 표면 키 (PLAN_70 Phase 2 GS, 2026-10-07).
+ *
+ * 🔴 키를 지우면 아래 *"새 셸은 구 표면으로 새지 않는다"* 센서가 **그 키를 더는 모른다**
+ *    (`Object.keys(surfaces)` 를 순회하므로). 새 셸 어딘가에 `/approvals` 링크가 남아 있어도
+ *    센서는 초록이고, 사용자는 404 를 만난다 — 리팩터가 센서를 실명시키는 전형이다
+ *    (`[[refactor-blinds-the-sensor]]`). 그래서 걷어낸 키를 여기 적어 두고, 누수 검사가 현재 키와
+ *    **이 목록을 함께** 본다.
+ *
+ * 🔒 걷어낸 키는 레지스트리로 되돌아오지 않는다(아래 첫 시험). 되돌릴 이유가 생기면 이 목록과
+ *    롤백 표(`PLAN_60` P6, `PLAN_49` 섀도잉 절)를 함께 고친다.
+ */
+const REMOVED_SURFACE_KEYS = [
+  // GS-1 — SurfaceClient 계열
+  'consent', 'staff', 'approvals', 'store-onboarding', 'inquiries', 'tax', 'reports', 'agent-ops',
+] as const;
+
+describe('걷어낸 구 표면 키', () => {
+  it('🔒 레지스트리로 되돌아오지 않는다', () => {
+    const back = REMOVED_SURFACE_KEYS.filter((key) => Object.hasOwn(surfaces, key));
+    expect(back, '걷어낸 구 표면 키가 레지스트리에 있다 — 지운 렌더러와 BFF 가 없다').toEqual([]);
+  });
+
+  it('공허한 통과 방지 — 남은 키는 실제로 읽힌다', () => {
+    // 목록이 한쪽으로만 비어도 위 검사는 초록이다. 남아야 할 키로 대조한다.
+    expect(Object.keys(surfaces)).toContain('labor');
+    expect(Object.keys(surfaces)).toContain('owner');
+  });
+});
+
+/**
+ * 🔒 레지스트리의 모든 키에는 `[surface]` 가 그릴 **렌더러**가 있다.
+ *
+ * 🔴 예전에는 `[surface]/page.tsx` 의 마지막 분기가 `SurfaceClient` 였고, 어느 분기에도 안 걸린
+ *    키는 거기로 떨어졌다. 그래서 *"키는 있는데 그릴 곳이 없다"* 가 **존재할 수 없었다.** 그 폴백을
+ *    걷어내면 새 실패 모양이 생긴다 — 키를 더하고 렌더러를 안 달면 `404` 가 나고, 빌드·타입체크·
+ *    렌더 시험은 모두 초록이다. 이 시험이 그 자리를 지킨다.
+ */
+describe('모든 표면 키에는 렌더러가 있다', () => {
+  it('🔒 렌더러가 없는 키가 없다', () => {
+    const orphans = Object.keys(surfaces).filter((key) => surfaceRender(key as SurfaceKey) === null);
+    expect(orphans, '레지스트리에는 있는데 [surface] 가 그리지 못하는 키').toEqual([]);
+  });
+
+  it('공허한 통과 방지 — 렌더러 선택이 실제로 갈린다', () => {
+    expect(surfaceRender('owner')).toEqual({ kind: 'manager' });
+    expect(surfaceRender('hq')).toEqual({ kind: 'manager' });
+    expect(surfaceRender('labor')).toEqual({ kind: 'live', surface: 'labor' });
+    expect(surfaceRender('no-such-surface' as SurfaceKey)).toBeNull();
   });
 });
 
@@ -69,7 +106,9 @@ describe('라우트 섀도잉', () => {
   const keys = Object.keys(surfaces);
 
   it('공허한 통과 방지 — 표면 목록과 app 디렉터리가 실재한다', () => {
-    expect(keys.length).toBeGreaterThan(10);
+    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개로 줄었다(`labor`·`monitoring`·
+    //    `forecast`·`franchise`·`social`·`location`·`owner`·`hq`). 하한은 그 아래에 둔다.
+    expect(keys.length).toBeGreaterThan(5);
     expect(existsSync(appDir)).toBe(true);
     // positive control: 새 MyPAISO 라우트는 실제로 정적 라우트로 존재한다.
     expect(existsSync(join(appDir, 'ops', 'page.tsx'))).toBe(true);
@@ -101,18 +140,19 @@ describe('라우트 섀도잉', () => {
  */
 describe('새 셸은 구 표면으로 새지 않는다', () => {
   const webRoot = process.cwd();
-  const legacyKeys = Object.keys(surfaces);
+  // 🔒 현재 키만 보면 키를 지우는 순간 센서가 실명한다 — 걷어낸 키도 함께 본다.
+  const legacyKeys = [...Object.keys(surfaces), ...REMOVED_SURFACE_KEYS];
   const navHrefs = new Set(primaryNav.map((item) => item.href as string));
 
   /**
    * `[surface]` **전용** 렌더러. 여기서 구 표면 키를 가리키는 것은 정상이다.
    *
+   * ⚠️ 2026-10-07: `SurfaceClient.tsx` 는 삭제됐다(PLAN_70 GS-1). 남은 넷만 적는다.
    * ⚠️ 2026-08-29 (P6.2) 이후 이 다섯은 **`AppShell` 안에서** 그려진다 — 더는 "구 셸"이
    *    아니다. 제외 사유가 바뀌었다: *셸이 낡아서*가 아니라 **이 파일들만이 구 표면 키를
    *    합법적으로 참조하기 때문**이다.
    */
   const LEGACY_ONLY = new Set([
-    'SurfaceClient.tsx',
     'LiveFeatureSurface.tsx',
     'DelegationPolicySurface.tsx',
     'IncidentOwnerSurface.tsx',
@@ -148,6 +188,9 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
     const files = newShellFiles();
     expect(files.length).toBeGreaterThan(20);
     expect(legacyKeys.length).toBeGreaterThan(10);
+    // 🔒 걷어낸 키가 실제로 스캔 목록에 들어 있다 — 레지스트리만 보던 시절의 센서로 돌아가지 않았다.
+    expect(legacyKeys).toContain('approvals');
+    expect(Object.keys(surfaces)).not.toContain('approvals');
     // positive control: 걷어낸 원래 값들이 실제로 탐지된다.
     for (const sample of [`redirect('/owner')`, `href="/approvals"`, 'href={`/hq`}']) {
       const key = /\/([a-z-]+)/.exec(sample)?.[1] ?? '';
@@ -157,8 +200,8 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
     // 구 표면 전용 렌더러는 제외 대상이라 검사 목록에 없다. 이 단언이 공허해지지
     // 않도록 **실재하는** LEGACY_ONLY 원소로 확인한다 (AppNav.tsx 는 소비자가 0건이라
     // 삭제됐다 — 없는 파일로 제외를 검사하면 언제나 통과한다).
-    expect(existsSync(join(webRoot, 'components', 'SurfaceClient.tsx'))).toBe(true);
-    expect(files.some((path) => basename(path) === 'SurfaceClient.tsx')).toBe(false);
+    expect(existsSync(join(webRoot, 'components', 'LiveFeatureSurface.tsx'))).toBe(true);
+    expect(files.some((path) => basename(path) === 'LiveFeatureSurface.tsx')).toBe(false);
 
     // 🔒 주석 제거가 **실제로 연결돼 있는지** 확인한다. 헬퍼를 만들어 두고 호출부에
     //    꽂지 않아 오탐 2건이 그대로 남았던 적이 있다 — 정의는 검증이 아니다.

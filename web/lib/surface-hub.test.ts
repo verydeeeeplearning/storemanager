@@ -10,7 +10,8 @@ const SURFACE_KEYS = Object.keys(surfaces) as SurfaceKey[];
 describe('surfaceHub', () => {
   it('레지스트리를 읽는다 — 0개면 아래 검사가 전부 공허하다', () => {
     // 🔒 양성 대조. `surfaces` 를 못 읽으면 전수성 검사가 **빈 배열을 순회하며** 통과한다.
-    expect(SURFACE_KEYS.length).toBeGreaterThanOrEqual(20);
+    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개다(PLAN_70 Phase 2 GS).
+    expect(SURFACE_KEYS.length).toBeGreaterThanOrEqual(8);
   });
 
   it('모든 화면에 탭이 있다 — 폴백에 기대지 않는다', () => {

@@ -51,19 +51,21 @@ describe('BFF 입력 프리미티브', () => {
 /**
  * 🔴 **진단이 지목한 4개가 실제로 강화됐는가** (`AUDIT_remaining_plan_20260817` §9.2).
  *
+ * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-1): 넷 중 `/api/actions` 는 호출처(`SurfaceClient`)와 함께
+ *    지웠다. 남은 셋만 본다.
+ *
  * 코드를 읽어 확인하는 검사다. 약하지만, 없는 것보다 낫고 — 무엇보다 **`consents` 의
  * 본문 spread 가 되살아나는 것**을 막는다. 그것은 `SPEC` §5 절차 5 가 명시적으로 금지한
  * 패턴인데 한 번 통과했었다.
  */
-describe('BFF 취약 4개가 검증을 쓴다', () => {
+describe('BFF 취약 3개가 검증을 쓴다', () => {
   const ROUTES = [
-    'app/api/actions/route.ts',
     'app/api/inquiries/route.ts',
     'app/api/approvals/route.ts',
     'app/api/consents/route.ts',
   ];
 
-  it('넷 다 공용 프리미티브를 import 한다', () => {
+  it('셋 다 공용 프리미티브를 import 한다', () => {
     for (const route of ROUTES) {
       const source = readFileSync(join(process.cwd(), route), 'utf8');
       expect(source, `${route}: bff-input 을 쓰지 않는다`).toContain("from '@/lib/bff-input'");

@@ -26,15 +26,18 @@ import type { SurfaceKey } from '@/lib/surfaces';
  *    가 `surfaces` 레지스트리 전 키에 대해 전수성을 강제한다.
  */
 const SURFACES_BY_HUB: Record<NavKey, readonly string[]> = {
-  today: ['staff', 'owner', 'hq'],
-  notifications: ['approvals'],
+  today: ['owner', 'hq'],
+  notifications: [],
   ops: ['schedule', 'incidents', 'reviews'],
-  store: ['margin', 'grants', 'campaigns', 'orders', 'tax'],
+  store: ['margin', 'grants', 'campaigns', 'orders'],
   // 🔴 `store-onboarding`·`agent-ops` 는 손으로 센 목록에서 빠졌었다 — 키에 하이픈이
   //    있어 내 열거 정규식이 놓쳤고, **전수성 센서가 그 자리에서 잡았다**
   //    (`[[grep-shaped-conclusions]]`).
-  onboarding: ['consent', 'store-onboarding'],
-  settings: ['policies', 'inquiries', 'reports', 'agent-ops'],
+  // ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 구 표면 16개 키를 걷어내 `today`·`ops`·`store`·
+  //    `settings` 의 일부 항목과 `notifications`·`onboarding` 전부가 사라졌다. 빈 배열은 실수가
+  //    아니라 *이 탭에 사는 `[surface]` 화면이 없다* 는 뜻이다(`NavKey` 전수라 키는 남긴다).
+  onboarding: [],
+  settings: ['policies'],
 };
 
 const HUB_BY_SURFACE = new Map<string, NavKey>([

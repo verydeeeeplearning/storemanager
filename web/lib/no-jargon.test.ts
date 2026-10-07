@@ -83,15 +83,6 @@ export function labelValues(source: string): string {
 }
 
 /**
- * 🔒 **관리자 전용 표면은 뺀다.** `/agent-ops` 는 우리 팀이 보는 운영 콘솔이라 `Outbox`
- *    가 정확한 이름이다. 점주 표면과 같은 규칙을 씌우면 그쪽 화면이 뜻을 잃는다.
- */
-const OPERATOR_SURFACES = [
-  join('components', 'SurfaceClient.tsx'),
-  join('app', 'agent-ops'),
-];
-
-/**
  * 금지 규칙. 세 번째 칸은 **이 말이 정당한 파일**이다.
  *
  * 🔴 어떤 말은 한 화면에서 거짓이고 다른 화면에서 참이다. 전역 금지로 적으면 참인 쪽이
@@ -204,7 +195,6 @@ describe('사용자 표면에 내부 어휘가 없다', () => {
     const hits: string[] = [];
     for (const file of FILES) {
       const relative = file.replace(process.cwd(), '').replace(/\\/g, '/');
-      if (OPERATOR_SURFACES.some((allowed) => file.includes(allowed))) continue;
       if (exempt?.some((allowed) => file.includes(allowed))) continue;
       for (const line of jsxText(readFileSync(file, 'utf8')).split('\n')) {
         if (pattern.test(line)) hits.push(`${relative}: ${line.slice(0, 60)}`);
@@ -219,7 +209,6 @@ describe('사용자 표면에 내부 어휘가 없다', () => {
       const hits: string[] = [];
       for (const file of [...FILES, ...LABEL_FILES]) {
         const relative = file.replace(process.cwd(), '').replace(/\\/g, '/');
-        if (OPERATOR_SURFACES.some((allowed) => file.includes(allowed))) continue;
         if (exempt?.some((allowed) => file.includes(allowed))) continue;
         for (const line of withoutComments(readFileSync(file, 'utf8')).split('\n')) {
           if (pattern.test(line)) hits.push(`${relative}: ${line.trim().slice(0, 70)}`);
@@ -258,7 +247,6 @@ describe('사용자 표면에 내부 어휘가 없다', () => {
     const hits: string[] = [];
     for (const file of LABEL_FILES) {
       const relative = file.replace(process.cwd(), '').replace(/\\/g, '/');
-      if (OPERATOR_SURFACES.some((allowed) => file.includes(allowed))) continue;
       if (exempt?.some((allowed) => file.includes(allowed))) continue;
       for (const value of labelValues(readFileSync(file, 'utf8')).split('\n')) {
         if (pattern.test(value)) hits.push(`${relative}: ${value.slice(0, 60)}`);
@@ -362,16 +350,5 @@ describe('사용자 표면에 내부 어휘가 없다', () => {
         expect(uses, `${label}: 예외 '${entry}' 가 필요 없다 — 지워라`).toBe(true);
       }
     }
-  });
-
-  it('🔒 허용 목록이 실제로 무언가를 걸러낸다 — 빈 목록은 규칙이 아니다', () => {
-    // 관리자 표면을 빼는 예외가 **필요하다는 것**을 확인한다. 필요 없어지면 예외를 지운다.
-    const operator = FILES.filter((file) =>
-      OPERATOR_SURFACES.some((allowed) => file.includes(allowed)),
-    );
-    expect(operator.length).toBeGreaterThan(0);
-    expect(operator.some((file) => /\bOutbox\b/.test(jsxText(readFileSync(file, 'utf8'))))).toBe(
-      true,
-    );
   });
 });

@@ -10,27 +10,6 @@ export type SurfaceDefinition = {
 };
 
 export const surfaces = {
-  consent: {
-    title: '빠른 동의', eyebrow: '직원 시작',
-    summary: '근태·위치·사진·알림의 목적과 보관 범위를 확인하고 항목별로 선택합니다.',
-    metrics: [{ label: '필수 확인', value: '4항목' }, { label: '예상 시간', value: '1분' }],
-    sections: [
-      { title: '근무시간·출퇴근', body: '급여 기초자료와 출퇴근 상태 확인에만 사용', status: '필수' },
-      { title: '위치', body: '출퇴근 버튼을 누르는 순간에만 매장 반경 확인', status: '선택' },
-      { title: '사진 증빙', body: '체크리스트 이행 확인 후 보존기간에 따라 파기', status: '선택' },
-      { title: '알림', body: '근무·업무지시 알림, 언제든 철회 가능', status: '선택' },
-    ], primary: '선택 저장', secondary: '나중에', guardrail: '미동의 항목은 관련 기능만 제한되며 문의 경로는 항상 열려 있습니다.',
-  },
-  staff: {
-    title: '오늘 할 일', eyebrow: '광안점 · 김직원',
-    summary: '지금 필요한 체크와 출퇴근만 한 화면에서 끝냅니다.',
-    metrics: [{ label: '완료', value: '2 / 4', tone: 'good' }, { label: '근무 상태', value: '미출근', tone: 'warn' }],
-    sections: [
-      { title: '오픈 냉장고 온도', body: '10:00까지 · 사진 필요', status: '미시작' },
-      { title: '에스프레소 머신 세척', body: '체크만 하면 완료', status: '미시작' },
-      { title: '배달 포장재 확인', body: '12:00까지', status: '완료' },
-    ], primary: '출근 찍기', secondary: '문의하기', guardrail: '본인 업무와 본인 근무기록만 표시됩니다.',
-  },
   owner: {
     title: '오늘, 가게는 잘 돌고 있어요', eyebrow: '본사 · 전 매장',
     summary: '주의가 필요한 것부터 보고 제안 검토와 업무 요청을 처리하세요.',
@@ -62,25 +41,6 @@ export const surfaces = {
     summary: '본사·매장·기능 단위로 설정한 값을 합쳐 지금 실제로 적용되는 권한을 보여줍니다.',
     metrics: [], sections: [], primary: '새 정책 저장',
     guardrail: '정책을 바꾸면 그때부터 시작되는 일에만 적용됩니다. 금지는 허용보다 항상 우선합니다.',
-  },
-  approvals: {
-    title: '제안 검토함', eyebrow: '사람이 검토할 일',
-    summary: '실행 없는 운영 제안의 근거와 적용 매장을 확인한 뒤 채택하거나 반려합니다.',
-    metrics: [], sections: [], primary: '제안 채택', secondary: '제안 반려',
-    guardrail: '채택해도 아직 실제로 실행되지는 않습니다. 실행은 안전장치가 연결된 뒤에 엽니다.',
-  },
-  'store-onboarding': {
-    title: '매장 온보딩', eyebrow: '첫 결과까지 10분',
-    summary: '매장·직원·연동을 순서대로 설정합니다.',
-    metrics: [{ label: '진행률', value: '2 / 4' }, { label: '연결', value: 'POS 대기', tone: 'warn' }],
-    sections: [
-      // [D10] '사업자 확인 — 국세청 진위 확인' 은 삭제됐다. 진위확인을 하지 않는다.
-      { title: '매장 등록', body: '자기신고 상호·주소로 등록 후 지도에서 확인', status: '진행 중' },
-      { title: '매장과 역할', body: '성수점 · 점주 1 · 매니저 1', status: '완료' },
-      { title: 'POS 연결', body: '가맹점 동의 후 토스플레이스 연결', status: '다음' },
-      { title: '직원 초대', body: '매직링크로 초대', status: '다음' },
-    ], primary: '연결 계속', secondary: '나중에',
-    guardrail: '유예기간이 끝나도 데이터는 삭제하지 않습니다 — 결제 전까지 잠금만 유지됩니다.',
   },
   schedule: {
     title: 'AI 근무표', eyebrow: '근무표',
@@ -156,36 +116,6 @@ export const surfaces = {
     metrics: [{ label: '현재 단계', value: '표준화' }, { label: '완료', value: '7 / 12' }],
     sections: [{ title: '운영 매뉴얼', body: '핵심 8개 프로세스 중 7개 완료', status: '진행 중' }, { title: '입지 체크리스트', body: '후보지 3곳 비교', status: '준비됨' }],
     primary: '다음 단계 보기', secondary: '체크리스트',
-  },
-  tax: {
-    title: '세무 검토 패키지', eyebrow: '세무', summary: '추정치와 근거를 세무사 검토용으로 묶습니다.',
-    // 🔒 금액을 지어내지 않는다 — `₩1,240,000` 이 실적립처럼 보였다(2026-08-16 진단).
-    metrics: [{ label: '월 추정세액', value: '검토 대기', tone: 'warn' }, { label: '파킹 적립', value: '연동 전', tone: 'warn' }],
-    sections: [{ title: '매출·매입 요약', body: 'POS·카드 집계와 비용 분류', status: '초안' }, { title: '전문가 검토', body: '법무 게이트와 세무사 확인 필요', status: '차단' }],
-    primary: '세무사에게 전달', secondary: '근거 보기', guardrail: '법률 게이트 확인 전 계산·신고·제출은 fail-closed입니다.',
-  },
-  inquiries: {
-    title: '문의하기', eyebrow: '사람에게 연결', summary: '기능·노무·운영 질문을 담당 역할에 안전하게 전달합니다.',
-    metrics: [{ label: '열린 문의', value: '1' }, { label: '평균 응답', value: '2시간' }],
-    sections: [{ title: '출퇴근 정정', body: '오늘 09:03 기록을 확인해 주세요.', status: '매니저 확인 중' }, { title: '새 문의', body: '민감정보를 제외하고 상황을 적어 주세요.', status: '작성 가능' }],
-    primary: '문의 보내기', secondary: '내 문의',
-  },
-  reports: {
-    title: '파일럿 리포트', eyebrow: '운영 학습', summary: '도입 전후 실행률과 사용자 피드백을 한눈에 봅니다.',
-    // 🔒 **실존 매장에 지어낸 실적을 붙이지 않는다.** 여기 있던 "청춘로 커피 · 사진 체크
-    //    누락 -37%" 는 AGENTS.md 가 실제 파일럿 현장으로 적어 둔 업체다(2026-08-16 진단).
-    //    파일럿 수치는 read model 이 생긴 뒤 실측으로만 채운다.
-    metrics: [{ label: '주간 활성', value: '데이터 없음', tone: 'warn' }, { label: '업무 완료', value: '데이터 없음', tone: 'warn' }],
-    sections: [{ title: '파일럿 데이터 연동 필요', body: '도입 전후 지표는 실제 사용 기록이 쌓인 뒤 집계합니다.', status: '연동 대기' }],
-    primary: 'PDF 내보내기', secondary: '피드백 보기',
-  },
-  'agent-ops': {
-    title: 'AgentOps 제어면', eyebrow: '내부 운영', summary: 'run·승인·비용·품질·canary 상태를 추적합니다.',
-    // 🔒 운영 수치를 지어내지 않는다 — 성공률·p95·비용·canary 가 실측처럼 보였다(2026-08-16 진단).
-    //    이 화면으로 운영 판단을 하면 지어낸 값이 근거가 된다. 실 Run inspector 는 아래 별도 컴포넌트다.
-    metrics: [{ label: '성공률', value: '데이터 없음', tone: 'warn' }, { label: 'p95', value: '데이터 없음', tone: 'warn' }, { label: '오늘 비용', value: '데이터 없음', tone: 'warn' }, { label: 'canary', value: '데이터 없음', tone: 'warn' }],
-    sections: [{ title: 'run 집계 연동 필요', body: 'run·승인·비용·canary 집계는 관측 싱크가 붙은 뒤 표시합니다.', status: '연동 대기' }],
-    primary: 'Run inspector', secondary: 'Rollback', guardrail: '승급과 rollback은 평가 근거·승인자·known-good 버전을 감사로그에 남깁니다.',
   },
 } as const satisfies Record<string, SurfaceDefinition>;
 

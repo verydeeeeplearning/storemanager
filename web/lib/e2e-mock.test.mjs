@@ -148,29 +148,6 @@ test('🔒 상류가 붙어 있으면 fixture 를 내보내지 않는다 (PLAN_5
   }
 });
 
-test('web action payload matches the strict backend contract', () => {
-  const source = read('../app/api/actions/route.ts');
-  // 진단 #14: 클라이언트 body 전체 passthrough 금지 — 허용 필드만 재구성해 전달한다.
-  // (백엔드 strict 계약이 보는 payload에 임의 필드·tenantId가 섞이지 않음을 고정)
-  //
-  // ⚠️ 2026-08-18: 예전에는 `forwarded` 의 **정확한 철자**를 고정했다. 그런데 이 라우트가
-  //    `allPresent`/`boundedText`/`isUuid` 로 강화되면서(커밋 8a9f964) 철자가 바뀌었고,
-  //    이 단언은 **더 안전해진 코드를 보고 빨개졌다.** 6번의 push 동안 e2e 가 계속 빨갰다.
-  //    → 철자가 아니라 **속성**을 고정한다. 지키려던 것은 "원시 body 를 흘리지 않는다" 다.
-  assert.match(source, /const fields = allPresent\(\{/, '허용 필드 목록으로 재구성해야 한다');
-  for (const field of ['surface', 'action', 'idempotencyKey']) {
-    assert.match(source, new RegExp(`${field}: boundedText\\(body\\?\\.${field},`), `${field} 상한`);
-  }
-  assert.match(source, /isUuid\(body\.storeId\)/, 'storeId 는 있으면 UUID 여야 한다');
-  assert.match(source, /const forwarded = \{ \.\.\.fields, storeId \}/);
-  assert.match(source, /body: JSON\.stringify\(forwarded\)/);
-
-  // 🔒 여기가 이 테스트의 본체다 — 원시 body 가 어떤 형태로도 업스트림에 닿지 않는다.
-  assert.doesNotMatch(source, /body: JSON\.stringify\(body\)/);
-  assert.doesNotMatch(source, /\.\.\.body/, 'body 를 spread 하면 임의 필드가 함께 나간다');
-  assert.doesNotMatch(source, /tenantId/);
-});
-
 test('inquiry mock supports the caller-visible read path', () => {
   const source = read('../app/api/inquiries/route.ts');
   assert.match(source, /export async function GET/);

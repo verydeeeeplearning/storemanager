@@ -115,7 +115,6 @@ describe('deep surfaces — 라이브 화면이 제품 내비에서 도달 가�
       campaigns: 'app/store/campaigns/page.tsx',
       reviews: 'app/store/incidents/page.tsx',
       staff: 'app/work/page.tsx',
-      'store-onboarding': 'app/onboarding/page.tsx',
     };
     const orphans: string[] = [];
     for (const key of liveSurfaceKeys()) {

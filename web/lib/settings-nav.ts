@@ -64,7 +64,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     description: '등록한 매장과 지도 확인 상태',
     icon: 'store',
     group: 'place',
-    upstream: '/api/onboarding',
+    upstream: '/api/onboarding/stores',
     state: { kind: 'ready' },
   },
   {

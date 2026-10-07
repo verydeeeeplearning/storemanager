@@ -3,6 +3,9 @@ import type { SurfaceDefinition } from '@/lib/surfaces';
 /**
  * 화면 머리 — eyebrow · 제목 · 한 줄 요약 (PLAN_60 P6.2).
  *
+ * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-1): 아래 다섯 컴포넌트 중 `SurfaceClient` 는 삭제됐다.
+ *    남은 넷이 이 머리를 쓴다.
+ *
  * 🔴 **다섯 컴포넌트가 같은 다섯 줄을 각자 들고 있었다.** `SurfaceClient` ·
  *    `LiveFeatureSurface` · `ManagerBriefingSurface` · `IncidentOwnerSurface` ·
  *    `DelegationPolicySurface`. 그 상태로 `[surface]` 를 `AppShell` 에 얹으면 제목이
