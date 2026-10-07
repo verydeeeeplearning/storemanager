@@ -300,13 +300,6 @@ class Campaign:
 
 
 @dataclass(frozen=True)
-class CampaignDispatch:
-    tenant_id: str
-    delivered_customer_ids: tuple[str, ...]
-    delivery_refs: tuple[str, ...]
-
-
-@dataclass(frozen=True)
 class StoreKpi:
     tenant_id: str
     store_id: str
@@ -353,71 +346,6 @@ def make_monitor_snapshot(tenant_id: str, kpis: tuple[StoreKpi, ...]) -> Monitor
         for kpi in sorted(kpis, key=lambda item: item.store_id)
     )
     return MonitorSnapshot(tenant_id, cells, sum(kpi.sales_krw for kpi in kpis))
-
-
-@dataclass(frozen=True)
-class WeatherForecast:
-    tenant_id: str
-    store_id: str
-    precipitation_prob_pct: int
-    temperature_c: float
-
-    def __post_init__(self) -> None:
-        _required(self.tenant_id, "tenant_id")
-        _required(self.store_id, "store_id")
-        if not 0 <= self.precipitation_prob_pct <= 100:
-            raise InvalidValue("precipitation_prob_pct는 0~100")
-
-
-@dataclass(frozen=True)
-class SeasonEvent:
-    tenant_id: str
-    name: str
-    days_until: int
-
-    def __post_init__(self) -> None:
-        _required(self.tenant_id, "tenant_id")
-        _required(self.name, "name")
-        _nonnegative(self.days_until, "days_until")
-
-
-@dataclass(frozen=True)
-class MonitorAlert:
-    tenant_id: str
-    kind: Literal["weather", "season"]
-    message: str
-    store_id: str | None = None
-    autonomy_level: Literal["L0"] = "L0"
-
-
-def make_monitor_alerts(
-    tenant_id: str,
-    weather: tuple[WeatherForecast, ...],
-    seasons: tuple[SeasonEvent, ...],
-    *,
-    season_lead_days: int,
-) -> tuple[MonitorAlert, ...]:
-    _nonnegative(season_lead_days, "season_lead_days")
-    alerts = [
-        MonitorAlert(
-            tenant_id,
-            "weather",
-            f"강수확률 {item.precipitation_prob_pct}% — 운영 계획을 확인하세요.",
-            item.store_id,
-        )
-        for item in weather
-        if item.precipitation_prob_pct >= 60
-    ]
-    alerts.extend(
-        MonitorAlert(
-            tenant_id,
-            "season",
-            f"{event.name}까지 {event.days_until}일 — 시즌 준비를 확인하세요.",
-        )
-        for event in seasons
-        if event.days_until <= season_lead_days
-    )
-    return tuple(alerts)
 
 
 @dataclass(frozen=True)

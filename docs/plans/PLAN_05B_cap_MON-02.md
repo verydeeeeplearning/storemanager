@@ -34,7 +34,7 @@
 ## 1. Architecture Decisions
 | Layer | Components |
 |---|---|
-| Domain | `Recipe`·`MenuCost`·`MarginReport`·`LossZone`·`ParkingReserve`(적립 가이드) 엔티티, 마진/로스/적립 계산 규칙(결정적 VO) | (`Recipe`·`MenuCost` 는 PLAN_70 Phase 2에서 `test/support/recipe_inputs.py` 로 이관)
+| Domain | `Recipe`·`MenuCost`·`MarginReport`·`LossZone`·`ParkingReserve`(적립 가이드) (`ParkingReserve` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) 엔티티, 마진/로스/적립 계산 규칙(결정적 VO) | (`Recipe`·`MenuCost` 는 PLAN_70 Phase 2에서 `test/support/recipe_inputs.py` 로 이관)
 | Application | `ComputeMargin`·`AlertLoss`·`SuggestParkingReserve` 유스케이스 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | Infrastructure | `sales`(POS/입력)·원가 repo(RLS), `margin_calc`·`state_query`, telemetry(연계 신호) |
 

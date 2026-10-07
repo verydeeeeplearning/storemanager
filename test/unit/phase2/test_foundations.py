@@ -7,19 +7,12 @@ import pytest
 from src.application.use_cases.phase2_foundations import (
     approve_promotion,
     build_eval_dataset,
-    dispatch_kakao,
     enforce_quota,
     evaluate_canary,
     fire_automation,
     ingest_pos_webhook,
-    issue_break_glass,
-    merge_brand,
-    move_store,
-    onboard_tenant,
     propose_promotion,
     route_automation_result,
-    set_tenant_policy,
-    use_break_glass,
 )
 from src.domain.entities.phase2_foundations import (
     AutomationInboxItem,
@@ -27,17 +20,12 @@ from src.domain.entities.phase2_foundations import (
     CanaryMetrics,
     CanaryPolicy,
     EvalCandidate,
-    KakaoConsent,
-    KakaoMessage,
-    KakaoTemplate,
     NormalizedSale,
     Phase2Actor,
     PosConnection,
     PosWebhookEvent,
     PromotionMetrics,
     SaleBatch,
-    StorePlacement,
-    TenantOnboarding,
     TenantPolicy,
     TenantQuota,
     TenantUsage,
@@ -125,30 +113,11 @@ def sale(
     )
 
 
-def test_onboard_policy_and_raw_secret_boundary() -> None:
-    saved: list[object] = []
-    onboarding = TenantOnboarding(T1, "Coffee", "pilot", "owner-1")
-
-    tenant, membership = onboard_tenant(
-        onboarding=onboarding,
-        actor=actor(Role.PLATFORM, None),
-        persist=lambda *rows: saved.extend(rows),
-    )
-
-    assert tenant == onboarding
-    assert membership.tenant_id == T1 and membership.role is Role.TENANT
-    assert saved == [tenant, membership]
-    with pytest.raises(PermissionDenied):
-        onboard_tenant(onboarding=onboarding, actor=actor(), persist=lambda *_: None)
-
-    stored: list[TenantPolicy] = []
-    stored_policy = set_tenant_policy(
-        tenant_id=T1, actor=actor(), tenant_policy=policy(), persist=stored.append
-    )
-    assert stored_policy.allows_tool("notify_send")
-    assert stored_policy.allows_model("gpt-4o-mini")
-    assert stored_policy.credential_for("tossplace") == "cred://tossplace/access"
-    assert stored == [policy()]
+def test_tenant_policy_credential_ref_and_raw_secret_boundary() -> None:
+    tenant_policy = policy()
+    assert tenant_policy.allows_tool("notify_send")
+    assert tenant_policy.allows_model("gpt-4o-mini")
+    assert tenant_policy.credential_for("tossplace") == "cred://tossplace/access"
     with pytest.raises(InvalidValue, match="credential_ref"):
         TenantPolicy(
             tenant_id=T1,
@@ -160,98 +129,6 @@ def test_onboard_policy_and_raw_secret_boundary() -> None:
         )
     with pytest.raises(InvalidValue, match="raw secret"):
         assert_no_raw_secrets({"nested": {"access_token": "secret-value"}})
-
-
-def test_store_move_merge_and_cross_tenant_rules() -> None:
-    original = StorePlacement(T1, "store-1", "brand-old")
-    persisted: list[StorePlacement] = []
-
-    moved = move_store(
-        tenant_id=T1,
-        actor=actor(),
-        store=original,
-        target_tenant_id=T1,
-        target_brand_id="brand-new",
-        persist=persisted.append,
-    )
-    assert moved.brand_id == "brand-new"
-    with pytest.raises(PermissionDenied):
-        move_store(
-            tenant_id=T1,
-            actor=actor(),
-            store=original,
-            target_tenant_id=T2,
-            target_brand_id="brand-2",
-            persist=lambda _: None,
-        )
-
-    moved_cross = move_store(
-        tenant_id=T1,
-        actor=actor(Role.PLATFORM, None),
-        store=original,
-        target_tenant_id=T2,
-        target_brand_id="brand-2",
-        persist=lambda _: None,
-    )
-    assert moved_cross.tenant_id == T2
-    merged = merge_brand(
-        tenant_id=T1,
-        actor=actor(),
-        stores=(original, StorePlacement(T1, "store-2", "other")),
-        brand_id="one-brand",
-        persist=lambda rows: persisted.extend(rows),
-    )
-    assert {row.brand_id for row in merged} == {"one-brand"}
-    with pytest.raises(CrossTenantAccess):
-        merge_brand(
-            tenant_id=T1,
-            actor=actor(),
-            stores=(original, StorePlacement(T2, "store-x", "other")),
-            brand_id="bad",
-            persist=lambda _: None,
-        )
-
-
-def test_break_glass_is_scoped_expiring_and_always_audited() -> None:
-    audit_events: list[dict[str, str]] = []
-
-    def audit(event: dict[str, str]) -> str:
-        audit_events.append(event)
-        return f"audit:{len(audit_events)}"
-
-    grant = issue_break_glass(
-        tenant_id=T1,
-        actor=actor(Role.PLATFORM, None),
-        subject_actor_id="support-1",
-        allowed_actions=("read_support_bundle",),
-        reason="incident-42",
-        expires_at=NOW + timedelta(minutes=15),
-        now=NOW,
-        audit=audit,
-    )
-    assert grant.audit_ref == "audit:1"
-    assert use_break_glass(
-        tenant_id=T1,
-        grant=grant,
-        action="read_support_bundle",
-        now=NOW + timedelta(minutes=1),
-        audit=audit,
-    )
-    assert len(audit_events) == 2
-    with pytest.raises(CrossTenantAccess):
-        use_break_glass(
-            tenant_id=T2, grant=grant, action="read_support_bundle", now=NOW, audit=audit
-        )
-    with pytest.raises(PermissionDenied):
-        use_break_glass(tenant_id=T1, grant=grant, action="write", now=NOW, audit=audit)
-    with pytest.raises(PermissionDenied, match="expired"):
-        use_break_glass(
-            tenant_id=T1,
-            grant=grant,
-            action="read_support_bundle",
-            now=NOW + timedelta(hours=1),
-            audit=audit,
-        )
 
 
 def test_quota_fail_closed_and_degraded_resources() -> None:
@@ -292,93 +169,6 @@ def test_quota_fail_closed_and_degraded_resources() -> None:
             resource="queue_depth",
             requested=1,
             record=lambda *_: None,
-        )
-
-
-def test_kakao_dispatch_consent_template_idempotency_and_fallback() -> None:
-    template = KakaoTemplate(T1, "attendance-v1", "informational", True, ("name", "time"))
-    consent = KakaoConsent(T1, "staff-1", True, False, False)
-    message = KakaoMessage(
-        tenant_id=T1,
-        recipient_id="staff-1",
-        template_id="attendance-v1",
-        kind="informational",
-        parameters=(("name", "Kim"), ("time", "09:00")),
-        credential_ref="cred://kakao/channel-1",
-        idempotency_key="kakao:attendance:1",
-    )
-    assert message.channel == "alimtalk"
-    seen: set[str] = set()
-    sent: list[str] = []
-    statuses: list[str] = []
-
-    def claim(key: str) -> bool:
-        if key in seen:
-            return False
-        seen.add(key)
-        return True
-
-    def fail_send(_: KakaoMessage) -> str:
-        sent.append("kakao")
-        raise RuntimeError("provider down")
-
-    result = dispatch_kakao(
-        tenant_id=T1,
-        consent=consent,
-        template=template,
-        message=message,
-        claim=claim,
-        record=lambda _key, status: statuses.append(status),
-        send=fail_send,
-        fallback=lambda _: sent.append("magiclink") or "fallback:1",
-    )
-    duplicate = dispatch_kakao(
-        tenant_id=T1,
-        consent=consent,
-        template=template,
-        message=message,
-        claim=claim,
-        record=lambda *_: pytest.fail("duplicate must not record twice"),
-        send=lambda _: pytest.fail("duplicate must not send"),
-        fallback=lambda _: pytest.fail("duplicate must not fallback"),
-    )
-    assert result.status == "fallback" and sent == ["kakao", "magiclink"]
-    assert duplicate.status == "duplicate"
-    assert statuses == ["fallback"]
-
-    marketing = KakaoTemplate(T1, "campaign-v1", "marketing", True, ())
-    with pytest.raises(ConsentRequired):
-        dispatch_kakao(
-            tenant_id=T1,
-            consent=consent,
-            template=marketing,
-            message=KakaoMessage(
-                T1,
-                "staff-1",
-                "campaign-v1",
-                "marketing",
-                (),
-                "cred://kakao/channel-1",
-                "campaign:1",
-            ),
-            claim=lambda _: True,
-            record=lambda *_: None,
-            send=lambda _: "never",
-            fallback=lambda _: "never",
-        )
-
-
-@pytest.mark.parametrize("value", ["#{admin}", "x}", "line\nbreak"])
-def test_kakao_template_parameter_injection_is_rejected(value: str) -> None:
-    with pytest.raises(InvalidValue, match="template parameter"):
-        KakaoMessage(
-            T1,
-            "staff-1",
-            "attendance-v1",
-            "informational",
-            (("name", value),),
-            "cred://kakao/channel-1",
-            "idem-1",
         )
 
 

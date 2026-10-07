@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 
 from ..entities.attendance import AttendanceLedger, AttendanceRecord, WorkSession
-from ..entities.shift import Shift, TimeWindow
+from ..entities.shift import TimeWindow
 from ..errors import InsufficientInputError
 from ..value_objects.attendance import AttendanceStatus
 
@@ -76,17 +76,6 @@ def classify(
 
     # 6) 정시
     return _record(AttendanceStatus.ON_TIME)
-
-
-def crosscheck(shift: Shift, session: WorkSession) -> dict[str, float]:
-    """계획(Shift) vs 실제(WorkSession) 차이(시간). 점주 크로스체크용."""
-    planned = round(shift.worked_hours, _PRECISION)
-    actual = session.actual_worked_hours
-    return {
-        "planned_hours": planned,
-        "actual_hours": actual,
-        "delta_hours": round(actual - planned, _PRECISION),
-    }
 
 
 def build_ledger(records: Sequence[AttendanceRecord], month: str) -> AttendanceLedger:

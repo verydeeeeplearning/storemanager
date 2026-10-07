@@ -1106,12 +1106,16 @@ CREATE POLICY tenant_or_global ON grants_catalog
   - 면책 문구 필수, **L4 영구 금지**.
   - 신고·제출 자동화 0건 (침투/회귀 테스트로 검증).
 
+> **2026-10-07 PLAN_70 개정.** 위 §9.2 의 '세무사 검수 패키지 구성'을 수행하던 `prepare_tax_review_package`(`src/application/use_cases/phase2_operations.py`)와 값 객체 `TaxEstimateInput`, `TaxEstimate`, `TaxReviewPackage` 는 `src/` 호출처와 라우트가 없어 삭제했다. 현재 코드에는 월 예상 세금 추정, 파킹통장 적립액 산출, 검수 패키지 구성 경로가 없고 `tax_estimate` 도구와 `rule_engine_tax` 도 구현이 없다. 따라서 위 Processing, Output 문장은 목표 계약이며 현재 구현이 아니다. '신고·제출 자동화 0건'은 `test/unit/phase2/test_operations.py::test_operations_module_has_no_tax_filing_or_submission_entrypoint` 가 계속 확인한다.
+
 ### 9.3 MON-02 직접 원재료비 기준 상품 마진
 
 - **Input**: 원재료비, 판매가, 메뉴별 판매량.
 - **Processing**: 판매가에서 입력된 직접 원재료비만 차감한 상품 마진·로스 구간 산출, MON-01 `ParkingReserve` 단일 산식으로 파킹통장 적립액 참고값 계산. 인건비·임차료·수수료·세금·정산 차이는 포함하지 않는다.
 - **Output**: 직접 원재료비 기준 상품 마진 리포트 + 로스 경보 + 파킹통장 적립액 리포트(L1, 면책, 순이익·영업이익·정산·세무 확정 아님). 기존 `net_margin_*` 필드는 deprecated 호환 alias다.
 - **Tools**: `margin_calc`, `state_query`.
+
+> **2026-10-07 PLAN_70 개정.** 위 Processing 의 'MON-01 `ParkingReserve` 단일 산식으로 파킹통장 적립액 참고값 계산'은 현재 코드에 없다. 그 계산을 하던 `suggest_parking_reserve` use case 와 `margin_calc.suggest_parking_reserve` 는 PLAN_70 Phase 2 C2 에서, 값 객체 `ParkingReserve` 는 C8a 에서 삭제했다(소비자 0). 따라서 위 Output 의 파킹통장 적립액 리포트는 목표 계약이며 현재 구현이 아니다.
 
 ### 9.4 MON-03 지원금 헌터
 

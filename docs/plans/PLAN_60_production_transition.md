@@ -284,7 +284,7 @@ E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test pnpm run e2e
 
 | 층 | 상태 |
 |---|---|
-| 도메인 로직 | ✅ 있다 — `dispatch_kakao`(동의·템플릿·멱등) · `run_kakao_campaign`(quiet-hour·kill-switch) |
+| 도메인 로직 | ✅ 있다 — `dispatch_kakao`(동의·템플릿·멱등) · `run_kakao_campaign`(quiet-hour·kill-switch) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | 드라이버 | 🟡 **stub 둘** — `raise NotImplementedError` |
 | **정책** | 🔴 **열려 있다** — `KAKAO_PILOT_TOPICS` 가 네 주제(`schedule_published`·`shift_reminder`·`attendance_decision`·`task_assigned`)를 개방 |
 | API 계약 | ✅ `channel: Literal["app", "kakao_alimtalk"]` (근무표 승인 요청) |

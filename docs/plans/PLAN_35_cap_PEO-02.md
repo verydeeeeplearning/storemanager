@@ -81,7 +81,7 @@
 - 롤백: capability seam 독립 → PEO-02 use case/엔티티 제거로 격리 롤백.
 
 ## 6. Progress Tracking
-- Phase 1(도메인·결정론 분류): ✅ · Phase 2(영속 0007·실 PG 루프): ✅ · Phase 5(점주/대표 알림·e2e): ✅ · Phase 3~4(사진 다중·crosscheck UI 등): web 표면 시. 신규 테스트: `test/unit/peo02/*`·`test/e2e/test_peo02_loop.py`·`test/integration/test_peo02_persistence.py`.
+- Phase 1(도메인·결정론 분류): ✅ · Phase 2(영속 0007·실 PG 루프): ✅ · Phase 5(점주/대표 알림·e2e): ✅ · Phase 3~4(사진 다중·crosscheck UI 등): web 표면 시. (`crosscheck` 함수는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) 신규 테스트: `test/unit/peo02/*`·`test/e2e/test_peo02_loop.py`·`test/integration/test_peo02_persistence.py`.
 - **사람 결정 필요**: D3 grace/라운딩 정책값(기본 5분 적용), 직원 위치/사진 동의(W0.4), 카카오 알림톡(PLAN_37 §3).
 
 ## 7. 상세 설계 (2026-06-25 확정)
@@ -133,7 +133,7 @@ classify(session, *, grace_minutes=5) -> AttendanceRecord:     # grace 기본 5�
   actual_in > planned.start + grace             → LATE(late_minutes)
   actual_out < planned.end  - grace             → EARLY_LEAVE(reason 필수, 없으면 InsufficientInput)
   그 외                                          → ON_TIME
-crosscheck(shift, session) -> diff   # 계획 vs 실제 (PEO-01 Shift.worked_hours·TimeWindow 재사용)
+crosscheck(shift, session) -> diff   # 계획 vs 실제 (PEO-01 Shift.worked_hours·TimeWindow 재사용) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 build_ledger(records, month) -> AttendanceLedger
 ```
 - grace는 테넌트 config(`attendance_grace_minutes`, 기본 5). 라운딩 정책 동일 경로.

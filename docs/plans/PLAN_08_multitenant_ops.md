@@ -17,9 +17,9 @@
 ## 1. Architecture
 | Layer | Components |
 |---|---|
-| Domain | `TenantOnboarding`·`Membership`·`BreakGlassGrant` 엔티티, RBAC 규칙 |
+| Domain | `TenantOnboarding`·`Membership`·`BreakGlassGrant` 엔티티, RBAC 규칙 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | Control Plane | tenant policy, RBAC, model/tool allowlist, connector credentials, quota/budget, audit retention |
-| Application | `OnboardTenant`·`MoveStore`·`MergeBrand`·`GrantBreakGlass`·`SetTenantQuota` 유스케이스 |
+| Application | `OnboardTenant`·`MoveStore`·`MergeBrand`·`GrantBreakGlass`·`SetTenantQuota` 유스케이스 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | Infra | canonical tenant helper(GUC 우선, JWT fallback), 체크포인터/OKF/검색/Storage/cache/queue/trace 테넌트 격리, audit |
 
 ### 1.1 Agent 인가 유형 분리 [PLAN_31 T11-F4 / T10-F3]

@@ -1,4 +1,9 @@
-"""PLAN_12~17 최소 application entrypoints — 순수 계산 + 주입된 외부 실행 경계."""
+"""PLAN_12~17 최소 application entrypoints — 순수 계산 + 주입된 외부 실행 경계.
+
+외부 게시·발송 함수(`publish_google_reply`, `publish_instagram`, `run_kakao_campaign`)와
+모니터 알림·입지 조사 함수(`build_monitor_alerts`, `research_location`)는 `src/` 호출처가 없어
+PLAN_70 Phase 2에서 지웠다. 필요하면 git 이력에서 복원한다.
+"""
 
 from __future__ import annotations
 
@@ -10,33 +15,24 @@ from typing import Any, Literal
 from src.domain.entities.phase2_foundations import assert_no_raw_secrets
 from src.domain.entities.phase2_growth import (
     BrandVoice,
-    Campaign,
-    CampaignDispatch,
     Customer,
     CustomerSegment,
     DemandForecast,
     DemandSample,
     InstagramSchedule,
     LocationBrief,
-    LocationFact,
     LocationScenario,
-    MonitorAlert,
     MonitorSnapshot,
-    ResearchSubagentContract,
     Review,
     ReviewBatch,
     ReviewConnection,
     ReviewReply,
     ReviewWebhookEvent,
-    SeasonEvent,
     SnsDraft,
     StoreKpi,
-    WeatherForecast,
     calculate_demand_forecast,
     consented_segment,
-    make_location_brief,
     make_location_scenario,
-    make_monitor_alerts,
     make_monitor_snapshot,
     render_review_reply,
     render_sns_draft,
@@ -44,20 +40,9 @@ from src.domain.entities.phase2_growth import (
 from src.domain.errors import (
     ConsentRequired,
     CrossTenantAccess,
-    ExecutorRequired,
     InvalidValue,
     PermissionDenied,
 )
-from src.domain.value_objects.approval import (
-    ApprovalContract,
-    ExactApproval,
-    canonical_payload_hash,
-)
-
-ReviewPublisher = Callable[[ReviewReply, str], str]
-InstagramPublisher = Callable[[InstagramSchedule, str], str]
-CampaignSender = Callable[[Customer, Campaign, str], str]
-LocationResearcher = Callable[[ResearchSubagentContract], Iterable[LocationFact]]
 
 
 def _tenant_guard(tenant_id: str, *owned: Any) -> None:
@@ -166,25 +151,6 @@ def draft_review_reply(tenant_id: str, review: Review, brand_voice: BrandVoice) 
     return render_review_reply(review, brand_voice)
 
 
-def publish_google_reply(
-    tenant_id: str,
-    reply: ReviewReply,
-    *,
-    approval_ref: str,
-    idempotency_key: str,
-    publish: ReviewPublisher | None,
-) -> str:
-    """Google만 L2 승인 후 callback으로 게시한다. 나머지는 draft-only."""
-    _tenant_guard(tenant_id, reply)
-    if reply.platform != "google":
-        raise PermissionDenied("Google 외 review platform은 draft-only")
-    if not approval_ref or not idempotency_key:
-        raise PermissionDenied("review publish는 approval_ref와 idempotency_key 필수")
-    if publish is None:
-        raise ExecutorRequired("review publish callback 필수")
-    return publish(reply, idempotency_key)
-
-
 def draft_sns_content(
     tenant_id: str,
     brand_voice: BrandVoice,
@@ -219,22 +185,6 @@ def schedule_instagram(
     )
 
 
-def publish_instagram(
-    tenant_id: str,
-    schedule: InstagramSchedule,
-    *,
-    approval_ref: str,
-    publish: InstagramPublisher | None,
-) -> str:
-    """외부 Instagram 게시 callback은 승인 뒤에만 실행한다."""
-    _tenant_guard(tenant_id, schedule, schedule.draft)
-    if not approval_ref:
-        raise PermissionDenied("Instagram publish approval_ref 필수")
-    if publish is None:
-        raise ExecutorRequired("Instagram publish callback 필수")
-    return publish(schedule, schedule.idempotency_key)
-
-
 def build_customer_segment(
     tenant_id: str,
     customers: Iterable[Customer],
@@ -247,91 +197,10 @@ def build_customer_segment(
     return consented_segment(tenant_id, items, min_visits=min_visits, frequency_cap=frequency_cap)
 
 
-def campaign_approval_payload_hash(campaign: Campaign, segment: CustomerSegment) -> str:
-    """Canonical immutable audience+message bundle approved for one campaign."""
-
-    return canonical_payload_hash(
-        {
-            "tenant_id": campaign.tenant_id,
-            "campaign_id": campaign.campaign_id,
-            "template_id": campaign.template_id,
-            "message": campaign.message,
-            "frequency_cap": campaign.frequency_cap,
-            "customer_ids": list(segment.customer_ids),
-        }
-    )
-
-
-def run_kakao_campaign(
-    tenant_id: str,
-    campaign: Campaign,
-    segment: CustomerSegment,
-    customers: Iterable[Customer],
-    *,
-    approval: ExactApproval,
-    local_hour: int,
-    kill_switch: bool,
-    send: CampaignSender | None,
-) -> CampaignDispatch:
-    """동의 고객에게만 캠페인별 exact A1 승인 뒤 친구톡 callback을 실행한다."""
-    items = tuple(customers)
-    _tenant_guard(tenant_id, campaign, segment, *items)
-    if not 0 <= local_hour <= 23:
-        raise InvalidValue("local_hour는 0~23")
-    if (
-        approval.tenant_id != tenant_id
-        or approval.contract is not ApprovalContract.A1
-        or approval.target_kind != "campaign_dispatch"
-        or approval.target_id != campaign.campaign_id
-        or approval.payload_hash != campaign_approval_payload_hash(campaign, segment)
-    ):
-        raise PermissionDenied("campaign은 immutable audience/payload의 exact A1 승인 필요")
-    if kill_switch or local_hour < 8 or local_hour >= 21:
-        raise PermissionDenied("campaign quiet-hour/kill-switch guard")
-    if not campaign.template_approved:
-        raise PermissionDenied("미승인 Kakao template")
-    if send is None:
-        raise ExecutorRequired("Kakao send callback 필수")
-
-    by_id = {customer.customer_id: customer for customer in items}
-    delivered: list[str] = []
-    refs: list[str] = []
-    for customer_id in segment.customer_ids:
-        customer = by_id.get(customer_id)
-        if (
-            customer is None
-            or not customer.consent_ref
-            or customer.opted_out
-            or customer.sends_in_period >= campaign.frequency_cap
-        ):
-            continue
-        key = f"{campaign.campaign_id}:{customer.customer_id}"
-        refs.append(send(customer, campaign, key))
-        delivered.append(customer.customer_id)
-    return CampaignDispatch(tenant_id, tuple(delivered), tuple(refs))
-
-
 def build_monitor_snapshot(tenant_id: str, kpis: Iterable[StoreKpi]) -> MonitorSnapshot:
     items = tuple(kpis)
     _tenant_guard(tenant_id, *items)
     return make_monitor_snapshot(tenant_id, items)
-
-
-def build_monitor_alerts(
-    tenant_id: str,
-    weather: Iterable[WeatherForecast],
-    seasons: Iterable[SeasonEvent],
-    *,
-    season_lead_days: int = 14,
-) -> tuple[MonitorAlert, ...]:
-    weather_items, season_items = tuple(weather), tuple(seasons)
-    _tenant_guard(tenant_id, *weather_items, *season_items)
-    return make_monitor_alerts(
-        tenant_id,
-        weather_items,
-        season_items,
-        season_lead_days=season_lead_days,
-    )
 
 
 def run_demand_forecast(
@@ -359,21 +228,6 @@ def run_demand_forecast(
         order_days=order_days,
         season_multiplier=season_multiplier,
     )
-
-
-def research_location(
-    tenant_id: str,
-    contract: ResearchSubagentContract,
-    *,
-    research: LocationResearcher | None,
-) -> LocationBrief:
-    """read-only R1 contract를 통과한 주입 researcher 결과만 브리핑한다."""
-    _tenant_guard(tenant_id, contract)
-    if research is None:
-        raise ExecutorRequired("location research callback 필수")
-    facts = tuple(research(contract))
-    _tenant_guard(tenant_id, *facts)
-    return make_location_brief(tenant_id, facts)
 
 
 def simulate_location_scenario(

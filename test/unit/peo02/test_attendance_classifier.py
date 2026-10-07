@@ -2,12 +2,11 @@ from datetime import date, datetime
 
 import pytest
 from src.domain.entities.attendance import AttendanceRecord, WorkSession
-from src.domain.entities.shift import Shift, TimeWindow
+from src.domain.entities.shift import TimeWindow
 from src.domain.errors import InsufficientInputError
 from src.domain.services.attendance_classifier import (
     build_ledger,
     classify,
-    crosscheck,
 )
 from src.domain.value_objects.attendance import AttendanceStatus
 
@@ -78,15 +77,6 @@ def test_early_leave_within_grace_is_on_time():
     # 15:56 퇴근(4분 조기)은 grace 내 → 정시
     rec = classify(_session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(15, 56)))
     assert rec.status is AttendanceStatus.ON_TIME
-
-
-def test_crosscheck_planned_vs_actual():
-    shift = Shift(shift_id="sh1", staff_id="staff-1", start_at=_dt(10), end_at=_dt(16))
-    session = _session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(15))
-    diff = crosscheck(shift, session)
-    assert diff["planned_hours"] == 6.0
-    assert diff["actual_hours"] == 5.0
-    assert diff["delta_hours"] == -1.0
 
 
 def test_build_ledger_aggregates_by_status():

@@ -14,8 +14,8 @@
 ## 1. Architecture
 | Layer | Components |
 |---|---|
-| Domain | `TaxEstimate`·`ParkingReserve`, 추정 산식(코드)·세율 테이블(`effective_from`) |
-| Application | `EstimateTax`·`SuggestReserve` 유스케이스 |
+| Domain | `TaxEstimate`·`ParkingReserve`, 추정 산식(코드)·세율 테이블(`effective_from`) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
+| Application | `EstimateTax`·`SuggestReserve` 유스케이스 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | Infra | 세율 룰 데이터, 법제처(`law_ref_fetch`→OKF RuleReference), (T2) 세무 SaaS/CODEF 연동, 매출(POS/입력) |
 
 ## 2. Phases

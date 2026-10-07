@@ -14,7 +14,7 @@
 | Layer | Components |
 |---|---|
 | Domain | `Order`(recommended)·`Inventory`·`DepletionForecast` |
-| Application | `RecommendOrder`·`execute_approved_order`(exact A2) 유스케이스 |
+| Application | `RecommendOrder`·`execute_approved_order`(exact A2) 유스케이스 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | Infra | 재고 repo, POS 판매속도(PLAN_10/16), guardrail(PLAN_06) |
 
 ## 2. Phases
@@ -24,7 +24,7 @@
 - Gate: 추천 정확, 단위 ≥90%
 ### Phase 2: 승인 발주 (exact A2 + guardrail)
 - RED: `test/integration/test_approved_order.py` — 승인 payload drift/direct auto-order 차단, 금액 cap 초과 시 에스컬레이션, provider receipt와 취소 상태 구분
-- GREEN target: `execute_approved_order`를 approval-linked outbox 뒤에만 배선. supplier connector 전에는 runtime/tool/API bind 금지
+- GREEN target: `execute_approved_order`를 approval-linked outbox 뒤에만 배선. supplier connector 전에는 runtime/tool/API bind 금지 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - Gate: 금액 cap·rollback·kill switch(PLAN_06)
 
 ## 3. Risk/Rollback

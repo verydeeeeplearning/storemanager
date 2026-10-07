@@ -1,4 +1,8 @@
-"""Pure Phase 2 use cases; persistence and external effects are injected callbacks."""
+"""Pure Phase 2 use cases; persistence and external effects are injected callbacks.
+
+Tenant onboarding, store move, brand merge, break-glass, and Kakao dispatch functions had no
+caller in `src/` and were removed in PLAN_70 Phase 2 (`enforce_quota` is kept on purpose).
+"""
 
 from __future__ import annotations
 
@@ -6,25 +10,19 @@ import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 
 from src.domain.entities.phase2_foundations import (
     AutomationInboxItem,
     AutomationRouteResult,
     AutomationRunRequest,
     AutonomyChange,
-    BreakGlassGrant,
     CanaryDecision,
     CanaryDeployment,
     CanaryMetrics,
     CanaryPolicy,
     EvalCandidate,
     EvalDataset,
-    KakaoConsent,
-    KakaoDispatchResult,
-    KakaoMessage,
-    KakaoTemplate,
-    Membership,
     NormalizedSale,
     Phase2Actor,
     PosConnection,
@@ -36,8 +34,6 @@ from src.domain.entities.phase2_foundations import (
     QuotaDecision,
     QuotaResource,
     SaleBatch,
-    StorePlacement,
-    TenantOnboarding,
     TenantPolicy,
     TenantUsage,
     VersionBundle,
@@ -66,141 +62,6 @@ def _tenant_admin(actor: Phase2Actor, tenant_id: str) -> None:
         raise PermissionDenied("tenant admin or platform role required")
 
 
-def onboard_tenant(
-    *,
-    onboarding: TenantOnboarding,
-    actor: Phase2Actor,
-    persist: Callable[[TenantOnboarding, Membership], None],
-) -> tuple[TenantOnboarding, Membership]:
-    if actor.role is not Role.PLATFORM:
-        raise PermissionDenied("only platform may create a tenant")
-    membership = Membership(
-        tenant_id=onboarding.tenant_id,
-        actor_id=onboarding.admin_actor_id,
-        role=Role.TENANT,
-    )
-    persist(onboarding, membership)
-    return onboarding, membership
-
-
-def set_tenant_policy(
-    *,
-    tenant_id: str,
-    actor: Phase2Actor,
-    tenant_policy: TenantPolicy,
-    persist: Callable[[TenantPolicy], None],
-) -> TenantPolicy:
-    assert_tenant(tenant_id, tenant_policy.tenant_id)
-    _tenant_admin(actor, tenant_id)
-    persist(tenant_policy)
-    return tenant_policy
-
-
-def move_store(
-    *,
-    tenant_id: str,
-    actor: Phase2Actor,
-    store: StorePlacement,
-    target_tenant_id: str,
-    target_brand_id: str,
-    persist: Callable[[StorePlacement], None],
-) -> StorePlacement:
-    assert_tenant(tenant_id, store.tenant_id)
-    _tenant_admin(actor, tenant_id)
-    if target_tenant_id != tenant_id and actor.role is not Role.PLATFORM:
-        raise PermissionDenied("cross-tenant store move requires platform role")
-    moved = StorePlacement(target_tenant_id, store.store_id, target_brand_id)
-    persist(moved)
-    return moved
-
-
-def merge_brand(
-    *,
-    tenant_id: str,
-    actor: Phase2Actor,
-    stores: Sequence[StorePlacement],
-    brand_id: str,
-    persist: Callable[[tuple[StorePlacement, ...]], None],
-) -> tuple[StorePlacement, ...]:
-    _tenant_admin(actor, tenant_id)
-    if not stores:
-        raise InvalidValue("brand merge requires at least one store")
-    assert_tenant(tenant_id, *(store.tenant_id for store in stores))
-    if len({store.store_id for store in stores}) != len(stores):
-        raise InvalidValue("brand merge stores must be unique")
-    merged = tuple(StorePlacement(tenant_id, store.store_id, brand_id) for store in stores)
-    persist(merged)
-    return merged
-
-
-def issue_break_glass(
-    *,
-    tenant_id: str,
-    actor: Phase2Actor,
-    subject_actor_id: str,
-    allowed_actions: tuple[str, ...],
-    reason: str,
-    expires_at: datetime,
-    now: datetime,
-    audit: Callable[[dict[str, str]], str],
-) -> BreakGlassGrant:
-    if actor.role is not Role.PLATFORM:
-        raise PermissionDenied("break-glass grant requires platform role")
-    if expires_at <= now:
-        raise InvalidValue("break-glass expiry must be in the future")
-    digest = hashlib.sha256(
-        f"{tenant_id}:{subject_actor_id}:{reason}:{expires_at.isoformat()}".encode()
-    ).hexdigest()[:20]
-    grant_id = f"break-glass:{digest}"
-    audit_ref = audit(
-        {
-            "event": "break_glass.granted",
-            "tenant_id": tenant_id,
-            "grant_id": grant_id,
-            "subject_actor_id": subject_actor_id,
-            "approved_by": actor.actor_id,
-            "reason": reason,
-        }
-    )
-    return BreakGlassGrant(
-        grant_id,
-        tenant_id,
-        subject_actor_id,
-        actor.actor_id,
-        allowed_actions,
-        reason,
-        expires_at,
-        audit_ref,
-    )
-
-
-def use_break_glass(
-    *,
-    tenant_id: str,
-    grant: BreakGlassGrant,
-    action: str,
-    now: datetime,
-    audit: Callable[[dict[str, str]], str],
-) -> bool:
-    assert_tenant(tenant_id, grant.tenant_id)
-    if now >= grant.expires_at:
-        raise PermissionDenied("break-glass grant expired")
-    if action not in grant.allowed_actions:
-        raise PermissionDenied("action is outside break-glass grant")
-    audit_ref = audit(
-        {
-            "event": "break_glass.used",
-            "tenant_id": tenant_id,
-            "grant_id": grant.grant_id,
-            "subject_actor_id": grant.subject_actor_id,
-            "action": action,
-        }
-    )
-    if not audit_ref:
-        raise InvalidValue("break-glass use requires durable audit ref")
-    return True
-
-
 _DEGRADABLE_QUOTAS = frozenset({"driver_calls", "trace_retention_days"})
 
 
@@ -227,45 +88,6 @@ def enforce_quota(
         return QuotaDecision(resource, "deny", projected, cap)
     record(resource, requested)
     return QuotaDecision(resource, "allow", projected, cap)
-
-
-def dispatch_kakao(
-    *,
-    tenant_id: str,
-    consent: KakaoConsent,
-    template: KakaoTemplate,
-    message: KakaoMessage,
-    claim: Callable[[str], bool],
-    record: Callable[[str, str], None],
-    send: Callable[[KakaoMessage], str],
-    fallback: Callable[[KakaoMessage], str],
-) -> KakaoDispatchResult:
-    assert_tenant(tenant_id, consent.tenant_id, template.tenant_id, message.tenant_id)
-    if consent.recipient_id != message.recipient_id:
-        raise CrossTenantAccess("Kakao consent belongs to a different recipient")
-    if template.template_id != message.template_id or template.kind != message.kind:
-        raise InvalidValue("Kakao message does not match approved template")
-    if not template.approved:
-        raise PermissionDenied("Kakao template is not approved")
-    if set(template.parameter_names) != {key for key, _ in message.parameters}:
-        raise InvalidValue("Kakao template parameter set mismatch")
-    if not consent.allows(message.kind):
-        raise ConsentRequired("Kakao recipient consent/opt-out blocks this message")
-    # ``claim`` is the injected atomic INSERT/ON CONFLICT boundary.
-    if not claim(message.idempotency_key):
-        return KakaoDispatchResult("duplicate", message.idempotency_key)
-
-    status: Literal["delivered", "fallback"]
-    try:
-        provider_ref = send(message)
-        status = "delivered"
-    except Exception:  # provider details stay behind the injected adapter
-        provider_ref = fallback(message)
-        status = "fallback"
-    if not provider_ref:
-        raise InvalidValue("notification callback must return a provider/fallback reference")
-    record(message.idempotency_key, status)
-    return KakaoDispatchResult(status, message.idempotency_key, provider_ref)
 
 
 def ingest_pos_webhook(

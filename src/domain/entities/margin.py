@@ -71,13 +71,3 @@ class MarginReport:
     @property
     def has_loss(self) -> bool:
         return bool(self.loss_lines)
-
-
-@dataclass(frozen=True)
-class ParkingReserve:
-    """파킹통장 적립 가이드 — 결정적·면책(L1 표시). MON-01 ParkingReserve와 단일 산식."""
-
-    base_krw: int
-    rate: float
-    suggested_krw: int
-    disclaimer: str

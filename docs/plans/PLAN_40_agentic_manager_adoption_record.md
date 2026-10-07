@@ -15,7 +15,7 @@ LAB-01 전문가 서명 또는 production rollout 완료를 뜻하지 않는다.
 
 | 범위 | 채택 결정 | 강제 표면 |
 |---|---|---|
-| F07 실제 주문 | L4 자동발주 금지. 하나의 immutable 주문 payload에 대한 exact `ApprovalContract A2` 뒤에만 `execute_approved_order` 허용 | SPEC, PLAN_18, phase2 operation tests; runtime/tool 미배선 유지 |
+| F07 실제 주문 | L4 자동발주 금지. 하나의 immutable 주문 payload에 대한 exact `ApprovalContract A2` 뒤에만 `execute_approved_order` 허용 | SPEC, PLAN_18, phase2 operation tests; runtime/tool 미배선 유지 (`execute_approved_order` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | F10 캠페인 발송 | 캠페인별 immutable audience+payload `A1`; 무승인 dispatch 금지 | SPEC, PLAN_14, growth tests; production API는 preview-only |
 | F02 직원 메시지 | internal in-app task=`R2/A0`, external staff notify=`R3/A1` | `notify_in_app`과 `notify_send_staff`를 별도 tool로 유지 |
 | F04 출근 기록 없음 | `record_missing`(기록 누락·확인 필요). `confirmed_absence`는 사람 확인 이후에만 사용 | enum, classifier, notice, payroll, migration 0050 |
