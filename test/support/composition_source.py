@@ -26,9 +26,6 @@ ROOT = Path(__file__).resolve().parents[2]
 #: composition root 패키지. `src/infrastructure/composition/`.
 PACKAGE = ROOT / "src" / "infrastructure" / "composition"
 
-#: 레포 상대 경로 접두어. 문자열로 비교하는 센서가 쓴다.
-PACKAGE_PREFIX = "src/infrastructure/composition/"
-
 
 def composition_files() -> tuple[Path, ...]:
     """composition root 를 이루는 파이썬 파일 전부.
@@ -43,11 +40,6 @@ def composition_files() -> tuple[Path, ...]:
             "전부 공허하게 통과한다."
         )
     return found
-
-
-def composition_relative_paths() -> tuple[str, ...]:
-    """레포 루트 기준 posix 경로. 경로 문자열로 비교하는 센서가 쓴다."""
-    return tuple(path.relative_to(ROOT).as_posix() for path in composition_files())
 
 
 def composition_source() -> str:
