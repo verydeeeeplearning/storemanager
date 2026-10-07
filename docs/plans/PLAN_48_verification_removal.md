@@ -346,7 +346,7 @@ Tier별로 성격이 다르다.
 - [x] RED: `test/unit/domain/test_business_verification.py` 제거 — 정책이 사라졌으므로 명세도 사라진다
 - [x] GREEN: `src/domain/services/business_verification.py` 제거
 - [ ] **존치 확정 (D5 — 실측으로 닫힘)**: `BusinessRegistrationCheck`(`driver_data.py:96`)와
-      `NtsBusinessDriver`(`drivers/nts_business.py`)는 **PLAN_02 드라이버**이며 계약
+      `NtsBusinessDriver`(`drivers/nts_business.py`) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)는 **PLAN_02 드라이버**이며 계약
       sentinel(`test_runtime_contracts.py:199`)이 고정 중이다. **함께 지우지 않는다.**
       ※ 다만 `build_nts_business_driver()`는 **호출자 0건**이다 — 유일하게 계획됐던 소비자가
       온보딩 진위확인이었다. 이 드라이버는 이제 **미배선 목록(B6~B9)에 합류**하며, 존폐는

@@ -1632,31 +1632,6 @@ def build_law_driver() -> object:
     return LawDriver(base=BaseDriver(transport=transport))
 
 
-_NTS_CRED_REF = "cred://nts/serviceKey"
-
-
-def build_nts_business_driver() -> object:
-    """국세청 사업자등록 진위/상태 드라이버 조립 — [Phase2 실POS] (§9-11).
-
-    NTS_SERVICE_KEY(env)를 CredentialInjectingTransport가 serviceKey param에 주입한다. 키
-    미설정이어도 객체는 생성되며 실 조회는 fail-closed된다. host=api.odcloud.kr(POST+JSON).
-    """
-    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
-    from src.infrastructure.drivers.credential_transport import (
-        CredentialInjectingTransport,
-    )
-    from src.infrastructure.drivers.nts_business import NtsBusinessDriver
-
-    key = os.environ.get("NTS_SERVICE_KEY")
-    transport = CredentialInjectingTransport(
-        HttpxTransport(),
-        resolver=lambda ref: key if ref == _NTS_CRED_REF else None,
-        arg_key="serviceKey",
-        param_name="serviceKey",
-    )
-    return NtsBusinessDriver(base=BaseDriver(transport=transport))
-
-
 _WATCHED_SOURCE_IDS = ("bizinfo",)
 
 _SOURCE_STALE_AFTER = timedelta(hours=48)

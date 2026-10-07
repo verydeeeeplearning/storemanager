@@ -1040,7 +1040,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: 드라이버의 엔드포인트 상수는 파일 주석이 스스로 '초안'이라고 적어 둔 값이고, 실 응답 계약은 파트너십과 API 발급 뒤에 확정하는 사람 게이트다. 로컬 .env 의 TOSSPLACE_ACCESS_TOKEN·CODEF_ACCESS_TOKEN 은 값이 비어 있고 주석만 남아 있다. CODEF 는 구독형 유료 서비스여서 계약 판단이 선행한다. 따라서 개발 이전에 사업 협의와 앱 등록, 가맹점 권한 동의 절차가 필요하다.
   - 근거: src/infrastructure/drivers/pos_sales.py:22-31(`⚠️DRAFT 엔드포인트 — 파트너십/API 발급 후 라이브 확정(human gate)`). .env 실측: `grep -E '^TOSSPLACE_ACCESS_TOKEN=' .env | cut -d= -f2-` 의 값이 공백과 주석뿐이다(CODEF_ACCESS_TOKEN 동일). docs/plans/PLAN_10_pos_integration.md:4 `Status: Partial · production webhook/downstream wiring and partner activation pending`.
 
-- [ ] **[ext-pub-2] 국세청 사업자등록 조회는 호출자·egress 정책·라이브 테스트가 모두 0건이다**
+- [ ] **[ext-pub-2] 국세청 사업자등록 조회는 호출자·egress 정책·라이브 테스트가 모두 0건이다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 사업 판단 · 보류면 0일. 되살리면 2~3일
   - 남은 것: NtsBusinessDriver 와 매퍼는 구현돼 있고 조립 함수도 있으나, 그 함수를 부르는 코드가 없고 api.odcloud.kr 을 허용하는 egress 정책 빌더도 없다. 라이브 스모크 테스트도 없어서 실 응답 계약을 한 번도 대조하지 못했다. 온보딩 사업자 인증은 결정 D10 으로 제거됐으므로 지금은 소비자가 없는 상태다. 따라서 이 드라이버를 쓸 기능을 정하지 않는 한 남은 작업은 '보류 유지'이고, 쓰기로 하면 정책 빌더·호출 경로·라이브 검증이 함께 필요하다.
   - 근거: src/infrastructure/composition/parts.py:866 정의, `git grep -n build_nts_business_driver` 결과에 src/ 호출자 0건. docs/plans/PLAN_48_verification_removal.md:350 `※ 다만 build_nts_business_driver()는 호출자 0건이다`. docs/plans/PLAN_46_donor_activation.md:823 `NTS_SERVICE_KEY | 테스트가 아예 없다`. egress 빌더는 law·bizinfo 둘뿐(parts.py:1309·1316).

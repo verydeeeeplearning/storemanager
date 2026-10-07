@@ -821,7 +821,7 @@ provider(payload)       ← 3-튜플 반환
 | 대상 | 막는 것 |
 |---|---|
 | `test_law_ingest_live.py` | **PLAN_32 A10 인입 워커.** `_build_okf_adapter`는 `run_context`/`state_conn_factory`가 없으면 조용히 `None`을 돌려준다(임베딩이 ModelGateway 예산 회계를 지나야 하므로). `LAW_OC`를 채워도 A10 전까지 안 열린다 — 실패 메시지가 "env 확인"이라 엉뚱한 곳을 가리키고 있어 정정했다 |
-| `NTS_SERVICE_KEY` | **테스트가 아예 없다.** `build_nts_business_driver`는 앞서 전수 조사에서 나온 "검증 0" 진입점 3개 중 하나이며 PLAN_02/37 Phase 2 범위다 |
+| `NTS_SERVICE_KEY` | **테스트가 아예 없다.** `build_nts_business_driver`는 앞서 전수 조사에서 나온 "검증 0" 진입점 3개 중 하나이며 PLAN_02/37 Phase 2 범위다 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 
 ---
 
@@ -1387,7 +1387,7 @@ composition root 진입점 **71개**를 전수로 재서, 호출자·테스트�
 
 | 진입점 | 소유 | 판정 |
 |---|---|---|
-| `build_nts_business_driver` | PLAN_02/37 Phase 2 | 범위 밖 |
+| `build_nts_business_driver` | PLAN_02/37 Phase 2 | 범위 밖 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `build_knowledge_ingestion` | PLAN_32 A10 | 이미 등재된 잔여 |
 | **`run_source_watch`** | **PLAN_46 6.2a** | 🔴 소유 PLAN이 **완료라고 표시한 유일한 항목** |
 
