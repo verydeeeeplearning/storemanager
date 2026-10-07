@@ -1,4 +1,8 @@
-"""PLAN_10 local POS connection status and signed webhook ingestion API."""
+"""PLAN_10 local signed POS webhook ingestion API.
+
+2026-10-07 PLAN_70 Phase 2: 연결 상태·이벤트 표식 조회 route(`GET /v1/pos/connections`,
+`GET /v1/pos/events`)는 화면과 호출처가 없어 지웠다. 이 모듈은 서명된 웹훅 수신만 맡는다.
+"""
 
 from __future__ import annotations
 
@@ -10,10 +14,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
-from typing import Annotated, Any, NoReturn
+from typing import Any, NoReturn
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 from psycopg.errors import UniqueViolation
@@ -37,7 +41,6 @@ from src.domain.errors import (
 )
 from src.domain.services.korea_time import kst_date
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.drivers.pos_sales import (
     PosSalesNormalizationError,
     map_codef_card_sales,
@@ -50,7 +53,6 @@ _log = logging.getLogger("storeos.api.pos_webhooks")
 ConnFactory = Callable[[], Connection]
 SecretResolver = Callable[[str], str | bytes | None]
 Clock = Callable[[], datetime]
-_STATUS_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _MAX_WEBHOOK_BYTES = 1_000_000
 POS_WEBHOOK_CONTRACT_VERSION = "v2"
 POS_WEBHOOK_VERSION_HEADER = "X-POS-Envelope-Version"
@@ -521,71 +523,6 @@ class PostgresPosWebhookService:
         self._resolve_secret = secret_resolver
         self._now = now or (lambda: datetime.now(UTC))
 
-    @staticmethod
-    def _require_status_role(identity: ProductIdentity) -> None:
-        if identity.role not in _STATUS_ROLES:
-            raise PermissionDenied("POS connection status is restricted to operations roles")
-
-    @staticmethod
-    def _require_store_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
-        require_store_in_scope(cur, identity, store_id)
-
-    def _resolved(self, credential_ref: str | None) -> bool:
-        return bool(
-            credential_ref
-            and self._resolve_secret is not None
-            and self._resolve_secret(credential_ref)
-        )
-
-    def list_connections(self, identity: ProductIdentity, *, store_id: str) -> list[dict[str, Any]]:
-        self._require_status_role(identity)
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._require_store_access(cur, identity, store_id)
-                cur.execute(
-                    "SELECT * FROM pos_connections WHERE tenant_id=%s AND store_id=%s "
-                    "ORDER BY provider, id",
-                    (identity.tenant_id, store_id),
-                )
-                rows = cur.fetchall()
-        return [
-            {
-                "id": str(row["id"]),
-                "store_id": str(row["store_id"]),
-                "provider": row["provider"],
-                "merchant_ref": row["merchant_ref"],
-                "status": row["status"],
-                "consent_version": row["consent_version"],
-                "contract_version": row.get("contract_version"),
-                "contract_migration_state": row.get("contract_migration_state"),
-                "credential_configured": self._resolved(row["credential_ref"]),
-                "webhook_secret_configured": self._resolved(row["webhook_secret_ref"]),
-                "connected_at": row["connected_at"],
-            }
-            for row in rows
-        ]
-
-    def list_event_markers(
-        self, identity: ProductIdentity, *, store_id: str, limit: int
-    ) -> list[dict[str, Any]]:
-        self._require_status_role(identity)
-        scope = GucTenantScope(identity.tenant_id)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                self._require_store_access(cur, identity, store_id)
-                cur.execute(
-                    "SELECT id, store_id, provider, provider_event_id, signature_verified, "
-                    "payload_ref, quality_score, row_count, downstream_status, received_at, "
-                    "contract_version, occurred_at, envelope_hash "
-                    "FROM pos_webhook_events WHERE tenant_id=%s AND store_id=%s "
-                    "ORDER BY received_at DESC, id DESC LIMIT %s",
-                    (identity.tenant_id, store_id, limit),
-                )
-                return [dict(row) for row in cur.fetchall()]
-
     def receive(
         self,
         *,
@@ -987,30 +924,6 @@ def create_pos_webhook_router(
         if isinstance(exc, InvalidValue):
             raise HTTPException(status_code=422, detail="invalid_webhook") from exc
         raise exc
-
-    @router.get("/v1/pos/connections")
-    def connections(
-        request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
-    ) -> dict[str, Any]:
-        try:
-            items = configured().list_connections(identity(request), store_id=str(store_id))
-        except Exception as exc:
-            translate(exc)
-        return {"status": "ok", "items": items}
-
-    @router.get("/v1/pos/events")
-    def events(
-        request: Request,
-        store_id: Annotated[UUID, Query(alias="storeId")],
-        limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    ) -> dict[str, Any]:
-        try:
-            items = configured().list_event_markers(
-                identity(request), store_id=str(store_id), limit=limit
-            )
-        except Exception as exc:
-            translate(exc)
-        return {"status": "ok", "items": items}
 
     @router.post("/v1/pos/webhooks/{tenant_id}/{connection_id}")
     async def receive_webhook(

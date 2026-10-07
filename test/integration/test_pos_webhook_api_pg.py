@@ -96,10 +96,6 @@ def client_context(_seed, app_conn_factory):
     return make_client(), make_client
 
 
-def _auth(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
-
-
 def _signature(raw_body: bytes, secret: str = _WEBHOOK_SECRET) -> str:
     digest = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
     return f"sha256={digest}"
@@ -142,17 +138,6 @@ def test_signed_webhook_is_normalized_idempotent_and_marks_local_downstream(
 ):
     client, _ = client_context
 
-    status = client.get(
-        "/v1/pos/connections",
-        headers=_auth("owner"),
-        params={"storeId": DB_STORE_A},
-    )
-    assert status.status_code == 200
-    assert status.json()["items"][0]["credential_configured"] is True
-    assert status.json()["items"][0]["webhook_secret_configured"] is True
-    assert "credential_ref" not in status.text
-    assert _WEBHOOK_SECRET not in status.text
-
     raw = (
         b'{"items":[{"saleId":"row-1","businessDate":"2026-07-13",'
         b'"menuId":"americano","quantity":2,"amount":9000}]}'
@@ -183,22 +168,14 @@ def test_signed_webhook_is_normalized_idempotent_and_marks_local_downstream(
     assert low.json()["quality_score"] < 0.8
     assert low.json()["downstream_status"] == "user_input_required"
 
-    markers = client.get(
-        "/v1/pos/events",
-        headers=_auth("auditor"),
-        params={"storeId": DB_STORE_A},
-    )
-    assert markers.status_code == 200
-    by_event = {item["provider_event_id"]: item for item in markers.json()["items"]}
+    events = pg_admin.execute(
+        "SELECT provider_event_id, downstream_status, signature_verified FROM pos_webhook_events"
+    ).fetchall()
+    by_event = {row["provider_event_id"]: row for row in events}
+    assert set(by_event) == {"event-1", "event-2"}
     assert by_event["event-1"]["downstream_status"] == "ready"
     assert by_event["event-2"]["downstream_status"] == "user_input_required"
-    assert all(item["signature_verified"] for item in by_event.values())
-    assert '"signature":' not in markers.text
-
-    events = pg_admin.execute(
-        "SELECT provider_event_id, downstream_status FROM pos_webhook_events"
-    ).fetchall()
-    assert {row["provider_event_id"] for row in events} == {"event-1", "event-2"}
+    assert all(row["signature_verified"] for row in by_event.values())
     sales = pg_admin.execute(
         "SELECT store_id::text, source, source_row_id, business_date, menu_id, qty, "
         "amount, raw_payload_ref, idempotency_key FROM sales ORDER BY source_row_id"
@@ -266,22 +243,13 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
         == 503
     )
 
-    assert (
-        client.get(
-            "/v1/pos/connections",
-            headers=_auth("staff"),
-            params={"storeId": DB_STORE_A},
-        ).status_code
-        == 403
-    )
-    assert (
-        client.get(
-            "/v1/pos/events",
-            headers=_auth("tenant-b"),
-            params={"storeId": DB_STORE_A},
-        ).status_code
-        == 403
-    )
+    # PLAN_70 Phase 2: 연결 상태·이벤트 표식 조회 route(GET /v1/pos/connections, /v1/pos/events)는
+    # 화면이 없어 지웠다. 읽기 표면이 없으므로 권한 거부 단언 대신 route 부재를 고정한다.
+    # 수신 route 가 있다는 양성 대조를 함께 둬서 경로 열거가 비어도 통과하지 않게 한다.
+    paths = client.app.openapi()["paths"]
+    assert "/v1/pos/webhooks/{tenant_id}/{connection_id}" in paths
+    assert "/v1/pos/connections" not in paths
+    assert "/v1/pos/events" not in paths
 
     pg_admin.execute("UPDATE pos_connections SET status='inactive' WHERE id=%s", (_CONNECTION_ID,))
     inactive = client.post(_webhook_url(), content=body, headers=_headers("inactive", body))

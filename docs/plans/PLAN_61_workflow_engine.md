@@ -3040,6 +3040,8 @@ Phase 9 를 닫으며 이 공백을 *"어느 권한으로 만드는가를 정해
 | 정규화·적재 | 벤더 payload 를 `SaleBatch` 로 접어 저장(`ingest_sales.py`) |
 | 테스트 | `test_pos_webhook_api_pg` · `test_pos_sales_driver` · `test_ingest_sales_from_source` → **11 passed / 1 skipped** |
 
+> **2026-10-07 PLAN_70 개정.** 위 표의 `GET /v1/pos/connections` · `GET /v1/pos/events` 는 화면과 호출처가 없어 PLAN_70 Phase 2에서 지웠다. 지금 이 모듈에 남은 route 는 `POST /v1/pos/webhooks/{tenant_id}/{connection_id}` 수신 하나이고, 연결 상태는 읽는 표면이 없다. 원문 표는 당시 실측 기록으로 남긴다. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+
 #### ⚠️ 그래도 "돈다" 는 아니다 — 남은 것은 코드가 아니라 계약이다
 
 빠진 것은 **실 벤더 연결**(자격증명·POS 사업자 계약)이고 그 소유자는 `PLAN_02`·`PLAN_37`
