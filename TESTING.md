@@ -396,7 +396,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | P4 Kernel/HITL | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
 | P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py` | security |
 | P6 Outbox | `test/integration/test_outbox_idempotency.py`·`test_outbox_retry.py`·`test_approval_outbox_atomicity.py`·`test_async_identity_handoff.py` | integration |
-| P7 OKF | `test/integration/test_okf_adapter.py` · `test/unit/test_okf_validate.py`·`test_okf_backlinks.py` | integration |
+| P7 OKF | `test/integration/test_okf_age_adapter.py` (파일 시스템 어댑터 `FsOKFAdapter` 와 그 시험 3개는 2026-10-07 PLAN_70 B6a 에서 삭제) | integration |
 
 ### PLAN_02 드라이버
 | Phase | 테스트 | 마커 |

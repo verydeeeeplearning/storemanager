@@ -323,22 +323,22 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 **Status**: ✅ Complete (2026-06-19)
 
 #### RED
-- [x] `test/integration/test_okf_adapter.py`: 테넌트 스코프 검색·view, propose_patch는 staging만, 전역 bundle 주입 금지, cross-tenant 0
-- [x] `test/unit/test_okf_validate.py`: frontmatter 파싱 + `type` 비어있지 않음(conformance §9), 미지 type/필드/broken link 거부 안 함(permissive)
-- [x] `test/unit/test_okf_backlinks.py`: 자체 역링크 인덱서(스펙 프리미티브 아님 — 진단 §B-6)
+- [x] `test/integration/test_okf_adapter.py`: 테넌트 스코프 검색·view, propose_patch는 staging만, 전역 bundle 주입 금지, cross-tenant 0 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [x] `test/unit/test_okf_validate.py`: frontmatter 파싱 + `type` 비어있지 않음(conformance §9), 미지 type/필드/broken link 거부 안 함(permissive) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [x] `test/unit/test_okf_backlinks.py`: 자체 역링크 인덱서(스펙 프리미티브 아님 — 진단 §B-6) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [x] 기대: FAIL → GREEN
 
 #### GREEN
-- [x] `src/infrastructure/okf/adapter.py`: fs 백킹 thin adapter, 테넌트 namespace(`tenants/<tenant_id>/`+`global/`)
-- [x] `src/infrastructure/okf/validate.py`: conformance 체크(permissive), frontmatter 파서(pyyaml 무의존)
-- [x] `src/infrastructure/okf/backlinks.py`: `[[link]]` → target→[sources] 역인덱스
+- [x] `src/infrastructure/okf/adapter.py`: fs 백킹 thin adapter, 테넌트 namespace(`tenants/<tenant_id>/`+`global/`) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [x] `src/infrastructure/okf/validate.py`: conformance 체크(permissive), frontmatter 파서(pyyaml 무의존) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [x] `src/infrastructure/okf/backlinks.py`: `[[link]]` → target→[sources] 역인덱스 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [ ] *(후속)* RuleReference house style §6.3·index.md okf_version 규칙은 실제 OKF repo 시딩 시점
 
 #### REFACTOR
 - [x] adapter를 OKFPort 뒤로 격리(deep lock-in 금지), validate/backlinks 모듈 분리
 
 #### Quality Gate
-- [x] `pytest test/integration/test_okf_adapter.py test/unit/test_okf_validate.py test/unit/test_okf_backlinks.py` 통과
+- [x] `pytest test/integration/test_okf_adapter.py test/unit/test_okf_validate.py test/unit/test_okf_backlinks.py` 통과 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [x] OKF가 OKFPort 뒤에만 노출(교체 가능성), 테넌트 namespace 격리(진단 §D-4)
 - [x] **[PLAN_31 반영] cross-tenant 메모리 누수 0건 테스트** — `search(scope)`가 scope 테넌트 dir+global만 스캔 → 타 `tenant_id` 결과 구조적 0건 (`test_okf_adapter.py` 명시 케이스) `[PLAN_31 T10-F9]`
 - [x] **[PLAN_31 반영] `OKFSearchResult.injection_policy` typed** — ports.py에서 `Literal['allow','sanitize','quarantine','block']` 강제(str placeholder 제거 완료), adapter가 typed 값 반환 `[PLAN_31 T0-1]`
@@ -375,7 +375,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - Phase 4 Kernel: **100%** ✅ (application KernelOrchestrator: 노드 파이프라인·gate·HITL durable resume·budget·subagent manifest. LangGraph infra 바인딩=`runtime/graph_driver.py`·`checkpointer.py` 설치·배선 GREEN. 잔여=KernelOrchestrator의 /tick 실배선, 감사 F-D)
 - Phase 5 Write-path/RBAC: **100%** ✅ (RBAC 매트릭스·propose/commit·privileged gate·ToolPolicyGateway·ModelGateway)
 - Phase 6 Outbox: **100%** ✅ (OutboxService: 원자성·멱등·retry/DLQ)
-- Phase 7 OKF: **100%** ✅ (FsOKFAdapter·validate·backlinks, cross-tenant 0)
+- Phase 7 OKF: **100%** ✅ (FsOKFAdapter·validate·backlinks, cross-tenant 0) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - **Overall: 100%** (전 Phase의 실행 계약 GREEN, 135 테스트 통과). 잔여=프레임워크 infra 바인딩(LangGraph graph.py)·DB 어댑터(static_registry·approval_repo) = 라이브러리 설치/후속 PLAN 의존
 
 ## 8. Notes & Learnings

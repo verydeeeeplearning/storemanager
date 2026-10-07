@@ -268,7 +268,7 @@ These facts must travel through runtime transitions, model calls, tool calls, ch
 
 - [ ] `test/unit/domain/test_runtime_contracts.py`: SPEC/PLAN/ports parity for `RuntimeIdentity`, `PolicySnapshot`, `ToolCallEnvelope`, `ToolDecision`.
 - [ ] `test/security/test_tool_gateway_policy.py`: `ToolDecision` must expose preview/audit/rate-limit/sanitizer evidence.
-- [ ] `test/integration/test_okf_adapter.py` or follow-up RED: OKF search result exposes trust/citation/freshness/injection metadata.
+- [ ] `test/integration/test_okf_adapter.py` or follow-up RED: OKF search result exposes trust/citation/freshness/injection metadata. (PLAN_70 Phase 2에서 제거: 이 시험 파일은 지웠고 같은 계약은 `test/integration/test_okf_age_adapter.py` 가 맡는다)
 
 **Gate:** Task 1~5 may start only after this parity checklist is accepted in PLAN_00/PLAN_25 P0 Gate Ledger.
 
