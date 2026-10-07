@@ -98,7 +98,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persis
 | 기한 범위 | **±1440분**(하루) — 도메인·DB 양쪽 | `operation_session.py:116` · `0062:34` |
 | 항목 정의 | `OperationItemDefinition{item_id, label, required_role, due_offset_minutes, severity_on_miss, evidence_rule, privacy_class}` | `operation_session.py:102-117` |
 | **본사 층위 선언** | `Manual{id, tenant_id, space, slot, items, version}` — **`store_id` 가 없다** | `entities/manual.py:22-31` |
-| **본사 배포 use case** | `distribute_manual(actor, manual, target_store_ids)` — RBAC `commit` 게이트 + 버전 증가 | `use_cases/distribute_manual.py` |
+| **본사 배포 use case** | `distribute_manual(actor, manual, target_store_ids)` — RBAC `commit` 게이트 + 버전 증가 | `use_cases/distribute_manual.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | — 배선 | 🔴 **테이블 0 · API 0 · `src/` 호출자 0** (테스트에만) | 위 grep |
 | 레시피 | `Recipe{menu_id, name, sell_price_krw, ingredients}` + `material_cost_krw` | `entities/recipe.py:21-32` |
 | — 배선 | 🔴 **테이블 0 · `src/` 호출자 0** | 위 grep |
@@ -138,8 +138,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persis
 | **S2** | 같은 엔진이 옵션만으로 `P1`·`P2`·`P3` 을 돈다 | `test/e2e/test_work_engine_three_patterns.py` |
 | **S3** | 선언 항목이 문서 span 을 들고 있고 판정이 그것을 인용한다 | `test_judge_citation.py::test_judgment_cites_a_bound_span` |
 | **S4** | 인용이 없거나 `standard_refs` 밖을 가리키는 판정은 **거부**된다 | `test_judge_citation.py::test_uncited_*` · `test_out_of_scope_*` |
-| **S5** | 문서 개정이 영향받는 선언 항목을 **재승인 대기로** 올린다 | `test_declaration_distribution.py::test_document_revision_flags_items` |
-| **S6** | 배포가 대상·발효·진행중·도달을 한 벌로 소유한다 | `test_declaration_distribution.py` 전체 |
+| **S5** | 문서 개정이 영향받는 선언 항목을 **재승인 대기로** 올린다 | `test_declaration_distribution.py::test_document_revision_flags_items` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
+| **S6** | 배포가 대상·발효·진행중·도달을 한 벌로 소유한다 | `test_declaration_distribution.py` 전체 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | **S7** | 판정 정확도를 재고 자율도를 조절하는 제품 표면이 있다 | `e2e/tests/promotions.spec.ts` |
 | **S8** | 🔴 **기준이 하나도 없는 테넌트에서 제품이 켜지고 판단이 나온다** | `test/e2e/test_cold_start_tenant.py` |
 | **S9** | 🔴 **확인 하나가 M1 → M2 로 올리고, 그때부터 차단이 성립한다** | `test_criteria_maturity.py::test_confirmation_promotes_and_unlocks_blocking` |
@@ -370,6 +370,8 @@ WorkPlan
 | Application | `resolve_work_plan` · `judge_against_standard` · `distribute_declaration` · `draft_declaration_from_document` | use case. **포트에만 의존** | 1·5·6·7 |
 | Infrastructure | `0097~0101` 마이그레이션 · `work_engine.py` · `automation_registry` 확장 · 승급 BFF | 어댑터·배선 | 1~7 |
 | Presentation | 저작 화면(D-1 대기) · 승급 검토함 | 입출력 번역 | 7 |
+
+> **2026-10-07 PLAN_70 개정.** 위 표의 Application 행 중 `distribute_declaration`, `draft_declaration_from_document`는 `src/` 호출처가 없어 PLAN_70 Phase 2에서 삭제했다. 이 둘이 쓰던 도메인 서비스 `declaration_draft.py`도 함께 삭제했다. `resolve_work_plan`, `judge_against_standard`는 남아 있다. 이 표는 삭제 전의 설계를 기록한 것이다.
 
 🔒 **`test/harness/test_clean_arch_boundaries.py`(AST import-guard)가 이 표를 강제한다.**
 `src/domain/` 안에서 stdlib·`src.domain` 밖을 import 하면 pytest 가 실패한다.
@@ -1540,7 +1542,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
 #### RED
 
 - [x] **7.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
-  - 파일: `test/integration/test_declaration_distribution.py`
+  - 파일: `test/integration/test_declaration_distribution.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - ```python
     def test_distribution_bumps_version_and_pins_targets(): ...
     def test_effective_from_in_the_future_does_not_apply_yet(): ...
@@ -1575,7 +1577,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
 
 #### GREEN
 
-- [x] **7.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
+- [x] **7.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - ```python
     @dataclass(frozen=True)
     class DistributionResult:
@@ -1594,6 +1596,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
   - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
   - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
     지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
+
+  > **2026-10-07 PLAN_70 개정.** 위 '`distribute_manual.py` 를 지우지 말고 남긴다' 결정을 철회한다. `distribute_declaration.py`, `distribute_manual.py`, `draft_declaration_from_document.py`와 도메인 서비스 `declaration_draft.py`는 `src/` 안에 호출처가 없어 함께 삭제했다. 본사 선언의 발행과 재승인은 `work_plan_authoring.py`가 `capture_session_impacts`, `replace_reviewed_sessions`로 수행하고, 수령 확인은 `declaration_inbox.py`가 한다. '지우면 부르는 시험이 사라져 삭제가 초록으로 보인다'는 우려는 `test_declared_surface_has_a_runtime_path.py`, `test_work_plan_supersedes_manual.py`, `test_distribution_engine_gaps.py`의 등재 항목을 같은 커밋에서 함께 지워 대신한다. 따라서 이 7.6 항목의 [x] 표시는 삭제된 코드에 대한 기록이다.
 - [x] **7.7** 마이그레이션 ~~`0103`~~ → **`0105_declaration_distribution.sql`**
   - ⚠️ **번호가 두 번 밀렸다**: `0103` 은 6.12(`standard_confirmations`), `0104` 는
     6.4(`standard_declines`) 가 썼다. 아래 SQL 스케치의 파일명만 바꾼다
@@ -1673,7 +1677,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
     등재를 지우고 그 자리에 *"화면이 존재하고 이 엔드포인트를 부른다"* 단언을 넣는 것이 **이 작업의 일부**다
   - 🔒 **공백 등재를 지우기 전에 대체 단언을 먼저 넣는다** — 순서가 반대면 그 사이에 센서가 없다
 - [x] **8.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
-  - 파일: `test/unit/agents/test_declaration_drafting.py`
+  - 파일: `test/unit/agents/test_declaration_drafting.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - ```python
     def test_draft_extracts_items_with_spans():
         """초안 항목이 StandardSpan 을 달고 나온다."""
@@ -1696,7 +1700,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 - [ ] **8.5** 저작 화면 (**D-1 확정 후**) — ⛔ **차단 중.** 정보구조는 기획(황동건)의
   것이라 코딩 에이전트가 대신 정하지 않는다. `test_operation_authoring_surface_gap.py`
   가 그 공백을 계속 등재한다(지우지 않았다).
-- [x] **8.6** `src/application/use_cases/draft_declaration_from_document.py`
+- [x] **8.6** `src/application/use_cases/draft_declaration_from_document.py` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+
+  > **2026-10-07 PLAN_70 개정.** 8.6의 `draft_declaration_from_document.py`와 `declaration_draft.py`는 8.5 저작 화면이 이 use case 를 끝내 부르지 않아 삭제했다. 본사 저작은 `work_plan_authoring.py` 경로로 구현됐다. 문서에서 신고 초안을 추출하는 기능이 필요하면 git 이력에서 복원하거나 새로 설계한다.
 
 #### 실행
 ```bash
@@ -2834,8 +2840,8 @@ CI·prod 의 핀은 움직이지 않는다. 움직인 것은 **오염됐던 로�
 | | `src/application/use_cases/bootstrap_standards.py` | 6 |
 | | `src/application/use_cases/derive_observed_grounding.py` | 6 |
 | | `src/application/use_cases/confirm_standard.py` | 6 |
-| | `src/application/use_cases/distribute_declaration.py` | 7 |
-| | `src/application/use_cases/draft_declaration_from_document.py` | 8 |
+| | `src/application/use_cases/distribute_declaration.py` | 7 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
+| | `src/application/use_cases/draft_declaration_from_document.py` | 8 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | 인프라 | `src/infrastructure/agents/work_engine.py` | 3 |
 | | `src/infrastructure/data/industry_defaults/<slug>.json` | 6 |
 | 웹 | `web/app/(app)/standards/confirm/` (확인 카드) | 6 |
@@ -2866,8 +2872,8 @@ CI·prod 의 핀은 움직이지 않는다. 움직인 것은 **오염됐던 로�
 | | `test/integration/test_standards_api_pg.py` (실 `app` 역할) | 6 |
 | | `test/security/test_maturity_promotion_authority.py` | 6 |
 | | `e2e/tests/provisional-standard.spec.ts` **(S10)** | 6 |
-| | `test/integration/test_declaration_distribution.py` | 7 |
-| | `test/unit/agents/test_declaration_drafting.py` | 8 |
+| | `test/integration/test_declaration_distribution.py` | 7 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
+| | `test/unit/agents/test_declaration_drafting.py` | 8 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | | `e2e/tests/promotions.spec.ts` | 8 |
 | | `test/security/test_work_engine_cutover_guard.py` | 9 |
 | | `test/integration/test_tick_selects_the_work_engine.py` | 9 |
@@ -3065,10 +3071,10 @@ test_declaration_distribution · _authority · test_distribution_engine_gaps    
 
 | 함수 | 부를 사람 |
 |---|---|
-| `distribute_declaration` | Phase 8 (저작·배포 표면) |
+| `distribute_declaration` | Phase 8 (저작·배포 표면) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `flag_revised_standards` | `PLAN_32` (OKF 문서 인입 훅) |
 | `mark_reached` | §2.2 `P5` — 인앱 알림함 |
-| `draft_declaration_from_document` | Phase 8.5 — 🔴 **D-1(기획) 대기** |
+| `draft_declaration_from_document` | Phase 8.5 — 🔴 **D-1(기획) 대기** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 
 🥇 **이것은 순서지 결함이 아니다.** 그리고 업무 엔진이 방금 빠져나온 것과 **같은 모양**이다
 — 다만 그쪽은 부를 자리가 계획서 `4.6` 안에 이미 있었고, 이쪽은 Phase 8 이 D-1 에 걸려 있다.

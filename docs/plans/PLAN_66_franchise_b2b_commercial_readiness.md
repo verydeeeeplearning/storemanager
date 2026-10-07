@@ -202,7 +202,7 @@ OBS-02에서 실행 중 버전과 image digest를 확인하고 지원할 버전�
 | E15 | 최초 bootstrap 이미지 공급 순서와 웹 승격 후 원복 공백 | C/U | [prod Terraform](../../infra/terraform/envs/prod/main.tf):335; [웹 배포](../../.github/workflows/web-deploy.yml):191 | DEP-01, DEP-03 |
 | E16 | Langfuse 자체 호스팅 키 공급·운영 스택·수신 증거 보강 필요 | C/G/U | [배포](../../.github/workflows/backend-deploy.yml):331; [Compose](../../deploy/local/langfuse/compose.yaml):44,81 | OBS-01~04 |
 | E17 | HQ 작성 화면·배포·도달 처리 production caller 부재 | G | [작성 센서](../../test/harness/test_operation_authoring_surface_gap.py):81; [배포 센서](../../test/harness/test_distribution_engine_gaps.py):94 | HQ-01~04 |
-| E18 | 배포 수신 목록 밖 매장도 브랜드 선언 상속 | C | [명시 계약](../../test/integration/test_declaration_distribution.py):202 | HQ-02, IAM-03 |
+| E18 | 배포 수신 목록 밖 매장도 브랜드 선언 상속 | C | [명시 계약](../../test/integration/test_declaration_distribution.py):202 (이 시험은 PLAN_70 Phase 2에서 제거, 같은 계약은 `test_operation_effective_declaration_pg.py` 가 잰다) | HQ-02, IAM-03 |
 | E19 | POS 연결·메뉴 매핑·일괄 도입의 내부 운영 의존 | C/U | [조립](../../src/infrastructure/composition/parts.py):437; [마진 입력](../../web/components/MarginEntryForm.tsx):102 | IMP-01~04 |
 | E20 | 운영지원 문의 접수 이후 답변·종결 경로 미완결 | C/G | [지원 안내](../../web/lib/support-inquiry.ts):169; [지원 화면](../../web/components/SupportInquiry.tsx):267 | SUP-01~03 |
 | E21 | 부분 매장 이탈·반환·전체 파기 흐름 미입증. 개별 파기는 존재 | C/U | [해지](../../src/infrastructure/api/onboarding.py):893; [문서 파기](../../src/infrastructure/api/knowledge.py):385 | GOV-02, GOV-03 |
@@ -529,9 +529,13 @@ REL-01의 준비와 REL-02 복원 시험은 병렬로 진행할 수 있지만, R
 
 **변경 지점:** [WorkPlan ports](../../src/domain/interfaces/ports/work_plan.py), [배포 use case](../../src/application/use_cases/distribute_declaration.py), [배포 저장소](../../src/infrastructure/persistence/declaration_distributions.py), [operations API](../../src/infrastructure/api/operations.py), [기준 API](../../src/infrastructure/api/standards.py), web의 /ops 및 본사 설정 표면.
 
+> **2026-10-07 PLAN_70 개정.** 위 '변경 지점' 중 배포 use case(`distribute_declaration.py`)는 `src/` 호출처가 없어 삭제했다. HQ 발행과 재승인은 `work_plan_authoring.py`가 `capture_session_impacts`, `replace_reviewed_sessions`로 수행하고, 수신 기록과 도달 확인은 `declaration_distributions.py`, `declaration_inbox.py`가 소유한다. 어댑터 `PostgresInFlightSessions`는 이 use case 의 유일한 소비자가 사라져 정의만 남았다.
+
 **커스터마이징 원칙:** 브랜드 공통 기준·매장 예외·유효일·버전·근거는 기존 도메인 모델로 표현한다. 프롬프트 문자열에 고객별 권한·기준을 숨기지 않는다. 전체 JSON 편집기를 먼저 만들기보다 실제 도입 업무에 필요한 필드와 preview부터 제공한다.
 
 **시험:** 기존 test/integration/test_declaration_distribution.py와 두 gap 센서를 실제 caller/권한 검증으로 전환한다. 신규 제안 e2e/live/tests/hq-standard-rollout.spec.ts. 정당한 store_manager가 브랜드 기준을 읽을 수 있는 양성 대조도 유지한다.
+
+> **2026-10-07 PLAN_70 Phase 2 개정.** 위 '시험' 문장이 가리키는 `test_declaration_distribution.py`와 `test_distribution_engine_gaps.py`의 두 부재 항목(`_AWAITING_CALLER`)은 삭제했다. 대상 목록 밖 매장의 브랜드 선언 상속(E18)은 `test/integration/test_operation_effective_declaration_pg.py::test_effective_brand_inherits_without_any_notification_target`이 같은 계약을 잰다. 삭제한 배포 권한 시험 4개(`distribute_declaration`의 역할 거부, 거절 시 쓰기 없음, 타 테넌트 대상 거부, 점장 거부)에 대응하는 시험은 `work_plan_authoring.py`의 `_require_hq` 경로에서 찾지 못했다. 이 규칙을 시험으로 지켜야 하면 새로 만들어야 한다.
 
 **롤백:** 적용 범위 변경은 기존 PLAN_61 계약 변경으로 명시한다. 과거 version pin을 수정하지 않으며, 되돌림은 새 버전·새 배포의 기록으로 설명 가능해야 한다.
 

@@ -1059,7 +1059,9 @@
       },
       "source_references": [
         {
-          "path": "test/integration/test_declaration_distribution.py",
+          "removed_file": "test/integration/test_declaration_distribution.py",
+          "citation_status": "superseded",
+          "citation_note": "2026-10-07: 호출처가 없던 배포 use case(distribute_declaration)와 함께 PLAN_70 Phase 2에서 이 시험 파일을 삭제했다. 당시 리뷰의 인용 기록으로 보존하며 현재 파일을 가리키지 않는다. 같은 계약은 test/integration/test_operation_effective_declaration_pg.py::test_effective_brand_inherits_without_any_notification_target 이 잰다(PLAN_66 §8.5).",
           "lines_as_cited": "202",
           "label": "명시 계약",
           "revision": "440817a6e8737261938f9e8890ef5fef90c7c167",

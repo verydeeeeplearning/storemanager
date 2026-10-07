@@ -182,14 +182,14 @@ def _unpublished_plan(app_conn_factory):
 
     from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
 
-    from test.integration.test_declaration_distribution import _brand_plan
+    from test.support.brand_plan import brand_plan
 
     def connect():
         conn = app_conn_factory()
         GucTenantScope(DB_TENANT_A, actor_id=HQ, actor_role="hq_admin").apply(conn)
         return conn
 
-    plan = replace(_brand_plan(DB_TENANT_A), created_by=HQ)
+    plan = replace(brand_plan(DB_TENANT_A), created_by=HQ)
     PostgresStandardsWriter(connect).plant(plan)
     return plan, connect
 

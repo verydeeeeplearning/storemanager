@@ -89,7 +89,7 @@ def flag_revised_standards(
 - owner/HQ 정상 조회·결정, store_manager/auditor의 허용 읽기, 직원/타매장/타tenant/철회된 권한의 음성을 **HTTP 및 raw app/authenticated RLS** 양쪽에서 확인한다. 단순 tenant-only 목록으로 출처/항목 정보를 누출하지 않는다.
 - 결정의 CAS·동일 재전송·응답 유실·반대 결정 경합, review 이후 더 최신 문서 개정/후속 draft 변경, review ID와 타 publication의 잘못된 결속을 검증한다. 기존 0135 결속 반례를 이 새 관계에도 적용한다.
 - 실제 웹 인수는 계정/매장만 준비한 뒤 **문서 업로드/출처 연결 → 개정본 지정 → 실제 worker 결과 → 영향 항목 목록 → 본사 결정/필요한 새 기준 발행 → 두 매장 수신/수행/본사 결과**를 관통한다. 파서/provider를 대체한 국소 시험과 실제 worker/parser 실행 증거를 구분하고, DB 업무 seed나 만들어 준 review ID만으로 제품 완료를 주장하지 않는다.
-- 기존 HQ02/HQ03/S1/S2 흐름과 변경 영향 회귀를 유지한다. `test_distribution_engine_gaps.py`의 해당 부재 항목은 production caller와 양성/권한·재실행 시험이 함께 존재할 때만 전환한다. `draft_declaration_from_document` 등 다른 미결 엔진을 억지로 이 작업 완료에 포함하거나 부재 목록에서 일괄 삭제하지 않는다.
+- 기존 HQ02/HQ03/S1/S2 흐름과 변경 영향 회귀를 유지한다. `test_distribution_engine_gaps.py`의 해당 부재 항목 (두 부재 항목은 PLAN_70 Phase 2에서 제거)은 production caller와 양성/권한·재실행 시험이 함께 존재할 때만 전환한다. `draft_declaration_from_document` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) 등 다른 미결 엔진을 억지로 이 작업 완료에 포함하거나 부재 목록에서 일괄 삭제하지 않는다.
 
 ## 공유 파일·의존성·제출 형식
 

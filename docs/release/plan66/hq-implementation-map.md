@@ -7,7 +7,7 @@
 | 단계 | 재사용할 코드 | 필요한 연결 |
 |---|---|---|
 | 수기 작성 | WorkPlan, OperationItemDefinition | 저장되는 초안, 작성·검토 API/화면 |
-| 발행 | distribute_declaration, PostgresStandardsWriter | 첫 버전 발행, 단일 트랜잭션, 본문 digest 충돌 검사, 제품 caller |
+| 발행 | distribute_declaration (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원), PostgresStandardsWriter | 첫 버전 발행, 단일 트랜잭션, 본문 digest 충돌 검사, 제품 caller |
 | 매장 적용 | resolve_work_plan, PostgresWorkPlanRepository | 본사/매장 층위와 override를 보여주는 preview |
 | 수신·도달 | declaration_distributions 및 targets | 본사/매장 수신함, 직원 권한과 실제 확인자 기록 |
 | 수행 | 기존 operation session API | 본사 선언을 기준으로 세션 생성·버전 고정 |
