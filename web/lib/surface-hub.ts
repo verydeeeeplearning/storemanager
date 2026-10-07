@@ -33,9 +33,10 @@ const SURFACES_BY_HUB: Record<NavKey, readonly string[]> = {
   // 🔴 `store-onboarding`·`agent-ops` 는 손으로 센 목록에서 빠졌었다 — 키에 하이픈이
   //    있어 내 열거 정규식이 놓쳤고, **전수성 센서가 그 자리에서 잡았다**
   //    (`[[grep-shaped-conclusions]]`).
-  // ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 구 표면 16개 키를 걷어내 `today`·`ops`·`store`·
-  //    `settings` 의 일부 항목과 `notifications`·`onboarding` 전부가 사라졌다. 빈 배열은 실수가
-  //    아니라 *이 탭에 사는 `[surface]` 화면이 없다* 는 뜻이다(`NavKey` 전수라 키는 남긴다).
+  // ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 구 표면 16개 키를 걷어낸 뒤 이 표에 남은 것은 `today` 의
+  //    `owner`·`hq` 뿐이다. 나머지 탭의 빈 배열은 실수가 아니라 *이 탭에 사는 `[surface]` 화면이
+  //    표 항목으로는 없다* 는 뜻이다 — 라이브 화면 여섯은 아래 `DEEP_SURFACES` 가 탭을 정한다.
+  //    (`NavKey` 전수라 키는 남긴다.)
   onboarding: [],
   settings: [],
 };

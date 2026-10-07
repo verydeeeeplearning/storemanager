@@ -21,8 +21,10 @@ import { surfaces, type SurfaceKey } from '@/lib/surfaces';
  *    *"27개 화면 중 하나는 반드시 잊고, 그 화면만 스위처 없이 늘 1호점을 보여 준다."*
  *    다점포 점주에게 `/labor`(인건비)는 늘 1호점이었고, **오류는 나지 않았다.**
  *
- * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-1): 위 *"22장"* 중 구 표면 키는 걷어냈다. 지금은 `surfaces` 의
- *    키만 그린다(`surface-render.ts`). 마지막 폴백이던 `SurfaceClient` 는 삭제됐다.
+ * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 위 *"22장"* 중 구 표면 키 16개는 걷어냈다. 지금 이 라우트는
+ *    `surfaces` 의 **8개 키**만 그린다 — 라이브 화면 여섯(`labor`·`monitoring`·`forecast`·
+ *    `franchise`·`social`·`location`)과 브리핑 둘(`owner`·`hq`). 렌더러 선택은 `surface-render.ts`
+ *    가 소유하고, 마지막 폴백이던 `SurfaceClient` 는 삭제됐다.
  *
  * 🔒 **제목은 셸이 소유한다.** 본문 컴포넌트 다섯이 각자 `<h1>` 을 그리고 있었으므로
  *    그대로 얹으면 같은 제목이 두 번 뜬다. `shellOwnsHeading` 으로 본문의 `<h1>` 만
