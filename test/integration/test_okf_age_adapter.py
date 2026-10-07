@@ -253,3 +253,26 @@ def test_missing_injection_policy_is_not_prompt_allowed(kp_okf_adapter):
     kp_okf_adapter.upsert(_concept("missing-policy", "Missing policy"), scope_a)
     hit = kp_okf_adapter.search("Missing", None, None, scope_a)[0]
     assert hit.injection_policy == "quarantine"
+
+
+@pytest.mark.parametrize("raw", ["unexpected", "ALLOW", "", None, 1])
+def test_invalid_injection_policy_value_is_not_prompt_allowed(raw):
+    """🔒 허용 집합 밖의 주입 정책 값은 어떤 모양이든 `quarantine` 으로 떨어진다.
+
+    위 시험은 값이 **없는** 경우만 잰다. 값이 있으나 잘못된 경우(오타, 대소문자, 스칼라 타입 오류)는
+    같은 안전 기본값 분기의 다른 갈래이고, `FsOKFAdapter` 시험이 그 갈래를 재던 유일한 곳이었다
+    (2026-10-07 PLAN_70 B6a 에서 `FsOKFAdapter` 와 그 시험을 지운다). 이 갈래가 `allow` 쪽으로
+    기울면 검증되지 않은 문서가 프롬프트에 그대로 들어가므로 DB 없이 함수 단위로 고정한다.
+    """
+    from src.infrastructure.okf.age_adapter import _injection_policy
+
+    assert _injection_policy(raw) == "quarantine"
+
+
+@pytest.mark.parametrize("raw", ["allow", "sanitize", "quarantine", "block"])
+def test_known_injection_policy_value_passes_through_unchanged(raw):
+    """양성 대조 — 허용 집합 안의 값은 그대로 통과한다. 위 시험이 항상 `quarantine` 만 돌려주는
+    함수에도 통과하는 공허한 시험이 되지 않게 한다."""
+    from src.infrastructure.okf.age_adapter import _injection_policy
+
+    assert _injection_policy(raw) == raw
