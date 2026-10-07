@@ -32,8 +32,6 @@ from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlan
 
 ConnFactory = Callable[[], Connection]
 
-_KNOWN_TARGETS = "SELECT id::text FROM stores WHERE tenant_id = %s AND id::text = ANY(%s)"
-
 _INSERT_DISTRIBUTION = (
     "INSERT INTO declaration_distributions("
     "tenant_id, distribution_id, template_id, template_version, "
@@ -61,15 +59,6 @@ class PostgresDeclarationDistributions:
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
-
-    def known_targets(self, *, tenant_id: str, store_ids: Sequence[str]) -> tuple[str, ...]:
-        if not store_ids:
-            return ()
-        with self._connect() as conn, conn.cursor() as cur:
-            # ⚠️ `id::text = ANY(text[])` 로 묻는다. uuid 컬럼에 문자열 배열을 그대로
-            #    비교시키면 psycopg 가 `text[]` 로 보내 **타입 오류**가 난다.
-            cur.execute(_KNOWN_TARGETS, (tenant_id, list(store_ids)))
-            return tuple(row[0] for row in cur.fetchall())
 
     def record(
         self,

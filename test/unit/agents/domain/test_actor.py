@@ -1,13 +1,15 @@
-"""Actor — 누가 행위하는가 + 무엇이 허용되는가.
+"""행위자 식별자·역할·자율도 정책 — 누가 행위하는가 + 무엇이 허용되는가.
 
 런타임 컨텍스트로 주입되는 행위자. 점주/직원/전문가/시스템(배치)을 구분하고,
 자율도 4등급이 "관찰/초안/집행" 각각에 대해 허용·승인필요·거부를 정한다.
 이 정책이 HITL 경계의 근거가 된다(설계서 8.x 자율도).
+
+PLAN_70 Phase 2(고아 정리): 이 값들을 묶던 `Actor` 값 객체는 런타임 컨텍스트의 `actor` 필드가 지워져
+소비자가 없어 `Actor` 와 그 시험 클래스를 함께 지웠다.
 """
 
 import pytest
 from src.domain.agents.errors import InvalidIdentifierError
-from src.domain.agents.value_objects.actor import Actor
 from src.domain.agents.value_objects.enums import (
     ActorRole,
     Autonomy,
@@ -85,35 +87,3 @@ class TestAutonomyPolicy:
     def test_there_are_four_autonomy_levels(self) -> None:
         # 설계서 자율도 4등급. 늘거나 줄면 여기서 잡힌다.
         assert len(list(Autonomy)) == 4
-
-
-class TestActor:
-    def test_carries_id_role_autonomy(self) -> None:
-        actor = Actor(
-            actor_id=ActorId("owner-001"),
-            role=ActorRole.OWNER,
-            autonomy=Autonomy.EXECUTE_WITH_APPROVAL,
-        )
-        assert actor.actor_id == ActorId("owner-001")
-        assert actor.role is ActorRole.OWNER
-
-    def test_delegates_execution_decision_to_autonomy(self) -> None:
-        actor = Actor(
-            actor_id=ActorId("owner-001"),
-            role=ActorRole.OWNER,
-            autonomy=Autonomy.EXECUTE_WITH_APPROVAL,
-        )
-        assert actor.decision_for(ExecutionKind.EXECUTE) is AutonomyDecision.REQUIRE_APPROVAL
-
-    def test_is_frozen(self) -> None:
-        actor = Actor(
-            actor_id=ActorId("owner-001"), role=ActorRole.OWNER, autonomy=Autonomy.EXECUTE_AUTO
-        )
-        with pytest.raises((AttributeError, TypeError)):
-            actor.role = ActorRole.STAFF  # type: ignore[misc]
-
-    def test_system_actor_helper_is_observe_only(self) -> None:
-        # patrol 배치가 쓰는 기본 행위자 — 관찰만, 집행 불가.
-        actor = Actor.system(ActorId("patrol"))
-        assert actor.role is ActorRole.SYSTEM
-        assert actor.decision_for(ExecutionKind.EXECUTE) is AutonomyDecision.DENY

@@ -65,7 +65,6 @@ from src.domain.interfaces.ports.eval_automation import (
     HoldoutDatasetRef,
     JudgeVerdict,
     PromotionProposal,
-    ReviewJob,
     TriggerKind,
     TriggerSpec,
 )
@@ -369,7 +368,6 @@ __all__ = [
     "RenderedResultStore",
     "RecurringChargeGatewayPort",
     "RetryPolicy",
-    "ReviewJob",
     "Row",
     "RunContext",
     "ConfirmationCandidatesPort",

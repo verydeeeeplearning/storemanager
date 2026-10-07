@@ -64,7 +64,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | 검증 대상 | 계약 | 근거 finding |
 |---|---|---|
 | `InjectionPolicy = Literal['allow','sanitize','quarantine','block']` | `OKFSearchResult.injection_policy` typed admission gate | PLAN_31 T0-1 ([T2]·[T4]·[T5]·[T6]·[T7]·[T10]) |
-| `PolicySnapshotRef` 16필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | delegation ref/version/hash·compiled authorization digest·revocation epoch를 포함한 async carrier policy bypass 차단 | PLAN_31 T0-2 + PLAN_40A §5 |
+| `PolicySnapshotRef` 16필드 exact-field parity + `SideEffectJob`에 `policy_snapshot_ref` 존재(`ReviewJob`은 2026-10-07 PLAN_70 Phase 2 에서 삭제) | delegation ref/version/hash·compiled authorization digest·revocation epoch를 포함한 async carrier policy bypass 차단 | PLAN_31 T0-2 + PLAN_40A §5 |
 | graph runtime snapshot schema v3 strict decode + v1/v2 `version_unavailable` terminalization-only | PLAN_39가 점유한 v2 의미를 바꾸거나 legacy JSON에 권한을 backfill하지 않고 delegation authority freeze | PLAN_40A §5 |
 | `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
 | `ModelGatewayPort.embed()` + `EmbeddingResult` | OKF embedding egress도 privacy/provider/budget gateway 경계 경유 | PLAN_27 Task 4 · PLAN_32 |

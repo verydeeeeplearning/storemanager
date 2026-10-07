@@ -3,7 +3,7 @@
 프롬프트가 아니라 이 함수들이 매장을 결정한다.
 """
 
-from dataclasses import dataclass
+from dataclasses import FrozenInstanceError, dataclass
 from types import SimpleNamespace
 
 import pytest
@@ -76,3 +76,16 @@ class TestScopeResolutionFailsLoudly:
         rt = SimpleNamespace(context=SimpleNamespace(store_id="../other"))
         with pytest.raises(InvalidIdentifierError):
             resolve_store_id(rt)
+
+
+class TestStoreOsContextIsImmutable:
+    """한 런의 컨텍스트는 불변이다 — 런 도중 매장 스코프가 바뀌면 격리가 깨진다.
+
+    PLAN_70 Phase 2(고아 정리): 같은 보증을 `actor` 필드로 재던 시험(`test_runtime_actor.py`)은
+    필드와 함께 지웠고, 남는 필드 `store_id` 로 불변성을 확인한다.
+    """
+
+    def test_context_is_frozen(self) -> None:
+        ctx = StoreOsContext(store_id=StoreId("store-001"))
+        with pytest.raises(FrozenInstanceError):
+            ctx.store_id = StoreId("store-002")  # type: ignore[misc]

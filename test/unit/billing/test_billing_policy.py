@@ -126,14 +126,13 @@ def test_snapshot_contains_opaque_finance_policy_references_and_bil03_fields() -
     assert snapshot.tax_policy_ref == "tax-policy-pending-approval"
     assert snapshot.refund_policy_ref == "refund-policy-pending-approval"
     assert snapshot.credit_policy_ref == "credit-policy-pending-approval"
-    assert snapshot.to_recurring_charge_kwargs() == {
-        "tenant_id": TENANT,
-        "billing_period": "2026-09",
-        "billing_revision": 10,
-        "amount_ref": snapshot.amount_ref,
-        "plan_ref": "franchise-standard",
-        "billable_stores": 3,
-    }
+    # BIL-03 청구 요청이 받는 필드(tenant, 기간, 개정, 금액 참조, 플랜 참조, 과금 매장 수).
+    assert snapshot.tenant_id == TENANT
+    assert snapshot.billing_period == "2026-09"
+    assert snapshot.billing_revision == 10
+    assert snapshot.amount_ref
+    assert snapshot.plan_ref == "franchise-standard"
+    assert snapshot.billable_stores == 3
 
 
 def test_same_inputs_are_reproducible_even_when_intervals_are_reordered() -> None:

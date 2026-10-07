@@ -35,7 +35,6 @@ def test_runtime_contract_names_exist():
         "ToolCallEnvelope",
         "ToolDecision",
         "SideEffectJob",
-        "ReviewJob",
         "RunStateStore",
         # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
         # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
@@ -270,9 +269,6 @@ def test_fd2_run_context_substrate_contracts():
     #    사라지고, 분쟁에서 필요한 것은 정확히 그 두 번째 시각이다.
     assert hasattr(ports.DeclarationDistributionPort, "record")
     assert hasattr(ports.DeclarationDistributionPort, "mark_reached")
-    # 🔒 수신인 확인은 `record` **전에** 물어야 한다 — FK 에서 걸리면 그때는 이미 새
-    #    버전이 심긴 뒤라 배포는 실패했는데 전 매장의 기준이 바뀐 채로 남는다.
-    assert hasattr(ports.DeclarationDistributionPort, "known_targets")
     # 🔒 개정된 문서로 **좁혀서** 묻는다 — 테넌트 전체를 훑으면 개정 한 건에 표 전체를
     #    읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
     assert hasattr(ports.DocumentGroundingReaderPort, "spans_for_documents")
@@ -421,7 +417,6 @@ def test_runtime_value_objects_are_real_types():
     assert is_dataclass(ports.ModelRequest)
     assert is_dataclass(ports.ToolCallEnvelope)
     assert is_dataclass(ports.SideEffectJob)
-    assert is_dataclass(ports.ReviewJob)
 
     assert {tier.value for tier in ports.ActionRiskTier} == {"R0", "R1", "R2", "R3", "R4"}
     _assert_exact_fields(
@@ -757,19 +752,6 @@ def test_async_jobs_and_privacy_decision_are_typed_contracts():
         },
     )
     _assert_exact_fields(
-        ports.ReviewJob,
-        {
-            "review_run_id",
-            "parent_run_id",
-            "identity",
-            "eval_dataset_ref",
-            "trace_refs",
-            "policy_version",
-            "policy_snapshot_ref",
-            "status",
-        },
-    )
-    _assert_exact_fields(
         ports.PrivacyDecision,
         {
             "decision_id",
@@ -830,9 +812,11 @@ def test_policy_snapshot_ref_rejects_invented_delegation_authority():
 
 
 def test_async_carriers_freeze_policy_snapshot_ref():
-    """PLAN_31 T0-2: SideEffectJob·ReviewJob가 PolicySnapshotRef를 운반(replay freeze)."""
+    """PLAN_31 T0-2: SideEffectJob가 PolicySnapshotRef를 운반(replay freeze).
+
+    PLAN_70 Phase 2: 같은 보증을 재던 `ReviewJob`은 소비자가 없어 지웠다.
+    """
     assert get_type_hints(ports.SideEffectJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
-    assert get_type_hints(ports.ReviewJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
 
 
 def test_port_aliases_are_real_types():

@@ -2,8 +2,9 @@
 
 eval/promotion 계약(PLAN_11 §8)·EDD×Loop 판정과 환류(PLAN_33)·trigger/automation.
 
-게이트 분류, 평가 계약, 평가자 버전, 루브릭 레지스트리, 캘리브레이션 보고서, 트리아지 인박스 포트는
-소비자가 없어 PLAN_70 Phase 2 에서 지웠다. 필요하면 git 이력에서 복원한다.
+게이트 분류, 평가 계약, 평가자 버전, 루브릭 레지스트리, 캘리브레이션 보고서, 트리아지 인박스 포트,
+리뷰 작업 계약(`ReviewJob`)은 소비자가 없어 PLAN_70 Phase 2 에서 지웠다. 필요하면 git 이력에서
+복원한다.
 """
 
 from __future__ import annotations
@@ -14,18 +15,6 @@ from typing import Literal
 
 from src.domain.interfaces.ports.policy import PolicySnapshotRef
 from src.domain.interfaces.ports.runtime_control import ActionRiskTier, RuntimeIdentity
-
-
-@dataclass(frozen=True)
-class ReviewJob:
-    review_run_id: str
-    parent_run_id: str
-    identity: RuntimeIdentity
-    eval_dataset_ref: str
-    trace_refs: tuple[str, ...]
-    policy_version: str  # denormalized index; canonical freeze는 policy_snapshot_ref (PLAN_27 §4.5)
-    policy_snapshot_ref: PolicySnapshotRef
-    status: Literal["pending", "running", "completed", "failed"]
 
 
 # ── Eval/Promotion 계약 (PLAN_31 §8.1 + PLAN_11 §8 [T8-F8]) ──

@@ -755,7 +755,7 @@ Phase 2~4의 "감소 시 실패" 판정은 이 표를 기준으로 한다.
 - (2026-08-14, Phase 0) 삭제한 테스트 3종이 **문서·playbook 12곳에서 참조**되고 있었다. 그중
   `lookup.yml`·checklist·card는 **실행 가능한 pytest 명령**이라 그대로 두면 다음 개발자에게서 실패한다.
   이후 Phase에서도 삭제 시 `grep -rn "<파일명>" --include=*.md --include=*.yml`을 필수 절차로 둔다.
-- (2026-08-14, Phase 0) `capability_tick.py:338`의 `ExecutorRequired`(app-3 fail-closed)는 **Phase 3에서
+- (2026-08-14, Phase 0) `capability_tick.py:338`의 `ExecutorRequired` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)(app-3 fail-closed)는 **Phase 3에서
   집을 잃는다.** Phase 1 분류표에 (A) 불변식 센서로 올려 경계 기준 재작성 대상에 포함할 것.
 - (2026-08-14) 백그라운드 `pytest ... | tail -N`은 **파이프 마지막 명령의 exit code**를 반환해 실패를
   성공으로 오독하게 만든다. 스위트는 파일로 리다이렉트하고 `$?`를 별도로 확인한다.

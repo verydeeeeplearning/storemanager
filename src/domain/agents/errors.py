@@ -20,14 +20,6 @@ class TenantScopeViolationError(DomainError):
     """요청된 매장 스코프가 런타임 컨텍스트와 일치하지 않는다."""
 
 
-class ActorScopeViolationError(DomainError):
-    """행위자(Actor)가 런타임 컨텍스트에 없거나 요구 지점에서 해석되지 않는다.
-
-    매장 스코프처럼 행위자도 호출자가 코드로 주입한다. 없이 집행·승인 경계를
-    판단하면 "누가 시켰는지 모르는 집행"이 되므로 명시적으로 실패한다.
-    """
-
-
 class MissingEvidenceAnchorError(DomainError):
     """근거에 출처 앵커 3종(source_uri/anchor/quote) 중 일부가 없다.
 

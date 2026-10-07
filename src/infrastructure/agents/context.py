@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.domain.agents.errors import TenantScopeViolationError
-from src.domain.agents.value_objects.actor import Actor
 from src.domain.agents.value_objects.ids import StoreId
 
 
@@ -21,10 +20,6 @@ class StoreOsContext:
     """한 런의 불변 컨텍스트."""
 
     store_id: StoreId
-
-    actor: Actor | None = None
-    """행위자. 7A에서 도입. 집행·승인 경계가 필요한 경로에서만 요구된다.
-    기존 조립(store_id만)은 그대로 성립하도록 선택 필드로 둔다."""
 
 
 def resolve_store_id(runtime: Any) -> StoreId:

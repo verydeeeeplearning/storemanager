@@ -513,18 +513,6 @@ class BillingPeriodChargeInput:
     def credit_ref(self) -> str:
         return self.credit_policy_ref
 
-    def to_recurring_charge_kwargs(self) -> dict[str, Any]:
-        """Return only the fields accepted by the BIL-03 charge request."""
-
-        return {
-            "tenant_id": self.tenant_id,
-            "billing_period": self.billing_period,
-            "billing_revision": self.billing_revision,
-            "amount_ref": self.amount_ref,
-            "plan_ref": self.plan_ref,
-            "billable_stores": self.billable_stores,
-        }
-
     def canonical_dict(self) -> dict[str, Any]:
         basis = _basis(self.store_count_basis)
         closure = _effect(self.closure_effect, "closure_effect")

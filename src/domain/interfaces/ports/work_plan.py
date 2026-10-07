@@ -225,15 +225,6 @@ class DeclarationDistributionPort(Protocol):
     ⚠️ 대상 목록은 **상속을 거르지 않는다** — 수신인 명부이자 도달 증거다.
     """
 
-    def known_targets(self, *, tenant_id: str, store_ids: Sequence[str]) -> tuple[str, ...]:
-        """이 테넌트에 **실재하는** 수신인만 돌려준다.
-
-        🔴 **`record` 전에 묻기 위한 것이다.** 대상 표의 FK 가 마지막 겹이지만, 거기서
-        걸리면 그때는 이미 새 버전이 심긴 뒤다 — 배포는 실패했는데 **전 매장의 기준은
-        바뀐 채로 남는다.** 게다가 FK 오류는 화면에서 권한 거부와 구별되지 않는다.
-        """
-        ...
-
     def record(
         self,
         *,

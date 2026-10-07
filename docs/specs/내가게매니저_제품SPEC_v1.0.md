@@ -1356,6 +1356,8 @@ class ReviewJob:
 
 `ReviewJob`은 terminal user run 이후에만 생성한다. review/eval 실패는 parent run을 reopen하거나 terminal state를 변경하지 않는다. review 결과는 proposal로만 생성되며 동일한 approval/write-path 상태머신을 따른다.
 
+> **2026-10-07 PLAN_70 개정.** 위 `ReviewJob` 데이터클래스(`src/domain/interfaces/ports/eval_automation.py`)는 `src/` 에서 만드는 곳이 없어 삭제했다(생성 함수 `build_review_job` 은 C10 에서 먼저 지웠다). 리뷰·평가 작업은 parent run 을 reopen 하거나 terminal state 를 바꾸지 않는다는 규칙 자체는 유효하며, 이 작업을 다시 구현할 때 계약 데이터클래스부터 새로 정의한다.
+
 ### 15.1.3 Metric catalog
 
 | 그룹 | metric | 필수 dimension |

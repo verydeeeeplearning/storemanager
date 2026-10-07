@@ -86,6 +86,8 @@ Required carriers:
 - async dispatch envelopes
 - promotion/rollback proposals
 
+> **2026-10-07 PLAN_70 개정.** 위 carrier 목록의 `ReviewJob` 데이터클래스는 `src/` 에서 만드는 곳이 없어 삭제했다(`src/domain/interfaces/ports/eval_automation.py`). `SideEffectJob` 은 그대로 `policy_snapshot_ref` 를 운반한다.
+
 Acceptance:
 - `rg -n "RunTransition|VersionSnapshot|PolicySnapshotRef" src docs test` finds all three in ports, tests, SPEC/PLAN.
 - Contract tests assert async/job/eval/model/tool surfaces use `policy_snapshot_ref: PolicySnapshotRef`, not only `policy_version`, unless explicitly deferred with a source-bearing RED stub.

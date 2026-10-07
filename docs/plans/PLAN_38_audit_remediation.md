@@ -157,7 +157,7 @@
 
 - [ ] **app-3** (HIGH, 2-3h): `kernel.py:254`·`:213`의 `else "side-effect"` 리터럴 제거. `EXECUTE_SYNC`/승인 resume은 executor 필수 — 없으면 **`ExecutorRequired`(신규 DomainError) raise(checkpoint/finalize 前)**. `DEGRADE`는 명시적 'degraded' 마커(executor 불요). 순수 read(tool_call=None)는 기존대로 COMPLETED.
   - RED: `test/unit/kernel/test_kernel_fail_closed_executor.py` — sync+executor=None raise(미COMPLETED)·resume approved+executor=None raise·read 경로 회귀·DEGRADE 명시마커·happy path 1회 실행.
-  - GREEN: `src/domain/errors/__init__.py`(`ExecutorRequired`)·`kernel.py`(decision 전달). FakeRunStore→`test/fakes.py`.
+  - GREEN: `src/domain/errors/__init__.py`(`ExecutorRequired` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원))·`kernel.py`(decision 전달). FakeRunStore→`test/fakes.py`.
 
 **Quality Gate**: 기존 `test_graph_nodes.py`/`test_hitl_resume.py`(executor 전달) GREEN 유지.
 

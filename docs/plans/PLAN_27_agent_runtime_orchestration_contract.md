@@ -227,6 +227,8 @@ Required carriers:
 
 Existing `policy_version` fields must migrate to `policy_snapshot_ref` or remain only as a redundant denormalized index.
 
+> **2026-10-07 PLAN_70 개정.** 위 carrier 목록의 `ReviewJob` 데이터클래스(`src/domain/interfaces/ports/eval_automation.py`)는 `src/` 에서 만드는 곳이 없어 삭제했다. 같은 이름을 정의한 아래 Task 6 Step 3 의 코드 블록은 당시 설계 기록이며 현재 `src/` 에 없다. 필요하면 git 이력에서 복원한다.
+
 ### 4.6 PLAN_29 Observability Boundary
 
 PLAN_27 does not own LangSmith project layout, hosted/self-host/off routing, exporter outage behavior, or purge workflow. Those are PLAN_29 concerns.
@@ -1045,6 +1047,8 @@ class ReviewJob:
     policy_snapshot_ref: PolicySnapshotRef
     status: Literal["pending", "running", "completed", "failed"]
 ```
+
+> **2026-10-07 PLAN_70 개정.** 위 Step 3 의 `ReviewJob` 은 `src/` 에서 삭제했다(위 4.5 개정 문단 참조).
 
 - [x] **Step 4: Add deterministic replay rule**
 
