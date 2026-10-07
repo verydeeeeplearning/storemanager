@@ -147,9 +147,3 @@ export async function openInspectionFromStaffWork(page:Page,input:{storeId:strin
   await expect(page.locator('a[href^="/ops"], a[href^="/margin"], a[href^="/store"]')).toHaveCount(0);
   await saveJsonEvidence(testInfo,`hq03-staff-discovery-${input.storeId}`,{href:expected,observedLinks:discovered});
 }
-
-export async function returnToStaffInspectionList(page:Page,input:{storeId:string;sessionId:string}):Promise<void> {
-  await page.getByRole('link',{name:'내 점검 목록으로 돌아가기',exact:true}).click();
-  const expected=`/work/inspections/${input.sessionId}?storeId=${encodeURIComponent(input.storeId)}`;
-  await expect(page.getByRole('region',{name:'내 점검',exact:true}).locator(`a[href="${expected}"]`)).toBeVisible();
-}

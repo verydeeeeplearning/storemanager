@@ -27,9 +27,6 @@
  */
 export const NEVER_REAL = '성수점 우유 발주 단가 조정 승인';
 
-/** 시연 시드가 만드는 매장들 — 실 DB 를 보고 있다는 반대편 증거. */
-export const DEMO_STORES = ['칠곡점', '해운대점', '수성점'] as const;
-
 /** 시연 시드가 만드는 케이스 3건. S1 의 카드 목록이 이것과 일치해야 한다. */
 export const DEMO_CASES = [
   { store: '칠곡점', title: '마진이 표준 대비 4.2%p 낮습니다', feature: '마진 분석' },
