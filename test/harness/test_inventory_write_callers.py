@@ -43,7 +43,12 @@ _NOT_YET: dict[str, str] = {}
 
 #: 🔒 양성 대조 — 이미 화면이 부르는 문. 이것이 안 잡히면 추출 패턴이 낡은 것이고,
 #:    그러면 위의 `assert callers == []` 은 **공허하게** 통과한다.
-_ALREADY_CALLED = "/api/inventory/status"
+#:
+#: ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-3): 원래 `/api/inventory/status` 였다. 그 읽기 BFF 는 구
+#:    `[surface]` 의 `orders` 화면(`LiveFeatureSurface`)이 유일한 호출처여서 화면과 함께 지웠고
+#:    (새 재고 화면 `/store/inventory` 는 상류를 서버에서 직접 읽는다), 양성 대조는 여러 화면이
+#:    상시 부르는 `/api/stores` 로 바꿨다.
+_ALREADY_CALLED = "/api/stores"
 
 
 def _callers(door: str) -> list[str]:
@@ -98,7 +103,6 @@ def test_every_declared_door_actually_exists() -> None:
         "/api/inventory/policies/": (
             _WEB / "app" / "api" / "inventory" / "policies" / "[sku]" / "route.ts"
         ),
-        "/api/inventory/status": _WEB / "app" / "api" / "inventory" / "status" / "route.ts",
     }
     for door in (*_WIRED, *_NOT_YET):
         path = routes.get(door)

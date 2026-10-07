@@ -1,13 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { LaborCorrectionSection } from '@/components/LaborCorrectionSection';
 import { seoulToday } from '@/lib/business-date';
 import {
-  parseDossier,
   parseLiveFeature,
-  type DossierView,
   type LiveFeatureView,
   type LiveFetchableSurface,
 } from '@/lib/live-feature-types';
@@ -23,42 +21,21 @@ type Props = {
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function weekRange(anchor: string): { from: string; to: string } {
-  const date = new Date(`${anchor}T00:00:00Z`);
-  const day = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() - day + 1);
-  const from = date.toISOString().slice(0, 10);
-  date.setUTCDate(date.getUTCDate() + 6);
-  return { from, to: date.toISOString().slice(0, 10) };
-}
-
 function endpoint(surface: LiveFetchableSurface, storeId: string, date: string): string {
   const store = encodeURIComponent(storeId);
-  if (surface === 'schedule') {
-    const range = weekRange(date);
-    return `/api/schedules?storeId=${store}&dateFrom=${range.from}&dateTo=${range.to}`;
-  }
   if (surface === 'labor') return `/api/labor/close?storeId=${store}&month=${date.slice(0, 7)}`;
-  if (surface === 'margin') return `/api/finance/margins?storeId=${store}&date=${date}`;
-  if (surface === 'grants') return `/api/grants/matches?storeId=${store}`;
-  if (surface === 'orders') return `/api/inventory/status?storeId=${store}`;
-  if (surface === 'reviews') return `/api/customer-cases?storeId=${store}`;
   if (surface === 'monitoring') return `/api/ops/monitor?storeId=${store}`;
   if (surface === 'forecast') return `/api/ops/demand-forecasts?storeId=${store}`;
   if (surface === 'franchise') return `/api/ops/franchise-roadmaps?storeId=${store}`;
   if (surface === 'social') return `/api/growth/social-posts?storeId=${store}`;
   if (surface === 'location') return `/api/growth/location-briefs?storeId=${store}`;
-  // 🔒 **catch-all 이었다.** 매핑에 없는 화면이 조용히 *캠페인* 데이터를 받았다 —
-  //    빠뜨린 화면이 빈 화면이 아니라 **남의 데이터를 그린다**(`[[hard-fail-default-needs-a-supplier]]`).
-  //    이제 `campaigns` 만 여기로 오고, 새 화면을 더하면서 매핑을 잊으면 타입이 막는다.
-  return `/api/growth/campaign-opportunities?storeId=${store}&date=${date}`;
-}
-
-function contextLabel(surface: LiveFetchableSurface): string {
-  if (surface === 'schedule') return '기준 주';
-  if (surface === 'labor') return '급여 월';
-  if (['margin', 'campaigns'].includes(surface)) return '영업일';
-  return '현재 projection';
+  // 🔒 **catch-all 이 아니다.** 예전에는 이 자리가 *캠페인* BFF 를 돌려주는 마지막 `return` 이어서
+  //    매핑에 없는 화면이 조용히 **남의 데이터**를 받았다(`[[hard-fail-default-needs-a-supplier]]`).
+  //    PLAN_70 GS-3 에서 `schedule`·`margin`·`grants`·`orders`·`reviews`·`campaigns` 를 걷어내며
+  //    그 폴백도 없앴다. `never` 가 `LiveFetchableSurface` 의 전수를 타입으로 강제한다 — 키를
+  //    더하면서 매핑을 잊으면 컴파일이 막고, 런타임에 닿으면 던진다.
+  const unmapped: never = surface;
+  throw new Error(`endpoint 매핑이 없다: ${String(unmapped)}`);
 }
 
 export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Props) {
@@ -68,11 +45,6 @@ export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Pr
   const [view, setView] = useState<LiveFeatureView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [dossierId, setDossierId] = useState('');
-  const [dossier, setDossier] = useState<DossierView | null>(null);
-  const [dossierLoading, setDossierLoading] = useState(false);
-
-  const dateControl = useMemo(() => ['schedule', 'labor', 'margin', 'campaigns'].includes(surface), [surface]);
 
   const load = useCallback(async (selectedStore: string, selectedDate: string, signal?: AbortSignal) => {
     if (!selectedStore) return;
@@ -123,22 +95,6 @@ export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Pr
     return () => controller.abort();
   }, [date, load, storeId]);
 
-  async function loadDossier() {
-    if (!UUID.test(dossierId)) {
-      setDossier(null); setError('준비실 UUID를 확인해 주세요.'); return;
-    }
-    setDossierLoading(true); setError('');
-    try {
-      const response = await fetch(`/api/grants/dossiers/${encodeURIComponent(dossierId)}`, { cache: 'no-store' });
-      const payload: unknown = await response.json().catch(() => null);
-      const parsed = response.ok ? parseDossier(payload) : null;
-      if (!parsed) throw new Error('invalid dossier');
-      setDossier(parsed);
-    } catch {
-      setDossier(null); setError('지원사업 준비실을 불러오지 못했습니다. 제출 완료로 추정하지 않습니다.');
-    } finally { setDossierLoading(false); }
-  }
-
   return (
     <>
       <SurfaceHero definition={definition} live shellOwnsHeading={shellOwnsHeading} />
@@ -162,16 +118,6 @@ export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Pr
           {surface === 'labor' && storeId ? (
             <LaborCorrectionSection storeId={storeId} month={date.slice(0, 7)} />
           ) : null}
-          {surface === 'grants' && dossier ? <section className="dossier-room" aria-label="지원사업 준비실">
-            <div className="panel-title-row"><h2 className="panel-title">준비실 {dossier.caseId}</h2><span className="status">{dossier.state} · v{dossier.version}</span></div>
-            {dossier.questions.map((question) => <article className="list-row" key={question.field}>
-              <div><h3>{question.field}</h3><p>{question.reasonRef}</p></div><span className="status">{question.answered ? '응답 기록됨' : '사실 입력 필요'}</span>
-            </article>)}
-            {dossier.artifacts.map((artifact) => <article className="list-row" key={artifact.version}>
-              <div><h3>근거 artifact v{artifact.version}</h3><p>{artifact.contentRef}</p></div><span className="status">citation {artifact.citations} · conflict {artifact.conflicts}</span>
-            </article>)}
-            <p className="live-state">{dossier.manualSubmission ? '사용자 수동 제출 attestation이 있습니다. provider receipt로 간주하지 않습니다.' : '외부 포털 제출은 사용자가 직접 하며, 이 준비실은 제출하지 않습니다.'}</p>
-          </section> : null}
         </div>
         <aside className="panel action-panel">
           <h2>조회 범위</h2>
@@ -181,16 +127,10 @@ export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Pr
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
             </select>
           </label>
-          {dateControl ? <label className="field" htmlFor="live-date">{contextLabel(surface)}
-            <input id="live-date" type={surface === 'labor' ? 'month' : 'date'} value={surface === 'labor' ? date.slice(0, 7) : date} onChange={(event) => setDate(surface === 'labor' ? `${event.target.value}-01` : event.target.value)} />
+          {surface === 'labor' ? <label className="field" htmlFor="live-date">급여 월
+            <input id="live-date" type="month" value={date.slice(0, 7)} onChange={(event) => setDate(`${event.target.value}-01`)} />
           </label> : null}
           <button className="button secondary" disabled={!storeId || loading} onClick={() => void load(storeId, date)}>안전하게 새로고침</button>
-          {surface === 'grants' ? <>
-            <label className="field" htmlFor="dossier-id">준비실 UUID
-              <input id="dossier-id" value={dossierId} onChange={(event) => setDossierId(event.target.value)} placeholder="매니저 케이스의 준비실 UUID" />
-            </label>
-            <button className="button secondary" disabled={dossierLoading} onClick={() => void loadDossier()}>{dossierLoading ? '준비실 확인 중' : '준비실 근거 보기'}</button>
-          </> : null}
           {view ? <dl className="live-evidence">
             <div><dt>source</dt><dd>{view.sourceMode}</dd></div>
             <div><dt>delivery</dt><dd>{view.deliveryEvidence}</dd></div>

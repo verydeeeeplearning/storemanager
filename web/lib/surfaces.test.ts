@@ -55,6 +55,9 @@ const REMOVED_SURFACE_KEYS = [
   'consent', 'staff', 'approvals', 'store-onboarding', 'inquiries', 'tax', 'reports', 'agent-ops',
   // GS-2 — IncidentOwnerSurface 계열
   'incidents',
+  // GS-3 — LiveFeatureSurface 6개 키와 DelegationPolicySurface 키(`policies`).
+  //        컴포넌트 `DelegationPolicySurface` 는 새 셸 `/settings/policy` 가 계속 쓴다 — 지운 것은 키뿐이다.
+  'schedule', 'margin', 'grants', 'orders', 'reviews', 'campaigns', 'policies',
 ] as const;
 
 describe('걷어낸 구 표면 키', () => {
@@ -67,6 +70,14 @@ describe('걷어낸 구 표면 키', () => {
     // 목록이 한쪽으로만 비어도 위 검사는 초록이다. 남아야 할 키로 대조한다.
     expect(Object.keys(surfaces)).toContain('labor');
     expect(Object.keys(surfaces)).toContain('owner');
+  });
+
+  it('🔒 남은 키는 정확히 여덟이다 — 라이브 여섯과 브리핑 둘', () => {
+    // 목록으로 못박는 이유: 키를 하나 더하면 [surface] 가 렌더러를 정하고(`surface-render.ts`),
+    // 허브 탭과 e2e 목록과 이 파일의 누수 검사가 함께 움직여야 하기 때문이다.
+    expect(Object.keys(surfaces).sort()).toEqual(
+      ['forecast', 'franchise', 'hq', 'labor', 'location', 'monitoring', 'owner', 'social'],
+    );
   });
 });
 
@@ -150,14 +161,14 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
    * `[surface]` **전용** 렌더러. 여기서 구 표면 키를 가리키는 것은 정상이다.
    *
    * ⚠️ 2026-10-07: `SurfaceClient.tsx`(GS-1)와 `IncidentOwnerSurface.tsx`(GS-2)는 삭제됐다(PLAN_70).
-   *    남은 셋만 적는다.
+   *    `DelegationPolicySurface.tsx` 는 GS-3 에서 `[surface]` 키(`policies`)를 걷어낸 뒤 새 셸
+   *    `/settings/policy` 만 쓴다. 남은 `LiveFeatureSurface`·`ManagerBriefingSurface` 둘만 적는다.
    * ⚠️ 2026-08-29 (P6.2) 이후 이 다섯은 **`AppShell` 안에서** 그려진다 — 더는 "구 셸"이
    *    아니다. 제외 사유가 바뀌었다: *셸이 낡아서*가 아니라 **이 파일들만이 구 표면 키를
    *    합법적으로 참조하기 때문**이다.
    */
   const LEGACY_ONLY = new Set([
     'LiveFeatureSurface.tsx',
-    'DelegationPolicySurface.tsx',
     'ManagerBriefingSurface.tsx',
   ]);
 

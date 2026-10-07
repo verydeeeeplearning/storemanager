@@ -35,8 +35,10 @@ function endpointsBySurface(): Map<string, string> {
 describe('deep surfaces — 라이브 화면이 제품 내비에서 도달 가능한가', () => {
   it('🔒 스캐너가 실제로 무언가를 찾는다 (양성 대조)', () => {
     // 0건이면 아래 단언들이 전부 공허하게 통과한다.
-    expect(liveSurfaceKeys().length).toBeGreaterThanOrEqual(10);
-    expect(endpointsBySurface().size).toBeGreaterThanOrEqual(6);
+    // 🔒 2026-10-07 (PLAN_70 GS-3): 여섯 키를 걷어내 유니온이 7개(라이브 6 + `staff`)다.
+    expect(liveSurfaceKeys().length).toBeGreaterThanOrEqual(7);
+    // 정리 뒤 정확히 6이다(`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`). 여유를 하나 둔다.
+    expect(endpointsBySurface().size).toBeGreaterThanOrEqual(5);
   });
 
   it('승격 대상이 전부 실재하는 라이브 화면이다', () => {
@@ -105,15 +107,8 @@ describe('deep surfaces — 라이브 화면이 제품 내비에서 도달 가�
     const homed = new Set(DEEP_SURFACES.map((surface) => surface.key));
     // 제품 셸에 동등 라우트가 이미 있는 것들.
     const productRoutes: Record<string, string> = {
-      schedule: 'app/ops/schedule/page.tsx',
-      margin: 'app/store/margin/page.tsx',
-      grants: 'app/store/grants/page.tsx',
-      // 🔴 `/store/orders` 는 **페이지가 아니다** — `[proposalId]/` 뿐이다. 발주 목록
-      //    화면은 재고 쪽이고, BFF 경로(`/api/inventory/status`)가 그것을 말한다.
-      //    이 줄을 `app/store/orders/page.tsx` 로 적었다가 존재 검사에 잡혔다.
-      orders: 'app/store/inventory/page.tsx',
-      campaigns: 'app/store/campaigns/page.tsx',
-      reviews: 'app/store/incidents/page.tsx',
+      // 🔒 2026-10-07 (PLAN_70 GS-3): `schedule`·`margin`·`grants`·`orders`·`campaigns`·`reviews` 는
+      //    유니온에서 걷어냈다. `staff` 는 `[surface]` 가 아니라 `StaffToday` 가 쓰는 파서라 남는다.
       staff: 'app/work/page.tsx',
     };
     const orphans: string[] = [];

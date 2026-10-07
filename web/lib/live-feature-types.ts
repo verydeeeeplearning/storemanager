@@ -22,8 +22,7 @@ function seoulDueLabel(value: string | null): string {
 }
 
 export type LiveSurfaceKey =
-  | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
-  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff';
+  | 'labor' | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff';
 
 /**
  * `LiveFeatureSurface` 가 **스스로 조회할 수 있는** 화면 — `LiveSurfaceKey` 의 진부분집합.
@@ -35,13 +34,16 @@ export type LiveSurfaceKey =
  *    (`[[grep-shaped-conclusions]]`: 두 목록이 다르다는 사실만으로는 어느 쪽이 틀렸는지
  *    말할 수 없다).
  *
+ * ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-3): 12개 중 `schedule`·`margin`·`grants`·`orders`·`reviews`·
+ *    `campaigns` 여섯은 새 셸에 같은 일을 하는 화면이 있어 걷어냈다(`/ops/schedule`·`/store/margin`·
+ *    `/store/grants`·`/store/inventory`·`/store/inquiries`·`/store/campaigns`). 여섯이 남았다.
+ *
  * 🔴 그전까지 이 12개가 `[surface]/page.tsx` 안에 **손으로 적힌 배열**로만 있었다. 목록이
  *    둘이면 다음 화면을 더할 때 한쪽만 고쳐지고 둘 다 맞아 보인다 — 이제 여기가 정본이고
  *    `endpoint()` 의 매핑이 타입으로 전수성을 강제한다.
  */
 export const LIVE_FEATURE_FETCHABLE = [
-  'schedule', 'labor', 'margin', 'grants', 'orders', 'reviews', 'campaigns',
-  'monitoring', 'forecast', 'franchise', 'social', 'location',
+  'labor', 'monitoring', 'forecast', 'franchise', 'social', 'location',
 ] as const satisfies readonly LiveSurfaceKey[];
 
 export type LiveFetchableSurface = (typeof LIVE_FEATURE_FETCHABLE)[number];
@@ -58,19 +60,6 @@ export type LiveFeatureView = {
   statusBasis?: string;
   stale: boolean;
   warnings: string[];
-};
-
-export type DossierView = {
-  caseId: string;
-  state: string;
-  version: number;
-  sourceChanged: boolean;
-  deadlinePassed: boolean;
-  questions: { field: string; answered: boolean; reasonRef: string }[];
-  artifacts: { version: number; contentRef: string; citations: number; conflicts: number }[];
-  manualSubmission: boolean;
-  submissionCapability: 'USER_MANUAL_ONLY';
-  externalEffectCount: 0;
 };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -132,28 +121,6 @@ function stringList(value: unknown): string[] {
 }
 
 export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveFeatureView | null {
-  if (surface === 'reviews') {
-    if (!record(value) || prototypeData(value)) return null;
-    const items = array(value.items);
-    if (!items) return null;
-    const cards: LiveCard[] = [];
-    for (const item of items) {
-      const id = string(item.caseId); const type = string(item.caseType); const state = string(item.state);
-      if (!id || !type || !state || typeof item.version !== 'number' || item.connectorState === undefined) return null;
-      cards.push({
-        id, title: type, status: state,
-        body: `심각도 ${string(item.severity) ?? 'unknown'} · 상호작용 ${finite(item.interactionCount) ?? 0} · 초안 ${finite(item.draftCount) ?? 0}`,
-        meta: `connector ${String(item.connectorState)} · version ${item.version}`,
-      });
-    }
-    return {
-      metrics: [{ label: '열린 케이스', value: String(cards.length), tone: cards.length ? 'warn' : 'good' }],
-      cards, sourceMode: 'SERVER_PROJECTION', deliveryEvidence: 'LOCAL_INTEGRATED',
-      effectCapability: 'READ_ONLY_SURFACE', stale: false,
-      warnings: ['게시·환불·교환은 자동 실행하지 않습니다. 수동 게시 attestation은 provider receipt가 아닙니다.'],
-    };
-  }
-
   if (surface === 'social') {
     if (!record(value) || prototypeData(value)) return null;
     const items = array(value.items);
@@ -346,33 +313,6 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     };
   }
 
-  if (surface === 'orders') {
-    if (!record(value) || prototypeData(value)) return null;
-    const items = array(value.items);
-    if (!items || (value.snapshot !== null && !record(value.snapshot))) return null;
-    const cards: LiveCard[] = [];
-    for (const item of items) {
-      const sku = string(item.sku); const status = string(item.status);
-      if (!sku || !status || typeof item.quantity !== 'number') return null;
-      cards.push({
-        id: sku, title: sku, status,
-        body: `현재 ${item.quantity}${string(item.unit) ?? ''} · 추천 ${finite(item.recommended_quantity) ?? '계산 불가'} · ${krw(item.expected_cost_krw)}`,
-        meta: stringList(item.warnings).join(' · ') || `정책 v${finite(item.policy_version) ?? '없음'}`,
-      });
-    }
-    const stale = cards.some((item) => item.meta?.includes('inventory_stale')) ?? false;
-    return {
-      metrics: [
-        { label: '재고 항목', value: String(cards.length) },
-        { label: '차단', value: String(cards.filter((item) => item.status === 'blocked').length), tone: 'warn' },
-      ],
-      cards, sourceMode: string(value.data_source_mode) ?? 'unavailable',
-      deliveryEvidence: string(value.delivery_evidence_level) ?? 'unavailable',
-      effectCapability: string(value.effect_capability) ?? 'unavailable', stale,
-      warnings: ['추천·내보내기·수동 주문 기록만 제공합니다. supplier 주문은 실행하지 않습니다.'],
-    };
-  }
-
   const parsed = common(value);
   if (!parsed) return null;
   const { data } = parsed;
@@ -425,30 +365,6 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       cards,
       ['이 화면은 오늘 업무와 증빙 상태만 보여줍니다. 근태 정정·급여는 각 화면의 승인 경로를 지납니다.'],
     );
-  }
-
-  if (surface === 'schedule') {
-    if (data.external_effect_count !== 0 || data.static_prototype !== false) return null;
-    const drafts = array(data.current_drafts); const shifts = array(data.confirmed_shifts); const cycles = array(data.cycles);
-    if (!drafts || !shifts || !cycles) return null;
-    const cards = [
-      ...drafts.map((item): LiveCard => ({
-        id: String(item.id), title: `근무표 초안 v${String(item.version)}`,
-        body: `배치 ${Array.isArray(item.assignments) ? item.assignments.length : 0} · 미충족 ${Array.isArray(item.uncovered_slots) ? item.uncovered_slots.length : 0} · 법정 위반 ${Array.isArray(item.hard_violations) ? item.hard_violations.length : 0}건`,
-        status: String(item.execution_status ?? 'approval_required'),
-        meta: `입력 ${String(item.source_mode ?? 'unknown')} · 외부 실행 ${String(item.external_effect_count ?? 'unknown')}`,
-      })),
-      ...shifts.map((item): LiveCard => ({
-        id: String(item.id), title: `확정 shift · ${String(item.staff_id)}`,
-        body: `${String(item.start_at)} → ${String(item.end_at)}`,
-        status: String(item.status), meta: '서버 확정 기록',
-      })),
-    ];
-    return view([
-      { label: '계획 cycle', value: String(cycles.length) },
-      { label: '검토 초안', value: String(drafts.length), tone: drafts.length ? 'warn' : 'good' },
-      { label: '확정 shift', value: String(shifts.length) },
-    ], cards, ['초안은 A1 검토 대상이며 확정·직원 연락을 이 화면에서 자동 실행하지 않습니다.']);
   }
 
   if (surface === 'labor') {
@@ -510,82 +426,5 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     ]);
   }
 
-  if (surface === 'margin') {
-    if (data.external_effect_count !== 0) return null;
-    const lines = array(data.lines); if (!lines) return null;
-    const cards: LiveCard[] = [];
-    for (const item of lines) {
-      if (!string(item.menu_id) || !string(item.name) || !string(item.zone)) return null;
-      cards.push({
-        id: String(item.menu_id), title: String(item.name), status: String(item.zone),
-        body: `판매 ${String(item.units_sold)} · 직접 원재료비 ${krw(item.direct_ingredient_cost_krw)} · 마진 ${krw(item.direct_cost_margin_krw)}`,
-        meta: `상품 직접원가 마진율 ${percent(item.direct_cost_margin_rate)} · ${String(item.cost_basis_kind)}`,
-      });
-    }
-    return view([
-      { label: String(data.metric_label), value: krw(data.total_direct_cost_margin_krw) },
-      { label: '직접원가 마진율', value: percent(data.direct_cost_margin_rate) },
-      { label: '입력 완전성', value: percent(data.input_completeness_ratio), tone: parsed.stale ? 'warn' : 'good' },
-    ], cards, [...stringList(data.accuracy_warnings), ...stringList(data.forbidden_claims)]);
-  }
-
-  if (surface === 'grants') {
-    if (data.external_effect_count !== 0 || data.preparation_boundary !== 'draft_only_no_external_submission') return null;
-    const items = array(data.items); if (!items) return null;
-    const cards: LiveCard[] = [];
-    for (const item of items) {
-      const id = string(item.opportunity_id); const title = string(item.title); const status = string(item.eligibility_status);
-      if (!id || !title || !status || typeof item.draft_allowed !== 'boolean') return null;
-      cards.push({
-        id, title, status: item.is_stale === true ? `${status} · stale` : status,
-        body: `마감 ${String(item.deadline ?? '미확인')} · 신뢰도 ${percent(item.confidence)} · 준비 ${item.draft_allowed ? '가능' : '차단'}`,
-        meta: [...stringList(item.unknown_rules), ...stringList(item.draft_block_reasons)].join(' · ') || String(item.source),
-      });
-    }
-    return view([
-      { label: '매칭', value: String(cards.length) },
-      { label: '마감 임박', value: String(items.filter((item) => item.urgent === true).length), tone: 'warn' },
-      { label: '준비 가능', value: String(items.filter((item) => item.draft_allowed === true).length) },
-    ], cards, [...stringList(data.missing_profile_facts), ...stringList(data.forbidden_claims), '외부 포털 제출 기능은 제공하지 않습니다.']);
-  }
-
-  if (surface === 'campaigns') {
-    if (data.external_effect_count !== 0 || data.causal_claim_allowed !== false) return null;
-    const outcome = string(data.outcome); const id = string(data.id); if (!outcome || !id) return null;
-    const reasons = stringList(data.reasons); const limitations = stringList(data.limitations);
-    const stale = parsed.stale || (record(data.source_freshness) && Object.values(data.source_freshness).some((item) => record(item) && item.is_stale === true));
-    return {
-      ...view([
-        { label: '기회 판정', value: outcome, tone: outcome === 'do_not_campaign' ? 'risk' : outcome === 'recommend_campaign' ? 'good' : 'warn' },
-        { label: '신뢰도', value: percent(data.confidence) },
-        { label: '외부 실행', value: '0' },
-      ], [{ id, title: outcome, status: 'preview only', body: reasons.join(' · ') || '판정 근거 없음', meta: `후보 시간 ${String(data.candidate_window)}` }], [...limitations, '수동 관찰은 인과 효과 또는 provider receipt가 아닙니다.']),
-      stale,
-    };
-  }
-
   return null;
-}
-
-export function parseDossier(value: unknown): DossierView | null {
-  const parsed = common(value); if (!parsed) return null;
-  const data = parsed.data;
-  const questions = array(data.questions); const artifacts = array(data.artifacts);
-  if (
-    !string(data.case_id) || !string(data.state) || !Number.isInteger(data.version)
-    || typeof data.source_changed !== 'boolean' || typeof data.deadline_passed !== 'boolean'
-    || !questions || !artifacts || data.submission_capability !== 'USER_MANUAL_ONLY'
-    || data.external_effect_count !== 0
-  ) return null;
-  return {
-    caseId: String(data.case_id), state: String(data.state), version: Number(data.version),
-    sourceChanged: data.source_changed, deadlinePassed: data.deadline_passed,
-    questions: questions.map((item) => ({ field: String(item.field), answered: item.answered === true, reasonRef: String(item.reason_ref) })),
-    artifacts: artifacts.map((item) => ({
-      version: Number(item.version), contentRef: String(item.content_ref),
-      citations: Array.isArray(item.citations) ? item.citations.length : 0,
-      conflicts: Array.isArray(item.conflict_refs) ? item.conflict_refs.length : 0,
-    })),
-    manualSubmission: record(data.manual_submission), submissionCapability: 'USER_MANUAL_ONLY', externalEffectCount: 0,
-  };
 }
