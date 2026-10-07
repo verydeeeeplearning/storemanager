@@ -72,7 +72,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
         "있어 노무사 Ed25519 서명 검토를 통과해야 열린다. 형제인 `run_payroll` 은 같은 "
         "목록에 있으면서 이미 배선돼 있으므로, 표면이 없는 것이 아니라 이 판정만 잠겨 있다"
     ),
-    # ── ④ 소비자가 정해지지 않았다 (4건) ──────────────────────────────────────────
+    # ── ④ 소비자가 정해지지 않았다 (3건) ──────────────────────────────────────────
     #    도메인 로직은 있는데 그것을 **언제 누가 부르는가**가 제품에서 정해지지 않았다.
     #    주기 Job 인지 라우트인지 에이전트 도구인지가 갈래이고, 그 선택이 인가 경계를 바꾼다.
     #
@@ -93,13 +93,10 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #          `distribute_manual`  - `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은
     #                               *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를
     #                               import 하지 않는다. 이름이 같아 보이지만 다른 개념이다.
-    #          `improve_matching` - telemetry 를 모아 제안을
-    #                               만드는 Learn 루프다. `src/infrastructure/runtime/` 에
-    #                               `automation_scheduler`·`tick` 은 있지만 **Learn 루프를
-    #                               도는 것은 없다.** 그래서 automation 으로 걸지 라우트로
-    #                               열지가 남은 갈래이고, 그것이 곧 ④의 정의다.
+    #          (Learn 루프 둘, `detect_repeat_miss`·`improve_matching` 은 PLAN_70 Phase 2 에서
+    #           지웠다. `src/infrastructure/runtime/` 에 `automation_scheduler`·`tick` 은 있지만
+    #           **Learn 루프를 도는 것은 없었다.**)
     "distribute_manual": "매뉴얼 배포. 부르는 주기 Job 이 아직 정해지지 않았다",
-    "improve_matching": "지원사업 매칭 개선. 배치 학습 주기 미정",
     "improve_scheduling": "스케줄 개선. 배치 학습 주기가 정해지지 않았다",
     "notify_deadline": "마감 통지. 알림 주기 Job 소유 미정",
 }
@@ -114,7 +111,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
    ① 제품 API 가 같은 판정을 이미 한다(2) - 배선은 **도는 경로를 갈아 끼우는 것**이다
    ② 제품 표면이 없다(3) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
-   ④ 소비자가 미정이다(4) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
+   ④ 소비자가 미정이다(3) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
 
    ⚠️ 어느 것도 *"부를 곳을 하나 더하면 되는 일"* 이 아니다. 특히 ①을 그대로 배선하면
       기능이 **줄어든다** - 동료 기준선 같은 것이 새 경로에는 없다.

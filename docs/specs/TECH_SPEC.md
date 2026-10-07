@@ -87,10 +87,9 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 | 하위 | 수 | 내용 |
 |---|---|---|
 | `services/` | 53 | 도메인 서비스 — 판정 로직의 정본. api에서 추출된 순수 함수군 |
-| `entities/` | 21 | `attendance` `manager_case` `incident` `customer_case` `payroll` `shift` `margin` `grant` `recipe` `write` 등 |
+| `entities/` | 21 | `attendance` `manager_case` `incident` `customer_case` `payroll` `shift` `margin` `grant` `write` 등 |
 | `value_objects/` | 15 | `enums` `identifiers` `approval` `approval_saga` `run_state` `executable_digest` `model` 등 |
 | `interfaces/` | 12 | **`ports/` 패키지** — 단일 포트 표면 |
-| `events/` | 4 | 도메인 이벤트 |
 | `errors/` | 1 | 도메인 예외 |
 
 **stdlib + `src.domain` 외 import 0.** ORM·HTTP·프레임워크 객체가 이 층에 들어오지 않는다.

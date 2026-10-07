@@ -24,7 +24,7 @@
 - [ ] **자동 제출 0건, 자격 "확정" 0건**(추천까지만) — SPEC §9.4 `MUST`, 진단 §C-4 (침투/회귀 검증)
 - [ ] 공고 데이터에 `source_url·공고ID·추출일·confidence` 저장(비정형 LLM 추출 추적) — 진단 §C-2
 - [ ] Bizinfo API daily primary, K-Startup API daily secondary, 지자체/소진공 crawl monthly supplemental. source freshness TTL과 confidence 저장, stale beyond TTL 또는 `confidence < threshold` 시 `grant_draft is blocked`
-- [ ] 매칭 정확도 telemetry → 업종별 개선 제안(Learn) — SPEC §6.3
+- [ ] 매칭 정확도 telemetry → 업종별 개선 제안(Learn) — SPEC §6.3 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [ ] cross-tenant 매칭/초안 누출 0
 
 ---
@@ -123,9 +123,9 @@ If all sources are stale beyond TTL or `confidence < threshold`, `grant_draft is
 
 ### Phase 5: Learn + E2E
 #### RED
-- [ ] `test/e2e/test_mon03_loop.py`: 수집→매칭→초안→알림→(수령 성공/실패 telemetry)→업종별 매칭 개선 propose
+- [ ] `test/e2e/test_mon03_loop.py`: 수집→매칭→초안→알림→(수령 성공/실패 telemetry)→업종별 매칭 개선 propose (telemetry·Learn 구간은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
-- [ ] `src/application/use_cases/improve_matching.py`(telemetry → propose_skill, admin 승인)
+- [ ] `src/application/use_cases/improve_matching.py`(telemetry → propose_skill, admin 승인) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 운영 루프 닫힘, 개선 propose→approve
 
@@ -146,8 +146,8 @@ Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 ### 구현 노트 (2026-06-19)
 - **[2026-06-25] bizinfo 실배선 + 실 PG 전체 루프**: `CredentialInjectingTransport`(crtfcKey 주입, raw secret 미노출) + `composition.ingest_bizinfo_grants`(build_bizinfo_driver→fetch_all→ingest_grants) + 전역 service-role 적재(app role 전역 INSERT 차단 WITH CHECK 회귀) + jsonb 어댑터. 신규: `test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated). **실 기업마당 API→실 PG end-to-end 라이브 검증 통과**.
 - **TDD GREEN 29 테스트** (unit/mon 3개 파일 + integration grant_ingest/draft/deadline + security no_auto_submit + e2e mon03_loop). 전체 active suite **209 passed**(2026-06-19 기준).
-- **도메인**: `entities/grant.py`(Grant·TenantProfile·ApplicationStatus) + `services/grant_match.py`(적격·D-n·정렬) + `value_objects/grant_source.py`(소스 레지스트리·신선도·degraded) + `events/grant_outcome.py`(telemetry).
-- **application**: `ingest_grants`(idempotent 전역 적재) · `match_and_draft`(L1 초안·degraded) · `notify_deadline`(D-7/D-3·만료) · `improve_matching`(업종별 propose). 모두 포트에만 의존(app→infra=0).
+- **도메인**: `entities/grant.py`(Grant·TenantProfile·ApplicationStatus) + `services/grant_match.py`(적격·D-n·정렬) + `value_objects/grant_source.py`(소스 레지스트리·신선도·degraded) + `events/grant_outcome.py`(telemetry). (이 중 `events/grant_outcome.py` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- **application**: `ingest_grants`(idempotent 전역 적재) · `match_and_draft`(L1 초안·degraded) · `notify_deadline`(D-7/D-3·만료) · `improve_matching`(업종별 propose). 모두 포트에만 의존(app→infra=0). (이 중 `improve_matching` 은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - **infra**: migration `0005_mon03.sql`(grants_catalog 추적 메타 + external_id UNIQUE) — 로컬 Postgres 검증.
 - **T3 구조적 차단**: ApplicationStatus에 submitted/qualified/confirmed 부재 + use case에 submit/confirm callable 부재(보안 침투 `test_no_auto_submit`).
 - **연기(비-blocking)**: 실 Bizinfo/K-Startup credential 해석 + crawl 파서 + cron 트리거 + 전역행 service-role 쓰기 배선 = composition root(경계는 seam으로 검증). subagent/VFS reduce(T3-F7)는 PLAN_27 Tasks 6-7 시점.

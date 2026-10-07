@@ -64,7 +64,7 @@ def test_drafting_never_produces_submitted_status():
     assert apps and all(r["status"] == "draft" for r in apps)
 
 
-_SCANNED_MODULES = ("ingest_grants", "match_and_draft", "notify_deadline", "improve_matching")
+_SCANNED_MODULES = ("ingest_grants", "match_and_draft", "notify_deadline")
 
 
 def _offending_callables(module, mod_name: str) -> list[str]:
@@ -81,9 +81,9 @@ def test_no_submit_callable_in_use_cases():
     scanned = 0
     for mod_name in _SCANNED_MODULES:
         # 🔒 여기서 `except ModuleNotFoundError: continue` 를 쓰지 않는다. 원래 그렇게
-        #    적혀 있었고(improve_matching 이 Phase 5 예정이었다) 그 모듈은 이미 들어왔다.
-        #    남겨 두면 **네 모듈이 전부 사라져도 이 테스트는 통과한다** — 이름이 바뀌는
-        #    리팩터 하나로 T3 강제가 조용히 0건이 된다.
+        #    적혀 있었다(Phase 5 모듈이 예정이었다). 남겨 두면 **스캔 대상 모듈이 전부
+        #    사라져도 이 테스트는 통과한다** — 이름이 바뀌는 리팩터 하나로 T3 강제가
+        #    조용히 0건이 된다.
         module = importlib.import_module(f"src.application.use_cases.{mod_name}")
         scanned += len(inspect.getmembers(module, inspect.isfunction))
         offenders.extend(_offending_callables(module, mod_name))

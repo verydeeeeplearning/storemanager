@@ -1,18 +1,16 @@
-"""MON-03 전체 운영 루프 — 수집→매칭→초안→알림→telemetry→Learn (PLAN_04 Phase 5 · SPEC §6.3).
+"""MON-03 운영 루프 — 수집→매칭→초안→알림 (PLAN_04 Phase 5 · SPEC §6.3).
 
-GREEN: 기업마당 수집(전역 적재) → 테넌트 매칭 → 초안(L1) → 마감 알림 → 수령 성공/실패 telemetry →
-저정확도 업종 매칭 개선 '제안'(propose, admin 승인, 직접 쓰기 0). 루프가 1개 capability에서 닫힘.
+GREEN: 기업마당 수집(전역 적재) → 테넌트 매칭 → 초안(L1) → 마감 알림.
+(수령 성공/실패 telemetry → 매칭 개선 '제안' 구간은 PLAN_70 Phase 2 에서 지웠다.)
 """
 
 from datetime import date
 
 import pytest
-from src.application.use_cases.improve_matching import improve_matching
 from src.application.use_cases.ingest_grants import ingest_grants
 from src.application.use_cases.match_and_draft import GrantCandidate, match_and_draft
 from src.application.use_cases.notify_deadline import DeadlineItem, notify_deadlines
 from src.domain.entities.grant import Grant, TenantProfile
-from src.domain.events.grant_outcome import GrantOutcomeEvent
 from src.domain.value_objects.driver_data import GrantCatalog
 from src.infrastructure.drivers.notify import InAppNotifyDriver
 
@@ -98,18 +96,3 @@ def test_mon03_full_loop():
         link="https://ml/grants",
     )
     assert len(sweep.notified) == 4  # 전부 D-3
-
-    # Learn: 수령 성공/실패 telemetry → 음식점 저정확도(1/4) → 매칭 개선 제안.
-    events = [
-        GrantOutcomeEvent(
-            event="grant.outcome",
-            tenant_id=_TENANT,
-            biz_type="음식점",
-            grant_id=r["external_id"],
-            matched=True,
-            awarded=(i == 0),
-        )
-        for i, r in enumerate(report.rows)
-    ]
-    proposals = improve_matching(events=events, propose=lambda _pw: "pw-match-1")
-    assert proposals == ["pw-match-1"]  # propose→approve 경로(자동 적용 아님, 직접 쓰기 0)
