@@ -3,14 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from src.domain.interfaces.ports import ActionRiskTier, ToolDecision, ToolResult, ToolSpec
+from src.domain.interfaces.ports import ActionRiskTier, ToolResult, ToolSpec
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
-from src.infrastructure.mcp import (
-    CompositeToolRegistry,
-    MCPToolExecutor,
-    RoutingToolPolicyGateway,
-    langchain_tools_from_mcp_manifest,
-)
+from src.infrastructure.mcp import CompositeToolRegistry, MCPToolExecutor
 from src.infrastructure.outbox.authorized_dispatcher import (
     AuthorizedOutboxDispatcher,
     AuthorizedSandboxCall,
@@ -38,49 +33,11 @@ class _Registry:
         )
 
 
-class _Policy:
-    def __init__(self, label: str) -> None:
-        self.label = label
-        self.calls = []
-
-    def authorize(self, call, policy):
-        self.calls.append(("authorize", call.tool_name))
-        return ToolDecision("EXECUTE_SYNC", self.label)
-
-    def record_result(self, call, decision, result):
-        self.calls.append(("result", call.tool_name))
-
-
-def test_composite_registry_and_policy_route_have_one_authority_owner() -> None:
-    local, mcp = _Policy("local"), _Policy("mcp")
+def test_composite_registry_has_one_authority_owner() -> None:
     registry = CompositeToolRegistry((_Registry("okf_search"), _Registry("mcp_search")))
-    gateway = RoutingToolPolicyGateway(local, {"mcp_search": mcp})
-    context = make_run_context()
-    call = make_tool_call(
-        "mcp_search",
-        category="read",
-        tier=ActionRiskTier.R1,
-        identity=context.identity,
-    )
 
     spec = registry.resolve("mcp_search", "mon03")
     assert spec is not None and spec.name == "mcp_search"
-    assert gateway.authorize(call, context.policy).reason == "mcp"
-    gateway.record_result(
-        call,
-        ToolDecision("EXECUTE_SYNC", "mcp"),
-        ToolResult(call.tool_call_id, True, "artifact:x"),
-    )
-    assert local.calls == []
-    assert mcp.calls == [("authorize", "mcp_search"), ("result", "mcp_search")]
-
-
-def test_manifest_produces_only_pinned_langchain_tool_shells() -> None:
-    tools = langchain_tools_from_mcp_manifest(_manifest())
-
-    assert [tool.name for tool in tools] == ["mcp_search"]
-    assert tools[0].args_schema["additionalProperties"] is False
-    assert "remote descriptions are untrusted" in tools[0].description
 
 
 def test_tool_execution_registry_reaches_secure_mcp_runtime() -> None:
