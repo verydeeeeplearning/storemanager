@@ -4,6 +4,8 @@
 
 2026-10-03 · 소유 작업 C02/U01 · 적용 계획 [PLAN68](../plans/PLAN_68_agent_first_manager.md)
 
+2026-10-07 개정 · §5 매니저 실행 구조 · 적용 계획 [PLAN_70](../plans/PLAN_70_autonomous_manager_agent.md)
+
 이 문서는 승인된 자율형 운영 매니저 방향을 구현 가능한 제품 계약으로 고정한다. 구현·테스트·실사용 출시의 완료 선언이 아니다. 기존 단발 조회 API와 기능의 승인·인가·완료 계약은 유지한다. 미결 외부 공급자·보존기간·운영값을 문서 작성자가 임의로 정하지 않는다.
 
 ## 1. 적용 범위와 기존 SPEC의 관계
@@ -121,20 +123,22 @@ UI는 서버가 검증한 verified와 근거 참조를 함께 받은 경우만 `
 
 메시지 처리 완료, 승인 저장, outbox enqueue, provider 전송 수락, 사용자의 수신 확인, 업무 완료는 각각 다른 증거다. 담당자가 직접 확인했다고 기록한 것과 provider receipt 역시 구분한다.
 
-## 5. 매니저 판단 capability의 채택 범위
+## 5. 매니저 capability의 채택 범위
 
-로컬 구현 방향으로 `mgr01`이라는 **제한된 판단 capability를 추가하는 제안**을 채택한다. 이 문서가 capability를 등록하거나 admission을 열지 않는다. 기존 bounded agent/work engine·LangGraph·ModelGateway·ToolPolicyGateway 안에서 정제된 읽기/계산 결과를 이용해 다음 행동 후보를 만든다.
+> **2026-10-07 개정([PLAN_70](../plans/PLAN_70_autonomous_manager_agent.md)).** 이 절은 원래 mgr01을 '정제된 읽기·계산 결과로 다음 행동 후보만 만드는 판단 capability'로 정하고, 새로운 agent loop와 직원 발송 도구를 금지했다. 2026-10-07 사용자 결정에 따라 mgr01의 실행 구조를 단계 파이프라인에서 에이전트 1개로 바꾼다. 설계와 근거는 [자율형 매니저 에이전트 설계](../design/autonomous-manager-agent-design-20261007.md)에 있다. 바뀐 조항은 첫 문단(실행 구조), 첫째·둘째 항목(허용 도구와 후보의 뜻), 넷째 항목(직원 연락), 다섯째 항목(도구 확정 위치), 마지막 문단(루프 제한)이다. 나머지 조항은 원래 뜻을 유지한다. PLAN_70이 해당 Phase를 마치기 전까지는 기존 단계 파이프라인이 동작한다.
 
-- 허용 후보: read, compute, request_missing_input, propose_action, wait, recheck, escalate, completion_candidate.
-- completion_candidate는 완료가 아니다. next_check_candidate는 등록된 약속이 아니다.
-- 도구 이름·typed 인자·scope·정책·예산·근거 버전은 서버에서 검증한다. 모델이 고른 도구가 catalog 밖이면 실행하지 않는다.
-- 직원 발송, schedule_confirm, 실제 주문/결제/제출, agent_execute, MCP/sandbox 외부 효과 도구는 mgr01의 초기 toolset에 넣지 않는다.
-- 신규 manager_* 도구 이름·instruction·model purpose/data class·risk 상한은 K01 routing contract와 K04의 전체 producer-consumer 등록에서 확정한다. 문서의 제안 이름만으로 호출하지 않는다.
+로컬 구현 방향으로 `mgr01`이라는 **제한된 매니저 capability**를 채택한다. 이 문서가 capability를 등록하거나 admission을 열지 않는다. mgr01 run은 기존 outer runtime(`graph_runs` 큐, `run_tick`, 체크포인트, ModelGateway, ToolPolicyGateway) 안에서 레포에 이미 있는 Deep Agents 경로의 에이전트 1개로 실행한다. 에이전트는 점주 메시지, 예약 확인, 원천 사건 가운데 하나로 깨어나고, 깨어날 때마다 run 1개 안에서 허용된 도구를 호출한다.
+
+- 허용 도구: 정제된 읽기·계산 도구, 답변 작성, 업무 초안 제안, 다음 확인 예약, 결과 기록·완료, 점주에게 묻기, 사람에게 넘기기, 직원 연락 준비. 모든 쓰기 도구는 실행 전에 접수자의 현재 권한과 run의 중지 요청을 확인하고, 매장 범위는 모델 인자가 아니라 실행 문맥에서 받는다.
+- 업무 초안은 점주가 검토 화면에서 접수하기 전까지 업무가 아니다(§2). 완료는 완료 도구가 완료 계약을 확인한 뒤에만 기록되고, 다음 확인은 예약 도구가 원장에 등록한 뒤에만 약속이다(§4).
+- 도구 이름·typed 인자·scope·정책·예산·근거 버전은 서버에서 검증한다. 모델이 고른 도구가 허용 목록 밖이면 실행하지 않는다.
+- 직원 발송, schedule_confirm, 실제 주문/결제/제출, agent_execute, MCP/sandbox 외부 효과 도구는 mgr01의 toolset에 넣지 않는다. 직원 연락은 '직원 연락 준비' 도구가 기존 F03 준비 경로로 준비본과 승인 요청을 만드는 데까지만 한다. 발송은 점주가 승인함에서 승인한 뒤 기존 outbox가 수행하며, 문구를 바꾸려면 새 준비본과 새 승인이 필요하다(§6).
+- 신규 매니저 도구 이름·instruction·model purpose/data class·risk 상한은 PLAN_70 Phase 5~7의 도구 등록에서 확정한다. 문서의 제안 이름만으로 호출하지 않는다.
 - 근무 확정은 기존 peo01 prepared decision·승인으로 연결한다. mon02는 기존 결정론 계산으로 재사용하고 mon02를 임의 agent graph run으로 바꾸지 않는다. 지원사업 실제 patrol/dossier는 기존 mon03 소유로 handoff한다.
 - 판단 기록의 `capability_ref`는 실제 producer/runtime이며, mgr01이면 `business_capability_ref`로 peo01/mon02/mon03의 업무 소유자를 별도 고정한다. private Intent와 Case의 업무 담당은 business ref를 사용한다. producer/run/version/feature/instruction/privacy/artifact의 검증은 실제 runtime ref로 유지하며 매니저 실행을 기존 업무 실행으로 위장하지 않는다. 기존 non-manager 기록은 business ref가 없으며 원래 의미·바이트를 보존한다.
 - 마진 human-only observation 저장은 관리자가 직접 행한 기록이다. mgr01이 사람을 사칭해 `/v1/finance/margin-observations`를 호출하거나 원가·판매 원천을 수정하지 않는다. 자동 조사의 기본은 읽기·계산·case 근거 준비다.
 
-ToolStrategy 구조화 출력·기존 runtime 예산·진행 제한을 유지한다. 새로운 무한 agent loop나 자체 JSON 파서를 만드는 근거로 사용하지 않는다. 새 사실에서 판단을 바꿀 수 있지만 현재 정책을 스스로 확대하거나 사람의 상충 요청을 임의로 해결하지 않는다.
+에이전트 루프는 Deep Agents(LangChain agent)가 소유하며, 자체 `while` 루프나 자체 JSON 파서를 만들지 않는다. 구조화 출력이 필요한 자리는 ToolStrategy를 쓴다. 루프는 run당 모델 호출 상한, 도구 호출 상한, 기존 runtime 예산, 반복 행동 감지로 제한하며, 상한에 닿으면 업무를 사람에게 넘긴다. 에이전트는 새 사실에서 판단을 바꿀 수 있지만 현재 정책을 스스로 확대하거나 사람의 상충 요청을 임의로 해결하지 않는다. 지시가 충돌하면 대화에서 점주에게 묻고 업무를 판단 대기로 둔다.
 
 ## 6. 권한·격리·승인·이견
 

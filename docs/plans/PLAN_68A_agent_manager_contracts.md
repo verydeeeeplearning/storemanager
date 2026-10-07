@@ -4,6 +4,8 @@
 
 2026-10-03 · 구현 착수 · 현재 증거는 [실행 대장](../release/plan68/implementation-status.json) 참조
 
+2026-10-07 개정 · §1.1.1~§1.1.3의 mgr01 실행 구조 조항을 [PLAN_70](PLAN_70_autonomous_manager_agent.md)이 대체한다. 개정 내용은 §1.1.1 머리의 개정 문단에 있다.
+
 ## 0. 범위와 해석
 
 이 문서는 [제품 설계 초안](../design/autonomous-manager-v1.md)의 지속 대화, 지속 책임, 실제 다음 확인, 검토된 개선을 기존 Store OS 실행 경계에 연결하는 백엔드 작업을 정의한다. `P68-K01`~`P68-K18`이 이 문서의 소유 범위다. 아래 **신규 파일·테이블·포트·API·테스트는 모두 제안**이며 현재 존재하거나 통과했다는 뜻이 아니다. 기존 코드 경로와 신규 제안 경로를 작업마다 분리한다.
@@ -80,6 +82,15 @@ LangGraph runtime·checkpoint·승인 resume, LangChain 구조화 출력 경계,
 도메인/포트는 stdlib와 `src.domain`만 사용한다. 신규 포트는 `src/domain/interfaces/ports/manager_agent.py`, `.../conversation.py`, `.../wakeup.py`, `.../improvement.py`, `.../voice.py`로 주제별 분리하고 `ports/__init__.py`에서 재수출한다. 파일명은 K01 검토에서 최소 응집도로 확정한다. repository의 pagination·CAS·tenant scope DTO, 모델 분류·음성 변환 DTO, 기존 run 생성 adapter의 결과 참조를 계약으로 정의한다. 프레임워크 graph/model/client 객체는 포트 안쪽에 넣지 않는다.
 
 ### 1.1.1 다음 행동 판단 계약 — 단순 분류·cron 이상의 최소 범위
+
+> **2026-10-07 개정([PLAN_70](PLAN_70_autonomous_manager_agent.md)).** §1.1.1~§1.1.3의 다음 조항은 PLAN_70과 [자율형 매니저 에이전트 설계](../design/autonomous-manager-agent-design-20261007.md)로 대체한다.
+>
+> - 첫째, '새 `while` 실행 루프·자체 parser·두 번째 orchestrator를 만들지 않는다' 가운데 orchestrator 조항은 mgr01에 적용하지 않는다. mgr01은 레포에 이미 있는 Deep Agents 경로에서 에이전트 1개로 실행한다. 자체 `while` 루프와 자체 parser를 만들지 않는다는 조항은 그대로 유지한다.
+> - 둘째, 'mgr01은 외부 효과 도구를 갖지 않으며 candidate만 저장한다'는 'mgr01은 외부 효과 도구를 갖지 않으며, 허용된 쓰기 도구(답변, 업무 초안 제안, 다음 확인 예약, 결과 기록·완료, 인계, 직원 연락 준비)만 호출한다'로 바꾼다. 직원 연락 준비 도구는 준비본과 승인 요청을 만들 뿐 발송하지 않는다.
+> - 셋째, `ManagerNextAction` typed 결정값과 §1.1.3의 결정 원장(`ManagerDecisionRepository`, head CAS, dispatch 링크)은 새 구조에서 쓰지 않으며 PLAN_70 Phase 8에서 제거한다. 결정 원장이 함께 확인하던 현재 권한과 중지 상태는 도구 사전 조건과 실행 확인 middleware가 확인한다.
+> - 넷째, 허용 행동의 종류(관측, 조회, 계산, 누락 입력 요청, 제안, 대기, 재확인, 인계, 근거 있는 완료)와 '모델이 인가·산술·실제 효과·완료 권위를 대체하지 않는다'는 원칙은 유지한다. 반복 제안을 보류·인계하는 규칙과 사람 지시의 충돌을 모델이 해소하지 못한다는 규칙도 유지한다.
+>
+> PLAN_70의 해당 Phase가 끝나기 전까지는 기존 경로가 동작하므로, 아래 본문의 현재 사실 기술은 고치지 않는다.
 
 `ManagerNextAction`은 **신규 제안하는 typed 결정값**이다. 초기 맡김(K04)과 새 사실/재개(K08)에 같은 계약을 쓴다. 입력은 목표·완료조건 ref, 현재 Case/책임 version, 확인된 관측·출처·신선도, 직원 응답 제약, 기존 계획·실행 결과, 현재 정책, 지원 capability/tool catalog, 남은 turn/cost/time budget이다. output은 `basis_refs`, `basis_versions`, `action_kind`, `capability_ref`, `tool_name?`, typed arguments, `expected_result`, `missing_inputs`, `wait_condition?`, `next_check_candidate?`, `reason_code`, `confidence_basis`, `supersedes_plan_ref?`를 갖는다.
 
