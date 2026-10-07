@@ -1,87 +1,16 @@
-"""Vendor-neutral recurring charge result classification (PLAN_66 BIL-03).
+"""Recurring charge gateway adapter for the Toss billing API (PLAN_66 BIL-03).
 
-The provider-specific transport is intentionally not selected here.  The
-adapter accepts only an opaque amount reference until BIL-04 fixes price/tax
-policy and a provider contract is approved.
+2026-10-07 PLAN_70 B6d: the vendor-neutral layer that used to sit above this adapter
+(`TransportRecurringChargeGateway`, `classify_charge_result` and their transport types) was
+only built by its own tests and was removed. The adapter below is the one the recurring billing
+worker (`scripts/workers/run_recurring_billing.py`) constructs.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Literal, Protocol
 from urllib.parse import quote
 
 from src.domain.interfaces.ports import ChargeOutcome, PaymentChargeResult
-
-ChargeTransportStatus = Literal["succeeded", "declined", "unknown"]
-
-
-@dataclass(frozen=True)
-class ChargeTransportResult:
-    """Minimal provider transport result; raw response bodies stay at the edge."""
-
-    status: ChargeTransportStatus
-    provider_ref: str | None = None
-    decline_code: str | None = None
-
-
-class RecurringChargeTransport(Protocol):
-    def charge(self, **kwargs: str) -> ChargeTransportResult: ...
-
-    def query_charge(self, **kwargs: str) -> ChargeTransportResult: ...
-
-
-def classify_charge_result(
-    result: ChargeTransportResult | Mapping[str, object],
-) -> PaymentChargeResult:
-    """Map provider vocabulary to the three safe Store OS outcomes.
-
-    Success without a transaction reference is UNKNOWN: the local ledger cannot
-    claim that a charge happened without a durable provider identity.
-    """
-
-    status = result.status if isinstance(result, ChargeTransportResult) else result.get("status")
-    provider_ref = (
-        result.provider_ref
-        if isinstance(result, ChargeTransportResult)
-        else result.get("provider_ref")
-    )
-    decline_code = (
-        result.decline_code
-        if isinstance(result, ChargeTransportResult)
-        else result.get("decline_code")
-    )
-    normalized = str(status or "").strip().lower()
-    ref = provider_ref.strip() if isinstance(provider_ref, str) else None
-    if ref == "":
-        ref = None
-    if normalized == "succeeded" and ref:
-        return PaymentChargeResult(outcome=ChargeOutcome.SUCCEEDED, provider_ref=ref)
-    if normalized == "declined":
-        code = decline_code.strip() if isinstance(decline_code, str) else ""
-        return PaymentChargeResult(
-            outcome=ChargeOutcome.DECLINED,
-            decline_reason=code or "declined",
-        )
-    return PaymentChargeResult(
-        outcome=ChargeOutcome.UNKNOWN,
-        provider_ref=ref,
-        decline_reason="missing_provider_ref" if normalized == "succeeded" else "provider_unknown",
-    )
-
-
-class TransportRecurringChargeGateway:
-    """Small adapter that keeps raw provider transport outside the ledger."""
-
-    def __init__(self, transport: RecurringChargeTransport) -> None:
-        self._transport = transport
-
-    def charge(self, **kwargs: str) -> PaymentChargeResult:
-        return classify_charge_result(self._transport.charge(**kwargs))
-
-    def query_charge(self, **kwargs: str) -> PaymentChargeResult:
-        return classify_charge_result(self._transport.query_charge(**kwargs))
 
 
 class TossRecurringChargeGateway:
