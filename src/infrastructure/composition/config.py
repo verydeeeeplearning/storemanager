@@ -16,7 +16,6 @@ import os
 from collections.abc import Callable, MutableMapping, Sequence
 from typing import TYPE_CHECKING, Any, Final, cast
 
-from src.infrastructure.app_env import app_env as canonical_app_env
 from src.infrastructure.app_env import env_float, env_int, env_text
 from src.infrastructure.app_env import is_prod as canonical_is_prod
 
@@ -280,11 +279,6 @@ def _run_tenants(
         completed.extend(report.completed)
         dispatched += report.dispatched
     return advanced, completed, dispatched, errors
-
-
-def _app_env() -> str:
-    # 정본 위임 — APP_ENV 판정은 src.infrastructure.app_env 단일 출처(스크립트와 공유).
-    return canonical_app_env()
 
 
 def _is_prod() -> bool:

@@ -2171,15 +2171,6 @@ def build_bizinfo_egress_policy() -> Any:
     return _single_host_egress_policy(host=BIZINFO_HOST, label="bizinfo")
 
 
-class _MissingSensor:
-    """Registry drift must fail instead of turning a required capability into a no-op."""
-
-    def observe(self, identity: Any, scope: Any) -> Any:
-        raise RuntimeError(
-            f"capability sensor is not bound for run {getattr(identity, 'run_id', 'unknown')}"
-        )
-
-
 def _tool_receipt_key() -> bytes:
     """Stable cross-process HMAC key for stateless tool authorization receipts."""
     import base64
@@ -2308,15 +2299,6 @@ def build_sandbox_tool_executor_from_env(
     return SandboxToolExecutor(cast(Any, sandbox_runtime), profiles, gateway)
 
 
-@dataclass(frozen=True)
-class _TenantCapabilityRuntime:
-    driver: Any
-    service: Any
-    sensor_resolver: Any
-    run_store: Any
-    policy_provider: Any
-
-
 def _checkpointer_ready(dsn: str | None) -> bool:
     if not dsn:
         return False
@@ -2381,131 +2363,6 @@ def _trace_sink_configured(counts: Any | None = None) -> bool:
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     accepted = otlp_endpoint_accepted(endpoint) if endpoint else False
     return trace_sink_state(accepted=accepted, counts=counts) in READY_TRACE_SINK_STATES
-
-
-def _outbox_dispatcher_configured() -> bool:
-    """Readiness contract for the concrete signed HTTPS outbox relay."""
-
-    from urllib.parse import urlsplit
-
-    if os.environ.get("TICK_OUTBOX_DISPATCHER", "").strip().lower() != "http":
-        return False
-    endpoint = os.environ.get("OUTBOX_DISPATCH_ENDPOINT", "").strip()
-    parsed = urlsplit(endpoint)
-    if (
-        parsed.scheme != "https"
-        or not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
-    ):
-        return False
-    try:
-        config._required_secret_bytes("OUTBOX_DISPATCH_HMAC_KEY")
-    except RuntimeError:
-        return False
-    return True
-
-
-def _object_storage_configured() -> bool:
-    """스토리지 어댑터가 설 수 있는가 — **공급자를 묻지 않는다** (PLAN_63 D63-04).
-
-    🔴 이 판단이 종전에는 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` **두 이름으로** 적혀
-    있었다. 그래서 GCS 어댑터가 생긴 뒤에도 MCP 는 Supabase 자격증명을 계속 요구했고,
-    그 요구는 *"스토리지가 없다"* 가 아니라 *"MCP 가 꺼져 있다"* 로 보였다.
-    `build_storage_adapter` 가 고르는 순서와 **같은 조건**을 여기서 읽는다.
-    """
-    if os.environ.get("GCS_STORAGE_BUCKET"):
-        return True
-    return bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
-
-
-def _mcp_runtime_configured() -> bool:
-    return all(
-        (
-            os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"},
-            bool(os.environ.get("MCP_MANIFEST_JSON")),
-            bool(os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")),
-            _object_storage_configured(),
-        )
-    )
-
-
-def _sandbox_runtime_configured() -> bool:
-    from urllib.parse import urlsplit
-
-    if os.environ.get("SANDBOX_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return False
-    endpoint = os.environ.get("SANDBOX_CONTROL_ENDPOINT", "").strip()
-    parsed = urlsplit(endpoint)
-    if parsed.scheme != "https" or not parsed.hostname:
-        return False
-    if not (
-        os.environ.get("SANDBOX_CONTROL_CREDENTIAL_REF")
-        and os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")
-    ):
-        return False
-    try:
-        networks = json.loads(os.environ["SANDBOX_ALLOWED_NETWORK_HOSTS_JSON"])
-        secrets = json.loads(os.environ["SANDBOX_ALLOWED_SECRET_REFS_JSON"])
-        profiles = json.loads(os.environ["SANDBOX_EXECUTION_PROFILES_JSON"])
-    except (KeyError, json.JSONDecodeError):
-        return False
-    if (
-        not isinstance(networks, list)
-        or any(not isinstance(value, str) for value in networks)
-        or not isinstance(secrets, list)
-        or any(not isinstance(value, str) for value in secrets)
-        or not isinstance(profiles, dict)
-        or not profiles
-    ):
-        return False
-    network_allowlist = set(networks)
-    secret_allowlist = set(secrets)
-    for profile_name, profile in profiles.items():
-        if (
-            not isinstance(profile_name, str)
-            or not isinstance(profile, dict)
-            or set(profile)
-            != {
-                "image_ref",
-                "allowed_capabilities",
-                "network_allowlist",
-                "credential_refs",
-                "limits",
-            }
-        ):
-            return False
-        capabilities = profile.get("allowed_capabilities")
-        profile_networks = profile.get("network_allowlist", [])
-        profile_secrets = profile.get("credential_refs", [])
-        limits = profile.get("limits")
-        if (
-            not isinstance(profile.get("image_ref"), str)
-            or not isinstance(capabilities, list)
-            or not capabilities
-            or any(not isinstance(value, str) for value in capabilities)
-            or not isinstance(profile_networks, list)
-            or any(not isinstance(value, str) for value in profile_networks)
-            or not set(profile_networks).issubset(network_allowlist)
-            or not isinstance(profile_secrets, list)
-            or any(not isinstance(value, str) for value in profile_secrets)
-            or not set(profile_secrets).issubset(secret_allowlist)
-            or not isinstance(limits, dict)
-            or set(limits)
-            != {
-                "cpu_millis",
-                "memory_mb",
-                "max_processes",
-                "timeout_ms",
-                "max_output_bytes",
-                "max_artifact_bytes",
-            }
-            or any(type(value) is not int for value in limits.values())
-        ):
-            return False
-    return True
 
 
 def build_tick_auth_secret() -> str | None:

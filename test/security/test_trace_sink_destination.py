@@ -13,8 +13,9 @@
 즉 국외이전 경계가 **env 파일 오타 하나 거리**에 있었다. 그리고 이 플랜은 그 파이프로
 나가는 정보를 3종 → 12종 이상으로 늘린다. 관을 넓히기 전에 목적지를 고정한다.
 
-🔑 같은 검증 패턴이 레포에 이미 있다 — `_outbox_dispatcher_configured`
-(`composition.py:1916-1932`)가 scheme·credential·query 를 본다. 그 모양을 따른다.
+🔑 같은 검증 패턴이 레포에 있었다 — `_outbox_dispatcher_configured`
+(`composition.py:1916-1932`, 2026-10-07 PLAN_70 B2 에서 삭제)가
+scheme·credential·query 를 봤다. 그 모양을 따른다.
 """
 
 from __future__ import annotations

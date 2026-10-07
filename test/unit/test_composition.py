@@ -9,7 +9,6 @@ from src.infrastructure.composition import (
     _checkpointer_ready,
     _outer_run_timing_from_env,
     _postgres_reachable,
-    _sandbox_runtime_configured,
     build_active_runtime_tracer,
     build_authorized_tick_dispatcher,
     build_eval_promotion_service,
@@ -394,41 +393,6 @@ def test_prod_requires_explicit_mcp_and_remote_sandbox(
         build_secure_mcp_runtime_from_env()
     with pytest.raises(RuntimeError, match="SANDBOX_ENABLED"):
         build_remote_sandbox_from_env()
-
-
-def test_sandbox_readiness_requires_profiles_within_reviewed_allowlists(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("SANDBOX_ENABLED", "true")
-    monkeypatch.setenv("SANDBOX_CONTROL_ENDPOINT", "https://sandbox.internal")
-    monkeypatch.setenv("SANDBOX_CONTROL_CREDENTIAL_REF", "cred://sandbox/control")
-    monkeypatch.setenv("STOREOS_SCOPED_CREDENTIALS_JSON", '{"tenant-a": {}}')
-    monkeypatch.setenv("SANDBOX_ALLOWED_NETWORK_HOSTS_JSON", '["api.example"]')
-    monkeypatch.setenv("SANDBOX_ALLOWED_SECRET_REFS_JSON", '["cred://tool"]')
-    monkeypatch.setenv(
-        "SANDBOX_EXECUTION_PROFILES_JSON",
-        '{"reviewed":{"image_ref":"registry.example/runner@sha256:'
-        + "a" * 64
-        + '","allowed_capabilities":["mon03"],'
-        '"network_allowlist":["api.example"],"credential_refs":["cred://tool"],'
-        '"limits":{"cpu_millis":1000,"memory_mb":512,"max_processes":8,'
-        '"timeout_ms":10000,"max_output_bytes":65536,'
-        '"max_artifact_bytes":1048576}}}',
-    )
-
-    assert _sandbox_runtime_configured() is True
-
-    monkeypatch.setenv(
-        "SANDBOX_EXECUTION_PROFILES_JSON",
-        '{"reviewed":{"image_ref":"registry.example/runner@sha256:'
-        + "a" * 64
-        + '","allowed_capabilities":["mon03"],'
-        '"network_allowlist":["attacker.example"],"credential_refs":[],'
-        '"limits":{"cpu_millis":1000,"memory_mb":512,"max_processes":8,'
-        '"timeout_ms":10000,"max_output_bytes":65536,'
-        '"max_artifact_bytes":1048576}}}',
-    )
-    assert _sandbox_runtime_configured() is False
 
 
 def test_authorized_tick_dispatcher_owns_the_composed_sandbox_executor(

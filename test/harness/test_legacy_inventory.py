@@ -190,8 +190,6 @@ SUPABASE_SURFACES: dict[str, str] = {
     # 조립과 게이트는 위 결정을 따라간다. 스스로 정하지 않는다.
     "src/infrastructure/composition/parts.py": "rewire",
     "src/infrastructure/composition/runtime.py": "rewire",
-    # 패키지의 재수출 목록이다. 위 둘에서 이름이 사라지면 여기도 함께 지워야 한다.
-    "src/infrastructure/composition/__init__.py": "rewire",
     "src/domain/services/release_gates.py": "rewire",
     # 아래는 주석·docstring 의 언급뿐이다. 런타임 의존이 아니다.
     "src/domain/interfaces/ports/onboarding.py": "mention",

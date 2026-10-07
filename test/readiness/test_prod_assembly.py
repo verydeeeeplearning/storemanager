@@ -255,7 +255,8 @@ def _app_on_identity_platform():
     # 🔒 세 이름을 **지우고** 잰다. 남겨 두면 새 배선이 아니라 옛 배선이 통과시킨 것을 보게
     #    되고, 그러면 *"Supabase 시크릿 3개가 더는 부팅을 막지 않는다"* 가 거짓이 된다.
     # ⚠️ `GCS_STORAGE_BUCKET` 을 함께 넣는다. MCP 조립은 **스토리지가 설 수 있는가**를
-    #    묻는데(`_object_storage_configured`), Supabase 를 지우면 그 자리도 함께 빈다.
+    #    묻는데(`_object_storage_configured`, 2026-10-07 PLAN_70 B2 에서 삭제),
+    #    Supabase 를 지우면 그 자리도 함께 빈다.
     import os
     for name in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
         os.environ.pop(name, None)
