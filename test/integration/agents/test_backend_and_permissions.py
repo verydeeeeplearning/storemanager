@@ -153,7 +153,7 @@ class TestRoutingAndIsolation:
             [
                 tool_call_message(
                     "write_file",
-                    {"file_path": f"{paths.SCRATCH_PREFIX}tmp.md", "content": "중간산출"},
+                    {"file_path": "/scratch/tmp.md", "content": "중간산출"},
                 ),
                 final_message(),
             ],

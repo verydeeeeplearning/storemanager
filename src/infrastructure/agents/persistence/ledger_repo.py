@@ -136,11 +136,6 @@ def read_entries(store: BaseStore, store_id: StoreId) -> Iterator[Mapping[str, A
     return _read_records(store, store_id, KIND_DISPOSITION)
 
 
-def read_deliveries(store: BaseStore, store_id: StoreId) -> Iterator[Mapping[str, Any]]:
-    """배송 레코드만 훑는다. 케이스가 실제로 알림을 받았는지의 근거."""
-    return _read_records(store, store_id, KIND_DELIVERY)
-
-
 class StoreSignalBudget:
     """`SignalBudgetPort` 구현. 그날 실제로 나간 알림 수를 원장에서 센다.
 

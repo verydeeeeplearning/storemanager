@@ -28,7 +28,7 @@ class TestSplitRoute:
     def test_unrouted_path_raises_instead_of_guessing(self) -> None:
         # /scratch/ 는 default 백엔드가 받는다 — 스토어 키가 아니다.
         with pytest.raises(ValueError, match="라우트에 속하지 않는"):
-            paths.split_route(paths.SCRATCH_PREFIX)
+            paths.split_route("/scratch/")
 
     def test_relative_path_raises(self) -> None:
         with pytest.raises(ValueError, match="라우트에 속하지 않는"):

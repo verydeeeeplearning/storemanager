@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from src.domain.agents.errors import ActorScopeViolationError, TenantScopeViolationError
+from src.domain.agents.errors import TenantScopeViolationError
 from src.domain.agents.value_objects.actor import Actor
 from src.domain.agents.value_objects.ids import StoreId
 
@@ -56,31 +56,3 @@ def resolve_store_id(runtime: Any) -> StoreId:
 
     # 문자열로 들어와도 값 객체 불변식을 다시 통과시킨다.
     return store_id if isinstance(store_id, StoreId) else StoreId(str(store_id))
-
-
-def resolve_actor(runtime: Any) -> Actor:
-    """런타임 컨텍스트에서 행위자를 꺼낸다.
-
-    집행·승인 경계를 판단하려면 "누가 시켰는가"가 있어야 한다. 없이 진행하면
-    주체 없는 집행이 되므로, `resolve_store_id`와 같은 방식으로 명시적으로 실패한다.
-
-    Raises:
-        ActorScopeViolationError: 런타임·컨텍스트·actor 중 하나라도 없을 때.
-    """
-    if runtime is None:
-        msg = (
-            "런타임 컨텍스트 없이 행위자를 요구했습니다. 그래프 실행 컨텍스트 안에서만 호출하세요."
-        )
-        raise ActorScopeViolationError(msg)
-
-    context = getattr(runtime, "context", None)
-    if context is None:
-        msg = "런타임에 context가 없습니다. context_schema=StoreOsContext로 조립하세요."
-        raise ActorScopeViolationError(msg)
-
-    actor = getattr(context, "actor", None)
-    if not isinstance(actor, Actor):
-        msg = f"컨텍스트에 actor가 없습니다: {context!r}. 집행·승인 경로는 행위자를 요구합니다."
-        raise ActorScopeViolationError(msg)
-
-    return actor

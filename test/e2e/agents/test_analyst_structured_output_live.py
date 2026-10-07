@@ -63,7 +63,7 @@ from langgraph.store.memory import InMemoryStore
 from src.domain.agents.value_objects.ids import StoreId
 from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.context import StoreOsContext
-from src.infrastructure.agents.mappers import parse_judgment_response
+from src.infrastructure.agents.mappers import parse_candidate_args
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
 from src.infrastructure.agents.subagents.analyst import build_analyst
 from src.infrastructure.composition import build_model_gateway
@@ -152,8 +152,11 @@ def test_the_production_analyst_assembly_honours_the_judgment_schema() -> None:
         "게이트웨이 경로(ToolStrategy)는 C2에서 동작이 확인됐으므로, "
         "이 실패는 스키마·프롬프트·수렴 쪽을 봐야 합니다."
     )
-    # 매퍼를 통과하면 계약이 지켜진 것이다.
-    parse_judgment_response(structured)
+    # 후보 한 건씩 매퍼(운영 경로 `parse_candidate_args`)를 통과하면 계약이 지켜진 것이다.
+    candidates = structured["candidates"]
+    assert isinstance(candidates, list), f"candidates는 배열이어야 합니다: {candidates!r}"
+    for candidate in candidates:
+        parse_candidate_args(candidate)
 
 
 def test_the_analyst_spec_carries_the_gateway_model_not_a_raw_string() -> None:

@@ -44,12 +44,6 @@ DEFAULT_MAX_MODEL_CALLS = 400
 🔒 그래도 유한하게 둔다 — 이것과 `max_no_progress_turns`가 예산을 푼 뒤 남은 유일한
    runaway 제동이다."""
 
-DEFAULT_RECURSION_LIMIT = 1_000
-"""LangGraph 그래프 스텝 상한(invoke 설정). ModelCallBudget과 겹으로 막는다.
-
-`max_model_calls`보다 커야 한다 — 한 모델 호출이 여러 그래프 스텝을 쓰므로, 이쪽이
-작으면 모델 예산이 남았는데 그래프가 먼저 죽는다(그러면 원인이 예산으로 잘못 읽힌다)."""
-
 
 def online_middleware(
     container: Container, *, max_model_calls: int = DEFAULT_MAX_MODEL_CALLS
@@ -63,34 +57,6 @@ def online_middleware(
         ModelCallBudget(max_model_calls=max_model_calls),
         IdentityOutputGuard(),
     ]
-
-
-def build_online_agent(
-    container: Container,
-    *,
-    model: str | BaseChatModel,
-    subagents: Sequence[SubAgent] | None = None,
-    max_model_calls: int = DEFAULT_MAX_MODEL_CALLS,
-) -> CompiledStateGraph[Any, Any, Any]:
-    """온라인 에이전트를 조립한다. 매장 스코프는 invoke 시 `StoreOsContext`로 준다.
-
-    recursion_limit은 invoke 설정이므로 `online_run_config`로 함께 준다.
-    """
-    return create_deep_agent(
-        model=model,
-        tools=container.online_tools,
-        subagents=list(subagents or []),
-        middleware=online_middleware(container, max_model_calls=max_model_calls),
-        backend=container.backend,
-        permissions=container.permissions,
-        context_schema=StoreOsContext,
-        store=container.store,
-    )
-
-
-def online_run_config(recursion_limit: int = DEFAULT_RECURSION_LIMIT) -> dict[str, Any]:
-    """invoke에 넘길 설정. recursion_limit으로 그래프 스텝 폭주를 막는다."""
-    return {"recursion_limit": recursion_limit}
 
 
 # HITL은 집행 툴(execute)에만 건다. emit_signal은 ReviewGate가 이미 게이트하므로

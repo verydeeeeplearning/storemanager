@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from typing import Final
 
-SCRATCH_PREFIX: Final = "/scratch/"
 STORE_PREFIX: Final = "/store/"
 LEDGER_PREFIX: Final = "/ledger/"
 SHARED_PREFIX: Final = "/shared/"
