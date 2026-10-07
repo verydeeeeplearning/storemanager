@@ -139,7 +139,6 @@ _PACKAGE_MARKERS = {
     "src.domain.agents.interfaces.__init__": "패키지 표식",
     "src.domain.agents.value_objects.__init__": "패키지 표식",
     "src.application.agents.__init__": "패키지 표식",
-    "src.application.agents.dtos.__init__": "패키지 표식",
     "src.application.agents.services.__init__": "패키지 표식",
     "src.application.agents.use_cases.__init__": "패키지 표식",
     "src.infrastructure.agents.__init__": "패키지 표식",
