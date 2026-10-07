@@ -102,8 +102,12 @@ def _contributors() -> dict[str, int]:
 # 2026-10-06: exact owning AST scanner measured 214files/846functions.
 # Measurement under docs/release/plan68/evidence/contact-runtime-stage-20261006:
 # metadata-repair/security-scope-measurement.json
-_BASELINE_FILE_COUNT: Final = 214
-_BASELINE_TEST_COUNT: Final = 846
+# 2026-10-08 PLAN_70 Phase 2: `_contributors()` 재실측 228파일/956함수.
+# Phase 1 시작(79001c46)의 실측은 233파일/978함수였다. 그 사이 대상 코드와 함께 지운
+# 보안 표시 시험(사용자 결정 P2-Q1, 이름은 각 삭제 커밋 본문에 있다)과 새로 더한
+# 보안 시험(C7a `RunContextResolver` 경로의 불변식 등)을 반영한 값이다.
+_BASELINE_FILE_COUNT: Final = 228
+_BASELINE_TEST_COUNT: Final = 956
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의
