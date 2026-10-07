@@ -1112,25 +1112,6 @@ def create_incident_router(
         except Exception as exc:
             translate(exc)
 
-    @router.post("/v1/incidents/{incident_id}/assign", response_model=IncidentMutationDTO)
-    def assign_owner(
-        incident_id: UUID,
-        request: Request,
-        store_id: Annotated[UUID, Query(alias="storeId")],
-        body: AcknowledgeBody,
-    ) -> IncidentMutationDTO:
-        """Assign the authenticated manager while preserving the acknowledge contract."""
-
-        try:
-            return configured().acknowledge(
-                identity(request),
-                store_id=str(store_id),
-                incident_id=str(incident_id),
-                body=body,
-            )
-        except Exception as exc:
-            translate(exc)
-
     @router.post(
         "/v1/incidents/{incident_id}/steps/{step_code}/complete",
         response_model=IncidentMutationDTO,
@@ -1166,23 +1147,6 @@ def create_incident_router(
         try:
             return configured().attest_closure(
                 identity(request), store_id=str(store_id), incident_id=str(incident_id), body=body
-            )
-        except Exception as exc:
-            translate(exc)
-
-    @router.post("/v1/incidents/{incident_id}/close", response_model=IncidentMutationDTO)
-    def close_with_attestation(
-        incident_id: UUID,
-        request: Request,
-        store_id: Annotated[UUID, Query(alias="storeId")],
-        body: ClosureAttestationBody,
-    ) -> IncidentMutationDTO:
-        try:
-            return configured().attest_closure(
-                identity(request),
-                store_id=str(store_id),
-                incident_id=str(incident_id),
-                body=body,
             )
         except Exception as exc:
             translate(exc)

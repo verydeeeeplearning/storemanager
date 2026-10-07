@@ -38,11 +38,13 @@ def test_incident_router_exposes_only_bounded_local_lifecycle():
     assert set(paths[incident]) == {"get"}
     assert set(paths[f"{incident}/facts"]) == {"post"}
     assert set(paths[f"{incident}/acknowledge"]) == {"post"}
-    assert set(paths[f"{incident}/assign"]) == {"post"}
     assert set(paths[f"{incident}/steps/{{step_code}}/complete"]) == {"post"}
     assert set(paths[f"{incident}/manual-attestations"]) == {"post"}
-    assert set(paths[f"{incident}/close"]) == {"post"}
     assert set(paths[f"{incident}/reopen"]) == {"post"}
+    # PLAN_70 Phase 2: `assign`·`close` 는 `acknowledge`·`manual-attestations` 와 같은 서비스
+    # 메서드를 부르는 별칭이었고 호출처가 없어 지웠다. 다시 만들면 여기서 빨개진다.
+    assert f"{incident}/assign" not in paths
+    assert f"{incident}/close" not in paths
     assert set(paths[f"{incident}/take-over"]) == {"post"}
     assert set(paths[f"{incident}/approval-request"]) == {"post"}
     assert set(paths["/v1/runbooks/{runbook_id}/versions/{version}"]) == {"get"}

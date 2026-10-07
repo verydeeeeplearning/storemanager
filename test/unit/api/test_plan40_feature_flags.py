@@ -68,7 +68,7 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
         ("POST", "/v1/inventory/snapshots"): "F07_ORDER_PROPOSALS",
         ("GET", "/v1/inventory/status"): "F07_ORDER_PROPOSALS",
         ("POST", "/v1/customer-cases"): "F08_CUSTOMER_CASES",
-        ("POST", "/v1/incidents/i-1/close"): "F09_INCIDENTS",
+        ("POST", "/v1/incidents/i-1/manual-attestations"): "F09_INCIDENTS",
         ("POST", "/v1/growth/campaign-opportunities/o-1/plans"): ("F10_CAMPAIGN_OPPORTUNITIES"),
         ("POST", "/v1/growth/campaigns/c-1/manual-result-attestations"): (
             "F10_CAMPAIGN_OPPORTUNITIES"
