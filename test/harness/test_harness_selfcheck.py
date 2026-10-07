@@ -40,11 +40,11 @@ def test_contracts_import():
         assert hasattr(ports, name), f"포트 누락: {name}"
 
 
-def test_fixtures_wire(make_actor, fake_state_repo, fake_approval_gate, tenant_a):
+def test_fixtures_wire(make_actor, fake_approval_gate):
     """conftest 픽스처가 동작한다."""
-    actor = make_actor(role="tenant", tenant_id=tenant_a)
+    actor = make_actor(role="tenant", tenant_id="tenant-a")
     assert actor.role == "tenant"
-    assert isinstance(fake_state_repo, InMemoryStateRepository)
+    assert actor.tenant_id == "tenant-a"
     assert isinstance(fake_approval_gate, InMemoryApprovalGate)
 
 
@@ -73,8 +73,9 @@ def test_approval_requires_admin_role():
         gate.approve(req, staff)
 
 
-def test_tenant_isolation_invariant(tenant_a, tenant_b):
+def test_tenant_isolation_invariant():
     """테넌트 A 스코프는 B의 행을 보지 못하고, B로 삽입할 수 없다 (SPEC §7.2)."""
+    tenant_a, tenant_b = "tenant-a", "tenant-b"
     repo = InMemoryStateRepository()
     scope_a = FakeTenantScope(tenant_id=tenant_a)
     scope_b = FakeTenantScope(tenant_id=tenant_b)

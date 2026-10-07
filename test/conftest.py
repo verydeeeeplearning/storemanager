@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from test.fakes import FakeActor, InMemoryApprovalGate, InMemoryStateRepository
+from test.fakes import FakeActor, InMemoryApprovalGate
 
 # ───────────────────────── Phase 2 State Plane (Postgres/RLS) DB fixtures ─────────────────────────
 # 로컬 Postgres(Docker) 대상. 미가용 시 graceful skip — DB 없는 CI/머신에서도 나머지 suite는 green.
@@ -755,16 +755,6 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture
-def tenant_a() -> str:
-    return "tenant-a"
-
-
-@pytest.fixture
-def tenant_b() -> str:
-    return "tenant-b"
-
-
-@pytest.fixture
 def make_actor() -> Callable[..., FakeActor]:
     def _make_actor(
         *,
@@ -776,11 +766,6 @@ def make_actor() -> Callable[..., FakeActor]:
         return FakeActor(id=actor_id, role=role, tenant_id=tenant_id, store_scope=store_scope)
 
     return _make_actor
-
-
-@pytest.fixture
-def fake_state_repo() -> InMemoryStateRepository:
-    return InMemoryStateRepository()
 
 
 @pytest.fixture
