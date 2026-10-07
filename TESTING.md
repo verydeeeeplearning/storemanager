@@ -499,7 +499,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 
 | Capability | 단위/통합 | 루프(E2E) |
 |---|---|---|
-| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,notify,distribute}.py` · 실PG `test/integration/test_exe01_real_repo.py` | `test/e2e/test_exe01_loop.py` |
+| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,distribute}.py` · 실PG `test/integration/test_exe01_real_repo.py` | — |
 | MON-03 (PLAN_04) | `test/unit/mon/test_grant_match.py` · `test/integration/test_grant_{ingest,draft,deadline}.py` · `test/security/test_no_auto_submit.py` · 실PG `test/integration/test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated) | `test/e2e/test_mon03_loop.py` |
 | PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · 실PG `test/integration/test_peo01_real_repo.py` | `test/e2e/test_peo01_loop.py` |
 | MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` (루프·use case 시험은 PLAN_70 Phase 2에서 제거) | — |

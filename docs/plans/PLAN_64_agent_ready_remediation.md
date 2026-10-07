@@ -291,7 +291,7 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 | 성질 | 건수 |
 |---|---|
 | 제품 API 가 같은 도메인 서비스를 **이미 직접 부른다** | 5 (`compute_margin`·`ingest_sales`·`suggest_parking_reserve`·`flag_revised_standards`·`notify_deadline`) | (이 중 `compute_margin`·`ingest_sales`·`suggest_parking_reserve` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
-| 자기 도메인 서비스를 소유하고 아무도 안 부른다 | 4 (`draft_declaration_from_document`·`grade_manual_check`·`notify_payment_obligation`·`run_labor_eligibility`) |
+| 자기 도메인 서비스를 소유하고 아무도 안 부른다 | 4 (`draft_declaration_from_document`·`grade_manual_check`·`notify_payment_obligation`·`run_labor_eligibility`) | (이 중 `grade_manual_check` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | 도메인 서비스 의존이 없다 | 12 |
 
 첫 줄이 문제다. 예를 들어 `compute_margin` 은 `StateRepository.query("menu_costs"/"sales")`
@@ -315,13 +315,13 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 
 | use case | 확인 결과 |
 |---|---|
-| `grade_manual_check` | 🔴 **①로 옮김.** `judge_against_standard._escalate` 가 이미 에스컬레이션을 소유하고, 그 주석이 *"M1 을 이중으로 올리면 알림이 두 번 간다"* 고 못박는다. 배선은 소비자 선택이 아니라 **이중 알림 생성**이다 |
+| `grade_manual_check` | 🔴 **①로 옮김.** `judge_against_standard._escalate` 가 이미 에스컬레이션을 소유하고, 그 주석이 *"M1 을 이중으로 올리면 알림이 두 번 간다"* 고 못박는다. 배선은 소비자 선택이 아니라 **이중 알림 생성**이다 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | `notify_deadline` | ✅ 제자리. `api/grants.py` 는 잔여일을 **표시**하고, use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다 |
 | `improve_scheduling` | ✅ 제자리. 라우터는 초안을 읽고 확정할 뿐이고, use case 는 telemetry 로 **규칙 개선을 제안**한다 |
-| `notify_missing` | ✅ 제자리. 마감 cron 이 미수신을 찾아 알린다. 라우터들은 알림 **환경설정**을 다룬다 |
+| `notify_missing` | ✅ 제자리. 마감 cron 이 미수신을 찾아 알린다. 라우터들은 알림 **환경설정**을 다룬다 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | `flag_revised_standards` | ✅ 제자리. 이름이 겹치는 `api/standards.py` 는 `GET /v1/standards` **읽기 하나뿐**이고 개정→재승인 경로가 없다 |
 | `distribute_manual` | ✅ 제자리. `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은 *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를 import 하지 않는다 — 이름만 겹치는 다른 개념이다 |
-| `detect_repeat_miss` · `improve_matching` | ✅ 제자리. 둘 다 telemetry → 제안을 만드는 Learn 루프인데 `src/infrastructure/runtime/` 에 **Learn 루프를 도는 것이 없다**(`automation_scheduler`·`tick` 은 있다). automation 으로 걸지 라우트로 열지가 남은 갈래다 |
+| `detect_repeat_miss` · `improve_matching` | ✅ 제자리. 둘 다 telemetry → 제안을 만드는 Learn 루프인데 `src/infrastructure/runtime/` 에 **Learn 루프를 도는 것이 없다**(`automation_scheduler`·`tick` 은 있다). automation 으로 걸지 라우트로 열지가 남은 갈래다 | (이 중 `detect_repeat_miss` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 분류는 ①8 · ②5 · ③1 · ④7 이 됐다(합 21 불변). 즉 **사용자 판정이 필요한 것은 21건이
 아니라 그보다 적다** - ①에 든 여덟은 판정이 *"배선할까"* 가 아니라 *"도는 경로를 갈아

@@ -626,7 +626,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-unwired-1] 제품 API 가 같은 판정을 다른 경로로 하는 use case 8건이 도달 불가로 남는다**
   - 사업 판단 · 판정 8건 · 배선 포함 4~8일
-  - 남은 것: `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`register_staff`·`confirm_schedule`·`grade_manual_check`·`ingest_sales` 여덟은 `src/` 안의 어떤 파일도 import 하지 않는다. 이들은 구현과 테스트가 있으나 라우터가 같은 관심사를 다른 코드로 이미 처리한다. 따라서 남은 일은 배선이 아니라 어느 경로를 정본으로 삼을지 정하는 제품 판정이며, 지금 그대로 배선하면 기능이 줄어든다. 예를 들어 `api/finance.py` 는 원시 SQL 과 RLS GUC 로 동료 기준선까지 포함해 마진을 계산하는데 `compute_margin` 은 `StateRepository` 로만 읽어 같은 답을 주지 않는다. (이 중 `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`ingest_sales` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+  - 남은 것: `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`register_staff`·`confirm_schedule`·`grade_manual_check`·`ingest_sales` 여덟은 `src/` 안의 어떤 파일도 import 하지 않는다. 이들은 구현과 테스트가 있으나 라우터가 같은 관심사를 다른 코드로 이미 처리한다. 따라서 남은 일은 배선이 아니라 어느 경로를 정본으로 삼을지 정하는 제품 판정이며, 지금 그대로 배선하면 기능이 줄어든다. 예를 들어 `api/finance.py` 는 원시 SQL 과 RLS GUC 로 동료 기준선까지 포함해 마진을 계산하는데 `compute_margin` 은 `StateRepository` 로만 읽어 같은 답을 주지 않는다. (이 중 `compute_margin`·`alert_loss`·`emit_margin_signal`·`register_recipe`·`ingest_sales`·`grade_manual_check` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_declared_surface_has_a_runtime_path.py:49-77 의 `_UNWIRED_USE_CASES` ① 묶음. 실측 재현: `uv run python -c "...m._unwired_use_cases()"` → live count 21, registry count 21, live-only [], registry-only []. 센서 실행 `uv run pytest test/harness/test_declared_surface_has_a_runtime_path.py` → 12 passed.
 
 - [ ] **[impl-unwired-2] 제품 표면 자체가 없어 도달 불가인 use case 5건은 배선이 아니라 기능 신설이 필요하다**
@@ -642,7 +642,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-unwired-4] 학습·통지 루프 use case 7건은 부르는 주체가 정해지지 않아 도달 불가다**
   - 사업 판단 · 판정 1~2일 · 실행체 신설 포함 5~8일
-  - 남은 것: `detect_repeat_miss`·`distribute_manual`·`improve_matching`·`improve_scheduling`·`notify_deadline`·`notify_missing`·`flag_revised_standards` 일곱은 도메인 로직이 있으나 주기 Job, 라우트, 에이전트 도구 중 무엇이 부를지가 정해지지 않았다. 그 선택이 인가 경계를 바꾸므로 코드보다 판정이 앞선다. 또한 `src/infrastructure/runtime/` 에 `automation_scheduler` 와 `tick` 은 있으나 Learn 루프를 도는 실행체가 없으므로, 주기 Job 으로 정하면 실행체를 새로 만들어야 한다. 예를 들어 `notify_deadline` 은 D-7·D-3 발송과 EXPIRED 전이를 하는데 `api/grants.py` 는 `days_to_deadline` 을 표시만 하므로, 지금 출시하면 마감 통지가 나가지 않는다.
+  - 남은 것: `detect_repeat_miss`·`distribute_manual`·`improve_matching`·`improve_scheduling`·`notify_deadline`·`notify_missing`·`flag_revised_standards` 일곱은 도메인 로직이 있으나 주기 Job, 라우트, 에이전트 도구 중 무엇이 부를지가 정해지지 않았다. 그 선택이 인가 경계를 바꾸므로 코드보다 판정이 앞선다. 또한 `src/infrastructure/runtime/` 에 `automation_scheduler` 와 `tick` 은 있으나 Learn 루프를 도는 실행체가 없으므로, 주기 Job 으로 정하면 실행체를 새로 만들어야 한다. 예를 들어 `notify_deadline` 은 D-7·D-3 발송과 EXPIRED 전이를 하는데 `api/grants.py` 는 `days_to_deadline` 을 표시만 하므로, 지금 출시하면 마감 통지가 나가지 않는다. (이 중 `detect_repeat_miss`·`notify_missing` 은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_declared_surface_has_a_runtime_path.py:103-137 의 ④ 묶음과 그 안의 2026-09-05 재확인 기록. 실측 목록은 `_unwired_use_cases()` 출력 21건에 일곱이 모두 포함된다.
 
 ### 출시 게이트·사인오프 · 9건 (차단 7)

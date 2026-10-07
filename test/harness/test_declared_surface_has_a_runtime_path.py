@@ -47,19 +47,10 @@ _PORTS_DIR = "src/domain/interfaces/ports"
 # ---------------------------------------------------------------------------
 
 _UNWIRED_USE_CASES: dict[str, str] = {
-    # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (3건) ────────────────────
+    # ── ① 제품 API 가 **같은 판정을 이미 다른 경로로** 한다 (2건) ────────────────────
     #    배선하면 도는 경로를 갈아 끼우는 것이고, 그것은 리팩터가 아니라 제품 판정이다.
     "register_staff": "api/onboarding.py·operations.py 가 직원 등록 표면을 소유한다",
     "confirm_schedule": "api/schedules.py 가 확정 전이를 소유한다",
-    "grade_manual_check": (
-        "🔴 2026-09-05 재분류(④→①). 종전 사유는 *'평가 파이프라인 소유가 미정'* 이었지만 "
-        "`judge_against_standard._escalate` 가 **이미 에스컬레이션을 소유한다**"
-        "(`judge_against_standard.py:149`). 게다가 그 함수의 주석(`:78~86`)이 M1 을 이중으로 "
-        "올리면 *'알림이 두 번 간다 - 점주는 같은 건을 두 번 보고, 둘 중 하나를 처리하면 "
-        "나머지가 유령으로 남는다'* 고 못박고 있다. 즉 이 루프를 배선하는 것은 소비자를 "
-        "고르는 일이 아니라 **이중 알림을 만드는 일**이다. `work_engine_judges.py:120` 은 "
-        "그 결과의 `escalated` 를 읽어 투영만 한다"
-    ),
     # ── ② 제품 표면이 **아직 없다** (3건; 2026-09-10 HQ resolver 연결 후) ─────────
     #    실측 2026-09-05: 이 개념으로 열린 라우트가 0개다. 배선하려면 라우트·인가·화면을
     #    새로 만들어야 하므로 그것은 배선이 아니라 **기능 신설**이다.
@@ -81,7 +72,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
         "있어 노무사 Ed25519 서명 검토를 통과해야 열린다. 형제인 `run_payroll` 은 같은 "
         "목록에 있으면서 이미 배선돼 있으므로, 표면이 없는 것이 아니라 이 판정만 잠겨 있다"
     ),
-    # ── ④ 소비자가 정해지지 않았다 (7건) ──────────────────────────────────────────
+    # ── ④ 소비자가 정해지지 않았다 (4건) ──────────────────────────────────────────
     #    도메인 로직은 있는데 그것을 **언제 누가 부르는가**가 제품에서 정해지지 않았다.
     #    주기 Job 인지 라우트인지 에이전트 도구인지가 갈래이고, 그 선택이 인가 경계를 바꾼다.
     #
@@ -90,14 +81,11 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #       소비하는 곳을 읽었다. 이름 유사도로는 안 걸린다 - `ingest_sales` 와
     #       `ingest_pos_webhook` 은 명사가 다르다.
     #
-    #       ✅ 확인 결과 제자리인 셋(라우터가 **다른 일**을 한다):
+    #       ✅ 확인 결과 제자리인 둘(라우터가 **다른 일**을 한다):
     #          `notify_deadline`  - `api/grants.py` 는 `days_to_deadline` 을 **표시**하고,
     #                               이 use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다.
     #          `improve_scheduling` - `api/schedules.py` 는 초안을 읽고 확정할 뿐이고,
     #                               이 use case 는 telemetry 를 모아 **규칙 개선을 제안**한다.
-    #          `notify_missing`   - 마감 cron 이 미수신을 찾아 관리자·직원에 알린다.
-    #                               라우터들은 알림 **환경설정**을 다룬다.
-    #       🔴 옮긴 하나: `grade_manual_check` → ①(아래 사유 참조).
     #
     #       ✅ 남은 넷도 후보 라우터를 열어 확인했다(제자리):
     #          `flag_revised_standards` - 이름이 겹치는 `api/standards.py` 는 `GET
@@ -105,17 +93,15 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #          `distribute_manual`  - `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은
     #                               *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를
     #                               import 하지 않는다. 이름이 같아 보이지만 다른 개념이다.
-    #          `detect_repeat_miss`·`improve_matching` - 둘 다 telemetry 를 모아 제안을
+    #          `improve_matching` - telemetry 를 모아 제안을
     #                               만드는 Learn 루프다. `src/infrastructure/runtime/` 에
     #                               `automation_scheduler`·`tick` 은 있지만 **Learn 루프를
     #                               도는 것은 없다.** 그래서 automation 으로 걸지 라우트로
     #                               열지가 남은 갈래이고, 그것이 곧 ④의 정의다.
-    "detect_repeat_miss": "반복 누락 판정. 주기 Job / 라우트 갈래 미정",
     "distribute_manual": "매뉴얼 배포. 부르는 주기 Job 이 아직 정해지지 않았다",
     "improve_matching": "지원사업 매칭 개선. 배치 학습 주기 미정",
     "improve_scheduling": "스케줄 개선. 배치 학습 주기가 정해지지 않았다",
     "notify_deadline": "마감 통지. 알림 주기 Job 소유 미정",
-    "notify_missing": "누락 통지. 알림 주기 Job 소유가 정해지지 않았다",
 }
 """`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 → **왜 안 불리는가** (실측 2026-09-05).
 
@@ -125,10 +111,10 @@ _UNWIRED_USE_CASES: dict[str, str] = {
 🔴 **사유를 넷으로 갈라 두는 것이 요점이다.** 21개를 한 덩어리로 두면 *"배선하면 되는 일"*
    로 읽히는데, 실측하면 넷 다 다른 결정을 요구한다.
 
-   ① 제품 API 가 같은 판정을 이미 한다(3) - 배선은 **도는 경로를 갈아 끼우는 것**이다
+   ① 제품 API 가 같은 판정을 이미 한다(2) - 배선은 **도는 경로를 갈아 끼우는 것**이다
    ② 제품 표면이 없다(3) - 배선이 아니라 **기능 신설**이다. HQ resolver는 연결됨
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
-   ④ 소비자가 미정이다(7) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
+   ④ 소비자가 미정이다(4) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
 
    ⚠️ 어느 것도 *"부를 곳을 하나 더하면 되는 일"* 이 아니다. 특히 ①을 그대로 배선하면
       기능이 **줄어든다** - 동료 기준선 같은 것이 새 경로에는 없다.

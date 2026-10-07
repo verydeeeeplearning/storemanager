@@ -105,15 +105,15 @@
 > **PLAN_31 반영 — Verification Loop (Loop 2)** [T2-F3]: `finalize_projection` 이전에 grader 노드 삽입. Vision confidence 임계 미달 시 재투입(≤N회) 또는 L3 human 에스컬레이션을 **프롬프트가 아닌 코드/조건부 엣지로 강제**. "prompt로 품질 보장" 대신 "graph 구조로 품질 보장"(CH-02/23 RubricMiddleware 패턴).
 
 #### RED
-- [ ] `test/integration/test_manual_notify.py`: 마감 cron + 미수신 → 관리자 대시보드 알림 + 직원 모바일웹 링크(notify_send), opt-out
+- [ ] `test/integration/test_manual_notify.py`: 마감 cron + 미수신 → 관리자 대시보드 알림 + 직원 모바일웹 링크(notify_send), opt-out (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [ ] `test/integration/test_manual_distribute.py`: 본사 커스텀 매뉴얼 버전 배포(L2)
-- [ ] **[PLAN_31 T2-F3]** `test/integration/test_grader_loop.py`:
+- [ ] **[PLAN_31 T2-F3]** `test/integration/test_grader_loop.py`: (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - confidence ≥ 임계(기본 0.75) → grader pass → `finalize_projection` 직행
   - confidence < 임계, 재투입 횟수 < N → grader 재투입(최대 N회)
   - confidence < 임계, 재투입 횟수 = N → L3 human 에스컬레이션(`escalated=True`, notify L3)
   - 프롬프트 수정 없이 graph 조건부 엣지 분기만으로 동작 검증
 #### GREEN
-- [ ] `src/application/use_cases/notify_missing.py`·`distribute_manual.py`
+- [ ] `src/application/use_cases/notify_missing.py`·`distribute_manual.py` (`notify_missing.py` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [ ] **[PLAN_31 T2-F3]** `src/infrastructure/graph/nodes/grader_node.py`: confidence 임계 비교 → `PASS` / `RETRY` / `ESCALATE` 반환. graph에 조건부 엣지 추가: `grader_node → finalize_projection`(PASS) / `grader_node → evaluate_manual_check`(RETRY, counter ≤ N) / `grader_node → l3_escalate`(ESCALATE). 상수 `GRADER_CONFIDENCE_THRESHOLD`·`GRADER_MAX_ROUNDS` config화.
 #### Quality Gate
 - [ ] 알림 경로·배포 버전관리 통과 ([Phase 2: 카카오 알림톡])
@@ -125,14 +125,14 @@
 
 ### Phase 5: Learn 루프 + E2E + Telemetry
 #### RED
-- [ ] `test/e2e/test_exe01_loop.py`: 업로드→판정→알림→사후검토 전체, 반복 미이행 → "사전 알림 30분 전" skill 개선 **제안**(propose, admin 승인) — SPEC §6.2
-- [ ] **[PLAN_31 T12-F9]** `test/unit/test_exe01_telemetry.py`: `manual_check.evaluated` 이벤트 스키마 검증
+- [ ] `test/e2e/test_exe01_loop.py`: 업로드→판정→알림→사후검토 전체, 반복 미이행 → "사전 알림 30분 전" skill 개선 **제안**(propose, admin 승인) — SPEC §6.2 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [ ] **[PLAN_31 T12-F9]** `test/unit/test_exe01_telemetry.py`: `manual_check.evaluated` 이벤트 스키마 검증 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 필수 필드: `event='manual_check.evaluated'`, `run_id`, `tenant_id`, `status: Literal['PASS','FAIL','INVALID']`, `confidence: float`, `is_repeat_miss: bool`
   - 필드 누락 시 `ValueError` / 타입 불일치 시 `TypeError`
   - `is_repeat_miss=True` 인 경우 `detect_repeat_miss` use case 호출 확인
 #### GREEN
-- [ ] `src/application/use_cases/detect_repeat_miss.py`(telemetry → propose_skill)
-- [ ] **[PLAN_31 T12-F9]** `src/domain/events/manual_check_evaluated.py`: telemetry 이벤트 frozen dataclass 정의
+- [ ] `src/application/use_cases/detect_repeat_miss.py`(telemetry → propose_skill) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+- [ ] **[PLAN_31 T12-F9]** `src/domain/events/manual_check_evaluated.py`: telemetry 이벤트 frozen dataclass 정의 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   ```
   @dataclass(frozen=True)
   class ManualCheckEvaluatedEvent:
@@ -174,9 +174,9 @@ Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알
 - MVP 1순위 — 외부 API 의존 0(자체 업로드+Vision), PMF 즉시 체감.
 - 사진=State Plane, 매뉴얼정의=OKF 경계 유지.
 - **[2026-06-19] EXE-01 전 Phase 구현 완료(첫 capability 수직 슬라이스).** 19 신규 테스트 GREEN(161→180), ruff/mypy(63 files) 0·도메인 외부 import 0·application→infra import 0.
-  - 구현: domain(Manual·judge·CheckStatus·ManualCheckEvalResult·grader·ManualCheckEvaluatedEvent), application use_cases(receive_manual_photo·evaluate_manual_check·grade_manual_check·notify_missing·distribute_manual·detect_repeat_miss + finalize_projection·state_query·emit), migration 0004(manual_checks append-only).
+  - 구현: domain(Manual·judge·CheckStatus·ManualCheckEvalResult·grader·ManualCheckEvaluatedEvent), application use_cases(receive_manual_photo·evaluate_manual_check·grade_manual_check·notify_missing·distribute_manual·detect_repeat_miss + finalize_projection·state_query·emit), migration 0004(manual_checks append-only). (이 중 `grader`·`ManualCheckEvaluatedEvent`·`grade_manual_check`·`notify_missing`·`detect_repeat_miss` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - **결정 — Vision 경계 추상화**: `VisionJudgment`를 domain으로 이동 + `VisionEvaluator` 포트 도입 → evaluate use case가 infra(VisionDriver)가 아니라 포트에 의존(Clean Arch). 이행 status는 도메인 `judge()`가 결정적으로 정하고 Vision은 confidence/photo유효성만 제공(오판과 룰 분리).
-  - **결정 — grader는 코드 강제(T2-F3)**: confidence 임계 → PASS/RETRY/ESCALATE를 `grade()` 순수함수 + `run_grader_loop`로 구현. 프롬프트 의존 0, `GRADER_MAX_ROUNDS`로 무한루프 구조 방어.
+  - **결정 — grader는 코드 강제(T2-F3)**: confidence 임계 → PASS/RETRY/ESCALATE를 `grade()` 순수함수 + `run_grader_loop`로 구현. 프롬프트 의존 0, `GRADER_MAX_ROUNDS`로 무한루프 구조 방어. (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - **결정 — 구조화 출력(T3-F5)**: 판정 반환은 `ManualCheckEvalResult`뿐, `finalize_projection`이 dict/str 수신 시 TypeError. rendered_result(T12-F5)·workpaper(T3-F7)·telemetry(T12-F9)는 seam(포트/sink)으로 검증.
   - **연기(비-blocking)**: real VFS/subagent/async adapter, 실 Vision provider·Supabase Storage·cron 트리거는 후속/composition root. 본 슬라이스는 그 경계를 seam으로 검증.
   - **Learn 안전(진단 §E-6)**: 반복 미이행 → skill 개선은 **propose→admin 승인**만, 직접 쓰기 0.
