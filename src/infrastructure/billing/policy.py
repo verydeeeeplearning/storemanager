@@ -492,20 +492,9 @@ class PostgresBillingPolicyStore:
         return None if row is None else _input_from_row(row)
 
 
-def recurring_charge_request_from_period_input(
-    snapshot: BillingPeriodChargeInput,
-) -> Any:
-    """Adapt a frozen BIL-04 input to the existing BIL-03 request boundary."""
-
-    from src.infrastructure.billing.recurring import RecurringChargeRequest
-
-    return RecurringChargeRequest(**snapshot.to_recurring_charge_kwargs())
-
-
 __all__ = [
     "BillingPeriodInputConflict",
     "BillingPolicyNotFound",
     "BillingStoreEventConflict",
     "PostgresBillingPolicyStore",
-    "recurring_charge_request_from_period_input",
 ]

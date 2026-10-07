@@ -10,7 +10,6 @@ from src.infrastructure.billing.policy import (
     BillingPolicyNotFound,
     BillingStoreEventConflict,
     PostgresBillingPolicyStore,
-    recurring_charge_request_from_period_input,
 )
 from src.infrastructure.billing.recurring import (
     ChargeIntentConflict,
@@ -32,7 +31,6 @@ __all__ = [
     "BillingPolicyNotFound",
     "BillingStoreEventConflict",
     "PostgresBillingPolicyStore",
-    "recurring_charge_request_from_period_input",
     "CostEvidenceConflict",
     "CostEvidenceNotFound",
     "PostgresCostEvidenceStore",

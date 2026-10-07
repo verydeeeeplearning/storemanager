@@ -19,7 +19,6 @@ from src.domain.services.billing_policy import (
 from src.infrastructure.billing.policy import (
     BillingPeriodInputConflict,
     PostgresBillingPolicyStore,
-    recurring_charge_request_from_period_input,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -176,9 +175,6 @@ def test_app_role_reads_own_policy_and_snapshot_but_cannot_write(
         policy_revision=1,
     )
     assert isinstance(snapshot, BillingPeriodChargeInput)
-    request = recurring_charge_request_from_period_input(snapshot)
-    assert request.amount_ref == snapshot.amount_ref
-    assert request.billable_stores == 1
 
     # The billing worker is the writer, but even that privileged role cannot
     # rewrite historical policy, lifecycle, or period-input evidence.
