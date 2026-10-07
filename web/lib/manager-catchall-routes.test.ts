@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  campaignGetTarget,
-  campaignPostTarget,
   dossierGetTarget,
   dossierPostTarget,
   incidentPostTarget,
@@ -16,7 +14,7 @@ import {
  *
  * 🔒 catch-all 이 받은 조각을 그대로 업스트림 경로에 이어 붙이면, 그 라우트는
  *    "우리 세션을 붙여 백엔드 아무 데나 부르는 프록시"가 된다 — `onboarding-routes.ts`
- *    가 이미 적어 둔 위험이다. 그런데 이 4종은 그 허용목록 없이 라우트 안에 인라인으로
+ *    가 이미 적어 둔 위험이다. 그런데 이 3종은 그 허용목록 없이 라우트 안에 인라인으로
  *    흩어져 있었고 **단위 검증이 0건**이었다(§7.5 무검증 30건).
  *
  * 🔴 그 상태에서 실제 주입이 하나 있었다(2026-08-17 실측). `document:approved:` ref 의
@@ -29,7 +27,6 @@ import {
  */
 
 const CASE = '11111111-1111-4111-8111-111111111111';
-const OTHER = '22222222-2222-4222-8222-222222222222';
 
 describe('경로 정규화 불변식', () => {
   it('접히는 경로를 거부한다', () => {
@@ -140,22 +137,6 @@ describe('사고(incident) 경로', () => {
   });
 });
 
-describe('캠페인(campaign) 경로', () => {
-  it('관찰 기록만 읽는다', () => {
-    expect(campaignGetTarget(CASE, 'observations')).toBe(`/v1/growth/campaigns/${CASE}/observations`);
-    expect(campaignGetTarget(CASE, 'manual-result-attestations')).toBeNull();
-    expect(campaignGetTarget('../x', 'observations')).toBeNull();
-  });
-
-  it('수기 결과 보고만 쓴다', () => {
-    expect(campaignPostTarget(OTHER, 'manual-result-attestations')).toEqual({
-      path: `/v1/growth/campaigns/${OTHER}/manual-result-attestations`,
-      kind: 'campaign-manual-result',
-    });
-    expect(campaignPostTarget(OTHER, 'observations')).toBeNull();
-  });
-});
-
 describe('🔒 공허한 통과 방지', () => {
   it('모든 해소 결과는 정규화된 경로다', () => {
     const resolved = [
@@ -166,10 +147,8 @@ describe('🔒 공허한 통과 방지', () => {
       orderProposalPostTarget([CASE, 'versions'])?.path,
       incidentPostTarget(CASE, ['acknowledge'])?.path,
       incidentPostTarget(CASE, ['steps', 's1', 'complete'])?.path,
-      campaignGetTarget(CASE, 'observations'),
-      campaignPostTarget(CASE, 'manual-result-attestations')?.path,
     ];
-    expect(resolved.filter(Boolean)).toHaveLength(9);
+    expect(resolved.filter(Boolean)).toHaveLength(7);
     for (const path of resolved) {
       expect(path && isNormalizedPath(path), `접히는 경로: ${path}`).toBe(true);
     }

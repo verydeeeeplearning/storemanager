@@ -277,7 +277,7 @@ def test_the_inventories_are_not_empty() -> None:
     assert len(backend) >= 50, f"백엔드 경로를 {len(backend)}개만 찾았다 — 열거 방식이 어긋났나?"
     # 🔒 허용목록 모듈을 따로 센다. 전체 합계만 보면 한쪽이 줄고 다른 쪽이 늘 때 상쇄된다 —
     #    실제로 M6.4 리팩터에서 라우트 쪽이 3건 줄었는데 합계 하한(30)에 걸리지 않았다.
-    assert len(_allowlist_paths()) >= 9, (
+    assert len(_allowlist_paths()) >= 7, (
         f"catch-all 허용목록에서 {len(_allowlist_paths())}개만 찾았다 — 추출 패턴이 낡았다"
     )
     # 🔒 몫별 하한 — 합계만 보면 한쪽이 늘고 다른 쪽이 줄 때 상쇄된다.

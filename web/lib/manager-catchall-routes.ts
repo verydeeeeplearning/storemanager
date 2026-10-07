@@ -3,7 +3,7 @@
  *
  * 🔒 catch-all 이 받은 조각을 그대로 업스트림 경로에 이어 붙이면, 그 라우트는 "우리
  *    세션을 붙여 백엔드 아무 데나 부르는 프록시"가 된다 — `onboarding-routes.ts` 가 이미
- *    적어 둔 위험이다. 그런데 이 4종은 그 허용목록 없이 라우트 안에 인라인으로 흩어져
+ *    적어 둔 위험이다. 그런데 이 3종은 그 허용목록 없이 라우트 안에 인라인으로 흩어져
  *    있었고 **단위 검증이 0건**이었다. 순수 함수로 떼어 라우트 없이 단독 검증한다.
  *
  * 🔴 실제 주입이 하나 있었다(2026-08-17 실측, 이 파일이 닫는다). `document:approved:` ref
@@ -15,7 +15,7 @@
  *    들어온다. 그래서 방어는 조립된 경로가 **정규화로 접히지 않는가**로 세웠다.
  */
 
-import { grantOpportunityId, managerCaseId, managerPathToken } from '@/lib/manager-bff';
+import { managerCaseId, managerPathToken } from '@/lib/manager-bff';
 import type { FeatureMutationKind } from '@/lib/manager-bff';
 
 export type MutationTarget = { path: string; kind: FeatureMutationKind };
@@ -139,24 +139,4 @@ export function incidentPostTarget(
   }
 
   return null;
-}
-
-// ── 캠페인(campaign) ─────────────────────────────────────────────────────────
-
-export function campaignGetTarget(rawCampaignId: string, action: string): string | null {
-  const campaignId = grantOpportunityId(rawCampaignId);
-  if (!campaignId || action !== 'observations') return null;
-  return safePath(`/v1/growth/campaigns/${campaignId}/observations`);
-}
-
-export function campaignPostTarget(
-  rawCampaignId: string,
-  action: string,
-): MutationTarget | null {
-  const campaignId = grantOpportunityId(rawCampaignId);
-  if (!campaignId || action !== 'manual-result-attestations') return null;
-  return safeTarget(
-    `/v1/growth/campaigns/${campaignId}/manual-result-attestations`,
-    'campaign-manual-result',
-  );
 }

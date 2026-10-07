@@ -4,7 +4,7 @@
  * ## 🔴 무엇이 있었나 (실측 2026-08-23)
  *
  * 상세 엔드포인트도(`GET /v1/grants/opportunities/{id}`) BFF 도
- * (`web/app/api/grants/opportunities/[opportunityId]/route.ts`) 둘 다 있었다. 그런데
+ * (`web/app/api/grants/opportunities/[opportunityId]/route.ts`, PLAN_70 Phase 2 W2 에서 삭제) 둘 다 있었다. 그런데
  * **화면이 0장**이었고, 목록은 링크조차 만들지 않았다 — 즉 그 문을 지나는 사람이 아무도
  * 없었다. 이 레포가 F08·F09 에서 이미 한 번 겪은 모양 그대로다(C7 Phase 2).
  *
