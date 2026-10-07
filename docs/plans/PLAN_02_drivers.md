@@ -110,9 +110,9 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 #### RED
 - [x] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표)
 - [x] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData`
-- [x] `test/integration/test_law_ref.py`: 법제처 `lawService.do`(OC=credential_ref) 조문 → `LawText` → OKF RuleReference 적재(계산 미사용)
+- [x] `test/integration/test_law_ref.py`: 법제처 `lawService.do`(OC=credential_ref) 조문 → `LawText` → OKF RuleReference 적재(계산 미사용) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
-- [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼) + `law_ref.py`(`LawRefDriver`: 조문 → LawText → OKF RuleReference, 모델/계산 의존 0)
+- [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼) + `law_ref.py`(`LawRefDriver`: 조문 → LawText → OKF RuleReference, 모델/계산 의존 0) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 매퍼·통합 통과, 법제처 결과가 OKF 근거로만 적재(계산 경로 차단 확인) — 리서치 §10.3
 
@@ -163,11 +163,11 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
   - 구현: domain `DriverError`+`value_objects/driver_data.py`(DTO 7종)+`services/driver_policy.py`(egress/credential), infra `drivers/{base.py(BaseDriver+HttpxTransport),bizinfo.py,region.py,weather.py,notify.py}`.
   - **결정 — transport seam**: `BaseDriver`는 `transport: Callable` 주입(테스트는 fake로 timeout/5xx 주입, 프로덕션은 `HttpxTransport`). httpx는 `HttpxTransport`에만 의존 → 회복탄력성 로직은 프레임워크 독립. httpx 경로는 `httpx.MockTransport`로 네트워크 없이 검증(실코드 테스트, 미사용 코드 아님).
   - **결정 — 매퍼 우선**: 외부 응답→DTO 정규화(raw/normalized 분리)는 순수 함수로 단위 GREEN. live fetch(crtfcKey 호출·페이지네이션·일배치)는 `BaseDriver`+`HttpxTransport`로 조립하는 통합 단계로 연기.
-  - **연기(비-blocking)**: Phase 2(모바일웹 업로드 Supabase Storage + Vision/ModelGateway — EXE-01 의존), live API fetch(bizinfo/law_ref), `law_ref.py` 어댑터+OKF 적재, 카카오/POS(Phase 2 stub). 통합 테스트 `test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`는 awaiting_impl 유지.
+  - **연기(비-blocking)**: Phase 2(모바일웹 업로드 Supabase Storage + Vision/ModelGateway — EXE-01 의존), live API fetch(bizinfo/law_ref), `law_ref.py` 어댑터+OKF 적재 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원), 카카오/POS(Phase 2 stub). 통합 테스트 `test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`는 awaiting_impl 유지.
 - **[2026-06-19] 통합 어댑터 구현 완료(PLAN_02 마무리 2차).** 10 신규 테스트 GREEN(151→161), ruff/mypy(50 files) 0·도메인 외부 import 0·application→infra 0·httpx는 `base.py`에만 격리.
-  - 구현: `BizinfoDriver`(fetch_page/fetch_all·페이지네이션·일 한도), `LawRefDriver`(→LawText→OKF RuleReference, 계산 미사용), `UploadDriver`+`StoragePort`+`StoredFile`(매직링크·tenant prefix·sha256·서버 captured_at·append-only), `VisionDriver`+`VisionJudgment`(ModelGatewayPort 경유, invalid 강등).
+  - 구현: `BizinfoDriver`(fetch_page/fetch_all·페이지네이션·일 한도), `LawRefDriver`(→LawText→OKF RuleReference, 계산 미사용) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원), `UploadDriver`+`StoragePort`+`StoredFile`(매직링크·tenant prefix·sha256·서버 captured_at·append-only), `VisionDriver`+`VisionJudgment`(ModelGatewayPort 경유, invalid 강등).
   - **결정 — seam 검증**: 모든 통합 어댑터를 외부 의존(HTTP/Storage/Model)을 seam으로 주입해 결정론적으로 검증(httpx.MockTransport·fake Storage·StaticModelGateway/blocking fake). 라이브 키·Supabase·K-Startup 2차 소스 배선은 composition root + 운영계정 작업으로 분리(코드는 준비 완료).
-  - **결정 — 법제처는 근거 전용**: `LawRefDriver`는 ModelGateway/계산 의존이 전혀 없고 OKF RuleReference로만 적재 — 룰엔진(PLAN_05) 계산 경로와 코드 수준에서 분리.
+  - **결정 — 법제처는 근거 전용**: `LawRefDriver`는 ModelGateway/계산 의존이 전혀 없고 OKF RuleReference로만 적재 — 룰엔진(PLAN_05) 계산 경로와 코드 수준에서 분리. (이 어댑터는 PLAN_70 Phase 2에서 제거했다. 운영 법령 수집은 `composition/parts.py` 의 `build_law_driver` 가 조립하는 `drivers/law.py` 의 `LawDriver` 가 맡는다. 필요하면 git 이력에서 복원)
   - **manual_notify(PLAN_03)·grant_ingest(PLAN_04)** 등 capability 통합은 본 PLAN 범위 밖(드라이버 포트는 준비됨).
 
 ---

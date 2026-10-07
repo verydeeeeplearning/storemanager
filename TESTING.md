@@ -404,7 +404,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | P1 공통 베이스 | `test/unit/drivers/test_base_resilience.py`·`test_driver_observability.py` | — |
 | P2 업로드/Vision | `test/integration/test_upload_driver.py`·`test_vision_eval.py`·`test_vision_gateway.py` | integration |
 | P3 기업마당 | `test/unit/drivers/test_bizinfo_mapper.py`·`test/integration/test_bizinfo_fetch.py` | integration |
-| P4 소진공/기상청/법제처 | `test/unit/drivers/test_region_mapper.py`·`test_weather_mapper.py`·`test/integration/test_law_ref.py` | integration |
+| P4 소진공/기상청 | `test/unit/drivers/test_region_mapper.py`·`test_weather_mapper.py` (법제처 어댑터 `LawRefDriver` 와 그 시험 파일은 2026-10-07 PLAN_70 B6h 에서 삭제) | integration |
 | P5 notify | `test/unit/drivers/test_notify.py` | — |
 
 ### PLAN_06 크로스커팅 (출시 게이트)
