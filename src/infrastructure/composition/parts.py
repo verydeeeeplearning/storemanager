@@ -1607,31 +1607,6 @@ def build_bizinfo_driver() -> object:
     return BizinfoDriver(base=BaseDriver(transport=transport))
 
 
-_DATAGOKR_CRED_REF = "cred://datagokr/serviceKey"
-
-
-def build_datagokr_grant_driver() -> object:
-    """기업마당 공고 data.go.kr 라우트 드라이버 조립 (E3 · 증분/분야 수집).
-
-    DATA_GO_KR_API_KEY(env)를 CredentialInjectingTransport가 serviceKey param에 주입한다.
-    BizinfoDriver(직접)와 같은 GrantCatalog를 내되 registDe/searchLclasId 필터 지원.
-    """
-    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
-    from src.infrastructure.drivers.bizinfo import BizinfoDataGoKrDriver
-    from src.infrastructure.drivers.credential_transport import (
-        CredentialInjectingTransport,
-    )
-
-    key = os.environ.get("DATA_GO_KR_API_KEY")
-    transport = CredentialInjectingTransport(
-        HttpxTransport(),
-        resolver=lambda ref: key if ref == _DATAGOKR_CRED_REF else None,
-        arg_key="serviceKey",
-        param_name="serviceKey",
-    )
-    return BizinfoDataGoKrDriver(base=BaseDriver(transport=transport))
-
-
 _LAW_CRED_REF = "cred://law/oc"
 
 

@@ -1045,7 +1045,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: NtsBusinessDriver 와 매퍼는 구현돼 있고 조립 함수도 있으나, 그 함수를 부르는 코드가 없고 api.odcloud.kr 을 허용하는 egress 정책 빌더도 없다. 라이브 스모크 테스트도 없어서 실 응답 계약을 한 번도 대조하지 못했다. 온보딩 사업자 인증은 결정 D10 으로 제거됐으므로 지금은 소비자가 없는 상태다. 따라서 이 드라이버를 쓸 기능을 정하지 않는 한 남은 작업은 '보류 유지'이고, 쓰기로 하면 정책 빌더·호출 경로·라이브 검증이 함께 필요하다.
   - 근거: src/infrastructure/composition/parts.py:866 정의, `git grep -n build_nts_business_driver` 결과에 src/ 호출자 0건. docs/plans/PLAN_48_verification_removal.md:350 `※ 다만 build_nts_business_driver()는 호출자 0건이다`. docs/plans/PLAN_46_donor_activation.md:823 `NTS_SERVICE_KEY | 테스트가 아예 없다`. egress 빌더는 law·bizinfo 둘뿐(parts.py:1309·1316).
 
-- [ ] **[ext-pub-3] 기상청·소진공 상권·data.go.kr 라우트는 매퍼만 있고 실호출 경로가 없다**
+- [ ] **[ext-pub-3] 기상청·소진공 상권·data.go.kr 라우트는 매퍼만 있고 실호출 경로가 없다** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 코드 구현 · 소스당 2~3일. 범위 결정 선행
   - 남은 것: weather.py 와 region.py 는 응답 정규화 매퍼뿐이고, HTTP 드라이버 클래스·조립 함수·호출자가 모두 없다. BizinfoDataGoKrDriver 는 드라이버와 조립 함수까지 있으나 src/ 호출자가 0건이다. 즉 공공데이터 중 실제로 도는 것은 기업마당 직접 라우트 하나다. 이 세 소스를 출시 범위에 넣을지 먼저 정하고, 넣는다면 드라이버·정책·배치를 새로 만들어야 한다.
   - 근거: src/infrastructure/drivers/weather.py:1-4 · src/infrastructure/drivers/region.py:1-3 은 매퍼 docstring 이고 클래스가 없다(파일 51줄·33줄). `git grep -n 'drivers.weather|drivers.region' -- src/` 히트 0건. build_datagokr_grant_driver 는 parts.py:775 정의와 test/integration/test_datagokr_grant_driver.py:108 만 부른다.

@@ -25,12 +25,6 @@ _PATH = "/uss/rss/bizinfoApi.do"
 BIZINFO_API_URL = f"{_BASE}{_PATH}"
 _DEFAULT_DAILY_QUOTA = 100_000  # data.go.kr 운영계정 일 한도
 
-# data.go.kr 라우트(중기부 1421000) — 동일 공고 데이터, registDe 증분·searchLclasId 분야 필터.
-_DATAGOKR_HOST = "apis.data.go.kr"
-_DATAGOKR_PATH = "/1421000/bizinfo/pblancBsnsService"
-DATAGOKR_BIZINFO_URL = f"https://{_DATAGOKR_HOST}{_DATAGOKR_PATH}"
-_DATAGOKR_DAILY_QUOTA = 10_000  # data.go.kr 개발계정 일 한도
-
 
 def _split_period(value: str | None) -> tuple[str | None, str | None]:
     """`"2026-08-01 ~ 2026-08-28"` → ("2026-08-01","2026-08-28"). 없으면 (None, None).
@@ -142,102 +136,6 @@ class BizinfoDriver:
         for page in range(1, max_pages + 1):
             items, total = self.fetch_page(
                 credential_ref=credential_ref, page=page, rows=rows, policy=policy
-            )
-            collected.extend(items)
-            if not items or len(collected) >= total:
-                break
-        return collected
-
-
-def _normalize_datagokr_page(body: Mapping[str, Any]) -> tuple[list[GrantCatalog], int]:
-    """data.go.kr pblancBsnsService JSON(response.body.items.item) → (GrantCatalog, 전체건수)."""
-    resp = body.get("response") if isinstance(body.get("response"), Mapping) else body
-    inner = resp.get("body", {}) if isinstance(resp, Mapping) else {}
-    items = inner.get("items", {}) if isinstance(inner, Mapping) else {}
-    item = items.get("item") if isinstance(items, Mapping) else items
-    if isinstance(item, Mapping):  # 단건이면 dict
-        item = [item]
-    catalogs = [map_bizinfo_item(it, source_url=DATAGOKR_BIZINFO_URL) for it in (item or [])]
-    total = inner.get("totalCount") if isinstance(inner, Mapping) else None
-    return catalogs, int(total or len(catalogs))
-
-
-@dataclass
-class BizinfoDataGoKrDriver:
-    """기업마당 공고 data.go.kr 라우트(중기부 1421000) — 동일 데이터, 증분/분야 필터 (E3).
-
-    BizinfoDriver(직접 API)와 같은 GrantCatalog를 내되 registDe(등록일) 증분·searchLclasId(분야)
-    필터를 지원해 2차/증분 수집에 적합. serviceKey는 credential_ref(`cred://…`)로만(raw 거부).
-    """
-
-    base: BaseDriver
-    daily_quota: int = _DATAGOKR_DAILY_QUOTA
-    calls_today: int = 0
-
-    def fetch_page(
-        self,
-        *,
-        credential_ref: str,
-        page: int = 1,
-        rows: int = 100,
-        search_lclas_id: str | None = None,
-        regist_de: str | None = None,
-        policy: PolicySnapshot | None = None,
-        trace_id: str = "",
-        span_id: str = "",
-    ) -> tuple[list[GrantCatalog], int]:
-        """공고 1페이지 수집. regist_de(YYYYMMDD) 지정 시 그 등록일자만(증분)."""
-        if self.calls_today >= self.daily_quota:
-            raise DriverError(f"data.go.kr bizinfo 일 한도 초과 (quota={self.daily_quota})")
-        self.calls_today += 1
-        params: dict[str, str] = {
-            "dataType": "json",
-            "pageNo": str(page),
-            "numOfRows": str(rows),
-        }
-        if search_lclas_id:
-            params["searchLclasId"] = search_lclas_id
-        if regist_de:
-            params["registDe"] = regist_de
-        key = f"datagokr:bizinfo:p{page}:r{rows}:{search_lclas_id or ''}:{regist_de or ''}"
-        request = DriverRequest(
-            target_host=_DATAGOKR_HOST,
-            path=_DATAGOKR_PATH,
-            params=params,
-            arguments={"serviceKey": credential_ref},  # credential_ref만(raw 거부)
-        )
-        result = self.base.call(
-            request,
-            cache_key=key,
-            idempotency_key=key,
-            normalizer=_normalize_datagokr_page,
-            policy=policy,
-            trace_id=trace_id,
-            span_id=span_id,
-        )
-        items, total = result.normalized
-        return items, total
-
-    def fetch_all(
-        self,
-        *,
-        credential_ref: str,
-        rows: int = 100,
-        search_lclas_id: str | None = None,
-        regist_de: str | None = None,
-        policy: PolicySnapshot | None = None,
-        max_pages: int = 100,
-    ) -> list[GrantCatalog]:
-        """한도 내 페이지 순회 수집(전역). regist_de로 증분 수집 가능."""
-        collected: list[GrantCatalog] = []
-        for page in range(1, max_pages + 1):
-            items, total = self.fetch_page(
-                credential_ref=credential_ref,
-                page=page,
-                rows=rows,
-                search_lclas_id=search_lclas_id,
-                regist_de=regist_de,
-                policy=policy,
             )
             collected.extend(items)
             if not items or len(collected) >= total:

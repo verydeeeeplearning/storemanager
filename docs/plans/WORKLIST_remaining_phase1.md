@@ -95,7 +95,7 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 |---|---|---|---|---|---|---|
 | E1 | **카카오 알림톡** 실발송 — *현재 보류* | ⬜🔒 | 🤖+👤 | 👤 채널·템플릿 심사 | PLAN_37 §3 · `NotifyPort`(ports.py) | 비즈니스 채널·템플릿 심사·비용=👤. 배선=🤖 |
 | E2 | **POS** 실배선 | ⬜🔒 | 🤖+👤 | 👤 POS 계정/키 | PLAN_02 | Phase 1 파일럿 범위 확인 후 |
-| E3 | 기업마당 2차 수집(data.go.kr) / cron | 🟡 | 🤖 | — | PLAN_04 잔여 | **🟡 2026-06-26**: data.go.kr 1421000/bizinfo 2차 라우트 드라이버(`BizinfoDataGoKrDriver`, 증분 registDe·분야 searchLclasId) GREEN+라이브(total=1588, `4371f74`). 잔여=공고 cron 적재(배포 묶음 G) |
+| E3 | 기업마당 2차 수집(data.go.kr) / cron | 🟡 | 🤖 | — | PLAN_04 잔여 | **🟡 2026-06-26**: data.go.kr 1421000/bizinfo 2차 라우트 드라이버(`BizinfoDataGoKrDriver`, 증분 registDe·분야 searchLclasId) GREEN+라이브(total=1588, `4371f74`) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원). 잔여=공고 cron 적재(배포 묶음 G) |
 | E4 | Supabase Storage·Vision provider 실어댑터 (PLAN_03) | 🟡 | 🤖+👤 | 👤 키 | PLAN_03 · `StoragePort` | **🟡 2026-06-26**: `SupabaseStorageAdapter`(StoragePort: put·signed_url·exists·ensure_bucket) 라이브 검증 GREEN(`3e4ffca`)·vision provider(`make_openai_vision_provider`, `0098b3c`) GREEN. 잔여=vision provider 인입 워커 풀배선·운영 키(👤)·real VFS/subagent 운영 고도화 |
 
 ---
