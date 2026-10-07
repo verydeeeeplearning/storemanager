@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 
 from src.application.use_cases.product_actions import ProductIdentity, ProductRole
 from src.domain.entities.manager_case import CompletionContract, transition_manager_case
-from src.domain.entities.manager_intent_acceptance import ManagerAcceptedIntentSnapshot
+from src.domain.entities.manager_intent import ManagerIntentPayload
 from src.domain.entities.manager_responsibility import ManagerWorkScope
 from src.domain.entities.wakeup_claim import (
     AttentionRecoveryPolicy,
@@ -41,6 +41,9 @@ from src.infrastructure.persistence.manager_intent_acceptance_repository import 
 )
 from src.infrastructure.persistence.manager_intent_repository import (
     work_evidence_business_dates,
+)
+from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
+    decode_parent_snapshot,
 )
 from src.infrastructure.persistence.manager_repository_access import (
     PostgresManagerRepositoryAccess,
@@ -151,7 +154,7 @@ def _record_recheck_handover(
 
 @dataclass(frozen=True, slots=True)
 class _AcceptedWork:
-    snapshot: ManagerAcceptedIntentSnapshot
+    reviewed: ManagerIntentPayload
     store_id: str
     actor_id: str
     role: str
@@ -257,7 +260,7 @@ class PostgresManagerRecheckTargets(_TenantTransactions):
             store_id=accepted.store_id,
             owner_actor_id=accepted.actor_id,
             owner_role=accepted.role,
-            feature_id=accepted.snapshot.reviewed_payload.feature_id,
+            feature_id=accepted.reviewed.feature_id,
             business_date=(
                 accepted.business_date.isoformat() if accepted.business_date is not None else None
             ),
@@ -271,17 +274,19 @@ class PostgresManagerRecheckTargets(_TenantTransactions):
         accepted = self._accepted(commitment)
         if (accepted.actor_id, accepted.role) != (actor_id, role):
             raise PermissionDenied("the recheck run no longer acts for the work's acceptor")
-        return accepted.snapshot.reviewed_payload.completion_contract
+        return accepted.reviewed.completion_contract
 
     def _accepted(self, commitment: WakeupCommitment) -> _AcceptedWork:
         tenant_id, store_id = commitment.tenant_id, commitment.store_id
+        lookup = (tenant_id, commitment.commitment_id)
         with self._transaction(tenant_id) as cur:
             # 🔒 조회 함수는 claim 중인 active 회차의 업무에 대해서만 행을 돌려준다(0148).
-            cur.execute(
-                "SELECT * FROM app.manager_recheck_owner(%s,%s)",
-                (tenant_id, commitment.commitment_id),
-            )
-            owner = cur.fetchone()
+            #    일회 접수 업무가 아니면 반복 책임 회차의 자식 업무로 찾는다(0175).
+            cur.execute("SELECT * FROM app.manager_recheck_owner(%s,%s)", lookup)
+            owner, read_review = cur.fetchone(), _single_case_review
+            if owner is None:
+                cur.execute("SELECT * FROM app.manager_round_child_owner(%s,%s)", lookup)
+                owner, read_review = cur.fetchone(), _round_child_review
         if owner is None or owner["role"] is None or str(owner["store_id"]) != store_id:
             raise PermissionDenied("the acceptor no longer holds a manager role for this work")
         actor_id, role = str(owner["accepted_by"]), str(owner["role"])
@@ -291,19 +296,52 @@ class PostgresManagerRecheckTargets(_TenantTransactions):
             ProductIdentity(tenant_id, actor_id, cast(ProductRole, role), store_id), scope=scope
         )
         with self._access.session(scope, actor) as cur:
-            cur.execute(
-                "SELECT payload FROM agent_accepted_intent_snapshots "
-                "WHERE tenant_id=%s AND snapshot_id=%s AND store_id=%s",
-                (tenant_id, str(owner["snapshot_id"]), store_id),
-            )
-            row = cur.fetchone()
-            if row is None:
-                raise PermissionDenied("the accepted work is no longer readable by its acceptor")
-            snapshot = decode_accepted_snapshot(row["payload"])
-            dates = work_evidence_business_dates(
-                cur, tenant_id, {snapshot.snapshot_id: snapshot.reviewed_payload.basis}
-            )
-        return _AcceptedWork(snapshot, store_id, actor_id, role, dates.get(snapshot.snapshot_id))
+            reviewed, business_date = read_review(cur, commitment, str(owner["snapshot_id"]))
+        return _AcceptedWork(reviewed, store_id, actor_id, role, business_date)
+
+
+def _single_case_review(
+    cur: Any, commitment: WakeupCommitment, snapshot_id: str
+) -> tuple[ManagerIntentPayload, date | None]:
+    """일회 접수 업무의 검토와 업무 날짜를 접수자 세션으로 읽는다. 날짜는 작업 증거에서 구한다."""
+
+    cur.execute(
+        "SELECT payload FROM agent_accepted_intent_snapshots "
+        "WHERE tenant_id=%s AND snapshot_id=%s AND store_id=%s",
+        (commitment.tenant_id, snapshot_id, commitment.store_id),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise PermissionDenied("the accepted work is no longer readable by its acceptor")
+    snapshot = decode_accepted_snapshot(row["payload"])
+    dates = work_evidence_business_dates(
+        cur, commitment.tenant_id, {snapshot.snapshot_id: snapshot.reviewed_payload.basis}
+    )
+    return snapshot.reviewed_payload, dates.get(snapshot.snapshot_id)
+
+
+def _round_child_review(
+    cur: Any, commitment: WakeupCommitment, snapshot_id: str
+) -> tuple[ManagerIntentPayload, date | None]:
+    """반복 책임 회차 자식 업무의 검토와 업무 날짜를 접수자 세션으로 읽는다(PLAN68 회차).
+
+    🔒 회차 기록이 이 자식 업무와 그 검토를 지금도 연결해야 하므로, 조회 함수의 답은 후보로만
+       쓴다. 업무 날짜는 접수 때 고정한 값(D1)이다. 그 날짜의 출처인 비공개 작업 증거는 이미
+       지워졌을 수 있으므로 다시 조회하지 않는다.
+    """
+
+    cur.execute(
+        "SELECT s.payload FROM agent_accepted_responsibility_snapshots s "
+        "JOIN agent_responsibility_rounds o "
+        "ON o.tenant_id=s.tenant_id AND o.snapshot_id=s.snapshot_id "
+        "WHERE s.tenant_id=%s AND s.snapshot_id=%s AND s.store_id=%s AND o.case_id=%s",
+        (commitment.tenant_id, snapshot_id, commitment.store_id, commitment.subject_id),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise PermissionDenied("the accepted responsibility is no longer readable by its acceptor")
+    snapshot = decode_parent_snapshot(row["payload"])
+    return snapshot.reviewed_payload, snapshot.business_date
 
 
 class PostgresManagerRecheckHandover(_TenantTransactions):

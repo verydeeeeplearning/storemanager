@@ -26,9 +26,9 @@
 ### 1.2 성공 기준
 
 - [x] 기존 RED 시험 `test/integration/test_manager_responsibility_rounds_pg.py` 3건이 통과합니다.
-- [ ] 자식 업무가 복사된 head 결정을 가지고, 실제로 K06 재확인을 거쳐 완료되거나 사람에게 인계되는 PG 시험이 통과합니다.
-- [ ] 자식 업무의 원천 자료가 바뀌면 기존 K08-A 재판단이 그 자식 업무의 다음 행동을 다시 고르는 PG 시험이 통과합니다.
-- [ ] 회차 사이에 정책이나 실행 artifact 가 바뀌어 복사한 head 를 선택할 수 없으면, 자식 업무를 조용히 실패시키지 않고 사람 확인으로 넘기는 PG 시험이 통과합니다.
+- [x] 자식 업무가 복사된 head 결정을 가지고, 실제로 K06 재확인을 거쳐 완료되거나 사람에게 인계되는 PG 시험이 통과합니다.
+- [x] 자식 업무의 원천 자료가 바뀌면 기존 K08-A 재판단이 그 자식 업무의 다음 행동을 다시 고르는 PG 시험이 통과합니다.
+- [x] 회차 사이에 정책이나 실행 artifact 가 바뀌어 복사한 head 를 선택할 수 없으면, 자식 업무를 조용히 실패시키지 않고 사람 확인으로 넘기는 PG 시험이 통과합니다.
 - [ ] 부모 중지 뒤 다음 tick 에서 새 회차와 새 자식 업무가 생기지 않는 PG 시험이 통과합니다.
 - [x] DB 가 app 역할의 직접 SQL 로 만든 회차 기록, 자식 업무, 다음 회차 약속을 거절합니다.
 - [ ] 회차 소비 단계와 중지 명령이 조립되지 않은 환경에서는 반복 접수가 `accepted` 로 응답하지 않습니다.
@@ -93,7 +93,7 @@
 |---|---|---|
 | 단위(도메인) | 회차 계산, 다음 due, 기간 끝, 놓친 회차 병합, 중지 전이, 자식 업무 식별자 | `test/unit/domain/test_manager_responsibility_round.py`(새) |
 | PG 계약 | 회차 표·자식 업무 결합·다음 약속 바인딩·소유자 조회 함수의 거절 경로, 중지 원자성 | `test/integration/test_manager_responsibility_round_contract_pg.py`(새) |
-| PG 흐름 | 기본 tick 회차(기존 RED 3건), 자식 재확인, 중지 뒤 회차 차단, stop 과 회차 경합 | 기존 `test_manager_responsibility_rounds_pg.py` 확장 |
+| PG 흐름 | 기본 tick 회차(기존 RED 3건), 자식 재확인, 중지 뒤 회차 차단, stop 과 회차 경합 | 기존 `test_manager_responsibility_rounds_pg.py` 확장, 회차 head 복사는 `test_manager_round_head_pg.py`(새), 자식 업무의 K06·K08-A 는 `test_manager_round_child_recheck_pg.py`(새) |
 | API | 조회 DTO(원장 기준 다음 확인), 중지 CAS, 재개 거절, 범위 밖 접근 거절 | `test/integration/` 의 API 시험(새) |
 | 웹(Q3 에 따라) | 상세 화면 상태 표시, 중지 미리보기 문구, 고정 범위 안내 | vitest, `e2e/` critical flow |
 
@@ -169,8 +169,8 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - [x] GREEN: `0174_manager_responsibility_round_head.sql`(`round_handoff_ref` 생성 열과 FK, 세 handoff 의 상호 배타 CHECK 와 handoff 값 모양 CHECK, 검증 트리거, `manager_decision_binding` WHEN 절, 접수자와 service 주체용 회차 handoff 조회 함수. 공유 정의는 최신 본문에서 시작), 결정 하위 타입, `_decode`·`_producer`·`_current_basis` 의 회차 분기, 회차 저장소의 복사·전환·약속 등록.
 
 #### 4.3 자식 업무의 K06 재확인과 K08-A 재판단(0175)
-- [ ] RED: 자식 업무가 다음 tick 에 재확인되어 완료 기준을 만족하면 resolved, 자료가 없으면 대기, 접수자 권한 상실이면 인계됩니다. 원천 변화를 찾은 재확인이 K08-A 재판단을 예약하고, 재판단이 자식 업무의 다음 행동을 다시 고릅니다. 업무 날짜는 고정 값을 씁니다.
-- [ ] GREEN: `0175_manager_round_child_owner.sql`(자식 업무 소유자 조회. 반환 열을 바꾸면 기존 함수를 DROP 후 재생성해야 하므로 별도 함수로 둡니다), `PostgresManagerRecheckTargets` 와 재판단 저장소의 회차 자식 분기.
+- [x] RED: 자식 업무가 다음 tick 에 재확인되어 완료 기준을 만족하면 resolved, 자료가 없으면 대기, 접수자 권한 상실이면 인계됩니다. 원천 변화를 찾은 재확인이 K08-A 재판단을 예약하고, 재판단이 자식 업무의 다음 행동을 다시 고릅니다. 업무 날짜는 고정 값을 씁니다.
+- [x] GREEN: `0175_manager_round_child_owner.sql`(자식 업무 소유자 조회. 반환 열을 바꾸면 기존 함수를 DROP 후 재생성해야 하므로 별도 함수로 둡니다), `PostgresManagerRecheckTargets` 의 회차 자식 분기. 재판단 저장소는 바꿀 필요가 없었습니다(9절 Notes).
 
 #### 4.4 자식 업무의 K07 원천 사건(0176)
 - [ ] RED: 원천 자료 수신이 자식 업무의 재확인을 앞당기고, 같은 책임의 다른 자식 업무에는 영향을 주지 않습니다. 직원 답장 대상도 같은 규칙을 따릅니다.
@@ -225,13 +225,13 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - Phase 1: 100%
 - Phase 2: 100%
 - Phase 3: 100%
-- Phase 4: 50%(4.1, 4.2 완료)
+- Phase 4: 75%(4.1, 4.2, 4.3 완료)
 - Phase 5~7: 0%
 
 ## 9. Notes
 
 - 이미 있는 하네스 실패(HEAD 6b70a39f): env 키 parity, 보안 기준선 11% 차이, 이진 자산 25.34MB. 앞의 것은 Phase 6 에서 고치고, 뒤의 두 가지는 사용자 결정이 필요합니다([P1 계획서](p1-reassess-binding-restore-plan-20261007.md) 7절).
-- Phase 2·3 뒤 보안 기준선 차이는 12%(실측 950건, 기준 846건)입니다. 이번 변경이 security 표지 시험을 추가해 실측 수가 늘었습니다. 같은 기존 실패이며, 기준선을 다시 고정할지는 Phase 7 전에 사용자 결정을 받습니다. 4.2 뒤에는 15%(실측 969건, 기준 846건)입니다.
+- Phase 2·3 뒤 보안 기준선 차이는 12%(실측 950건, 기준 846건)입니다. 이번 변경이 security 표지 시험을 추가해 실측 수가 늘었습니다. 같은 기존 실패이며, 기준선을 다시 고정할지는 Phase 7 전에 사용자 결정을 받습니다. 4.2 뒤에는 15%(실측 969건, 기준 846건), 4.3 뒤에는 15%(실측 974건)입니다.
 - `checkpoint retention sweep failed ...: UndefinedTable` 경고의 원인을 확인했습니다. 보존 정리 함수는 LangGraph saver 표(`checkpoints`, `checkpoint_writes`, `checkpoint_blobs`)를 읽습니다(`src/infrastructure/runtime/checkpoint_retention.py:78-86`). 그런데 시험용 새 schema 에는 saver `setup()` 이 만드는 이 표가 없습니다(`test/conftest.py` 의 `_RUNTIME_DB_TABLES` 설명). 같은 경고가 이 작업 전의 Mac 증거 로그(`evidence/design-audit-handoff-20261007/phases/recurringround-red1/run.txt`)에도 있습니다. 따라서 회차 변경이 만든 결함이 아니라 시험 환경 조건입니다. 다만 이 경고는 tick 보고의 `errors` 에 `checkpoint-retention:` 표지를 남기므로, 그 tick 은 heartbeat 성공으로 기록되지 않습니다.
 - Phase 5 중지 구현 때 지킬 순서: 회차 트랜잭션은 부모를 `FOR SHARE` 로 먼저 잠그고, 그 다음 현재 약속을 `FOR UPDATE` 로 잠급니다(F3 수정 뒤). 4.2 부터 회차 트랜잭션은 두 잠금을 가진 채 정책 advisory lock 과 `delegation-revocation` lock 도 기다립니다(head 선택 검증의 `review_binding`). 따라서 중지 명령은 부모를 먼저 잠그고 갱신한 뒤 active 약속을 새 statement 로 취소해야 하며, 정책 확인도 부모 잠금 뒤에 해야 합니다. 그렇지 않으면 교착이 생기거나, 회차가 같은 순간에 만든 다음 약속을 중지가 놓칠 수 있습니다. Phase 5 의 경합 시험으로 확인합니다.
 - 독립 검증의 F1(0139 의 결정 proof 검증 함수 `search_path` 에 `pg_temp` 가 없음)은 이번 변경 전부터 있던 정의이며, 별도 작업으로 분리한 `pg_temp` 전수 점검의 범위입니다.
@@ -239,7 +239,7 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - 4.1 독립 검증에서 높음·중간 발견은 없었습니다. 낮음 발견 가운데 4.2 이후에 다룰 항목은 다음과 같습니다.
   - 서명 접수 함수는 `initial_decision_id` 를 결정 행의 주체 필드(초안, 초안 버전, producer run, 매장)로 확인합니다. 그러나 `agent_intent_publication_items.initial_decision_id` 와 대조하지는 않습니다. 이 형태는 0140 의 일회 접수와 0170 에서 이어진 것입니다. Python 은 publication item 으로 원본 결정을 고르므로 정상 경로에서는 같은 결정이 고정됩니다. 서명 키를 가진 호출자가 같은 초안 버전의 다른 결정을 지정하는 경우만 남으며, 이를 막으려면 접수 함수를 다시 정의해야 합니다. 같은 초안 버전에 intent_draft 결정이 여러 개 생기는지 확인한 뒤, 접수 함수를 다시 정의하는 다음 기회에 함께 고칩니다.
   - 고정 plan 은 비공개 결정의 메타데이터를 운영 보존 기간(최대 365일) 동안 snapshot 에 남깁니다. 이것은 D1 의 결정입니다. 다만 이 snapshot 표를 지우는 코드는 아직 없으므로, K15 삭제 범위에 넣을지 결정이 필요합니다.
-  - 고정 plan 의 디코드는 현재 코드의 `MANAGER_WORKLOAD_ROUTES` 를 따릅니다. 따라서 업무 경로를 목록에서 빼는 변경은 고정 plan 을 가진 부모를 함께 점검해야 합니다.
+  - 고정 plan 의 디코드는 현재 코드의 `MANAGER_WORKLOAD_ROUTES` 를 따릅니다. 따라서 업무 경로를 목록에서 빼는 변경은 고정 plan 을 가진 부모를 함께 점검해야 합니다. 4.3 부터는 이미 열린 자식 업무의 재확인도 snapshot 전체를 디코드하므로 같은 영향을 받습니다. 이 실패는 `PermissionDenied` 가 아니므로 즉시 인계되지 않고 claim 의 일반 오류 경로로 갑니다(코드를 읽고 추정했으며 시험하지 않았습니다).
   - `round_plan` 비교는 결정 저장소의 `_payload` 직렬화에 의존합니다. 이 함수는 이름이 private 이지만 이제 0173 의 jsonb 비교가 의존하는 계약입니다. 코덱 단위 시험이 두 직렬화의 일치를 고정합니다. 4.2 의 회차 복사도 같은 계약에 의존합니다. 0174 트리거가 복사 결정 payload 를 고정 plan 과 jsonb 로 비교하기 때문입니다. 따라서 접수와 회차 사이에 `_payload` 의 키 규칙이나 `ManagerNextAction` 필드가 바뀌면 회차는 쓰기 단계에서 실패합니다. 운영 배포에서는 artifact 변경이 먼저 `round_runtime_changed` 로 사람에게 넘기지만, `executable_digest` 를 고정한 환경에서는 run 실패로 드러납니다.
 - 4.1 단순화 검토를 반영해, 원본 결정 불일치 단위 시험이 plan 을 `pytest.raises` 밖에서 만들도록 고쳤습니다. 따라서 plan 생성 실패로 시험이 공허하게 통과하는 경우가 없습니다. 또한 작업 증거가 업무 날짜를 정하지 않는 접수(null 고정)의 PG 시험을 추가했습니다.
 - 4.2 구현에서 계획과 달라진 점은 다음과 같습니다.
@@ -247,7 +247,7 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
   - 회차당 복사 결정 1개를 위한 부분 UNIQUE 색인은 넣었다가 뺐습니다. 검증 트리거가 `decision_version=1` 을 요구하고, 자식 업무는 회차마다 1개이며, 기존 `UNIQUE(subject, decision_version)` 가 같은 자식의 두 번째 1번 결정을 막습니다. 따라서 그 색인은 발화할 경로가 없었습니다. PG 시험은 두 번째 복사 결정이 검증 트리거에서 거절되는 것을 확인합니다.
 - BEFORE 트리거에서는 저장 생성 열(`producer_handoff_ref`, `responsibility_handoff_ref`, `round_handoff_ref`)이 아직 계산되지 않아 NULL 입니다. 따라서 0174 의 검증 트리거는 payload 키를 읽습니다. 같은 이유로 0170 의 부모 결정 검증 트리거에 있는 `NEW.producer_handoff_ref IS NULL` 조건은 항상 참입니다. 0174 가 추가한 CHECK(`decision_single_handoff`)는 생성 뒤에 평가되므로, 세 handoff 의 상호 배타는 이제 이 CHECK 가 보장합니다.
 - 회차가 쓰기 전에 사람에게 넘기는 사유 코드는 3가지입니다. 고정 plan 이 없는 접수(0173 이전)는 `round_plan_unavailable`, 위임 정책이나 authorization digest 가 바뀐 경우는 `round_policy_changed`, 실행 artifact·모델·프롬프트·도구 묶음이 바뀌었거나 plan run 을 확인할 수 없는 경우는 `round_runtime_changed` 입니다. 이 판정은 쓰기 전 검사에서만 예외를 사유로 바꿉니다. 쓰기 단계의 거절은 결함이나 경합이므로 run 실패로 드러납니다.
-- 4.3 전에는 자식 업무의 재확인 소유자 조회(`app.manager_recheck_owner`, 0153)가 반복 책임 자식을 찾지 못합니다. 이 함수는 일회 접수 snapshot 만 조인하기 때문입니다. 따라서 자식 업무의 다음 tick 재확인은 4.3 에서 연결합니다. 이 상태는 `MANAGER_RESPONSIBILITIES_ENABLED` 뒤에 있습니다.
+- 4.2 시점에는 자식 업무의 재확인 소유자 조회(`app.manager_recheck_owner`, 0153)가 반복 책임 자식을 찾지 못했습니다. 이 함수는 일회 접수 snapshot 만 조인하기 때문입니다. 그 결과 접수자가 권한을 가지고 있어도 자식 업무가 `owner_access_lost` 로 인계되었습니다(4.3 RED 에서 확인). 4.3 의 0175 가 이 상태를 해결했습니다.
 - 4.2 독립 검증에서 중간 발견 2건을 고쳤습니다.
   - M1: 빈 문자열 `round_handoff_ref` 는 결정의 바인딩 검증과 handoff 검증을 모두 건너뛰었습니다. 빈 문자열은 NULL 이 아니므로 일반 바인딩 트리거의 WHEN 절이 실행되지 않습니다. 반면 handoff 트리거, 생성 열, FK 는 NULLIF 로 빈 문자열을 NULL 로 바꾸므로 역시 실행되지 않습니다. 업무 binding 트리거(`manager_business_capability_binding`)만 실행됩니다. 0170 의 `responsibility_handoff_ref` 에도 같은 틈이 있었습니다. 따라서 0174 에 CHECK(`decision_handoff_not_blank`)를 추가해, 세 handoff 키가 있으면 빈 문자열이 아닌 JSON 문자열이어야 한다고 정합니다. 이 CHECK 는 재검증 R3 도 함께 막습니다. JSON null 인 `round_handoff_ref` 는 일반 결정으로 검증되어 저장될 수 있었지만, 저장 뒤에는 `_decode` 가 키의 존재로 회차 결정 타입을 골라 디코드에 실패했습니다. 정상 payload 는 None 인 `producer_handoff_ref` 를 지우고(`_payload`), 나머지 두 키는 하위 타입에서 필수이므로 이 규칙을 이미 따릅니다. `producer_handoff_ref` 빈 문자열은 0140 트리거가 NULLIF 없이 uuid 로 변환하므로 원래부터 22P02 로 거절되었습니다. PG 시험이 각 경우를 확인하고, CHECK 로 거절되는 경우는 제약 이름까지 확인합니다.
   - M2: 정상 복사 PG 시험은 제안 plan 1가지만 실행했습니다. 따라서 재확인(D2 시각 이동), 대기(`wait_condition_ref`), 계산(`arguments_ref`) 분기는 DB 트리거와 함께 실행된 적이 없었습니다. 이제 시험 모델이 plan 단계에서 4가지 행동을 답하도록 정상 복사 시험을 나눕니다. 재확인 plan 은 자식 업무의 `next_check_at` 과 원장 약속이 `회차 시각 + (원본 next_check_at - 원본 created_at)` 인지 확인합니다.
@@ -255,8 +255,19 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
   - L1: 쓰기 전 검사의 예외 분기와 도구 허용 분기를 실행하는 시험이 없습니다. PG 시험은 `review_binding` 의 반환값을 바꾸므로 비교 분기만 지납니다. 또한 사유 코드가 의미와 다른 경우가 3가지 있습니다. 정책 버전 3종의 변경은 `round_runtime_changed`, 지시·도구 profile 의 코드 변경은 `round_policy_changed`, 접수자 멤버십의 짧은 경합 상실은 `round_policy_changed` 로 기록됩니다. 사유 코드는 Phase 6 화면에 표시되므로, Phase 6 전에 매핑을 다시 정합니다.
   - L2: `_hold_reason` 은 결정 저장소의 private 메서드 `_producer` 를 부릅니다. 같은 infrastructure 레이어 안이므로 의존 규칙 위반은 아닙니다. 다만 `_producer` 의 계약을 바꾸면 회차의 쓰기 전 검사도 함께 바뀝니다.
   - L3: 0174 트리거는 basis 항목의 버전, 관측 시각, 만료 시각과 `manager-event:` 참조의 실재를 확인하지 않습니다. 또한 `decision_id` 의 결정적 값과, head 의 `next_check_at` 이 자식 업무의 값과 같은지도 확인하지 않습니다. 서명 키를 가진 호출자가 이 값을 바꾸면 head 는 dispatch 검증에서 거절되므로, 결과는 효과가 아니라 그 자식 업무의 선택 실패입니다. D3 의 '원본 대화를 인용하지 않는다'는 DB 에서 `manager-event:` 접두어 수준까지만 보장됩니다. 그래도 basis 를 전혀 확인하지 않는 0140 의 일회 접수보다 엄격합니다.
-  - L5: 회차 handoff 조회 함수(`app.manager_responsibility_round_handoff_metadata`)는 부모의 중지 상태를 보지 않습니다. 따라서 부모를 중지해도 snapshot 이 만료되기 전에는 자식 head 의 선택과 basis 확인이 통과합니다. 자식 업무를 함께 멈출지는 Phase 5 에서 정합니다. 또한 이 함수는 접수자와 service 주체만 읽을 수 있으므로, 4.3 의 자식 업무 재판단은 접수자 세션에서 실행해야 합니다.
+  - L5: 회차 handoff 조회 함수(`app.manager_responsibility_round_handoff_metadata`)는 부모의 중지 상태를 보지 않습니다. 따라서 부모를 중지해도 snapshot 이 만료되기 전에는 자식 head 의 선택과 basis 확인이 통과합니다. 자식 업무를 함께 멈출지는 Phase 5 에서 정합니다. 4.3 의 자식 업무 소유자 조회(0175)도 부모 상태를 보지 않으므로 같은 결정의 대상입니다. 또한 이 함수는 접수자와 service 주체만 읽을 수 있으므로, 4.3 의 자식 업무 재판단은 접수자 세션에서 실행해야 합니다. 재판단 run 은 접수자로 실행되므로 이 조건을 만족합니다.
 - 4.2 독립 검증의 L6(`start_round_case_monitoring` 의 범위 검사가 자기 자신과 비교함)은 단순화 S10 으로 고쳤습니다. 이제 회차의 tenant 를 기대값으로 받습니다. 매장은 `ResponsibilityRound` 에 없으므로 자식 업무의 값을 넘기며, 실제 매장 범위는 CAS 의 scope 가 지킵니다.
 - 4.2 단순화 검토에서 S1, S2, S3, S4, S6, S7, S8, S10, S15, S19 를 반영했습니다. 특히 S1 로 Python 이 바꾸는 필드 목록이 0174 트리거의 `copied` 배열과 같은 14개가 되었습니다. 따라서 고정 plan 의 `stop_epoch` 가 0 이 아니면 DB 보다 Python 이 먼저 거절합니다. S12(일회 접수와 회차의 Case 복사 필드)와 S13(`decision.accepted` 감사 이벤트 생성)은 4.3 의 K08-A 자식 업무 결정까지 본 뒤 Phase 4 공통 REFACTOR 에서 다룹니다. S14(정책 binding 변환 10곳)는 별도 작업입니다.
 - 4.2 리뷰 항목의 처리 위치는 다음과 같습니다. 독립 검증 L4 는 'Phase 5 중지 구현 때 지킬 순서' 항목에, L7 은 4.1 의 `_payload` 계약 항목에 반영했습니다. L8 은 C5 행과 4.2 GREEN 줄을 고쳐 반영했습니다. 단순화 제안 가운데 S5(`open_round` 분기 평탄화), S9(`_current_basis` 의 상수 사용), S11(`review_binding` 반환 타입), S16(시험의 `COPY_FIELDS` 공유), S17(0174 의 interval 비교), S18(0174 의 basis 참조 묶기)은 적용하지 않았습니다. S5 는 읽기 이득이 작고, S9 는 일회 접수 분기와 함께 바꿀지 판단이 필요하며, S11 은 기존 호출처 3곳의 mypy 범위가 넓어집니다. S16 은 두 시험이 Python 과 DB 계약을 독립적으로 확인하도록 남기고, S17·S18 은 지금 식이 정확하고 기존 마이그레이션의 표기 관례와 같습니다.
 - 재검증 R5: 0174 트리거의 producer run 불일치 조건을 직접 실행하는 변조 시험은 없습니다. 이 시험은 같은 업무에 유효한 다른 plan run 을 만들어야 하고, 업무 소유자 트리거가 먼저 다른 메시지로 거절할 수 있습니다. 따라서 조건은 코드 검토로만 확인했으며, 회차 handoff 를 다시 정의하는 다음 기회에 시험을 추가합니다.
+- 4.3 구현 기록입니다.
+  - 재판단 저장소는 바꿀 필요가 없었습니다. K08-A 의 claim 과 대상 해석은 K06 과 같은 `PostgresManagerRecheckTargets` 를 쓰므로 0175 분기를 그대로 받습니다. 재판단 run 은 접수자로 실행되므로 4.2 의 `_current_basis` 회차 분기가 회차 handoff 조회 함수를 읽을 수 있습니다. 또한 4.2 가 복사한 head 가 있으므로 재판단 `load` 의 head 조건도 만족합니다. 새 재판단 결정은 handoff 가 없는 일반 결정이므로 기존 바인딩 트리거와 0171 업무 binding 트리거를 그대로 거칩니다.
+  - 자식 업무의 업무 날짜는 snapshot 에 고정한 값(D1)을 씁니다. 작업 증거를 다시 읽지 않는다는 것을 시험이 `work_evidence_business_dates` 호출을 거절하도록 바꿔 확인합니다.
+  - 0175 는 0153 과 같은 열을 돌려줍니다. 자식 업무와 회차 기록은 `UNIQUE(tenant_id, case_id)` 로 1:1 이고 회차 기록은 변경할 수 없으므로, 접수자 세션의 다시 읽기는 `case_id` 와 snapshot 으로 회차를 고정합니다.
+  - 배포 순서: Python 은 일회 접수 조회가 0행이면 0175 함수를 부릅니다. 따라서 0175 가 없는 DB 에서는 일회 접수 업무의 권한 상실이 `UndefinedFunction` 반복으로 바뀝니다. 보조 DB(`storeos_dev`, `live`, `qa`)를 포함해 0175 를 코드보다 먼저 적용해야 합니다.
+  - 시험 DB 에서 알게 된 점: 시험 fixture 는 `public` schema 만 다시 만들고 `app` schema 의 함수는 남깁니다. 따라서 커밋 전에 마이그레이션 함수의 반환 열을 바꾸면 다음 세션의 `CREATE OR REPLACE` 가 실패합니다. 이번에는 시험 DB(`storeos_k05`)에서 이전 함수를 한 번 DROP 했습니다.
+- 4.3 독립 검증에서 높음·중간 발견은 없었습니다. 낮음 발견 가운데 고치지 않고 기록하는 항목은 다음과 같습니다.
+  - F2: snapshot 이나 회차 기록이 만료되면 0175 가 0행을 돌려주므로, 자식 업무가 `owner_access_lost` 라는 실제와 다른 사유로 인계됩니다. 일회 접수도 같은 동작이지만, 반복 책임은 접수 보존이 `ends_at` 이상만 보장되므로 마지막 회차의 자식 업무에서 더 쉽게 생깁니다. 결과 방향은 사람 확인이므로 안전합니다. 다만 사유 코드는 Phase 6 화면에 표시되므로, Phase 6 전에 보존 여유나 사유 코드를 정합니다.
+  - F6: 재판단 시험은 자식 업무의 다음 재확인을 앞당기려고 `_force_due`(replica 모드로 트리거를 끄고 시각만 옮김)를 씁니다. 4.4 에서 자식 업무의 K07 앞당김이 생기면 그 경로로 바꿉니다.
+  - F8: 다음 경로는 시험하지 않았습니다. snapshot·회차 기록 만료 뒤 재확인과 재판단, 부모 중지 뒤 자식 업무(Phase 5), 재판단의 인계·재예약, 재확인 횟수 상한, F03·F06 자식 업무(반복 접수 fixture 는 F05 1종)입니다.
+- 새 시험 파일 2개(`test_manager_round_head_pg.py`, `test_manager_round_child_recheck_pg.py`)는 `security` 표지를 가지므로 보안 기준선 차이(기존 실패)의 실측 수가 늘어납니다.
