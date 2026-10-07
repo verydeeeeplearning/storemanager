@@ -56,38 +56,43 @@ type Props = { initialMessage?: string };
  *    백엔드에 표면이 늘면 그 시험이 먼저 빨개진다.
  * 🔴 `onboarding`·`ops` 는 구 레지스트리에 같은 키가 없어(`store-onboarding` 만 있었다)
  *    원문 키가 그대로 떴다. 이번에 라벨을 정했다.
+ * 🔒 **객체 리터럴이 아니라 `[키, 라벨]` 쌍의 `Map` 이다.** 키 중에 `owner`·`staff` 가 있어서
+ *    `{ owner: '…', staff: '…' }` 모양으로 쓰면 `role-label.test.ts` 가 이 파일을 **두 번째 역할 표**로
+ *    읽는다. 여기 키는 역할이 아니라 표면 키이므로 면제를 받지 않고 표의 모양을 바꿨다
+ *    (PLAN_60 P6.2 의 같은 충돌에서 쓴 방식이다). `Map` 은 `constructor` 같은 프로토타입 이름이
+ *    키로 들어와도 값이 되지 않는다는 이점도 있다.
  */
-const PROPOSAL_TARGET: Record<string, string> = {
-  consent: '빠른 동의',
-  staff: '오늘 할 일',
-  inquiries: '문의하기',
-  owner: '오늘, 가게는 잘 돌고 있어요',
-  hq: '본사 운영 대시보드',
-  margin: '상품 마진 가드',
-  monitoring: '매장 모니터링',
-  forecast: '수요·인력 예측',
-  location: '상권·입지 브리프',
-  grants: '지원사업 매칭',
-  schedule: 'AI 근무표',
-  labor: '인건비·노무 요약',
-  reviews: '고객 케이스',
-  social: 'SNS 콘텐츠',
-  franchise: '프랜차이즈 로드맵',
-  tax: '세무 검토 패키지',
-  reports: '파일럿 리포트',
-  approvals: '제안 검토함',
-  campaigns: '고객 캠페인',
-  orders: '재고·발주 추천',
-  onboarding: '매장 온보딩',
-  ops: '운영',
-};
+const PROPOSAL_TARGET: ReadonlyMap<string, string> = new Map([
+  ['consent', '빠른 동의'],
+  ['staff', '오늘 할 일'],
+  ['inquiries', '문의하기'],
+  ['owner', '오늘, 가게는 잘 돌고 있어요'],
+  ['hq', '본사 운영 대시보드'],
+  ['margin', '상품 마진 가드'],
+  ['monitoring', '매장 모니터링'],
+  ['forecast', '수요·인력 예측'],
+  ['location', '상권·입지 브리프'],
+  ['grants', '지원사업 매칭'],
+  ['schedule', 'AI 근무표'],
+  ['labor', '인건비·노무 요약'],
+  ['reviews', '고객 케이스'],
+  ['social', 'SNS 콘텐츠'],
+  ['franchise', '프랜차이즈 로드맵'],
+  ['tax', '세무 검토 패키지'],
+  ['reports', '파일럿 리포트'],
+  ['approvals', '제안 검토함'],
+  ['campaigns', '고객 캠페인'],
+  ['orders', '재고·발주 추천'],
+  ['onboarding', '매장 온보딩'],
+  ['ops', '운영'],
+]);
 
 /**
  * 🔒 표 밖의 값은 **그대로 돌려준다.** 파서가 `target_kind` 가 비면 `대상 미기재` 를 채우므로,
  *    지어낸 문구로 바꾸면 "설명이 없다" 와 "설명이 이것이다" 가 화면에서 구별되지 않는다.
  */
 function proposalTargetTitle(kind: string): string {
-  return Object.hasOwn(PROPOSAL_TARGET, kind) ? PROPOSAL_TARGET[kind] : kind;
+  return PROPOSAL_TARGET.get(kind) ?? kind;
 }
 
 /**
