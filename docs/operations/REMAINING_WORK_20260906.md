@@ -594,13 +594,13 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[impl-donor-1] 도너 학습 절반 7모듈의 처분이 정해지지 않은 채 남아 있다**
   - 사업 판단 · 판정 1일 · 흡수 구현 시 3~5일
-  - 남은 것: 소스 헬스 축의 감시 절반은 배선이 끝났으나 학습 절반 7모듈이 도달 불가로 남는다. `review_metrics` 는 처분 분포와 오적격률을, `refresh_criteria` 는 기각 패턴에서 기준 갱신 제안을 만드는데, 두 개념은 Store OS 가 이미 `eval_automation` 포트 뒤로 배정한 것과 겹친다. 지금 배선하면 평가 경로가 둘이 되므로, 이 일곱이 Langfuse 어댑터에 흡수되는지 아니면 남는지를 먼저 판정해야 한다. 다만 PLAN_00 §1.1 의 PLAN_46 행은 그 계획을 Phase 1~9 완료이자 코드 잔여 0 으로 적으므로, 문서와 등재가 서로 다른 말을 한다.
+  - 남은 것: 소스 헬스 축의 감시 절반은 배선이 끝났으나 학습 절반 7모듈이 도달 불가로 남는다. `review_metrics` 는 처분 분포와 오적격률을, `refresh_criteria` 는 기각 패턴에서 기준 갱신 제안을 만드는데, 두 개념은 Store OS 가 이미 `eval_automation` 포트 뒤로 배정한 것과 겹친다. 지금 배선하면 평가 경로가 둘이 되므로, 이 일곱이 Langfuse 어댑터에 흡수되는지 아니면 남는지를 먼저 판정해야 한다. 다만 PLAN_00 §1.1 의 PLAN_46 행은 그 계획을 Phase 1~9 완료이자 코드 잔여 0 으로 적으므로, 문서와 등재가 서로 다른 말을 한다. (이 7모듈은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_donor_reachability.py:117-139 의 `_SOURCE_HEALTH_AXIS` 7개 항목이 모두 "PLAN_46 Phase 8 (eval 포트 통합 판정)" 을 사유로 적는다. 센서 실행 `uv run pytest test/harness/test_donor_reachability.py` → 6 passed. 대조 대상 문서는 docs/plans/PLAN_00_index.md:108 ("Phase 1~9 Complete", "코드 잔여 0").
   - 검증자 정정: 문서 충돌의 내용을 한 칸 더 좁혀야 한다. 조사자는 'PLAN_00 §1.1 이 코드 잔여 0 이라 적어 등재와 어긋난다' 고만 했는데, 실제로는 **등재가 기다린다고 적은 그 Phase 자체가 완료로 선언돼 있다.** `PLAN_00_index.md:115` 의 PLAN_46 행은 'Phase 1~9 Complete (2026-08-15)' 이고 본문에 'Phase 8: 평가=self-host Langfuse, 기존 eval_automation 포트 뒤 어댑터. 실 인스턴스 기동·8.3 관통 검증 완료' 라고 적는다. 즉 일곱 모듈이 대기 중이라는 '판정' 은 그 Phase 가 닫힐 때 이미 내려졌어야 했다. 따라서 남은 일은 '판정을 기다린다' 가 아니라 **Phase 8 이 그 판정을 하지 않고 닫혔음을 인정하고 지금 흡수 여부를 결정하는 것**이다. 덧붙여 등재 자체도 내부적으로 낡았다 — 주석은 '남은 넷' 이라 적는데 dict 항목은 일곱이다.
 
 - [ ] **[impl-donor-2] 외부 검색 캐시가 배선되지 않아 같은 질의가 매번 유료 호출로 나간다**
   - 코드 구현 · 0.5~1일
-  - 남은 것: `search_cache` 모듈의 `CachedSearcher` 와 `StoreSearchCache` 는 구현이 있으나 `src/` 어디에서도 조립되지 않는다. subagent 결선은 이미 끝났고 searcher 가 Tavily 를 실제로 부르므로, 캐시 부재는 같은 질의의 반복 호출을 그대로 비용으로 만든다. 남은 일은 `build_search_axis` 가 만드는 실행 경로에 캐시 데코레이터를 끼우는 것이다.
+  - 남은 것: `search_cache` 모듈의 `CachedSearcher` 와 `StoreSearchCache` 는 구현이 있으나 `src/` 어디에서도 조립되지 않는다. subagent 결선은 이미 끝났고 searcher 가 Tavily 를 실제로 부르므로, 캐시 부재는 같은 질의의 반복 호출을 그대로 비용으로 만든다. 남은 일은 `build_search_axis` 가 만드는 실행 경로에 캐시 데코레이터를 끼우는 것이다. (이 모듈은 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 근거: test/harness/test_donor_reachability.py:113 이 `src.infrastructure.agents.external.search_cache` 를 미도달로 등재한다. 배선된 검색 경로는 src/infrastructure/composition/runtime.py:1905-1938 의 `build_agent_subagents` 이고 그 안에 캐시 참조가 없다. `grep -rn "search_cache|SearchCache" src/` 는 도메인 Protocol 선언과 구현 파일 자신만 돌려준다.
 
 - [ ] **[impl-fn-orphan-1] 배선된 use case 모듈 안에서 함수 26개가 도달 불가이고 현재 센서는 그것을 보지 못한다**

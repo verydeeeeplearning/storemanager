@@ -191,7 +191,7 @@ uv run python scripts/seed/seed_cheongsolro9_demo.py && pnpm run e2e:demo:captur
 🔴 **`src/` 전체에서 그 네 접두사에 쓰는 코드가 0건이다.** `agent_store` 표는 **비어 있다**(실측).
 
 > 🔒 양성 대조로 확인했다 — `src/infrastructure/agents/` 의 `.put(` 은 4건이 잡히고
-> (`dossier_draft_seam` · `search_cache`×2 · `ledger_repo`) 그중 어느 것도 관측 4종이 아니다.
+> (`dossier_draft_seam` · `search_cache`×2 (`search_cache` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) · `ledger_repo`) 그중 어느 것도 관측 4종이 아니다.
 > 즉 패턴이 안 맞아서 0건이 아니라 **정말 없다**([[readers-without-a-writer]] 의 다섯 번째 자리).
 
 설계는 writer 를 전제하고 있었다 — 카탈로그 주석이 *"둘 다 들어가되 **쓰기 주체가 다르다**"*

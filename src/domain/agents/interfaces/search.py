@@ -15,11 +15,3 @@ class SearchPort(Protocol):
     """질의를 외부에서 탐색해 결과 후보를 돌려준다."""
 
     def search(self, query: str, *, max_results: int) -> tuple[SearchHit, ...]: ...
-
-
-class SearchCache(Protocol):
-    """검색 결과 캐시. 히트하면 외부 탐색을 건너뛴다(`/shared/` 공용)."""
-
-    def get(self, query: str) -> tuple[SearchHit, ...] | None: ...
-
-    def put(self, query: str, hits: tuple[SearchHit, ...]) -> None: ...

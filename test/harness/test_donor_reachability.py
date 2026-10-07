@@ -57,8 +57,8 @@ _DONOR_TREES = (
 # 판정이 어느 코드 묶음을 가리키는지 이름으로 찾을 수 있게 한다:
 #
 #   (a) 컷오버 대기  → `_AWAITING_CUTOVER`     — 배선 시점이 정해진 것. 소유 PLAN이 연다
-#   (b) 검색축       → `_SEARCH_AXIS`          — 인가 판정 종속. PLAN_46 Phase 6.1
-#   (c) 소스헬스축   → `_SOURCE_HEALTH_AXIS`   — ✅ 살리기로 판정. PLAN_46 Phase 6.2
+#   (b) 검색축       → `_SEARCH_AXIS`          — 인가 판정 종속. PLAN_46 Phase 6.1 (비었다)
+#   (c) 소스헬스축   → `_SOURCE_HEALTH_AXIS`   — ✅ 살리기로 판정. PLAN_46 Phase 6.2 (비었다)
 #
 # 나머지 셋은 분류가 아니라 성격이다: `_PACKAGE_MARKERS`(문법적 미도달)·
 # `_PENDING_P0`(결함, 재분류 금지)·`_DELIBERATELY_UNUSED`(도달하면 그 자체가 사고).
@@ -101,40 +101,34 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    ⚠️ 산문 주석이 코드 결정을 되돌린 드문 사례다. 지우지 말고 남겨 둔다.
 }
 
-_SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료, subagent 결선만 남음
+_SEARCH_AXIS: dict[str, str] = {  # (b) 검색축 — 비었다 (2026-10-07, PLAN_70 Phase 2 C13)
     # ✅ 2026-08-15 **Phase 6.1 절반 배선**. `search_seam`·`tools.search`·미들웨어 3종과
     # 그것이 끌어오는 도메인 값객체(`search`·`search_budget`·`search_result`·`source_tier`)가
     # 도달 가능해져 이 목록에서 내려갔다(`composition.build_search_axis`).
     # 외부 검색은 이제 `PolicyBoundExecutor` 단일 sync 경계를 지난다 — frozen 인자로
     # 실행되고 결과가 감사에 1건 남는다.
     #
-    # 🔵 남은 것은 **subagent 결선**이다. `build_search_axis`가 (툴, 미들웨어)를 만들지만
-    # `_default_agent_graph`가 아직 `subagents=`를 넘기지 않는다 — analyst/searcher가
-    # patrol에 붙는 순간 아래 넷이 함께 내려간다.
-    "src.infrastructure.agents.external.search_cache": "PLAN_46 Phase 6.1 (5.3 종속)",
+    # ✅ 2026-10-07 **마지막 항목 `external.search_cache` 를 지웠다.** 검색 결과 캐시
+    # (`CachedSearcher`, `StoreSearchCache`)는 `src/` 어디에서도 조립되지 않았고, 도메인 포트
+    # `SearchCache` 도 함께 지웠다. 필요하면 git 이력에서 복원한다.
+    #
+    # 🔒 **이 dict 를 지우지 않고 비워 둔다.** 이름이 있는 빈 목록이 산문보다 오래 산다.
 }
 
-_SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축 — 감시 절반은 배선 완료, 학습 절반은 Phase 8
+_SOURCE_HEALTH_AXIS: dict[str, str] = {  # (c) 소스헬스축 — 비었다 (2026-10-07, PLAN_70 Phase 2 C13)
     # ✅ 2026-08-15 **Phase 6.2a·6.2b 배선 완료**. `detect_changes`·`check_source_health`·
     # `watcher`·`detection`·`source_health`는 도달 가능해져 이 목록에서 내려갔다
     # (`composition.run_source_watch`·`run_source_health_check`). MON-03 지시문의
     # "결과가 비어도 '없다'고 단정하지 마십시오"가 이제 프롬프트가 아니라 코드에 있다.
     #
-    # 🔵 남은 넷은 **학습/복기 절반**이다(6.2d 처분). 이것은 dead code가 아니라
-    # **Store OS가 이미 다른 곳에 배정한 개념의 두 번째 구현**이다:
-    #   - `review_metrics` = 처분 분포·오적격률·사후 후회 → 평가 지표
-    #   - `refresh_criteria` = 기각/강등 패턴 → 기준 갱신 제안 → 승격 후보
-    # AGENTS.md는 "평가 = Langfuse, 단 `eval_automation` 포트 **뒤의 어댑터**로 들어간다 —
-    # 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는 PLAN_11)"고 못박는다.
-    # 그래서 지금 배선하면 평가 경로가 둘이 된다. Phase 8이 Langfuse를 그 포트 뒤에
-    # 넣을 때, 이 넷이 그 어댑터에 흡수되는지 남는지가 함께 결정된다.
-    "src.application.agents.use_cases.refresh_criteria": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.application.agents.use_cases.review_metrics": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.domain.agents.interfaces.criteria": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.domain.agents.interfaces.audit": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.domain.agents.value_objects.criteria_feedback": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.domain.agents.value_objects.metrics": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
-    "src.infrastructure.agents.persistence.audit_repo": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    # ✅ 2026-10-07 **학습/복기 절반 7모듈을 지웠다.** `review_metrics`(처분 분포·오적격률·
+    # 사후 후회)와 `refresh_criteria`(기각/강등 패턴 → 기준 갱신 제안)는 Store OS 가 이미
+    # `eval_automation` 포트 뒤 Langfuse 어댑터로 배정한 평가 개념의 두 번째 구현이었고,
+    # 그 어댑터가 평가 경로를 가졌으므로 도너 쪽 구현은 끝내 배선되지 않았다. 함께 지운 것:
+    # `domain.agents.interfaces.{criteria,audit}`, `value_objects.{criteria_feedback,metrics}`,
+    # `infrastructure.agents.persistence.audit_repo`. 필요하면 git 이력에서 복원한다.
+    #
+    # 🔒 **이 dict 를 지우지 않고 비워 둔다.** 이름이 있는 빈 목록이 산문보다 오래 산다.
 }
 
 _PACKAGE_MARKERS = {

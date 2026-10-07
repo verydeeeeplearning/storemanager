@@ -248,7 +248,7 @@ Phase 6.1(살리기로 승인됨) 전에 F-11이 해결돼야 한다 — 순서�
 
 #### (b) 검색·subagent 축 — **판정 필요**
 
-`search_seam` · `external/{tavily_searcher,search_cache}` · `tools/search` ·
+`search_seam` · `external/{tavily_searcher,search_cache}` (`search_cache` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) · `tools/search` ·
 `middleware/{query_masking,search_budget,source_tier}` · `subagents/{analyst,searcher}` ·
 `domain/agents/interfaces/search` · `value_objects/{search_budget,search_result,source_tier}`
 
@@ -259,10 +259,10 @@ patrol에 검색 툴이 없고 subagent도 넘기지 않아 전부 dead.
 
 #### (c) 소스 헬스·변화감지 축 — **판정 필요. 소견: 살려야 한다**
 
-`application/agents/use_cases/{detect_changes,check_source_health,refresh_criteria,review_metrics}`
-· `domain/agents/interfaces/{watcher,criteria,audit}`
-· `value_objects/{detection,source_health,criteria_feedback,metrics}`
-· `persistence/audit_repo`
+`application/agents/use_cases/{detect_changes,check_source_health,refresh_criteria,review_metrics}` (이 중 `refresh_criteria`, `review_metrics` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+· `domain/agents/interfaces/{watcher,criteria,audit}` (이 중 `criteria`, `audit` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+· `value_objects/{detection,source_health,criteria_feedback,metrics}` (이 중 `criteria_feedback`, `metrics` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
+· `persistence/audit_repo` (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 
 ⚠️ **`infrastructure/agents/batch/`는 `__init__.py`만 있고 비어 있다** — 러너가
 착지하지 않았다. 도메인·유스케이스만 있고 구동체가 없다.
@@ -735,7 +735,7 @@ provider(payload)       ← 3-튜플 반환
       `ingest_bizinfo_grants`·`ingest_law`와 같은 상태이며 그 자체는 결함이 아니다
   - [x] 6.2b ✅ `check_source_health` 러너 — SLO 위반 소스 판정 (`570eef2`)
   - [x] 6.2c ✅ "3주 멈춤"과 "공고 없음"을 가르는 신호를 MON-03 관측 경로에 노출 (`4204ac3`, M36)
-  - [x] 6.2d ✅ `refresh_criteria`·`review_metrics` 처분 (`570eef2`)
+  - [x] 6.2d ✅ `refresh_criteria`·`review_metrics` 처분 (`570eef2`) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [x] 6.3 ✅ 판정 결과를 도달성 센서 의도 목록에 반영 (`f55fa37`) — 21개 모듈이
       `INTENDED_UNREACHABLE`에서 내려갔다. `subagent_authority`·`schemas`는 **오분류**였다
 - [x] 6.4 ✅ F-8 도너 출처 기록 → `docs/PROVENANCE.md` (`86cf700`).

@@ -96,15 +96,15 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 | 도너 | Store OS |
 |---|---|
 | `ObservationPort.fetch` / `ObservationQuery` | `SensorPort.observe` → `Observation` *(PLAN_44 Phase 4.2a에서 존치 모듈로 이동)* |
-| `LedgerPort` · `LedgerAuditPort` | `tool_audit_sink` · outbox 감사 |
+| `LedgerPort` · `LedgerAuditPort` | `tool_audit_sink` · outbox 감사 (`LedgerAuditPort` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `ClockPort.now` | 기존 clock 주입 (`test_clock_injection_hygiene.py` 센서 있음) |
 | `StoreProfilePort.get` | `PostgresStateRepository` (tenant-scoped) |
 | `WatchSourcePort` · `DetectionQueuePort` | `run_queue` (DB-as-queue, SKIP LOCKED) |
 | `SourceHealthPort` | observability (PLAN_29) |
-| `CriteriaProposalPort.propose` | propose→approval. **직접 승격 금지** |
+| `CriteriaProposalPort.propose` | propose→approval. **직접 승격 금지** (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `GroundingPort.is_grounded` | OKF Knowledge Plane |
 | `CaseSimilarityPort` · `CaseIdFactory` | 기존 case 도메인 |
-| `SearchCache` | 신규 — 캐시 정책 정의 필요 |
+| `SearchCache` | 신규 — 캐시 정책 정의 필요 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 
 ### 2.3 ⚠️ 의미 충돌
 
