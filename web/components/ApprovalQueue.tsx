@@ -18,7 +18,6 @@ import {
   waitedFor,
 } from '@/lib/approval-decision-context';
 import { RISK_TIER_LABEL, label } from '@/lib/case-labels';
-import { surfaces, type SurfaceKey } from '@/lib/surfaces';
 import { BulkBar, DataTable } from '@/components/ui/primitives';
 import { SurfaceState } from '@/components/SurfaceState';
 import type { OpsLoad } from '@/lib/ops-deep';
@@ -44,8 +43,51 @@ import type { ManagerContactReview } from '@/lib/manager-contact-review';
 
 type Props = { initialMessage?: string };
 
-function surfaceTitle(kind: string): string {
-  return Object.hasOwn(surfaces, kind) ? surfaces[kind as SurfaceKey].title : kind;
+/**
+ * 제안(`kind: 'proposal'`)의 `대상` — 표면 키(`orders`)를 점주가 읽는 말로.
+ *
+ * 🔴 **이 표는 구 `[surface]` 레지스트리(`surfaces.ts`)의 제목을 빌려 쓰던 것을 옮겨 온 것이다**
+ *    (PLAN_70 Phase 2 선행 P2). 레지스트리에서 키를 지우면 `Object.hasOwn` 검사에서 빠져 라벨이
+ *    원문 키로 떨어지는데, **오류도 시험 실패도 없이 사용자 표면만 영문으로 바뀐다.** 그래서
+ *    이 화면이 자기 표를 소유한다.
+ * 🔒 **값의 전수는 백엔드가 정한다.** 제안의 `target_kind` 는 `product_approvals.py` 가
+ *    `pending_writes.target` 으로 내보내고, 그 값은 `product_actions.py` 의 `_RISK_BY_SURFACE`
+ *    키만 들어올 수 있다. 키 집합 대조는 `ApprovalQueue.target.test.tsx` 가 한다 —
+ *    백엔드에 표면이 늘면 그 시험이 먼저 빨개진다.
+ * 🔴 `onboarding`·`ops` 는 구 레지스트리에 같은 키가 없어(`store-onboarding` 만 있었다)
+ *    원문 키가 그대로 떴다. 이번에 라벨을 정했다.
+ */
+const PROPOSAL_TARGET: Record<string, string> = {
+  consent: '빠른 동의',
+  staff: '오늘 할 일',
+  inquiries: '문의하기',
+  owner: '오늘, 가게는 잘 돌고 있어요',
+  hq: '본사 운영 대시보드',
+  margin: '상품 마진 가드',
+  monitoring: '매장 모니터링',
+  forecast: '수요·인력 예측',
+  location: '상권·입지 브리프',
+  grants: '지원사업 매칭',
+  schedule: 'AI 근무표',
+  labor: '인건비·노무 요약',
+  reviews: '고객 케이스',
+  social: 'SNS 콘텐츠',
+  franchise: '프랜차이즈 로드맵',
+  tax: '세무 검토 패키지',
+  reports: '파일럿 리포트',
+  approvals: '제안 검토함',
+  campaigns: '고객 캠페인',
+  orders: '재고·발주 추천',
+  onboarding: '매장 온보딩',
+  ops: '운영',
+};
+
+/**
+ * 🔒 표 밖의 값은 **그대로 돌려준다.** 파서가 `target_kind` 가 비면 `대상 미기재` 를 채우므로,
+ *    지어낸 문구로 바꾸면 "설명이 없다" 와 "설명이 이것이다" 가 화면에서 구별되지 않는다.
+ */
+function proposalTargetTitle(kind: string): string {
+  return Object.hasOwn(PROPOSAL_TARGET, kind) ? PROPOSAL_TARGET[kind] : kind;
 }
 
 /**
@@ -664,14 +706,14 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                     </>
                   ),
                   store: entry.storeName,
-                  // 🔒 `targetKind` 는 표면 키(`orders`)라 그대로 두면 영문이 뜬다. 새 맵을
-                  //    만들지 않고 표면 레지스트리의 한글 제목을 쓴다.
+                  // 🔒 `targetKind` 는 표면 키(`orders`)라 그대로 두면 영문이 뜬다. 이 화면이
+                  //    소유한 한글 라벨 표(`PROPOSAL_TARGET`)로 바꾼다.
                   // 🔴 **단, 실행 승인은 어휘가 다르다** — 도구 이름이 온다. 종류로 갈라야
                   //    한 맵이 두 어휘를 짐작하지 않는다.
                   target:
                     entry.kind === 'run'
                       ? runtimeTargetTitle(entry.targetKind)
-                      : surfaceTitle(entry.targetKind),
+                      : proposalTargetTitle(entry.targetKind),
                   kind: entry.kind === 'run' ? '실행 승인' : '실행 없는 제안',
                   // 🔒 원시 등급(`R3`)이 아니라 무엇이 위험한지를 적는다.
                   risk: (
