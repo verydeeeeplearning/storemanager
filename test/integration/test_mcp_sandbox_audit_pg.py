@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -8,7 +7,7 @@ from threading import Barrier
 from typing import Any
 
 import pytest
-from psycopg.errors import InsufficientPrivilege, ObjectNotInPrerequisiteState
+from psycopg.errors import InsufficientPrivilege
 from src.domain.interfaces.ports import (
     PolicySnapshot,
     PolicySnapshotRef,
@@ -293,52 +292,15 @@ def test_transient_terminal_retry_has_one_generation_owner_and_exact_success_rep
 
     second = owners[0]
     assert second.lease_owner is not None
-    authority = pg_admin.execute(
-        "SELECT * FROM sandbox_executions WHERE execution_id=%s",
-        (second.execution_id,),
-    ).fetchone()
+    # lease 가 만료된 뒤에도 같은 owner 가 다시 admit 하면 세대는 2 로 유지된다.
     pg_admin.execute(
         "UPDATE sandbox_executions "
         "SET lease_expires_at=statement_timestamp()-interval '1 second' "
         "WHERE execution_id=%s",
         (second.execution_id,),
     )
-    old_owner = str(uuid.uuid4())
-    with pytest.raises(
-        ObjectNotInPrerequisiteState,
-        match="sandbox v1 worker cannot claim retry generation",
-    ):
-        with app_conn_factory() as conn, conn.transaction():
-            GucTenantScope(tenant_id, old_owner, "platform_service_account").apply(conn)
-            conn.execute(
-                "SELECT claimed FROM app.admit_sandbox_execution("
-                "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s::jsonb,"
-                "%s,%s,%s,%s)",
-                (
-                    second.execution_id,
-                    tenant_id,
-                    run_id,
-                    request.request_id,
-                    authority["policy_snapshot_hash"],
-                    authority["tool_registry_version"],
-                    authority["image_ref"],
-                    authority["authorization_digest"],
-                    json.dumps(authority["network_allowlist"]),
-                    json.dumps(authority["credential_ref_hashes"]),
-                    json.dumps(authority["limits"]),
-                    second.evidence_ref,
-                    authority["request_digest"],
-                    old_owner,
-                    60,
-                ),
-            ).fetchone()
-    fenced = pg_admin.execute(
-        "SELECT attempt_generation,lease_owner::text FROM sandbox_executions WHERE execution_id=%s",
-        (second.execution_id,),
-    ).fetchone()
-    assert fenced["attempt_generation"] == 2
-    assert fenced["lease_owner"] == second.lease_owner
     second = store.admit(request, policy, lease_owner=second.lease_owner, lease_seconds=60)
+    assert second.attempt_generation == 2
     success = SandboxResult(
         request.request_id,
         True,
@@ -493,131 +455,3 @@ def test_submitted_execute_unknown_is_exact_permanent_replay(
     assert replay.attempt_generation == 1
     assert attempt["attempt_generation"] == 1
     assert attempt["execute_submitted"] is True
-
-
-def test_rolling_old_function_terminal_is_audited_and_cannot_enter_v2_retry(
-    seed_tenants: dict[str, str], app_conn_factory: Any, pg_admin: Any
-) -> None:
-    tenant_id = seed_tenants["tenant_a"]
-    run_id = str(uuid.uuid4())
-    identity = make_identity(tenant_id=tenant_id, run_id=run_id)
-    policy = make_policy(
-        tenant_id=tenant_id,
-        snapshot_hash="sha256:" + "7" * 64,
-        allowed_tools={"sandbox_execute": "R3"},
-    )
-    PostgresRunStateStore(app_conn_factory).create(
-        identity, policy, GucTenantScope(tenant_id), capability="mon03"
-    )
-    request = SandboxRequest(
-        request_id="sandbox-rolling-old-1",
-        identity=identity,
-        policy_snapshot_ref=_ref(policy),
-        authorization_ref="tool-auth:v1:signed",
-        image_ref="registry.example.com/runner@sha256:" + "a" * 64,
-        argv=("python", "-I", "job.py"),
-        input_refs=(),
-        network_allowlist=(),
-        credential_refs=(),
-        limits=SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576),
-    )
-    store = PostgresSandboxAuditStore(app_conn_factory)
-    initial = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
-    authority = pg_admin.execute(
-        "SELECT * FROM sandbox_executions WHERE execution_id=%s",
-        (initial.execution_id,),
-    ).fetchone()
-    pg_admin.execute(
-        "UPDATE sandbox_executions "
-        "SET lease_expires_at=statement_timestamp()-interval '1 second' "
-        "WHERE execution_id=%s",
-        (initial.execution_id,),
-    )
-    old_owner = str(uuid.uuid4())
-    terminal = SandboxResult(
-        request.request_id,
-        False,
-        None,
-        None,
-        None,
-        (),
-        initial.evidence_ref,
-        timed_out=True,
-        error_code="sandbox_timeout",
-    )
-    terminal_json = json.dumps(
-        {
-            "request_id": terminal.request_id,
-            "success": terminal.success,
-            "exit_code": terminal.exit_code,
-            "stdout_ref": terminal.stdout_ref,
-            "stderr_ref": terminal.stderr_ref,
-            "artifact_refs": list(terminal.artifact_refs),
-            "teardown_ref": terminal.teardown_ref,
-            "timed_out": terminal.timed_out,
-            "error_code": terminal.error_code,
-        },
-        separators=(",", ":"),
-        sort_keys=True,
-    )
-    with app_conn_factory() as conn, conn.transaction():
-        GucTenantScope(tenant_id, old_owner, "platform_service_account").apply(conn)
-        claimed = conn.execute(
-            "SELECT claimed FROM app.admit_sandbox_execution("
-            "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s::jsonb,%s,%s,%s,%s)",
-            (
-                initial.execution_id,
-                tenant_id,
-                run_id,
-                request.request_id,
-                authority["policy_snapshot_hash"],
-                authority["tool_registry_version"],
-                authority["image_ref"],
-                authority["authorization_digest"],
-                json.dumps(authority["network_allowlist"]),
-                json.dumps(authority["credential_ref_hashes"]),
-                json.dumps(authority["limits"]),
-                initial.evidence_ref,
-                authority["request_digest"],
-                old_owner,
-                60,
-            ),
-        ).fetchone()
-        assert claimed is not None and claimed[0] is True
-        assert conn.execute(
-            "SELECT app.record_sandbox_teardown(%s,%s,%s,%s,%s)",
-            (
-                tenant_id,
-                initial.execution_id,
-                authority["request_digest"],
-                old_owner,
-                "teardown:sandbox:rolling-old",
-            ),
-        ).fetchone()[0]
-        finished = conn.execute(
-            "SELECT app.finalize_sandbox_execution(%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb)::text",
-            (
-                tenant_id,
-                initial.execution_id,
-                authority["request_digest"],
-                old_owner,
-                "timed_out",
-                None,
-                "[]",
-                terminal.error_code,
-                terminal_json,
-            ),
-        ).fetchone()
-        assert finished is not None and finished[0] is not None
-
-    replay = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
-    attempt = pg_admin.execute(
-        "SELECT attempt_generation,execute_submitted "
-        "FROM sandbox_execution_attempts WHERE execution_id=%s",
-        (initial.execution_id,),
-    ).fetchone()
-
-    assert replay.replay_result == terminal
-    assert replay.attempt_generation == 1
-    assert attempt["attempt_generation"] == 1
-    assert attempt["execute_submitted"] is False

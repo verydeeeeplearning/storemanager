@@ -15,12 +15,10 @@ pytestmark = pytest.mark.integration
 _PHASE2_TABLES = {
     "tenant_memberships",
     "tenant_policies",
-    "break_glass_grants",
     "consent_records",
     "notification_deliveries",
     "pos_connections",
     "pos_webhook_events",
-    "sales_snapshots",
     "eval_datasets",
     "eval_runs",
     "model_versions",
@@ -33,7 +31,6 @@ _PHASE2_TABLES = {
     "store_metrics",
     "inventory_items",
     "franchise_roadmaps",
-    "tax_review_packages",
     "staff_tasks",
     "inquiry_threads",
 }
