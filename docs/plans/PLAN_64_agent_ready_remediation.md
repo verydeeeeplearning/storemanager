@@ -317,7 +317,7 @@ fail-closed 이고 `max_event_age` 는 **필수 인자**이며 `_validate_event`
 |---|---|
 | `grade_manual_check` | 🔴 **①로 옮김.** `judge_against_standard._escalate` 가 이미 에스컬레이션을 소유하고, 그 주석이 *"M1 을 이중으로 올리면 알림이 두 번 간다"* 고 못박는다. 배선은 소비자 선택이 아니라 **이중 알림 생성**이다 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | `notify_deadline` | ✅ 제자리. `api/grants.py` 는 잔여일을 **표시**하고, use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다 |
-| `improve_scheduling` | ✅ 제자리. 라우터는 초안을 읽고 확정할 뿐이고, use case 는 telemetry 로 **규칙 개선을 제안**한다 |
+| `improve_scheduling` | ✅ 제자리. 라우터는 초안을 읽고 확정할 뿐이고, use case 는 telemetry 로 **규칙 개선을 제안**한다 (2026-10-07 PLAN_70 Phase 2에서 제거) |
 | `notify_missing` | ✅ 제자리. 마감 cron 이 미수신을 찾아 알린다. 라우터들은 알림 **환경설정**을 다룬다 | (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 | `flag_revised_standards` | ✅ 제자리. 이름이 겹치는 `api/standards.py` 는 `GET /v1/standards` **읽기 하나뿐**이고 개정→재승인 경로가 없다 |
 | `distribute_manual` | ✅ 제자리. `api/knowledge.py` 의 `_SOURCE_TYPE = "manual"` 은 *"손으로 올렸다"* 는 **출처 어휘**이고 `Manual` 엔티티를 import 하지 않는다 — 이름만 겹치는 다른 개념이다 |

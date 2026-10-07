@@ -95,7 +95,8 @@ account group
    > ⚠️ **2026-08-16 정정** — 이 논거는 **발송 명의 위험에는 적용되지 않는다.** 카카오 비즈채널
    > 심사는 *우리*를 검증하지 우리 테넌트의 점주를 검증하지 않는다(황동건 제안서 §1 지적, 타당).
    > 다만 그 위험은 **수신자 동의**가 막는다 — `register_staff`가 `self_consent_ref`를 필수로
-   > 요구하고 없으면 `ConsentRequired`로 거부한다. 상세는
+   > 요구하고 없으면 `ConsentRequired`로 거부한다. (2026-10-07 PLAN_70에서 `register_staff` use case 를 제거했다.
+   > 같은 규칙은 도메인 `StaffRegistration` 이 강제하고 `api/invitations.py` 의 수락 경로가 이를 만든다.) 상세는
    > [`REVIEW_verification_proposal_20260816`](../reviews/REVIEW_verification_proposal_20260816.md) §1.1·§2.4.
 3. 가짜로 등록해도 남에게 피해가 없다 — **RLS 계정 격리가 이미 막는다**.
    > ⚠️ RLS는 **데이터 격리**이지 발송 억제가 아니다. 피해가 테넌트 밖으로 나가는 경로

@@ -387,7 +387,7 @@ NOT NULL 단일 값이라 **되돌릴 수 없다**. 그래서 `/invite/[token]` 
 
 **#4 가 3종 세트인 이유**: `_self_access`(`schedules.py:860-866`)가 `tenant_memberships`
 **와** `staff`(`employment_status='employed'`)를 **둘 다** 요구하는데,
-`register_staff`(`use_cases/register_staff.py:24`)는 HTTP 호출자가 **0건**이고
+`register_staff`(`use_cases/register_staff.py:24`, 2026-10-07 PLAN_70에서 제거)는 HTTP 호출자가 **0건**이고
 `AuthDirectoryPort.assign_tenant`(`ports/onboarding.py:123`)에는 **`store_id` 파라미터가
 없다.** 셋 중 하나만 하면 조용히 반쪽만 돈다.
 

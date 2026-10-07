@@ -1,7 +1,9 @@
-"""PEO-01 영속 — 실 PostgresStateRepository(로컬 storeos-db)로 등록→생성→확정→영속.
+"""PEO-01 영속 — 실 PostgresStateRepository(로컬 storeos-db)로 시드→생성→확정→영속.
 
-fake가 가렸던 실 스키마 정합을 검증한다: register_staff는 staff 테이블, confirm_schedule은
+fake가 가렸던 실 스키마 정합을 검증한다: staff 행은 staff 테이블, confirm_schedule은
 shifts(복합 FK·store_id NOT NULL)와 audit_log에 실제로 적재되어야 한다. app role + RLS 경로.
+직원 등록의 제품 경로는 api/invitations.py 라서 staff 행은 시드한다
+(register_staff 는 2026-10-07 PLAN_70 에서 제거).
 DB 미가용 시 graceful skip. PLAN_05 PEO-01 Phase 2·4.
 """
 
@@ -12,7 +14,6 @@ import pytest
 from src.application.use_cases.collect_scheduling_input import collect_scheduling_input
 from src.application.use_cases.confirm_schedule import confirm_schedule
 from src.application.use_cases.generate_schedule import generate_schedule
-from src.application.use_cases.register_staff import register_staff
 from src.domain.entities.shift import (
     Availability,
     StaffingDemand,
@@ -25,6 +26,7 @@ from src.infrastructure.drivers.notify import InAppNotifyDriver
 
 from test.conftest import DB_STORE_A, DB_TENANT_A
 from test.fakes import FakeActor
+from test.support.staff_seed import staff_row
 
 pytestmark = pytest.mark.integration
 
@@ -44,31 +46,8 @@ def _seed(pg_admin):
     )
 
 
-def test_register_staff_persists_on_real_pg(_seed, pg_repo, scope_a):
-    row = register_staff(
-        staff_id="a",
-        name="김직원",
-        employment_status="employed",
-        self_consent_ref="consent:a",
-        repo=pg_repo,
-        scope=scope_a,
-    )
-    assert row["staff_id"] == "a"
-    persisted = pg_repo.query("staff", {"staff_id": "a"}, scope_a)
-    assert len(persisted) == 1
-    assert persisted[0]["employment_status"] == "employed"
-    assert persisted[0]["self_consent_ref"] == "consent:a"
-
-
 def test_peo01_confirm_persists_shifts_and_audit_on_real_pg(_seed, pg_repo, scope_a):
-    register_staff(
-        staff_id="a",
-        name="김직원",
-        employment_status="employed",
-        self_consent_ref="consent:a",
-        repo=pg_repo,
-        scope=scope_a,
-    )
+    pg_repo.insert("staff", staff_row(tenant_id=DB_TENANT_A), scope_a)
     si = collect_scheduling_input(
         availabilities=(Availability("a", (_win(9, 18),)),),
         preferences=(StaffPreference("a", weight=1.2, preferred=(_win(9, 18),)),),

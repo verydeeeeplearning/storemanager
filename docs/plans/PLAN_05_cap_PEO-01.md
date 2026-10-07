@@ -76,7 +76,7 @@
 - [ ] `test/integration/test_schedule_input.py`: 가용시간(USER-INPUT)·**직원별 가중치·선호도**·피크(POS/입력)·매장규칙(OKF) 수집, 결측 시 degrade
 - [ ] `test/security/test_staff_consent.py`: **고용 직원만·본인 동의 플래그 필수** 등록, **제3자/미동의 입력 거부**(개인정보보호법) — 회의 D6
 #### GREEN
-- [ ] `src/application/use_cases/collect_scheduling_input.py`(가중치·선호도 포함), `register_staff.py`(동의 게이트)
+- [ ] `src/application/use_cases/collect_scheduling_input.py`(가중치·선호도 포함), `register_staff.py`(동의 게이트) (2026-10-07 PLAN_70에서 `register_staff.py` 제거: 직원 등록과 동의 게이트는 `api/invitations.py` 와 도메인 `StaffRegistration` 이 소유한다)
 #### Quality Gate
 - [ ] 입력 수집·결측 처리 통과, **미동의/제3자 등록 거부 검증**
 
@@ -98,13 +98,13 @@
 
 ### Phase 5: Learn + E2E
 #### RED
-- [ ] `test/e2e/test_peo01_loop.py`: 입력→생성→확정→공유, telemetry(작성시간 절감) → 규칙 개선 propose
+- [ ] `test/e2e/test_peo01_loop.py`: 입력→생성→확정→공유, telemetry(작성시간 절감) → 규칙 개선 propose (2026-10-07 PLAN_70에서 telemetry 와 규칙 개선 propose 단계 제거)
 #### GREEN
-- [ ] `src/application/use_cases/improve_scheduling.py`(propose→approve)
+- [ ] `src/application/use_cases/improve_scheduling.py`(propose→approve) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 운영 루프 닫힘, 개선 propose→approve
 - [ ] **[PLAN_31 T8-F7 반영] PEO-01 per-capability eval rubric override**: 공통 6항목 rubric에 `rule_constraint_satisfied` 차원을 PEO-01 전용 override로 추가. 근로기준법 위반 = **즉시 FAIL**(점수 산술 평균 불가, 단락 실패). `EvalRubricRegistry.rubric_overrides['peo_01']['rule_constraint_satisfied']` 항목을 `cheap_grader`(code-based, target-state CI 머지 차단; 현재 차단 여부는 TESTING.md §2.4)로 분류. 점수는 binary(PASS/FAIL) — 연속값 사용 금지. 이 차원이 FAIL이면 나머지 항목 점수와 무관하게 해당 eval run은 실패 처리.
-- [ ] **[PLAN_31 T12-F9 반영] Phase 5 telemetry 최소 필드 스키마**: `test/e2e/test_peo01_loop.py`의 telemetry 검증은 아래 최소 필드 스키마를 단언(assert)해야 함:
+- [ ] **[PLAN_31 T12-F9 반영] Phase 5 telemetry 최소 필드 스키마**: `test/e2e/test_peo01_loop.py`의 telemetry 검증은 아래 최소 필드 스키마를 단언(assert)해야 함 (2026-10-07 PLAN_70에서 해당 검증 제거):
   ```
   # 스케줄 작성시간 절감 이벤트
   {
@@ -145,7 +145,7 @@ Rollback: 자동 생성 비활성 → 수동 스케줄 입력 + 제약 체크만
 
 구현 산출물(seam — fake adapter 검증, 실 어댑터는 composition root):
 - 도메인: `src/domain/entities/shift.py`(Shift·StaffProfile·Availability·StaffPreference·StaffingDemand·StaffRegistration·제약/충돌 VO) · `src/domain/services/labor_constraints.py`(결정적 룰엔진, 단일 캡슐화) · `src/domain/errors`(InsufficientInputError·ConsentRequired·ThirdPartyDataRejected)
-- use case: `register_staff`·`collect_scheduling_input`·`generate_schedule`·`confirm_schedule`·`improve_scheduling`
+- use case: `register_staff`·`collect_scheduling_input`·`generate_schedule`·`confirm_schedule`·`improve_scheduling` (`register_staff`·`improve_scheduling` 은 2026-10-07 PLAN_70 Phase 2에서 제거)
 - 테스트(50): `test/unit/peo/test_{labor_constraints,conflict}.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · `test/security/test_staff_consent.py` · `test/e2e/test_peo01_loop.py`
 
 ## 7. Notes
