@@ -1,13 +1,17 @@
 """감사 F-A 회귀: ModelUsage 실측 — provider가 토큰/지연/비용을 실제로 채운다.
 
 기존엔 gateway가 input/output_tokens·latency_ms·estimated_cost_krw를 0으로 하드코딩해
-cost 게이트·budget·관측이 무력화됐다. 이 테스트는 (1) pricing 환산, (2) openai provider가
-resp.usage를 (text, ModelUsage)로 반환, (3) gateway가 그 usage를 ModelResult에 전달,
+cost 게이트·budget·관측이 무력화됐다. 이 테스트는 (1) pricing 환산, (2) DeepSeek provider가
+응답의 usage_metadata를 (text, ModelUsage)로 반환, (3) gateway가 그 usage를 ModelResult에 전달,
 (4) str-반환 legacy provider도 정규화(하위호환)됨을 강제한다. 네트워크 0(client 주입).
+
+PLAN_70 Phase 2 P-b: 위 (2)·(3)은 OpenAI 텍스트 provider로 검증했으나
+운영 텍스트 provider는 DeepSeek이다. 계측 계약은 같으므로 운영 provider로 다시 썼다.
 """
 
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import replace
+from types import SimpleNamespace
 
 from src.domain.interfaces.ports import (
     ModelBudgetReservation,
@@ -19,49 +23,21 @@ from src.domain.interfaces.ports import (
     TokenBudget,
 )
 from src.domain.services.model_pricing import estimate_cost_krw
+from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL, make_deepseek_provider
 from src.infrastructure.model.gateway import StaticModelGateway
-from src.infrastructure.model.openai_provider import make_openai_provider
-
-
-@dataclass
-class _Usage:
-    prompt_tokens: int
-    completion_tokens: int
-
-
-@dataclass
-class _Msg:
-    content: str
-
-
-@dataclass
-class _Choice:
-    message: _Msg
-
-
-@dataclass
-class _Resp:
-    choices: list
-    usage: object = None
-
-
-class _Completions:
-    def __init__(self, usage):
-        self._usage = usage
-
-    def create(self, *, model, messages, **kwargs):
-        self.last_call = {"model": model, "messages": messages, **kwargs}
-        return _Resp(choices=[_Choice(_Msg("hi"))], usage=self._usage)
-
-
-class _Chat:
-    def __init__(self, usage):
-        self.completions = _Completions(usage)
 
 
 class _Client:
-    def __init__(self, usage):
-        self.chat = _Chat(usage)
+    """ChatDeepSeek 대역. 응답에 provider가 보고한 토큰 수(usage_metadata)를 싣는다."""
+
+    def __init__(self, input_tokens: int, output_tokens: int) -> None:
+        self._response = SimpleNamespace(
+            content="hi",
+            usage_metadata={"input_tokens": input_tokens, "output_tokens": output_tokens},
+        )
+
+    def invoke(self, _messages, **_kwargs):
+        return self._response
 
 
 def _identity() -> RuntimeIdentity:
@@ -160,28 +136,46 @@ def test_nvidia_glm_free_endpoint_still_consumes_resource_budget():
     assert estimate_cost_krw("deepseek-chat", 1, 0) == 1
 
 
-def test_openai_provider_returns_text_and_usage():
+def test_deepseek_provider_returns_text_and_usage():
     # 현실적 토큰 규모(반올림 KRW가 0이 되지 않는 크기) — pricing은 per-call 정수 반올림.
-    client = _Client(_Usage(prompt_tokens=120_000, completion_tokens=45_000))
-    provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
+    client = _Client(input_tokens=120_000, output_tokens=45_000)
+    provider = make_deepseek_provider(api_key="sk-test", client=client)
     out = provider({"prompt": "hi"})
     assert isinstance(out, tuple)
     text, usage = out
     assert text == "hi"
     assert usage["input_tokens"] == 120_000
     assert usage["output_tokens"] == 45_000
-    assert usage["model_name"] == "gpt-4o-mini"
+    assert usage["model_name"] == DEFAULT_MODEL
     assert usage["estimated_cost_krw"] > 0
     assert usage["usage_provenance"] == "measured"
     assert usage["usage_estimator_version"] == "provider-reported"
 
 
+def _deepseek_gateway(input_tokens: int, output_tokens: int) -> StaticModelGateway:
+    provider = make_deepseek_provider(
+        api_key="sk-test", client=_Client(input_tokens=input_tokens, output_tokens=output_tokens)
+    )
+    return StaticModelGateway(provider=provider, provider_name="deepseek", model_name=DEFAULT_MODEL)
+
+
+def _deepseek_request() -> ModelRequest:
+    request = _request()
+    return replace(
+        request,
+        identity=replace(request.identity, model_name=DEFAULT_MODEL),
+        provider_allowlist=("deepseek",),
+    )
+
+
+def _deepseek_policy() -> PolicySnapshot:
+    return replace(_policy(), provider_allowlist=("deepseek",), allowed_models=(DEFAULT_MODEL,))
+
+
 def test_gateway_propagates_real_usage():
-    client = _Client(_Usage(prompt_tokens=200_000, completion_tokens=80_000))
-    provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gw = StaticModelGateway(provider=provider, provider_name="openai", model_name="gpt-4o-mini")
+    gw = _deepseek_gateway(input_tokens=200_000, output_tokens=80_000)
     budget = TokenBudget(max_input_tokens=1_000_000, max_output_tokens=200_000, max_cost_krw=100000)
-    result = gw.complete(_request(), _policy(), budget)
+    result = gw.complete(_deepseek_request(), _deepseek_policy(), budget)
     assert result.output_ref == "hi"
     assert result.usage["input_tokens"] == 200_000
     assert result.usage["output_tokens"] == 80_000
@@ -189,13 +183,11 @@ def test_gateway_propagates_real_usage():
 
 
 def test_gateway_blocks_result_when_reported_usage_exceeds_admitted_budget():
-    client = _Client(_Usage(prompt_tokens=200_000, completion_tokens=80_000))
-    provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gw = StaticModelGateway(provider=provider, provider_name="openai", model_name="gpt-4o-mini")
+    gw = _deepseek_gateway(input_tokens=200_000, output_tokens=80_000)
 
     result = gw.complete(
-        _request(),
-        _policy(),
+        _deepseek_request(),
+        _deepseek_policy(),
         TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
     )
 
