@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Any, cast
@@ -11,7 +11,7 @@ from uuid import UUID, uuid5
 
 from src.domain.entities.manager_case import CaseFreshness, ManagerCaseKind, open_manager_case
 from src.domain.entities.manager_conversation import ConversationAccess
-from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
+from src.domain.entities.manager_events import ManagerEvent
 from src.domain.entities.manager_intent import (
     ManagerIntentKind,
     intent_json_metadata,
@@ -32,8 +32,7 @@ from src.domain.entities.manager_intent_acceptance import (
 )
 from src.domain.entities.manager_next_action import (
     ManagerActionBasis,
-    NextActionKind,
-    NextActionSubjectKind,
+    accepted_case_head,
 )
 from src.domain.entities.manager_recurring_acceptance import ManagerRecurringItemOutcome
 from src.domain.entities.manager_recurring_intent import ManagerRecurringIntentPayload
@@ -63,7 +62,7 @@ from src.domain.value_objects.manager import (
 from src.infrastructure.kernel.policy_hook import TOOL_SCHEMAS, StaticToolPolicyGateway
 from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
 from src.infrastructure.persistence.manager_decision_repository import _decode as decode_decision
-from src.infrastructure.persistence.manager_decision_repository import decision_digest
+from src.infrastructure.persistence.manager_decision_repository import decision_audit_event
 from src.infrastructure.persistence.manager_event_repository import lock_manager_correlation
 from src.infrastructure.persistence.manager_intent_family_repository import (
     fence_intent_families,
@@ -942,18 +941,13 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
         )
         self._decisions._commit(cur, "accept_intent", {"payload": _json(snapshot)})
         decision_id = str(uuid5(UUID(snapshot_id), "case-decision"))
-        action = replace(
+        action = accepted_case_head(
             initial,
             decision_id=decision_id,
-            subject_kind=NextActionSubjectKind.CASE,
-            subject_id=case.case_id,
-            subject_version=case.version,
-            decision_version=1,
+            case_id=case.case_id,
+            case_version=case.version,
+            acceptance_key=ref,
             created_at=now,
-            producer_handoff_ref=snapshot_id,
-            supersedes_decision_id=initial.decision_id,
-            confidence_basis="reviewed_initial_plan",
-            expected_result_ref=ref + ":result",
             basis=(
                 ManagerActionBasis(
                     f"manager-case:{case_id}",
@@ -964,32 +958,21 @@ class PostgresManagerIntentAcceptanceRepository(ManagerIntentAcceptancePort):
                 ManagerActionBasis(f"manager-accepted-intent:{snapshot_id}", 1, now, expiry),
             )
             + tuple(business_basis),
-            arguments_ref=ref + ":arguments" if initial.arguments_ref is not None else None,
-            wait_condition_ref=ref + ":wait"
-            if initial.action_kind is NextActionKind.WAIT
-            else None,
+            confidence_basis="reviewed_initial_plan",
+            next_check_at=initial.next_check_at,
+            producer_handoff_ref=snapshot_id,
         )
 
         def audit(operation: str) -> ManagerEvent:
-            return ManagerEvent(
-                str(uuid5(UUID(decision_id), operation)),
-                scope,
-                "manager.intents",
-                f"{snapshot_id}:{operation}",
-                ManagerEventType.DECISION_ACCEPTED,
-                1,
-                f"decision:{decision_id}",
-                1,
-                f"intent-command:{receipt_id}",
-                f"case:{case_id}",
-                "product_user",
-                access.actor_id,
-                f"decision:{decision_id}",
-                decision_digest(action),
-                (ref,),
-                now,
-                now,
-                action.policy.policy_ref,
+            return decision_audit_event(
+                action,
+                actor_ref=access.actor_id,
+                event_id=str(uuid5(UUID(decision_id), operation)),
+                source="manager.intents",
+                source_event_id=f"{snapshot_id}:{operation}",
+                causation_id=f"intent-command:{receipt_id}",
+                correlation_ref=f"case:{case_id}",
+                evidence_refs=(ref,),
             )
 
         self._decisions.append_in_transaction(cur, action, actor=actor, event=audit("append"))

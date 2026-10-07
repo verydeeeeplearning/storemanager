@@ -87,6 +87,44 @@ def decision_digest(action: ManagerNextAction) -> str:
     ).hexdigest()
 
 
+def decision_audit_event(
+    action: ManagerNextAction,
+    *,
+    actor_ref: str,
+    event_id: str,
+    source: str,
+    source_event_id: str,
+    causation_id: str,
+    correlation_ref: str,
+    evidence_refs: tuple[str, ...],
+) -> ManagerEvent:
+    """사람이 결정 하나를 append·select 한 `decision.accepted` 감사 이벤트를 만든다.
+
+    `_audit` 와 DB 트리거가 결정 행과 대조하는 필드(scope, 버전, payload, 시각, 정책)는 모두
+    결정에서 읽는다. 따라서 호출처가 감사 이벤트를 다른 버전·시각·payload 에 묶을 수 없다.
+    """
+    return ManagerEvent(
+        event_id=event_id,
+        scope=action.scope,
+        source=source,
+        source_event_id=source_event_id,
+        event_type=ManagerEventType.DECISION_ACCEPTED,
+        schema_version=1,
+        aggregate_ref=f"decision:{action.decision_id}",
+        aggregate_version=action.decision_version,
+        causation_id=causation_id,
+        correlation_ref=correlation_ref,
+        actor_kind="product_user",
+        actor_ref=actor_ref,
+        payload_ref=f"decision:{action.decision_id}",
+        payload_hash=decision_digest(action),
+        evidence_refs=evidence_refs,
+        occurred_at=action.created_at,
+        observed_at=action.created_at,
+        policy_ref=action.policy.policy_ref,
+    )
+
+
 def _decode(raw: dict[str, Any]) -> ManagerNextAction:
     values = dict(raw)
     values["scope"] = ManagerWorkScope(**values["scope"])

@@ -25,7 +25,7 @@ from psycopg.types.json import Jsonb
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCase, transition_manager_case
-from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
+from src.domain.entities.manager_events import ManagerEvent
 from src.domain.entities.manager_intelligence import (
     ManagerNextActionCandidate,
     ManagerToolOption,
@@ -68,7 +68,7 @@ from src.domain.value_objects.manager import CaseLifecycle
 from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
 from src.infrastructure.persistence.manager_decision_repository import (
     PostgresManagerDecisionRepository,
-    decision_digest,
+    decision_audit_event,
 )
 from src.infrastructure.persistence.manager_wakeup_store import case_event_id, tenant_transaction
 from src.infrastructure.persistence.manager_work_evidence import MANAGER_RESULT_FACTS
@@ -631,27 +631,17 @@ class PostgresManagerReassessments:
     def _audit(
         run: _Run, action: ManagerNextAction, actor: ManagerRepositoryActor, operation: str
     ) -> ManagerEvent:
-        return ManagerEvent(
+        return decision_audit_event(
+            action,
+            actor_ref=actor.principal_id,
             event_id=str(
                 uuid5(NAMESPACE_URL, f"manager-reassess-audit:{action.decision_id}:{operation}")
             ),
-            scope=action.scope,
             source="manager.reassessments",
             source_event_id=f"{run.commitment_id}:{operation}",
-            event_type=ManagerEventType.DECISION_ACCEPTED,
-            schema_version=1,
-            aggregate_ref=f"decision:{action.decision_id}",
-            aggregate_version=action.decision_version,
             causation_id=f"manager-wakeup:{run.commitment_id}",
             correlation_ref=f"case:{run.case_id}",
-            actor_kind="product_user",
-            actor_ref=actor.principal_id,
-            payload_ref=f"decision:{action.decision_id}",
-            payload_hash=decision_digest(action),
             evidence_refs=tuple(b.evidence_ref for b in action.basis),
-            occurred_at=action.created_at,
-            observed_at=action.created_at,
-            policy_ref=action.policy.policy_ref,
         )
 
     def _finish(

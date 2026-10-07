@@ -31,7 +31,7 @@ from src.domain.entities.wakeup_commitment import (
 from src.domain.errors import InvalidValue
 from src.infrastructure.persistence.manager_decision_repository import _decode as decode_decision
 from src.infrastructure.persistence.manager_decision_repository import _payload as decision_payload
-from src.infrastructure.persistence.manager_decision_repository import decision_digest
+from src.infrastructure.persistence.manager_decision_repository import decision_audit_event
 from src.infrastructure.persistence.manager_intent_repository import (
     decode_intent_payload,
     work_evidence_business_dates,
@@ -234,25 +234,15 @@ def accept_parent(
         responsibility_handoff_ref=snapshot_id,
     )
     action = ManagerResponsibilityAcceptedDecision(**values)
-    decision_event = ManagerEvent(
-        str(uuid5(UUID(decision_id), "append")),
-        scope,
-        "manager.intents",
-        f"{snapshot_id}:responsibility-decision",
-        ManagerEventType.DECISION_ACCEPTED,
-        1,
-        f"decision:{decision_id}",
-        1,
-        f"intent-command:{receipt_id}",
-        f"responsibility:{parent_id}",
-        "product_user",
-        access.actor_id,
-        f"decision:{decision_id}",
-        decision_digest(action),
-        (ref,),
-        now,
-        now,
-        action.policy.policy_ref,
+    decision_event = decision_audit_event(
+        action,
+        actor_ref=access.actor_id,
+        event_id=str(uuid5(UUID(decision_id), "append")),
+        source="manager.intents",
+        source_event_id=f"{snapshot_id}:responsibility-decision",
+        causation_id=f"intent-command:{receipt_id}",
+        correlation_ref=f"responsibility:{parent_id}",
+        evidence_refs=(ref,),
     )
     owner._decisions.append_in_transaction(cur, action, actor=actor, event=decision_event)
     return ManagerRecurringItemOutcome(

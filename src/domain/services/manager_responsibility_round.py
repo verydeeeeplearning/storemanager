@@ -26,7 +26,7 @@ from src.domain.entities.manager_next_action import (
     ManagerActionBasis,
     ManagerNextAction,
     NextActionKind,
-    NextActionSubjectKind,
+    accepted_case_head,
 )
 from src.domain.entities.manager_recurring_acceptance import (
     ManagerAcceptedResponsibilitySnapshot,
@@ -288,21 +288,20 @@ def round_head_decision(
         or case.lifecycle is not CaseLifecycle.MONITORING
     ):
         raise InvalidValue("a round head belongs to this round's monitoring child")
-    values = {item.name: getattr(plan, item.name) for item in fields(plan)}
-    values.update(
+    # The snapshot already holds plan.decision_id == snapshot.initial_decision_id.
+    head = accepted_case_head(
+        plan,
         decision_id=str(uuid5(UUID(responsibility_round.round_id), "case-decision")),
-        subject_kind=NextActionSubjectKind.CASE,
-        subject_id=case.case_id,
-        subject_version=case.version,
-        decision_version=1,
+        case_id=case.case_id,
+        case_version=case.version,
+        acceptance_key=key,
         created_at=now,
-        supersedes_decision_id=snapshot.initial_decision_id,
-        confidence_basis="reviewed_recurring_plan",
-        expected_result_ref=f"{key}:result",
-        arguments_ref=f"{key}:arguments" if plan.arguments_ref is not None else None,
-        wait_condition_ref=f"{key}:wait" if plan.action_kind is NextActionKind.WAIT else None,
         basis=basis,
+        confidence_basis="reviewed_recurring_plan",
         next_check_at=_reviewed_recheck_at(plan, now),
-        round_handoff_ref=responsibility_round.round_id,
+        producer_handoff_ref=None,
     )
-    return ManagerResponsibilityRoundDecision(**values)
+    values = {item.name: getattr(head, item.name) for item in fields(head)}
+    return ManagerResponsibilityRoundDecision(
+        **values, round_handoff_ref=responsibility_round.round_id
+    )

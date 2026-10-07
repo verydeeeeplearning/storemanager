@@ -9,7 +9,6 @@ from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.entities.manager_conversation import ConversationAccess, ConversationMessage
-from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
 from src.domain.entities.manager_intent import ManagerIntentDraft, intent_json_metadata
 from src.domain.entities.manager_message_item_result import ManagerMessageItemResult
 from src.domain.entities.manager_next_action import (
@@ -23,7 +22,7 @@ from src.domain.entities.manager_responsibility import (
     ResponsibilityPolicyBinding,
 )
 from src.domain.interfaces.ports import RunContext, TenantScope
-from src.infrastructure.persistence.manager_decision_repository import decision_digest
+from src.infrastructure.persistence.manager_decision_repository import decision_audit_event
 from src.infrastructure.persistence.manager_intent_repository import PostgresManagerIntentRepository
 from src.infrastructure.persistence.manager_plan_results import PostgresManagerPlanResults
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
@@ -157,25 +156,15 @@ class PostgresManagerPlanPublication:
             )
             decisions.append(action)
             events.append(
-                ManagerEvent(
+                decision_audit_event(
+                    action,
+                    actor_ref=access.actor_id,
                     event_id=str(uuid5(NAMESPACE_URL, f"manager-initial-audit:{decision_id}")),
-                    scope=action.scope,
                     source="manager.decisions",
                     source_event_id=f"{decision_id}:append",
-                    event_type=ManagerEventType.DECISION_ACCEPTED,
-                    schema_version=1,
-                    aggregate_ref=f"decision:{decision_id}",
-                    aggregate_version=1,
                     causation_id=f"manager-message:{prepared.input.message_id}",
                     correlation_ref=f"intent_draft:{action.subject_id}",
-                    actor_kind="product_user",
-                    actor_ref=access.actor_id,
-                    payload_ref=f"decision:{decision_id}",
-                    payload_hash=decision_digest(action),
                     evidence_refs=tuple(b.evidence_ref for b in action.basis),
-                    occurred_at=created,
-                    observed_at=created,
-                    policy_ref=action.policy.policy_ref,
                 )
             )
 

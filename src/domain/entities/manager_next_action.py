@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
@@ -201,6 +201,47 @@ class ManagerNextAction:
                 or self.supersedes_decision_id is None
             ):
                 raise InvalidValue("accepted producer handoff requires Case and original decision")
+
+
+def accepted_case_head(
+    plan: ManagerNextAction,
+    *,
+    decision_id: str,
+    case_id: str,
+    case_version: int,
+    acceptance_key: str,
+    created_at: datetime,
+    basis: tuple[ManagerActionBasis, ...],
+    confidence_basis: str,
+    next_check_at: datetime | None,
+    producer_handoff_ref: str | None,
+) -> ManagerNextAction:
+    """A reviewed plan copied as an accepted Case's first head (0140 single, 0174 round).
+
+    The subject, the identity, the clock, the basis and the refs under the acceptance key
+    change. Policy, runtime pins, action and tool binding stay the reviewed plan's own. Only
+    the round trigger (0174) checks the `:result`, `:arguments` and `:wait` refs against the
+    key; the single acceptance trigger (0140, 0142) checks the Case goal ref only.
+    """
+    return replace(
+        plan,
+        decision_id=decision_id,
+        subject_kind=NextActionSubjectKind.CASE,
+        subject_id=case_id,
+        subject_version=case_version,
+        decision_version=1,
+        created_at=created_at,
+        supersedes_decision_id=plan.decision_id,
+        confidence_basis=confidence_basis,
+        basis=basis,
+        expected_result_ref=f"{acceptance_key}:result",
+        arguments_ref=f"{acceptance_key}:arguments" if plan.arguments_ref is not None else None,
+        wait_condition_ref=(
+            f"{acceptance_key}:wait" if plan.action_kind is NextActionKind.WAIT else None
+        ),
+        next_check_at=next_check_at,
+        producer_handoff_ref=producer_handoff_ref,
+    )
 
 
 def validate_manager_next_action_selection(

@@ -181,8 +181,8 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - [x] GREEN: `0176_manager_round_child_source_events.sql`(0151 을 다시 정의하지 않고 같은 열의 회차 자식 조회 함수를 따로 둡니다. 9절 Notes), `SourceEventTarget.round_child` 와 `case:<자식 업무>` correlation, 회차 자식 업무의 업무 날짜 `round_business_date`(D5).
 
 #### 공통
-- [ ] REFACTOR: 일회 접수의 결정 복사 코드와 공용 부분 추출(실제 중복이 있는 경우만).
-- [ ] 품질 게이트(단계마다): 해당 PG, K06·K08-A·K07·결정 저장·업무 binding 영향 PG 회귀, `verify:static`. 공용 SQL 함수를 다시 정의한 단계는 그 함수의 기존 호출 시험을 모두 포함합니다.
+- [x] REFACTOR: 일회 접수의 결정 복사 코드와 공용 부분 추출(실제 중복이 있는 경우만). 4.2 단순화 검토의 S12 와 S13 을 적용했습니다(9절 Notes). S13 은 기능과 무관한 모듈 4개를 함께 고치므로 별도 작업으로 분리하는 안을 권했으나, 사용자가 이번 Phase 4 에서 적용하기로 결정했습니다(2026-10-07).
+- [x] 품질 게이트(단계마다): 해당 PG, K06·K08-A·K07·결정 저장·업무 binding 영향 PG 회귀, `verify:static`. 공용 SQL 함수를 다시 정의한 단계는 그 함수의 기존 호출 시험을 모두 포함합니다.
 
 ### Phase 5: 부모 조회와 중지(마이그레이션 0177)
 **Goal**: 점주가 부모 책임을 조회하고 중지할 수 있습니다.
@@ -229,7 +229,7 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
 - Phase 1: 100%
 - Phase 2: 100%
 - Phase 3: 100%
-- Phase 4: 90%(4.1~4.4 완료, 공통 REFACTOR 남음)
+- Phase 4: 100%(4.1~4.4, 공통 REFACTOR 완료)
 - Phase 5~7: 0%
 
 ## 9. Notes
@@ -294,3 +294,9 @@ Phase 4 는 다음 4단계로 나누고, 단계마다 마이그레이션 1개와
   - F9: 영수증 1건의 대상 수에는 상한이 없습니다. 반복 주기의 최솟값은 300초이므로, 5분 주기 책임의 자식 업무가 하루 동안 열린 채 남으면 그날의 영수증 1건이 최대 288개의 사건과 재확인 이동을 만들 수 있습니다(추정, 측정하지 않았습니다). D5 는 이 범위를 하루로 줄입니다. 짧은 주기를 제품에서 허용할지 정할 때 함께 봅니다.
   - F10: D6 센서는 연락 준비의 `_require_reviewed_period` 입구만 감시합니다. 0168 조회에 회차 분기를 직접 추가하거나, 그 메서드를 거치지 않는 새 연락 준비 경로는 감지하지 못합니다. 0168 을 고칠 때 회차 자식 회신 시험을 따로 둡니다.
   - F11: 작업 증거가 날짜를 정하지 않은 반복 검토도 회차 날짜를 받습니다. 시험은 이 경우를 실행하지 않습니다. Q1 뒤 후속 결정 문단에 적었습니다.
+- Phase 4 공통 REFACTOR 기록입니다.
+  - S12: `accepted_case_head`(`src/domain/entities/manager_next_action.py`)가 일회 접수와 회차가 plan 을 업무의 첫 head 로 복사할 때 공통으로 바꾸는 필드(주체, 식별자, 시각, basis, 접수 키 아래의 ref 3개, 대체 대상)를 정합니다. 값을 모두 키워드로 받아 `replace` 를 한 번만 부르므로, mypy 의 dataclass 검사가 유지되고 중간 객체 검증(재확인 plan 의 `next_check_at` 이 새 `created_at` 보다 늦어야 함)에 걸리지 않습니다. 회차의 대체 대상은 `snapshot.initial_decision_id` 대신 `plan.decision_id` 이며, 두 값은 `_validate_frozen_round_plan` 이 같게 보장합니다.
+  - S13: `decision_audit_event`(`src/infrastructure/persistence/manager_decision_repository.py`)가 `decision.accepted` 감사 이벤트를 만듭니다. `_audit` 와 DB 트리거가 결정과 대조하는 필드(scope, 버전, payload, 시각, 정책)는 결정에서만 읽습니다. 호출처는 plan 발행, 일회 접수, 반복 접수, K08-A 재판단, 회차 5곳이며, 이미 저장된 감사 이벤트의 `event_id` 생성 방식은 그대로입니다.
+  - 독립 검증에서 높음·중간 결함은 없었습니다. L1(새 함수 docstring 이 일회 접수 트리거도 ref 3개를 확인한다고 잘못 적음)은 고쳤습니다. L2: 일회 접수의 감사 이벤트가 이제 `action.scope` 를 쓰므로, 초안 scope 와 plan scope 가 다른 가상의 경우 거절 지점이 Python 의 `CrossTenantAccess` 에서 DB 트리거(0142 의 매장 비교)로 바뀝니다. 두 scope 가 달라지는 경로는 찾지 못했습니다. L3: 새 감사 함수는 `actor_kind="product_user"` 를 고정하므로 서비스 주체의 감사에는 쓸 수 없습니다. 이전 5곳도 같은 상수였습니다.
+  - 단순화 검토의 P1(매개변수 이름 `acceptance_key`), P2·P3(새 시험의 표현)을 적용했습니다. P4~P8 은 효과가 작거나 이번 변경 밖의 줄을 고쳐야 하므로 적용하지 않았고, P9~P14 는 권장되지 않았습니다.
+- Phase 5 착수 조사에서 확인한 사실입니다(2026-10-07, 사용자 결정 대기). 실행 digest 는 `src` 트리 전체의 해시이고(`src/infrastructure/runtime/executable_digest.py`), 배포 manifest 는 모든 artifact 에 그 배포의 digest 를 찍으며(`src/infrastructure/runtime/artifact_manifest.py:75`), artifact 조회기는 현재 manifest 의 artifact 만 찾습니다(`src/infrastructure/runtime/artifacts.py:191-226`). 회차의 쓰기 전 검사는 고정 plan 의 producer run identity 로 실행 binding 을 다시 풀고 pin 5개를 비교합니다. 따라서 `src` 를 바꾼 배포 뒤에는 모든 반복 책임이 다음 회차에서 `round_runtime_changed` 로 사람 확인에 멈추고, 멈춘 책임을 다시 시작할 경로는 없습니다. 이 동작은 C5 의 '바뀌면 사람 확인'이 정한 것이지만, 그 빈도가 '배포마다'라는 점은 승인 때 적지 않았습니다. 따라서 C5 를 다시 정할지 Phase 5 착수 전에 사용자 결정을 받습니다.

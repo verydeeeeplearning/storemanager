@@ -14,7 +14,7 @@ from typing import Any, Literal, cast
 from uuid import UUID, uuid5
 
 from src.application.use_cases.product_actions import ProductIdentity, ProductRole
-from src.domain.entities.manager_events import ManagerEvent, ManagerEventType
+from src.domain.entities.manager_events import ManagerEvent
 from src.domain.entities.manager_next_action import ManagerNextAction
 from src.domain.entities.manager_recurring_acceptance import ManagerAcceptedResponsibilitySnapshot
 from src.domain.entities.manager_responsibility import (
@@ -54,7 +54,7 @@ from src.infrastructure.persistence.manager_case_repository import (
 )
 from src.infrastructure.persistence.manager_decision_repository import (
     PostgresManagerDecisionRepository,
-    decision_digest,
+    decision_audit_event,
 )
 from src.infrastructure.persistence.manager_recurring_acceptance_owner import (
     decode_parent_snapshot,
@@ -223,25 +223,15 @@ def _head_audit(
     operation: Literal["append", "select"],
 ) -> ManagerEvent:
     """The acceptor's audit of one append or select of the round head."""
-    return ManagerEvent(
+    return decision_audit_event(
+        head,
+        actor_ref=actor.principal_id,
         event_id=str(uuid5(UUID(head.decision_id), operation)),
-        scope=head.scope,
         source="manager.rounds",
         source_event_id=f"{planned.round_id}:{operation}",
-        event_type=ManagerEventType.DECISION_ACCEPTED,
-        schema_version=1,
-        aggregate_ref=f"decision:{head.decision_id}",
-        aggregate_version=head.decision_version,
         causation_id=f"manager-round:{planned.round_id}",
         correlation_ref=f"case:{head.subject_id}",
-        actor_kind="product_user",
-        actor_ref=actor.principal_id,
-        payload_ref=f"decision:{head.decision_id}",
-        payload_hash=decision_digest(head),
         evidence_refs=(planned.key,),
-        occurred_at=head.created_at,
-        observed_at=head.created_at,
-        policy_ref=head.policy.policy_ref,
     )
 
 
