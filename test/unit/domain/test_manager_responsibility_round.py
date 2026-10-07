@@ -6,7 +6,7 @@ user decision 2026-10-07).
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from uuid import UUID
 
@@ -21,6 +21,7 @@ from src.domain.errors import CrossTenantAccess, InvalidValue
 from src.domain.services.manager_responsibility_round import (
     open_round_case,
     plan_responsibility_round,
+    round_business_date,
 )
 from src.domain.value_objects.manager import CaseLifecycle
 
@@ -306,3 +307,11 @@ def test_two_rounds_open_two_distinct_children_of_the_same_goal():
     assert first.case_id != second.case_id
     assert first.source_ref != second.source_ref
     assert first.source_fingerprint != second.source_fingerprint
+
+
+def test_a_round_works_on_its_slot_s_korean_business_day():
+    """PLAN68 rounds D5 (user decision 2026-10-07): each child checks its own round's day."""
+    assert round_business_date(datetime(2026, 10, 7, 14, 59, tzinfo=UTC)) == date(2026, 10, 7)
+    assert round_business_date(datetime(2026, 10, 7, 15, 0, tzinfo=UTC)) == date(2026, 10, 8)
+    with pytest.raises(InvalidValue):
+        round_business_date(datetime(2026, 10, 7, 15, 0))

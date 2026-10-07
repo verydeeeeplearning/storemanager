@@ -28,7 +28,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.security]
 @pytest.fixture(autouse=True)
 def declared_window(monkeypatch, request):
     original = processing_test.append_text
-    offset = getattr(request, "param", 0)
+    # A (days, seconds) pair also sets the cadence, for a test that needs a second slot soon.
+    param = getattr(request, "param", 0)
+    offset, recurrence = param if isinstance(param, tuple) else (param, 86400)
 
     def append_declared(value, **kwargs):
         now = value["admin"].execute("SELECT clock_timestamp() now").fetchone()["now"]
@@ -36,7 +38,7 @@ def declared_window(monkeypatch, request):
         terms = dict(
             starts_at=starts.isoformat(),
             ends_at=(starts + timedelta(days=7)).isoformat(),
-            recurrence_seconds=86400,
+            recurrence_seconds=recurrence,
             restart_mode="latest_only",
         )
         value["recurring_terms"] = terms
@@ -122,7 +124,8 @@ def accepted_parent(value, expected_state):
         wakeup["subject_kind"] == "responsibility" and wakeup["purpose"] == "responsibility_round"
     )
     assert str(wakeup["subject_id"]) == str(parent["responsibility_id"])
-    assert wakeup["recurrence_seconds"] == 86400 and wakeup["status"] == "active"
+    assert wakeup["recurrence_seconds"] == env["recurring_terms"]["recurrence_seconds"]
+    assert wakeup["status"] == "active"
     [snapshot] = (
         env["admin"].execute("SELECT * FROM agent_accepted_responsibility_snapshots").fetchall()
     )

@@ -2,8 +2,9 @@
 
 The round opens the child in monitoring with its copied head (4.2). The next tick rechecks the
 child like an accepted single Case: for the recurring acceptor, against the reviewed completion
-contract, on the business date frozen at acceptance (D1). A source change found by that recheck
-reserves a K08-A reassessment, which picks the child's next action and supersedes the copy.
+contract, on its own round's Korean business day (D5, user decision 2026-10-07). A source change
+found by that recheck reserves a K08-A reassessment, which picks the child's next action and
+supersedes the copy.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import pytest
 from psycopg.errors import InsufficientPrivilege
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_responsibility import ManagerWorkScope
+from src.domain.services.korea_time import kst_date
 from src.infrastructure.api.finance import MenuCostEntryBody, PostgresFinanceService, SalesEntryBody
 from src.infrastructure.persistence import manager_wakeup_store
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
@@ -41,7 +43,7 @@ from test.integration.test_manager_recurring_acceptance_pg import declared_windo
 from test.integration.test_manager_recurring_acceptance_pg import recurring_api as recurring_api
 from test.integration.test_manager_responsibility_rounds_pg import default_worker
 from test.integration.test_manager_source_event_tick_e2e_pg import (
-    _force_due,
+    _next_round,
     _reservations,
     _results,
     _without_attestation,
@@ -80,6 +82,12 @@ def _frozen_day(snapshot: dict[str, Any]) -> date:
     return date.fromisoformat(snapshot["payload"]["business_date"])
 
 
+def _round_day(env, case_id) -> date:
+    """D5: the child's business day is its round slot's Korean calendar day."""
+    [round_value] = rows(env, "agent_responsibility_rounds", "case_id=%s", case_id)
+    return kst_date(round_value["slot_at"])
+
+
 def _active_recheck(env, case_id) -> dict[str, Any]:
     [active] = rows(
         env,
@@ -107,7 +115,7 @@ def _finance(env, child) -> tuple[PostgresFinanceService, ProductIdentity]:
 
 
 def _save_sales(env, child, day: date) -> None:
-    """The acceptor records the frozen day's sales count."""
+    """The acceptor records one business day's sales count."""
     service, owner = _finance(env, child)
     service.record_sales_entry(
         owner,
@@ -122,7 +130,7 @@ def _save_sales(env, child, day: date) -> None:
 
 
 def _save_menu_cost(env, child, day: date) -> None:
-    """The acceptor records the frozen day's menu cost."""
+    """The acceptor records one business day's menu cost."""
     service, owner = _finance(env, child)
     service.record_menu_cost(
         owner,
@@ -137,29 +145,33 @@ def _save_menu_cost(env, child, day: date) -> None:
     )
 
 
-def _frozen_dates_only(monkeypatch) -> None:
-    """🔒 D1: a round child's business date is the one frozen at acceptance. Its private work
-    evidence may already be gone, so the recheck must never look the date up again."""
+def _round_dates_only(monkeypatch) -> None:
+    """🔒 D5: a round child's business date is its round's own day. The acceptance's private work
+    evidence may already be gone, so the recheck must never look a date up there."""
 
     def refused(*_args, **_kwargs):
-        raise AssertionError("a round child reads its frozen business date, not work evidence")
+        raise AssertionError("a round child reads its round's day, not work evidence")
 
     monkeypatch.setattr(manager_wakeup_store, "work_evidence_business_dates", refused)
 
 
-def test_the_next_tick_rechecks_the_child_for_its_acceptor_on_the_frozen_business_date(
+@pytest.mark.parametrize("declared_window", [-1], indirect=True)
+def test_the_next_tick_rechecks_the_child_for_its_acceptor_on_its_round_business_date(
     recurring_api, admin_conn_factory, monkeypatch
 ):
     value = recurring_api
     env = value["env"]
     runner, child, snapshot = _child_round(value, admin_conn_factory)
+    # The window started a day ago, so the latest slot's day is not the reviewed (D1) day.
+    round_day = _round_day(env, child["case_id"])
+    assert round_day == _frozen_day(snapshot) + timedelta(days=1)
     stages = list(value["gateway"].stages)
-    _frozen_dates_only(monkeypatch)
+    _round_dates_only(monkeypatch)
     promise = _active_recheck(env, child["case_id"])
 
     result = _recheck(env, runner, child["case_id"])
 
-    # No sales or cost exist for the frozen day yet, so the child keeps waiting for them.
+    # No sales or cost exist for the round's day yet, so the child keeps waiting for them.
     assert (result["outcome"], result["reason_code"]) == ("keep_monitoring", "evidence_required")
     assert result["source_read_state"] == "no_baseline"
     [claim] = rows(env, "agent_wakeup_claims", "commitment_id=%s", promise["commitment_id"])
@@ -168,7 +180,7 @@ def test_the_next_tick_rechecks_the_child_for_its_acceptor_on_the_frozen_busines
     assert run["status"] == "completed"
     authority = run["runtime_identity"]["authority_context"]
     assert authority["manager_stage"] == "recheck"
-    assert authority["manager_business_date"] == _frozen_day(snapshot).isoformat()
+    assert authority["manager_business_date"] == round_day.isoformat()
     assert authority["manager_feature_id"] == snapshot["payload"]["reviewed_payload"]["feature_id"]
     assert run["runtime_identity"]["actor_id"] == str(snapshot["accepted_by"])
     after = case_row(env, child["case_id"])
@@ -185,10 +197,11 @@ def test_a_child_whose_reviewed_contract_is_met_is_resolved(
 ):
     value = recurring_api
     env = value["env"]
-    runner, child, snapshot = _child_round(value, admin_conn_factory)
+    runner, child, _ = _child_round(value, admin_conn_factory)
     _without_attestation(monkeypatch)
-    _save_sales(env, child, _frozen_day(snapshot))
-    _save_menu_cost(env, child, _frozen_day(snapshot))
+    day = _round_day(env, child["case_id"])
+    _save_sales(env, child, day)
+    _save_menu_cost(env, child, day)
 
     result = _recheck(env, runner, child["case_id"])
 
@@ -259,10 +272,13 @@ def test_a_source_change_reassesses_the_child_and_supersedes_its_copied_head(
     [copied] = _decisions(env, case_id)
     assert _recheck(env, runner, case_id)["source_read_state"] == "no_baseline"
 
-    # Only the frozen day's sales count arrives; the cost is still missing.
-    _save_sales(env, child, _frozen_day(snapshot))
-    _force_due(env, case_id)
-    assert _recheck(env, runner, case_id)["source_read_state"] == "read_changed"
+    # Only the round day's sales count arrives; the cost is still missing.
+    day = _round_day(env, case_id)
+    _save_sales(env, child, day)
+    before = len(_results(env, case_id))
+    runner()  # 4.4: K07 moves the child's recheck earlier.
+    _next_round(env, runner, case_id, before)
+    assert _results(env, case_id)[-1]["source_read_state"] == "read_changed"
     assert len(_reservations(env, case_id)) == 1
 
     judged = _reassess(env, runner, case_id)
@@ -279,10 +295,13 @@ def test_a_source_change_reassesses_the_child_and_supersedes_its_copied_head(
     [round_value] = rows(env, "agent_responsibility_rounds", "case_id=%s", case_id)
     assert f"manager-accepted-responsibility:{snapshot['snapshot_id']}" in refs
     assert f"manager-responsibility-round:{round_value['round_id']}" in refs
+    # D4: the child's own receipt event is part of the basis the judgement cites.
+    [event] = rows(env, "agent_manager_events", "event_type='source.fact_changed'")
+    assert f"manager-event:{event['event_id']}" in refs
     [run] = rows(env, "graph_runs", "run_id=%s", judged["run_id"])
     assert run["runtime_identity"]["actor_id"] == str(snapshot["accepted_by"])
     authority = run["runtime_identity"]["authority_context"]
-    assert authority["manager_business_date"] == _frozen_day(snapshot).isoformat()
+    assert authority["manager_business_date"] == day.isoformat()
     assert case_row(env, case_id)["lifecycle"] == "monitoring"
 
 

@@ -31,6 +31,7 @@ from src.domain.entities.wakeup_claim import (
 from src.domain.entities.wakeup_commitment import CASE_MONITORING_RECHECK, WakeupCommitment
 from src.domain.errors import PermissionDenied
 from src.domain.interfaces.ports.manager_wakeups import DueWakeup, RecheckTarget
+from src.domain.services.manager_responsibility_round import round_business_date
 from src.domain.value_objects.manager import CaseLifecycle
 from src.infrastructure.persistence.manager_case_repository import (
     ManagerCaseConflict,
@@ -326,12 +327,12 @@ def _round_child_review(
     """반복 책임 회차 자식 업무의 검토와 업무 날짜를 접수자 세션으로 읽는다(PLAN68 회차).
 
     🔒 회차 기록이 이 자식 업무와 그 검토를 지금도 연결해야 하므로, 조회 함수의 답은 후보로만
-       쓴다. 업무 날짜는 접수 때 고정한 값(D1)이다. 그 날짜의 출처인 비공개 작업 증거는 이미
-       지워졌을 수 있으므로 다시 조회하지 않는다.
+       쓴다. 업무 날짜는 그 회차의 한국 날짜다(D5). 접수의 비공개 작업 증거는 이미 지워졌을 수
+       있으므로 날짜를 거기서 다시 구하지 않는다.
     """
 
     cur.execute(
-        "SELECT s.payload FROM agent_accepted_responsibility_snapshots s "
+        "SELECT s.payload,o.slot_at FROM agent_accepted_responsibility_snapshots s "
         "JOIN agent_responsibility_rounds o "
         "ON o.tenant_id=s.tenant_id AND o.snapshot_id=s.snapshot_id "
         "WHERE s.tenant_id=%s AND s.snapshot_id=%s AND s.store_id=%s AND o.case_id=%s",
@@ -341,7 +342,7 @@ def _round_child_review(
     if row is None:
         raise PermissionDenied("the accepted responsibility is no longer readable by its acceptor")
     snapshot = decode_parent_snapshot(row["payload"])
-    return snapshot.reviewed_payload, snapshot.business_date
+    return snapshot.reviewed_payload, round_business_date(row["slot_at"])
 
 
 class PostgresManagerRecheckHandover(_TenantTransactions):

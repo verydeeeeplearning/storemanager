@@ -2,6 +2,8 @@
 
 사용자 결정(2026-10-05)에 따라 사건은 업무마다 기록한다. 사건의 correlation 은 그 업무를 만든
 접수 지시(`intent_draft:{id}`)이므로, 새 자료가 도착하면 그 업무의 판단·확정 basis 가 달라진다.
+반복 책임 회차의 자식 업무는 같은 검토의 지시를 함께 쓰므로, 사건의 correlation 을 자식 업무
+자신(`case:{id}`)으로 둔다(PLAN68 회차 D4).
 원천 행은 append-only 이므로 aggregate 는 행 하나이고 version 은 항상 1이다.
 """
 
@@ -39,6 +41,8 @@ class SourceEventTarget:
     owner_kind: CaseOwnerKind
     case_version: int
     active_commitment_id: str | None
+    #: PLAN68 rounds D4: a recurring review's round child, whose events correlate to itself.
+    round_child: bool = False
 
     def __post_init__(self) -> None:
         for value, label in (
@@ -57,6 +61,8 @@ class SourceEventTarget:
             raise InvalidValue("target case_version must be a positive integer")
         if self.active_commitment_id is not None:
             _uuid(self.active_commitment_id, "active_commitment_id")
+        if type(self.round_child) is not bool:
+            raise InvalidValue("target round_child must be a boolean")
 
 
 class SourceDataMove(StrEnum):
@@ -123,7 +129,9 @@ def source_fact_event(
         aggregate_ref=row,
         aggregate_version=1,
         causation_id=receipt_ref,
-        correlation_ref=f"intent_draft:{target.intent_id}",
+        correlation_ref=(
+            f"case:{target.case_id}" if target.round_child else f"intent_draft:{target.intent_id}"
+        ),
         actor_kind="product_user",
         actor_ref=receipt.actor_ref,
         payload_ref=receipt_ref,

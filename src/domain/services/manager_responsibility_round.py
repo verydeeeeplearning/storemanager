@@ -10,7 +10,7 @@ computes values only and confers no activation, scheduling or effect authority.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from hashlib import sha256
 from uuid import UUID, uuid5
 
@@ -44,6 +44,7 @@ from src.domain.entities.manager_responsibility_decision import (
     ManagerResponsibilityRoundDecision,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue
+from src.domain.services.korea_time import kst_date
 from src.domain.value_objects.manager import (
     CaseLifecycle,
     CaseOwnerKind,
@@ -55,6 +56,17 @@ from src.domain.value_objects.manager import (
 )
 
 ROUND_SOURCE_TYPE = "manager_responsibility"
+
+
+def round_business_date(slot_at: datetime) -> date:
+    """PLAN68 rounds D5 (user decision 2026-10-07): a round child works on its slot's Korean day.
+
+    The day the review named (D1) stays the acceptance's own basis. Every later round reads its
+    own day, which needs no private work evidence. 0176 computes the same day in SQL.
+    """
+    return kst_date(slot_at)
+
+
 #: A round child that keeps no reviewed recheck time is rechecked by the next tick.
 ROUND_FIRST_RECHECK_DELAY = timedelta(seconds=1)
 _OPEN_STATES = frozenset({ResponsibilityState.ACTIVE, ResponsibilityState.SCHEDULED})

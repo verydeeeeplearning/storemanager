@@ -1,7 +1,8 @@
 """PLAN68 K07: one source receipt becomes one `source.fact_changed` event per target case.
 
 The user chose per-case events (2026-10-05): each event carries the case's intent correlation,
-so the decision and acceptance basis of that case changes. Redelivery converges on the same
+or the case itself for a recurring round child (PLAN68 rounds D4), so the decision and
+acceptance basis of that case changes. Redelivery converges on the same
 source key; another store, day, row or case produces another key.
 """
 
@@ -176,3 +177,19 @@ def test_the_move_follows_the_lifecycle_and_the_owner():
     }
     for (lifecycle, owner), move in expected.items():
         assert source_data_move(_target(lifecycle=lifecycle, owner_kind=owner)) is move
+
+
+def test_round_children_of_one_review_correlate_to_themselves():
+    """PLAN68 rounds D4: children of one recurring review share its intent, so each child's
+    event correlates to the child, and one child's facts never enter another child's basis."""
+    first = source_fact_event(_receipt(), _target(round_child=True), observed_at=CREATED)
+    second = source_fact_event(
+        _receipt(), _target(CASE_B, INTENT_A, round_child=True), observed_at=CREATED
+    )
+    assert (first.correlation_ref, second.correlation_ref) == (f"case:{CASE_A}", f"case:{CASE_B}")
+    assert first.event_id != second.event_id
+
+
+def test_the_round_child_flag_is_a_boolean():
+    with pytest.raises(InvalidValue):
+        _target(round_child="yes")

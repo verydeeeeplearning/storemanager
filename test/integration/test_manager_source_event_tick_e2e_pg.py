@@ -145,10 +145,12 @@ def _force_due(env, case_id: str) -> None:
         admin.execute("SET session_replication_role=DEFAULT")
 
 
-def _next_round(env, runner, case_id: str) -> None:
+def _next_round(env, runner, case_id: str, before: int | None = None) -> None:
     """Run ticks until the case's due round has a result. The round may already have run in
-    the tick that moved it, when that tick took longer than the one second advance delay."""
-    before = len(_results(env, case_id))
+    the tick that moved it, when that tick took longer than the one second advance delay; a
+    caller that wants to accept that case passes the result count taken before that tick."""
+    if before is None:
+        before = len(_results(env, case_id))
     for _ in range(3):
         if len(_results(env, case_id)) > before:
             return

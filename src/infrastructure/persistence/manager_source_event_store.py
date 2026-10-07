@@ -1,7 +1,7 @@
 """PLAN68 K07 원천 사건 inbox의 Postgres 어댑터.
 
 영수증 claim·상태 기록은 tenant 범위 CAS로 한다.
-대상 업무 조회는 원천별 0151/0168 함수를 쓴다.
+대상 업무 조회는 원천별 0151/0168 함수와, 반복 책임 회차 자식용 0176 함수를 쓴다.
 서비스 주체가 사건을 기록하고 Case CAS와 재개 원장을 함께 저장한다.
 0150의 due 검사와 맞추기 위해 DB 시계를 쓴다.
 """
@@ -292,7 +292,12 @@ class PostgresSourceReceiptInbox:
 
 
 class PostgresSourceEventTargets:
-    """`SourceEventTargetsPort`: 원천별 F05(0151) 또는 정확한 F03 회신 업무(0168)를 돌려준다."""
+    """`SourceEventTargetsPort`: 원천별 F05(0151) 또는 정확한 F03 회신 업무(0168)를 돌려준다.
+
+    PLAN68 회차: F05 원천은 반복 책임 회차의 자식 업무(0176)에도 닿는다. F03 회신은 회차 자식
+    업무에 닿지 않는다(D6). 연락 준비가 일회 접수 업무만 읽어 회차 자식 업무를 이름으로 가진
+    회신이 생길 수 없기 때문이다.
+    """
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
@@ -304,34 +309,38 @@ class PostgresSourceEventTargets:
                     "SELECT * FROM app.manager_schedule_reply_targets(%s,%s,%s)",
                     (receipt.tenant_id, receipt.store_id, receipt.source_row_id),
                 )
-            elif receipt.source in {MENU_COSTS_SOURCE, SALES_SOURCE}:
-                cur.execute(
-                    "SELECT * FROM app.manager_source_event_targets(%s,%s,%s)",
-                    (receipt.tenant_id, receipt.store_id, receipt.business_date),
-                )
-            else:
+                return [_routed_target(row) for row in cur.fetchall()]
+            if receipt.source not in {MENU_COSTS_SOURCE, SALES_SOURCE}:
                 return []
-            rows = cur.fetchall()
-        return [
-            RoutedSourceTarget(
-                SourceEventTarget(
-                    case_id=str(row["case_id"]),
-                    intent_id=str(row["intent_id"]),
-                    store_id=str(row["store_id"]),
-                    business_date=row["business_date"],
-                    lifecycle=CaseLifecycle(row["lifecycle"]),
-                    owner_kind=CaseOwnerKind(row["owner_kind"]),
-                    case_version=row["version"],
-                    active_commitment_id=(
-                        str(row["active_commitment_id"])
-                        if row["active_commitment_id"] is not None
-                        else None
-                    ),
-                ),
-                TargetRoundState(row["round_state"]),
+            lookup = (receipt.tenant_id, receipt.store_id, receipt.business_date)
+            cur.execute("SELECT * FROM app.manager_source_event_targets(%s,%s,%s)", lookup)
+            single = [_routed_target(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT * FROM app.manager_round_child_source_event_targets(%s,%s,%s)", lookup
             )
-            for row in rows
-        ]
+            return single + [_routed_target(row, round_child=True) for row in cur.fetchall()]
+
+
+def _routed_target(row: dict[str, Any], *, round_child: bool = False) -> RoutedSourceTarget:
+    """0151·0168·0176 이 같은 열로 돌려준 행 하나를 대상 업무로 바꾼다."""
+    return RoutedSourceTarget(
+        SourceEventTarget(
+            case_id=str(row["case_id"]),
+            intent_id=str(row["intent_id"]),
+            store_id=str(row["store_id"]),
+            business_date=row["business_date"],
+            lifecycle=CaseLifecycle(row["lifecycle"]),
+            owner_kind=CaseOwnerKind(row["owner_kind"]),
+            case_version=row["version"],
+            active_commitment_id=(
+                str(row["active_commitment_id"])
+                if row["active_commitment_id"] is not None
+                else None
+            ),
+            round_child=round_child,
+        ),
+        TargetRoundState(row["round_state"]),
+    )
 
 
 class PostgresSourceEventPublisher:
