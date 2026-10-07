@@ -73,11 +73,11 @@ const OWNER_SCREENS: readonly Screen[] = [
   { path: '/settings/policy', title: /자동 처리 권한/, absent: [] },
   { path: '/settings/stores', title: /업장 관리/, absent: ['매장 상태를 확인하지 못했습니다.'] },
   { path: '/store', title: /매장/, absent: [] },
-  {
-    path: '/store/incidents',
-    title: /사고 현황/,
-    absent: ['사건 현황을 불러오지 못했습니다. 안전 판단이나 해결 상태를 추정하지 않습니다.'],
-  },
+  // 🔒 2026-10-07 (PLAN_70 Phase 2 GS): 여기 있던 '사건 현황을 불러오지 못했습니다…' 문구는 삭제한 구 표면
+  //    (`IncidentOwnerSurface`, 키 incidents)의 것이었다. 이 화면은 범용 `FeatureScreenShell` 이라
+  //    상류가 실패하면 `DeepSurfaceState` 가 `GLOBAL_FAILURE` 문구를 그리고, 그 문구는 모든 화면에서
+  //    아래 `openAndAssert` 가 이미 0건을 단언한다. 같은 셸의 `/store/inquiries` 도 `absent: []` 다.
+  { path: '/store/incidents', title: /사고 현황/, absent: [] },
   { path: '/store/inquiries', title: /고객 문의/, absent: [] },
   { path: '/support', title: /고객지원/, absent: [] },
 ];
