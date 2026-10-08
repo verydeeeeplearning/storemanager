@@ -91,6 +91,10 @@ class EvalCurationUnavailable(Exception):
     """The active server-side sensor curation path is not configured."""
 
 
+class EvalRunnerUnavailable(Exception):
+    """No golden evaluation runner exists in this deployment, so a request would only pile up."""
+
+
 def _capability_slug(value: str) -> str:
     require_agent_run_capability(value)
     return value
@@ -343,6 +347,7 @@ class PostgresEvalPromotionService:
         golden_case_curator: PostgresGoldenCaseCurator | None = None,
         artifact_resolver: RuntimeArtifactResolver | None = None,
         golden_max_cases: int = 100,
+        golden_runner_available: bool = False,
     ) -> None:
         if type(initial_canary_percent) is not int or not 1 <= initial_canary_percent <= 99:
             raise ValueError("initial_canary_percent must be an integer in [1, 99]")
@@ -357,6 +362,10 @@ class PostgresEvalPromotionService:
             max_cases=golden_max_cases,
         )
         self._golden_case_curator = golden_case_curator
+        # 🔒 기본값은 거짓이다(실패 닫힘). 운영 worker 에 골든 평가 실행기 팩토리가 없으면 요청은
+        #    아무도 처리하지 않은 채 쌓이고, 나중에 실행기를 켜는 날 오래된 요청이 한꺼번에
+        #    돈다(PLAN_70 Phase 3 D-20). 실행기가 있는 배포만 명시적으로 참을 준다.
+        self._golden_runner_available = golden_runner_available
 
     def _artifact_available(
         self,
@@ -837,6 +846,9 @@ class PostgresEvalPromotionService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_admin(cur, identity)
+                if not self._golden_runner_available:
+                    # 인가 다음에 거절한다 - 관리자가 아니면 실행기 상태를 알려 주지 않는다.
+                    raise EvalRunnerUnavailable("no golden evaluation runner is configured")
                 cur.execute(
                     "SELECT * FROM eval_datasets WHERE tenant_id=%s AND id=%s FOR SHARE",
                     (identity.tenant_id, dataset_id),
@@ -1993,6 +2005,8 @@ def create_eval_promotion_router(
             raise HTTPException(status_code=409, detail="eval_state_conflict") from exc
         if isinstance(exc, EvalCurationUnavailable):
             raise HTTPException(status_code=503, detail="golden_curation_not_configured") from exc
+        if isinstance(exc, EvalRunnerUnavailable):
+            raise HTTPException(status_code=409, detail="golden_eval_runner_unavailable") from exc
         raise exc
 
     @router.post("/model-versions", status_code=201)

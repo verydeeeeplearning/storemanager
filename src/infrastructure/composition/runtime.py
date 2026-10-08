@@ -15,6 +15,7 @@ import functools
 import json
 import logging
 import os
+import traceback
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -449,6 +450,9 @@ def build_eval_promotion_service(
         artifact_resolver=artifacts,
         golden_max_cases=golden_max_cases,
         evaluator_version=parts._golden_evaluator_version(),
+        # PLAN_70 D-20: 운영 worker 에 골든 평가 실행기 팩토리가 없다(`golden_eval_state`). 요청을
+        # 쌓지 않고 409 로 거절한다. 팩토리를 worker 에 꽂는 날 이 값도 함께 켠다.
+        golden_runner_available=False,
     )
 
 
@@ -2721,6 +2725,39 @@ def build_agent_subagents(
     return subagents
 
 
+def golden_eval_state(
+    *, artifacts: object | None, runtime_factory: object | None
+) -> tuple[bool, str | None]:
+    """골든 평가를 이 `/tick` 이 돌릴 수 있는가와, 못 돌리면 그 사유 (PLAN_70 Phase 3 D-20).
+
+    🔴 종전 식은 `artifacts is not None and (drive is None or factory is not None)` 였다.
+    운영 worker 는 driver 도 factory 도 넘기지 않으므로 그 모양에서 **참**이 나왔고, 골든 분기가
+    factory 없이 매 tenant 마다 예외를 내 `/tick` 이 1분마다 500 이었다. 실행할 수 없는 것을
+    구성됐다고 보고하는 식이었다. 이제 실행기 팩토리가 있어야만 구성된 것이다.
+
+    사유는 보고서 `golden_eval_skipped_reason` 으로 나간다. 구성돼 있으면 `None` 이다.
+    """
+    if artifacts is None:
+        return False, "artifact_resolver_missing"
+    if runtime_factory is None:
+        return False, "golden_runtime_factory_missing"
+    return True, None
+
+
+def exception_origin(exc: BaseException) -> str:
+    """예외 타입과 던진 자리(파일, 줄, 함수). **메시지는 싣지 않는다** (BUG-QA-002).
+
+    타입만 남기면 같은 `RuntimeError` 가 어디서 났는지 로그로 알 수 없다. 메시지는 비밀이나
+    개인정보를 담을 수 있어 로그에 옮기지 않는다.
+    """
+    name = type(exc).__name__
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return name
+    last = frames[-1]
+    return f"{name} at {os.path.basename(last.filename)}:{last.lineno} in {last.name}"
+
+
 def build_tick_runtime(
     *,
     app_factory: Callable[[], Any] | None = None,
@@ -2930,11 +2967,12 @@ def build_tick_runtime(
     else:
         golden_drain_seconds = golden_eval_drain_seconds
     golden_max_cases = config._bounded_int_env("GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100)
-    golden_configured = artifacts is not None and (
-        drive is None or golden_eval_runtime_factory is not None
+    # 🔒 운영 기동을 막지 않는다 (PLAN_70 Phase 3 D-20, 사용자 결정). 실행기 팩토리가 없는 운영
+    #    worker 는 정상 기동하고, 골든 평가를 건너뛴다는 사실을 보고서
+    #    (`golden_eval_configured=False`, `golden_eval_skipped_reason`)로 말한다.
+    golden_configured, golden_skipped_reason = golden_eval_state(
+        artifacts=artifacts, runtime_factory=golden_eval_runtime_factory
     )
-    if prod and drive is None and not golden_configured:
-        raise RuntimeError("production /tick requires the golden evaluation runtime")
     if deep_agent_limit is None:
         deep_limit = config._bounded_int_env("DEEP_AGENT_JOBS_PER_TENANT", 1, minimum=1, maximum=10)
     elif type(deep_agent_limit) is not int or not 1 <= deep_agent_limit <= 10:
@@ -3243,14 +3281,10 @@ def build_tick_runtime(
                     shadow_checkpointer = None
                     golden_eval_attempts += 1
                     try:
-                        if golden_eval_runtime_factory is not None:
-                            golden_runtime = golden_eval_runtime_factory(tid)
-                        else:
-                            # PLAN_44 Phase 3: 테넌트 그래프 런타임이 제거돼 자체 조립이
-                            # 불가하다. PLAN_45 배선 전까지 주입된 factory만 지원한다.
-                            raise RuntimeError(
-                                "golden runtime requires an injected runtime factory"
-                            )
+                        # 이 분기는 `golden_configured` 가 참일 때만 들어오고, 그것은 팩토리가
+                        # 있다는 뜻이다(`golden_eval_state`). 없는 팩토리를 여기서 부르지 않는다.
+                        assert golden_eval_runtime_factory is not None
+                        golden_runtime = golden_eval_runtime_factory(tid)
                         child_worker = golden_child_worker_id(worker_id, attempt=index + 1)
                         from datetime import UTC, datetime, timedelta
 
@@ -3283,7 +3317,9 @@ def build_tick_runtime(
                             errors.append(f"golden:{tid}")
                     except Exception as exc:  # bounded eval failure cannot roll back live work.
                         code = type(exc).__name__
-                        _log.warning("golden eval tenant failure %s: %s", tid, code)
+                        _log.warning(
+                            "golden eval tenant failure %s: %s", tid, exception_origin(exc)
+                        )
                         golden_eval_errors.append(f"{tid}:{code}")
                         errors.append(f"golden:{tid}")
                         break
@@ -3389,6 +3425,7 @@ def build_tick_runtime(
             "golden_eval_errors": golden_eval_errors,
             "golden_eval_attempts": golden_eval_attempts,
             "golden_eval_configured": golden_configured,
+            "golden_eval_skipped_reason": golden_skipped_reason,
             "golden_eval_per_tenant_limit": golden_limit,
             "golden_eval_global_limit": golden_global_limit,
             "golden_eval_drain_seconds": golden_drain_seconds,

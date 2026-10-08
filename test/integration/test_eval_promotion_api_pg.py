@@ -110,6 +110,16 @@ def _seed(pg_admin):
 
 @pytest.fixture
 def client(_seed, app_conn_factory):
+    return _make_client(app_conn_factory, golden_runner_available=True)
+
+
+@pytest.fixture
+def client_without_golden_runner(_seed, app_conn_factory):
+    """서비스 기본값 그대로 - 골든 평가 실행기가 없는 배포 모양이다 (PLAN_70 Phase 3 D-20)."""
+    return _make_client(app_conn_factory, golden_runner_available=False)
+
+
+def _make_client(app_conn_factory, *, golden_runner_available: bool):
     identities = {
         "owner-a": ProductIdentity(DB_TENANT_A, _OWNER_A, "owner", DB_STORE_A),
         "reviewer-a": ProductIdentity(DB_TENANT_A, _REVIEWER_A, "owner", DB_STORE_A),
@@ -141,6 +151,7 @@ def client(_seed, app_conn_factory):
             app_conn_factory,
             artifact_resolver=artifact_resolver,
             golden_case_curator=curator,
+            golden_runner_available=golden_runner_available,
         ),
     )
     return TestClient(app)
@@ -1007,6 +1018,36 @@ def test_model_version_registration_rejects_artifact_not_in_current_deployment(c
 
 
 @pytest.mark.security
+def test_golden_eval_request_is_refused_when_no_runner_is_configured(
+    client_without_golden_runner, client, pg_admin
+):
+    """실행기가 없으면 요청을 쌓지 않고 거절한다 (PLAN_70 Phase 3 D-20).
+
+    쌓아 두면 나중에 워커를 켤 때 오래된 요청이 한꺼번에 실행된다. 인가가 먼저다 - 관리자가
+    아니면 실행기 상태를 알려 주지 않고 403 이다. 양성 대조: 실행기가 있는 배포는 같은 요청이
+    거절 단계를 지나 데이터셋 조회까지 간다(없는 데이터셋이라 404).
+    """
+    payload = {
+        "datasetId": "99999999-9999-4999-8999-999999999999",
+        "candidateVersion": "candidate-v1",
+        "idempotencyKey": "golden-request:no-runner",
+    }
+
+    refused = client_without_golden_runner.post(
+        "/v1/evals/runs", headers=_auth("owner-a"), json=payload
+    )
+    denied = client_without_golden_runner.post(
+        "/v1/evals/runs", headers=_auth("staff-a"), json=payload
+    )
+    control = client.post("/v1/evals/runs", headers=_auth("owner-a"), json=payload)
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "golden_eval_runner_unavailable"
+    assert denied.status_code == 403
+    assert control.status_code == 404
+    assert pg_admin.execute("SELECT count(*) AS n FROM golden_eval_jobs").fetchone()["n"] == 0
+
+
 def test_golden_eval_request_is_server_owned_idempotent_and_tenant_scoped(
     client, pg_admin, app_conn_factory
 ):

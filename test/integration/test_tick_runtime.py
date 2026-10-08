@@ -696,3 +696,93 @@ def test_a_mapped_run_reaches_the_model_boundary(
     # 통과**시켰다. 무엇이 막았는지 모르는 통과는 증거가 아니다.
     assert "ModelCallBlocked" in caplog.text
     assert "token_budget" not in caplog.text  # 예산 가드에서 멈춘 게 아니다
+
+
+# ── PLAN_70 Phase 3 D-20 · 골든 평가 실행기가 없는 운영 모양 ──────────────────────────────────
+#
+# 운영 worker(`worker_main.py`)는 `build_tick_runtime` 에 `driver` 도 `golden_eval_runtime_factory`
+# 도 넘기지 않는다. 종전에는 그 모양에서 `golden_eval_configured` 가 참으로 나가고 매 tenant 마다
+# `golden:<tid>` 오류가 쌓여 `/tick` 이 1분마다 500 이었다.
+
+
+def test_build_tick_runtime_in_the_production_shape_skips_golden_and_says_why(
+    _seed, app_conn_factory, admin_conn_factory
+):
+    from src.infrastructure.composition import build_tick_runtime
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        worker_id="tick-production-shape",
+    )
+
+    assert runner is not None
+    report = runner()
+    assert report["golden_eval_configured"] is False
+    assert report["golden_eval_skipped_reason"] == "golden_runtime_factory_missing"
+    assert report["golden_eval_attempts"] == 0
+    assert report["golden_eval_outcomes"] == []
+    assert report["golden_eval_errors"] == []
+    assert [error for error in report["errors"] if str(error).startswith("golden:")] == []
+
+
+def test_build_tick_runtime_with_an_injected_factory_reports_no_skip_reason(
+    _seed, app_conn_factory, admin_conn_factory
+):
+    """양성 대조 - 실행기를 주입하면 구성됨이고 건너뛴 사유가 없다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    class GoldenRuntime:
+        def __init__(self, tenant_id: str) -> None:
+            self.tenant_id = tenant_id
+
+        def run_next(self, **_kwargs):
+            return None
+
+        def close(self):
+            return None
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=GoldenRuntime,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert report["golden_eval_configured"] is True
+    assert report["golden_eval_skipped_reason"] is None
+
+
+def test_build_tick_runtime_logs_where_a_golden_runtime_failure_came_from(
+    _seed, app_conn_factory, admin_conn_factory, caplog
+):
+    """BUG-QA-002 - 같은 `RuntimeError` 라도 어느 자리에서 났는지 로그로 알 수 있다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    def failing_golden_factory(_tenant_id: str):
+        raise RuntimeError("provider unavailable")
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=failing_golden_factory,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    with caplog.at_level(logging.WARNING):
+        report = runner()
+
+    assert report["golden_eval_errors"] == [f"{DB_TENANT_A}:RuntimeError"]
+    assert "in failing_golden_factory" in caplog.text
+    assert "provider unavailable" not in caplog.text

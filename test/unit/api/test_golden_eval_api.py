@@ -105,3 +105,25 @@ def test_golden_case_api_never_accepts_client_input_ref_or_metrics() -> None:
         "required_events": ("agent.run", "trace.persist"),
     }
     assert forged.status_code == 422
+
+
+def test_eval_run_api_says_when_no_golden_runner_exists() -> None:
+    """PLAN_70 Phase 3 D-20 - 실행기가 없는 배포는 202 로 쌓지 않고 409 와 명확한 코드를 준다."""
+    from src.infrastructure.api.eval_promotion import EvalRunnerUnavailable
+
+    class _NoRunner(_Service):
+        def enqueue_eval_run(self, identity, **request):
+            raise EvalRunnerUnavailable("no golden evaluation runner is configured")
+
+    response = _client(_NoRunner()).post(
+        "/v1/evals/runs",
+        headers={"Authorization": "Bearer owner"},
+        json={
+            "datasetId": "22222222-2222-2222-2222-222222222222",
+            "candidateVersion": "candidate:v2",
+            "idempotencyKey": "eval-request:1",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "golden_eval_runner_unavailable"
