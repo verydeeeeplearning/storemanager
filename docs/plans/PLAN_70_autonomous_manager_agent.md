@@ -1,6 +1,7 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
 **Status**: In Progress (Phase 4 완료, Phase 5 대기)
+**Handoff**: [다음 에이전트 인계 (2026-10-08)](../release/plan70/HANDOFF_next_agent_20261008.md)
 **Started**: 2026-10-07
 **Last Updated**: 2026-10-08
 
@@ -813,7 +814,7 @@ Phase 4 게이트는 다음과 같이 실행했습니다. Phase 4는 `web/`과 `
 
 **운영에 미치는 영향**
 
-- 운영 worker는 모델 키 2개와 허용 모델 설정이 모두 있어야 기동합니다(4.16). 배포 워크플로의 런타임 환경과 `RUNTIME_SECRET_MAP`이 이 값들을 싣고 있습니다.
+- 운영에서 모델 게이트웨이 조립이 실패하면(예를 들어 모델 키 2개나 허용 모델 설정이 없을 때) worker가 기동하지 않습니다(4.16). 키와 설정이 새로 필요해진 것은 아닙니다. 배포 워크플로가 원래부터 두 키를 필수 시크릿으로 요구하고 모델 설정을 직접 넣습니다. 따라서 바뀐 것은 실패 시점이 run 처리에서 worker 기동으로 앞당겨진 것입니다.
 - `/tick` 모델 호출마다 `audit_log` 행이 생깁니다. 운영은 `audit_required`라 감사 쓰기 실패가 호출 실패가 됩니다. 또한 `audit_log.actor_id`는 uuid 열이라, actor가 uuid가 아닌 run은 모델 호출이 실패합니다. 그런 run을 만드는 경로는 찾지 못했지만 전수 확인은 아닙니다.
 - 테넌트 월 예산(`tenant_policies.monthly_model_budget_krw`)이 `/tick` 에이전트 경로에서 처음 집행됩니다. 기본 정책의 run 누적 비용 상한이 사실상 무한이므로 월 예산이 실제 비용 상한입니다.
 - 운영 DB에 이미 동결된 옛 run 중 정책 스냅샷의 폭주 제동 값이 0인 것이 있으면, 그 run은 조립 단계에서 `InvalidValue`로 실패합니다. hosted DB에서 확인해야 합니다.
