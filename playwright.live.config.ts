@@ -1,6 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { LIVE_ADMIN_DSN, LIVE_API_PORT, LIVE_BASE_URL, LIVE_WEB_PORT } from './e2e/live/harness';
+import {
+  LIVE_ADMIN_DSN,
+  LIVE_API_PORT,
+  LIVE_BASE_URL,
+  LIVE_WEB_PORT,
+  LIVE_WORKER_PORT,
+} from './e2e/live/harness';
 
 /**
  * 실 백엔드 관통 E2E — 브라우저 → BFF → FastAPI → 실 Postgres (PLAN_53 Phase 7).
@@ -105,6 +111,26 @@ export default defineConfig({
         DATABASE_URL: DEV_DSN_APP,
         STOREOS_SERVICE_DSN: DEV_DSN_ADMIN,
         STOREOS_PHONE_HASH_PEPPER: 'local-dev-pepper-at-least-16-chars',
+      },
+    },
+    {
+      // 로컬 worker. 🔴 `/tick` 은 api 앱에 없고 worker 앱이 소유한다(PLAN_62 D62-04). api 포트로
+      //    쏘면 404 다(PLAN_70 D-56). 배포와 같은 `worker_main.app` 을 띄우며, 루프백에만 묶이고
+      //    `APP_ENV=prod`·로컬 개발 DB 밖이면 기동을 거부하고 `/tick` 은 고정 토큰 하나만 통과한다
+      //    (`scripts/dev/run_local_dev_worker.py` docstring 의 5겹 가드).
+      // ⚠️ 상태 DB 만 넘긴다. `build_tick_runtime` 은 서비스 DSN 도 전화 해시 pepper 도 읽지 않는다.
+      //    권한이 넓은 DSN 을 이 프로세스에 줄 이유가 없다.
+      // ⚠️ `...live` 를 펼치는 설정(hq·data-return 등)도 이 서버를 함께 띄운다. `/tick` 을 부르지
+      //    않는 스위트에서는 대기만 하는 프로세스다.
+      command: 'uv run python scripts/dev/run_local_dev_worker.py',
+      url: `http://127.0.0.1:${LIVE_WORKER_PORT}/healthz`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: {
+        LOCAL_DEV_WORKER_PORT: String(LIVE_WORKER_PORT),
+        DATABASE_URL: DEV_DSN_APP,
       },
     },
     {

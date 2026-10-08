@@ -174,13 +174,7 @@ _ROOT = Path(__file__).resolve().parents[3]
 
 #: 🔒 낡은 호출 중 **고치지 못하고 남겨 둔 것**. 파일 -> 사유. 고쳐서 호출이 사라지면
 #: `test_the_stale_tick_callers_register_is_not_stale` 이 등재를 지우라고 실패한다.
-_KNOWN_STALE_TICK_CALLERS: dict[str, str] = {
-    "e2e/live/tests/08-schedule-and-payroll.spec.ts": (
-        "D-56: `runTick` 이 `playwright.live.config.ts` 가 띄우는 api 앱의 `/tick` 을 부른다(404). "
-        "Playwright 는 같은 프로세스에서 tick 을 부를 수 없어 로컬 worker 진입점이 필요하다. "
-        "그 진입점이 생기면 이 등재를 지운다."
-    ),
-}
+_KNOWN_STALE_TICK_CALLERS: dict[str, str] = {}
 
 #: TypeScript 쪽 호출: 템플릿 문자열의 `${..API_PORT}/tick`. Playwright 는 같은 프로세스에서 tick 을
 #: 부를 수 없어 HTTP 로 겨누는데, 그 포트의 서버가 api 앱이면 404 다.

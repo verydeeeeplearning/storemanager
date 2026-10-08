@@ -252,6 +252,60 @@ def test_the_live_suite_never_reuses_an_existing_dev_server() -> None:
     )
 
 
+def test_the_tick_token_the_harness_sends_is_the_one_the_local_worker_accepts() -> None:
+    """🔒 **두 상수가 갈리면 `/tick` 이 401 이다** (PLAN_70 D-56).
+
+    웹 세션 토큰과 같은 모양의 함정이다. 값은 하네스가 `e2e/live/harness.ts` 에 두고, 로컬 worker
+    가 `scripts/dev/run_local_dev_worker.py` 에 둔다. 한쪽만 바꾸면 아무 잡도 빨개지지 않고(스위트가
+    CI 밖이다) 라이브 실행에서야 `runTick` 이 401 로 죽는다. 하네스 값은 **파일에서 직접** 읽는다.
+    """
+    worker = _load("run_local_dev_worker")
+    declared = re.search(r"LIVE_TICK_TOKEN = '([^']+)'", _HARNESS_TS.read_text("utf-8"))
+    assert declared, "harness.ts 에서 LIVE_TICK_TOKEN 을 찾지 못했다"
+    assert declared.group(1) == worker.LOCAL_DEV_TICK_TOKEN, (
+        f"하네스가 보내는 tick 토큰({declared.group(1)!r})과 로컬 worker 가 받는 토큰"
+        f"({worker.LOCAL_DEV_TICK_TOKEN!r})이 다르다 - 라이브 스펙의 `/tick` 이 401 이 된다"
+    )
+
+
+def test_the_live_suite_starts_the_worker_that_the_spec_calls_tick_on() -> None:
+    """🔴 **`/tick` 은 api 앱에 없다** - 라이브 스위트는 worker 도 띄우고 그 포트로 쏜다 (D-56).
+
+    예전 `runTick` 은 api 포트로 쏘았고 404 였다. 응답의 성패를 판정에 쓰지 않는 스펙이라
+    tick 이 한 번도 돌지 않은 채 뒤 단언만 빨개졌고, 그 증상은 원인(표면 오류)을 가리키지 않는다.
+    여기서 고정하는 것은 세 가지다. (1) 설정이 worker 진입점을 띄운다 (2) 설정의 포트 변수와
+    스펙이 부르는 포트가 같다 (3) 스펙이 보내는 토큰이 하네스 상수다.
+    """
+    config = _strip_ts_comments(_LIVE_CONFIG.read_text(encoding="utf-8"))
+    assert "uv run python scripts/dev/run_local_dev_worker.py" in config, (
+        "라이브 설정이 로컬 worker 를 띄우지 않는다 - `/tick` 을 받을 서버가 없다"
+    )
+    assert "LOCAL_DEV_WORKER_PORT: String(LIVE_WORKER_PORT)" in config, (
+        "worker 가 하네스의 LIVE_WORKER_PORT 와 다른 포트에 뜬다 - 스펙이 부르는 포트에 서버가 없다"
+    )
+    raw_config = _LIVE_CONFIG.read_text(encoding="utf-8")
+    assert re.search(r"url: `http://127\.0\.0\.1:\$\{LIVE_WORKER_PORT\}/healthz`", raw_config), (
+        "worker 서버의 준비 확인 주소가 LIVE_WORKER_PORT 가 아니다"
+    )
+    # 🔒 api 와 worker 가 같은 DB 를 본다. 다르면 worker 가 claim 하는 run 이 스위트 것이 아니다.
+    assert config.count("DATABASE_URL: DEV_DSN_APP") >= 2, (
+        "worker 와 api 가 같은 DATABASE_URL(DEV_DSN_APP)을 받지 않는다"
+    )
+
+    spec = _REPO_ROOT.joinpath("e2e", "live", "tests", "08-schedule-and-payroll.spec.ts")
+    body = re.search(r"async function runTick\(.*?\n\}\n", spec.read_text("utf-8"), flags=re.DOTALL)
+    assert body, "08 스펙에서 runTick 을 찾지 못했다"
+    call = body.group(0)
+    assert "${LIVE_WORKER_PORT}/tick" in call, "runTick 이 worker 포트로 쏘지 않는다"
+    assert "LIVE_API_PORT" not in call, "runTick 이 api 포트를 가리킨다 - 거기에는 /tick 이 없다"
+    assert "LIVE_TICK_TOKEN" in call, "runTick 이 하네스의 tick 토큰을 보내지 않는다"
+
+    harness = _HARNESS_TS.read_text("utf-8")
+    ports = dict(re.findall(r"LIVE_(API|WORKER)_PORT = Number\([^?]+\?\? (\d+)\)", harness))
+    assert set(ports) == {"API", "WORKER"}, f"하네스 포트 선언을 찾지 못했다: {ports}"
+    assert ports["API"] != ports["WORKER"], "api 와 worker 의 기본 포트가 같다"
+
+
 def test_the_mock_suite_does_not_depend_on_an_untracked_local_env_file() -> None:
     """🔴 **기본 스위트 결과가 기계 상태에 대한 진술이 돼 있었다** (실측 2026-08-20).
 

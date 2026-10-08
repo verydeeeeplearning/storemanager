@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { INVITEE_ACCESS_TOKEN, LIVE_API_PORT, probeSchedules, seedStore } from '../harness';
+import {
+  INVITEE_ACCESS_TOKEN,
+  LIVE_TICK_TOKEN,
+  LIVE_WORKER_PORT,
+  probeSchedules,
+  seedStore,
+} from '../harness';
 
 /**
  * F03 근무표 관통 + F04 급여 어휘 (PLAN_54 C6 Phase 7).
@@ -209,10 +215,22 @@ test('확정 요청은 준비와 run 을 만들지만, 승인 검토함에는 �
  *    쿼리로 확인: `graph_runs.status='waiting_approval'`, `approval_requests` 1행).
  *    이 스위트 전체가 "화면 문구가 아니라 컬럼" 을 원칙으로 삼으면서 `/tick` 응답의
  *    HTTP status 를 판정 기준으로 쓰는 것은 그 원칙을 스스로 어기는 것이다 — 그래서
- *    호출은 하되 성패는 묻지 않고, 뒤이어 컬럼을 읽는다.
+ *    호출은 하되 tick 의 성패는 묻지 않고, 뒤이어 컬럼을 읽는다.
+ *
+ * 🔴 **`/tick` 은 worker 앱이 소유한다** (PLAN_62 D62-04 · PLAN_70 D-56). 예전에는 api 포트로
+ *    쏘았고 404 를 받았는데, 성패를 묻지 않아서 **tick 이 한 번도 돌지 않은 채** 뒤 단언만
+ *    빨개졌다. 그래서 성패는 묻지 않되 **호출이 tick 에 닿았는지** 는 확인한다. tick 이 돌았다면
+ *    200(정상) 또는 500(`tick_errors`, 위 주석의 정기 점검 실패)이다. 401(토큰 불일치)·404(표면
+ *    오류)·503(미설정·드레인)은 tick 이 돌지 않았다는 뜻이다.
  */
 async function runTick(page: import('@playwright/test').Page): Promise<void> {
-  await page.request.post(`http://127.0.0.1:${LIVE_API_PORT}/tick`);
+  const response = await page.request.post(`http://127.0.0.1:${LIVE_WORKER_PORT}/tick`, {
+    headers: { Authorization: `Bearer ${LIVE_TICK_TOKEN}` },
+  });
+  expect(
+    [200, 500],
+    `/tick 이 tick 에 닿지 못했다(HTTP ${response.status()}): ${await response.text()}`,
+  ).toContain(response.status());
 }
 
 test('🔴 tick 을 굴리면 확정 요청이 검토함에 오른다 — 단 요청한 그 점주에게는 아니다 [M5 Exit ②]', async ({

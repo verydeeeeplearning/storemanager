@@ -105,12 +105,16 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | 파일 | 하는 일 |
 |---|---|
 | `run_local_dev_api.py` | 실 DB 데이터로 제품을 띄우는 개발 API. **인증을 우회한다** |
+| `run_local_dev_worker.py` | 배포와 같은 worker 앱(`worker_main.app`)을 루프백 포트(`LOCAL_DEV_WORKER_PORT`, 기본 8081)에 띄운다. `/tick` 은 api 앱에 없으므로 라이브 e2e(`playwright.live.config.ts`)가 이 서버의 `/tick` 을 고정 토큰으로 부른다. 로컬 개발 DB 밖이면 기동을 거부한다 |
 | `run_manager_demo.py` | PLAN68 M1 시연 실행기. `api`(매니저 환경 dev API), `tick`(고정 모델 tick) |
 | `manager_demo_gateway.py` | 진입점 아님. 고정 응답 모델 Gateway. 실 모델 증거가 아니다 |
 
 🔒 `run_local_dev_api.py` 는 배포 이미지에 실리지 않고 `APP_ENV=prod` 면 조립 시점에
 죽는다. `test/unit/test_local_dev_api_guard.py` 가 그 셋을 고정한다 — 이 파일을 손볼 때
 그 테스트를 먼저 읽는다. 매니저 시연 파일 3개의 같은 가드는 `test/unit/test_manager_demo_guard.py` 가 고정한다.
+`run_local_dev_worker.py` 의 가드(이미지에 없음, prod 거부, 로컬 개발 DB 이름 집합, 고정 tick 토큰, 루프백 바인딩)는
+`test/unit/test_local_dev_worker_guard.py` 가 고정하고, 라이브 하네스와의 토큰·포트 일치는
+`test/unit/test_live_e2e_harness_contract.py` 가 고정한다.
 
 ## tools/ — 도구
 

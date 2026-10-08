@@ -39,6 +39,24 @@ export const NEVER_REAL = '연남점';
 export const LIVE_WEB_PORT = Number(process.env.STOREOS_LIVE_WEB_PORT ?? 3100);
 export const LIVE_API_PORT = Number(process.env.STOREOS_LIVE_API_PORT ?? 8100);
 
+/**
+ * 로컬 worker 포트. `/tick` 은 api 앱에 없고 worker 앱이 소유한다(PLAN_62 D62-04).
+ *
+ * 🔴 `/tick` 을 `LIVE_API_PORT` 로 쏘면 404 다. api 포트가 아니라 **이 포트**여야 한다(PLAN_70 D-56).
+ *    `test/unit/deploy/test_tick_moved_to_worker.py` 가 `${..API_PORT}/tick` 형태를 막는다.
+ */
+export const LIVE_WORKER_PORT = Number(process.env.STOREOS_LIVE_WORKER_PORT ?? 8101);
+
+/**
+ * `scripts/dev/run_local_dev_worker.py` 의 `LOCAL_DEV_TICK_TOKEN` 과 같아야 한다.
+ *
+ * 🔒 갈리면 `/tick` 이 401 이다. 라이브 스펙의 `runTick` 은 tick 의 성패는 묻지 않지만(DB 가
+ *    판정 기준이다) **호출이 tick 에 닿았는지** 는 확인하므로, 401·404·503 은 그 자리에서
+ *    원인을 말하며 빨개진다. `test/unit/test_live_e2e_harness_contract.py` 가 두 값의 일치를
+ *    고정한다.
+ */
+export const LIVE_TICK_TOKEN = 'e2e-mock-tick-token';
+
 /** API, reset and DB probes must share the same isolated database. */
 export const LIVE_ADMIN_DSN = process.env.STOREOS_LIVE_ADMIN_DSN
   ?? 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_live';

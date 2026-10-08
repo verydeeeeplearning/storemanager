@@ -383,7 +383,8 @@ pnpm run e2e:live
 실제로 두 번 파괴했고, `reset_live_e2e.guard_foreign_stores` 가 이제 그것을 막는다.
 정본은 `playwright.live.config.ts` 의 두 DSN 상수다. 그리고
 🔴 **떠 있는 `pnpm dev` 를 먼저 멈춰야 한다** — Next 16 은 같은 디렉터리에 dev 서버 두
-개를 거부한다(포트가 달라도). 하네스는 **자기 서버 2개를 직접 띄운다**(Next 3100 · API 8100).
+개를 거부한다(포트가 달라도). 하네스는 **자기 서버 3개를 직접 띄운다**(Next 3100 · API 8100 · worker 8101). worker 는 `/tick` 을 받는
+서버다(`scripts/dev/run_local_dev_worker.py`, 고정 토큰 `LIVE_TICK_TOKEN`). `/tick` 은 api 앱에 없다.
 
 | 검증 | 파일 |
 |---|---|
