@@ -6,12 +6,20 @@
  *    열지 않는다**(순서가 뒤집히면 무엇을 받았는지 설명할 근거가 없다).
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrderProposalActions } from './OrderProposalActions';
-import type { OrderProposalContext } from '@/lib/order-actions';
+import { featureMutation } from '@/lib/manager-bff';
+import { exportBody, type OrderProposalContext } from '@/lib/order-actions';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
+// 🔒 `exportBody` 를 실물 그대로 감싼 스파이로 바꾼다. 동작은 같고, 컴포넌트가 이 함수를
+//    **불렀는지**만 더 볼 수 있다 (PLAN_70 D-28: 인라인 복제가 정본 함수를 건너뛰던 자리).
+vi.mock('@/lib/order-actions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/order-actions')>();
+  return { ...actual, exportBody: vi.fn(actual.exportBody) };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -139,6 +147,71 @@ describe('네 문이 실제로 나간다', () => {
       unit: 'kg',
       quantity: 40,
     });
+  });
+});
+
+describe('발주서 본문은 exportBody 가 만든다 (PLAN_70 D-28)', () => {
+  const UUID_KEY =
+    /^order-export-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  // 🔒 `restoreMocks` 는 `vi.fn(구현)` 의 호출 기록을 지우지 않는다(vitest 4). 앞 시험들의 클릭이
+  //    남긴 호출이 횟수 단언을 오염시키므로 이 묶음은 시작 전에 직접 비운다.
+  beforeEach(() => {
+    vi.mocked(exportBody).mockClear();
+  });
+
+  it('🔒 서버로 가는 필드·값·키 모양은 그대로다 (특성화: 연결 전에도 초록이어야 한다)', async () => {
+    const calls = stubFetch();
+    render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    fireEvent.click(screen.getByRole('button', { name: /표 파일/ }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const body = calls[0].body;
+    expect(Object.keys(body).sort()).toEqual(['format', 'idempotencyKey', 'proposalVersion']);
+    expect(body.proposalVersion).toBe(2);
+    expect(body.format).toBe('csv');
+    expect(body.idempotencyKey).toMatch(UUID_KEY);
+    // 🔴 BFF 본문 검증기가 실제로 나간 본문을 받아들인다 — 컴포넌트 시험이 키까지 재는 자리.
+    expect(featureMutation('order-export', body)).not.toBeNull();
+  });
+
+  it.each([
+    ['표 파일', 'csv'],
+    ['텍스트', 'text'],
+  ])('🔒 %s 버튼은 format=%s 로 나가고 검증기를 통과한다', async (label, format) => {
+    const calls = stubFetch();
+    render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body.format).toBe(format);
+    expect(featureMutation('order-export', calls[0].body)).not.toBeNull();
+  });
+
+  it('🔒 멱등 키는 누를 때마다 새로 만든다 (렌더 때 한 번 만들어 재사용하지 않는다)', async () => {
+    const calls = stubFetch();
+    render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    const button = screen.getByRole('button', { name: /표 파일/ });
+    fireEvent.click(button);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(calls).toHaveLength(2));
+
+    expect(calls[0].body.idempotencyKey).not.toBe(calls[1].body.idempotencyKey);
+  });
+
+  it('🔴 컴포넌트가 exportBody 를 불러서 만든 본문이 그대로 나간다', async () => {
+    const calls = stubFetch();
+    render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    fireEvent.click(screen.getByRole('button', { name: /표 파일/ }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    // 정본 함수를 불렀다 — 인라인 객체가 같은 모양을 흉내 내는 것으로는 이 단언을 못 넘는다.
+    expect(exportBody).toHaveBeenCalledTimes(1);
+    expect(exportBody).toHaveBeenCalledWith(ORDER, 'csv', expect.stringMatching(UUID_KEY));
+    // 그리고 나간 것은 그 함수가 돌려준 객체와 같다.
+    expect(vi.mocked(exportBody).mock.results[0]?.value).toEqual(calls[0].body);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   arrivalOpen,
   attestationBody,
   attestationIssues,
+  exportBody,
   lineLabel,
   orderActionsOpen,
   versionBody,
@@ -112,11 +113,7 @@ function Actions({
               onClick={() =>
                 send(
                   `/api/order-proposals/${encodeURIComponent(proposalId)}/export`,
-                  {
-                    proposalVersion: order.proposalVersion ?? 0,
-                    format: format.value,
-                    idempotencyKey: `order-export-${crypto.randomUUID()}`,
-                  },
+                  exportBody(order, format.value, `order-export-${crypto.randomUUID()}`),
                   '발주서를 만들었습니다. 이 내용을 공급사에 직접 전달해 주세요.',
                 )
               }
