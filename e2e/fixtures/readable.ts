@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
 
+// 🔒 대비 기준(본문 4.5:1 · 큰 글자 3:1)은 정본을 가져다 쓴다. 이 파일에 숫자를 다시 적지 않는다
+//    — 센서가 둘이면 기준을 올릴 때 한쪽만 바뀌고 둘 다 맞아 보인다(PLAN_70 D-30).
+//    `@/` 별칭은 e2e/tsconfig.json 에 없어서 상대 경로로 가져온다.
+import { AA_BODY, AA_LARGE } from '../../web/lib/contrast';
+
 /**
  * **글자가 배경 위에서 실제로 읽히는가** (PLAN_54 C6 Phase 2).
  *
@@ -23,10 +28,6 @@ export type UnreadableText = {
   readonly background: string;
   readonly ratio: number;
 };
-
-/** WCAG AA 본문 기준. 큰 글자(18.66px+bold · 24px+)는 3:1 이라 따로 센다. */
-const AA_NORMAL = 4.5;
-const AA_LARGE = 3;
 
 /**
  * 🔒 `checked` 를 함께 돌려준다 — **양성 대조**다. 렌더가 실패했거나 선택자가 빗나가면
@@ -172,6 +173,6 @@ export async function measureReadability(
       }
       return { checked, unreadable: found };
     },
-    { rootSelector: root, aaNormal: AA_NORMAL, aaLarge: AA_LARGE },
+    { rootSelector: root, aaNormal: AA_BODY, aaLarge: AA_LARGE },
   );
 }
