@@ -2,10 +2,13 @@
 
 설계서 §7: 미들웨어 순서가 의미를 가진다. 바깥에서 안으로
 
-    TenantScope → ReviewGate → ModelCallBudget → IdentityOutputGuard
+    TenantScope → RunAuthority → ReviewGate → ModelCallBudget → IdentityOutputGuard
 
 - TenantScope가 **가장 바깥**: 매장 스코프를 먼저 고정해야 ReviewGate가 그 매장으로
   판정한다. 뒤집히면 모델이 준 매장으로 판정하는 조용한 오적격이 생긴다.
+- RunAuthority(운영 driver 가 run 마다 넣는다): 모델 호출 전과 도구 호출 전에 중지 요청과
+  run 버전을 다시 확인한다. 커널 middleware 는 `handler` 를 부르지 않고 직접 답하므로
+  가드는 그보다 바깥이어야 한다(PLAN_70 Phase 4 · 4.9).
 - ReviewGate: 집행 전 처분.
 - Guardrail(모델 경계): 호출 폭주 상한과 산출물 마스킹.
 

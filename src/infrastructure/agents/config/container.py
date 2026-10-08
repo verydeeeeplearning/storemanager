@@ -94,6 +94,15 @@ class Container:
     조립 시점에 그 짝을 확인한다.
     """
 
+    run_guard: AgentMiddleware[Any, Any] | None = None
+    """실행 확인 middleware (PLAN_70 Phase 4 · 4.9). 모델 호출 전과 도구 호출 전에 중지 요청과
+    run 버전을 다시 확인한다.
+
+    run 마다 만들어진다. 확인 함수가 그 run 의 claim(`run_id`, `lease_owner`, `run_version`)을
+    들고 있기 때문이다. 그래서 `kernel_middleware` 처럼 조립 시점에 한 번 만들 수 없고 driver 가
+    run 마다 넘긴다. 기본값 `None` 은 테스트 편의이고, 운영 driver 는 항상 넘긴다.
+    """
+
     @property
     def online_middleware(self) -> Sequence[AgentMiddleware[Any, Any]]:
         """온라인 에이전트의 미들웨어. **순서가 의미를 가진다.**
@@ -101,8 +110,16 @@ class Container:
         먼저 정의된 것이 바깥이다(deepagents). `TenantScopeMiddleware`가 바깥에
         있어야 `ReviewGate`가 컨텍스트의 매장으로 판정한다. 뒤집히면 모델이 준
         매장으로 판정하게 되고, 그것은 조용한 오적격이다.
+
+        🔒 실행 확인(`run_guard`)은 `TenantScope` **바로 뒤**, `ReviewGate`·커널 middleware 보다
+        바깥이다. 커널 도구 호출은 `KernelToolMiddleware` 가 `handler` 를 부르지 않고 직접
+        답하므로, 가드가 그보다 안쪽이면 그 호출에는 닿지 못한다.
         """
-        base: tuple[AgentMiddleware[Any, Any], ...] = (self.tenant_scope, self.review_gate)
+        base: tuple[AgentMiddleware[Any, Any], ...] = (
+            (self.tenant_scope, self.review_gate)
+            if self.run_guard is None
+            else (self.tenant_scope, self.run_guard, self.review_gate)
+        )
         # 🔒 커널 미들웨어는 **가장 안쪽**이다. 바깥의 `TenantScopeMiddleware` 가 매장을
         #    확정한 뒤에 봉투를 조립해야 하고, `ReviewGate` 보다 안쪽이어야 emit_signal
         #    판정을 가로채지 않는다(그 도구는 우리 것이 아니다).
@@ -130,6 +147,7 @@ def build_container(  # noqa: PLR0913
     stale_sources: FreshnessProbe | None = None,
     kernel_tools: Sequence[BaseTool] | None = None,
     kernel_middleware: AgentMiddleware[Any, Any] | None = None,
+    run_guard: AgentMiddleware[Any, Any] | None = None,
 ) -> Container:
     """설정을 읽고 저장소·조회·검토 계층을 조립한다.
 
@@ -241,6 +259,7 @@ def build_container(  # noqa: PLR0913
         store_scoped_tool_names=scoped_names,
         kernel_tools=tuple(kernel_tools or ()),
         kernel_middleware=kernel_middleware,
+        run_guard=run_guard,
     )
 
 

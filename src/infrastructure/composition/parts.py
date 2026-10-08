@@ -2963,6 +2963,7 @@ def _default_agent_container(
     stale_sources: Any,
     kernel_tools: Any = (),
     kernel_middleware: Any = None,
+    run_guard: Any = None,
 ) -> Any:
     """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
 
@@ -3013,6 +3014,9 @@ def _default_agent_container(
         #    있다. 그 기본값이 곧 A5 의 공백이므로, driver 쪽에서는 명시 주입을 강제한다.
         kernel_tools=kernel_tools,
         kernel_middleware=kernel_middleware,
+        # 🔒 실행 확인 middleware 도 **run 스코프**다(PLAN_70 Phase 4 · 4.9). 확인 함수가 그 run 의
+        #    claim 을 들고 있어 조립 시점에 한 번 만들 수 없다. driver 가 run 마다 만들어 넘긴다.
+        run_guard=run_guard,
     )
 
 
