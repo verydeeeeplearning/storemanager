@@ -2,19 +2,31 @@
 
 설계서 §7: 미들웨어 순서가 의미를 가진다. 바깥에서 안으로
 
-    TenantScope → RunAuthority → ReviewGate → ModelCallBudget → IdentityOutputGuard
+    TenantScope → RunAuthority → RunawayBrake → ReviewGate → ModelCallBudget → IdentityOutputGuard
 
 - TenantScope가 **가장 바깥**: 매장 스코프를 먼저 고정해야 ReviewGate가 그 매장으로
   판정한다. 뒤집히면 모델이 준 매장으로 판정하는 조용한 오적격이 생긴다.
 - RunAuthority(운영 driver 가 run 마다 넣는다): 모델 호출 전과 도구 호출 전에 중지 요청과
   run 버전을 다시 확인한다. 커널 middleware 는 `handler` 를 부르지 않고 직접 답하므로
   가드는 그보다 바깥이어야 한다(PLAN_70 Phase 4 · 4.9).
+- RunawayBrake(운영 driver 가 run 마다 넣는다): 같은 도구를 같은 인자로 되풀이하거나 같은 호출과
+  같은 결과가 이어지면 정책 값(`max_repeated_tool_calls`, `max_no_progress_turns`)에서 멈춘다.
+  중지 요청이 먼저 반영되도록 RunAuthority 바로 뒤에 둔다(PLAN_70 Phase 4 · 4.15).
 - ReviewGate: 집행 전 처분.
 - Guardrail(모델 경계): 호출 폭주 상한과 산출물 마스킹.
 
-ReAct 루프가 수렴하지 않을 때를 대비해 두 겹으로 막는다 — `ModelCallBudget`(미들웨어
-하드 상한)과 LangGraph `recursion_limit`(invoke 설정). 상한에 닿으면 무한루프가 아니라
-명시적 종료(GuardrailError / GraphRecursionError)다.
+ReAct 루프가 수렴하지 않을 때를 대비한 한도는 서로 다른 질문에 답한다(PLAN_70 Phase 4 · 4.5, 4.10).
+
+- `ModelCallBudget`: 부모 그래프의 run **전체** 모델 호출 상한이다. 체크포인트에 쌓인 메시지를
+  세므로 tick 과 승인 재개를 건너 누적된다. 하위 에이전트 안의 호출은 세지 않는다(하위
+  에이전트는 자기 그래프의 상한을 따로 가진다). 닿으면 `budget_exhausted`로 끝난다.
+- `RunawayBrakeMiddleware`: 정책 값에서 같은 호출의 되풀이를 멈춘다. 닿으면 `failed`로 끝난다.
+- LangGraph `recursion_limit`: 한 tick 이 처리하는 **조각**의 크기다
+  (`tick_driver.piece_recursion_limit`). 닿으면 실패가 아니라 다음 tick 이 체크포인트에서
+  이어 가는 대기다.
+
+세 한도는 같은 단위가 아니다. `recursion_limit` 은 그래프 단계 수이고, 모델 호출 1회가
+5~6단계를 쓴다.
 """
 
 from __future__ import annotations
@@ -45,8 +57,9 @@ DEFAULT_MAX_MODEL_CALLS = 400
 
 사용자 결정 2026-08-19(비용 상한 해제)로 24 → 400. 24는 비용을 아끼려고 고른 값이라
 **긴 작업이 정답에 닿기 전에 끊겼고**, 끊긴 실행은 오류가 아니라 *미완성 답*으로 보인다.
-🔒 그래도 유한하게 둔다 — 이것과 `max_no_progress_turns`가 예산을 푼 뒤 남은 유일한
-   runaway 제동이다."""
+🔒 그래도 유한하게 둔다 - 이 상한과 폭주 제동(`RunawayBrakeMiddleware`, 정책의
+   `max_repeated_tool_calls`, `max_no_progress_turns`)이 예산을 푼 뒤 남은 runaway 제동이다.
+   폭주 제동이 연결된 것은 PLAN_70 Phase 4 · 4.15부터다. 그 전에는 이 값들을 읽는 코드가 없었다."""
 
 
 def online_middleware(

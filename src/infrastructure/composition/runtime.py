@@ -1700,8 +1700,9 @@ def build_agent_tick_driver(
     def driver(claimed: Any, scope: Any) -> Any:
         from src.infrastructure.agents.context import require_store_scope
         from src.infrastructure.agents.middleware.run_authority import RunAuthorityMiddleware
+        from src.infrastructure.agents.middleware.runaway_brake import RunawayBrakeMiddleware
         from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
-        from src.infrastructure.agents.tick_driver import AgentGraphDriver
+        from src.infrastructure.agents.tick_driver import AgentGraphDriver, piece_recursion_limit
         from src.infrastructure.observability.tracing_gateway import TracingModelGateway
 
         # `RunContextResolver`를 쓴다 — 손으로 RunContext를 만들면 이것들이 전부 빠진다:
@@ -1920,6 +1921,10 @@ def build_agent_tick_driver(
                 kernel_tools=kernel_tools,
                 kernel_middleware=kernel_middleware,
                 run_guard=RunAuthorityMiddleware(assert_runnable=assert_runnable),
+                # 🔒 폭주 제동도 **run 스코프**다(PLAN_70 Phase 4 · 4.15). 값이 그 run 의 frozen
+                #    정책(`ctx.control`)에서 온다. 값이 없으면(0) 여기서 `InvalidValue` 로 조립이
+                #    실패한다. 제동 없이 구동하지 않는다.
+                runaway_brake=RunawayBrakeMiddleware.from_control(ctx.control),
             )
             # 🔒 집행 권한은 **capability 매핑**이 정한다. 여기서 `executor_for` 유무로
             #    가르면 "주입했으니 집행한다" 가 되고, 그 결정이 조립 실수와 구별되지 않는다.
@@ -1958,6 +1963,10 @@ def build_agent_tick_driver(
                 },
                 resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
                 approval_resume=approval_resume if executor is not None else None,
+                # 🔒 `recursion_limit` 은 한 tick 의 **조각**이다(PLAN_70 Phase 4 · 4.10).
+                #    조각 한도에 닿으면 실패가 아니라 다음 tick 이 체크포인트에서 이어 간다.
+                #    run 전체의 끝은 `ModelCallBudget`(400)과 폭주 제동이 정한다.
+                piece_limit=piece_recursion_limit(graph),
                 # 🔴 **인터럽트 → 검토함 행** (PLAN_58 Phase 7). 이것이 없으면 run 이
                 #    영원히 `waiting_approval` 이다 — 승인 행을 만드는 유일한 생산자가
                 #    도구 **안**(`ApprovalBoundExecutor.stage`)에 있는데, HITL 은 도구가

@@ -27,6 +27,27 @@ PLAN: PLAN_45 Phase 3.2 · PLAN_27 A.11 · PLAN_34 A.5
 
 **thread_id는 `{tenant_id}:{run_id}`다**(`checkpoint_thread_id`). DB 함수
 `storeos_checkpoint_thread_tenant()`가 SQL에서 이 형식을 강제하므로, 어긋나면 RLS가 막는다.
+
+## 실행 한도 (PLAN_70 Phase 4 · 4.5, 4.10)
+
+한도는 세 층이고 서로 다른 질문에 답한다.
+
+- 조각 한도 `piece_limit`(`recursion_limit`): 한 tick 이 얼마나 처리하는가를 정한다. 닿으면 실패가
+  아니라 다음 tick 이 체크포인트에서 이어 가는 대기이며 경계 이름은 `agent.piece_limit` 이다.
+- 모델 호출 상한 `ModelCallBudget`: 부모 그래프의 run 전체가 모델을 몇 번 부를 수 있는가를
+  정한다(하위 에이전트 안의 호출은 세지 않는다). 닿으면
+  `budget_exhausted` 로 끝나고 경계 이름은 `agent.limit.model_calls` 이다.
+- 폭주 제동 `RunawayBrakeMiddleware`: 같은 호출만 되풀이하고 있는가를 정한다. 닿으면 `failed` 로
+  끝나고 경계 이름은 `agent.limit.repeated_tool_calls` 또는 `agent.limit.no_progress_turns` 이다.
+
+조각 한도가 `recursion_limit` 인 이유는 `recursion_limit` 이 run 이 아니라 **한 번의 `invoke`** 에
+대한 상한이기 때문이다. `/tick` 에서는 driver 한 번 호출이 `invoke` 한 번이다. 이 값을 400 호출
+분량으로 올리면 한 번의 요청이 수 시간 돌 수 있어 요청 제한(900초)과 lease(600초)를 넘기고, 재claim
+이 쌓여 재시도 실패 횟수를 채운다. 그래서 조각을 작게 두고 끝은 run 전체 한도에 맡긴다.
+
+조각 대기는 `settle(done=False)` 로 기록되고 `outer_failure_count` 를 늘리지 않는다. 한도 종류는 그
+경계의 `event_name` 으로 감사 기록(`graph_checkpoints`)에 남는다. 업무 엔진 driver 는 조각을 쓰지
+않는다(`piece_limit=None`). 끝나지 않는 그래프를 tick 마다 이어 가면 끝이 없기 때문이다.
 """
 
 from __future__ import annotations
@@ -34,24 +55,103 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
+from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
+from src.domain.agents.errors import RunLimitReachedError
 from src.domain.errors import DomainError, InvalidValue
 from src.domain.interfaces.ports import FailureEnvelope
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
-from src.infrastructure.app_env import env_int
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome, classify_run_failure
 
 _log = logging.getLogger(__name__)
 
 DEFAULT_RECURSION_LIMIT = 60
-"""LangGraph 그래프 스텝 상한. 도너 `ModelCallBudget`과 겹으로 폭주를 막는다."""
+"""조각을 쓰지 않는 driver(업무 엔진)의 그래프 단계 상한. 닿으면 일반 실패다.
 
-_RECURSION_LIMIT = env_int("AGENT_RECURSION_LIMIT", DEFAULT_RECURSION_LIMIT)
+환경 변수로 조정하지 않는다. 운영에서 한 번도 조정된 적이 없었고(배포 정의에 없음), 읽는 이름만 있는
+손잡이는 `GRAPH_RECURSION_LIMIT`(D-39)과 같은 결함을 만든다.
+"""
+
+AGENT_PIECE_MODEL_CALLS = 4
+"""한 tick 의 조각이 담는 모델 호출 수. 최악의 공급자 지연에서도 run 창 안에 든다.
+
+`parts._outer_run_timing_from_env` 는 run 하나가 `INNER_AGENT_MAX_TURNS`(기본 4)번의 모델 호출을
+최악의 공급자 창(`DEEPSEEK_TIMEOUT_S` x (재시도 + 1) = 120초)으로 쓴다고 가정하고, lease(600초)와
+tick 요청 제한(900초)이 그 창 + 안전 여유 30초를 덮는지 기동 때 검증한다. 조각이 그 가정보다 모델
+호출을 더 담으면 요청이 먼저 끊기고 lease 만료로 재claim 되어 재시도 실패 횟수가 쌓인다. 그래서
+같은 4다. `test_run_limits.py::test_a_piece_fits_the_outer_run_window` 가 이 관계를 지킨다.
+
+한계: 조각은 부모 그래프의 단계만 센다. `task` 도구 한 단계 안에서 하위 에이전트가 자기 상한
+(`apps.SUBAGENT_MAX_MODEL_CALLS`)까지 모델을 부를 수 있어, 하위 에이전트를 부르는 tick 은 이
+가정보다 길어질 수 있다.
+
+값을 키우려면 `INNER_AGENT_MAX_TURNS`, `OUTER_RUN_LEASE_SECONDS`, `TICK_REQUEST_TIMEOUT_SECONDS` 를
+함께 검토한다. 조각이 클수록 한 tick 이 길어지고 작을수록 긴 run 이 여러 tick 에 걸친다.
+`claim_due` 는 생성 순서(`created_at`)로 고르므로 조각 대기 중인 run 이 앞자리를 유지한다.
+"""
+
+_STEPS_EXECUTED_BEYOND_LIMIT = 2
+"""한 번의 `invoke` 가 `recursion_limit` 보다 더 실행하는 그래프 단계 수.
+
+설치본 `langgraph==1.2.11` 에서 실측했다. `pregel/_loop.py` 는 `stop = step + recursion_limit + 1`
+로 정하고 `step > stop` 일 때 멈추므로, 시작 단계에서 `recursion_limit + 2` 개 단계가 실행된다.
+그래서 한도 L 은 모델 호출 `L / 단계 수` 번이 아니라 `(L + 2) / 단계 수` 번까지 담는다.
+"""
+
+
+def steps_per_model_call(graph: Any) -> int:
+    """조립된 에이전트 그래프에서 모델 호출 한 번이 쓰는 그래프 단계 수.
+
+    `model` 노드 1개와 `tools` 노드 1개에, `before_model`/`after_model` 훅을 가진 middleware 마다
+    노드가 하나씩 더 생긴다. 운영 조립의 실측(PLAN_70 Phase 4 그래프 묶음 1차)은 patrol 5
+    (`RunAuthority.before_model`, `ModelCallBudget.before_model`,
+    `IdentityOutputGuard.after_model`), concierge 6(여기에 HITL `after_model`)이다. 폭주 제동과
+    매장 범위는 `wrap_tool_call` 이라 노드를 더하지 않는다.
+
+    상수로 적지 않고 조립된 그래프에서 센다. middleware 훅이 늘면 조각 크기가 따라 바뀐다.
+    """
+    hooks = [
+        name
+        for name in graph.get_graph().nodes
+        if str(name).endswith((".before_model", ".after_model"))
+    ]
+    return 2 + len(hooks)
+
+
+def piece_recursion_limit(graph: Any, *, model_calls: int = AGENT_PIECE_MODEL_CALLS) -> int:
+    """모델 호출을 `model_calls` 번 이하로 묶는 조각 크기(`recursion_limit`).
+
+    한 번의 `invoke` 는 `recursion_limit + 2` 개 단계를 실행하고, 주기가 `steps_per_model_call` 인
+    모델 노드가 그 창에 최대 `ceil((L + 2) / 단계 수)` 번 든다. 창의 시작 위치가 모델 노드와
+    어긋나도 `model_calls` 를 넘지 않도록 `L = model_calls x 단계 수 - 2` 로 둔다(patrol 18,
+    concierge 22; 실측으로 조각마다 모델 호출 4번을 확인했다).
+    """
+    if model_calls < 1:
+        raise InvalidValue("piece model_calls must be at least 1")
+    return model_calls * steps_per_model_call(graph) - _STEPS_EXECUTED_BEYOND_LIMIT
+
+
+PIECE_LIMIT_EVENT = "agent.piece_limit"
+"""조각 한도에 닿아 다음 tick 으로 이어 가는 경계의 이름(`graph_checkpoints.event_name`)."""
+
+LIMIT_EVENT_PREFIX = "agent.limit."
+"""run 전체 한도에 닿아 끝난 경계의 이름 접두사. 뒤에 한도 종류가 붙는다."""
+
+_LIMIT_TERMINATION: Mapping[str, str] = MappingProxyType(
+    {
+        # 모델 호출 상한은 예산이다. 폭주 제동은 예산이 아니라 실패다(4.0 결정).
+        "model_calls": "budget_exhausted",
+        "repeated_tool_calls": "failed",
+        "no_progress_turns": "failed",
+    }
+)
+"""한도 종류 -> run 종료 사유. 표에 없는 종류는 `failed` 로 닫는다(fail-closed)."""
 
 
 @dataclass(frozen=True)
@@ -97,6 +197,15 @@ class AgentGraphDriver:
     approval_resume: Any | None = None
     """Explicit prepare/acknowledge bridge for canonical execution approval resumes."""
 
+    piece_limit: int | None = None
+    """한 tick 이 처리하는 그래프 단계 수(`recursion_limit`)이자 조각의 크기다 (PLAN_70 · 4.10).
+
+    `None` 이면 조각을 쓰지 않는다. 한도는 `DEFAULT_RECURSION_LIMIT` 이고 닿으면 일반 실패다.
+    값이 있으면 그 단계 수가 한 tick 의 조각이고, 닿았을 때 이어 갈 곳이 있으면 실패가 아니라 대기
+    (`agent.piece_limit`)로 돌려 다음 tick 이 체크포인트에서 이어 간다. 끝은 run 전체 한도
+    (`ModelCallBudget`, 폭주 제동)가 정하므로, 그런 한도가 없는 그래프에는 쓰지 않는다.
+    """
+
     def __call__(self, claimed: ClaimedRun, scope: Any) -> DriveOutcome:
         tenant_id = getattr(scope, "tenant_id", None)
         if not tenant_id:
@@ -104,7 +213,9 @@ class AgentGraphDriver:
             raise InvalidValue("agent graph driver requires a tenant-bound scope")
         config = {
             "configurable": {"thread_id": checkpoint_thread_id(tenant_id, claimed.run_id)},
-            "recursion_limit": _RECURSION_LIMIT,
+            "recursion_limit": (
+                DEFAULT_RECURSION_LIMIT if self.piece_limit is None else self.piece_limit
+            ),
         }
         context = self.context_for(claimed, scope)
 
@@ -149,6 +260,12 @@ class AgentGraphDriver:
         try:
             # 다음 노드에 진입하기 전에 checkpoint를 확정하여 hard exit에도 복구점을 남긴다.
             self.graph.invoke(payload, config, context=context, durability="sync")
+        except GraphRecursionError as exc:
+            if self.piece_limit is None:
+                raise _sanitized(exc) from None
+            return self._continue_after_piece(config, exc)
+        except RunLimitReachedError as exc:
+            return _limit_outcome(exc)
         except Exception as exc:
             raise _sanitized(exc) from None
 
@@ -168,6 +285,25 @@ class AgentGraphDriver:
                 done=False, event_name="agent.pending", termination_reason="running"
             )
         return self._finish(claimed, scope, final, binding)
+
+    def _continue_after_piece(
+        self, config: dict[str, Any], exc: GraphRecursionError
+    ) -> DriveOutcome:
+        """조각 한도에 닿았다. 이어 갈 체크포인트가 있으면 실패가 아니라 대기로 돌려준다.
+
+        `done=False`, `running` 은 `settle` 에서 상태를 바꾸지 않고 lease 만 풀어 준다. 다음 tick 이
+        같은 run 을 claim 하면 `next` 가 남아 있으므로 `None` 으로 저장 지점에서 재개한다. 재시도
+        실패 횟수(`outer_failure_count`)는 늘지 않는다.
+
+        이어 갈 곳이 없거나 인터럽트가 걸려 있는 상태는 조각 한도가 만들 수 없는 모양이다. 대기로
+        위장하지 않고 일반 실패로 닫는다.
+        """
+        state = self._checkpoint_state(config)
+        if state.next and not _has_interrupt(state):
+            return DriveOutcome(
+                done=False, event_name=PIECE_LIMIT_EVENT, termination_reason="running"
+            )
+        raise _sanitized(exc) from None
 
     def _checkpoint_state(self, config: dict[str, Any]) -> Any:
         """Disambiguate a task-write overlay from a committed graph END checkpoint.
@@ -256,6 +392,18 @@ class AgentGraphDriver:
                 "agent approval staging failed (persistence_error)",
                 failure=classify_run_failure(exc),
             ) from None
+
+
+def _limit_outcome(exc: RunLimitReachedError) -> DriveOutcome:
+    """run 전체 한도에 닿아 끝난다. 한도 종류를 종료 사유와 감사 경계의 이름에 남긴다.
+
+    예외 메시지는 기록하지 않는다. 종류만 남기므로 도구 인자나 매장 데이터가 새지 않는다.
+    """
+    reason = _LIMIT_TERMINATION.get(exc.limit_kind, "failed")
+    _log.warning("agent run stopped by a run limit: kind=%s reason=%s", exc.limit_kind, reason)
+    return DriveOutcome(
+        done=True, event_name=f"{LIMIT_EVENT_PREFIX}{exc.limit_kind}", termination_reason=reason
+    )
 
 
 def pending_executions(snapshot: Any) -> list[tuple[str, str]]:

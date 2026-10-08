@@ -30,6 +30,7 @@
 
 from __future__ import annotations
 
+import pytest
 from src.infrastructure.model.deepseek_provider import DEFAULT_MAX_COMPLETION_TOKENS
 from src.infrastructure.policy.postgres_policy_provider import (
     _DEFAULT_BUDGET_CAPS as PG_CAPS,
@@ -75,13 +76,64 @@ def test_the_two_providers_agree_on_every_cap() -> None:
 
 
 def test_runaway_brakes_survived_the_uncapping() -> None:
-    """⚠️ 비용 상한을 풀었으므로 **퇴행 감지기가 유일한 제동**이다.
+    """⚠️ 비용 상한을 풀었으므로 **퇴행 감지기가 유일한 제동**이다. 값이 아니라 동작을 잰다.
 
     이것까지 무한대로 두면 망가진 루프가 무한히 돈다. 비용 상한 해제와 퇴행 감지는
     다른 질문이라, 전자를 풀었다고 후자를 없애지 않았다는 것을 고정한다.
+
+    🔴 예전 시험은 두 값이 `0 < x < 10_000` 인지만 봤다. 그 값을 읽어 run 을 멈추는 코드가 `src` 에
+    없었는데도 초록이었다(PLAN_70 D-15). 지금은 두 공급자의 값으로 `RunawayBrakeMiddleware` 를
+    만들어 같은 호출을 되풀이하는 run 이 실제로 멈추는 호출 수를 센다.
     """
+    from collections.abc import Callable
+
+    from langchain.agents import create_agent
+    from langchain_core.tools import StructuredTool
+    from src.domain.agents.errors import (
+        NoProgressLimitReachedError,
+        RepeatedToolCallLimitReachedError,
+    )
+    from src.domain.interfaces.ports import RuntimeControlKnobs
+    from src.infrastructure.agents.middleware.runaway_brake import RunawayBrakeMiddleware
+    from test.support.models import ScriptedChatModel, final_message, tool_call_message
+
+    def calls_before_stop(
+        brake: RunawayBrakeMiddleware, result: Callable[[int], str], error: type[Exception]
+    ) -> int:
+        executed: list[int] = []
+
+        def probe(query: str) -> str:
+            executed.append(1)
+            return result(len(executed))
+
+        script = [tool_call_message("probe", {"query": "같은 질의"}, f"c{n}") for n in range(100)]
+        agent = create_agent(
+            model=ScriptedChatModel(responses=[*script, final_message("끝")], calls=[]),
+            tools=[StructuredTool.from_function(func=probe, name="probe", description="조회")],
+            middleware=[brake],
+        )
+        with pytest.raises(error):
+            agent.invoke(
+                {"messages": [{"role": "user", "content": "조회"}]}, {"recursion_limit": 500}
+            )
+        return len(executed)
+
     for name, caps in (("postgres", PG_CAPS), ("static", STATIC_CAPS)):
         for key in ("max_no_progress_turns", "max_repeated_tool_calls", "max_turns"):
             assert 0 < caps[key] < 10_000, (
                 f"{name}.{key} 가 제동 역할을 못 한다 — 예산을 푼 지금 이것이 남은 방어다"
             )
+        brake = RunawayBrakeMiddleware.from_control(
+            RuntimeControlKnobs(
+                max_no_progress_turns=caps["max_no_progress_turns"],
+                max_repeated_tool_calls=caps["max_repeated_tool_calls"],
+            )
+        )
+        assert (
+            calls_before_stop(brake, lambda _n: "같은 결과", NoProgressLimitReachedError)
+            == (caps["max_no_progress_turns"])
+        ), f"{name}: 같은 호출·같은 결과가 정책 값에서 멈추지 않는다"
+        assert (
+            calls_before_stop(brake, lambda n: f"결과 {n}", RepeatedToolCallLimitReachedError)
+            == (caps["max_repeated_tool_calls"])
+        ), f"{name}: 같은 호출 반복이 정책 값에서 멈추지 않는다"

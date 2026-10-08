@@ -2437,7 +2437,9 @@ def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) ->
             f"agent:run:{run_id}:failed",
             termination_reason=outcome.termination_reason,
         )
-    elif not outcome.done:
+    elif not outcome.done and outcome.termination_reason == "waiting_approval":
+        # 🔒 승인 대기만 `approval.gate` 다. 조각 한도로 다음 tick 에 이어 가는 대기(`running`)는
+        #    승인과 무관하다(PLAN_70 Phase 4 · 4.10). 평가가 이 이벤트를 '효과 이벤트'로 읽는다.
         tracer.record_guarded(
             ctx,
             "approval.gate",
@@ -2964,6 +2966,7 @@ def _default_agent_container(
     kernel_tools: Any = (),
     kernel_middleware: Any = None,
     run_guard: Any = None,
+    runaway_brake: Any = None,
 ) -> Any:
     """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
 
@@ -3017,6 +3020,8 @@ def _default_agent_container(
         # 🔒 실행 확인 middleware 도 **run 스코프**다(PLAN_70 Phase 4 · 4.9). 확인 함수가 그 run 의
         #    claim 을 들고 있어 조립 시점에 한 번 만들 수 없다. driver 가 run 마다 만들어 넘긴다.
         run_guard=run_guard,
+        # 🔒 폭주 제동도 **run 스코프**다(PLAN_70 Phase 4 · 4.15). 값은 그 run 의 frozen 정책이다.
+        runaway_brake=runaway_brake,
     )
 
 

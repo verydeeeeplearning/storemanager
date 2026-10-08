@@ -103,6 +103,14 @@ class Container:
     run 마다 넘긴다. 기본값 `None` 은 테스트 편의이고, 운영 driver 는 항상 넘긴다.
     """
 
+    runaway_brake: AgentMiddleware[Any, Any] | None = None
+    """폭주 제동 middleware (PLAN_70 Phase 4 · 4.15). 같은 도구 호출의 되풀이와 진전 없는 차례를
+    정책 값(`max_repeated_tool_calls`, `max_no_progress_turns`)에서 멈춘다.
+
+    run 마다 만들어진다. 값이 그 run 의 frozen 정책에서 오기 때문이다. 기본값 `None` 은 테스트
+    편의이고, 운영 driver 는 항상 넘긴다.
+    """
+
     @property
     def online_middleware(self) -> Sequence[AgentMiddleware[Any, Any]]:
         """온라인 에이전트의 미들웨어. **순서가 의미를 가진다.**
@@ -115,10 +123,14 @@ class Container:
         바깥이다. 커널 도구 호출은 `KernelToolMiddleware` 가 `handler` 를 부르지 않고 직접
         답하므로, 가드가 그보다 안쪽이면 그 호출에는 닿지 못한다.
         """
+        # 🔒 폭주 제동(`runaway_brake`)은 실행 확인 **바로 뒤**다(PLAN_70 Phase 4 · 4.15).
+        #    중지 요청이 제동보다 먼저 반영된다. 둘 다 `wrap_tool_call` 이고 제동은 노드를
+        #    더하지 않는다.
         base: tuple[AgentMiddleware[Any, Any], ...] = (
-            (self.tenant_scope, self.review_gate)
-            if self.run_guard is None
-            else (self.tenant_scope, self.run_guard, self.review_gate)
+            self.tenant_scope,
+            *(() if self.run_guard is None else (self.run_guard,)),
+            *(() if self.runaway_brake is None else (self.runaway_brake,)),
+            self.review_gate,
         )
         # 🔒 커널 미들웨어는 **가장 안쪽**이다. 바깥의 `TenantScopeMiddleware` 가 매장을
         #    확정한 뒤에 봉투를 조립해야 하고, `ReviewGate` 보다 안쪽이어야 emit_signal
@@ -148,6 +160,7 @@ def build_container(  # noqa: PLR0913
     kernel_tools: Sequence[BaseTool] | None = None,
     kernel_middleware: AgentMiddleware[Any, Any] | None = None,
     run_guard: AgentMiddleware[Any, Any] | None = None,
+    runaway_brake: AgentMiddleware[Any, Any] | None = None,
 ) -> Container:
     """설정을 읽고 저장소·조회·검토 계층을 조립한다.
 
@@ -260,6 +273,7 @@ def build_container(  # noqa: PLR0913
         kernel_tools=tuple(kernel_tools or ()),
         kernel_middleware=kernel_middleware,
         run_guard=run_guard,
+        runaway_brake=runaway_brake,
     )
 
 

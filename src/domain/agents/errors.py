@@ -88,3 +88,32 @@ class GuardrailError(DomainError):
     모델 호출이 상한을 넘는 등 반드시 멈춰야 하는 상태에서 던진다. 조용히 계속하면
     비용이 터지거나 루프가 무한해지므로, 하드 백스톱으로 실행을 끊는다.
     """
+
+
+class RunLimitReachedError(GuardrailError):
+    """run 의 실행 한도에 닿아 멈춘다. `limit_kind` 가 어느 한도인지 말한다 (PLAN_70 · 4.10).
+
+    드라이버가 이 예외를 일반 실패로 살균하지 않고 한도 종류를 종료 사유와 감사 기록에 남긴다.
+    한도를 새로 만들면 이 클래스를 상속하고 `limit_kind` 를 정한다. 드라이버의
+    종료 사유 표(`tick_driver._LIMIT_TERMINATION`)에 같은 종류가 없으면 시험이 실패한다.
+    """
+
+    limit_kind: str = "unknown"
+
+
+class ModelCallLimitReachedError(RunLimitReachedError):
+    """run 전체의 모델 호출 수가 상한에 닿았다. 체크포인트 메시지로 세므로 재개를 건너 누적된다."""
+
+    limit_kind = "model_calls"
+
+
+class RepeatedToolCallLimitReachedError(RunLimitReachedError):
+    """같은 도구를 같은 인자로 정책의 `max_repeated_tool_calls` 를 넘겨 연속 불렀다."""
+
+    limit_kind = "repeated_tool_calls"
+
+
+class NoProgressLimitReachedError(RunLimitReachedError):
+    """같은 호출과 같은 결과가 정책의 `max_no_progress_turns` 를 넘겨 이어졌다."""
+
+    limit_kind = "no_progress_turns"

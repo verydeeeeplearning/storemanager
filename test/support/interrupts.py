@@ -78,6 +78,10 @@ class InterruptingGraph:
         self._ran = False
         self.invocations: list[Any] = []
 
+    def get_graph(self) -> Any:
+        """조각 크기(`piece_recursion_limit`)를 정하려고 운영 driver 가 노드 이름을 읽는다."""
+        return type("G", (), {"nodes": {"model": None, "tools": None}})()
+
     def get_state(self, _config: dict) -> Snapshot:
         if not self._ran:
             return Snapshot()

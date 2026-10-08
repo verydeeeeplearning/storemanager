@@ -210,7 +210,12 @@ def test_waiting_for_approval_leaves_an_approval_gate_span() -> None:
 
     class _Interrupting(_RecordingGraph):
         def get_state(self, _config: dict) -> Any:
-            return type("S", (), {"next": ("approval",), "created_at": "2026-08-17", "tasks": ()})()
+            # 실제 승인 대기는 인터럽트를 실은 task 가 있다. 인터럽트 없이 `next` 만 남은 상태는
+            # 조각 한도로 이어 가는 대기(`running`)이고 `approval.gate` 가 아니다(PLAN_70 · 4.10).
+            task = type("T", (), {"interrupts": (object(),), "error": None})()
+            return type(
+                "S", (), {"next": ("approval",), "created_at": "2026-08-17", "tasks": (task,)}
+            )()
 
     outcome = _driver(tracer, _Interrupting())(_claimed(), _Scope())
 
@@ -218,6 +223,26 @@ def test_waiting_for_approval_leaves_an_approval_gate_span() -> None:
     assert "approval.gate" in names, f"승인 대기 흔적이 없다: {names}"
     assert "trace.persist" not in names, "아직 도는 run 에 종결 이벤트를 찍으면 완결로 보인다"
     assert outcome.done is False
+
+
+def test_a_run_that_continues_on_the_next_tick_is_not_an_approval_gate() -> None:
+    """조각 한도로 다음 tick 에 이어 가는 대기(`running`)는 승인과 무관하다 (PLAN_70 · 4.10).
+
+    평가(`mon03_semantic`)가 `approval.gate` 를 '효과 이벤트'로 읽으므로, 승인이 아닌 대기에
+    그 이름을 붙이면 효과가 없는 run 이 효과가 있는 것처럼 보인다.
+    """
+    tracer = _Tracer()
+
+    class _Pending(_RecordingGraph):
+        def get_state(self, _config: dict) -> Any:
+            return type("S", (), {"next": ("tools",), "created_at": "2026-10-08", "tasks": ()})()
+
+    outcome = _driver(tracer, _Pending())(_claimed(), _Scope())
+
+    names = [name for name, _ in tracer.events]
+    assert (outcome.done, outcome.termination_reason) == (False, "running")
+    assert "approval.gate" not in names, names
+    assert "trace.persist" not in names, names
 
 
 def test_a_failed_run_leaves_a_guardrail_block() -> None:

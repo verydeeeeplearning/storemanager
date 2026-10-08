@@ -95,6 +95,10 @@ class RecordingGraph:
         self.invocations: list[tuple[Any, Any]] = []
         self._ran = False
 
+    def get_graph(self) -> Any:
+        """조각 크기(`piece_recursion_limit`)를 정하려고 운영 driver 가 노드 이름을 읽는다."""
+        return type("G", (), {"nodes": {"model": None, "tools": None}})()
+
     def get_state(self, _config: dict[str, Any]) -> Any:
         created = "2026-10-08" if self._ran else None
         return type("S", (), {"next": (), "created_at": created, "tasks": ()})()
@@ -112,6 +116,9 @@ def make_ctx(*, store_id: Any = STORE, capability: str = "mon03") -> RunContext:
         policy=make_policy(provider_allowlist=("deepseek",)),
         control=RuntimeControlKnobs(
             max_turns=4,
+            # 폭주 제동 값(PLAN_70 Phase 4 · 4.15). 값이 없으면 운영 driver 는 조립을 거부한다.
+            max_no_progress_turns=20,
+            max_repeated_tool_calls=30,
             token_budget=TokenBudget(
                 max_input_tokens=100_000, max_output_tokens=10_000, max_cost_krw=1_000
             ),

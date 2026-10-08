@@ -222,6 +222,10 @@ def make_run_context(
     control = RuntimeControlKnobs(
         max_turns=max_turns,
         step_budget=40,
+        # 폭주 제동 값(PLAN_70 Phase 4 · 4.15). 정책 공급자의 기본값과 같다. 운영 driver 는 이
+        # 값으로 제동을 만들고, 0 이면 제동 없이 구동하지 않으므로 조립이 실패한다.
+        max_no_progress_turns=20,
+        max_repeated_tool_calls=30,
         token_budget=TokenBudget(
             max_input_tokens=200_000, max_output_tokens=40_000, max_cost_krw=5_000
         ),
