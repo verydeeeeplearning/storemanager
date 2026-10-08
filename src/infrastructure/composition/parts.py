@@ -2830,11 +2830,15 @@ def _close_checkpointer(checkpointer: Any) -> None:
 
 
 def _agent_context(ctx: Any) -> Any:
-    """도너 `StoreOsContext` — 매장 스코프는 **frozen identity**에서만 온다."""
-    from src.domain.agents.value_objects.ids import StoreId
-    from src.infrastructure.agents.context import StoreOsContext
+    """도너 `StoreOsContext` — 매장 스코프는 **frozen identity**에서만 온다.
 
-    return StoreOsContext(store_id=StoreId(str(ctx.identity.store_id)))
+    🔒 매장 ID 가 없으면 `StoreId("None")` 을 만들지 않고 거부한다(PLAN_70 Phase 4 · 4.8).
+       `build_agent_tick_driver` 의 driver 가 부수 효과보다 앞에서 같은 검사를 먼저 하고,
+       여기는 이 함수를 단독으로 부르는 경로를 위한 두 번째 방어다.
+    """
+    from src.infrastructure.agents.context import StoreOsContext, require_store_scope
+
+    return StoreOsContext(store_id=require_store_scope(ctx.identity))
 
 
 def build_agent_notifier(

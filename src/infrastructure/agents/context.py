@@ -9,10 +9,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 from src.domain.agents.errors import TenantScopeViolationError
 from src.domain.agents.value_objects.ids import StoreId
+
+_PLACEHOLDER_STORE_IDS: Final = frozenset({"none", "null", "undefined"})
+"""매장 ID 자리에 값이 없다는 뜻으로 흘러 들어오는 문자열(대소문자 무시).
+
+`str(None)` 같은 변환이 한 번 일어나면 값 객체 불변식(`StoreId` 패턴)은 "None" 을 정상
+식별자로 통과시킨다. 운영 매장 ID 는 uuid 이고 시험은 `store-001` 꼴이라 이 값과 겹치지
+않는다. 부분 문자열이 아니라 **전체 일치**만 막는다(`None-Mart` 같은 이름은 정상이다).
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,4 +58,36 @@ def resolve_store_id(runtime: Any) -> StoreId:
         raise TenantScopeViolationError(msg)
 
     # 문자열로 들어와도 값 객체 불변식을 다시 통과시킨다.
-    return store_id if isinstance(store_id, StoreId) else StoreId(str(store_id))
+    result = store_id if isinstance(store_id, StoreId) else StoreId(str(store_id))
+    # 🔒 두 번째 방어: 이미 "None" 문자열이 된 값은 위 불변식을 통과한다.
+    _refuse_placeholder(result.value)
+    return result
+
+
+def _refuse_placeholder(raw: str) -> None:
+    if raw.strip().lower() in _PLACEHOLDER_STORE_IDS:
+        msg = f"store_id 가 실제 매장 ID 가 아니라 자리표시 문자열입니다: {raw!r}"
+        raise TenantScopeViolationError(msg)
+
+
+def require_store_scope(identity: Any) -> StoreId:
+    """run 의 frozen identity 에서 매장 ID 를 꺼낸다. 없으면 에이전트 그래프로 구동하지 않는다.
+
+    에이전트 그래프 경로(patrol, concierge)는 매장 단위 저장 공간(`/store/`, `/ledger/`)과
+    매장 단위 지시문을 쓴다. 매장 ID 가 없는 run 을 `StoreId(str(None))` 으로 바꿔 돌리면
+    그 run 들이 모두 같은 "None" 공간을 공유하고, 매장 단위 읽기가 빈 결과를 돌려 조용히
+    '해당 없음' 으로 끝난다.
+
+    두 곳에서 부른다. `build_agent_tick_driver` 의 driver 는 조사 착수 등 부수 효과보다
+    **앞에서**, `parts._agent_context` 는 변환 지점에서 두 번째 방어로 부른다.
+
+    Raises:
+        TenantScopeViolationError: 매장 ID 가 없거나 비었거나 자리표시 문자열일 때.
+    """
+    raw = getattr(identity, "store_id", None)
+    if raw is None or not str(raw).strip():
+        msg = "store_id 가 없는 run 은 에이전트 그래프로 구동하지 않습니다."
+        raise TenantScopeViolationError(msg)
+    store_id = raw if isinstance(raw, StoreId) else StoreId(str(raw))
+    _refuse_placeholder(store_id.value)
+    return store_id
