@@ -231,7 +231,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - [x] `test/integration/test_graph_nodes.py`: `ingress→context_load→plan→agent_loop→gate→(act|approval_interrupt)→finalize_projection` 경로 + write tool gate 분기
 - [x] `test/integration/test_runtime_state_machine.py`: allowed transition, `(run_id, run_version, status)` CAS, lease, terminal immutability, checkpoint boundary (PLAN_27 Task 1, 직전 세션 GREEN)
 - [x] `test/integration/test_hitl_resume.py`: `approval_interrupt`에서 중단 → 새 orchestrator 인스턴스(+새 커넥션=프로세스 재시작 모사)에서 `resume()`로 재개, thread_id(run_id)로 Postgres에서 적재
-- [x] `test/unit/kernel/test_run_budgets.py`: max-turn/step/token/wall-clock/per-tool timeout 초과 시 종료 사유 기록
+- [x] `test/unit/kernel/test_run_budgets.py`: max-turn/step/token/wall-clock/per-tool timeout 초과 시 종료 사유 기록 (PLAN_44 Phase 3에서 제거, 현재 시험 없음. PLAN_27 CS-6의 2026-10-08 개정 참조)
 - [x] `test/unit/kernel/test_subagent_runtime_manifest.py`: leaf subagent write tool 미노출, parent budget debit, VFS→OKF/State는 propose→approval만 허용
 - [x] 기대: FAIL → GREEN
 

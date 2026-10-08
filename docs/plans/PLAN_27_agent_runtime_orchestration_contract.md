@@ -1487,6 +1487,8 @@ PLAN_33 위임 무진전/오실레이션 정지 센서는 GREEN이다.
 
   구현 위치: `src/domain/services/progress.py` + `src/application/kernel.py`. `evaluate_budget()` 자체는 budget/timeout-only로 유지한다.
 
+> **2026-10-08 PLAN_70 개정.** 위 '구현 위치'와 앞의 `BudgetLedger` 코드 블록은 현재 코드와 맞지 않습니다. 같은 이름의 필드 `max_no_progress_turns`, `max_repeated_tool_calls`는 `RuntimeControlKnobs`(`src/domain/interfaces/ports/runtime_control.py:264-265`)와 `src/application/run_context.py`(37-38행)에 남아 있습니다. 그러나 이 값을 읽어 정지를 판정하는 코드는 `src`에 없습니다. 위에서 인용한 `test/unit/kernel/test_run_budgets.py`는 PLAN_44 Phase 3(d009c83a)에서 지웠습니다. TESTING.md가 적은 'PLAN_45 인수'는 확인되지 않습니다. 예산 상한을 확인하는 현재 시험은 `test/unit/model/test_run_budget_allows_many_calls.py`와 `test/integration/test_model_budget_ledger.py`입니다. max-turn, step, token, wall-clock, per-tool timeout 초과 시 종료 사유 기록을 재는 시험은 없습니다. 이 공백은 PLAN_70 Phase 4에서 다룹니다.
+
 - **`test/security/test_gate_placement_runtime.py`** (PLAN_33 P1 게이트 배치의 런타임 강제 — PLAN_27 소유 강제 지점) — interrupt/`decision.kind` 배치 규칙(CS-4)의 런타임 강제를 GREEN으로 만드는 책임: R3/R4 비가역만 `STAGE_AND_INTERRUPT`/`ENQUEUE_OUTBOX_AFTER_APPROVAL`로 가고, R0/R1/R2 가역은 HITL 금지. (게이트 *분류* 계약은 ports.py `GateType`/`EnforcementMode` 소유, *런타임 배선*은 PLAN_27.)
 
 - **`test/unit/domain/test_runtime_contracts.py`** (Task 9 Step 2 self-check 확장, 마커 없이 상시 GREEN sentinel) — exact-field/exact-value 검증 확장:

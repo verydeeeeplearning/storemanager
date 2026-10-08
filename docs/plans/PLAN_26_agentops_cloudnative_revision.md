@@ -91,7 +91,7 @@
 
 | Knob | 목적 | 후속 테스트 |
 |---|---|---|
-| `max_turns` | 무한 LLM loop 차단 | `test/unit/kernel/test_run_budgets.py` |
+| `max_turns` | 무한 LLM loop 차단 | `test/unit/kernel/test_run_budgets.py` (PLAN_44 Phase 3에서 제거, 현재 시험 없음. PLAN_27 CS-6의 2026-10-08 개정 참조) |
 | `step_budget` | fan-out 폭주 차단 | 동일 |
 | `token_budget` | 비용 폭주 차단 | `test/unit/observability/test_cost_budget.py` |
 | `wall_clock_timeout` | 장기 점유 차단 | `test/integration/test_resume_exactly_once.py` 확장 |

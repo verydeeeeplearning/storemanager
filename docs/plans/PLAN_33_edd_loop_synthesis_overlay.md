@@ -138,12 +138,14 @@
 | `test/unit/domain/test_progress.py` | (none, GREEN) | P2 | ✅ GREEN (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
 | `test/unit/domain/test_automation.py` | (none, GREEN) | P3 | ✅ GREEN |
 | `test/harness/test_inward_promotion_invariant.py` | (always-green 센서) | P4 | ✅ GREEN (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원) |
-| `test/security/test_gate_placement_runtime.py` | security, awaiting_impl | P1→PLAN_27 | 🔴 RED |
+| `test/security/test_gate_placement_runtime.py` | security, awaiting_impl | P1→PLAN_27 | ✅ GREEN (2026-10-08 확인: security 표시 시험 2개, awaiting_impl 아님) |
 | `test/security/test_triage_routing.py` | security, awaiting_impl | P3→PLAN_07 | 🔴 RED |
 | `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` | integration, awaiting_impl | P2→PLAN_27 | 🔴 RED |
 | `test/evals/{capability,regression,golden}/` | cheap_grader·llm_judge·capability·regression | P1/P4(PLAN_11) | 마커 등록됨, 미생성 |
 
 도메인 서비스(순수, ports+stdlib만): `src/domain/services/{gate_placement,progress,automation,flywheel}.py`.
+
+> **2026-10-08 PLAN_70 개정.** 위 네 파일 중 gate_placement.py, progress.py, flywheel.py는 PLAN_70 Phase 2에서 삭제했습니다. 현재 남은 파일은 automation.py뿐입니다.
 
 ---
 
