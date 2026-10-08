@@ -19,7 +19,10 @@ from src.domain.services.checkpoint_safety import (
     checkpoint_observation,
     checkpoint_ref,
     checkpoint_safe_signals,
+    mask_identity_in_model_text,
 )
+from src.domain.services.observability import REDACTED_SPAN
+from src.domain.services.safe_model_data import contains_sensitive_identity_data
 
 _PHONE = "summary:010-1234-5678"
 _API_KEY = "source:nvapi-ABCDEFGH12345678"
@@ -206,3 +209,88 @@ def test_observation_projection_is_bounded_and_deduplicated() -> None:
                 facts=(_fact(), _fact()),
             )
         )
+
+
+# ── D-57: 모델이 쓴 문장에서 식별번호를 가린다 ─────────────────────────────────────
+
+
+def test_clean_model_text_passes_through_unchanged() -> None:
+    """양성 대조 — 식별번호가 없는 문장은 한 글자도 바뀌지 않는다.
+
+    이 대조가 없으면 모든 문장을 가려 버려도 아래 시험이 전부 초록이다.
+    """
+    text = "냉장고 온도가 5도 이하로 유지되어 통과입니다. 항목 3건 중 2건 확인, 습도 45%."
+
+    assert mask_identity_in_model_text(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "secret", "kept"),
+    [
+        ("연락처 010-1234-5678 로 전화", "010-1234-5678", ("연락처", "로 전화")),
+        ("문의 owner@example.com 로 회신", "owner@example.com", ("문의", "로 회신")),
+        ("주민번호 900101-1234567 확인", "900101-1234567", ("주민번호", "확인")),
+        ("키 sk-abcdef123456789 사용", "sk-abcdef123456789", ("키", "사용")),
+        # 감지 함수는 010 계열만 전화로 안다. 구간 가림은 하이픈 표기 일반 전화도 가린다.
+        ("매장 전화 02-1234-5678 로", "02-1234-5678", ("매장 전화", "로")),
+    ],
+    ids=["phone", "email", "national_id", "api_key", "landline"],
+)
+def test_identity_span_is_masked_and_the_rest_of_the_sentence_is_kept(
+    text: str, secret: str, kept: tuple[str, ...]
+) -> None:
+    """식별번호 구간만 가린다 — 판정 이유의 나머지 문장은 사람이 읽을 수 있게 남는다."""
+    masked = mask_identity_in_model_text(text)
+
+    assert secret not in masked
+    assert REDACTED_SPAN in masked
+    assert all(part in masked for part in kept)
+    assert not contains_sensitive_identity_data(masked)
+
+
+@pytest.mark.parametrize(
+    ("text", "secret"),
+    [
+        ("연락처 01012345678 로 전화", "01012345678"),
+        ("사업자 123-45-67890 입니다", "123-45-67890"),
+        ("헤더 Bearer abcdefgh12345678 사용", "abcdefgh12345678"),
+    ],
+    ids=["phone_without_hyphen", "business_number", "bearer_token"],
+)
+def test_unmaskable_identity_text_is_replaced_as_a_whole(text: str, secret: str) -> None:
+    """구간 가림이 못 지우는 식별번호는 문장 전체를 가린다 — 일부만 남기지 않는다.
+
+    구간 가림(`redact_sensitive_text`)은 하이픈 표기 전화·메일·주민번호·`sk-` 키만 안다. 감지
+    함수(`contains_sensitive_identity_data`)는 더 넓다. 둘의 차이가 그대로 새는 길이므로
+    가린 결과를 감지 함수로 다시 확인하고, 남아 있으면 통째로 바꾼다.
+    """
+    masked = mask_identity_in_model_text(text)
+
+    assert secret not in masked
+    assert masked == REDACTED_SPAN
+
+
+def test_masking_is_idempotent() -> None:
+    once = mask_identity_in_model_text("연락처 010-1234-5678 로 전화")
+
+    assert mask_identity_in_model_text(once) == once
+
+
+@pytest.mark.parametrize("value", [None, 5, b"010-1234-5678", ["010-1234-5678"]])
+def test_non_string_model_text_is_rejected(value: object) -> None:
+    with pytest.raises(ValueError, match="model text must be a string"):
+        mask_identity_in_model_text(value)  # type: ignore[arg-type]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "D-57: 기존 감지·가림 함수(contains_sensitive_identity_data, redact_sensitive_text)는 "
+        "은행 계좌번호 모양을 모른다. 새 규칙을 만들지 않는다는 결정에 따라 공백으로 등재한다. "
+        "계좌번호 규칙이 생기면 XPASS(strict)로 빨개지니 xfail을 지우고 정상 시험으로 바꾼다."
+    ),
+)
+def test_bank_account_number_is_masked() -> None:
+    masked = mask_identity_in_model_text("계좌 110-123-456789 로 송금")
+
+    assert "110-123-456789" not in masked

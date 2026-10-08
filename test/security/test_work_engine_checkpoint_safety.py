@@ -14,6 +14,15 @@ PLAN_44 Phase 3 에서 그것을 부르던 `graph_driver.py` 가 지워진 뒤 `
   · T4 (양성 대조) 운영 센서 모양의 관측은 그대로 통과하고 `compute` 가 `row_count` 를 읽는다
 
 🥇 T4 가 없으면 가드를 너무 세게 걸어 모든 운영 run 이 죽어도 T1~T3 이 초록이다.
+
+D-57 (2026-10-08 사용자 결정) — 관측과 같은 상태에 남는 **판정 모델이 쓴 문장**
+(`verdicts[].projection` 의 `rationale`·`signal`)도 같은 방식으로 지킨다. 문장은 ref 가 아니라
+자유 텍스트라 관측처럼 닫지 않고(run 이 죽으면 판정이 사라진다) 식별번호만 가린다. 판정 결과
+(상태·단정 여부·성숙도)는 그대로다.
+
+  · T5 판정 문장의 식별번호는 저장소 바이트에 남지 않고, 판정 결과는 유지된다
+  · T6 (양성 대조) 식별번호가 없는 판정 문장은 그대로 저장된다
+  · T7 구간 가림이 못 지우는 식별번호가 든 문장은 통째로 가려진다
 """
 
 from __future__ import annotations
@@ -31,7 +40,7 @@ from src.domain.entities.operation_session import (
 )
 from src.domain.entities.work_plan import Recurrence, WorkPlan
 from src.domain.interfaces.ports import ActionRiskTier, Observation, ToolDecision
-from src.infrastructure.agents.work_engine import ActionBinding, Verdict, build_work_engine
+from src.infrastructure.agents.work_engine import ActionBinding, Judge, Verdict, build_work_engine
 from src.infrastructure.composition.parts import observed_row_count
 
 from test.builders import make_identity, make_policy
@@ -134,13 +143,13 @@ def _judge(job: Any) -> Verdict:
     )
 
 
-def _engine(observation: Observation, saver: InMemorySaver) -> Any:
+def _engine(observation: Observation, saver: InMemorySaver, judge: Judge = _judge) -> Any:
     return build_work_engine(
         model_gateway=_Gateway(),  # type: ignore[arg-type]
         policy=_Policy(),
         sensors={_CAPABILITY: _Sensor(observation)},
         compute_tools={"observation": observed_row_count},
-        judges={_CAPABILITY: _judge},
+        judges={_CAPABILITY: judge},
         outbox=_Outbox(),
         checkpointer=saver,
         action=_ACTION,
@@ -263,3 +272,105 @@ def test_production_sensor_shaped_observation_still_runs() -> None:
         "row_count": "3",
     }
     assert state["computed"] == {"observed_rows": 3}
+
+
+# ── D-57: 판정 모델이 쓴 문장 ──────────────────────────────────────────────────────
+
+_REDACTED = "[REDACTED]"
+_PRODUCTION_OBSERVATION = Observation(
+    capability=_CAPABILITY,
+    summary_ref=f"sensor:{_CAPABILITY}:{uuid.uuid4()}",
+    signals={"source": "state:operation_sessions", "row_count": "3"},
+)
+
+
+def _judge_writing(**projection: Any) -> Judge:
+    """모델이 `projection` 에 쓴 문장을 그대로 싣는 판정자 — 판정자가 무엇을 쓰든 엔진이 거른다."""
+
+    def judge(job: Any) -> Verdict:
+        return Verdict(
+            item_id=job.occurrence.item_id,
+            status="FAIL",
+            maturity=job.occurrence.maturity,
+            asserted=False,
+            projection=projection,
+        )
+
+    return judge
+
+
+@pytest.mark.parametrize("key", ["rationale", "signal"])
+def test_identity_number_in_a_verdict_sentence_never_reaches_the_checkpoint(key: str) -> None:
+    """T5 — 판정 문장의 전화번호는 저장소 바이트에 남지 않고, 판정 결과는 유지된다."""
+    saver = InMemorySaver()
+    sentence = f"냉장고 온도 점검 사진이 없습니다. 담당자 연락처 {_PHONE} 로 확인하세요."
+    judge = _judge_writing(**{key: sentence, "confidence": 0.8, "escalated": False})
+    engine = _engine(_PRODUCTION_OBSERVATION, saver, judge)
+    config = _config()
+
+    engine.invoke({}, config, context=_context())
+
+    (verdict,) = engine.get_state(config).values["verdicts"]
+    assert verdict["status"] == "FAIL"
+    assert verdict["item_id"] == "i1"
+    assert verdict["asserted"] is False
+    assert verdict["projection"]["confidence"] == 0.8
+    assert verdict["projection"]["escalated"] is False
+    assert _PHONE not in verdict["projection"][key]
+    assert "냉장고 온도 점검 사진이 없습니다." in verdict["projection"][key]
+    stored = _stored_bytes(saver)
+    assert _PHONE.encode() not in stored
+    # 양성 대조: 같은 문장의 나머지는 실제로 저장소에 있다. 스캔이 비어 있으면 위 단언은 공짜다.
+    assert "냉장고 온도 점검 사진이 없습니다.".encode() in stored
+
+
+@pytest.mark.parametrize("key", ["rationale", "signal"])
+def test_clean_verdict_sentence_is_stored_unchanged(key: str) -> None:
+    """T6 (양성 대조) — 식별번호가 없는 문장은 그대로 저장된다.
+
+    이 대조가 없으면 가림을 너무 세게 걸어 모든 판정 문장이 지워져도 T5 가 초록이다.
+    """
+    saver = InMemorySaver()
+    sentence = "냉장고 온도가 5도 이하로 유지되어 통과입니다. 항목 3건 중 2건 확인."
+    engine = _engine(_PRODUCTION_OBSERVATION, saver, _judge_writing(**{key: sentence}))
+    config = _config()
+
+    engine.invoke({}, config, context=_context())
+
+    (verdict,) = engine.get_state(config).values["verdicts"]
+    assert verdict["projection"][key] == sentence
+    assert sentence.encode() in _stored_bytes(saver)
+
+
+def test_unmaskable_identity_number_replaces_the_whole_sentence() -> None:
+    """T7 — 하이픈 없는 전화번호처럼 구간 가림이 못 지우는 것은 문장 전체를 가린다."""
+    saver = InMemorySaver()
+    unmaskable = "01012345678"
+    engine = _engine(
+        _PRODUCTION_OBSERVATION,
+        saver,
+        _judge_writing(rationale=f"사진이 없습니다. 연락처 {unmaskable} 확인"),
+    )
+    config = _config()
+
+    engine.invoke({}, config, context=_context())
+
+    (verdict,) = engine.get_state(config).values["verdicts"]
+    assert verdict["projection"]["rationale"] == _REDACTED
+    assert unmaskable.encode() not in _stored_bytes(saver)
+
+
+def test_projection_without_model_sentences_is_untouched() -> None:
+    """모델 문장이 없는 투사(이행 판정자의 구조화 값)는 한 글자도 바뀌지 않는다.
+
+    `signal=None` 처럼 문장이 비어 있는 키도 그대로여야 한다 — 가림이 값을 문자열로 바꾸면 안 된다.
+    """
+    saver = InMemorySaver()
+    projection = {"check_id": "c1", "confidence": 0.5, "escalated": True, "signal": None}
+    engine = _engine(_PRODUCTION_OBSERVATION, saver, _judge_writing(**projection))
+    config = _config()
+
+    engine.invoke({}, config, context=_context())
+
+    (verdict,) = engine.get_state(config).values["verdicts"]
+    assert verdict["projection"] == projection

@@ -18,6 +18,7 @@ import uuid
 from typing import Any
 
 from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
+from src.domain.services.observability import REDACTED_SPAN, redact_sensitive_text
 from src.domain.services.safe_model_data import contains_sensitive_identity_data
 
 MAX_CHECKPOINT_SIGNAL_VALUE_LEN = 128
@@ -116,6 +117,38 @@ def checkpoint_safe_signals(signals: dict[str, Any]) -> dict[str, str]:
                 raise ValueError("checkpoint signal data_class is invalid")
             admitted[key] = value
     return admitted
+
+
+def mask_identity_in_model_text(value: str) -> str:
+    """모델이 쓴 문장에서 식별번호를 가려, 영속해도 되는 문장으로 만든다 (PLAN_70 D-57).
+
+    `checkpoint_ref` 는 불투명 참조가 아니면 닫는다. 판정 이유 같은 모델 문장은 자유 텍스트라
+    닫으면 판정 자체가 사라지므로, 식별번호만 가리고 나머지 문장은 사람이 읽을 수 있게 남긴다.
+
+    새 규칙을 만들지 않고 레포에 있는 두 함수를 잇는다.
+
+    1. 구간 가림: `redact_sensitive_text` (하이픈 표기 전화·메일·주민번호·`sk-` 키). 걸리는
+       구간이 없으면 문장은 한 글자도 바뀌지 않는다.
+    2. 재확인: 가린 결과를 `contains_sensitive_identity_data` (전화·메일·주민번호·사업자번호·
+       시크릿·이름 라벨)로 다시 확인한다. 두 함수의 범위가 달라 구간 가림이 못 지우는
+       식별번호(하이픈 없는 전화, 사업자번호, Bearer 토큰)가 있다. 남아 있으면 문장 전체를
+       `REDACTED_SPAN` 으로 바꾼다. 일부만 남기지 않는 쪽으로 닫는다.
+
+    감지 함수를 먼저 부르고 걸릴 때만 가리지 않는다. 구간 가림은 감지 함수가 모르는 하이픈 표기
+    일반 전화(02-1234-5678)도 가리는데, 감지를 앞세우면 그 번호가 그대로 영속된다.
+
+    ⚠️ 두 함수 모두 은행 계좌번호 모양은 모른다. 새 규칙을 만들지 않는다는 결정에 따라 이
+    공백은 그대로이고 `test_bank_account_number_is_masked` 가 xfail(strict)로 등재한다.
+
+    도메인 서비스에 두는 이유: 입력과 출력이 문자열뿐인 순수 규칙이라 어느 계층에서든 부를 수 있다.
+    체크포인트 판정 문장과 Phase 5 의 기억(memory) 쓰기가 같은 규칙을 쓴다.
+    """
+    if not isinstance(value, str):
+        raise ValueError("model text must be a string")
+    masked = redact_sensitive_text(value)
+    if contains_sensitive_identity_data(masked):
+        return REDACTED_SPAN
+    return masked
 
 
 def checkpoint_fact(fact: Any) -> dict[str, Any]:

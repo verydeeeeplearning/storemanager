@@ -54,7 +54,11 @@ from src.domain.interfaces.ports import (
     ToolPolicyGateway,
 )
 from src.domain.services.async_handoff import build_side_effect_job, to_policy_snapshot_ref
-from src.domain.services.checkpoint_safety import checkpoint_ref, checkpoint_safe_signals
+from src.domain.services.checkpoint_safety import (
+    checkpoint_ref,
+    checkpoint_safe_signals,
+    mask_identity_in_model_text,
+)
 from src.domain.services.work_plan_expansion import Occurrence, blocking_gates, expand
 from src.domain.value_objects.maturity import Maturity
 
@@ -243,13 +247,25 @@ def _occurrence(row: Mapping[str, Any]) -> Occurrence:
     )
 
 
+_MODEL_AUTHORED_PROJECTION_TEXT: tuple[str, ...] = ("rationale", "signal")
+"""투사에서 판정 **모델이 쓴 자유 문장**이 담기는 키. 🔒 체크포인트에 싣기 전에 식별번호를 가린다.
+
+`rationale` 은 판정 이유, `signal` 은 M1 의 확인 요청 문구다(`standard_judge.py`). 나머지 키
+(`confidence`·`escalated`·`grounding_kinds`·`check_id`)는 구조화된 값이라 문장이 아니다.
+"""
+
+
 def _verdict_dict(verdict: Verdict) -> dict[str, Any]:
+    projection = dict(verdict.projection)
+    for key in _MODEL_AUTHORED_PROJECTION_TEXT:
+        if isinstance(projection.get(key), str):
+            projection[key] = mask_identity_in_model_text(projection[key])
     return {
         "item_id": verdict.item_id,
         "status": verdict.status,
         "maturity": int(verdict.maturity),
         "asserted": verdict.asserted,
-        "projection": dict(verdict.projection),
+        "projection": projection,
     }
 
 
