@@ -618,14 +618,22 @@ def test_agent_driver_is_wired_when_a_state_dsn_exists(
     assert runner()["driver_kind"] == "agent"
 
 
-def _create_agent_run(app_conn_factory, scope, *, capability: str) -> str:
-    """제대로 된 run을 만든다 — 스냅샷 없는 bare INSERT는 `VersionUnavailable`로 끝난다."""
+def _create_agent_run(
+    app_conn_factory, scope, *, capability: str, store_id: str | None = None
+) -> str:
+    """제대로 된 run을 만든다 — 스냅샷 없는 bare INSERT는 `VersionUnavailable`로 끝난다.
+
+    `store_id` 는 에이전트 그래프 경로가 요구한다(PLAN_70 Phase 4 · 4.3). 지시 매핑 검사에서
+    멈추는 capability 는 매장 없이도 되고, 모델 경계까지 가는 run 은 실제 매장이 있어야 한다.
+    매장 행은 호출자가 먼저 만든다(`stores` FK).
+    """
     from test.builders import make_identity
     from test.support.static_policy_provider import StaticPolicyProvider
 
     run_id = str(uuid.uuid4())
     identity = make_identity(
         tenant_id=DB_TENANT_A,
+        store_id=store_id,
         run_id=run_id,
         actor_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         model_name="deepseek-chat",
@@ -667,17 +675,25 @@ def test_a_run_without_a_mapped_instruction_never_reaches_the_model(
 
 
 def test_a_mapped_run_reaches_the_model_boundary(
-    _seed, app_conn_factory, admin_conn_factory, scope_a, monkeypatch, caplog
+    _seed, pg_admin, app_conn_factory, admin_conn_factory, scope_a, monkeypatch, caplog
 ):
     """🔍 배선이 살아 있다 — mon03 run이 실제로 모델 경계까지 간다.
 
     키가 없는 개발 환경이라 게이트웨이가 차단한다. **그 차단에 닿는 것 자체가** 배선이
     조립부터 모델까지 이어져 있다는 증거다(조립만 되고 안 불리는 상태와 구별된다).
+
+    run 에는 실제 매장이 있어야 한다. 매장 ID 없는 run 은 모델에 닿기 전에 거부된다
+    (PLAN_70 Phase 4 · 4.3). 아래 시험이 그 거부를 따로 확인한다.
     """
     from src.infrastructure.composition import build_tick_runtime
 
+    from test.conftest import DB_STORE_A
+
+    pg_admin.execute(
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s, %s, 'A1')", (DB_STORE_A, DB_TENANT_A)
+    )
     _with_state_dsn(monkeypatch)
-    _create_agent_run(app_conn_factory, scope_a, capability="mon03")
+    _create_agent_run(app_conn_factory, scope_a, capability="mon03", store_id=DB_STORE_A)
     runner = build_tick_runtime(
         app_factory=app_conn_factory,
         admin_factory=admin_conn_factory,
@@ -696,6 +712,34 @@ def test_a_mapped_run_reaches_the_model_boundary(
     # 통과**시켰다. 무엇이 막았는지 모르는 통과는 증거가 아니다.
     assert "ModelCallBlocked" in caplog.text
     assert "token_budget" not in caplog.text  # 예산 가드에서 멈춘 게 아니다
+
+
+@pytest.mark.security
+def test_a_storeless_run_is_refused_before_it_reaches_the_model(
+    _seed, app_conn_factory, admin_conn_factory, scope_a, monkeypatch, caplog
+):
+    """🚨 매장 ID 없는 mon03 run 은 모델 경계에 닿기 전에 거부된다 (PLAN_70 Phase 4 · 4.3, 4.8).
+
+    종전에는 `StoreId("None")` 으로 바뀌어 모델 경계까지 갔다. 거부는 재시도 불가 실패이므로
+    run 은 종결 실패로 기록되고, 로그에는 예외 종류만 남는다.
+    """
+    from src.infrastructure.composition import build_tick_runtime
+
+    _with_state_dsn(monkeypatch)
+    _create_agent_run(app_conn_factory, scope_a, capability="mon03")
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-agent-storeless",
+    )
+    assert runner is not None
+
+    with caplog.at_level(logging.WARNING):
+        runner()
+
+    assert "TenantScopeViolationError" in caplog.text
+    assert "ModelCallBlocked" not in caplog.text
 
 
 # ── PLAN_70 Phase 3 D-20 · 골든 평가 실행기가 없는 운영 모양 ──────────────────────────────────
