@@ -6,6 +6,8 @@
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(기업마당·notify)
 **SPEC**: §9.4 (MON-03) · 운영루프 §6.3 · 리서치 v2.0 §10.1 · **MVP 1순위**(공개 API)
 
+> **2026-10-08 PLAN_70 개정.** 이 문서의 Phase별 체크박스는 착수 시점의 작업 목록입니다. 체크 표시가 구현 상태와 일치하지 않으므로 진척의 기준으로 읽지 않습니다. 구현 상태는 Status 줄과 센서, 코드로 확인합니다. 2026-10-07 PLAN_70 Phase 2에서 지운 코드는 해당 줄에 '제거'로 표시했습니다.
+
 **Required before implementation**
 - PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
 - Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
@@ -117,7 +119,7 @@ If all sources are stale beyond TTL or `confidence < threshold`, `grant_draft is
 - [ ] `test/integration/test_grant_deadline.py`: D-7/D-3 cron 알림(notify_send), 만료 처리
 - [ ] `test/security/test_no_auto_submit.py`: 자동 제출·자격 확정 시도 전부 거부(T3)
 #### GREEN
-- [ ] `src/application/use_cases/notify_deadline.py`
+- [ ] `src/application/use_cases/notify_deadline.py` (2026-10-08 확인: 호출처가 없습니다. PLAN_70 D-03 처리 대상)
 #### Quality Gate
 - [ ] 알림·T3 침투 테스트 통과 (자동제출 0건)
 
@@ -142,6 +144,7 @@ Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 
 ## 6. Progress Tracking
 - P1 도메인:100% P2 수집:100% P3 매칭/초안:100% P4 알림/T3:100% P5 Learn/E2E:100% · **Overall 100%**
+  - **2026-10-08 PLAN_70 개정.** P5 Learn 구간의 매칭 학습 use case(`improve_matching`)는 PLAN_70 Phase 2(C5)에서 제거했습니다. 위 비율은 제거 전 상태입니다.
 
 ### 구현 노트 (2026-06-19)
 - **[2026-06-25] bizinfo 실배선 + 실 PG 전체 루프**: `CredentialInjectingTransport`(crtfcKey 주입, raw secret 미노출) + `composition.ingest_bizinfo_grants`(build_bizinfo_driver→fetch_all→ingest_grants) + 전역 service-role 적재(app role 전역 INSERT 차단 WITH CHECK 회귀) + jsonb 어댑터. 신규: `test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated). **실 기업마당 API→실 PG end-to-end 라이브 검증 통과**.

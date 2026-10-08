@@ -6,6 +6,8 @@
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반) (PLAN_02 POS는 옵션)
 **SPEC**: §9.3 (MON-02) · **MVP**(외부 의존 0, 리스크 최저) · C2 확정: 포함
 
+> **2026-10-08 PLAN_70 개정.** 이 문서의 Phase별 체크박스는 착수 시점의 작업 목록입니다. 체크 표시가 구현 상태와 일치하지 않으므로 진척의 기준으로 읽지 않습니다. 구현 상태는 Status 줄과 센서, 코드로 확인합니다. 2026-10-07 PLAN_70 Phase 2에서 지운 코드는 해당 줄에 '제거'로 표시했습니다.
+
 **Required before implementation**
 - PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
 - Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
@@ -106,6 +108,7 @@ MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 �
 
 ## 6. Progress Tracking
 - P1 도메인:100% P2 입력:100% P3 계산/경보:100% P4 연계/E2E:100% · **Overall 100% (GREEN)**
+  - **2026-10-08 PLAN_70 개정.** P4 연계 구간의 마진 신호 발행(`emit_margin_signal`)은 PLAN_70 Phase 2(C2)에서 제거했습니다. 위 비율은 제거 전 상태입니다.
 
 **구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **[2026-06-25] 실 PG end-to-end**: `migration 0006_mon02.sql`(menu_costs + sales units_sold/source) + walking skeleton(`test/integration/test_mon02_real_repo.py`)로 register_menu_cost→ingest_sales→compute_margin을 실 PostgresStateRepository+RLS로 재현(fake e2e와 동일 결과). ModelGateway OpenAI provider는 composition root 배선. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·프레젠테이션(레시피 등록 UI). (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 

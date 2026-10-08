@@ -6,6 +6,8 @@
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반·룰), PLAN_02(notify)
 **SPEC**: §8.2 (PEO-01) · **MVP**(페인포인트 1위 인력관리) · C2 확정: 포함
 
+> **2026-10-08 PLAN_70 개정.** 이 문서의 Phase별 체크박스는 착수 시점의 작업 목록입니다. 체크 표시가 구현 상태와 일치하지 않으므로 진척의 기준으로 읽지 않습니다. 구현 상태는 Status 줄과 센서, 코드로 확인합니다. 2026-10-07 PLAN_70 Phase 2에서 지운 코드는 해당 줄에 '제거'로 표시했습니다.
+
 **Required before implementation**
 - PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
 - Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
@@ -142,6 +144,7 @@ Rollback: 자동 생성 비활성 → 수동 스케줄 입력 + 제약 체크만
 
 ## 6. Progress Tracking
 - P1 제약룰:100% P2 입력:100% P3 생성:100% P4 확정:100% P5 Learn/E2E:100% · **Overall 100% (seam GREEN)**
+  - **2026-10-08 PLAN_70 개정.** P5 Learn 구간의 스케줄 개선 use case(`improve_scheduling`)는 PLAN_70 Phase 2(C3)에서 제거했습니다. 위 비율은 제거 전 상태입니다.
 
 구현 산출물(seam — fake adapter 검증, 실 어댑터는 composition root):
 - 도메인: `src/domain/entities/shift.py`(Shift·StaffProfile·Availability·StaffPreference·StaffingDemand·StaffRegistration·제약/충돌 VO) · `src/domain/services/labor_constraints.py`(결정적 룰엔진, 단일 캡슐화) · `src/domain/errors`(InsufficientInputError·ConsentRequired·ThirdPartyDataRejected)

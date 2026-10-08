@@ -6,6 +6,8 @@
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(업로드+Vision·notify)
 **SPEC**: §12.2 (EXE-01) · 운영루프 §6.2 · **MVP 1순위**(외부 의존 0, 가치 즉시)
 
+> **2026-10-08 PLAN_70 개정.** 이 문서의 Phase별 체크박스는 착수 시점의 작업 목록입니다. 체크 표시가 구현 상태와 일치하지 않으므로 진척의 기준으로 읽지 않습니다. 구현 상태는 Status 줄과 센서, 코드로 확인합니다. 2026-10-07 PLAN_70 Phase 2에서 지운 코드는 해당 줄에 '제거'로 표시했습니다.
+
 **Required before implementation**
 - PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
 - Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
@@ -114,7 +116,7 @@
   - 프롬프트 수정 없이 graph 조건부 엣지 분기만으로 동작 검증
 #### GREEN
 - [ ] `src/application/use_cases/notify_missing.py`·`distribute_manual.py` (`notify_missing.py`, `distribute_manual.py` 는 PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
-- [ ] **[PLAN_31 T2-F3]** `src/infrastructure/graph/nodes/grader_node.py`: confidence 임계 비교 → `PASS` / `RETRY` / `ESCALATE` 반환. graph에 조건부 엣지 추가: `grader_node → finalize_projection`(PASS) / `grader_node → evaluate_manual_check`(RETRY, counter ≤ N) / `grader_node → l3_escalate`(ESCALATE). 상수 `GRADER_CONFIDENCE_THRESHOLD`·`GRADER_MAX_ROUNDS` config화.
+- [ ] **[PLAN_31 T2-F3]** `src/infrastructure/graph/nodes/grader_node.py`: confidence 임계 비교 → `PASS` / `RETRY` / `ESCALATE` 반환. graph에 조건부 엣지 추가: `grader_node → finalize_projection`(PASS) / `grader_node → evaluate_manual_check`(RETRY, counter ≤ N) / `grader_node → l3_escalate`(ESCALATE). 상수 `GRADER_CONFIDENCE_THRESHOLD`·`GRADER_MAX_ROUNDS` config화. (2026-10-08 확인: 이 경로의 grader_node.py는 만든 적이 없습니다. 채점 재시도 루프는 grade_manual_check.py와 grader.py로 구현했다가 PLAN_70 Phase 2에서 제거했고, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [ ] 알림 경로·배포 버전관리 통과 ([Phase 2: 카카오 알림톡])
 - [ ] **[PLAN_31 T2-F3]** grader 미달 시 재투입/에스컬레이션 동작 검증:
@@ -129,7 +131,7 @@
 - [ ] **[PLAN_31 T12-F9]** `test/unit/test_exe01_telemetry.py`: `manual_check.evaluated` 이벤트 스키마 검증 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - 필수 필드: `event='manual_check.evaluated'`, `run_id`, `tenant_id`, `status: Literal['PASS','FAIL','INVALID']`, `confidence: float`, `is_repeat_miss: bool`
   - 필드 누락 시 `ValueError` / 타입 불일치 시 `TypeError`
-  - `is_repeat_miss=True` 인 경우 `detect_repeat_miss` use case 호출 확인
+  - `is_repeat_miss=True` 인 경우 `detect_repeat_miss` use case 호출 확인 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 #### GREEN
 - [ ] `src/application/use_cases/detect_repeat_miss.py`(telemetry → propose_skill) (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
 - [ ] **[PLAN_31 T12-F9]** `src/domain/events/manual_check_evaluated.py`: telemetry 이벤트 frozen dataclass 정의 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
@@ -148,7 +150,7 @@
 - [ ] 운영 루프 닫힘(SPEC §18.1), 개선은 propose→approve(직접 쓰기 금지, 진단 §E-6)
 - [ ] **[PLAN_31 T12-F9]** telemetry 이벤트 스키마 준수:
   - [ ] 5개 필드 모두 NOT NULL, status 3종 Literal 외 값 거부
-  - [ ] `is_repeat_miss=True` → `detect_repeat_miss` 호출 연결 확인
+  - [ ] `is_repeat_miss=True` → `detect_repeat_miss` 호출 연결 확인 (PLAN_70 Phase 2에서 제거, 필요하면 git 이력에서 복원)
   - [ ] 이벤트가 `ObservabilityEnvelope`와 동일 trace에 기록됨(run_id 결박)
 
 ---
@@ -167,6 +169,7 @@ Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알
 
 ## 6. Progress Tracking
 - P1 도메인:**✅** (Manual·judge) P2 캡처:**✅** (manual_checks append-only) P3 판정:**✅** (ManualCheckEvalResult·rendered_result·workpaper sink seam) P4 알림/배포:**✅** (grader·notify·distribute) P5 Learn/E2E:**✅** (telemetry·detect_repeat_miss·e2e loop) · **Overall ✅ core seam GREEN** (real VFS adapter는 후속)
+  - **2026-10-08 PLAN_70 개정.** P5 Learn/E2E 구간의 `detect_repeat_miss`, telemetry 이벤트(`manual_check_evaluated`), e2e 루프 시험(`test/e2e/test_exe01_loop.py`)은 PLAN_70 Phase 2(C4)에서 제거했습니다. 위 표시는 제거 전 상태입니다.
 - **[2026-06-25] 실 PG 판정결과 공유상태 배선**: `migration 0009_exe01_rendered.sql`(rendered_results, RLS tenant_isolation) + `PostgresRenderedResultStore`(jsonb↔ManualCheckEvalResult 가역 매핑) + `test/integration/test_exe01_real_repo.py`(evaluate→persist→state_query 재조회·멱등 upsert·cross-tenant 격리 GREEN). T12-F5 실 어댑터 충족.
 - 잔여(비-blocking): real VFS/subagent/async adapter pending. 현재 WorkpaperSink seam/구조화 계약은 GREEN. 실 Vision provider·Supabase Storage는 composition root. EXE-01 사진 재설계(항목별·다중)는 PLAN_37 §1 후속.
 
