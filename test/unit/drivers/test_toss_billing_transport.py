@@ -108,11 +108,36 @@ def test_toss_is_the_registered_vendor() -> None:
 
 
 def test_from_credentials_reads_the_api_key_only() -> None:
-    """composition 이 넘기는 dict 모양(`api_key`·`webhook_secret`)을 그대로 받는다."""
-    built = TossBillingKeyTransport.from_credentials(
-        {"api_key": f"  {_SECRET}  ", "webhook_secret": ""}
-    )
+    """composition 이 넘기는 dict 모양(`api_key` 하나)을 그대로 받는다."""
+    built = TossBillingKeyTransport.from_credentials({"api_key": f"  {_SECRET}  "})
     assert built.secret_key == _SECRET
+
+
+def test_composition_hands_the_transport_the_api_key_and_nothing_else(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """토스는 웹훅 서명을 쓰지 않으므로 조립이 웹훅 비밀을 전송에 넘기지 않는다.
+
+    `PAYMENT_GATEWAY_WEBHOOK_SECRET` 은 서명 검증 함수의 입력이었고, 그 함수는 호출처가
+    없어 지웠다(PLAN_70 D-22). 환경에 그 값이 남아 있어도 전송 자격증명에 실리지 않아야 한다.
+    """
+    from src.infrastructure.composition.parts import build_payment_gateway_adapter
+
+    seen: list[dict[str, str]] = []
+
+    def spy(credentials: dict[str, str]) -> TossBillingKeyTransport:
+        seen.append(dict(credentials))
+        return TossBillingKeyTransport.from_credentials(credentials)
+
+    monkeypatch.setitem(VENDOR_TRANSPORTS, "toss", spy)
+    build_payment_gateway_adapter(
+        {
+            "PAYMENT_GATEWAY_VENDOR": "toss",
+            "PAYMENT_GATEWAY_API_KEY": _SECRET,
+            "PAYMENT_GATEWAY_WEBHOOK_SECRET": "whsec_left_over_in_the_environment",
+        }
+    )
+    assert seen == [{"api_key": _SECRET}]
 
 
 # ── 자격증명 종류 ─────────────────────────────────────────────────────────────

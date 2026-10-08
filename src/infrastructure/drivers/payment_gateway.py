@@ -39,7 +39,6 @@
 from __future__ import annotations
 
 import hashlib
-import hmac
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -249,32 +248,3 @@ def build_billing_key_transport(vendor: str, *, credentials: dict[str, str]) -> 
             f"결제 벤더 '{vendor}' 의 전송 구현이 이 배포판에 없습니다. 등록된 벤더: {known}"
         )
     return factory(credentials)
-
-
-def verify_webhook_signature(
-    *,
-    body: bytes,
-    signature: str,
-    secret: str,
-) -> bool:
-    """웹훅 서명 검증 — HMAC-SHA256, **상수 시간 비교**.
-
-    🔒 `hmac.compare_digest` 를 쓴다. `==` 로 비교하면 첫 불일치 바이트에서 빠져나와
-    응답 시간이 정답의 접두사 길이를 흘린다 — 서명을 한 바이트씩 맞춰 나갈 수 있다.
-
-    🔒 **검증 실패는 예외가 아니라 `False`** 다. 웹훅 핸들러는 위조를 정상 흐름의 일부로
-    다뤄야 하고(공개 엔드포인트다), 예외로 만들면 500 이 나가 공격자에게 "서버가 흔들린다"
-    는 신호를 준다.
-
-    ⚠️ **재전송(replay) 은 이 함수가 막지 않는다.** 타임스탬프 헤더 이름과 포맷이
-    벤더마다 다르므로 호출자가 벤더 프로필과 함께 판정한다 — 여기서 짐작하면 틀린
-    창(window)을 강제하게 되고, 그 실패는 "웹훅이 가끔 안 온다" 로 보인다.
-    """
-    if not secret or not signature:
-        return False
-    expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    candidate = signature.strip()
-    # 벤더에 따라 `sha256=` 접두사를 붙인다. 둘 다 받아 준다.
-    if candidate.lower().startswith("sha256="):
-        candidate = candidate[len("sha256=") :]
-    return hmac.compare_digest(expected, candidate.lower())

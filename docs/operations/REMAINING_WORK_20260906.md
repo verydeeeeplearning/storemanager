@@ -270,11 +270,12 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: `backend-deploy.yml` 은 기본값 없이 변수 47개를 요구하고 하나라도 비면 즉시 종료한다. `web-deploy.yml` 은 11개를 요구하며 5개가 겹치므로 필요한 서로 다른 변수는 53개다. 실측하면 저장소 변수는 0개이고 `production` 환경 변수가 둘뿐이며, 그 둘의 값도 정지된 옛 프로젝트를 가리킨다. 35개는 `emit_github_variables.py` 가 Terraform 출력에서 파생하므로 `terraform apply` 이후 자동으로 채워지지만, 17개는 파생할 수 없어 사람이 직접 넣어야 한다. 같은 공백 때문에 `infra-drift` 워크플로가 매일 실패하고 있다.
   - 근거: 실행: `gh variable list --repo verydeeeeplearning/storemanager` → 빈 결과. 실행: `gh api repos/.../environments/production/variables` → `GCP_PROJECT_ID=store-os-prod` · `GCP_REGION=asia-northeast3` 둘뿐. .github/workflows/backend-deploy.yml:133-158 (required 47개 이름과 `exit 1`). 실행: `grep -ohE "vars\.[A-Z0-9_]+" .github/workflows/backend-deploy.yml | sort -u | wc -l` → 47. scripts/ops/emit_github_variables.py:51-98 (UNDERIVABLE 17개). 실행: `gh run view 33991651050 --log-failed` → `google-github-actions/auth failed with: the GitHub Action workflow must specify exactly one of "workload_identity_provider" or "credentials_json"`.
 
-- [ ] **[secret-14] PAYMENT_GATEWAY_WEBHOOK_SECRET 은 코드가 읽는데 어느 배포 설정에도 공급자가 없다**
+- [x] **[secret-14] PAYMENT_GATEWAY_WEBHOOK_SECRET 은 코드가 읽는데 어느 배포 설정에도 공급자가 없다** (PLAN_70 Phase 3 D-22에서 해소, 필요하면 git 이력에서 복원)
   - 코드 구현 · 0.5시간
   - 남은 것: `build_payment_gateway_adapter` 가 이 값을 읽어 결제 전송 계층의 자격증명으로 넘긴다. 그런데 이 이름은 Secret Manager 항목에도, 배포 워크플로의 runtime env 에도, GitHub 변수에도 없다. 빈 문자열로 떨어지므로 조립은 통과하고 실패가 드러나지 않는다. 토스 웹훅에는 서명이 없어 검증을 API 재조회로 한다는 조사 결과가 있으므로 실제로 쓰이지 않을 가능성이 높으나, 그 판단이 코드나 문서에 명시돼 있지 않다. 쓰지 않는 값이면 `.env.example` 에서 내리고, 쓰는 값이면 공급 경로를 만들어야 한다.
   - 근거: src/infrastructure/composition/parts.py:609 (`PAYMENT_WEBHOOK_SECRET_ENV = "PAYMENT_GATEWAY_WEBHOOK_SECRET"`), :645 (`(values.get(PAYMENT_WEBHOOK_SECRET_ENV) or "").strip()`). .env.example:247 (문서화됨). 실행: `grep -rn "PAYMENT_GATEWAY_WEBHOOK_SECRET" --include=*.yml --include=*.tf --include=*.sh .` → 히트 0건. 실행: `_prod_env()` 33개 키에 없음(조립 필수 아님).
   - 검증자 정정: 결함의 모양을 한 줄 더 좁힐 수 있다. parts.py:604-606 의 주석은 '셋이 함께 있어야 한다 — 벤더만 있고 자격증명이 없으면 설정했다고 믿는 미설정이 된다'고 적는데, :641 의 실제 분기는 `if vendor and api_key:` 로 둘만 본다. 즉 주석이 주장하는 불변식을 코드가 강제하지 않고, 그 어긋남이 이 값에 공급자가 없는데도 아무 신호가 나지 않는 이유다.
+  - 처리(2026-10-08 PLAN_70 Phase 3 D-22): 위 '남은 것'과 '근거'는 조사 시점(2026-09-06)의 값이다. 사용자가 쓰지 않는 값으로 판단하는 쪽(선택지 A)을 정했다. 토스는 일반 결제 웹훅에 서명을 싣지 않으므로 `PAYMENT_GATEWAY_WEBHOOK_SECRET` 읽기(`parts.py`의 `PAYMENT_WEBHOOK_SECRET_ENV`와 전송 자격증명의 `webhook_secret`), `.env.example`의 해당 키, 그 값을 쓰던 `verify_webhook_signature`를 모두 지웠다. 전송 자격증명은 `api_key` 하나만 받으며, 환경에 이 값이 남아 있어도 전송에 실리지 않는다는 시험이 있다(`test_toss_billing_transport.py`의 `test_composition_hands_the_transport_the_api_key_and_nothing_else`). 검증자 정정이 짚은 주석과 분기의 어긋남(주석은 셋, 분기는 둘)은 주석을 '둘이 함께'로 고쳐 해소했다.
 
 - [ ] **[secret-4] 회전 C묶음 DB 자격증명 3건은 GCP 이전이 끝나야 해소된다**
   - 외부 인프라 · GCP 이전에 종속 · 구 Supabase 암호 변경만 0.5시간
@@ -514,9 +515,10 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[billing-3] 결제 웹훅 수신 엔드포인트가 없다 — 우리 밖에서 일어난 결제 사건을 알 길이 없다**
   - 코드 구현 · 1~2일
-  - 남은 것: `verify_webhook_signature` 는 payment_gateway.py 에 구현돼 있으나 production 호출자가 0건이고, `src/infrastructure/api/` 에 결제 웹훅 라우터 자체가 없다. 토스 웹훅에는 서명 헤더가 없어 API 재조회로 검증해야 하므로 이 함수는 토스에는 쓰이지도 않는다. 그 결과 점주가 토스 쪽에서 빌링키를 삭제하거나(`BILLING_DELETED`) 결제 상태가 바뀌어도(`PAYMENT_STATUS_CHANGED`) 우리 `billing_subscriptions` 는 낡은 값을 들고 있게 된다. 남은 것은 수신 라우트, 재조회 검증, 재전송 방어, 상태 반영이다.
+  - 남은 것: `verify_webhook_signature` 는 payment_gateway.py 에 구현돼 있으나 production 호출자가 0건이고, `src/infrastructure/api/` 에 결제 웹훅 라우터 자체가 없다. 토스 웹훅에는 서명 헤더가 없어 API 재조회로 검증해야 하므로 이 함수는 토스에는 쓰이지도 않는다(2026-10-08 PLAN_70 Phase 3 D-22에서 이 함수와 그 설정값을 삭제했다). 그 결과 점주가 토스 쪽에서 빌링키를 삭제하거나(`BILLING_DELETED`) 결제 상태가 바뀌어도(`PAYMENT_STATUS_CHANGED`) 우리 `billing_subscriptions` 는 낡은 값을 들고 있게 된다. 남은 것은 수신 라우트, 재조회 검증, 재전송 방어, 상태 반영이다.
   - 근거: src/infrastructure/drivers/payment_gateway.py:254-280 (`verify_webhook_signature` 정의) · `grep -rn 'verify_webhook_signature' src/` → 정의 1건, 호출 0건 · `ls src/infrastructure/api/` → pos_webhooks.py·review_webhooks.py 는 있고 결제 웹훅 파일 없음 · src/infrastructure/drivers/toss_billing.py:22-23 "웹훅: 서명 헤더가 없다 … API 재조회로 검증해야 한다"
   - 검증자 정정: 코드 공백은 사실이고, 조사자가 놓친 배선 공백이 하나 더 있다 — `PAYMENT_GATEWAY_WEBHOOK_SECRET` 은 parts.py:609 와 .env.example:247 에만 있고 Terraform·배포 워크플로의 시크릿 등록부에는 `payment-gateway-api-key` 하나뿐이다(값 공급자 0건). 다만 blocks_launch 는 false 로 내린다 — 토스 웹훅에는 서명이 없어 어차피 API 재조회로 검증해야 하고, 빌링키 상태는 청구 시점의 응답으로도 알 수 있다. 웹훅은 billing-1 이 선 뒤에 붙일 보강이지 출시를 막는 자리가 아니다.
+  - 처리(2026-10-08 PLAN_70 Phase 3 D-22): 결제 웹훅 수신 기능 자체(수신 라우트, 결제 조회 방식 재확인, 재전송 방어, 상태 반영)는 이 항목에 그대로 남는다. `verify_webhook_signature`는 삭제했으므로 위 근거의 `payment_gateway.py:254-280`은 더 이상 없다. 다른 결제사를 연결하면 그 결제사의 서명 방식에 맞춰 새로 쓴다. 토스 전송에는 결제 조회 연산이 없어(`issue`, `revoke`뿐) 웹훅 재조회 방식을 만들 때 연산을 하나 더해야 한다.
 
 - [ ] **[billing-4] 환불·청약철회 실행 경로가 없다 — 해지는 상태만 바꾸고 돈을 되돌리지 않는다**
   - 코드 구현 · 2~3일

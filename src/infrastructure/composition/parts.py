@@ -1391,11 +1391,10 @@ def build_onboarding_service() -> Any | None:
     )
 
 
-#: 결제 벤더 설정 env. 🔒 **셋이 함께** 있어야 한다 — 벤더만 있고 자격증명이 없으면
+#: 결제 벤더 설정 env. 🔒 **둘이 함께** 있어야 한다 — 벤더만 있고 자격증명이 없으면
 #: "설정했다고 믿는 미설정" 이 되고, 그 상태는 첫 실제 결제에서야 발화한다.
 PAYMENT_VENDOR_ENV = "PAYMENT_GATEWAY_VENDOR"
 PAYMENT_API_KEY_ENV = "PAYMENT_GATEWAY_API_KEY"
-PAYMENT_WEBHOOK_SECRET_ENV = "PAYMENT_GATEWAY_WEBHOOK_SECRET"
 
 
 def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
@@ -1429,10 +1428,7 @@ def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
         return BillingKeyPaymentGateway(
             transport=build_billing_key_transport(
                 vendor,
-                credentials={
-                    "api_key": api_key,
-                    "webhook_secret": (values.get(PAYMENT_WEBHOOK_SECRET_ENV) or "").strip(),
-                },
+                credentials={"api_key": api_key},
             )
         )
 

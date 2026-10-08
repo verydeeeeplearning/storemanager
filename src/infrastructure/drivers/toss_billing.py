@@ -170,7 +170,10 @@ class TossBillingKeyTransport:
 
     @classmethod
     def from_credentials(cls, credentials: Mapping[str, str]) -> TossBillingKeyTransport:
-        """composition 의 `credentials` dict 에서 만든다. 웹훅 비밀은 토스에 없어 읽지 않는다."""
+        """composition 의 `credentials` dict 에서 만든다.
+
+        토스 웹훅에는 서명이 없어 `api_key` 만 읽는다.
+        """
         return cls(secret_key=credentials.get("api_key", ""))
 
     # ── 계약 ─────────────────────────────────────────────────────────────────

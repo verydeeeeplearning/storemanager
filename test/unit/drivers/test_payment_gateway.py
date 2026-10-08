@@ -1,19 +1,16 @@
 """벤더 중립 결제 어댑터 (PLAN_60 P1.4 · A1).
 
-여기서 지키는 것 넷:
+여기서 지키는 것 셋:
 
 1. **결과 분류** — *"카드 거절"* 과 *"PG 에 못 닿음"* 이 갈라진 채로 화면까지 간다.
 2. **게이트 규칙** — 성공인데 키가 없으면 성공이 아니다.
 3. **멱등** — 같은 등록은 한 번, **다른 카드는 다른 키**.
-4. **웹훅 서명** — 상수 시간 비교, 실패는 예외가 아니라 `False`.
 
 그리고 아직 **벤더 전송이 0건**이라는 사실을 등재한다.
 """
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 from typing import Any
 
 import pytest
@@ -27,7 +24,6 @@ from src.infrastructure.drivers.payment_gateway import (
     build_billing_key_transport,
     customer_key_for,
     idempotency_key_for,
-    verify_webhook_signature,
 )
 
 _TENANT = "00000000-0000-4000-8000-000000000001"
@@ -250,53 +246,6 @@ def test_cancel_with_empty_input_never_reaches_the_vendor(tenant: str, ref: str)
     gateway, transport = _gateway()
     assert gateway.cancel(tenant_id=tenant, customer_ref=ref) is False
     assert transport.revocations == []
-
-
-# ── 웹훅 서명 ─────────────────────────────────────────────────────────────────
-
-
-def _sign(body: bytes, secret: str) -> str:
-    return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-
-
-def test_a_valid_signature_verifies() -> None:
-    body, secret = b'{"event":"BILLING_KEY_ISSUED"}', "whsec_1"
-    assert verify_webhook_signature(body=body, signature=_sign(body, secret), secret=secret)
-
-
-def test_the_sha256_prefix_form_verifies_too() -> None:
-    body, secret = b"{}", "whsec_1"
-    assert verify_webhook_signature(
-        body=body, signature=f"sha256={_sign(body, secret)}", secret=secret
-    )
-
-
-@pytest.mark.parametrize(
-    ("body", "signature", "secret"),
-    [
-        (b"{}", _sign(b"{}", "whsec_1"), "whsec_other"),
-        (b'{"tampered":1}', _sign(b"{}", "whsec_1"), "whsec_1"),
-        (b"{}", "", "whsec_1"),
-        (b"{}", _sign(b"{}", "whsec_1"), ""),
-        (b"{}", "not-hex", "whsec_1"),
-    ],
-)
-def test_forged_or_unconfigured_signatures_are_refused(
-    body: bytes, signature: str, secret: str
-) -> None:
-    """🔒 **`False` 이지 예외가 아니다.** 공개 엔드포인트라 위조는 정상 흐름의 일부이고,
-    예외로 만들면 500 이 나가 공격자에게 "서버가 흔들린다" 는 신호를 준다."""
-    assert verify_webhook_signature(body=body, signature=signature, secret=secret) is False
-
-
-def test_signature_comparison_is_constant_time() -> None:
-    """🔒 `==` 로 비교하면 첫 불일치 바이트에서 빠져나와 응답 시간이 정답의 접두사 길이를
-    흘린다. 소스에서 `compare_digest` 사용을 고정한다 — 타이밍을 직접 재면 플래키하다."""
-    from pathlib import Path
-
-    source = Path("src/infrastructure/drivers/payment_gateway.py").read_text(encoding="utf-8")
-    assert "hmac.compare_digest" in source
-    assert "expected == candidate" not in source
 
 
 # ── ✅ 벤더 등록부 ────────────────────────────────────────────────────────────
