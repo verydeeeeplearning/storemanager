@@ -196,19 +196,24 @@ def test_a_denied_call_never_reaches_the_registry() -> None:
 
 
 @pytest.mark.parametrize("kind", ["STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"])
-def test_an_approval_bound_call_says_it_is_waiting_not_that_it_succeeded(kind: str) -> None:
-    """🔒 승인 대기를 **성공으로 말하지 않는다**.
+def test_an_approval_bound_call_says_it_was_not_executed_and_promises_no_approval(
+    kind: str,
+) -> None:
+    """🔒 승인 종류의 결정을 **성공으로도, 승인 대기로도 말하지 않는다**.
 
-    🔴 `executor_seam` 이 같은 이유로 `approval:{id}` 를 돌려준다 — 영수증 자리에
-    *"집행됐다"* 를 넣으면 **모델에게 거짓을 말하는 것**이다.
+    🔴 이 미들웨어는 승인 행을 만들지 않는다(PLAN_70 Phase 4.11). 그래서 *"승인 요청이
+    검토함으로 갑니다"* 는 거짓이다 — 모델은 접수됐다고 믿고 사용자에게 그렇게 전한다.
+    `executor_seam` 이 `approval:{id}` 를 돌려주는 것은 승인 행을 실제로 만들기 때문이다.
     """
     registry, gateway = _Registry(()), _Gateway(kind=kind)
     middleware = _middleware(registry, gateway)
 
     result = middleware.wrap_tool_call(_request("okf_search"), _never_called)
 
-    assert registry.calls == [], "승인 대기 호출이 곧바로 실행됐다"
-    assert "승인" in str(result.content), f"승인 대기임을 말하지 않는다: {result.content}"
+    assert registry.calls == [], "승인이 필요한 호출이 곧바로 실행됐다"
+    content = str(result.content)
+    assert "실행되지 않" in content, f"실행되지 않았다고 말하지 않는다: {content}"
+    assert "검토함" not in content, f"만들지 않은 승인 요청을 약속한다: {content}"
 
 
 def test_tools_this_middleware_does_not_own_pass_through() -> None:

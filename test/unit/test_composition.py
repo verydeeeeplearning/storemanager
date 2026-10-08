@@ -518,7 +518,7 @@ def test_runtime_model_gateway_rejects_missing_default_model(
 def test_runtime_tool_registry_combines_reviewed_mcp_and_rejects_name_collisions() -> None:
     from types import SimpleNamespace
 
-    from src.domain.interfaces.ports import ActionRiskTier, ToolSpec
+    from src.domain.interfaces.ports import ActionRiskTier, ExternalEffect, ToolSpec
 
     remote_spec = ToolSpec(
         name="mcp_lookup",
@@ -527,6 +527,7 @@ def test_runtime_tool_registry_combines_reviewed_mcp_and_rejects_name_collisions
         args_schema_ref="schema:mcp_lookup",
         input_schema_hash="a" * 64,
         sanitizer_policy_ref="sanitize:default",
+        external_effect=ExternalEffect.NONE,
         allowed_capabilities=("mon03",),
     )
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from src.domain.interfaces.ports import ActionRiskTier, ToolResult, ToolSpec
+from src.domain.interfaces.ports import ActionRiskTier, ExternalEffect, ToolResult, ToolSpec
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.mcp import CompositeToolRegistry, MCPToolExecutor
 from src.infrastructure.outbox.authorized_dispatcher import (
@@ -30,6 +30,7 @@ class _Registry:
             args_schema_ref=f"schema:{tool_name}",
             input_schema_hash=f"sha256:{tool_name}",
             sanitizer_policy_ref="sanitize:read",
+            external_effect=ExternalEffect.NONE,
         )
 
 

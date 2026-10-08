@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 from src.domain.errors import InvalidValue
-from src.domain.interfaces.ports import ActionRiskTier, ToolSpec
+from src.domain.interfaces.ports import ActionRiskTier, ExternalEffect, ToolSpec
 from src.domain.services.delegation_policy import (
     DelegationScope,
     create_delegation_policy_version,
@@ -23,6 +23,7 @@ def _spec(name: str, capability: str) -> ToolSpec:
         args_schema_ref=f"schema:{name}",
         input_schema_hash="a" * 64,
         sanitizer_policy_ref="sanitize:default",
+        external_effect=ExternalEffect.NONE,
         allowed_capabilities=(capability,),
     )
 

@@ -183,6 +183,14 @@ _MISC: dict[str, str] = {
     # ✅ `schemas`는 Phase 6.1에서 도달했다 — MCP가 아니라 subagent의 `response_format`
     #    (`JUDGMENT_SCHEMA`·`SEARCH_RESULT_SCHEMA`)이 먼저 끌어왔다. "MCP 종속"이라는
     #    당초 분류가 틀렸던 것이다.
+    #
+    # 외부 효과 등록부 조회(PLAN_70 Phase 4.11). 지금 소비자는 센서
+    # (`test_external_effect_registry.py`)뿐이다. PLAN_70 Phase 4.12 가 `subagent_authority`의
+    # 손으로 적은 `EFFECT_BEARING_TOOLS` 를 `tools_with_external_effect()` 파생으로 바꾸면
+    # 도달 가능해진다. 그때 이 항목을 지운다.
+    "src.infrastructure.agents.external_effects": (
+        "PLAN_70 Phase 4.12 의 하위 에이전트 봉인이 소비자가 된다(등록부 조회 함수만 있다)"
+    ),
 }
 
 INTENDED_UNREACHABLE: dict[str, str] = {

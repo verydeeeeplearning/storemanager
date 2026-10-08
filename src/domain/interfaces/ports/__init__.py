@@ -196,6 +196,7 @@ from src.domain.interfaces.ports.state_runtime import (
     TenantScope,
 )
 from src.domain.interfaces.ports.tool_execution import (
+    ExternalEffect,
     ImageSanitizerPort,
     Outbox,
     PreparedToolCall,
@@ -315,6 +316,7 @@ __all__ = [
     "DocumentRef",
     "EmbeddingResult",
     "EvalBacktestRun",
+    "ExternalEffect",
     "FailureEnvelope",
     "FeedbackFlywheelEntry",
     "HITL_APPROVAL_TIMEOUT_KEY",

@@ -16,12 +16,17 @@
 | 결정 | 무엇을 하나 | 모델에게 |
 |---|---|---|
 | `EXECUTE_SYNC` | 레지스트리 실행 | 결과 참조 |
-| `STAGE_AND_INTERRUPT` · `ENQUEUE_OUTBOX_AFTER_APPROVAL` | **아무것도 안 한다** | *"승인 대기"* |
+| `STAGE_AND_INTERRUPT` | **아무것도 안 한다** | *"실행되지 않았다"* |
+| `ENQUEUE_OUTBOX_AFTER_APPROVAL` | **아무것도 안 한다** | *"실행되지 않았다"* |
 | `DENY` · `DEGRADE` | 아무것도 안 한다 | 사유 |
 
-⚠️ 승인 대기를 성공으로 말하면 **모델에게 거짓을 말하는 것**이다 — `executor_seam` 이
-같은 이유로 `approval:{id}` 를 돌려준다. 그리고 사유 없이 침묵하면 모델이 같은 호출을
-반복한다([[permanent-block-vs-transient-failure]] 와 같은 모양이 도구 층에서 일어난다).
+⚠️ 이 미들웨어는 승인 행을 만들지 않는다. 승인 행을 만드는 경로는 HITL 인터럽트와
+`AgentGraphDriver._stage_pending`이고, 그 경로는 집행 도구(`agent_execute`) 하나에만 연결돼 있다
+(PLAN_70 Phase 4.11). 그래서 승인 종류의 결정에 *"승인 요청이 검토함으로 갑니다"* 라고 답하면
+**모델에게 거짓을 말하는 것**이다 — 승인 요청도 효과도 없는데 모델이 접수됐다고 믿는다.
+사실대로 *"실행되지 않았다"* 고 답한다. `executor_seam` 이 `approval:{id}` 를 돌려주는 것도 같은
+이유다. 그리고 사유 없이 침묵하면 모델이 같은 호출을 반복한다
+([[permanent-block-vs-transient-failure]] 와 같은 모양이 도구 층에서 일어난다).
 """
 
 from __future__ import annotations
@@ -40,9 +45,9 @@ from src.domain.interfaces.ports import RunContext, ToolCallEnvelope
 
 _APPROVAL_KINDS = frozenset({"STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"})
 
-_APPROVAL_MESSAGE = (
-    "이 도구는 사람 승인 뒤에 실행됩니다 — 승인 요청이 검토함으로 갑니다. "
-    "지금 실행된 것이 아니므로 결과를 지어내지 마십시오."
+_NOT_EXECUTED_MESSAGE = (
+    "이 도구는 이 경로에서 실행되지 않았습니다. 승인 요청도 만들어지지 않았고 "
+    "어떤 효과도 일어나지 않았습니다. 실행됐다고 말하거나 결과를 지어내지 마십시오."
 )
 
 
@@ -112,7 +117,7 @@ class KernelToolMiddleware(AgentMiddleware[Any, Any]):
         decision = self._gateway.authorize(envelope, self._ctx.policy)
 
         if decision.kind in _APPROVAL_KINDS:
-            return self._message(call, f"{_APPROVAL_MESSAGE} (사유: {decision.reason})")
+            return self._message(call, f"{_NOT_EXECUTED_MESSAGE} (사유: {decision.reason})")
         if decision.kind != "EXECUTE_SYNC":
             return self._message(call, f"이 호출은 거절됐습니다: {decision.reason}")
 

@@ -17,6 +17,7 @@ from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
     AuditSink,
+    ExternalEffect,
     PolicySnapshot,
     PreparedToolCall,
     ToolCallEnvelope,
@@ -266,6 +267,7 @@ def _tool_spec(
     category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"],
     risk: ActionRiskTier,
     *,
+    effect: ExternalEffect,
     sanitizer: str = "sanitize:default",
     capabilities: tuple[str, ...] = (),
 ) -> ToolSpec:
@@ -278,6 +280,7 @@ def _tool_spec(
         args_schema_ref=schema_ref,
         input_schema_hash=schema.hash_for(name),
         sanitizer_policy_ref=sanitizer,
+        external_effect=effect,
         allowed_capabilities=capabilities,
         # Display-only schema for model context. Enforcement uses TOOL_SCHEMAS + pinned hash.
         arguments_schema=MappingProxyType(
@@ -291,82 +294,174 @@ def _tool_spec(
     )
 
 
+# 외부 효과 등록부 (PLAN_70 A6, 4.0 결정). 도구마다 `effect`를 반드시 적는다.
+# 분류 기준은 받는 사람이다.
+# - NONE: 조회, 내부 초안 저장, 점주와 매장 관리자에게 가는 앱 안 알림(emit_signal,
+#   notify_in_app, notify_attendance)이다.
+# - PUBLISH, SEND: 직원이나 외부가 받는 게시와 연락이다. 자유 텍스트 집행 도구
+#   (agent_execute, sandbox_execute)는 가장 넓은 값인 SEND로 등록한다.
+# - SPEND: 돈이 드는 일이다. 지금은 이 값을 쓰는 도구가 없다.
+# 효과가 있는 도구가 승인 없이 실행되지 않는다는 규칙은
+# `test/harness/test_external_effect_registry.py`가 조립된 그래프에서 확인한다.
 TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
     {
         spec.name: spec
         for spec in (
-            _tool_spec("okf_search", "context", ActionRiskTier.R1),
-            _tool_spec("okf_view", "context", ActionRiskTier.R1),
-            _tool_spec("state_query", "read", ActionRiskTier.R0),
+            _tool_spec("okf_search", "context", ActionRiskTier.R1, effect=ExternalEffect.NONE),
+            _tool_spec("okf_view", "context", ActionRiskTier.R1, effect=ExternalEffect.NONE),
+            _tool_spec("state_query", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE),
             _tool_spec(
-                "manager_schedule_context", "read", ActionRiskTier.R0, capabilities=("mgr01",)
+                "manager_schedule_context",
+                "read",
+                ActionRiskTier.R0,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
             ),
             _tool_spec(
-                "manager_margin_evidence", "read", ActionRiskTier.R0, capabilities=("mgr01",)
+                "manager_margin_evidence",
+                "read",
+                ActionRiskTier.R0,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
             ),
-            _tool_spec("manager_grant_context", "read", ActionRiskTier.R0, capabilities=("mgr01",)),
             _tool_spec(
-                "manager_margin_compute", "domain", ActionRiskTier.R2, capabilities=("mgr01",)
+                "manager_grant_context",
+                "read",
+                ActionRiskTier.R0,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
             ),
-            _tool_spec("session_search", "read", ActionRiskTier.R1),
-            _tool_spec("grant_api_fetch", "driver", ActionRiskTier.R1),
-            _tool_spec("web_search", "driver", ActionRiskTier.R1),
             _tool_spec(
-                "check_manual_submission", "read", ActionRiskTier.R1, capabilities=("exe01",)
+                "manager_margin_compute",
+                "domain",
+                ActionRiskTier.R2,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
             ),
-            _tool_spec("schedule_validate", "domain", ActionRiskTier.R2),
-            _tool_spec("draft_grant_match", "domain", ActionRiskTier.R2, capabilities=("mon03",)),
-            _tool_spec("schedule_draft_generate", "propose", ActionRiskTier.R2),
-            _tool_spec("propose_manual", "propose", ActionRiskTier.R2),
-            _tool_spec("propose_x", "propose", ActionRiskTier.R2),
-            _tool_spec("propose_schedule", "domain", ActionRiskTier.R2, capabilities=("peo01",)),
-            _tool_spec("schedule_confirm", "commit", ActionRiskTier.R3),
+            _tool_spec("session_search", "read", ActionRiskTier.R1, effect=ExternalEffect.NONE),
+            _tool_spec("grant_api_fetch", "driver", ActionRiskTier.R1, effect=ExternalEffect.NONE),
+            _tool_spec("web_search", "driver", ActionRiskTier.R1, effect=ExternalEffect.NONE),
             _tool_spec(
-                "schedule_vacancy_inquire", "notify", ActionRiskTier.R3, capabilities=("peo01",)
+                "check_manual_submission",
+                "read",
+                ActionRiskTier.R1,
+                capabilities=("exe01",),
+                effect=ExternalEffect.NONE,
             ),
-            _tool_spec("commit_grant", "commit", ActionRiskTier.R3),
-            _tool_spec("notify_in_app", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
-            _tool_spec("notify_send", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"),
+            _tool_spec(
+                "schedule_validate", "domain", ActionRiskTier.R2, effect=ExternalEffect.NONE
+            ),
+            _tool_spec(
+                "draft_grant_match",
+                "domain",
+                ActionRiskTier.R2,
+                capabilities=("mon03",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "schedule_draft_generate", "propose", ActionRiskTier.R2, effect=ExternalEffect.NONE
+            ),
+            _tool_spec("propose_manual", "propose", ActionRiskTier.R2, effect=ExternalEffect.NONE),
+            _tool_spec("propose_x", "propose", ActionRiskTier.R2, effect=ExternalEffect.NONE),
+            _tool_spec(
+                "propose_schedule",
+                "domain",
+                ActionRiskTier.R2,
+                capabilities=("peo01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "schedule_confirm", "commit", ActionRiskTier.R3, effect=ExternalEffect.PUBLISH
+            ),
+            _tool_spec(
+                "schedule_vacancy_inquire",
+                "notify",
+                ActionRiskTier.R3,
+                capabilities=("peo01",),
+                effect=ExternalEffect.SEND,
+            ),
+            _tool_spec("commit_grant", "commit", ActionRiskTier.R3, effect=ExternalEffect.SEND),
+            _tool_spec(
+                "notify_in_app",
+                "notify",
+                ActionRiskTier.R2,
+                sanitizer="sanitize:notify",
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "notify_send",
+                "notify",
+                ActionRiskTier.R3,
+                sanitizer="sanitize:notify",
+                effect=ExternalEffect.SEND,
+            ),
             _tool_spec(
                 "notify_attendance",
                 "notify",
                 ActionRiskTier.R2,
                 sanitizer="sanitize:notify",
                 capabilities=("peo02",),
+                effect=ExternalEffect.NONE,
             ),
             _tool_spec(
                 "review_labor_calculation",
                 "read",
                 ActionRiskTier.R1,
                 capabilities=("lab01",),
+                effect=ExternalEffect.NONE,
             ),
             _tool_spec(
-                "notify_send_staff", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"
+                "notify_send_staff",
+                "notify",
+                ActionRiskTier.R3,
+                sanitizer="sanitize:notify",
+                effect=ExternalEffect.SEND,
             ),
-            _tool_spec("sandbox_execute", "commit", ActionRiskTier.R3),
-            _tool_spec("mcp_search", "context", ActionRiskTier.R1, capabilities=("mon03",)),
+            _tool_spec("sandbox_execute", "commit", ActionRiskTier.R3, effect=ExternalEffect.SEND),
+            _tool_spec(
+                "mcp_search",
+                "context",
+                ActionRiskTier.R1,
+                capabilities=("mon03",),
+                effect=ExternalEffect.NONE,
+            ),
             _tool_spec(
                 "mcp_notify",
                 "notify",
                 ActionRiskTier.R2,
                 sanitizer="sanitize:notify",
                 capabilities=("mon03",),
+                effect=ExternalEffect.SEND,
             ),
             # ── 도너 도구 (PLAN_46 Phase 7.4, 티어 = H-13 사람 판정) ──────────────
             # 등재의 효과: `seal_subagent`가 tier를 **볼 수 있게** 된다. 등재 전에는
             # spec이 없어 조용히 통과했고, "subagent 상한 R1"이 도너 도구에 대해
             # 아무 의미가 없었다.
-            _tool_spec("retrieve_store_profile", "read", ActionRiskTier.R0),
-            _tool_spec("retrieve_criteria", "read", ActionRiskTier.R0),
-            _tool_spec("retrieve_owner_operations", "read", ActionRiskTier.R0),
-            _tool_spec("retrieve_case_history", "read", ActionRiskTier.R0),
-            _tool_spec("retrieve_external_notice", "read", ActionRiskTier.R0),
+            _tool_spec(
+                "retrieve_store_profile", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE
+            ),
+            _tool_spec("retrieve_criteria", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE),
+            _tool_spec(
+                "retrieve_owner_operations", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE
+            ),
+            _tool_spec(
+                "retrieve_case_history", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE
+            ),
+            _tool_spec(
+                "retrieve_external_notice", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE
+            ),
             # 초안은 바깥으로 나가지 않는다 — 순수 계산이라 domain/R1.
-            _tool_spec("draft", "domain", ActionRiskTier.R1),
+            _tool_spec("draft", "domain", ActionRiskTier.R1, effect=ExternalEffect.NONE),
             # 🔒 R2다. ReviewGate가 이미 게이트하므로 **이중 승인은 걸지 않는다**(설계서 7B).
             # R2인 이유는 승인 때문이 아니라 위임 상한(R1) 때문이다 — 이 티어가
             # `EFFECT_BEARING_TOOLS` 이름 차단에 이어 두 번째 방어선이 된다.
-            _tool_spec("emit_signal", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
+            _tool_spec(
+                "emit_signal",
+                "notify",
+                ActionRiskTier.R2,
+                sanitizer="sanitize:notify",
+                effect=ExternalEffect.NONE,
+            ),
             # 🔴 **집행 도구** (PLAN_58 Phase 6.5, 2026-08-26). 이름은 `execute` 가 아니라
             #    `agent_execute` 다 — 승인 봉투(`executor_seam`)가 그 이름으로
             #    `target_kind`·`job_type` 을 이미 DB 에 쓰고 있고, 지난 행을 소급해
@@ -388,6 +483,7 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 ActionRiskTier.R3,
                 sanitizer="sanitize:notify",
                 capabilities=("exe01",),
+                effect=ExternalEffect.SEND,
             ),
         )
     }

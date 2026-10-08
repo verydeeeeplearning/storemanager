@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from src.domain.interfaces.ports.policy import PolicySnapshot, PolicySnapshotRef
@@ -12,9 +13,36 @@ from src.domain.interfaces.ports.runtime_control import ActionRiskTier, RuntimeI
 from src.domain.interfaces.ports.state_runtime import TenantScope
 
 
+class ExternalEffect(StrEnum):
+    """도구가 만드는 외부 효과의 종류 (PLAN_70 A6). 분류 기준은 받는 사람이다.
+
+    - `NONE`: 효과가 없다. 조회, 내부 초안 저장, 점주와 매장 관리자에게 가는 앱 안 알림이
+      여기에 든다.
+    - `PUBLISH`: 직원이나 외부가 보는 곳에 내용을 게시한다.
+    - `SEND`: 직원이나 외부에 연락을 보내거나 외부 기관에 제출한다.
+    - `SPEND`: 돈이 드는 일을 한다. 지금은 이 값을 쓰는 도구가 없다.
+
+    한 도구가 여러 종류에 걸치면 `SPEND`, `SEND`, `PUBLISH`, `NONE` 순으로 더 넓은 값을 쓴다.
+    """
+
+    NONE = "none"
+    PUBLISH = "publish"
+    SEND = "send"
+    SPEND = "spend"
+
+    @property
+    def requires_approval(self) -> bool:
+        """효과가 있는 도구는 승인 기록 없이 실행되지 않는다. 판단은 여기 한 곳이 맡는다."""
+        return self is not ExternalEffect.NONE
+
+
 @dataclass(frozen=True)
 class ToolSpec:
-    """Canonical server-owned binding for one executable tool."""
+    """Canonical server-owned binding for one executable tool.
+
+    `external_effect`는 기본값이 없다. 효과 종류를 적지 않은 도구는 만들 수 없어야 하고,
+    '없음'은 도구마다 직접 적어야 하는 판단이다.
+    """
 
     name: str
     category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
@@ -22,6 +50,7 @@ class ToolSpec:
     args_schema_ref: str
     input_schema_hash: str
     sanitizer_policy_ref: str
+    external_effect: ExternalEffect
     allowed_capabilities: tuple[str, ...] = ()
     arguments_schema: Mapping[str, Any] = field(default_factory=dict)
 

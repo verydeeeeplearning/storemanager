@@ -5,7 +5,7 @@ from dataclasses import replace
 from types import MappingProxyType
 
 import pytest
-from src.domain.interfaces.ports import ActionRiskTier, ToolResult, ToolSpec
+from src.domain.interfaces.ports import ActionRiskTier, ExternalEffect, ToolResult, ToolSpec
 from src.infrastructure.kernel.policy_hook import (
     TOOL_SPECS,
     PolicyBoundExecutor,
@@ -130,6 +130,7 @@ def test_sanitizer_runs_before_receipt_and_failure_denies():
         args_schema_ref="schema:safe_lookup",
         input_schema_hash=schema.hash_for("safe_lookup"),
         sanitizer_policy_ref="sanitize:strip",
+        external_effect=ExternalEffect.NONE,
     )
     call = make_tool_call(
         "safe_lookup",
@@ -269,6 +270,7 @@ def test_policy_bound_executor_passes_only_canonical_arguments_and_audits_failur
         args_schema_ref="schema:safe_lookup",
         input_schema_hash=schema.hash_for("safe_lookup"),
         sanitizer_policy_ref="sanitize:strip",
+        external_effect=ExternalEffect.NONE,
     )
     gateway = StaticToolPolicyGateway(
         receipt_key=b"receipt-key-must-be-at-least-32b",

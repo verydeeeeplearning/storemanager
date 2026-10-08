@@ -24,6 +24,7 @@ from langchain_core.messages import ToolMessage
 from src.domain.interfaces.ports import (
     ActionRiskTier,
     AuditSink,
+    ExternalEffect,
     PolicySnapshot,
     RuntimeIdentity,
     StoragePort,
@@ -730,6 +731,15 @@ class SecureMCPRuntime:
         return by_name[pin.remote_name]
 
 
+def _external_effect_of(pin: MCPToolPin) -> ExternalEffect:
+    """고정된 부작용 선언에서 외부 효과 종류를 정한다 (PLAN_70 A6).
+
+    부작용이 없다고 고정된 도구만 '없음'이다. 되돌릴 수 있는 부작용(`reversible`)은 받는 쪽이
+    외부 서버이므로 '발송'으로 본다. 지출은 이 매니페스트 형식으로 선언할 수 없다.
+    """
+    return ExternalEffect.NONE if pin.side_effects == "none" else ExternalEffect.SEND
+
+
 def build_secure_mcp_runtime(
     manifest: MCPRegistryManifest,
     *,
@@ -755,6 +765,7 @@ def build_secure_mcp_runtime(
                 args_schema_ref=schema_ref,
                 input_schema_hash=schema.hash_for(pin.exposed_name),
                 sanitizer_policy_ref="sanitize:mcp:identity",
+                external_effect=_external_effect_of(pin),
                 allowed_capabilities=pin.allowed_capabilities,
                 arguments_schema=pin.input_schema,
             )
