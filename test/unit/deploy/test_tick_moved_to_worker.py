@@ -22,6 +22,8 @@ worker 도 사람 결정을 기다리게 되어 **벤더 결정 전에 자율 �
 from __future__ import annotations
 
 import ast
+import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -164,3 +166,119 @@ def test_the_worker_is_never_publicly_invokable() -> None:
     assert public_blocks, "공개 바인딩 블록을 찾지 못했다"
     for block in public_blocks:
         assert '"worker"' not in block, "worker 가 공개 호출 대상에 들어 있다:\n" + block[:400]
+
+
+# ── 호출하는 쪽: api 표면에 `/tick` 을 겨누는 호출이 없다 (PLAN_70 D-25) ──────────────────────────
+
+_ROOT = Path(__file__).resolve().parents[3]
+
+#: 🔒 낡은 호출 중 **고치지 못하고 남겨 둔 것**. 파일 -> 사유. 고쳐서 호출이 사라지면
+#: `test_the_stale_tick_callers_register_is_not_stale` 이 등재를 지우라고 실패한다.
+_KNOWN_STALE_TICK_CALLERS: dict[str, str] = {
+    "e2e/live/tests/08-schedule-and-payroll.spec.ts": (
+        "D-56: `runTick` 이 `playwright.live.config.ts` 가 띄우는 api 앱의 `/tick` 을 부른다(404). "
+        "Playwright 는 같은 프로세스에서 tick 을 부를 수 없어 로컬 worker 진입점이 필요하다. "
+        "그 진입점이 생기면 이 등재를 지운다."
+    ),
+}
+
+#: TypeScript 쪽 호출: 템플릿 문자열의 `${..API_PORT}/tick`. Playwright 는 같은 프로세스에서 tick 을
+#: 부를 수 없어 HTTP 로 겨누는데, 그 포트의 서버가 api 앱이면 404 다.
+_TS_API_TICK = re.compile(r"\$\{[A-Z_]*API_PORT\}/tick")
+
+
+def _tracked(prefixes: tuple[str, ...], suffix: str) -> list[str]:
+    """추적·신규 파일. `-z` 가 없으면 한글 경로가 escape 돼 통째로 빠진다."""
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *prefixes],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=_ROOT,
+        check=True,
+    )
+    return sorted(p for p in result.stdout.split("\0") if p.endswith(suffix))
+
+
+def _python_calls_aimed_at_the_api_tick(source: str) -> list[int]:
+    """`urllib.request.Request(<API_BASE 또는 API_PORT 로 만든 URL>/tick)` 호출의 줄 번호.
+
+    AST 로 읽는다. 문자열 검색이면 주석과 독스트링에 적힌 `/tick` 설명도 잡혀서, 이 시험이
+    고쳐진 코드의 설명 때문에 빨개진다.
+    """
+    lines: list[int] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        if name != "Request" or not node.args:
+            continue
+        url = ast.unparse(node.args[0])
+        if ("API_BASE" in url or "API_PORT" in url) and "/tick" in url:
+            lines.append(node.lineno)
+    return lines
+
+
+def _stale_tick_callers() -> dict[str, list[int]]:
+    found: dict[str, list[int]] = {}
+    for path in _tracked(("scripts",), ".py"):
+        lines = _python_calls_aimed_at_the_api_tick((_ROOT / path).read_text(encoding="utf-8"))
+        if lines:
+            found[path] = lines
+    for path in _tracked(("e2e",), ".ts"):
+        text = (_ROOT / path).read_text(encoding="utf-8")
+        lines = [text.count("\n", 0, match.start()) + 1 for match in _TS_API_TICK.finditer(text)]
+        if lines:
+            found[path] = lines
+    return found
+
+
+def test_the_caller_probe_is_not_blind() -> None:
+    """🔒 양성·음성 대조. 탐침이 늘 빈 결과를 내면 아래 규칙은 아무것도 지키지 못한다."""
+    flagged = [
+        'urllib.request.Request(f"{API_BASE}/tick", data=b"{}", method="POST")',
+        'Request(API_BASE + "/tick")',
+        'Request(f"http://127.0.0.1:{LIVE_API_PORT}/tick")',
+    ]
+    for code in flagged:
+        assert _python_calls_aimed_at_the_api_tick(code) == [1], code
+    clean = [
+        'Request(f"{WORKER_BASE}/tick")',  # 다른 표면
+        'Request(f"{API_BASE}/healthz")',  # 다른 경로
+        '"""API_BASE 의 /tick 은 없다."""\nx = 1',  # 설명 문장
+        '# Request(f"{API_BASE}/tick")\nx = 1',  # 주석
+    ]
+    for code in clean:
+        assert _python_calls_aimed_at_the_api_tick(code) == [], code
+    assert _TS_API_TICK.search("`http://127.0.0.1:${LIVE_API_PORT}/tick`")
+    assert not _TS_API_TICK.search("`http://127.0.0.1:${LIVE_API_PORT}/healthz`")
+    assert not _TS_API_TICK.search("`http://127.0.0.1:${WORKER_PORT}/tick`")
+    assert len(_tracked(("scripts",), ".py")) > 50 and len(_tracked(("e2e",), ".ts")) > 20
+
+
+def test_no_caller_aims_tick_at_the_api_surface() -> None:
+    """🔴 api 앱에는 `/tick` 이 없다 - 거기로 쏘는 호출은 404 를 받는다.
+
+    실측(PLAN_70 D-25): 시연 시드가 `API_BASE`(= `run_local_dev_api.py` 의 api 앱)로 `/tick` 을
+    쏘았고, 404 본문에는 `errors` 목록이 없어서 시드가 '골든 평가 외 오류' 로 올려 매번 실패했다.
+    tick 은 worker 앱(`worker_main.py`)이 소유한다.
+    """
+    offenders = {
+        path: lines
+        for path, lines in _stale_tick_callers().items()
+        if path not in _KNOWN_STALE_TICK_CALLERS
+    }
+    assert offenders == {}, (
+        "api 표면으로 `/tick` 을 겨누는 호출이 있다(404): "
+        + ", ".join(f"{path}:{lines}" for path, lines in sorted(offenders.items()))
+        + "\n프로세스 안에서 `build_tick_runtime()` 을 부르거나 worker 진입점을 쓴다."
+    )
+
+
+def test_the_stale_tick_callers_register_is_not_stale() -> None:
+    """등재는 문제보다 오래 살지 않는다 - 호출이 사라졌으면 등재를 지운다."""
+    found = _stale_tick_callers()
+    for path, reason in _KNOWN_STALE_TICK_CALLERS.items():
+        assert reason.strip(), f"{path}: 사유가 비었다"
+        assert path in found, f"{path} 의 낡은 `/tick` 호출이 없어졌다 - 등재를 지워라"

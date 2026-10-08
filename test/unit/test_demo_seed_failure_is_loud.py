@@ -364,3 +364,110 @@ def test_purging_foreign_cases_still_deletes_on_a_current_database(
 
     assert module.purge_foreign_cases("postgresql://not-used") == 2
     assert deleted == [(module.DEMO_CASE_SOURCE_PREFIX + "%",)]
+
+
+# ── PLAN_70 D-25: tick 은 프로세스 안에서 돌린다 ──────────────────────────────────────────
+#
+# `/tick` 은 worker 앱이 소유한다(`worker_main.py`). 시드가 쏘는 `API_BASE` 는 api 앱이라 404 였고,
+# 404 본문에는 `errors` 목록이 없어서 매번 '골든 평가 외 오류' 로 실패했다. 시드는
+# `build_tick_runtime()` 이 돌려주는 1회 실행 함수를 프로세스 안에서 부른다.
+
+
+def _forbid_http(module: ModuleType, monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """HTTP 호출이 일어나면 기록하고 죽는다. 경로가 사라졌음을 단언하는 데 쓴다."""
+    calls: list[object] = []
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        calls.append(args[0] if args else kwargs)
+        raise AssertionError("tick 이 HTTP 로 나갔다 - 프로세스 안에서 돌려야 한다")
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", spy)
+    return calls
+
+
+def _run_tick_once(
+    monkeypatch: pytest.MonkeyPatch, result: Any
+) -> tuple[ModuleType, list[object], list[str]]:
+    """`_build_tick_runner` 가 `result` 를 내는 실행 함수를 주게 하고 `_tick_once` 를 부른다."""
+    module = _load()
+    http_calls = _forbid_http(module, monkeypatch)
+    ticks: list[str] = []
+
+    def runner() -> Any:
+        ticks.append("ran")
+        return result
+
+    monkeypatch.setattr(module, "_build_tick_runner", lambda: runner)
+
+    module._tick_once()
+
+    return module, http_calls, ticks
+
+
+def test_a_tick_without_errors_is_not_a_failure_and_never_touches_http(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module, http_calls, ticks = _run_tick_once(monkeypatch, {"errors": []})
+
+    assert ticks == ["ran"], "tick 실행 함수가 불리지 않았다 - 아래 단언이 공허하다"
+    assert http_calls == []
+    assert module.API_FAILURES == []
+
+
+def test_a_result_without_an_errors_key_is_not_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """worker 의 `/tick` 도 `errors` 키가 없으면 오류 없음으로 읽는다(`worker_main.py`)."""
+    module, _, ticks = _run_tick_once(monkeypatch, {"driver_kind": "agent"})
+
+    assert ticks == ["ran"]
+    assert module.API_FAILURES == []
+
+
+def test_golden_evaluation_errors_do_not_fail_the_seed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """골든 평가(`golden:` 접두사)는 시드의 run 과 무관하다. 에이전트가 일했는지는 verify 가 센다."""
+    module, _, ticks = _run_tick_once(monkeypatch, {"errors": ["golden:t1 boom"]})
+
+    assert ticks == ["ran"]
+    assert module.API_FAILURES == []
+
+
+def test_a_non_golden_tick_error_fails_the_seed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🥇 양성 대조 - 위 두 시험이 *오류를 모두 무시한다* 로 통과하는 것이 아니다."""
+    module, http_calls, _ = _run_tick_once(
+        monkeypatch, {"errors": ["golden:t1 boom", "agent:run-1 boom"]}
+    )
+
+    assert http_calls == []
+    assert len(module.API_FAILURES) == 1
+    assert "agent:run-1 boom" in module.API_FAILURES[0]
+    assert "golden:t1" not in module.API_FAILURES[0]
+
+
+def test_a_missing_tick_runtime_is_registered_not_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """상태 DB 가 없어 런타임이 `None` 이면 조용히 지나가지 않는다 - 에이전트가 돌지 못했다."""
+    module = _load()
+    http_calls = _forbid_http(module, monkeypatch)
+    monkeypatch.setattr(module, "_build_tick_runner", lambda: None)
+
+    module._tick_once()
+
+    assert http_calls == []
+    assert len(module.API_FAILURES) == 1
+    assert "tick" in module.API_FAILURES[0]
+
+
+def test_a_tick_that_raises_is_registered_with_its_cause(monkeypatch: pytest.MonkeyPatch) -> None:
+    """실행 함수가 예외를 던지면 시드가 죽는 대신 원인을 적어 실패로 올린다."""
+    module = _load()
+    http_calls = _forbid_http(module, monkeypatch)
+
+    def boom() -> Any:
+        raise RuntimeError("model gateway down")
+
+    monkeypatch.setattr(module, "_build_tick_runner", lambda: boom)
+
+    module._tick_once()
+
+    assert http_calls == []
+    assert len(module.API_FAILURES) == 1
+    assert "RuntimeError" in module.API_FAILURES[0]
+    assert "model gateway down" in module.API_FAILURES[0]

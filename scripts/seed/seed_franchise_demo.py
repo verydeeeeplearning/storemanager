@@ -43,6 +43,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Literal, NamedTuple, cast, get_args
@@ -2261,83 +2262,66 @@ def _terminated_run_count(store_id: str) -> int | None:
     return sum(counts.values())
 
 
+def _build_tick_runner() -> Callable[[], dict[str, object]] | None:
+    """이 프로세스 안에서 tick 1회를 돌리는 함수를 조립한다. 상태 DB 가 없으면 `None`.
+
+    🔴 `/tick` 은 worker 앱이 소유한다(`worker_main.py`). 이 시드가 쏘던 `API_BASE` 는
+       `run_local_dev_api.py` 의 api 앱이라 `/tick` 이 없다(PLAN_62 D62-04) - 404 가 났고,
+       그 본문에는 `errors` 목록이 없어서 매번 '골든 평가 외 오류' 로 시드가 실패했다.
+    🔒 그래서 HTTP 를 쓰지 않고 worker 의 `/tick` 이 부르는 것과 같은 `build_tick_runtime()` 을
+       프로세스 안에서 부른다(선례: `run_manager_demo.py`, 아래 `build_automation_event_worker()`).
+       환경(DSN·manifest·salt)은 앞 단계 `trigger_agent_run` 이 이미 채웠다.
+    """
+    from src.infrastructure.composition import build_tick_runtime
+
+    return build_tick_runtime(worker_id="seed-tick")
+
+
 def _tick_once() -> None:
-    """에이전트를 한 번 구동한다. **판정은 HTTP 상태가 아니라 결과로** 한다.
+    """에이전트를 한 번 구동한다. **판정은 결과로** 한다.
 
-    ## 🔴 `/tick` 은 이 배포에서 **항상 500** 이다 — 그리고 그것은 내 결함이 아니다
+    tick 이 돌려준 `errors` 중 골든 평가(`golden:` 접두사)가 아닌 것이 있으면 실패로 올린다.
+    골든 평가는 시드가 만든 run 과 무관하다 - 에이전트가 실제로 일했는지는 `verify()` 의
+    `에이전트 자율 run`·`에이전트 승인 요청` 이 센다(그쪽이 진짜 게이트다).
 
-    골든 평가가 매 tick 예외를 던진다. 원인은 하드코딩된 한 줄이다:
-
-        raise RuntimeError("golden runtime requires an injected runtime factory")
-        # PLAN_44 Phase 3: … PLAN_45 배선 전까지 주입된 factory만 지원한다.
-
-    **PLAN_45 는 끝났다**(2026-08-14). 낡은 주석이 남긴 세 번째 미배선이다
-    (`build_automation_event_worker` · 집행 매핑과 같은 자리).
-
-    ⚠️ 게다가 `/tick` 응답은 `golden_eval_configured: true` 라고 말한다 — 조립이
-       불가능한데 **구성됐다고 보고한다.** `golden_configured` 계산이 factory 유무를
-       조건에 안 넣기 때문이다(`composition.py`).
-
-    🔒 **그 500 을 시드 실패로 접지 않는다.** 접으면 시드가 영원히 빨갛고, 빨간 것이
-       정상이 되어 이 신호 전체가 죽는다([[red-gate-hides-defects]]). 대신 **에이전트가
-       실제로 일했는지**는 `verify()` 의 `에이전트 자율 run`·`에이전트 승인 요청` 이
-       센다 — 그쪽이 진짜 게이트다.
-
-    🔒 다만 **골든 평가 말고 다른 이유로 500 이면 실패로 올린다.** 둘을 구별하지 않으면
+    🔒 **골든 평가 오류를 시드 실패로 접지 않는다.** 접으면 시드가 영원히 빨갛고, 빨간 것이
+       정상이 되어 이 신호 전체가 죽는다([[red-gate-hides-defects]]).
+    🔒 다만 **골든 평가 말고 다른 이유로 실패하면 실패로 올린다.** 둘을 구별하지 않으면
        진짜 tick 결함이 이 예외 처리 뒤에 숨는다.
+    🔒 런타임을 못 만들거나(상태 DB 없음) 실행 중 예외가 나도 조용히 지나가지 않는다 -
+       그러면 브리핑의 *"자동 처리 중 0"* 이 '볼 것이 없었다' 로 오독된다.
     """
-    status, detail = _tick_request()
-    if status < 400:
-        print(f"  {_note(status, detail)}")
+    runner = _build_tick_runner()
+    if runner is None:
+        API_FAILURES.append("tick 런타임을 조립하지 못했다 - 상태 DB(DATABASE_URL)가 없다")
+        print("  🔴 tick 런타임 없음 - 에이전트가 한 번도 돌지 못했다")
         return
-    other = _non_golden_tick_errors(detail)
+    try:
+        result = runner()
+    except Exception as exc:  # noqa: BLE001 - 원인을 그대로 실어 보고한다
+        API_FAILURES.append(f"tick 실행 실패: {type(exc).__name__}: {exc}")
+        print(f"  🔴 tick 실행 실패 - {type(exc).__name__}: {exc}")
+        return
+    other = _non_golden_tick_errors(result)
     if other:
-        API_FAILURES.append(f"/tick → {status} (골든 평가 외 오류: {other})")
-        print(f"  🔴 /tick {status} — {other}")
+        API_FAILURES.append(f"tick 오류(골든 평가 외): {other}")
+        print(f"  🔴 tick 오류 - {other}")
         return
-    print(
-        f"  ⚠️ /tick {status} — 골든 평가 미배선(PLAN_45 잔여)이라 항상 이 상태다. "
-        "에이전트 구동 자체는 아래 검증에서 센다."
-    )
+    print("  tick 1회 완료")
 
 
-def _tick_request() -> tuple[int, str]:
-    """`/tick` 을 부르고 **본문을 통째로** 돌려준다.
+def _non_golden_tick_errors(result: Mapping[str, object]) -> list[str]:
+    """tick 결과의 오류 중 **골든 평가가 아닌 것**만.
 
-    🔴 `_api` 를 쓰면 안 된다. 그쪽의 `_read_error` 는 본문을 **160자로 자른다** —
-       짧은 오류 메모에는 맞는 규칙이지만 `/tick` 의 본문은 오류 메모가 아니라
-       **결과 문서**다(무엇이 돌았고 무엇이 실패했는지가 거기 있다). 잘리면 JSON 이
-       깨져 *"본문을 읽을 수 없다"* 가 되고, 그러면 골든 평가와 진짜 결함을 **가를 수
-       없다**(실측 2026-08-26: 그래서 한 번 오진했다).
-    """
-    request = urllib.request.Request(
-        f"{API_BASE}/tick",
-        data=b"{}",
-        headers={"Authorization": f"Bearer {DEV_TOKEN}", "content-type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request) as response:
-            return response.status, response.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as error:
-        # 🔒 자르지 않는다 — 자르는 순간 위 구별이 불가능해진다.
-        return error.code, error.read().decode("utf-8", "replace")
-
-
-def _non_golden_tick_errors(detail: str) -> list[str]:
-    """tick 응답의 오류 중 **골든 평가가 아닌 것**만.
-
-    🔒 문자열 검색이 아니라 응답 구조를 읽는다 — `errors` 항목은 `"golden:<tenant>"`
+    🔒 문자열 검색이 아니라 결과 구조를 읽는다 - `errors` 항목은 `"golden:<tenant>"`
        처럼 접두사로 출처를 말한다. 접두사를 안 보고 세면 진짜 결함이 섞여도 못 가른다.
+    ⚠️ `errors` 키가 없으면 오류 없음이다(worker 의 `/tick` 도 같게 읽는다).
     """
-    try:
-        payload = json.loads(detail)
-    except (json.JSONDecodeError, TypeError):
-        # 본문을 못 읽으면 **알 수 없다** → 실패로 올린다. 조용히 넘기지 않는다.
-        return ["응답 본문을 읽을 수 없다"]
-    errors = payload.get("errors")
-    if not isinstance(errors, list):
-        return ["응답에 errors 목록이 없다"]
+    errors = result.get("errors")
+    if errors is None:
+        return []
+    if not isinstance(errors, list | tuple):
+        return [f"errors 형식을 읽을 수 없다: {type(errors).__name__}"]
     return [str(e) for e in errors if not str(e).startswith("golden:")]
 
 
