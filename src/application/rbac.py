@@ -7,11 +7,12 @@ agent는 propose까지만(staging). commit/approve는 admin role만. read/contex
 
 from __future__ import annotations
 
+from src.domain.entities.write import ADMIN_ROLES
 from src.domain.errors import PermissionDenied
 from src.domain.value_objects.enums import Role, coerce_role
 
-# commit/approve 가능 role (SPEC §5.4). agent 제외.
-ADMIN_ROLES: frozenset[Role] = frozenset({Role.PLATFORM, Role.TENANT, Role.STORE_MGR})
+# commit/approve 가능 role (SPEC §5.4). agent 제외. 정의는 도메인 `write.ADMIN_ROLES` 한 곳이다
+# (승인 엔티티와 이 매트릭스가 같은 집합을 써야 권한이 어긋나지 않는다 - PLAN_70 D-19).
 _ALL_AUTHED: frozenset[Role] = frozenset(Role)
 # propose 가능 role — agent(주 업무) + admin.
 _PROPOSE_ROLES: frozenset[Role] = ADMIN_ROLES | {Role.AGENT}

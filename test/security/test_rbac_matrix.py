@@ -5,8 +5,11 @@ GREEN: `authorize_tool_for_role` 매트릭스가 권한을 코드로 강제한�
 """
 
 import pytest
+from src.application import rbac
 from src.application.rbac import authorize_tool_for_role
+from src.domain.entities import write
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.value_objects.enums import Role
 
 pytestmark = [pytest.mark.security]
 
@@ -41,3 +44,20 @@ def test_rbac_role_tool_matrix():
     # 미지 role은 InvalidValue(정규화 실패 — 권한 부여 안 함).
     with pytest.raises(InvalidValue):
         authorize_tool_for_role("superuser", "read")
+
+
+def test_admin_roles_has_a_single_source():
+    """승인 권한 집합은 한 곳(`write.ADMIN_ROLES`)에만 정의된다 (PLAN_70 D-19).
+
+    값이 같은 `frozenset` 이 두 모듈에 따로 있으면 한쪽만 고쳤을 때 승인 엔티티와 도구 매트릭스의
+    commit 권한이 조용히 어긋난다. 같은 객체여야 한다. 아래 반복은 양성 대조다 - 그 집합이 실제로
+    commit 권한을 정한다.
+    """
+    assert rbac.ADMIN_ROLES is write.ADMIN_ROLES
+
+    for role in Role:
+        if role in write.ADMIN_ROLES:
+            authorize_tool_for_role(role, "commit")
+        else:
+            with pytest.raises(PermissionDenied):
+                authorize_tool_for_role(role, "commit")
