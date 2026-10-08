@@ -165,8 +165,9 @@ def test_every_tool_bound_to_an_assembled_agent_is_registered() -> None:
     assembled = _assembled()
     # 양성 대조: 직접 바인딩 경로, 집행 경로, deepagents 내장 경로를 모두 지났다.
     every = frozenset().union(*assembled.values())
-    # `task`는 하위 에이전트가 있을 때만 붙으므로 필수 대조에서 뺀다(표에는 등록돼 있다).
-    for expected in ("agent_execute", "emit_signal", "retrieve_criteria", "ls", "execute"):
+    # `task`는 하위 에이전트가 있을 때만 붙고, `execute`는 조립 단계(4.7)가 빼는 대상이라
+    # 필수 대조에서 뺀다. 둘 다 프레임워크 도구 표에는 등록돼 있다.
+    for expected in ("agent_execute", "emit_signal", "retrieve_criteria", "ls", "read_file"):
         assert expected in every, f"조립 결과에 {expected} 가 없다: 센서가 도구를 못 모은다"
     assert len(assembled) >= 2, f"조립된 capability 가 {sorted(assembled)} 뿐이다"
 
