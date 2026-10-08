@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -127,32 +127,6 @@ const OFF_SCALE_BUDGET = {
 } as const;
 
 const rawValues = (property: RegExp) => rawPxValues(css, property);
-
-/**
- * `<Name` 을 여는 태그로 쓰는 파일 목록 — **생산자 자신과 테스트는 뺀다.**
- *
- * 🔒 생산자 파일이 자기 이름을 담고 있는 것은 소비의 증거가 아니다. 테스트가 자기를
- *    부르는 것도 마찬가지다([[readers-without-a-writer]] 셋째 형태).
- */
-function jsxUsersOf(name: string): string[] {
-  const out: string[] = [];
-  const stack = ['app', 'components'];
-  while (stack.length > 0) {
-    const dir = stack.pop() as string;
-    for (const entry of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
-      const rel = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) {
-        stack.push(rel);
-        continue;
-      }
-      if (!rel.endsWith('.tsx') || rel.includes('.test.')) continue;
-      if (rel.endsWith(`/${name}.tsx`)) continue;
-      const source = readFileSync(join(process.cwd(), rel), 'utf8');
-      if (new RegExp(`<${name}[\\s/>]`).test(source)) out.push(rel);
-    }
-  }
-  return out.sort();
-}
 
 describe('타이포 스케일', () => {
   it('7단이 선언되고 크기가 단조 증가한다', () => {
@@ -618,18 +592,6 @@ describe('본문 그리드', () => {
   });
 });
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   점선 테두리 (PLAN_55 Phase C10)
-
-   🔴 **제품 패널 60여 곳이 점선 테두리를 두르고 있었다** (실측 2026-08-25).
-   `.pending-wiring` 은 이름만 "배선 전"이지 실제로는 발송안·답변·재고 적기·발주 규칙·
-   사고 종결 같은 **완성된 기능**을 담는 공용 패널이다. 그런데 `border: 1px dashed` 라,
-   제품 전체가 **미완성 와이어프레임처럼** 보였다. 사용자가 *"디자인이 이상하다"* 고
-   말한 지점 중 하나다.
-
-   🔒 **점선을 통째 없애지는 않는다.** 진짜로 미완인 자리(`PendingWiring`)는 그것으로
-   구별돼야 한다 — 둘을 같은 모양으로 만들면 반대 방향으로 똑같이 거짓말을 한다.
-   ───────────────────────────────────────────────────────────────────────────── */
 describe('떠 있는 진입점과 본문 여백', () => {
   /*
     🔴 우하단 진입점(`.asst-entry`)이 표의 **조작요소를 덮었다** (리뷰 C-11 · 1024×768 에서
@@ -666,7 +628,21 @@ describe('떠 있는 진입점과 본문 여백', () => {
   });
 });
 
-describe('점선 테두리는 미완의 표시다', () => {
+/* ─────────────────────────────────────────────────────────────────────────────
+   점선 테두리 (PLAN_55 Phase C10)
+
+   🔴 **제품 패널 60여 곳이 점선 테두리를 두르고 있었다** (실측 2026-08-25).
+   `.pending-wiring` 은 이름만 "배선 전"이지 실제로는 발송안·답변·재고 적기·발주 규칙·
+   사고 종결 같은 **완성된 기능**을 담는 공용 패널이다. 그런데 `border: 1px dashed` 라,
+   제품 전체가 **미완성 와이어프레임처럼** 보였다. 사용자가 *"디자인이 이상하다"* 고
+   말한 지점 중 하나다.
+
+   🔒 점선은 *"이 기능은 아직 만들지 않았다"* 를 뜻했고, 그 표시를 달던 `PendingWiring` 은
+   2026-10-08 PLAN_70 D-36 에서 지웠다(사용처가 직원 더보기 한 곳이었고 그 목록이 이미 열린
+   기능을 "준비 중" 이라고 적고 있었다). 지금 제품에는 점선이 없다. 아직 없는 기능을
+   화면에 적는 자리가 다시 필요하면 git 이력에서 복원하고 이 절을 함께 고친다.
+   ───────────────────────────────────────────────────────────────────────────── */
+describe('점선 테두리를 쓰지 않는다', () => {
   it('🔴 공용 패널은 실선 테두리다', () => {
     const body = ruleBody(css, '.pending-wiring');
     expect(body, '.pending-wiring 규칙을 찾지 못했다').not.toBeNull();
@@ -674,45 +650,15 @@ describe('점선 테두리는 미완의 표시다', () => {
     expect(body).toContain('solid');
   });
 
-  it('🔒 진짜 미완은 여전히 점선이다 — 위 검사가 구별을 통째 없앤 것이 아니다', () => {
-    const body = ruleBody(css, ".pending-wiring[data-pending='true']");
-    expect(body, '미완 표시 규칙이 없다').not.toBeNull();
-    expect(body).toContain('dashed');
-  });
-
-  it('🔒 그 표시를 실제로 다는 곳이 있다 — 소비자 없는 선택자는 아무 일도 안 한다', () => {
-    /*
-      🔴 **이 검사가 한 겹 짧게 물었다** (PLAN_59 Phase 9 · 리뷰 F-08). 종전에는
-         `PendingWiring.tsx` **자기 파일**에 `data-pending="true"` 가 있는지만 봤다.
-         그 컴포넌트를 부르는 곳은 **0건**이었으므로, 표시는 코드에 있고 화면에는 없었다 —
-         *완성된 기능*과 *미완*을 가르려고 만든 구별이 제품 어디에도 나타나지 않았다.
-
-      🔒 생산자 파일은 자기를 증명할 수 없다. **소비자 쪽에서 센다.**
-    */
-    const writer = readFileSync(join(process.cwd(), 'components/PendingWiring.tsx'), 'utf8');
-    expect(writer, 'PendingWiring 이 미완 표시를 달지 않는다').toContain('data-pending=');
-
-    const users = jsxUsersOf('PendingWiring');
-    expect(users, 'PendingWiring 을 부르는 화면이 없다 — 점선은 화면에 안 나타난다').not.toEqual(
-      [],
-    );
-  });
-
-  it('🔒 위 검사가 공허하지 않다 — 사용처 조회가 아무거나 세지 않는다 (대조)', () => {
-    // 열거가 0건이면 위 단언이 통째로 공허하다. 양쪽으로 갈리는지 확인한다.
-    expect(jsxUsersOf('NoSuchComponentXyz'), '없는 컴포넌트를 쓴다고 한다').toEqual([]);
-    expect(jsxUsersOf('NoStoreYet'), '살아 있는 컴포넌트도 못 찾는다').not.toEqual([]);
-  });
-
-  it('🔴 실선 빈 상태와 점선 미완이 서로 다른 임자를 갖는다', () => {
+  it('🔴 정상 빈 상태(`NoStoreYet`)가 점선 표시를 달지 않는다', () => {
     /*
       ⚠️ 리뷰의 수정 제안은 *"손으로 적은 50곳을 `PendingWiring` 으로 바꾸라"* 였는데,
          그 50곳을 실제로 읽어 보면 **미완이 아니다** — *"아직 등록한 매장이 없습니다"*
          (정상 빈 상태)와 *"불러오지 못했습니다"*(실패)다. 전부 점선으로 만들면 CSS
          머리말이 경고한 거짓말을 **반대 방향으로** 하게 된다.
 
-      🔒 그래서 갈랐다: 미완은 `PendingWiring`(점선), 정상 빈 상태는 `NoStoreYet`(실선).
-         `NoStoreYet` 이 점선을 달기 시작하면 이 검사가 빨개진다.
+      🔒 그래서 정상 빈 상태는 `NoStoreYet`(실선)으로 모았다. `NoStoreYet` 이 점선을
+         달기 시작하면 이 검사가 빨개진다.
     */
     /*
       ⚠️ **파일 전체를 훑으면 내 설명이 나를 빨갛게 만든다.** `NoStoreYet` 의 머리말이
@@ -726,10 +672,5 @@ describe('점선 테두리는 미완의 표시다', () => {
     const empty = openingTag('components/NoStoreYet.tsx');
     expect(empty, 'NoStoreYet 의 여는 태그를 못 찾았다').toContain('pending-wiring');
     expect(empty, '정상 빈 상태가 미완 표시를 단다').not.toContain('data-pending');
-
-    // 🔒 양성 대조 — 같은 방식으로 뽑았을 때 미완 쪽에는 **있어야** 한다.
-    expect(openingTag('components/PendingWiring.tsx'), '미완 쪽에 표시가 없다').toContain(
-      'data-pending',
-    );
   });
 });

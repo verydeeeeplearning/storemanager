@@ -9,9 +9,10 @@ import type { ReactNode } from 'react';
  *    있게 되는지가 화면마다 다르기 때문이다. 그래서 **머리 문장만** 여기서 소유하고
  *    다음 줄은 각 화면이 준다.
  *
- * 🔒 **점선이 아니다.** 점선(`data-pending`)은 *"이 기능은 아직 만들지 않았다"* 는 뜻이고,
+ * 🔒 **점선이 아니다.** 점선(`data-pending`)은 *"이 기능은 아직 만들지 않았다"* 는 뜻이었고,
  *    이 화면은 만들어져 있다 — 볼 것이 아직 없을 뿐이다. 둘을 같은 생김새로 만들면
- *    어느 쪽이든 거짓말이 된다(`PendingWiring` 의 머리말 참조).
+ *    어느 쪽이든 거짓말이 된다. 점선을 달던 `PendingWiring` 은 2026-10-08 PLAN_70 D-36 에서
+ *    지웠고, 지금 제품에는 점선이 없다.
  */
 
 export function NoStoreYet({ children }: { children: ReactNode }) {

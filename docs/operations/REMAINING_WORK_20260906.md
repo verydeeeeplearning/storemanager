@@ -573,6 +573,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 남은 것: 직원 근무표 화면은 관련 공석을 보여 주지만 지원·철회 버튼이 없고, 더보기 화면이 그 사실을 PendingWiring 으로 정직하게 표시한다. 백엔드에 /v1/vacancies/{id}/responses/me 계약이 있으나 BFF 의 vacancies 라우트는 POST 를 detect 하나만 받고 나머지는 404 로 돌려보낸다. 응답 가능 여부와 질문 갈래가 별도 계약이라 반쪽으로 열면 누를 때마다 실패하는 버튼이 되므로, 계약 확인과 화면·BFF 배선을 함께 해야 한다.
   - 근거: web/lib/staff-nav.ts:86-93 `staffPending` 의 '공석 지원 · 철회' 항목과 사유("그 엔드포인트는 있으나(`/v1/vacancies/{id}/responses/me`) 응답 가능 여부·질문 갈래가 별도 계약이라 반쪽으로 열면 누를 때마다 실패하는 버튼이 된다"). web/app/api/vacancies/[[...operation]]/route.ts:21-27 POST 는 `detect` 만 처리하고 그 외는 `vacancy_route_not_found` 404. web/app/work/more/page.tsx:51-66 이 그 목록을 PendingWiring 으로 그린다.
   - 검증자 정정: 오히려 축소 보고다. 백엔드의 직원 자기응답 계약은 하나가 아니라 **넷**이다 — `GET /v1/vacancies/{id}/me`(자기 응답 상태), `POST /v1/vacancies/{id}/responses/me`, `POST /v1/vacancies/{id}/withdrawals/me`, `POST /v1/vacancies/{id}/objections/me`. BFF 는 이 넷 중 **하나도** 도달하지 못한다: GET 핸들러는 경로 조각 0개(목록)와 1개(상세)만 처리하므로 2조각인 `/{id}/me` 도 404 로 떨어지고, POST 는 `detect` 만 받는다. 따라서 남은 일은 '지원·철회 배선' 이 아니라 '자기응답 계약 4종의 BFF 라우팅 설계' 다.
+  - 처리(2026-10-08 PLAN_70 Phase 3 D-36): 위 '남은 것'과 '근거'는 조사 시점(2026-09-06)의 값이다. 이후 자기응답 계약 4종이 BFF `web/app/api/vacancies/[[...operation]]/route.ts` 에 연결되었고(GET `/{id}/me`, POST `responses`·`withdrawals`·`objections`), 직원 화면 `/work/vacancies/[vacancyId]` 가 있으며, 근무표가 그 화면으로 들어가는 링크를 제공한다. 더보기 화면의 '준비 중' 절과 `staffPending`, `PendingWiring` 컴포넌트는 삭제했다. 이 항목의 체크박스는 PLAN_70 소유자가 확인한 뒤 바꾼다.
 
 ### 미배선 구현 · 13건 (차단 1)
 

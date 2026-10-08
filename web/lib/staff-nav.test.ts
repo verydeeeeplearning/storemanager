@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { staffMoreLinks, staffNav, staffPending } from './staff-nav';
+import { staffMoreLinks, staffNav } from './staff-nav';
 import { primaryNav } from './nav';
 import { surfaces } from './surfaces';
 
@@ -81,24 +81,59 @@ describe('직원 셸 항해', () => {
     }
   });
 
-  it('🔒 아직 못 만든 것은 링크가 아니라 사유로 그린다', () => {
-    // 🔴 **2026-08-17: 이 검사가 가리키는 공백이 바뀌었다.** 예전에는 `근무표` 자체가
-    //    없어서 `/work/schedule` 이 링크가 아님을 고정했다. `GET /v1/schedules/me` 가
-    //    생겨 화면이 열렸으므로 그 핀은 **거짓이 됐고 실제로 빨개졌다** — 등재해 둔 공백이
-    //    채워질 때 갱신을 강제하는 것이 이 패턴의 목적이다.
-    //
-    //    남은 공백은 **공석 지원·철회**다. 엔드포인트는 있으나
-    //    (`/v1/vacancies/{id}/responses/me`) 응답 가능 여부·질문 갈래가 별도 계약이라
-    //    반쪽으로 열면 누를 때마다 실패하는 버튼이 된다.
-    expect(staffPending.some((item) => item.label.includes('공석'))).toBe(true);
-    for (const item of staffPending) expect(item.reason.length).toBeGreaterThan(10);
+  /**
+   * 코드에서 주석을 뺀다. 설명 문장이 검사 대상 행세를 하지 않게 하기 위해서다.
+   */
+  const codeOf = (source: string) =>
+    source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+  /** '준비 중' 이라 적은 코드 줄 가운데 이미 만들어진 기능의 이름을 담은 줄. */
+  const claimsBuiltFeatureIsNotBuilt = (code: string, names: readonly string[]) =>
+    code.split('\n').filter((line) => line.includes('준비 중') && names.some((n) => line.includes(n)));
+
+  // 이미 만들어진 직원 기능의 이름. 링크로 있는 것과, 공석 응답 화면이 하는 일이다.
+  const BUILT_FEATURE_NAMES = [...staffMoreLinks.map((link) => link.label), '공석 지원', '지원·철회'];
+
+  it('🔒 "준비 중" 이라고 적힌 문구가 이미 만들어진 기능을 가리키지 않는다', () => {
+    // 🔴 2026-10-08 (PLAN_70 D-36): 공석 지원·철회는 이미 열려 있었는데(`/work/vacancies/[vacancyId]`
+    //    화면과 BFF 응답·철회·이의 3종) 더보기 화면이 "준비 중" 이라고 적고 있었다. 예전
+    //    시험은 그 목록에 '공석' 항목이 **있어야** 통과했으므로, 공백이 채워진 뒤에도 초록이었다.
+    //    그래서 이 시험은 목록의 존재가 아니라 **문구가 가리키는 대상**이 실재하는지를 본다.
+    for (const rel of ['lib/staff-nav.ts', 'app/work/more/page.tsx']) {
+      const code = codeOf(readFileSync(join(process.cwd(), rel), 'utf8'));
+      expect(
+        claimsBuiltFeatureIsNotBuilt(code, BUILT_FEATURE_NAMES),
+        `${rel}: 이미 만들어진 기능을 "준비 중" 이라고 적었다`,
+      ).toEqual([]);
+    }
   });
 
-  it('🔒 `staffPending` 의 항목은 링크로도 존재하지 않는다 — 둘 다면 모순이다', () => {
-    // 사유로 "준비 중" 이라 적어 놓고 링크도 있으면, 사용자는 둘 중 하나를 믿는다.
-    const labels = new Set([...staffNav, ...staffMoreLinks].map((item) => item.label));
-    for (const pending of staffPending) {
-      expect(labels.has(pending.label), `${pending.label}: 링크이자 준비중이다`).toBe(false);
+  it('🔒 위 검사가 공허하지 않다 — 거짓 문구는 잡고 참인 문구는 놓아 준다 (대조)', () => {
+    const lie = "reason: '지원·철회 기능은 준비 중입니다. 지금은 점주에게 알려 주세요.',";
+    expect(claimsBuiltFeatureIsNotBuilt(lie, BUILT_FEATURE_NAMES)).toHaveLength(1);
+    // 만들지 않은 기능을 "준비 중" 이라 적는 것은 거짓이 아니다.
+    expect(claimsBuiltFeatureIsNotBuilt("what=\"아직 준비 중\"", BUILT_FEATURE_NAMES)).toEqual([]);
+    // 주석 속 설명은 검사 대상이 아니다.
+    expect(codeOf("// 지원·철회는 준비 중이었다\nconst a = 1;")).not.toContain('준비 중');
+  });
+
+  it('공석 지원·철회는 실재한다 — 더보기에서 "준비 중" 으로 적지 않는 이유', () => {
+    // 특성화 시험이다(이미 초록이어야 한다). 이 파일들이 사라지면 위 검사의 전제가 깨진다.
+    const root = process.cwd();
+    for (const rel of [
+      'app/work/vacancies/[vacancyId]/page.tsx',
+      'app/api/vacancies/[[...operation]]/route.ts',
+      'components/StaffAvailabilityReply.tsx',
+    ]) {
+      expect(existsSync(join(root, rel)), `${rel}: 공석 응답 흐름의 파일이 없다`).toBe(true);
     }
+    const bff = readFileSync(join(root, 'app/api/vacancies/[[...operation]]/route.ts'), 'utf8');
+    for (const operation of ['responses', 'withdrawals', 'objections']) {
+      expect(bff, `BFF 에 ${operation} 가 없다`).toContain(operation);
+    }
+    // 근무표에서 이 화면으로 들어가는 길이 있다.
+    expect(readFileSync(join(root, 'components/StaffSchedule.tsx'), 'utf8')).toContain(
+      '/work/vacancies/',
+    );
   });
 });

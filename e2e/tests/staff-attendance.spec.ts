@@ -95,13 +95,12 @@ test('직원 셸에서 세 화면을 오갈 수 있다 [F3a]', async ({ page, se
   await expect(page.getByRole('heading', { name: '내 계정 · 소속' })).toBeVisible();
 });
 
-test('🔒 아직 없는 기능을 숨기지 않고 사유를 말한다 [F3a]', async ({ page, seedTo }) => {
-  // 숨기면 직원은 "이 앱에 없는 기능" 으로 이해하고 근무표를 종이·단톡방에서 계속 찾는다.
-  //
-  // ⚠️ 2026-08-18: 예전에는 **근무표**가 그 예시였다. 2026-08-17 에 `GET /v1/schedules/me`
-  //    라는 좁은 창을 내면서 근무표는 "준비 중" 에서 **링크로 승격**됐고, 이 테스트는 그
-  //    이전 상태를 고정한 채 남아 있었다. 규칙은 그대로 두고 **대상만** 현재 남은 것으로
-  //    옮긴다 — 규칙이 사라지면 다음에 못 만든 기능이 조용히 숨겨진다.
+test('🔒 더보기에 "준비 중" 목록이 없고 만든 화면은 링크로 닿는다 [F3a]', async ({ page, seedTo }) => {
+  // ⚠️ 2026-10-08 (PLAN_70 D-36): 예전에는 공석 지원·철회를 "준비 중" 으로 적고 있었다. 그 기능은
+  //    이미 열려 있었으므로(`/work/vacancies/[vacancyId]` 와 BFF 응답·철회·이의) 직원에게 거짓을
+  //    말하는 화면이었다. 이 시험은 그 거짓이 돌아오지 않는 것과, 만든 화면이 링크로 닿는 것을 본다.
+  //    공석 응답 흐름은 시드 `staff-clock-idle` 에 공석이 없어 e2e 에서 열지 않고, vitest 가 맡는다
+  //    (`app/work/vacancies/[vacancyId]/page.test.tsx`, `components/StaffAvailabilityReply*.test.tsx`).
   await asStaff(page);
   await seedTo('staff-clock-idle');
   await page.goto('/work/more');
@@ -109,10 +108,9 @@ test('🔒 아직 없는 기능을 숨기지 않고 사유를 말한다 [F3a]', 
   // 승격된 것은 눌러 갈 수 있어야 한다(사유 문구로 남아 있으면 안 된다).
   await expect(page.getByRole('link', { name: '근무표' })).toBeVisible();
 
-  // 아직 못 만든 것은 **이름과 사유**가 함께 보인다.
-  await expect(page.getByRole('heading', { name: '아직 준비 중' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '공석 지원 · 철회' })).toBeVisible();
-  await expect(page.getByText(/지원·철회 기능은 준비 중입니다/)).toBeVisible();
+  // 이미 만든 기능을 "준비 중" 이라고 적지 않는다.
+  await expect(page.getByRole('heading', { name: '아직 준비 중' })).toHaveCount(0);
+  await expect(page.getByText(/준비 중/)).toHaveCount(0);
 });
 
 test('내 계정에 소속 매장과 합류일이 보인다 [F3c]', async ({ page, seedTo }) => {

@@ -188,6 +188,8 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 별도 계약이라, 반쪽으로 열면 누를 때마다 실패하는 버튼이 된다 —
 `staff-nav.staffPending` 에 사유로 남겼고 센서가 "링크이자 준비중" 모순을 막는다.
 
+> **2026-10-08 PLAN_70 개정.** 지원·철회는 이후 `/work/vacancies/[vacancyId]` 화면과 BFF 의 `/api/vacancies/{id}/(me|responses|withdrawals|objections)` 로 열렸다. `staffPending` 과 더보기 화면의 '준비 중' 절은 삭제했다.
+
 <details><summary>당시 진단 (기록)</summary>
 
 🔴 **`F3` 은 착수할 수 없다 (2026-08-17 정정).** 스케줄 **읽기** 5종
@@ -658,6 +660,8 @@ BFF(`manager-bff.ts`)는 upstream 상태를 그대로 흘리지 않고 **재시�
 **구현** `lib/staff-nav.ts`(목적지 단일 출처) + `StaffShell` 하단 탭 3개. 센서
 `lib/staff-nav.test.ts` 가 ①라우트 실재 ②**그 화면인지**(제목 문자열) ③점주 표면·구
 `[surface]` 키로 나가지 않는지를 본다. 근무표는 링크가 아니라 **`staffPending` 사유**로 그린다.
+
+> **2026-10-08 PLAN_70 개정.** 근무표는 2026-08-17 에 링크로 승격되었고, 위 `staffPending` 은 삭제했다. 공석 지원·철회는 `/work/vacancies/[vacancyId]` 화면이 맡는다.
 
 ### 7.3 `F3c` 내 계정·소속 (직원) — ✅ *(2026-08-17 · `/work/account`)*
 

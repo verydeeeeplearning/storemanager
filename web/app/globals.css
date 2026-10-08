@@ -1076,15 +1076,15 @@ input[type="checkbox"], input[type="radio"] {
      60여 곳이 이것을 쓴다. 그런데 `border: 1px dashed` 라, 제품 전체가 미완성
      와이어프레임처럼 보였다 — 사용자가 *"디자인이 이상하다"* 고 말한 지점 중 하나다.
 
-  🔒 **점선은 남긴다. 다만 진짜 미완에만.** `PendingWiring` 이 `data-pending` 을 달고,
-     그 자리만 점선으로 구별된다. 둘을 같은 모양으로 만들면 반대 방향으로 똑같이
-     거짓말을 한다. `lib/design-tokens.test.ts` 가 양쪽을 고정한다.
+  🔒 **점선은 쓰지 않는다.** 점선은 *"이 기능은 아직 만들지 않았다"* 를 뜻했고, 그 표시를
+     달던 `PendingWiring` 은 2026-10-08 PLAN_70 D-36 에서 지웠다(사용처가 직원 더보기 한 곳뿐이었고
+     그 목록이 이미 열린 기능을 "준비 중" 이라고 적고 있었다). `lib/design-tokens.test.ts` 가
+     이 패널이 실선임을 고정한다.
 
   ⚠️ 클래스명은 그대로 둔다 — 60여 파일을 한 번에 고치는 것은 이 계획의 위험을 키운다.
      바꾼 것은 **이름이 아니라 생김새**다.
 */
 .pending-wiring { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
-.pending-wiring[data-pending='true'] { border-style: dashed; background: transparent; }
 .pending-wiring-what { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .pending-wiring-owner { margin: 6px 0 0; color: var(--sub); font-size: var(--t-caption); }
 /* 🔴 되돌아가기 링크가 **34.7×14** 였다(`← 매장`·`← 목록`·`← 알림함`, 리뷰 D-06).
