@@ -60,6 +60,10 @@ class _Graph:
         self.values = values or {}
         self._ran = False
 
+    def get_graph(self) -> Any:
+        """조각 크기(`piece_recursion_limit`)를 정하려고 운영 driver 가 노드 이름을 읽는다."""
+        return type("G", (), {"nodes": {"model": None, "tools": None}})()
+
     def get_state(self, _config: dict) -> Any:
         return type(
             "S",
@@ -118,6 +122,10 @@ def _ctx(*, workflow: WorkflowBinding | None, capability: str = "mon03") -> RunC
         policy=make_policy(provider_allowlist=("deepseek",)),
         control=RuntimeControlKnobs(
             max_turns=4,
+            # 폭주 제동 값(PLAN_70 4.15). 정책 공급자의 기본값과 같다. 0 이면 운영 driver 가
+            # 제동 없이 구동하지 않으므로 조립이 실패한다(test/builders.py 와 같은 값).
+            max_no_progress_turns=20,
+            max_repeated_tool_calls=30,
             token_budget=TokenBudget(
                 max_input_tokens=100_000, max_output_tokens=10_000, max_cost_krw=1_000
             ),
