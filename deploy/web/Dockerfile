@@ -20,6 +20,8 @@
 #   docker build --file deploy/web/Dockerfile \
 #     --build-arg NEXT_PUBLIC_SUPABASE_URL=... \
 #     --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=... \
+#     --build-arg NEXT_PUBLIC_TOSS_CLIENT_KEY=test_ck_... \
+#     --build-arg NEXT_PUBLIC_OAUTH_PROVIDERS=kakao \
 #     --tag store-os-web:dev .
 
 FROM node:22-bookworm-slim@sha256:d649c27dae7ba0137b3cef5dd75baa422c08dc3d9e3fc0c23dfb172dc3cc6436 AS base
@@ -42,9 +44,13 @@ ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 # 토스페이먼츠 클라이언트 키(`live_ck_…`). 결제 패널의 "카드 등록하기" 가 이 값으로 결제창을 연다.
 ARG NEXT_PUBLIC_TOSS_CLIENT_KEY
+# 로그인 화면에 그릴 OAuth provider 목록(쉼표 구분, 예: kakao). 비면 버튼이 0개이고 매직링크는 기존
+# 사용자 전용이라 신규 점주의 가입 경로가 0개다(PLAN_70 D-38). 값 모양은 web-deploy.yml 이 거른다.
+ARG NEXT_PUBLIC_OAUTH_PROVIDERS
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
     NEXT_PUBLIC_TOSS_CLIENT_KEY=$NEXT_PUBLIC_TOSS_CLIENT_KEY \
+    NEXT_PUBLIC_OAUTH_PROVIDERS=$NEXT_PUBLIC_OAUTH_PROVIDERS \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /repo/node_modules /repo/node_modules
 COPY --from=deps /repo/web/node_modules /repo/web/node_modules
@@ -58,6 +64,9 @@ RUN test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
 # 비면 결제 패널이 영원히 "준비 중" 인 이미지가 나온다 — 여기서 멈춘다.
 RUN test -n "$NEXT_PUBLIC_TOSS_CLIENT_KEY" \
     || (echo "NEXT_PUBLIC_TOSS_CLIENT_KEY build-arg is required" >&2; exit 1)
+# 비면 로그인 화면에 OAuth 버튼이 없는 이미지가 나온다 - 여기서 멈춘다.
+RUN test -n "$NEXT_PUBLIC_OAUTH_PROVIDERS" \
+    || (echo "NEXT_PUBLIC_OAUTH_PROVIDERS build-arg is required" >&2; exit 1)
 RUN pnpm --filter @store-os/web build
 
 # ── runtime ──────────────────────────────────────────────────────────────────

@@ -58,6 +58,11 @@ UNDERIVABLE: dict[str, str] = {
         "개발자센터에서 발급된다(B1 결정 2026-09-04). 시크릿 키(`live_sk_…`)는 여기가 아니라 "
         "Secret Manager `payment-gateway-api-key` 에 넣는다."
     ),
+    "NEXT_PUBLIC_OAUTH_PROVIDERS": (
+        "로그인 화면에 그릴 OAuth provider 목록(예: `kakao`)이다. 콘솔에서 켠 provider 를 사람이 "
+        "정하므로 Terraform 이 만들 수 없다. 🔴 Supabase 콘솔에서 provider 를 켜고 카카오 콜백 "
+        "주소를 등록한 **뒤에** 등록한다. 먼저 등록하면 버튼은 보이는데 눌렀을 때 실패한다."
+    ),
     "LANGFUSE_OTLP_ENDPOINT": (
         "self-host Langfuse 가 아직 배포되지 않았다. 배포 뒤 그 URL 을 넣는다."
     ),

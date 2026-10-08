@@ -53,6 +53,11 @@ jobs:
       # 🔒 토스페이먼츠 **클라이언트 키**(`live_ck_…`)만. 시크릿 키(`sk`)는 백엔드 Secret Manager
       #    (`payment-gateway-api-key`)에 있고 여기 오면 안 된다 — 아래 검증이 모양으로 거른다.
       NEXT_PUBLIC_TOSS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_TOSS_CLIENT_KEY }}
+      # 로그인 화면에 그릴 OAuth provider 목록(쉼표 구분, 예: kakao). 비면 OAuth 버튼이 0개이고
+      # 매직링크는 기존 사용자 전용이라 신규 점주의 가입 경로가 0개다(PLAN_70 D-38).
+      # ⚠️ 이 변수는 Supabase 콘솔에서 provider 를 켜고 카카오 콜백 주소를 등록한 **뒤에** 등록한다.
+      #    먼저 등록하면 버튼은 보이는데 눌렀을 때 실패한다.
+      NEXT_PUBLIC_OAUTH_PROVIDERS: ${{ vars.NEXT_PUBLIC_OAUTH_PROVIDERS }}
       CANDIDATE_REVISION_SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
       CANDIDATE_TAG: candidate-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -70,6 +75,7 @@ jobs:
             PROJECT_ID REGION WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT \
             WEB_RUNTIME_SERVICE_ACCOUNT ARTIFACT_REPOSITORY WEB_SERVICE \
             STOREOS_API_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            NEXT_PUBLIC_OAUTH_PROVIDERS \
             NEXT_PUBLIC_TOSS_CLIENT_KEY
           do
             if [ -z "${!name:-}" ]; then
@@ -83,6 +89,22 @@ jobs:
               exit 1
               ;;
           esac
+          # 🔒 OAuth provider 목록은 앱이 버튼으로 **시작할 수 있는** 이름(kakao·google·apple)을
+          #    하나 이상 담아야 한다. 알 수 없는 이름은 번들에서 조용히 버려지고, naver 는 시작 경로가
+          #    없어 적어도 버튼이 생기지 않는다. naver 만 적으면 가입 경로 0개의 이미지가 된다
+          #    (`web/lib/oauth-providers.ts` 의 `startableProviders` 와 같은 규칙이다).
+          oauth_startable=
+          IFS=',' read -ra oauth_providers <<< "${NEXT_PUBLIC_OAUTH_PROVIDERS}"
+          for provider in "${oauth_providers[@]}"; do
+            provider="${provider//[[:space:]]/}"
+            case "${provider,,}" in
+              kakao|google|apple) oauth_startable=1 ;;
+            esac
+          done
+          if [ -z "${oauth_startable}" ]; then
+            echo "NEXT_PUBLIC_OAUTH_PROVIDERS must list at least one startable provider (kakao, google, apple)" >&2
+            exit 1
+          fi
           # 🔒 토스 키는 **클라이언트 키**(`live_ck_`/`test_ck_`)만 번들에 들어간다. 시크릿 키가
           #    여기 오면 결제 권한이 브라우저로 나간다. 위젯 키(`gck`)는 자동결제 결제창을 못 연다.
           case "${NEXT_PUBLIC_TOSS_CLIENT_KEY}" in
@@ -198,6 +220,7 @@ jobs:
             --build-arg "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}" \
             --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" \
             --build-arg "NEXT_PUBLIC_TOSS_CLIENT_KEY=${NEXT_PUBLIC_TOSS_CLIENT_KEY}" \
+            --build-arg "NEXT_PUBLIC_OAUTH_PROVIDERS=${NEXT_PUBLIC_OAUTH_PROVIDERS}" \
             --tag "${image}:${GITHUB_SHA}" .
           echo "tag=${image}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           echo "repository=$image" >> "$GITHUB_OUTPUT"
