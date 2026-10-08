@@ -2783,6 +2783,7 @@ def build_tick_runtime(
     approval_sweeper: Any | None = None,
     aggregate_saga_worker: Any | None = None,
     incident_signal_worker: Any | None = None,
+    grant_deadline_worker: Any | None = None,
     model_gateway: Any | None = None,
     manager_messages: ManagerMessageRuntime | None = None,
 ) -> Callable[[], dict[str, object]] | None:
@@ -2880,6 +2881,13 @@ def build_tick_runtime(
             )
 
             signal_runtime = PostgresIncidentSignalWorker(app_factory)
+    # PLAN_70 Phase 3 D-03: 주입된 driver 가 없는 운영 모양은 하루 1회 마감 점검기를 만든다.
+    # 앱 안 알림만 만들고 외부 채널은 쓰지 않으므로 별도 환경 변수 스위치를 두지 않는다.
+    deadline_runtime = grant_deadline_worker
+    if deadline_runtime is None and drive is None:
+        from src.infrastructure.runtime.grant_deadline_sweep import PostgresGrantDeadlineSweeper
+
+        deadline_runtime = PostgresGrantDeadlineSweeper(app_factory)
     # `drive is None`은 "주입된 driver가 없다" = **실 production 배선을 여기서 만든다**는
     # 플래그다. 에이전트 driver를 `drive`에 바로 넣으면 아래 배선(dispatcher·스위퍼·prod
     # 게이트)이 통째로 건너뛰어진다 — 그래서 별도 변수에 담고 호출 지점에서만 고른다.
@@ -3094,6 +3102,10 @@ def build_tick_runtime(
         incident_signals_deduplicated = 0
         incident_signal_observations = 0
         incident_signal_errors: list[str] = []
+        grant_deadline_swept = 0
+        grant_deadline_alerts = 0
+        grant_deadline_deduplicated = 0
+        grant_deadline_errors: list[str] = []
         manager_message_outcomes: list[list[str]] = []
         manager_message_errors: list[list[str]] = []
         manager_wakeup_outcomes: list[list[str]] = []
@@ -3193,6 +3205,7 @@ def build_tick_runtime(
             nonlocal outer_deadline_exhausted
             nonlocal incident_signals_scanned, incidents_created
             nonlocal incident_signals_deduplicated, incident_signal_observations
+            nonlocal grant_deadline_swept, grant_deadline_alerts, grant_deadline_deduplicated
             # 유지보수 스윕 3종의 조율은 tick_maintenance가 소유한다(진단 #22).
             run_maintenance_sweeps(
                 tid,
@@ -3202,6 +3215,19 @@ def build_tick_runtime(
                 totals=sweeps,
                 error_sink=errors,
             )
+            # PLAN_70 Phase 3 D-03: 하루 1회 마감 점검. run 구동 결과와 무관하게 돈다(알림은 run 이
+            # 아니라 공고 마감일이 만든다). 한 테넌트의 실패가 나머지 테넌트를 막지 않는다.
+            if deadline_runtime is not None:
+                try:
+                    deadline_result = deadline_runtime.sweep_tenant(tid)
+                    if deadline_result.skipped_reason is None:
+                        grant_deadline_swept += 1
+                        grant_deadline_alerts += int(deadline_result.alerts)
+                        grant_deadline_deduplicated += int(deadline_result.deduplicated)
+                except Exception as exc:
+                    _log.warning("grant deadline sweep failed %s: %s", tid, exception_origin(exc))
+                    grant_deadline_errors.append(tid)
+                    errors.append(f"grant-deadline:{tid}")
             # 미배선은 버그가 아니라 상태다 — `None`을 그대로 넘기면 claim된 run이
             # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
             tenant_driver = drive or agent_driver or parts._unconfigured_agent_driver
@@ -3449,6 +3475,11 @@ def build_tick_runtime(
             "incident_signals_deduplicated": incident_signals_deduplicated,
             "incident_signal_observations": incident_signal_observations,
             "incident_signal_errors": incident_signal_errors,
+            "grant_deadline_configured": deadline_runtime is not None,
+            "grant_deadline_swept_tenants": grant_deadline_swept,
+            "grant_deadline_alerts": grant_deadline_alerts,
+            "grant_deadline_alerts_deduplicated": grant_deadline_deduplicated,
+            "grant_deadline_errors": grant_deadline_errors,
             "manager_messages_configured": manager_messages is not None,
             "manager_message_outcomes": manager_message_outcomes,
             "manager_message_errors": manager_message_errors,

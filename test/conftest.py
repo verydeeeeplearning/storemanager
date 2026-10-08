@@ -47,6 +47,9 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    # PLAN_70 Phase 3 D-03 (0179): 마감 점검 기록은 알림 행과 매장에 기대므로 가장 먼저 비운다.
+    "grant_deadline_alerts",
+    "grant_deadline_sweeps",
     # PLAN68 responsibility rounds (0172): each round names its parent, child Case and wakeups.
     "agent_responsibility_rounds",
     # PLAN68 K08-B/C (0155/0156): dependent ledgers precede private families/Cases.

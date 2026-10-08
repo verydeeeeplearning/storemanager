@@ -726,6 +726,9 @@ def test_build_tick_runtime_in_the_production_shape_skips_golden_and_says_why(
     assert report["golden_eval_outcomes"] == []
     assert report["golden_eval_errors"] == []
     assert [error for error in report["errors"] if str(error).startswith("golden:")] == []
+    # PLAN_70 D-03: 주입된 driver 가 없는 운영 모양은 마감 점검기를 스스로 만들고 오류 없이 돈다.
+    assert report["grant_deadline_configured"] is True
+    assert report["grant_deadline_errors"] == []
 
 
 def test_build_tick_runtime_with_an_injected_factory_reports_no_skip_reason(

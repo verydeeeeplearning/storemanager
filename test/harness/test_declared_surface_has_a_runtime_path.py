@@ -68,7 +68,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
         "있어 노무사 Ed25519 서명 검토를 통과해야 열린다. 형제인 `run_payroll` 은 같은 "
         "목록에 있으면서 이미 배선돼 있으므로, 표면이 없는 것이 아니라 이 판정만 잠겨 있다"
     ),
-    # ── ④ 소비자가 정해지지 않았다 (1건) ──────────────────────────────────────────
+    # ── ④ 소비자가 정해지지 않았다 (0건; 2026-10-08 PLAN_70 Phase 3 D-03 후) ──────
     #    도메인 로직은 있는데 그것을 **언제 누가 부르는가**가 제품에서 정해지지 않았다.
     #    주기 Job 인지 라우트인지 에이전트 도구인지가 갈래이고, 그 선택이 인가 경계를 바꾼다.
     #
@@ -77,9 +77,10 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #       소비하는 곳을 읽었다. 이름 유사도로는 안 걸린다 - `ingest_sales` 와
     #       `ingest_pos_webhook` 은 명사가 다르다.
     #
-    #       ✅ 확인 결과 제자리인 하나(라우터가 **다른 일**을 한다):
-    #          `notify_deadline`  - `api/grants.py` 는 `days_to_deadline` 을 **표시**하고,
-    #                               이 use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다.
+    #       ✅ `notify_deadline` 은 여기서 지웠다(2026-10-08 PLAN_70 Phase 3 D-03). 소비자는
+    #          `runtime/grant_deadline_sweep.py` 의 점검기이고, `/tick` 이 하루 1회 부른다.
+    #          (`api/grants.py` 는 `days_to_deadline` 을 **표시**하고, 이 use case 는 D-7/D-3
+    #          앱 안 알림을 **만든다**. 둘은 다른 일이다.)
     #
     #       ✅ 남은 넷도 후보 라우터를 열어 확인했다(제자리):
     #          `flag_revised_standards` - 이 제자리 판정은 2026-10-08 PLAN_70 Phase 3 에서 철회했다.
@@ -89,7 +90,6 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #           `improve_scheduling` 은 PLAN_70 Phase 2 에서 지웠다.
     #           `src/infrastructure/runtime/` 에 `automation_scheduler`·`tick` 은 있지만
     #           **Learn 루프를 도는 것은 없었다.**)
-    "notify_deadline": "마감 통지. 알림 주기 Job 소유 미정",
 }
 """`src/` 안의 어떤 파일도 import 하지 않는 use case 모듈 → **왜 안 불리는가** (실측 2026-09-05).
 
@@ -103,7 +103,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
    ① 제품 API 가 같은 판정을 이미 한다(1) - 배선은 **도는 경로를 갈아 끼우는 것**이다
    ② 제품 표면이 없다(0) - 배선이 아니라 **기능 신설**이다. 항목은 PLAN_70 Phase 2 에서 모두 지웠다
    ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
-   ④ 소비자가 미정이다(1) - 주기 Job·라우트·에이전트 도구 중 무엇이 부를지가 제품 판정이다
+   ④ 소비자가 미정이다(0) - 마지막 항목 `notify_deadline` 은 D-03 에서 `/tick` 점검기로 배선했다
 
    ⚠️ 어느 것도 *"부를 곳을 하나 더하면 되는 일"* 이 아니다. 특히 ①을 그대로 배선하면
       기능이 **줄어든다** - 동료 기준선 같은 것이 새 경로에는 없다.
@@ -543,7 +543,7 @@ def test_every_unwired_use_case_says_why_it_is_not_wired() -> None:
     🔴 이 목록이 21개의 **이름만** 들고 있던 동안, 그것은 *"배선하면 되는 일 21건"* 으로
        읽혔다. 2026-09-04 실측 당시에는 넷 다 다른 결정을 요구했다 - 도는 경로를 갈아
        끼우는 것(8), 기능 신설(5), 노무사 서명 대기(1), 소비자 미정(7). 현재는 ①1
-       ②0 ③1 ④1 이다. 사유가 있어야 다음 사람이 **재조사 없이** 판단할 수 있다.
+       ②0 ③1 ④0 이다. 사유가 있어야 다음 사람이 **재조사 없이** 판단할 수 있다.
     """
     thin = sorted(name for name, why in _UNWIRED_USE_CASES.items() if len(why.strip()) < 15)
     assert not thin, f"사유가 비었거나 너무 짧은 등재: {thin}. 왜 지금 배선할 수 없는지 적어라."
@@ -568,8 +568,9 @@ def test_every_reason_cites_something_that_exists() -> None:
        있을 때만 말이 된다. 라우트가 사라지면 그 항목은 *"이미 다른 경로가 한다"* 가
        아니게 되므로 다시 판단해야 한다.
 
-    ⚠️ 이 대조는 *"사유가 옳은가"* 까지는 못 본다. ④묶음(소비자 미정 1건)은 지목할 실물이
-       없어 여기서 아무것도 검사되지 않는다 - 그 하나는 **결정의 부재**가 사유이기 때문이다.
+    ⚠️ 이 대조는 *"사유가 옳은가"* 까지는 못 본다. ④묶음(소비자 미정)은 D-03 에서 비었다.
+       다시 생기면 지목할 실물이 없어 여기서 아무것도 검사되지 않는다 - 그 사유는
+       **결정의 부재**이기 때문이다.
     """
     api_dir = _SRC / "infrastructure" / "api"
     api_source = " ".join(

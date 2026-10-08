@@ -4,17 +4,18 @@ GREEN: 기업마당 수집(전역 적재) → 테넌트 매칭 → 초안(L1) �
 (수령 성공/실패 telemetry → 매칭 개선 '제안' 구간은 PLAN_70 Phase 2 에서 지웠다.)
 """
 
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from src.application.use_cases.ingest_grants import ingest_grants
 from src.application.use_cases.match_and_draft import GrantCandidate, match_and_draft
-from src.application.use_cases.notify_deadline import DeadlineItem, notify_deadlines
+from src.application.use_cases.notify_deadline import DeadlineCandidate, sweep_grant_deadlines
 from src.domain.entities.grant import Grant, TenantProfile
+from src.domain.services.korea_time import KST
 from src.domain.value_objects.driver_data import GrantCatalog
-from src.infrastructure.drivers.notify import InAppNotifyDriver
 
 from test.fakes import FakeTenantScope, InMemoryStateRepository
+from test.support.deadline_store import InMemoryDeadlineStore
 
 pytestmark = [pytest.mark.e2e_loop]
 
@@ -85,14 +86,24 @@ def test_mon03_full_loop():
     assert len(outcome.drafted) == 4
     assert all(r["status"] == "draft" for r in outcome.drafted)
 
-    # Act: 마감 임박(D-3) 알림.
-    sent: list = []
-    notifier = InAppNotifyDriver(deliver=lambda t, m, c: sent.append(m))
-    sweep = notify_deadlines(
-        items=[DeadlineItem(r["external_id"], r["title"], r["apply_end"]) for r in report.rows],
-        target={"id": "admin"},
-        notifier=notifier,
-        today=_TODAY,
-        link="https://ml/grants",
+    # Act: 마감 임박(D-3) 알림 - 하루 1회 점검이 매장 s1 의 후보 4건에 앱 안 알림을 한 번씩 만든다.
+    store = InMemoryDeadlineStore(
+        [
+            DeadlineCandidate(
+                store_id="s1",
+                grant_id=r["external_id"],
+                title=r["title"],
+                apply_end=r["apply_end"],
+                eligibility="pass",
+            )
+            for r in report.rows
+        ]
     )
-    assert len(sweep.notified) == 4  # 전부 D-3
+    now = datetime(2026, 6, 24, 10, 0, tzinfo=KST)
+    sweep = sweep_grant_deadlines(tenant_id=_TENANT, now=now, candidates=store, log=store)
+    assert sweep.alerts == 4  # 전부 D-3
+    assert {alert.days_left for alert in store.alerts} == {3}
+    # 같은 날 점검이 한 번 더 돌아도 알림은 늘지 않는다.
+    again = sweep_grant_deadlines(tenant_id=_TENANT, now=now, candidates=store, log=store)
+    assert again.skipped_reason == "already_swept"
+    assert len(store.alerts) == 4
