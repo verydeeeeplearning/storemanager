@@ -361,10 +361,9 @@ def test_production_driver_wires_a_tenant_scoped_postgres_store(monkeypatch) -> 
         return lambda _c, _s: None
 
     monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer(), gateway=_Gateway())
 
     store_for = captured["store_for"]
     assert callable(store_for)
@@ -389,10 +388,9 @@ def test_production_driver_wires_a_channel_bound_notifier(monkeypatch) -> None:
         return lambda _c, _s: None
 
     monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer(), gateway=_Gateway())
 
     notifier_for = captured["notifier_for"]
     assert callable(notifier_for)
@@ -445,10 +443,9 @@ def test_production_driver_wires_a_gateway_bound_grounding_axis(monkeypatch) -> 
         return lambda _c, _s: None
 
     monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer(), gateway=_Gateway())
 
     grounding = captured["grounding_for"](_ctx())  # type: ignore[operator]
     assert isinstance(grounding, ModelGrounding)
@@ -553,7 +550,6 @@ def test_production_driver_reuses_the_injected_tracer(monkeypatch) -> None:
         return lambda _c, _s: None
 
     monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", _capture)
     monkeypatch.setattr(
         comp.runtime,
@@ -562,7 +558,7 @@ def test_production_driver_reuses_the_injected_tracer(monkeypatch) -> None:
     )
     injected = object()
 
-    comp._build_default_agent_driver(lambda: None, tracer=injected)
+    comp._build_default_agent_driver(lambda: None, tracer=injected, gateway=_Gateway())
 
     assert captured["tracer"] is injected, "주입한 트레이서가 에이전트 경로에 닿지 않는다"
 
@@ -715,9 +711,8 @@ def test_production_driver_supplies_the_approval_resume_acknowledger(monkeypatch
 
     captured = {}
     monkeypatch.setattr(comp.config, "state_db_dsn", lambda: "postgresql://x/y")
-    monkeypatch.setattr(comp.runtime, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp.runtime, "build_agent_tick_driver", lambda **kw: captured.update(kw))
-    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer(), gateway=_Gateway())
     assert isinstance(captured["approval_resume"], PostgresApprovalResumeAcknowledger)
 
 

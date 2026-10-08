@@ -2512,6 +2512,28 @@ WORK_ENGINE_ACTION_TOOL = "notify_in_app"
 없으면 정책이 언제나 DENY 하고 엔진은 *"집행이 없었다"* 로 조용히 지나간다."""
 
 
+def _build_tick_model_gateway(app_factory: Callable[[], Any]) -> object:
+    """`/tick` 에이전트 경로의 모델 게이트웨이 (PLAN_70 Phase 4 · 4.6).
+
+    🔴 종전에는 인자 없는 `build_model_gateway()` 를 불렀다. 인자가 없으면 예산 원장이 프로세스
+    메모리라서 세 가지가 빠졌다. worker 인스턴스가 바뀌면 같은 run 의 누적 사용량이 0부터 다시
+    쌓이고, 테넌트 월 예산(`tenant_policies.monthly_model_budget_krw`)이 집행되지 않고, 모델 호출이
+    `audit_log` 에 남지 않았다.
+
+    고정된 모델로 라우팅하는 `build_runtime_model_gateway` 를 연결한다. 모델별 게이트웨이는 PG
+    원장(`PostgresModelBudgetLedger`)과 감사 sink 를 가진다. 새 예산 단위나 상한 값은 만들지
+    않는다.
+
+    🔒 원장에 닿지 못하면 메모리 원장으로 대체하지 않는다. 대체 경로가 곧 이 함수가 막으려는
+    결함이다. 앱 롤 연결 팩토리를 그대로 쓴다(dossier worker 와 같은 롤이다).
+
+    ⚠️ 이 연결로 바뀌는 것: 감사 쓰기 실패가 운영에서 호출 실패가 된다(`audit_required`).
+    고정 모델이 `DEEPSEEK_REVIEW_MODEL` 과 같은 run 은 모델별 게이트웨이의 review 슬롯이 비어
+    근거 대조가 막힌다(자기검토로 조용히 되돌아가지 않는 방향이다).
+    """
+    return build_runtime_model_gateway(app_factory)
+
+
 def _build_default_agent_driver(
     app_factory: Callable[[], Any],
     *,
@@ -2541,7 +2563,7 @@ def _build_default_agent_driver(
         return None
     if gateway is None:
         try:
-            gateway = build_model_gateway()
+            gateway = _build_tick_model_gateway(app_factory)
         except Exception as exc:  # noqa: BLE001 — 게이트웨이 부재가 tick 전체를 죽이지 않는다
             _log.warning("agent driver unavailable: model gateway (%s)", type(exc).__name__)
             return None
@@ -2907,7 +2929,7 @@ def build_tick_runtime(
         gateway = model_gateway
         if gateway is None:
             try:
-                gateway = build_model_gateway()
+                gateway = _build_tick_model_gateway(app_factory)
             except Exception as exc:  # noqa: BLE001 — 아래 driver 조립이 같은 실패를 기록한다
                 _log.warning("tick model gateway unavailable (%s)", type(exc).__name__)
         if manager_messages is None and gateway is not None:
