@@ -111,8 +111,11 @@ def _contributors() -> dict[str, int]:
 # `test_pii_policy`, `test_trust_boundary` 전체와 `test_jwt_rls` 의 1함수)를 사용자 결정 P2-Q1
 # 절차대로 지웠다. 지운 직후 HEAD 실측은 225파일/963함수다(지우기 전 230/970). 파일 하한은 지운
 # 5개만큼 낮췄고(228 -> 223), 함수 하한은 실측 963이 956 이상이라 바꾸지 않았다.
-_BASELINE_FILE_COUNT: Final = 223
-_BASELINE_TEST_COUNT: Final = 956
+# 2026-10-08 PLAN_70 Phase 4 4.12: `_contributors()` 재실측 237파일/1066함수. 직전 HEAD 실측은
+# 1038함수였고, 하위 에이전트 상속·봉인 시험 28함수(`test_subagent_inheritance.py` 신설 24함수,
+# `test_subagent_authority.py` +4함수)를 더해 10% 표류 한계를 넘겼다. 지운 시험은 없다.
+_BASELINE_FILE_COUNT: Final = 237
+_BASELINE_TEST_COUNT: Final = 1066
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의

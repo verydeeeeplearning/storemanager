@@ -2767,13 +2767,20 @@ def build_agent_subagents(
     ⚠️ 다만 검색이 꺼진 채로도 판정은 돌아간다 — `external_notice`가 BEST_EFFORT이고
     수집 멈춤 표시(6.2c)가 빈 결과의 의미를 말해주므로, 없음을 단정하지는 않는다.
     """
+    from src.infrastructure.agents.apps import inherited_subagent_middleware
     from src.infrastructure.agents.config.settings import Settings
     from src.infrastructure.agents.external.tavily_searcher import TavilySearcher
     from src.infrastructure.agents.subagents.analyst import build_analyst
     from src.infrastructure.agents.subagents.searcher import build_searcher
 
     settings = Settings()
-    subagents: list[Any] = [build_analyst(model=model, tools=list(container.retrieval_tools))]
+    # 🔒 `deepagents` 는 부모 `middleware=` 를 이름 있는 하위 에이전트에 상속하지 않는다. 매장 범위,
+    #    실행 확인, 호출 상한, 폭주 제동을 spec 의 `middleware` 에 실어야 하고, 싣지 않은 spec 은
+    #    `assemble_deep_agent` 가 조립을 거부한다(PLAN_70 Phase 4 · 4.12). 부모 목록에서 파생한다.
+    inherited = inherited_subagent_middleware(container)
+    subagents: list[Any] = [
+        build_analyst(model=model, tools=list(container.retrieval_tools), middleware=inherited)
+    ]
     if settings.use_tavily:
         assert settings.tavily_api_key is not None  # use_tavily가 키 유무로 결정한다
         tool, middleware = build_search_axis(
@@ -2783,7 +2790,9 @@ def build_agent_subagents(
             searcher=TavilySearcher(settings.tavily_api_key),
             tracer=tracer,
         )
-        subagents.append(build_searcher(model=model, tools=[tool], middleware=middleware))
+        subagents.append(
+            build_searcher(model=model, tools=[tool], middleware=[*inherited, *middleware])
+        )
     return subagents
 
 

@@ -14,6 +14,7 @@ from deepagents import create_deep_agent
 from langchain_core.tools import BaseTool, tool
 from langgraph.store.memory import InMemoryStore
 from pydantic import ValidationError
+from src.domain.errors import SubagentPolicyError
 from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.schemas import JUDGMENT_SCHEMA
 from src.infrastructure.agents.subagents.analyst import (
@@ -71,10 +72,11 @@ class TestToolExposure:
         spec = analyst_spec()
         assert "execute_something" not in {t.name for t in spec["tools"]}
 
-    def test_passing_an_execution_tool_is_the_callers_choice_not_a_default(self) -> None:
-        # 조립에서 실수로 넘기면 그대로 노출된다 — 그래서 composition root가 목록을 고정한다.
-        spec = analyst_spec(tools=[execute_something])
-        assert {t.name for t in spec["tools"]} == {"execute_something"}
+    def test_an_unregistered_tool_is_refused_by_the_builder(self) -> None:
+        # 예전에는 실수로 넘긴 도구가 그대로 노출됐다. 이제 등록부에 없는 도구는 효과를 알 수 없어
+        # 하위 에이전트에 주지 않는다(PLAN_70 Phase 4 · 4.12, 주 세션 결정 2026-10-08).
+        with pytest.raises(SubagentPolicyError, match="등록부"):
+            analyst_spec(tools=[execute_something])
 
 
 class TestModelSlot:

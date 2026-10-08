@@ -31,7 +31,11 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
 from src.domain.errors import SubagentPolicyError
-from src.infrastructure.agents.apps import build_concierge_agent, build_patrol_agent
+from src.infrastructure.agents.apps import (
+    build_concierge_agent,
+    build_patrol_agent,
+    inherited_subagent_middleware,
+)
 from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
 from src.infrastructure.agents.subagents.analyst import build_analyst
@@ -64,7 +68,12 @@ def _container() -> Any:
 
 
 def _analyst(container: Any, model: Any) -> Any:
-    return build_analyst(model=model, tools=list(container.retrieval_tools))
+    """부모 가드를 싣는 analyst. 싣지 않은 spec 은 조립이 거부한다(PLAN_70 4.12)."""
+    return build_analyst(
+        model=model,
+        tools=list(container.retrieval_tools),
+        middleware=inherited_subagent_middleware(container),
+    )
 
 
 def _gateway_bound_model() -> Any:

@@ -100,15 +100,29 @@ def test_donor_tool_schemas_never_accept_injected_authority() -> None:
 
 @pytest.mark.security
 def test_emit_signal_stays_above_the_subagent_delegation_ceiling() -> None:
-    """🔒 `emit_signal`은 subagent에게 내려가지 않는다 — **두 겹으로** 막힌다.
+    """🔒 `emit_signal`은 subagent에게 내려가지 않는다.
 
-    등재 전에는 이름 기반 차단(`EFFECT_BEARING_TOOLS`) 하나뿐이었다. R2로 등재되면
-    티어 상한(R1)이 두 번째 방어선이 된다. 한쪽을 지우는 실수가 다른 쪽에 걸린다.
+    예전에는 손으로 적은 이름 목록(`EFFECT_BEARING_TOOLS`)이 첫째 방어선이었다. 그 목록은 이제
+    외부 효과 등록부에서 파생된다(PLAN_70 Phase 4.12). `emit_signal` 은 점주에게 가는 앱 안
+    알림이라 효과 종류가 '없음'이므로 파생 목록에 없고, **티어 상한(R1)이 막는다.** 그래서 이
+    시험은 티어가 R2로 남아 있는지와, 봉인이 실제로 거부하는지를 함께 본다. 한쪽을 지우는
+    실수가 다른 쪽에 걸린다.
     """
-    assert "emit_signal" in EFFECT_BEARING_TOOLS, "이름 기반 차단이 사라졌습니다"
+    from src.domain.errors import SubagentPolicyError
+    from src.infrastructure.agents.subagent_authority import seal_subagent
+
+    assert "emit_signal" not in EFFECT_BEARING_TOOLS, (
+        "emit_signal 의 효과 종류가 바뀌었다 - 4.0 결정(받는 사람 기준)을 확인한다"
+    )
     spec = TOOL_SPECS.get("emit_signal")
     assert spec is not None, "emit_signal이 레지스트리에 없어 티어 방어선이 없습니다"
     assert spec.action_risk_tier is ActionRiskTier.R2, (
         "emit_signal이 R1 이하로 내려가면 subagent 위임 상한을 통과합니다 — "
         "외부효과 도구가 자식에게 내려갑니다."
     )
+
+    class _Tool:
+        name = "emit_signal"
+
+    with pytest.raises(SubagentPolicyError, match="emit_signal"):
+        seal_subagent({"name": "x", "tools": [_Tool()]})

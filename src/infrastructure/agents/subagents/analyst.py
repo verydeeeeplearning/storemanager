@@ -13,9 +13,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Final
+from typing import Any, Final
 
 from deepagents import SubAgent
+from langchain.agents.middleware import AgentMiddleware
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
@@ -81,21 +82,27 @@ def build_analyst(
     *,
     model: str | BaseChatModel,
     tools: Sequence[BaseTool],
+    middleware: Sequence[AgentMiddleware[Any, Any]] = (),
 ) -> SubAgent:
     """Analyst subagent 사양.
 
     Args:
         model: analyst 슬롯 모델. 근거 대조(review 슬롯)와 반드시 달라야 한다(설계서 7.1).
         tools: 노출할 툴. 조회 툴만 넘긴다 — 여기 넣은 것이 Analyst가 할 수 있는 전부다.
+        middleware: 부모에게서 물려받을 가드(매장 범위, 실행 확인, 호출 상한). `deepagents` 는
+            부모 middleware 를 하위 에이전트에 상속하지 않으므로 여기 실어야 한다. 값은
+            composition root 가 `apps.inherited_subagent_middleware` 로 정한다. 비워 두면
+            `assemble_deep_agent` 가 조립을 거부한다.
     """
     # 봉인은 조립 지점에서 한다 — 호출자가 기억해야 하는 규칙은 언젠가 잊힌다.
-    return seal_subagent(
+    return seal_subagent(  # type: ignore[return-value]
         {
             "name": ANALYST_NAME,
             "description": ANALYST_DESCRIPTION,
             "system_prompt": ANALYST_PROMPT,
             "tools": list(tools),
+            "middleware": list(middleware),
             "response_format": JUDGMENT_SCHEMA,
             "model": model,
         }
-    )  # type: ignore[return-value]
+    )

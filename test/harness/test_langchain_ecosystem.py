@@ -137,6 +137,9 @@ _REQUIRED_SYMBOLS = {
         "register_harness_profile",
     ),
     "deepagents._models": ("get_model_provider", "get_model_identifier"),
+    # 하위 에이전트 spec 의 자체 `permissions` 가 원장 쓰기 거부를 잃지 않았는지 조립이 판정할 때
+    # deepagents 가 규칙을 평가하는 함수를 그대로 쓴다(`deep_agent_assembly.py`, PLAN_70 4.12).
+    "deepagents.middleware.filesystem": ("FilesystemPermission", "_check_fs_permission"),
     "langgraph.checkpoint.base": ("BaseCheckpointSaver",),
     "langchain_core.messages": ("AIMessage", "BaseMessage"),
     "langchain_core.outputs": ("ChatGeneration", "ChatResult"),

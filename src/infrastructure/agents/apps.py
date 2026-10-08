@@ -44,7 +44,10 @@ from langgraph.graph.state import CompiledStateGraph
 from src.domain.agents.interfaces.executor import ExecutorPort
 from src.infrastructure.agents.config.container import Container
 from src.infrastructure.agents.context import StoreOsContext
-from src.infrastructure.agents.deep_agent_assembly import assemble_deep_agent
+from src.infrastructure.agents.deep_agent_assembly import (
+    PARENT_ONLY_MIDDLEWARE,
+    assemble_deep_agent,
+)
 from src.infrastructure.agents.middleware.guardrails import (
     IdentityOutputGuard,
     ModelCallBudget,
@@ -62,6 +65,21 @@ DEFAULT_MAX_MODEL_CALLS = 400
    폭주 제동이 연결된 것은 PLAN_70 Phase 4 · 4.15부터다. 그 전에는 이 값들을 읽는 코드가 없었다."""
 
 
+SUBAGENT_MAX_MODEL_CALLS = 100
+"""하위 에이전트(analyst, searcher) 한 번의 `task` 호출에서 허용하는 모델 호출 수.
+
+부모 상한(400)보다 작게 둔다. 하위 에이전트는 조회 도구로 읽고 구조화 출력으로 끝나는 짧은
+작업이라 부모만큼 길 이유가 없다. 하위 에이전트는 자기 그래프와 자기 상태를 가져서 부모의
+`ModelCallBudget` 이 세지 못하므로(부모는 자기 `messages` 만 센다), 상한을 따로 두지 않으면
+부모 400회 x 하위 400회까지 열린다. 하위 에이전트가 이 상한에 닿으면 `GuardrailError` 가
+`task` 도구를 지나 부모 `invoke` 까지 올라오고 run 은 한도 초과로 끝난다.
+
+값은 제품 판단이다. 보고서(`p4-recon-subagents.md` 결정 3)는 '부모와 같은 값 또는 더 작은 값'
+이라고만 권고했고, 이 값 100은 부모의 1/4이다. 토큰과 비용의 합산 상한은 게이트웨이의
+durable 예산 원장(4.6)이 맡는다.
+"""
+
+
 def online_middleware(
     container: Container, *, max_model_calls: int = DEFAULT_MAX_MODEL_CALLS
 ) -> list[AgentMiddleware[Any, Any]]:
@@ -73,6 +91,27 @@ def online_middleware(
         *container.online_middleware,
         ModelCallBudget(max_model_calls=max_model_calls),
         IdentityOutputGuard(),
+    ]
+
+
+def inherited_subagent_middleware(
+    container: Container, *, max_model_calls: int = SUBAGENT_MAX_MODEL_CALLS
+) -> list[AgentMiddleware[Any, Any]]:
+    """하위 에이전트 spec 의 `middleware` 에 실을 부모 가드. 부모 목록에서 **파생**한다.
+
+    `deepagents` 는 부모 `middleware=` 를 이름 있는 하위 에이전트에 상속하지 않는다. 그래서
+    부모 목록에서 부모 전용(`PARENT_ONLY_MIDDLEWARE`)을 뺀 나머지를 spec 에 싣는다. 손으로
+    목록을 두 번 적으면 부모에 새 가드가 생길 때 한쪽만 갱신된다.
+
+    `ModelCallBudget` 만 새로 만든다. 하위 에이전트는 자기 그래프에서 호출 수를 세고 상한도
+    따로 가지기 때문이다. 나머지는 상태가 없어 부모와 같은 인스턴스를 공유한다.
+    """
+    return [
+        ModelCallBudget(max_model_calls=min(max_model_calls, parent.max_model_calls))
+        if isinstance(parent, ModelCallBudget)
+        else parent
+        for parent in online_middleware(container)
+        if not isinstance(parent, PARENT_ONLY_MIDDLEWARE)
     ]
 
 

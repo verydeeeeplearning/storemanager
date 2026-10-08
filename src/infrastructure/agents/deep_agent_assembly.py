@@ -22,6 +22,13 @@ PLAN: PLAN_70 Phase 4 (4.2, 4.7) · 설계 §4.11 2번
 3. **호출 자리 하나.** `create_deep_agent` 는 이 모듈의 `assemble_deep_agent` 에서만 부른다
    (`test/harness/test_deep_agent_single_assembly.py` 가 강제한다). Phase 5 의 매니저
    에이전트도 이 함수를 거쳐야 같은 보호를 받는다.
+4. **하위 에이전트 봉인과 상속 검사** (PLAN_70 Phase 4 · 4.12). 이름 있는 하위 에이전트도
+   부모 `middleware=` 를 상속받지 못한다(spec 의 `middleware` 만 받는다). 그래서 조립이 모든
+   spec 에 대해 (a) `seal_subagent` 를 다시 적용하고(도구 권위), (b) 도구 등급이 부모 도구의
+   최고 등급을 넘지 않는지 보고, (c) 부모 middleware 중 부모 전용으로 분류하지 않은 것을 spec 이
+   모두 싣는지 보고, (d) `store_id` 를 받는 도구가 spec 의 매장 범위 대상인지 보고, (e) spec 이
+   자체 `permissions` 를 가지면 원장 쓰기 거부가 남아 있는지 본다. 어느 하나라도 어긋나면 조립을
+   실패시킨다. 봉인을 거치지 않은 spec 은 이 검사를 통과하지 못한다.
 
 ## 키를 모델 객체에서 계산하는 이유
 
@@ -56,13 +63,23 @@ from deepagents import (
     register_harness_profile,
 )
 from deepagents._models import get_model_identifier, get_model_provider
-from langchain.agents.middleware import AgentMiddleware
+from deepagents.middleware.filesystem import _check_fs_permission
+from langchain.agents.middleware import AgentMiddleware, HumanInTheLoopMiddleware
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
 from src.domain.errors import SubagentPolicyError
+from src.infrastructure.agents.middleware.guardrails import ModelCallBudget
+from src.infrastructure.agents.middleware.kernel_tools import KernelToolMiddleware
+from src.infrastructure.agents.middleware.review_gate import ReviewGate
+from src.infrastructure.agents.middleware.tenant_scope import STORE_ID_ARG, TenantScopeMiddleware
+from src.infrastructure.agents.persistence.backend import LEDGER_GLOB
+from src.infrastructure.agents.subagent_authority import (
+    assert_within_parent_authority,
+    seal_subagent,
+)
 
 GENERAL_PURPOSE_SUBAGENT = "general-purpose"
 """deepagents 가 자동으로 붙이는 하위 에이전트의 이름."""
@@ -80,6 +97,27 @@ _registration_lock = threading.Lock()
 
 _ALLOWED_TYPES_MARKER = "the only allowed types are"
 _PROBE_SUBAGENT_NAME = "__storeos_probe_none__"
+
+PARENT_ONLY_MIDDLEWARE: tuple[type[AgentMiddleware[Any, Any]], ...] = (
+    ReviewGate,
+    HumanInTheLoopMiddleware,
+    KernelToolMiddleware,
+)
+"""하위 에이전트가 받지 않는 부모 전용 middleware. **목록에 없는 부모 middleware 는 모두 상속한다.**
+
+- `ReviewGate`: 부모의 `emit_signal` 판정을 게이트한다. 하위 에이전트는 그 도구를 받지 못한다.
+- `HumanInTheLoopMiddleware`: 부모의 집행 도구(`agent_execute`)를 사람 승인 경계로 감싼다.
+  하위 에이전트는 외부 효과 도구를 받지 못한다.
+- `KernelToolMiddleware`: 커널 도구 호출을 정책 게이트웨이로 보낸다. 하위 에이전트에는 커널
+  도구를 주지 않는다. 주더라도 스텁 도구는 이 middleware 없이 실행되면 실패한다(fail-closed).
+
+새 middleware 를 부모에 추가하면 하위 에이전트도 받아야 조립이 통과한다. 하위 에이전트에 필요
+없다고 판단하면 이 목록에 근거와 함께 올린다. 기본이 상속인 것은 새 가드가 하위 에이전트에서
+조용히 빠지는 일을 막기 위해서다(`test_subagent_inheritance.py`).
+"""
+
+_LEDGER_PATH_SAMPLE = LEDGER_GLOB.replace("**", "probe")
+"""원장 쓰기 거부 규칙이 실제로 걸리는지 보려고 쓰는 대표 경로."""
 
 
 def harness_profile_key(model: str | BaseChatModel) -> str:
@@ -160,6 +198,83 @@ def _tools_by_name(graph: CompiledStateGraph[Any, Any, Any]) -> Mapping[str, Any
         ) from exc
 
 
+def assert_subagents_inherit_parent(
+    subagents: Sequence[Mapping[str, Any]],
+    *,
+    parent_tools: Sequence[BaseTool],
+    parent_middleware: Sequence[AgentMiddleware[Any, Any]],
+) -> None:
+    """모든 하위 에이전트 spec 이 봉인을 통과하고 부모의 가드를 싣는지 확인한다.
+
+    `deepagents` 는 부모 `middleware=` 를 이름 있는 하위 에이전트에 상속하지 않으므로,
+    spec 에 실리지 않은 가드는 하위 에이전트에서 조용히 빠진다. 어긋나면 `SubagentPolicyError`.
+    """
+    for spec in subagents:
+        name = str(spec.get("name", "<unnamed>"))
+        seal_subagent(spec)
+        assert_within_parent_authority(spec, parent_tools)
+        _assert_carries_parent_guards(spec, name, parent_middleware)
+        _assert_store_scoped_tools(spec, name)
+        _assert_ledger_stays_denied(spec, name)
+
+
+def _assert_carries_parent_guards(
+    spec: Mapping[str, Any], name: str, parent_middleware: Sequence[AgentMiddleware[Any, Any]]
+) -> None:
+    carried = list(spec.get("middleware") or ())
+    for parent in parent_middleware:
+        if isinstance(parent, PARENT_ONLY_MIDDLEWARE):
+            continue
+        matching = [item for item in carried if isinstance(item, type(parent))]
+        if not matching:
+            raise SubagentPolicyError(
+                f"subagent {name!r} 가 부모 middleware {type(parent).__name__} 를 싣지 않았다 "
+                "- deepagents 는 부모 middleware 를 이름 있는 하위 에이전트에 상속하지 않는다. "
+                "spec 의 middleware 에 실어야 하고, 하위 에이전트에 필요 없다면 "
+                "PARENT_ONLY_MIDDLEWARE 에 근거와 함께 올린다"
+            )
+        if isinstance(parent, ModelCallBudget):
+            larger = [
+                item.max_model_calls
+                for item in matching
+                if isinstance(item, ModelCallBudget)
+                and item.max_model_calls > parent.max_model_calls
+            ]
+            if larger:
+                raise SubagentPolicyError(
+                    f"subagent {name!r} 의 ModelCallBudget 상한 {larger[0]} 가 부모 상한 "
+                    f"{parent.max_model_calls} 보다 크다 - 하위 에이전트 상한은 부모 이하여야 한다"
+                )
+
+
+def _assert_store_scoped_tools(spec: Mapping[str, Any], name: str) -> None:
+    """`store_id` 를 인자로 받는 도구는 모두 spec 의 매장 범위 주입 대상이어야 한다."""
+    scoped: set[str] = set()
+    for item in spec.get("middleware") or ():
+        if isinstance(item, TenantScopeMiddleware):
+            scoped |= set(item.tool_names)
+    for tool in spec.get("tools") or ():
+        arguments = getattr(tool, "args", None) or {}
+        tool_name = str(getattr(tool, "name", tool))
+        if STORE_ID_ARG in arguments and tool_name not in scoped:
+            raise SubagentPolicyError(
+                f"subagent {name!r} 의 도구 {tool_name!r} 는 {STORE_ID_ARG} 를 인자로 받는데 "
+                "TenantScopeMiddleware 의 주입 대상이 아니다 - 모델이 다른 매장을 고를 수 있다"
+            )
+
+
+def _assert_ledger_stays_denied(spec: Mapping[str, Any], name: str) -> None:
+    """spec 이 자체 `permissions` 를 가지면 부모 규칙을 통째로 대체한다. 원장 쓰기 거부는 남긴다."""
+    own = spec.get("permissions")
+    if own is None:
+        return
+    if _check_fs_permission(list(own), "write", _LEDGER_PATH_SAMPLE) != "deny":
+        raise SubagentPolicyError(
+            f"subagent {name!r} 의 permissions 가 원장({LEDGER_GLOB}) 쓰기 거부를 잃었다 "
+            "- spec 의 permissions 는 부모 규칙을 통째로 대체한다"
+        )
+
+
 def assemble_deep_agent(  # noqa: PLR0913
     *,
     model: str | BaseChatModel,
@@ -174,13 +289,16 @@ def assemble_deep_agent(  # noqa: PLR0913
 ) -> CompiledStateGraph[Any, Any, Any]:
     """Store OS 가 `create_deep_agent` 를 부르는 유일한 자리.
 
-    호출 전에 GP 끄기 프로필을 등록하고, 호출 직후 GP 가 남았는지 확인한다.
+    호출 전에 하위 에이전트 spec 의 봉인과 상속을 확인하고, GP 끄기 프로필을 등록한다. 호출
+    직후에는 GP 가 남았는지 확인한다.
     """
+    specs = list(subagents or [])
+    assert_subagents_inherit_parent(specs, parent_tools=tools, parent_middleware=middleware)
     disable_general_purpose(model)
     graph = create_deep_agent(
         model=model,
         tools=list(tools),
-        subagents=list(subagents or []),
+        subagents=specs,
         middleware=list(middleware),
         backend=backend,
         permissions=permissions,
