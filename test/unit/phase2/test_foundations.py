@@ -7,7 +7,6 @@ import pytest
 from src.application.use_cases.phase2_foundations import (
     approve_promotion,
     build_eval_dataset,
-    enforce_quota,
     evaluate_canary,
     fire_automation,
     ingest_pos_webhook,
@@ -26,9 +25,6 @@ from src.domain.entities.phase2_foundations import (
     PosWebhookEvent,
     PromotionMetrics,
     SaleBatch,
-    TenantPolicy,
-    TenantQuota,
-    TenantUsage,
     VersionBundle,
     assert_no_raw_secrets,
     score_sales,
@@ -56,27 +52,6 @@ NOW = datetime(2026, 7, 13, 12, tzinfo=UTC)
 
 def actor(role: Role = Role.TENANT, tenant_id: str | None = T1) -> Phase2Actor:
     return Phase2Actor(actor_id=f"{role.value}-1", role=role, tenant_id=tenant_id)
-
-
-def quota() -> TenantQuota:
-    return TenantQuota(
-        max_llm_tokens=1_000,
-        max_driver_calls=10,
-        max_queue_depth=5,
-        max_storage_bytes=10_000,
-        max_trace_retention_days=30,
-    )
-
-
-def policy(tenant_id: str = T1) -> TenantPolicy:
-    return TenantPolicy(
-        tenant_id=tenant_id,
-        allowed_tools=frozenset({"notify_send", "pos_fetch"}),
-        allowed_models=frozenset({"gpt-4o-mini"}),
-        connector_credential_refs=(("tossplace", "cred://tossplace/access"),),
-        quota=quota(),
-        audit_retention_days=90,
-    )
 
 
 def versions(suffix: str) -> VersionBundle:
@@ -113,63 +88,17 @@ def sale(
     )
 
 
-def test_tenant_policy_credential_ref_and_raw_secret_boundary() -> None:
-    tenant_policy = policy()
-    assert tenant_policy.allows_tool("notify_send")
-    assert tenant_policy.allows_model("gpt-4o-mini")
-    assert tenant_policy.credential_for("tossplace") == "cred://tossplace/access"
-    with pytest.raises(InvalidValue, match="credential_ref"):
-        TenantPolicy(
-            tenant_id=T1,
-            allowed_tools=frozenset(),
-            allowed_models=frozenset({"gpt-4o-mini"}),
-            connector_credential_refs=(("pos", "raw-token"),),
-            quota=quota(),
-            audit_retention_days=30,
-        )
+def test_pos_connection_credential_ref_and_raw_secret_boundary() -> None:
+    PosConnection(T1, "store-1", "tossplace", "cred://tossplace/access", "cred://wh/secret", True)
+    for bad_credential, bad_webhook in (
+        ("raw-token", "cred://wh/secret"),
+        ("cred://tossplace/access", "raw-token"),
+        ("cred://", "cred://wh/secret"),
+    ):
+        with pytest.raises(InvalidValue, match="credential_ref"):
+            PosConnection(T1, "store-1", "tossplace", bad_credential, bad_webhook, True)
     with pytest.raises(InvalidValue, match="raw secret"):
         assert_no_raw_secrets({"nested": {"access_token": "secret-value"}})
-
-
-def test_quota_fail_closed_and_degraded_resources() -> None:
-    usage = TenantUsage(T1, 900, 9, 4, 9_000, 20)
-    recorded: list[tuple[str, int]] = []
-    allowed = enforce_quota(
-        tenant_id=T1,
-        tenant_policy=policy(),
-        usage=usage,
-        resource="llm_tokens",
-        requested=50,
-        record=lambda resource, amount: recorded.append((resource, amount)),
-    )
-    assert allowed.decision == "allow" and recorded == [("llm_tokens", 50)]
-    denied = enforce_quota(
-        tenant_id=T1,
-        tenant_policy=policy(),
-        usage=usage,
-        resource="llm_tokens",
-        requested=200,
-        record=lambda *_: pytest.fail("denied quota must not be consumed"),
-    )
-    degraded = enforce_quota(
-        tenant_id=T1,
-        tenant_policy=policy(),
-        usage=usage,
-        resource="driver_calls",
-        requested=2,
-        record=lambda *_: pytest.fail("degraded quota must not be consumed"),
-    )
-    assert denied.decision == "deny"
-    assert degraded.decision == "degrade"
-    with pytest.raises(CrossTenantAccess):
-        enforce_quota(
-            tenant_id=T2,
-            tenant_policy=policy(),
-            usage=usage,
-            resource="queue_depth",
-            requested=1,
-            record=lambda *_: None,
-        )
 
 
 def test_pos_webhook_signed_idempotent_and_quality_gated() -> None:

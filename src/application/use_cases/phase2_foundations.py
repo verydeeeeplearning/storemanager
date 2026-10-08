@@ -1,7 +1,8 @@
 """Pure Phase 2 use cases; persistence and external effects are injected callbacks.
 
 Tenant onboarding, store move, brand merge, break-glass, and Kakao dispatch functions had no
-caller in `src/` and were removed in PLAN_70 Phase 2 (`enforce_quota` is kept on purpose).
+caller in `src/` and were removed in PLAN_70 Phase 2. `enforce_quota` and the five-resource quota
+models it used (no DB column or caller) were removed in PLAN_70 Phase 3 (D-02).
 """
 
 from __future__ import annotations
@@ -31,11 +32,7 @@ from src.domain.entities.phase2_foundations import (
     PromotionDecision,
     PromotionMetrics,
     PromotionProposal,
-    QuotaDecision,
-    QuotaResource,
     SaleBatch,
-    TenantPolicy,
-    TenantUsage,
     VersionBundle,
     WebhookIngestResult,
     assert_no_raw_secrets,
@@ -60,34 +57,6 @@ def _tenant_admin(actor: Phase2Actor, tenant_id: str) -> None:
     assert_tenant(tenant_id, actor.tenant_id or "")
     if actor.role is not Role.TENANT:
         raise PermissionDenied("tenant admin or platform role required")
-
-
-_DEGRADABLE_QUOTAS = frozenset({"driver_calls", "trace_retention_days"})
-
-
-def enforce_quota(
-    *,
-    tenant_id: str,
-    tenant_policy: TenantPolicy,
-    usage: TenantUsage,
-    resource: QuotaResource,
-    requested: int,
-    record: Callable[[str, int], None],
-) -> QuotaDecision:
-    assert_tenant(tenant_id, tenant_policy.tenant_id, usage.tenant_id)
-    if requested < 0:
-        raise InvalidValue("quota request must be non-negative")
-    try:
-        cap = tenant_policy.quota.cap_for(resource)
-        projected = usage.value_for(resource) + requested
-    except KeyError as exc:
-        raise InvalidValue(f"unknown quota resource: {resource}") from exc
-    if projected > cap:
-        if resource in _DEGRADABLE_QUOTAS:
-            return QuotaDecision(resource, "degrade", projected, cap)
-        return QuotaDecision(resource, "deny", projected, cap)
-    record(resource, requested)
-    return QuotaDecision(resource, "allow", projected, cap)
 
 
 def ingest_pos_webhook(

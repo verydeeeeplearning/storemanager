@@ -10,7 +10,7 @@
 - [ ] cross-tenant 침투 0 표면을 credential·cache/queue·trace/eval·budget/quota까지 확장
 - [ ] 테넌트 온보딩(생성·플랜·관리자 초대) + 매장 이동·브랜드 통합 운영 이벤트
 - [ ] Phase 2 control plane: tenant policy, model/tool allowlist, connector credential, quota/budget, audit retention 관리
-- [ ] tenant quota와 noisy-neighbor 차단(LLM token, driver call, queue, storage, trace retention)
+- [ ] tenant quota와 noisy-neighbor 차단(LLM token, driver call, queue, storage, trace retention) (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 - [ ] service_role 미사용(테넌트 데이터), worker는 명시 scope + break-glass audit
 - [ ] RBAC 5-role 매트릭스(Platform/Tenant/Store/Staff/Agent) 본격 강제
 
@@ -63,7 +63,7 @@
 - GREEN target: RBAC 서비스 확장, break-glass 워크플로
 - Gate: 매트릭스·break-glass audit 통과
 ### Phase 5: Tenant quota & control plane
-- RED: `test/integration/test_tenant_quota.py` — tenant별 LLM token, driver call, queue, storage, trace retention quota 초과 시 fail-closed/degraded-mode
+- RED: `test/integration/test_tenant_quota.py` — tenant별 LLM token, driver call, queue, storage, trace retention quota 초과 시 fail-closed/degraded-mode (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 - GREEN target: control plane API/DB(`tenant_policy`, `tenant_quota`, `model_allowlist`, `tool_allowlist`, `connector_secret_ref`)
 - Gate: noisy-neighbor 부하 테스트에서 타 tenant p95·budget 영향 없음
 
@@ -75,7 +75,7 @@
 | noisy neighbor | 중 | 중 | tenant quota, queue partition, per-tenant rate limit |
 Rollback: JWT direct path 실패 시 direct access를 닫고 GUC backend path로 운영.
 
-## 4. Progress: domain/use-case contracts and local schema/JWT sensors GREEN; P1~P5 production APIs, full isolation-surface wiring, quota runtime and hosted rollout pending
+## 4. Progress: domain/use-case contracts and local schema/JWT sensors GREEN; P1~P5 production APIs, full isolation-surface wiring, quota runtime and hosted rollout pending (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 ## 5. Notes: C5 확정 구현체. 격리 표면은 진단 §D-4 + PLAN_26 S17 체크리스트 기준.
 - **PLAN_31 반영 — Agent 인가 유형 분리** [T11-F4 / T10-F3]: `RuntimeIdentity.auth_type` 이원화(`on_behalf_of` / `platform_service_account`) + audit log 필수 필드(`auth_type`, `caller_actor_id`) — 상세: §1.1.
 - **PLAN_31 반영 — cross-tenant eval 집계 익명화** [T10-F9]: 플랫폼 수준 eval 집계 시 tenant 식별자 제거 의무 — 상세: Stage 3.
