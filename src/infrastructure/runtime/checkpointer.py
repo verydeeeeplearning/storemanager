@@ -39,7 +39,26 @@ def _require_durable_default() -> bool:
 
 def _run_setup_default() -> bool:
     # setup()은 배포 1회만(콜드스타트 DDL 경합 방지, 감사 docs-core-9 · langgraph-persistence).
+    # 서빙 프로세스는 이 값이 켜진 채 기동하지 못한다(`reject_setup_flag_in_serving_process`).
+    # DDL은 `scripts/db/setup_storeos_checkpointer.py` 가 admin DSN 으로 직접 실행한다.
     return os.environ.get("STOREOS_RUN_CHECKPOINTER_SETUP", "").lower() in {"1", "true", "on"}
+
+
+def reject_setup_flag_in_serving_process() -> None:
+    """서빙 프로세스는 `STOREOS_RUN_CHECKPOINTER_SETUP` 이 켜져 있으면 기동을 거부한다 (D-33).
+
+    체크포인트 DDL 과 테넌트 결속 연결은 함께 쓸 수 없다(`build_graph_checkpointer` 가
+    둘을 한 호출에서 받으면 `ValueError`). 서빙 프로세스의 체크포인터는 모두 테넌트에
+    결속되므로, 이 값이 켜지면 첫 run 을 처리할 때 비로소 `ValueError` 가 난다.
+    무시하면 운영자는 DDL 이 실행됐다고 믿게 되므로, 값을 조용히 무시하지 않고 기동 단계에서
+    거부한다(`manager_staged_admission` 과 같은 방침).
+    """
+    if _run_setup_default():
+        raise RuntimeError(
+            "STOREOS_RUN_CHECKPOINTER_SETUP must be unset or 0 in a serving process; "
+            "checkpoint DDL runs only through scripts/db/setup_storeos_checkpointer.py "
+            "with an admin DSN"
+        )
 
 
 _CHECKPOINT_TABLES = ("checkpoints", "checkpoint_writes", "checkpoint_blobs")
@@ -155,7 +174,9 @@ def build_graph_checkpointer(
     require_durable 미지정 시 STOREOS_REQUIRE_DURABLE env로 판별(테스트는 명시 주입).
     `run_setup`은 setup()(체크포인트 테이블 DDL) 실행 여부 — 미지정 시
     STOREOS_RUN_CHECKPOINTER_SETUP env로 판별한다. **평시 콜드스타트는 setup을 안 돌리고**
-    (idempotent라도 DDL 경합 방지), 배포 step(flag=1)/명시 인자일 때만 돌린다.
+    (idempotent라도 DDL 경합 방지), flag=1 또는 명시 인자일 때만 돌린다. 서빙 프로세스는
+    flag=1 로 기동할 수 없고(`reject_setup_flag_in_serving_process`), 운영 DDL 은
+    `scripts/db/setup_storeos_checkpointer.py` 가 admin DSN 으로 직접 실행한다.
     """
     from langgraph.checkpoint.memory import InMemorySaver
 

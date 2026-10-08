@@ -2759,6 +2759,11 @@ def build_tick_runtime(
     """
     # 🔒 PLAN_68: 운영에 mgr01 개발 허가가 설정돼 있으면 다른 구성보다 먼저 기동이 실패한다.
     parts.manager_staged_admission()
+    # 🔒 PLAN_70 D-33: 체크포인트 DDL 스위치가 켜진 채로는 기동하지 않는다. 서빙 체크포인터는
+    # 전부 테넌트 결속이라 이 값이 켜지면 첫 run 에서 ValueError 가 나기 때문이다.
+    from src.infrastructure.runtime.checkpointer import reject_setup_flag_in_serving_process
+
+    reject_setup_flag_in_serving_process()
     prod = config._is_prod()
     if app_factory is None:
         app_dsn = config.state_db_dsn()

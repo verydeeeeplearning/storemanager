@@ -8,6 +8,7 @@
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+import pytest
 import src.infrastructure.runtime.checkpointer as cp
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
@@ -130,3 +131,56 @@ def test_schema_ready_checks_tables_are_readable():
     assert "SELECT 1 FROM checkpoints LIMIT 1" in conn.queries
     assert "SELECT 1 FROM checkpoint_writes LIMIT 1" in conn.queries
     assert "SELECT 1 FROM checkpoint_blobs LIMIT 1" in conn.queries
+
+
+# ── PLAN_70 D-33: 값 1은 서빙 프로세스에서 켤 수 없다 ────────────────────────────────
+
+
+def _serving_environment(monkeypatch, flag: str) -> None:  # noqa: ANN001
+    """DSN이 없는 개발 환경에서 서빙 런타임을 조립하는 상태를 만든다."""
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("STOREOS_RUN_CHECKPOINTER_SETUP", flag)
+    monkeypatch.delenv("MANAGER_RUN_ADMISSION", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("STOREOS_APP_DSN", raising=False)
+
+
+@pytest.mark.parametrize("value", ["1", "true", "on", "ON"])
+def test_serving_runtime_refuses_to_start_when_setup_flag_is_on(monkeypatch, value):
+    """체크포인트 DDL은 테넌트 결속 연결과 함께 못 돈다 - 첫 run에서 터지지 않고 기동에서 거부한다.
+
+    거부는 DSN 확인보다 앞서야 하므로 DSN이 없어도 오류가 나야 한다.
+    """
+    from src.infrastructure.composition import build_tick_runtime
+
+    _serving_environment(monkeypatch, value)
+
+    with pytest.raises(RuntimeError, match="STOREOS_RUN_CHECKPOINTER_SETUP"):
+        build_tick_runtime()
+
+
+@pytest.mark.parametrize("value", ["", "0", "false", "off", "1", "true", "on"])
+def test_serving_runtime_start_follows_the_real_setup_predicate(monkeypatch, value):
+    """대조: 거부 조건은 정본 술어와 같다. 꺼진 값까지 막는 과잉 차단을 잡는다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    _serving_environment(monkeypatch, value)
+
+    if cp._run_setup_default():
+        with pytest.raises(RuntimeError, match="STOREOS_RUN_CHECKPOINTER_SETUP"):
+            build_tick_runtime()
+    else:
+        assert build_tick_runtime() is None  # DSN 없음 -> /tick 503, 기동은 성공
+
+
+def test_explicit_setup_with_tenant_binding_is_still_rejected():
+    """고정용: 값 1을 허용하는 쪽으로 잘못 고치면 실패한다. 연결 전에 던지므로 PG가 필요 없다."""
+    import uuid
+
+    with pytest.raises(ValueError, match="must be separate"):
+        cp.build_graph_checkpointer(
+            "postgresql://unused",
+            tenant_id=str(uuid.uuid4()),
+            run_setup=True,
+            require_durable=False,
+        )
