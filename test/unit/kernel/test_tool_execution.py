@@ -173,6 +173,44 @@ def test_okf_read_returns_only_bounded_allowlisted_projection_and_opaque_citatio
     )
 
 
+def test_okf_search_tool_drops_quarantined_and_blocked_concepts_before_the_agent_sees_them():
+    """특성화 시험(PLAN_70 D-07): `okf_search` 도구 경로가 injection 필터를 끝까지 지난다.
+
+    세 결과는 injection_policy 말고는 전부 허용 조건이다. 도구 쪽 화이트리스트(sensitivity,
+    review_status, trust_level, source_type)가 아니라 `RetrieveKnowledgeUseCase` 의 도메인
+    필터가 둘을 걸러야 `blocked_count` 가 2가 된다.
+    """
+    okf = RetrieveKnowledgeUseCase(
+        _OKF(
+            _okf_result(concept_id="c-allow", title="Allowed concept", injection_policy="allow"),
+            _okf_result(
+                concept_id="c-quarantine",
+                title="Quarantined concept",
+                injection_policy="quarantine",
+            ),
+            _okf_result(concept_id="c-block", title="Blocked concept", injection_policy="block"),
+        )
+    )
+    call = make_tool_call(
+        "okf_search",
+        category="context",
+        tier=ActionRiskTier.R1,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments={"query": "grant"},
+    )
+
+    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(
+        call, FakeTenantScope("t1"), decision=make_sync_decision()
+    )
+
+    assert result.success
+    assert result.trusted_projection is not None
+    assert [hit["title"] for hit in result.trusted_projection["hits"]] == ["Allowed concept"]
+    assert result.trusted_projection["blocked_count"] == 2
+    assert "Quarantined concept" not in repr(result)
+    assert "Blocked concept" not in repr(result)
+
+
 def test_manual_read_returns_real_scoped_state_ref():
     repo = _grant_repo()
     repo.rows.append(
