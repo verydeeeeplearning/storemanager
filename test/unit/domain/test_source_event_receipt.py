@@ -14,12 +14,12 @@ import pytest
 from src.domain.entities.source_event_receipt import (
     MAX_RECEIPT_LEASE_SECONDS,
     SUPPORTED_RECEIPT_SOURCES,
+    SourceEventReceipt,
     SourceReceiptStatus,
     claim_receipt,
     complete_receipt,
     defer_receipt,
     is_supported_receipt_source,
-    new_source_receipt,
     quarantine_receipt,
     source_payload_hash,
 )
@@ -46,7 +46,20 @@ def _receipt(**changes):
         created_at=CREATED,
     )
     values.update(changes)
-    return new_source_receipt(**values)
+    payload, created_at = values.pop("payload"), values.pop("created_at")
+    return SourceEventReceipt(
+        **values,
+        payload_hash=source_payload_hash(payload),
+        status=SourceReceiptStatus.PENDING,
+        claim_generation=0,
+        attempts=0,
+        lease_owner=None,
+        lease_until=None,
+        available_at=created_at,
+        outcome=None,
+        error_code=None,
+        created_at=created_at,
+    )
 
 
 def _claimed(receipt=None, owner="tick-a:1", now=CREATED, **kwargs):
@@ -78,8 +91,9 @@ def test_only_supported_human_finance_and_staff_writers_create_receipts():
         assert is_supported_receipt_source(source)
         assert _receipt(source=source).source == source
     assert not is_supported_receipt_source("pos.sales")
-    with pytest.raises(InvalidValue):
-        _receipt(source="pos.sales")
+    # 미지원 출처를 거절하는 곳은 쓰기 쪽 `insert_source_receipt` 이고, 그 시험은
+    # test_manager_source_inbox_pg.py 의 test_the_writer_refuses_an_unsupported_source...
+    # 이다. 생성자는 저장된 행을 읽어야 하므로 출처를 검사하지 않는다.
 
 
 def test_a_stored_receipt_with_an_unknown_source_still_loads_for_quarantine():

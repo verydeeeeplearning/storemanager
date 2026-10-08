@@ -43,6 +43,12 @@ _CLOSED = frozenset({SourceReceiptStatus.DONE, SourceReceiptStatus.QUARANTINED})
 
 
 def is_supported_receipt_source(source: str) -> bool:
+    """발행할 수 있는 출처인가. 생성자는 이를 검사하지 않는다.
+
+    DB 에 저장된 행은 알 수 없는 출처여도 읽어서 격리해야 하기 때문이다. 검사는 쓰기 쪽
+    `insert_source_receipt` 와 읽기 쪽 `consume_manager_source_events` 가 각각 한다.
+    """
+
     return source in SUPPORTED_RECEIPT_SOURCES
 
 
@@ -117,41 +123,6 @@ class SourceEventReceipt:
             _code(self.error_code, "error_code")
         if self.status is SourceReceiptStatus.QUARANTINED and self.error_code is None:
             raise InvalidValue("a quarantined receipt names its reason")
-
-
-def new_source_receipt(
-    *,
-    tenant_id: str,
-    receipt_id: str,
-    store_id: str,
-    source: str,
-    source_row_id: str,
-    business_date: date,
-    actor_ref: str,
-    payload: Mapping[str, object],
-    created_at: datetime,
-) -> SourceEventReceipt:
-    if not is_supported_receipt_source(source):
-        raise InvalidValue("this source does not publish manager receipts")
-    return SourceEventReceipt(
-        tenant_id=tenant_id,
-        receipt_id=receipt_id,
-        store_id=store_id,
-        source=source,
-        source_row_id=source_row_id,
-        business_date=business_date,
-        actor_ref=actor_ref,
-        payload_hash=source_payload_hash(payload),
-        status=SourceReceiptStatus.PENDING,
-        claim_generation=0,
-        attempts=0,
-        lease_owner=None,
-        lease_until=None,
-        available_at=created_at,
-        outcome=None,
-        error_code=None,
-        created_at=created_at,
-    )
 
 
 def claim_receipt(

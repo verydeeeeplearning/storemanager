@@ -16,9 +16,10 @@ from src.application.use_cases.consume_manager_source_events import (
 )
 from src.domain.entities.manager_events import ManagerEventType
 from src.domain.entities.source_event_receipt import (
+    SourceEventReceipt,
     SourceReceiptStatus,
-    new_source_receipt,
     quarantine_receipt,
+    source_payload_hash,
 )
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports.manager_source_events import (
@@ -35,22 +36,26 @@ CREATED = datetime(2026, 10, 5, 3, 0, tzinfo=UTC)
 
 
 def _receipt(n: int = 1, source: str = "finance.sales"):
-    receipt = new_source_receipt(
+    payload = {"menu_id": "m1", "units_sold": n, "business_date": DAY.isoformat()}
+    return SourceEventReceipt(
         tenant_id=TENANT,
         receipt_id=f"77777777-7777-4777-8777-77777777777{n}",
         store_id=STORE,
-        source="finance.sales",
+        source=source,
         source_row_id=f"88888888-8888-4888-8888-88888888888{n}",
         business_date=DAY,
         actor_ref="actor-1",
-        payload={"menu_id": "m1", "units_sold": n, "business_date": DAY.isoformat()},
+        payload_hash=source_payload_hash(payload),
+        status=SourceReceiptStatus.PENDING,
+        claim_generation=0,
+        attempts=0,
+        lease_owner=None,
+        lease_until=None,
+        available_at=CREATED,
+        outcome=None,
+        error_code=None,
         created_at=CREATED,
     )
-    if source != "finance.sales":
-        from dataclasses import replace
-
-        receipt = replace(receipt, source=source)
-    return receipt
 
 
 def _routed(n: int, lifecycle, owner=CaseOwnerKind.AGENT, round_state=TargetRoundState.NONE):

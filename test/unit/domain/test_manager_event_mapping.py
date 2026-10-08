@@ -13,7 +13,11 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from src.domain.entities.manager_events import ManagerEventType, manager_source_event_id
 from src.domain.entities.manager_responsibility import ManagerWorkScope
-from src.domain.entities.source_event_receipt import new_source_receipt
+from src.domain.entities.source_event_receipt import (
+    SourceEventReceipt,
+    SourceReceiptStatus,
+    source_payload_hash,
+)
 from src.domain.errors import CrossTenantAccess, InvalidValue
 from src.domain.services.manager_event_mapping import (
     SourceDataMove,
@@ -51,7 +55,20 @@ def _receipt(**changes):
         created_at=CREATED,
     )
     values.update(changes)
-    return new_source_receipt(**values)
+    payload, created_at = values.pop("payload"), values.pop("created_at")
+    return SourceEventReceipt(
+        **values,
+        payload_hash=source_payload_hash(payload),
+        status=SourceReceiptStatus.PENDING,
+        claim_generation=0,
+        attempts=0,
+        lease_owner=None,
+        lease_until=None,
+        available_at=created_at,
+        outcome=None,
+        error_code=None,
+        created_at=created_at,
+    )
 
 
 def _target(case_id=CASE_A, intent_id=INTENT_A, **changes):
