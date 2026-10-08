@@ -80,7 +80,9 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
    외부의존 0          ports에만 의존           외부의존 합법 (유일)
 ```
 
-### 3.1 계층별 구성 (실측 파일 수)
+### 3.1 계층별 구성 (실측 파일 수) (2026-09 시점 값, 현재와 다름)
+
+> **2026-10-08 PLAN_70 개정.** 이 절과 바로 위 그림의 파일 수(domain 107, application 50, infrastructure 148)와 하위 폴더별 수는 2026-09 시점의 측정값이며 현재와 다릅니다. 2026-10-08 측정에서는 세 계층이 각각 약 229개, 59개, 352개의 `.py` 파일입니다. 숫자는 다시 어긋나므로 현재 값은 계층마다 `git ls-files -- 'src/domain/*.py' | wc -l`처럼 직접 측정합니다(`src/application`, `src/infrastructure`도 같은 방식입니다). 또한 `capability_tick`과 `kernel`은 PLAN_44 Phase 3(`d009c83a`)에서 삭제했고, `composition.py`는 `src/infrastructure/composition/` 패키지로 나뉘었습니다.
 
 **`src/domain/` — 107 파일**
 
@@ -132,6 +134,8 @@ domain (107 py)  ←  application (50 py)  ←  infrastructure (148 py)
 | `knowledge.py` | 3 | OKF 지식 플레인 |
 | `policy.py` | 3 | 정책 스냅샷 |
 | **합계** | **69** | |
+
+> **2026-10-08 PLAN_70 개정.** 위 표의 모듈, 클래스 수, 합계는 2026-09 시점의 값이며 현재와 다릅니다. `inner_agent.py`는 PLAN_44 Phase 3(`d009c83a`)에서 삭제했습니다. 2026-10-08 측정에서 `model_gateway.py`는 13개, `runtime_control.py`는 10개로 늘었고, 표에 없는 모듈이 많이 추가되었습니다. 예를 들어 `assistant.py`, `work_plan.py`, `manager_wakeups.py`, `manager_reassessment.py`, `onboarding.py`, `manager_source_events.py`, `manager_instruction_conflicts.py`가 있습니다. 이 표는 '클래스 수'가 Protocol만 센 값인지 모든 최상위 클래스를 센 값인지 정의하지 않습니다. 위 측정은 모든 최상위 클래스 기준이며, 현재 값은 `ports/`의 각 모듈에서 최상위 `ClassDef`를 세는 AST 명령으로 측정합니다. 예: `uv run python -c "import ast,pathlib;print({p.name:sum(isinstance(n,ast.ClassDef) for n in ast.parse(p.read_text(encoding='utf-8')).body) for p in sorted(pathlib.Path('src/domain/interfaces/ports').glob('*.py')) if p.name not in ('__init__.py','common.py')})"`
 
 **포트 변경 규약**: 계약을 바꾸면 한 PR 안에서 `ports/` 패키지 + `test/unit/domain/test_runtime_contracts.py`(sentinel) + `TESTING.md`를 함께 갱신한다.
 
@@ -342,7 +346,9 @@ State Plane과 **물리적으로 분리된 Postgres 16** 인스턴스다.
 
 ## 9. 프론트엔드
 
-### 9.1 웹 (`web/`, 106 파일)
+### 9.1 웹 (`web/`, 106 파일) (2026-09 시점 값, 현재와 다름)
+
+> **2026-10-08 PLAN_70 개정.** 위 제목의 106 파일은 작성 시점의 값이며, 어떤 기준으로 센 값인지는 재현하지 못했습니다. 2026-10-08 측정에서 `web/`은 `git ls-files -- web` 기준으로 약 720개 파일이고, 그중 `.ts`와 `.tsx`가 약 700개입니다. 현재 값은 `git ls-files -- web | wc -l`로 측정합니다. 9.2의 `mobile/`은 `archive/mobile/`로 옮겨 동결했고, 2026-10-08 측정에서 추적 파일이 31개입니다(`git ls-files -- archive/mobile | wc -l`).
 
 Next.js App Router. `app/[surface]` 동적 라우트가 표면들을 다룬다.
 
@@ -352,7 +358,7 @@ Next.js App Router. `app/[surface]` 동적 라우트가 표면들을 다룬다.
 
 `app/api/`가 **BFF 계층**이다. 신형 `manager-*` BFF는 타임아웃(504)·연결실패(502)·상태 화이트리스트·크기 제한을 갖춘다.
 
-### 9.2 모바일 (`mobile/`, 20 파일)
+### 9.2 모바일 (`mobile/`, 20 파일) (2026-09 시점 값, 현재와 다름)
 
 Expo 57 + expo-router. 직원용 — 매직링크 인증, `expo-secure-store`로 토큰 보관. clock-in/out·업무·동의 표면.
 
