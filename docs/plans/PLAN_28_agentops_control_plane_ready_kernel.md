@@ -123,7 +123,7 @@ Manifest schema:
 Required initial entries:
 - `test/readiness/test_readiness_gate.py::test_production_readiness_gate`
 - `test/readiness/test_runbooks_minimal.py::test_security_incident_and_dependency_failure_runbooks_exist`
-- at least one active quality gate test from `test/integration/test_quality_readiness.py`
+- at least one active quality gate test from `test/integration/test_quality_readiness.py` (PLAN_70 Phase 3 D-14: 그 파일은 지웠고 `test/unit/phase2/test_foundations.py::test_quality_regressions_block_promotion_before_any_threshold` 가 이어받음)
 - at least one active SLO/cost test from `test/unit/observability/`
 - at least one active trace/redaction test from `test/security/test_trace_redaction.py` or `test/integration/test_agent_trace_spans.py`
 - `test/security/test_model_gateway_privacy.py` membership as active or source-bearing RED

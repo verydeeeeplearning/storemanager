@@ -141,6 +141,7 @@ def test_active_append_assigns_sequence_and_deduplicates_logical_span(
 
 @pytest.mark.integration
 @pytest.mark.security
+@pytest.mark.readiness
 def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped(
     seed_tenants, run_store, scope_a, app_conn_factory, pg_admin, make_approval
 ):

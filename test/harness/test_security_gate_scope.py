@@ -106,7 +106,12 @@ def _contributors() -> dict[str, int]:
 # Phase 1 시작(79001c46)의 실측은 233파일/978함수였다. 그 사이 대상 코드와 함께 지운
 # 보안 표시 시험(사용자 결정 P2-Q1, 이름은 각 삭제 커밋 본문에 있다)과 새로 더한
 # 보안 시험(C7a `RunContextResolver` 경로의 불변식 등)을 반영한 값이다.
-_BASELINE_FILE_COUNT: Final = 228
+# 2026-10-08 PLAN_70 Phase 3 D-14: 시험 전용 사본 함수만 검사하던 보안 표시 시험 5파일 7함수
+# (`test_connector_credentials`, `test_consent_and_purpose`, `test_isolation_surfaces`,
+# `test_pii_policy`, `test_trust_boundary` 전체와 `test_jwt_rls` 의 1함수)를 사용자 결정 P2-Q1
+# 절차대로 지웠다. 지운 직후 HEAD 실측은 225파일/963함수다(지우기 전 230/970). 파일 하한은 지운
+# 5개만큼 낮췄고(228 -> 223), 함수 하한은 실측 963이 956 이상이라 바꾸지 않았다.
+_BASELINE_FILE_COUNT: Final = 223
 _BASELINE_TEST_COUNT: Final = 956
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.

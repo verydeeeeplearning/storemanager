@@ -30,6 +30,7 @@ def test_online_eval_run_rule_policy_is_tenant_scoped_and_extended_retention():
     assert policy.retention_class == "extended"
 
 
+@pytest.mark.readiness
 def test_online_eval_sampling_rate_is_required_and_bounded():
     automation = make_automation()
 

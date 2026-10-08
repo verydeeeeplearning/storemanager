@@ -200,9 +200,9 @@
 |---|---|
 | `test/security/test_tool_gateway_policy.py` | 등록 tool 전체에 ActionRiskTier, schema, tenant policy, audit 존재 |
 | `test/security/test_privileged_actions.py` | R3/R4는 idempotency, dry-run, approval, audit, compensation 없으면 거부 (2026-10-07 PLAN_70에서 제거) |
-| `test/security/test_trust_boundary.py` | tool output, MCP description, OKF/review/POS memo가 role/tenant/policy 변경 불가 |
-| `test/security/test_isolation_surfaces.py` | DB, Storage, OKF, search/vector, cache, queue, trace, eval, budget, credential 격리 |
-| `test/security/test_connector_credentials.py` | tenant credential cross-use 차단, secret trace/OKF 미노출, rotation 검증 |
+| `test/security/test_trust_boundary.py` | tool output, MCP description, OKF/review/POS memo가 role/tenant/policy 변경 불가 (PLAN_70 Phase 3 D-14: 지움. 실제 경로는 `test_run_context_authority.py`) |
+| `test/security/test_isolation_surfaces.py` | DB, Storage, OKF, search/vector, cache, queue, trace, eval, budget, credential 격리 (PLAN_70 Phase 3 D-14: 지움) |
+| `test/security/test_connector_credentials.py` | tenant credential cross-use 차단, secret trace/OKF 미노출, rotation 검증 (PLAN_70 Phase 3 D-14: 지움. 실제 경로는 `test_credential_ref.py`) |
 
 ### 7.2 Observability / SRE
 
@@ -210,9 +210,9 @@
 |---|---|
 | `test/unit/observability/test_trace_schema.py` | span 종류와 공통 attribute 검증 |
 | `test/unit/observability/test_metric_dimensions.py` | tenant/model/tool/prompt/agent/feature dimension 강제 |
-| `test/integration/test_eval_sampling_retention.py` | 오류·고비용·저eval eligible run 100% sampling, raw payload 보존 금지, 정상 샘플링 |
+| `test/integration/test_eval_sampling_retention.py` | 오류·고비용·저eval eligible run 100% sampling, raw payload 보존 금지, 정상 샘플링 (PLAN_70 Phase 3 D-14: 지움. 이 보존 판정은 제품에 없는 규칙) |
 | `test/unit/observability/test_slo_readiness.py` | TTFT, cost/session, task success, hallucination/citation threshold |
-| `test/integration/test_degraded_mode.py` | fallback → degraded → explicit failure 경로 |
+| `test/integration/test_degraded_mode.py` | fallback → degraded → explicit failure 경로 (PLAN_70 Phase 3 D-14: 지움) |
 | `test/readiness/test_runbooks_minimal.py` | `security-incident`, `dependency-failure` runbook 2종 존재 |
 
 `pyproject.toml`이 strict marker이면 후속 구현 때 `observability`, `sre`, `eval` 마커 등록을 검토한다.

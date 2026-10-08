@@ -51,13 +51,13 @@
 - GREEN target: 온보딩/이동/통합 유스케이스
 - Gate: 운영 이벤트 후에도 복합 FK·RLS 정합
 ### Stage 3: RLS 밖 격리 강화
-- RED: `test/security/test_isolation_surfaces.py` — 체크포인터·OKF repo·검색 인덱스·Storage·cache/queue·trace/eval·credential·budget 모두 cross-tenant 0
+- RED: `test/security/test_isolation_surfaces.py` — 체크포인터·OKF repo·검색 인덱스·Storage·cache/queue·trace/eval·credential·budget 모두 cross-tenant 0 (PLAN_70 Phase 3 D-14: 이 이름의 시험 파일은 시험 전용 사본만 검사해 지웠다. 이 RED 는 아직 실현되지 않았고, 필요하면 git 이력에서 복원)
 - GREEN target: thread_id 테넌트 인코딩, OKF 테넌트별 repo, 검색 tenant 필터, Storage prefix 정책, cache/queue key prefix, trace/eval ACL
 - Gate: 전 표면 침투 테스트 통과(진단 §D-4)
 
   **Cross-tenant eval 집계 규칙 [PLAN_31 T10-F9]:** 테넌트 간 eval 점수를 플랫폼 수준에서 집계(예: 모델 성능 벤치마크, 공통 rubric 기준선)할 때는 **테넌트 식별자를 완전 제거한 익명화(anonymization)** 후에만 허용한다. 개별 테넌트의 eval raw 레코드가 타 테넌트에 노출되는 경로를 차단해야 한다.
   - 집계 쿼리에는 `tenant_id` 컬럼을 제거하거나 해시/UUID 치환 후 사용.
-  - `test/security/test_isolation_surfaces.py`에 "eval 집계 결과에서 tenant_id 역추적 불가" 테스트 케이스 포함.
+  - `test/security/test_isolation_surfaces.py`에 "eval 집계 결과에서 tenant_id 역추적 불가" 테스트 케이스 포함. (PLAN_70 Phase 3 D-14: 파일을 지웠다, 필요하면 git 이력에서 복원)
 ### Stage 4: RBAC 본격 & break-glass
 - RED: `test/security/test_rbac_full.py` — 5-role 매트릭스, service_role 차단, break-glass는 audit 필수
 - GREEN target: RBAC 서비스 확장, break-glass 워크플로

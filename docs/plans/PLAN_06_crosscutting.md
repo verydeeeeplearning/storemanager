@@ -69,8 +69,8 @@
 ### Phase 1: Data Classification & Privacy Matrix (C6)
 > **회의 반영(2026-06-17, D4·D6)**: ① 직원 정보는 **고용 직원·본인 동의 등록만**, **제3자(지원자) 임의 입력 금지**(PEO-01과 정합). ② 세무 데이터는 **위탁 목적 외 분석 활용 금지**(목적 제한) — 개인정보보호법 컨설팅(법무팀, 2주) 결과 반영. 추적: [PLAN_24](./PLAN_24_meeting_20260617.md) §3.
 #### RED
-- [ ] `test/security/test_pii_policy.py`: 직원사진·근태·POS·리뷰·trace별 LLM전송/trace저장 가부 강제
-- [ ] `test/security/test_consent_and_purpose.py`: **본인 미동의·제3자 직원 등록 거부**, **세무 데이터 목적 외 분석 차단**(목적제한) — 회의 D4·D6
+- [ ] `test/security/test_pii_policy.py`: 직원사진·근태·POS·리뷰·trace별 LLM전송/trace저장 가부 강제 (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 실제 규칙은 `test/security/test_model_gateway_privacy.py` 가 잰다
+- [ ] `test/security/test_consent_and_purpose.py`: **본인 미동의·제3자 직원 등록 거부**, **세무 데이터 목적 외 분석 차단**(목적제한) — 회의 D4·D6 (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 직원 동의는 `test_staff_consent.py` 가 잰다. 목적 외 이용 금지는 제품에 없는 규칙이라 `test/harness/test_rules_absent_from_the_product.py` 에 공백으로 등재했다
 #### GREEN
 - [ ] `docs/specs/data-classification.md`(데이터별 정보주체·민감도·목적·법적근거·보유기간·파기·LLM가부·trace가부·processor·**목적제한**) — 진단 S4
 - [ ] `src/application/privacy/policy.py`(전송·저장·**동의·목적** 게이트), 직원 모니터링 정책(고지·목적제한·이의제기·퇴직자 파기 — 진단 N10)
@@ -97,7 +97,7 @@
 
 ### Phase 3: Autonomy Guardrails by Action (S8)
 #### RED
-- [ ] `test/unit/test_guardrails.py`: 행동별 최대 자율성, 금액 cap, 야간 발송 금지, rate limit, kill switch(테넌트/capability/driver), shadow mode
+- [ ] `test/unit/test_guardrails.py`: 행동별 최대 자율성, 금액 cap, 야간 발송 금지, rate limit, kill switch(테넌트/capability/driver), shadow mode (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 끄기와 하루 실행 한도는 `test/integration/test_automation_to_graph_run_pg.py` 가 잰다. 금액 상한과 야간 발송 금지는 제품에 없는 규칙이다
 #### GREEN
 - [ ] `src/application/autonomy/guardrails.py`(SPEC §8.3 + 진단 §6.2 N13 결합)
 #### Quality Gate
@@ -105,8 +105,8 @@
 
 ### Phase 4: Eval → Promotion 루프
 #### RED
-- [ ] `test/integration/test_promotion.py`: capability eval(채택률·승인률·롤백·무수정률) → `propose_autonomy_upgrade` → admin 승인 → `autonomy_set`(MutabilityTier T0 L4 거부), 테넌트별 격리
-- [ ] `test/integration/test_quality_readiness.py`: silent wrong answer·citation 누락·user correction 급증 시 승급/배포 차단
+- [ ] `test/integration/test_promotion.py`: capability eval(채택률·승인률·롤백·무수정률) → `propose_autonomy_upgrade` → admin 승인 → `autonomy_set`(MutabilityTier T0 L4 거부), 테넌트별 격리 (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 제품이 쓰는 승급 판정은 `propose_promotion` 이고 `test/unit/phase2/test_foundations.py` 가 잰다
+- [ ] `test/integration/test_quality_readiness.py`: silent wrong answer·citation 누락·user correction 급증 시 승급/배포 차단 (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 사본의 임계값(표본 30건, Wilson 0.80)이 제품(표본 50건, Wilson 0.90)과 달랐다. 출시 게이트 `quality_readiness` 는 `test/unit/phase2/test_foundations.py::test_quality_regressions_block_promotion_before_any_threshold` 로 옮겼다
 #### GREEN
 - [ ] `src/application/autonomy/promotion.py`(LangSmith eval 연계), 승급 임계 **통계 하한(Wilson)** 보수화(진단 §E-5)
   - **PLAN_31 반영 `[T10-F8]`**: Wilson 파라미터를 코드 상수로 정의(`wilson_confidence_level=0.95`, `min_sample_size` 확정) + `n_trials` 다중 시행 지원. 파라미터 미정의 시 게이밍 방어 불가 — 코드 레벨 상수화 필수.
@@ -123,7 +123,7 @@
 
 ### Phase 5: Cost Model (C4, S9)
 #### RED
-- [ ] `test/unit/test_cost_model.py`: `base_infra+supabase_db+storage+egress+kakao(P2)+llm_in/out+image_checks(vision)+langsmith+support/expert` 산식, 가격표 도출 정합(40개점 모순 해소 — 진단 #12)
+- [ ] `test/unit/test_cost_model.py`: `base_infra+supabase_db+storage+egress+kakao(P2)+llm_in/out+image_checks(vision)+langsmith+support/expert` 산식, 가격표 도출 정합(40개점 모순 해소 — 진단 #12) (PLAN_70 Phase 3 D-14에서 지움, 필요하면 git 이력에서 복원). 요금 수치를 사람이 정하지 않아 이 산식을 부르는 제품 코드가 없다
 #### GREEN
 - [ ] `docs/spec/cost-model.md` + 가격표 재계산(기획 §11.3·§15 동기화)
 - [ ] **PLAN_31 반영 `[T9-F2]`**: `TokenBudget`에 `warning_threshold_pct`(기본값 예: 80) 필드 추가 — soft cap 교차 시 `NotifyPort` 이벤트를 발행하는 tiered alerting. hard-cap-only 구조는 "야간 retry 루프로 인한 예상치 못한 고액 청구" 방어 불가. soft cap 경보 → 사장 알림 → hard cap 도달 전 개입 흐름을 구현.
@@ -140,7 +140,7 @@ Progress note (2026-06-25):
 - [x] PLAN_29 `trace_schema`/`trace_redaction` GREEN via `src/domain/services/observability.py`.
 - [x] PLAN_29 `metric_dimensions`/`cost_budget`/`slo_readiness` GREEN via `src/domain/services/observability.py`.
 - [x] PLAN_29 `eval_sampling_retention`/`agent_trace_spans`/`connector_credentials_no_trace`/`tenant_trace_isolation` GREEN via active tests.
-- [x] PLAN_06 privacy/consent/purpose/prompt-injection/trust-boundary/guardrail/cost/quality readiness active tests GREEN via `src/domain/services/release_gates.py`.
+- [x] PLAN_06 privacy/consent/purpose/prompt-injection/trust-boundary/guardrail/cost/quality readiness active tests GREEN via `src/domain/services/release_gates.py`. ⚠️ 2026-10-08 PLAN_70 Phase 3 D-14: 이 문장은 사실이 아니었습니다. `release_gates.py` 의 사본 함수는 시험만 불렀고, 일부 규칙(목적 외 이용 금지, 평가 표본 보존, 월 비용 산식, 무인 금액 상한과 야간 발송 금지)은 제품에 없었습니다. 사본과 사본 시험을 지웠고, 출시 게이트 `quality_readiness`, `eval_sampling_retention`, `connector_credentials_no_trace`, `tenant_trace_isolation` 은 실제 코드 시험으로 옮겼습니다. 제품에 없는 규칙은 `test/harness/test_rules_absent_from_the_product.py` 가 공백으로 등재합니다.
 - [x] PLAN_34 local deployment-readiness entries GREEN via `src/infrastructure/deploy/contracts.py`.
 - [x] PLAN_06 Phase 2.5 online eval automation, triage inbox routing, and unattended guardrail policy objects GREEN via `src/application/automations/run_rule_policy.py`. (PLAN_70 Phase 3 D-09: 무인 실행 가드 선언 표를 검사하던 함수는 지웠습니다. 216행 참조)
 - [x] Minimal runbooks materialized: `docs/runbooks/security-incident.md`, `docs/runbooks/dependency-failure.md`.
@@ -149,7 +149,7 @@ Progress note (2026-06-25):
 - [ ] readiness marker policy는 루트 `TESTING.md`를 따른다. `pytest -m readiness`는 `test/readiness/*` capstone뿐 아니라 quality/SLO/trace/privacy/gateway 대표 테스트를 포함해야 한다.
 - [ ] readiness manifest는 PLAN_28 schema(`test_id`, `marker`, `source_plan`, `w12_requirement`, `owner`, `active_now`, `blocking`, `command`)를 따른다.
 - [ ] PLAN_29는 manifest schema를 소유하지 않고 observability blocking entries만 기여한다. Blocking entry는 collected, non-`awaiting_impl`, non-skipped, passing일 때만 release claim 가능하다.
-- [ ] 대표 범위: `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 security/integration tests, PLAN_29 observability entries.
+- [ ] 대표 범위: `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 security/integration tests, PLAN_29 observability entries. (PLAN_70 Phase 3 D-14: `test/integration/test_quality_readiness.py` 는 지웠고 `test/unit/phase2/test_foundations.py` 로 옮김)
 - [ ] `docs/runbooks/`: 최소 runbook 2종. `security-incident`는 PII/injection/trace redaction, `dependency-failure`는 model/tool/provider 장애·approval queue 적체·quota 초과·rollback escalation을 다룸.
 - [x] **PLAN_34 배포 readiness(local contract)**: `test/readiness/`에 배포 기질 계약을 포함한다 — `/healthz`(의존성 미검사 liveness)·`/readyz`(Supabase·checkpointer·ModelGateway 도달 반영)·graceful drain(node 경계, in-flight 유실 0)·`/tick` claim 멱등(동시 tick 중복 claim 0)·checkpoint schema 롤백 호환·시크릿 이미지 비-bake·service_role 경로 분리. manifest entries는 PLAN_28 §4 PLAN_34 deployment-readiness entries를 따른다([PLAN_34 §6·§7·§8]).
 #### Quality Gate (출시 게이트)

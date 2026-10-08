@@ -17,6 +17,7 @@ pytestmark = [pytest.mark.security]
 _POLICY = make_policy(provider_allowlist=("bizinfo.go.kr",))
 
 
+@pytest.mark.readiness
 def test_credential_ref_allowed_raw_secret_denied():
     # credential_ref 핸들은 허용.
     assert_no_raw_secret({"service_key": "cred://bizinfo/serviceKey", "page": 1})

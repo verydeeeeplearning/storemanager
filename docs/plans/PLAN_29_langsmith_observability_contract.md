@@ -319,7 +319,7 @@ eval 점수는 반드시 발생 시점의 run 컨텍스트와 결박되어야 �
 - eval 저장 스키마에 `run_id`, `trace_id`, `policy_snapshot_hash` 필드를 **NOT NULL**로 강제한다.
 - `eval_ref` 포인터는 위 세 필드가 채워지지 않은 eval 레코드를 참조하면 readiness-blocking으로 간주한다.
 - LangSmith eval dataset row 및 exported artifact에도 동일 세 필드를 태그로 포함한다.
-- 테스트 계약: `test/integration/test_eval_sampling_retention.py`는 eval sample evidence가 `run_id`·`trace_id`·`policy_snapshot_hash`·retention/privacy reason을 보유함을 검증한다. 영속 sink 레코드 NOT NULL 검증은 실제 eval store adapter 배선 시 확장한다.
+- 테스트 계약: `test/integration/test_eval_sampling_retention.py`는 eval sample evidence가 `run_id`·`trace_id`·`policy_snapshot_hash`·retention/privacy reason을 보유함을 검증한다. 영속 sink 레코드 NOT NULL 검증은 실제 eval store adapter 배선 시 확장한다. (PLAN_70 Phase 3 D-14: 그 파일은 지웠다. 출시 게이트 `eval_sampling_retention` 은 `test/integration/test_online_eval_automation.py` 의 표본 비율 검증이 이어받고, 오류·고비용·저점수 보존 판정은 제품에 없는 규칙이다)
 - 근거: PLAN_11 승격 프로포절은 반드시 해당 run_id·trace_id·policy_snapshot_hash를 인용해야 증거력이 있다(PLAN_11 위임 범위, PLAN_29는 eval metadata 배치만 소유).
 
 ## 10. Cost, SLO, and Readiness Evidence
@@ -360,11 +360,11 @@ Current or expected tests:
 - `test/unit/observability/test_cost_budget.py`
 - `test/unit/observability/test_slo_readiness.py`
 - `test/integration/test_agent_trace_spans.py`
-- `test/integration/test_eval_sampling_retention.py`
+- `test/integration/test_eval_sampling_retention.py` (PLAN_70 Phase 3 D-14: 지움)
 - `test/security/test_trace_redaction.py`
 - `test/security/test_model_gateway_privacy.py`
-- `test/security/test_isolation_surfaces.py`
-- `test/security/test_connector_credentials.py`
+- `test/security/test_isolation_surfaces.py` (PLAN_70 Phase 3 D-14: 지움. 출시 게이트 `tenant_trace_isolation` 은 `test/integration/test_runtime_trajectory_eval_canary_pg.py` 로 옮김)
+- `test/security/test_connector_credentials.py` (PLAN_70 Phase 3 D-14: 지움. 출시 게이트 `connector_credentials_no_trace` 는 `test/security/test_credential_ref.py` 로 옮김)
 - `test/readiness/readiness_manifest.json` + `test/readiness/test_readiness_manifest.py`
 
 New RED stubs must use source-bearing markers, for example `pytest.mark.awaiting_impl("PLAN_29 trace_schema")`.
@@ -549,7 +549,7 @@ PLAN_33이 위임한 sink-facing RED 스텁 중 **PLAN_29가 GREEN으로 만들 
 | `test/unit/observability/test_trace_schema.py`(네임스페이스 혼용 금지 케이스) | active GREEN, no `awaiting_impl` | B절 OTLP 매핑·혼용 금지 sink 동작 검증 완료 |
 | `test/unit/observability/test_cost_budget.py` | (§12) | D절 online eval extended-retention 비용 차원 evidence |
 | `test/unit/observability/test_slo_readiness.py` | (§12) | F절 25,000 runs/trace·sampling 운영 evidence |
-| `test/integration/test_eval_sampling_retention.py` | (§12, PLAN_31 `eval_trace_binding` 포함) | E절 feedback/flywheel 명시 변환 + retention sink 운영 |
+| `test/integration/test_eval_sampling_retention.py` | (§12, PLAN_31 `eval_trace_binding` 포함) | E절 feedback/flywheel 명시 변환 + retention sink 운영 (PLAN_70 Phase 3 D-14: 지움) |
 | `test/security/test_trace_redaction.py` | (§12, PLAN_31 `redaction_unidirectional` 포함) | A절 재시도 시 redaction 미저감 + D(b) extended-retention redaction 불변 |
 
 > PLAN_33 `FlywheelCandidate`/`AutomationTrigger`의 도메인 계약 sentinel·라우팅 security 테스트는 PLAN_33/ports 소유다. PLAN_29는 그 계약이 LangSmith sink로 흐르는 **운영 배선**(feedback/dataset 변환·Run Rule·OTLP)만 GREEN으로 만들 책임을 진다.

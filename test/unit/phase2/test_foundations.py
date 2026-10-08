@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -335,6 +336,52 @@ def test_wilson_and_promotion_thresholds_are_tenant_scoped() -> None:
         identity=make_identity(tenant_id=T1),
         policy_snapshot_ref=make_policy_snapshot_ref(tenant_id=T1),
     ).eligible
+
+
+def _l1_promotion(metrics: PromotionMetrics):
+    return propose_promotion(
+        tenant_id=T1,
+        capability="MON-03",
+        from_level=AutonomyLevel.L1,
+        to_level=AutonomyLevel.L2,
+        mutability_tier=MutabilityTier.T2,
+        metrics=metrics,
+        dataset_ref="holdout:MON-03:v1",
+        evaluator_version="eval-v1",
+        candidate_versions=versions("candidate"),
+        known_good_versions=versions("good"),
+        identity=make_identity(tenant_id=T1),
+        policy_snapshot_ref=make_policy_snapshot_ref(tenant_id=T1),
+    )
+
+
+@pytest.mark.readiness
+def test_quality_regressions_block_promotion_before_any_threshold() -> None:
+    """출시 게이트 `quality_readiness` 의 증거다(PLAN_70 Phase 3 D-14).
+
+    예전 증거는 `release_gates.quality_gate` 사본이었고, 그 임계값(표본 30건, Wilson 0.80)은
+    제품이 실제로 쓰는 승급 판정(1단계에서 2단계로 올릴 때 표본 50건, Wilson 0.90)과 달랐다.
+    여기서는 제품이 부르는 `propose_promotion` 으로 조용한 오답, 인용 실패, 사용자 정정 증가가
+    승급을 막는지와 그 경계값을 잰다.
+    """
+    assert _l1_promotion(good_metrics()).eligible
+
+    silent_wrong = _l1_promotion(replace(good_metrics(), silent_wrong_count=1))
+    assert (silent_wrong.eligible, silent_wrong.reason) == (False, "silent_wrong_answer")
+
+    # 인용 실패율은 5%를 넘을 때만 막는다(분모는 채택·승인 표본 중 큰 값 100건).
+    assert _l1_promotion(replace(good_metrics(), citation_failure_count=5)).eligible
+    citation = _l1_promotion(replace(good_metrics(), citation_failure_count=6))
+    assert (citation.eligible, citation.reason) == (False, "citation_failure")
+
+    # 사용자 정정률은 기준선의 2배(여기서는 10%)를 넘을 때만 막는다.
+    assert _l1_promotion(replace(good_metrics(), user_correction_count=10)).eligible
+    correction = _l1_promotion(replace(good_metrics(), user_correction_count=11))
+    assert (correction.eligible, correction.reason) == (False, "user_correction_regression")
+
+    # 품질이 좋아도 채택 표본이 50건 미만이면 막는다.
+    small = _l1_promotion(replace(good_metrics(), adoption_successes=49, adoption_total=49))
+    assert (small.eligible, small.reason) == (False, "adoption_wilson_threshold")
 
 
 def test_promotion_approval_pins_versions_and_is_atomic_callback() -> None:

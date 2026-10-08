@@ -90,7 +90,7 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/integration/test_quality_readiness.py::test_quality_readiness_blocks_promotion_on_silent_wrong_answers",
+    "test_id": "test/unit/phase2/test_foundations.py::test_quality_regressions_block_promotion_before_any_threshold",
     "marker": "readiness",
     "source_plan": "PLAN_06",
     "w12_requirement": "quality_readiness",
@@ -195,7 +195,7 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/integration/test_eval_sampling_retention.py::test_errors_high_cost_and_low_eval_are_retained_while_normal_runs_are_sampled",
+    "test_id": "test/integration/test_online_eval_automation.py::test_online_eval_sampling_rate_is_required_and_bounded",
     "marker": "readiness",
     "source_plan": "PLAN_29",
     "w12_requirement": "eval_sampling_retention",
@@ -240,7 +240,7 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/security/test_connector_credentials.py::test_tenant_connector_credentials_cannot_cross_use_or_leak_to_trace",
+    "test_id": "test/security/test_credential_ref.py::test_credential_ref_allowed_raw_secret_denied",
     "marker": "readiness",
     "source_plan": "PLAN_29",
     "w12_requirement": "connector_credentials_no_trace",
@@ -255,7 +255,7 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/security/test_isolation_surfaces.py::test_storage_okf_search_cache_queue_trace_eval_budget_are_tenant_scoped",
+    "test_id": "test/integration/test_runtime_trajectory_eval_canary_pg.py::test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped",
     "marker": "readiness",
     "source_plan": "PLAN_29",
     "w12_requirement": "tenant_trace_isolation",

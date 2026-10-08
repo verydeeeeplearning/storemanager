@@ -333,7 +333,7 @@ STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 - `pytest -m readiness` exit 0 is insufficient when selected tests are skipped or only capstone stubs are selected.
 - `test/readiness/*`는 manifest/capstone 역할을 한다.
 - quality, SLO, runbook, trace/privacy/gateway처럼 readiness에 직접 영향을 주는 테스트는 `security`/`integration`/`unit` marker와 함께 `readiness` 보조 marker를 가질 수 있다.
-- 최소 readiness 범위는 `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 테스트를 포함하도록 PLAN_06/25와 동기화한다.
+- 최소 readiness 범위는 `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/unit/phase2/test_foundations.py`(승급 품질 판정), `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 테스트를 포함하도록 PLAN_06/25와 동기화한다.
 - PLAN_28 readiness manifest schema는 `test_id`, `marker`, `source_plan`, `w12_requirement`, `owner`, `active_now`, `blocking`, `command`, `implementation_state`, `awaiting_impl_source`, `collected_by_readiness`, `last_result`, `release_claim_allowed`를 필수 필드로 한다.
 - `test/readiness/readiness_manifest.json` + `test/readiness/test_readiness_manifest.py`는 manifest membership이 marker collection과 drift 나면 실패해야 한다.
 - W12 전에는 `pytest -m "readiness and not awaiting_impl"`가 blocking evidence set을 수집하고 zero skip/pass해야 한다.
@@ -410,11 +410,11 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 ### PLAN_06 크로스커팅 (출시 게이트)
 | Phase | 테스트 |
 |---|---|
-| P1 PII | `test/security/test_pii_policy.py`·`test_consent_and_purpose.py`·`test_staff_consent.py` |
+| P1 PII | `test/security/test_model_gateway_privacy.py`·`test_staff_consent.py` (~~`test/security/test_pii_policy.py`~~·~~`test_consent_and_purpose.py`~~ 는 시험 전용 사본만 검사해 PLAN_70 Phase 3 D-14 에서 지움. 목적 외 이용 금지는 제품에 없는 규칙이라 `test/harness/test_rules_absent_from_the_product.py` 가 공백으로 등재) |
 | P2 Trace/Injection | `test/security/test_trace_redaction.py`·`test_prompt_injection.py`·`test/integration/test_agent_trace_spans.py` |
-| P3 Guardrails | `test/unit/test_guardrails.py` |
-| P4 Promotion | `test/integration/test_promotion.py`·`test/integration/test_quality_readiness.py` |
-| P5 Cost | `test/unit/test_cost_model.py` |
+| P3 Guardrails | `test/integration/test_automation_to_graph_run_pg.py`(끄기·하루 실행 한도) (~~`test/unit/test_guardrails.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움. 금액 상한·야간 발송 금지는 제품에 없는 규칙) |
+| P4 Promotion | `test/unit/phase2/test_foundations.py`·`test/integration/test_eval_promotion_api_pg.py` (~~`test/integration/test_promotion.py`~~·~~`test/integration/test_quality_readiness.py`~~ 는 사본의 임계값(표본 30건)이 제품(50건)과 달라 PLAN_70 Phase 3 D-14 에서 지움) |
+| P5 Cost | (~~`test/unit/test_cost_model.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움. 월 비용 산식은 제품에 없는 규칙) |
 | P6 Readiness | `test/readiness/test_readiness_gate.py`·`test/readiness/test_runbooks_minimal.py` |
 
 ### PLAN_27 Agent Runtime Orchestration Contract
@@ -448,11 +448,11 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | cost evidence | `test/unit/observability/test_cost_budget.py` |
 | SLO readiness | `test/unit/observability/test_slo_readiness.py` |
 | agent trace spans/order | `test/integration/test_agent_trace_spans.py` |
-| eval sampling/retention | `test/integration/test_eval_sampling_retention.py` |
+| eval sampling/retention | `test/integration/test_online_eval_automation.py` (~~`test/integration/test_eval_sampling_retention.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움. 오류·고비용·저점수 run 보존 판정은 제품에 없는 규칙) |
 | trace redaction | `test/security/test_trace_redaction.py` |
 | model gateway privacy | `test/security/test_model_gateway_privacy.py` |
-| connector credentials no-trace | `test/security/test_connector_credentials.py` |
-| tenant trace isolation | `test/security/test_isolation_surfaces.py` |
+| connector credentials no-trace | `test/security/test_credential_ref.py` (~~`test/security/test_connector_credentials.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
+| tenant trace isolation | `test/integration/test_runtime_trajectory_eval_canary_pg.py` (~~`test/security/test_isolation_surfaces.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
 | **ref 불투명성**(PLAN_51 P0.1/P0.2) | `test/security/test_trace_ref_opacity.py`(34) · `test/integration/test_trace_ref_opacity_pg.py`(6) |
 | **싱크 목적지 강제**(PLAN_51 P0.3/P0.4) | `test/security/test_trace_sink_destination.py`(14) |
 | **테넌트 국외이전 옵트아웃**(PLAN_51 P0.5) | `test/security/test_trace_tenant_optout.py`(4) |
@@ -475,10 +475,10 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Area | 테스트 |
 |---|---|
 | runtime budgets/cost | ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/observability/test_cost_budget.py` |
-| trust boundary | `test/security/test_trust_boundary.py` |
-| isolation/credentials | `test/security/test_isolation_surfaces.py`·`test/security/test_connector_credentials.py` |
+| trust boundary | `test/security/test_run_context_authority.py` (~~`test/security/test_trust_boundary.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
+| isolation/credentials | `test/integration/test_rls_isolation.py`·`test/security/test_credential_ref.py` (~~`test/security/test_isolation_surfaces.py`~~·~~`test/security/test_connector_credentials.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
 | trace/metrics/SLO | `test/unit/observability/test_trace_schema.py`·`test_metric_dimensions.py`·`test_slo_readiness.py`·`test/integration/test_agent_trace_spans.py` |
-| eval/degraded/readiness | `test/integration/test_eval_sampling_retention.py`·`test_degraded_mode.py`·`test_quality_readiness.py`·`test/readiness/test_runbooks_minimal.py` |
+| eval/degraded/readiness | `test/integration/test_online_eval_automation.py`·`test/unit/phase2/test_foundations.py`·`test/readiness/test_runbooks_minimal.py` (~~`test/integration/test_eval_sampling_retention.py`~~·~~`test/integration/test_degraded_mode.py`~~·~~`test/integration/test_quality_readiness.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
 
 ### 런타임 spine · 지식 플레인 · 관측성 (IMPL_TRAJECTORY, 2026-06-25)
 > `/tick` 런타임·OKF AGE·exporter 실배선. DB/kp-db 미가용 시 graceful skip.
