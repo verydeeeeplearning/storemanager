@@ -2,7 +2,7 @@
 
 > 상태: **계획 스텁** (앱 미구현). 실제 selector는 앱 생성 후 `/e2e-gen`이 라이브 검증.
 > 정렬: **PLAN_03 (EXE-01)** · SPEC §12.2. 대시보드 UI는 PLAN_23(Phase 2).
-> ⚠️ 백엔드 전체 루프(업로드→판정→알림→Learn)는 `test/e2e/test_exe01_loop.py`(pytest)가 담당. 본 spec은 **웹 UI 표면**만.
+> ⚠️ 백엔드 전체 루프(업로드→판정→알림→Learn)는 `test/e2e/test_exe01_loop.py`(pytest)가 담당. 본 spec은 **웹 UI 표면**만. (2026-10-08 개정: test/e2e/test_exe01_loop.py 는 PLAN_70 Phase 2 C4 에서 지웠습니다.)
 
 ## Flow
 - id: `exe-01-manual-check` / 시작 경로: `/m/check` (모바일웹 매직링크)

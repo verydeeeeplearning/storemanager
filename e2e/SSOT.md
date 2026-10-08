@@ -15,7 +15,7 @@
 |---|---|---|---|
 | login | 매직링크 로그인 | /login | 인증 prerequisite/smoke: 사용자가 로그인하여 대시보드에 도달 |
 | exe-01-manual-check | EXE-01 매뉴얼 사진 인증 | /m/check | 모바일웹 사진 업로드 → 체크리스트 이행 판정 → 관리자 대시보드 반영 |
-| mon-02-margin | MON-02 직접원가 상품 마진 | /store/margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 |
+| mon-02-margin | MON-02 직접원가 상품 마진 | /store/margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 (파킹통장 적립액 리포트는 PLAN_70 Phase 2 C2에서 제거) |
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /store/grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /ops/schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
 | staff-work | PEO-02·03 직원 업무/출퇴근 | /work | 체크리스트 → 출근 기록(새 셸). 구 `/consent`·`/staff` 표면은 PLAN_70 Phase 2 GS 에서 삭제 |
