@@ -423,7 +423,10 @@ def test_a_result_without_an_errors_key_is_not_a_failure(monkeypatch: pytest.Mon
 
 
 def test_golden_evaluation_errors_do_not_fail_the_seed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """골든 평가(`golden:` 접두사)는 시드의 run 과 무관하다. 에이전트가 일했는지는 verify 가 센다."""
+    """골든 평가(`golden:` 접두사)는 시드의 run 과 무관하다.
+
+    에이전트가 일했는지는 verify 가 센다.
+    """
     module, _, ticks = _run_tick_once(monkeypatch, {"errors": ["golden:t1 boom"]})
 
     assert ticks == ["ran"]
