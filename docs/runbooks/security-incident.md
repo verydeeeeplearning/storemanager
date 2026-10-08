@@ -4,7 +4,8 @@
 Use this for suspected PII exposure, prompt injection bypass, trace redaction failure, or cross-tenant leakage.
 
 ## Triage
-1. Freeze the affected tenant or capability kill switch.
+1. Freeze the affected tenant or capability kill switch. To stop a tenant's approved-but-unsent sends,
+   follow `docs/operations/EMERGENCY_STOP_RUNBOOK.md` (`scripts/ops/emergency_stop.py`, dry run by default).
 2. Preserve audit logs, trace refs, run IDs, and policy snapshot refs.
 3. Classify the event: PII, prompt injection, trace redaction, credential, or tenant isolation.
 

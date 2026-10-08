@@ -131,6 +131,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법�
 
 | 파일 | 하는 일 | 소비자 |
 |---|---|---|
+| `emergency_stop.py` | 한 회사의 승인된 미발송 발송을 막는 운영자 긴급 정지(`delegation_policy_revocations` 에 다음 epoch 행). 기본은 읽기 전용 점검이고 `--apply` 로만 쓴다 | 사람이 직접 실행(절차 `docs/operations/EMERGENCY_STOP_RUNBOOK.md`). 이미지에 싣지 않는다 |
 | `emit_github_variables.py` | 배포 워크플로가 읽는 GitHub 변수를 Terraform 출력에서 파생 | `infra/terraform/envs/prod/outputs.tf` 와 `test/unit/deploy/` 시험 |
 | `import_manual_sales_csv.py` | 기존 인증된 수동 매출 API 로 CSV 를 재생(POS 연동이 아니다) | 사람이 직접 실행(코드 호출처 없음, 시험 2개) |
 | `manage_cost_evidence.py` | 승인된 원천 증거와 배분을 기록하고 불변 비용 보고서를 만든다 | 사람이 직접 실행하는 운영 CLI. 이미지에 실리지만 Job 이 없다 |
