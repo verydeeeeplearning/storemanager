@@ -455,6 +455,56 @@ def test_a_piece_fits_the_outer_run_window(monkeypatch: pytest.MonkeyPatch) -> N
     assert worst_piece_seconds + timing.safety_margin_seconds <= timing.tick_timeout_seconds
 
 
+#: 하위 에이전트를 한 번 부르는 tick 이 요청 제한 안에 들기 위해 모델 호출 1회에 허용되는
+#: 평균 지연의 하한(초). 공급자 호출 제한(`DEEPSEEK_TIMEOUT_S` 기본 60초)의 절반이다.
+#: 이 값은 제품 판단이다.
+_MIN_AVERAGE_CALL_SECONDS_FOR_ONE_SUBAGENT_TASK = 30
+
+
+def test_one_subagent_task_and_a_piece_fit_the_tick_request_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """조각 하나(부모 4회)와 하위 에이전트 한 번(20회)이 같은 요청 안에 든다.
+
+    사용자 결정 2026-10-08로 하위 에이전트 상한을 100에서 20으로 낮췄다.
+
+    조각 한도는 부모 그래프의 단계만 세므로, `task` 도구 한 단계 안에서 하위 에이전트가 자기
+    상한까지 모델을 부를 수 있다. 하위 에이전트를 부르는 tick 은 '한 tick = 모델 호출
+    `AGENT_PIECE_MODEL_CALLS`회' 라는 가정을 넘는다. 이 시험은 그 합(부모 조각 + 하위 1회)을
+    tick 요청 제한에서 안전 여유를 뺀 시간에 나눈 호출당 평균 지연 허용치가
+    `_MIN_AVERAGE_CALL_SECONDS_FOR_ONE_SUBAGENT_TASK` 이상임을 지킨다. 상한을 100으로 되돌리면
+    허용치가 약 8초로 떨어져 이 시험이 빨개진다.
+
+    한계: 최악의 공급자 지연(호출당 120초)에서는 이 합이 요청 제한을 넘는다. 그리고 한 조각
+    안에서 `task` 를 여러 번 부르면 하위 호출 수가 그 횟수만큼 곱해진다. 둘 다 이 시험이
+    지키지 않는다.
+    """
+    from src.infrastructure.agents.apps import SUBAGENT_MAX_MODEL_CALLS
+    from src.infrastructure.composition import parts
+
+    for key in (
+        "DEEPSEEK_TIMEOUT_S",
+        "DEEPSEEK_MAX_RETRIES",
+        "INNER_AGENT_MAX_TURNS",
+        "OUTER_RUN_LEASE_SECONDS",
+        "TICK_REQUEST_TIMEOUT_SECONDS",
+        "TICK_LIVE_RUNS_PER_REQUEST",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    timing = parts._outer_run_timing_from_env()
+
+    calls_in_the_request = AGENT_PIECE_MODEL_CALLS + SUBAGENT_MAX_MODEL_CALLS
+    seconds_per_call = (
+        timing.tick_timeout_seconds - timing.safety_margin_seconds
+    ) / calls_in_the_request
+
+    assert seconds_per_call >= _MIN_AVERAGE_CALL_SECONDS_FOR_ONE_SUBAGENT_TASK, (
+        f"조각 {AGENT_PIECE_MODEL_CALLS}회 + 하위 {SUBAGENT_MAX_MODEL_CALLS}회 = "
+        f"{calls_in_the_request}회가 요청 제한 {timing.tick_timeout_seconds}초에 들려면 "
+        f"호출당 평균 {seconds_per_call:.1f}초 이하여야 한다"
+    )
+
+
 # ---------------------------------------------------------------------------
 # AGENT_RECURSION_LIMIT 은 사라졌다
 # ---------------------------------------------------------------------------

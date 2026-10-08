@@ -88,8 +88,12 @@ tick 요청 제한(900초)이 그 창 + 안전 여유 30초를 덮는지 기동 
 같은 4다. `test_run_limits.py::test_a_piece_fits_the_outer_run_window` 가 이 관계를 지킨다.
 
 한계: 조각은 부모 그래프의 단계만 센다. `task` 도구 한 단계 안에서 하위 에이전트가 자기 상한
-(`apps.SUBAGENT_MAX_MODEL_CALLS`)까지 모델을 부를 수 있어, 하위 에이전트를 부르는 tick 은 이
-가정보다 길어질 수 있다.
+(`apps.SUBAGENT_MAX_MODEL_CALLS`, 20)까지 모델을 부를 수 있어, 하위 에이전트를 부르는 tick 은 이
+가정보다 길어진다. 하위 에이전트 한 번(20회)과 조각(4회)을 합친 24회는 호출당 평균 지연이 약
+36초 이하일 때 요청 제한 900초 안에 든다. 이 관계는 `test_run_limits.py` 의
+`test_one_subagent_task_and_a_piece_fit_the_tick_request_window` 가 지킨다. 최악의 공급자 지연
+(호출당 120초)에서는 들지 못하고, 한 조각 안에서 `task` 를 여러 번 부르면 하위 호출 수가 그
+횟수만큼 곱해진다.
 
 값을 키우려면 `INNER_AGENT_MAX_TURNS`, `OUTER_RUN_LEASE_SECONDS`, `TICK_REQUEST_TIMEOUT_SECONDS` 를
 함께 검토한다. 조각이 클수록 한 tick 이 길어지고 작을수록 긴 run 이 여러 tick 에 걸친다.

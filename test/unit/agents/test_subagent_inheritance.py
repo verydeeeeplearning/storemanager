@@ -64,6 +64,9 @@ pytestmark = pytest.mark.security
 
 _OWN_STORE = "store-001"
 _OTHER_STORE = "store-999"
+#: 하위 에이전트 한 번의 `task` 호출이 허용하는 모델 호출 수(사용자 결정 2026-10-08). 일부러 상수를
+#: 가져다 쓰지 않는다. 값이 바뀌면 이 숫자를 보고 의도한 변경인지 확인하게 하려는 것이다.
+_SUBAGENT_CAP = 20
 _SEARCH_GUARDS = {"QueryMaskingMiddleware", "SearchBudgetMiddleware", "SourceTierMiddleware"}
 
 
@@ -186,6 +189,7 @@ def test_each_subagent_has_its_own_smaller_model_call_cap(
 ) -> None:
     specs = _production_subagents(monkeypatch, _container(), tavily=True)
 
+    assert SUBAGENT_MAX_MODEL_CALLS == _SUBAGENT_CAP
     assert SUBAGENT_MAX_MODEL_CALLS < DEFAULT_MAX_MODEL_CALLS
     for spec in specs:
         budgets = [m for m in spec["middleware"] if isinstance(m, ModelCallBudget)]
@@ -245,12 +249,16 @@ def test_a_subagent_cannot_pick_another_store(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_a_subagent_that_loops_is_cut_by_its_own_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    """하위 에이전트의 호출 상한은 자기 그래프에서 세고, 초과는 부모 invoke 까지 올라온다."""
+    """하위 에이전트의 호출 상한은 자기 그래프에서 세고, 초과는 부모 invoke 까지 올라온다.
+
+    상한은 사용자 결정(2026-10-08)으로 20이다. 모델이 20번 호출된 뒤 21번째 호출 직전에 멈춘다.
+    상수를 읽어 쓰지 않고 20을 적어 두므로, 상수만 바꾸면 이 시험이 빨개진다.
+    """
     received: list[str] = []
     container = _container(retrieval_tools=[_recording_retrieval_tool(received)])
     looping = [
         tool_call_message("retrieve_store_profile", {"store_id": _OWN_STORE}, f"r{index}")
-        for index in range(SUBAGENT_MAX_MODEL_CALLS + 5)
+        for index in range(_SUBAGENT_CAP + 5)
     ]
     analyst_model = _scripted(*looping, final_message("끝"))
     subagents = _production_subagents(monkeypatch, container, tavily=False, model=analyst_model)
@@ -259,7 +267,8 @@ def test_a_subagent_that_loops_is_cut_by_its_own_cap(monkeypatch: pytest.MonkeyP
     with pytest.raises(GuardrailError, match="모델 호출"):
         _invoke(build_patrol_agent(container, model=parent, subagents=subagents))
 
-    assert len(received) <= SUBAGENT_MAX_MODEL_CALLS
+    assert len(received) == _SUBAGENT_CAP
+    assert len(analyst_model.calls) == _SUBAGENT_CAP
 
 
 # ---------------------------------------------------------------------------
@@ -422,6 +431,24 @@ def test_assembly_refuses_a_cap_larger_than_the_parents() -> None:
 
     with pytest.raises(SubagentPolicyError, match="ModelCallBudget"):
         _assemble(container, [_unsealed(container, middleware=inherited)])
+
+
+def test_assembly_compares_the_subagent_cap_with_the_actual_parent_cap() -> None:
+    """부모 상한을 하위 상한(20) 아래로 내린 조립은 거부되고, 같으면 조립된다.
+
+    `inherited_subagent_middleware` 는 기본 부모 상한(400)과 비교해 `min` 을 취하므로 호출자가
+    부모 상한을 낮춰 쓰면 모른 채 하위 상한이 더 커진다. 그 어긋남을 조립 검사가 잡는다
+    (닫히는 방향).
+    """
+    container = _container()
+    subagent = _unsealed(container)
+
+    equal = online_middleware(container, max_model_calls=_SUBAGENT_CAP)
+    smaller = online_middleware(container, max_model_calls=_SUBAGENT_CAP - 1)
+
+    assert _assemble(container, [subagent], middleware=equal) is not None
+    with pytest.raises(SubagentPolicyError, match=f"부모 상한 {_SUBAGENT_CAP - 1}"):
+        _assemble(container, [subagent], middleware=smaller)
 
 
 def test_assembly_refuses_a_subagent_tool_above_the_parents_highest_tier() -> None:
