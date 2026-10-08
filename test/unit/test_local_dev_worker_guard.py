@@ -288,6 +288,8 @@ print(json.dumps(report))
         env=env,
         capture_output=True,
         text=True,
+        # 🔒 자식도 `PYTHONUTF8=1` 이라(위 env) 부모가 같은 인코딩으로 읽어야 한다.
+        encoding="utf-8",
         timeout=180,
     )
     assert result.returncode == 0, result.stderr[-2000:]
