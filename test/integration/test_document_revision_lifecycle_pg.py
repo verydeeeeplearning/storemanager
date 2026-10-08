@@ -545,3 +545,96 @@ def test_replacement_acceptance_requires_exact_published_successor_and_new_sourc
         ).fetchone()["n"]
         == 0
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 다른 테넌트의 같은 인용 (PLAN_70 Phase 3 · D-54)
+#
+# `_RevisionTransaction.spans_for_documents` 는 service-role 연결에서 돌아 RLS 가 지켜 주지
+# 않는다. 쿼리의 `s.tenant_id=%s` 가 테넌트 격리의 유일한 방어인데, 이 조건을 재는 시험이
+# 없었다. 공개 경로는 `okf_ingest_jobs.track_id` 가 전역 PK 라는 점과 `_document` 의 테넌트
+# 조건이 먼저 걸러 주므로 그 조건을 지워도 통과한다. 그래서 두 시험으로 나눈다.
+# 이 묶음은 이미 맞는 코드를 고정하는 특성화 시험이고, 감도는 변이로 확인한다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _tenant_b_cites_the_same_document(revision_setup, pg_admin, admin_conn_factory):
+    """테넌트 B 가 테넌트 A 와 **같은 내용**(같은 doc_id)의 문서 0쪽을 인용하게 만든다."""
+    _, _, service, document, old, _ = revision_setup
+    owner_b = ProductIdentity(DB_TENANT_B, "revision-owner-b", "owner")
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,role,status) "
+        "VALUES(%s,%s,%s,'owner','active')",
+        (str(uuid4()), DB_TENANT_B, owner_b.actor_id),
+    )
+    plan_b = _plan(DB_TENANT_B)
+    PostgresStandardsWriter(admin_conn_factory).plant(plan_b)
+    old_b = document({0: "old rule", 1: "unchanged"}, tenant=DB_TENANT_B)
+    # 전제: 같은 내용이라 doc_id(매니페스트 digest)가 같다. 다르면 아래 시험은 공허하게 통과한다.
+    assert old_b[1].digest == old[1].digest
+    service.link_source(
+        owner_b,
+        template_id=plan_b.template_id,
+        template_version=1,
+        item_id="fridge_temp",
+        track_id=old_b[0],
+        page_idx=0,
+        manifest_digest=old_b[1].digest,
+    )
+    return owner_b, plan_b, old_b
+
+
+@pytest.mark.security
+def test_another_tenants_identical_citation_is_never_flagged(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+):
+    """🔒 같은 문서 같은 쪽을 인용한 다른 테넌트의 항목은 재승인 대기로 오르지 않는다."""
+    identity, _, service, _, _, _ = revision_setup
+    owner_b, _, _ = _tenant_b_cites_the_same_document(revision_setup, pg_admin, admin_conn_factory)
+
+    submit(revision_setup)
+    assert drain(admin_conn_factory) == 1
+
+    assert [r["itemId"] for r in service.reviews(identity)] == ["fridge_temp"]
+    assert tuple(service.reviews(owner_b)) == ()
+    counts = {
+        str(row["tenant_id"]): row["n"]
+        for row in pg_admin.execute(
+            "SELECT tenant_id,count(*) AS n FROM standard_revision_reviews GROUP BY tenant_id"
+        ).fetchall()
+    }
+    assert counts == {DB_TENANT_A: 1}
+
+
+@pytest.mark.security
+def test_spans_for_documents_never_returns_another_tenants_rows_even_for_that_tenants_track(
+    revision_setup,
+    admin_conn_factory,
+    pg_admin,
+):
+    """🔒 쿼리가 다른 테넌트의 track 을 가리켜도 호출한 테넌트의 행만 돌려준다(안쪽 벽).
+
+    공개 경로 시험은 `track_id` 전역 PK 와 `_document` 의 테넌트 조건에 가려 이 조건을 못 잰다.
+    그래서 service-role 연결에서 쿼리를 직접 부른다.
+    """
+    from psycopg.rows import dict_row
+    from src.infrastructure.persistence.document_revisions import _RevisionTransaction
+
+    _, plan_b, old_b = _tenant_b_cites_the_same_document(
+        revision_setup, pg_admin, admin_conn_factory
+    )
+    request = {"old_track_id": old_b[0], "submitted_store_id": None}
+
+    with admin_conn_factory() as conn, conn.cursor(row_factory=dict_row) as cur:
+        transaction = _RevisionTransaction(cur, request, {})
+        # 대조: 테넌트 B 로 부르면 B 의 인용이 나온다. 이 줄이 없으면 요청 구성이 틀려서
+        # 빈 결과가 나온 것과 테넌트 조건이 걸러 낸 것을 구별하지 못한다.
+        own = transaction.spans_for_documents(tenant_id=DB_TENANT_B, doc_ids=[old_b[1].digest])
+        foreign = transaction.spans_for_documents(tenant_id=DB_TENANT_A, doc_ids=[old_b[1].digest])
+
+    assert [(g.template_id, g.item_id, g.span.page_idx) for g in own] == [
+        (plan_b.template_id, "fridge_temp", 0)
+    ]
+    assert foreign == ()
