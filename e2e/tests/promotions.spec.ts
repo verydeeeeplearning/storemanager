@@ -14,8 +14,11 @@
  * ## 🥇 두 번째 단언이 이 화면을 쓸모 있게 만든다
  *
  * 승급을 *"승인"* 으로만 그리면 점주는 무엇을 승인하는지 모른다. 그래서 **레벨 숫자가
- * 새어 나오지 않는지**와 **되돌릴 수 있다고 말하는지**를 함께 잰다 — 되돌릴 수 없다고
- * 믿으면 아무도 안 켜고, 그러면 자율도는 영원히 맨 아래에 머문다.
+ * 새어 나오지 않는지**와 **지금은 선택이 기록만 된다고 말하는지**를 함께 잰다.
+ *
+ * ⚠️ 2026-10-08 (PLAN_70 D-42): 이 자리는 예전에 *"되돌릴 수 있다고 말하는지"* 를 쟀다.
+ *    승인이 쓰는 `autonomy_state` 를 읽는 코드가 없어서 승인은 판단에 닿지 않는다 — 켜지는
+ *    것이 없는데 *"켠 뒤에도 되돌릴 수 있다"* 고 말하면 위임이 시작된 줄 알게 된다.
  */
 import { expect, test } from '../fixtures/seed-state';
 
@@ -37,9 +40,10 @@ test('기다리는 승급이 무엇을 바꾸는지 한 문장으로 말한다',
   const row = page.locator(`[data-promotion="${PENDING}"]`);
   await expect(row).toBeVisible();
   await expect(row).toContainText('점검');
-  // 🔒 `L2 → L3` 가 아니라 **무엇이 달라지는가**를 말한다.
-  await expect(row).toContainText('맡깁니다');
-  await expect(row).toContainText('확신이 낮으면');
+  // 🔒 `L2 → L3` 가 아니라 **무엇을 고르는가**를 말한다. 일이 벌어졌다고("맡깁니다") 말하지 않는다.
+  await expect(row).toContainText('맡기는 쪽을 고릅니다');
+  await expect(row).toContainText('확신이 낮을 때');
+  await expect(row).not.toContainText('맡깁니다');
 });
 
 test('🥇 레벨 숫자가 화면에 새어 나오지 않는다', async ({ page }) => {
@@ -52,12 +56,16 @@ test('🥇 레벨 숫자가 화면에 새어 나오지 않는다', async ({ page
   await expect(row).not.toContainText(/L[0-4]/);
 });
 
-test('🔒 되돌릴 수 있다고 먼저 말한다', async ({ page }) => {
+test('🔴 지금은 선택이 기록만 된다고 먼저 말한다', async ({ page }) => {
   await page.goto('/promotions');
 
-  // 되돌릴 수 없다고 믿으면 아무도 안 켠다 — 그러면 자율도가 영원히 맨 아래에 머물고
-  // 이 제품이 하려던 일(사람의 시간을 돌려주는 것)이 일어나지 않는다.
-  await expect(page.locator(`[data-promotion="${PENDING}"]`)).toContainText('되돌릴 수 있습니다');
+  // 승인이 쓰는 `autonomy_state` 를 읽는 코드가 없어서 맡기기로 해도 판단하는 범위는 바뀌지 않는다.
+  // 정하기 전에(기다리는 행)와 정한 뒤에(지금까지 정한 것) 모두 그 사실이 보여야 한다.
+  const row = page.locator(`[data-promotion="${PENDING}"]`);
+  await expect(row).toContainText('기록만 됩니다');
+  await expect(row).toContainText('바뀌지 않습니다');
+  await expect(row).not.toContainText('되돌릴 수 있습니다');
+  await expect(page.locator('section:has([data-promotion-decided])')).toContainText('기록만 됩니다');
 });
 
 test('이미 정한 것은 기다리는 목록에 다시 나오지 않는다', async ({ page }) => {

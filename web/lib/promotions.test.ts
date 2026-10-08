@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RECORD_ONLY_NOTE,
   SELF_JUDGING_FROM,
   capabilityLabel,
   decisionBody,
@@ -75,15 +76,44 @@ describe('승급 검토함 — 문장', () => {
     }
   });
 
-  it('🔴 경계를 넘는 승급은 **매번 확인이 사라진다**고 말한다', () => {
+  it('🔴 경계를 넘는 승급은 매번 확인하지 않는 쪽을 **고르는 것**이라고 말한다', () => {
+    // 🔴 2026-10-08 (PLAN_70 D-42): 예전에는 "맡깁니다" 라고 일이 벌어진 것처럼 말했다.
+    //    승인이 쓰는 `autonomy_state` 를 읽는 코드가 없어서 그 말은 사실이 아니었다.
     const sentence = promotionSentence(row(SELF_JUDGING_FROM - 1, SELF_JUDGING_FROM));
-    expect(sentence).toContain('맡깁니다');
-    expect(sentence).toContain('확신이 낮으면');
+    expect(sentence).toContain('맡기는 쪽을 고릅니다');
+    expect(sentence).toContain('확신이 낮을 때');
   });
 
   it('🔒 경계 아래의 승급은 매번 확인이 **유지된다**고 말한다', () => {
     // 이것을 구별 못 하면 점주는 범위만 넓히는 승인을 "이제 안 봐도 된다" 로 읽는다.
     expect(promotionSentence(row(0, 1))).toContain('계속 매번 확인');
+  });
+
+  // 승인이 판단 방식을 바꾼다고 말하는 표현. 🔒 정규식이 아니라 **사실**이 기준이다:
+  // `autonomy_state` 를 읽는 코드가 없으므로 승인은 기록만 되고 판정 자율도는 그대로다.
+  const EFFECT_CLAIMS = /맡깁니다|맡겨집니다|넓어집니다|켜져|켠 뒤|빠집니다|사라집니다/;
+
+  it('🔴 어떤 승급 문장도 승인이 판단 방식을 바꾼다고 말하지 않는다', () => {
+    for (const [from, to] of [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ] as const) {
+      expect(promotionSentence(row(from, to))).not.toMatch(EFFECT_CLAIMS);
+    }
+  });
+
+  it('🔒 위 검사가 공허하지 않다 — 거짓 문장은 잡는다 (대조)', () => {
+    expect(EFFECT_CLAIMS.test('점검 판단을 매번 확인하지 않고 에이전트에게 맡깁니다.')).toBe(true);
+    expect(EFFECT_CLAIMS.test('점검 판단을 매번 확인하지 않고 에이전트에게 맡기는 쪽을 고릅니다.')).toBe(false);
+  });
+
+  it('🔴 승인이 기록만 된다는 사실을 화면 문장으로 말한다', () => {
+    expect(RECORD_ONLY_NOTE).toContain('기록만');
+    expect(RECORD_ONLY_NOTE).toContain('바뀌지 않습니다');
+    // 🔒 점주 어휘로 말한다 — 내부 이름과 레벨 숫자는 화면에 내지 않는다.
+    expect(RECORD_ONLY_NOTE).not.toMatch(/autonomy|L[0-4]/);
   });
 });
 

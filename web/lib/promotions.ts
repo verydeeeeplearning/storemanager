@@ -4,9 +4,15 @@
  * ## 🔴 이 화면이 실제로 무엇인가
  *
  * 백엔드 표는 `promotion_proposals` 이고 그 승인이 쓰는 것은 `autonomy_state(tenant_id,
- * capability, level)` 다 — **그 표에 쓰는 코드는 이것 하나뿐이다**(전 트리 확인). 즉
- * 승급 승인이 곧 **자율도 조절**이고, 계획서 S7 의 *"판정 정확도를 재고 자율도를 조절한다"*
- * 는 두 기능이 아니라 하나다.
+ * capability, level)` 다 — **그 표에 쓰는 코드는 이것 하나뿐이다**(전 트리 확인).
+ *
+ * ⚠️ **그런데 그 표를 읽는 코드가 없다** (2026-10-08 PLAN_70 D-42, `src` 전체 확인).
+ *    판정의 자율도는 `parts._autonomy_for` 가 정하는데, 그 함수가 읽는 `PolicySnapshot` 에는
+ *    `autonomy_level` 필드 자체가 없어서 승인과 무관하게 언제나 기본값 `L3` 이다. 즉 승인은
+ *    **기록만 되고 에이전트가 사람 확인 없이 판단하는 범위를 바꾸지 않는다.** 이전에 이 자리는
+ *    "승급 승인이 곧 자율도 조절" 이라고 적었는데 그것은 쓰는 쪽만 보고 한 말이었다.
+ *    읽는 쪽을 만들지는 PLAN_70 Phase 5 설계에서 다시 정한다(매니저는 레벨을 쓰지 않는다 —
+ *    PLAN_70 §0.4 A8). 그때까지 화면은 `RECORD_ONLY_NOTE` 로 그 사실을 말한다.
  *
  * ## 🔒 내부 어휘를 화면에 내지 않는다
  *
@@ -18,11 +24,17 @@
  *    `L4(오토파일럿)` 뿐이다(`TECH_SPEC.md:150`). L1·L2·L3 에 그럴듯한 한국어를 붙이면
  *    그것이 곧 제품 어휘가 되는데, 그건 코딩 에이전트가 정할 자리가 아니다
  *    ([[stale-design-artifact-trap]] — 코드가 어휘의 정본이다).
- *    대신 **경계 하나**만 말한다: `L3` 부터 확신이 높으면 스스로 판단한다
- *    (`judge_against_standard._MIN_AUTONOMY = L3` — 실제로 그 값이 분기한다).
+ *    대신 **경계 하나**만 말한다: `L3` 부터 확신이 높으면 스스로 판단하는 쪽이다
+ *    (`judge_against_standard._MIN_AUTONOMY = L3` — 판정 코드가 이 값으로 분기한다).
+ *    다만 지금은 승인이 그 레벨에 닿지 않으므로 문장은 **고르는 것**만 말하고 일이
+ *    벌어졌다고 말하지 않는다.
  */
 
-/** 이 값부터 사람 확인 없이 판단한다. 🔒 정본은 `judge_against_standard._MIN_AUTONOMY`. */
+/**
+ * 문장을 고르는 경계. 이 값부터 사람 확인 없이 판단하는 쪽이다.
+ * 🔒 정본은 `judge_against_standard._MIN_AUTONOMY`. 승인이 이 경계를 실제로 움직이지는
+ * 않는다(위 머리말 — `autonomy_state` 를 읽는 코드가 없다).
+ */
 export const SELF_JUDGING_FROM = 3;
 
 export type PromotionStatus = 'pending' | 'approved' | 'rejected';
@@ -68,20 +80,32 @@ export function capabilityLabel(capability: string): string {
  *
  * 🥇 레벨 숫자를 보여 주지 않는다. `L2 → L3` 는 우리 어휘지 점주의 것이 아니다.
  *    점주가 아는 것은 *"매번 내가 봐야 하나"* 뿐이다.
+ *
+ * 🔴 **일이 벌어졌다고 말하지 않고 점주가 무엇을 고르는지만 말한다** (2026-10-08 PLAN_70 D-42).
+ *    종전 문장은 "맡깁니다", "범위가 넓어집니다", "이미 켜져 있습니다" 였는데 승인은 기록만
+ *    되므로(`RECORD_ONLY_NOTE`) 그 문장들은 사실이 아니었다.
  */
 export function promotionSentence(row: PromotionRow): string {
   const crossesLine = row.fromLevel < SELF_JUDGING_FROM && row.toLevel >= SELF_JUDGING_FROM;
   if (crossesLine) {
-    return `${row.capabilityLabel} 판단을 매번 확인하지 않고 에이전트에게 맡깁니다. 확신이 낮으면 그때는 물어봅니다.`;
+    return `${row.capabilityLabel} 판단을 매번 확인하지 않고 에이전트에게 맡기는 쪽을 고릅니다. 확신이 낮을 때 물어보는 것은 그대로입니다.`;
   }
   if (row.toLevel < SELF_JUDGING_FROM) {
-    return `${row.capabilityLabel} 은 계속 매번 확인합니다. 에이전트가 할 수 있는 범위만 넓어집니다.`;
+    return `${row.capabilityLabel} 은 계속 매번 확인합니다. 에이전트가 맡는 범위만 넓히는 선택입니다.`;
   }
-  return `${row.capabilityLabel} 을 맡기는 범위가 넓어집니다. 확인 없이 처리하는 것은 이미 켜져 있습니다.`;
+  return `${row.capabilityLabel} 에서 에이전트가 맡는 범위를 더 넓히는 선택입니다.`;
 }
 
-/** 🔒 되돌릴 수 있다고 말한다 — 못 되돌린다고 믿으면 아무도 안 켠다. */
-export const REVERSIBLE_NOTE = '켠 뒤에도 언제든 다시 매번 확인하도록 되돌릴 수 있습니다.';
+/**
+ * 🔴 승인이 지금은 **기록만 된다**고 말한다 (2026-10-08 PLAN_70 D-42).
+ *
+ * 승인이 쓰는 `autonomy_state` 를 읽는 코드가 없어서, 맡기기로 해도 에이전트가 사람 확인 없이
+ * 판단하는 범위는 바뀌지 않는다. 종전에는 이 자리에 *"켠 뒤에도 언제든 되돌릴 수 있습니다"* 가
+ * 있었는데, 켜지는 것이 없으므로 그 안심도 근거가 없었다. 읽는 쪽이 생기면(PLAN_70 Phase 5)
+ * 이 문장과 `promotions.test.ts` 의 대응 시험을 함께 고친다.
+ */
+export const RECORD_ONLY_NOTE =
+  '지금은 이 선택이 기록만 됩니다. 맡기기로 해도 에이전트가 사람 확인 없이 판단하는 범위는 바뀌지 않습니다.';
 
 export const STATUS_LABELS: Readonly<Record<PromotionStatus, string>> = {
   pending: '기다리는 중',

@@ -7,7 +7,7 @@ import {
   loadOutcome,
   parsePromotions,
   promotionSentence,
-  REVERSIBLE_NOTE,
+  RECORD_ONLY_NOTE,
   STATUS_LABELS,
   type PromotionRow,
   type PromotionsView,
@@ -34,10 +34,12 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
  *    `promotions.promotionSentence` 이고, 그 함수의 테스트가 `L[0-4]` 가 새어 나오지
  *    않는지를 지킨다.
  *
- * ## 🔒 되돌릴 수 있다고 **먼저** 말한다
+ * ## 🔴 지금은 승인이 기록만 된다고 **먼저** 말한다 (2026-10-08 PLAN_70 D-42)
  *
- * 되돌릴 수 없다고 믿으면 아무도 안 켠다. 그러면 자율도는 영원히 L0 에 머물고, 이 제품이
- * 하려던 일(사람의 시간을 돌려주는 것)이 일어나지 않는다.
+ * 승인이 쓰는 `autonomy_state` 를 읽는 코드가 없어서, 맡기기로 해도 에이전트가 사람 확인 없이
+ * 판단하는 범위는 바뀌지 않는다. 화면이 "맡깁니다", "켠 뒤에도 되돌릴 수 있습니다" 라고 말하면
+ * 점주는 이미 위임이 시작된 줄 안다. 그래서 행마다 `RECORD_ONLY_NOTE` 를 함께 보여 준다.
+ * 종전에 이 자리에 있던 "되돌릴 수 있다" 는 안심은 켜지는 것이 없으므로 근거가 없어 뺐다.
  */
 
 type Load =
@@ -141,7 +143,7 @@ export function PromotionReview() {
               <li key={row.id} className="support-form" data-promotion={row.id}>
                 <p className="section-title">{row.capabilityLabel}</p>
                 <p className="reg-hint">{promotionSentence(row)}</p>
-                <p className="reg-hint">{REVERSIBLE_NOTE}</p>
+                <p className="reg-hint">{RECORD_ONLY_NOTE}</p>
                 <div className="actions">
                   <button
                     type="button"
@@ -171,15 +173,18 @@ export function PromotionReview() {
         {decided.length === 0 ? (
           <p className="reg-hint">아직 정한 것이 없습니다.</p>
         ) : (
-          <ul className="kv-list">
-            {decided.map((row) => (
-              <li key={row.id} data-promotion-decided={row.id}>
-                <span>{row.capabilityLabel}</span>
-                {' — '}
-                <span>{STATUS_LABELS[row.status]}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="reg-hint">{RECORD_ONLY_NOTE}</p>
+            <ul className="kv-list">
+              {decided.map((row) => (
+                <li key={row.id} data-promotion-decided={row.id}>
+                  <span>{row.capabilityLabel}</span>
+                  {' — '}
+                  <span>{STATUS_LABELS[row.status]}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </>

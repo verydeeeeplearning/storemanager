@@ -515,9 +515,10 @@ export type FeatureMutationKind =
   // 🔴 PLAN_61 P6.13 — 확인 카드의 ✓/✗/철회. 셋이 **같은 모양**이라 kind 하나다.
   //    이것은 저장이 아니라 **권한 발급**이다 — ✓ 하나가 그 기준을 M2(차단 가능)로 올린다.
   | 'standard-decision'
-  // 🔴 PLAN_61 P8.4 — 자율도 승급. 이것도 저장이 아니라 **권한 위임**이다: 승인 하나가
-  //    `autonomy_state` 의 레벨을 올리고, `L3` 을 넘으면 그 업무의 판단에서 사람 확인이
-  //    빠진다(`judge_against_standard._MIN_AUTONOMY`).
+  // 🔴 PLAN_61 P8.4 — 자율도 승급. 승인은 `autonomy_state` 의 레벨을 올려 **기록**한다.
+  //    2026-10-08 PLAN_70 D-42: 그 레벨을 읽는 코드가 없어서(판정 자율도는 `PolicySnapshot` 에
+  //    필드가 없어 항상 기본값 L3) 지금은 승인이 판단에 닿지 않는다. 종전에는 "L3 을 넘으면
+  //    사람 확인이 빠진다" 고 적었는데 사실이 아니었다.
   | 'promotion-decision'
   | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
   // 🔴 PLAN_56 Phase 3 — 공헌이익·손익분기의 입력구. 마진 화면은 오래
