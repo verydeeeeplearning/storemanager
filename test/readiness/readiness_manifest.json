@@ -315,7 +315,7 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/security/test_automation_unattended_guardrails.py::test_unattended_cron_and_event_runs_require_all_guardrails",
+    "test_id": "test/integration/test_automation_to_graph_run_pg.py::test_disabled_unknown_and_quota_exhausted_automations_create_no_run",
     "marker": "readiness",
     "source_plan": "PLAN_06",
     "w12_requirement": "automation_unattended_guardrails",

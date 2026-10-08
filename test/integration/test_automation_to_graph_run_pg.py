@@ -283,9 +283,17 @@ def test_automation_event_retry_is_serialized_to_one_run(automation_runtime, pg_
     )
 
 
+@pytest.mark.security
+@pytest.mark.readiness
 def test_disabled_unknown_and_quota_exhausted_automations_create_no_run(
     automation_runtime, pg_admin
 ):
+    """무인 실행의 끄기(kill switch)와 하루 실행 한도(rate limit)를 실제 경로에서 잰다.
+
+    출시 게이트 `automation_unattended_guardrails` 의 증거다(PLAN_70 Phase 3 D-09). 예전에는
+    호출자가 스스로 선언한 참·거짓 표를 검사하는 함수가 이 게이트였고, 그 표는 실행 경로에
+    닿지 않았다. 금액 상한과 야간 발송 금지는 대상 행동이 아직 없어 이 게이트에 없다.
+    """
     tenant_id, store_id, automation_id, service, factory, principal = automation_runtime
     owner = ProductIdentity(tenant_id, _OWNER, "owner", store_id)
     service.set_enabled(owner, automation_id=automation_id, enabled=False)

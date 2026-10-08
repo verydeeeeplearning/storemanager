@@ -4,14 +4,19 @@ This module only builds policy objects. 벤더 쪽 자동 평가 규칙(run rule
 observability/infrastructure 레이어가 크레덴셜·프로젝트 RBAC 사인오프 뒤에 맡는다.
 ⚠️ 원래 대상은 LangSmith Run Rules였으나 2026-08-15에 평가·관측이 self-host
 Langfuse로 단일화됐다(AGENTS.md §5). 정책 객체 자체는 우리 것이라 그대로 쓴다.
+
+무인 실행의 가드 4종(금액 상한·야간 발송 금지·횟수 한도·끄기)을 호출자가 선언한 참·거짓 표로
+검사하던 `unattended_guardrails_enforced` 는 PLAN_70 Phase 3 D-09 에서 지웠다. 그 표는 실행
+경로에 닿지 않아 연결해도 차단이 생기지 않았다. 끄기와 하루 실행 한도는 실제 경로 시험
+(`test_automation_to_graph_run_pg.py`)이 출시 게이트 `automation_unattended_guardrails` 의
+증거다.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 
-from src.domain.interfaces.ports import Automation, TriggerKind
+from src.domain.interfaces.ports import Automation
 from src.domain.services.business_sli import EVALUATOR_VERSION as BUSINESS_SLI_EVALUATOR
 
 
@@ -35,15 +40,6 @@ class TriageInboxRoute:
     annotation_queue_id: str
     reason: str
     tenant_scope_key: str
-
-
-_UNATTENDED_TRIGGERS = frozenset({TriggerKind.SCHEDULE, TriggerKind.EVENT})
-_REQUIRED_UNATTENDED_GUARDRAILS = (
-    "amount_cap",
-    "night_send_block",
-    "rate_limit",
-    "kill_switch",
-)
 
 
 def build_online_eval_run_rule(
@@ -99,13 +95,3 @@ def route_eval_to_triage_inbox(
         reason=reason,
         tenant_scope_key=f"{tenant_id}:{run_id}",
     )
-
-
-def unattended_guardrails_enforced(
-    *,
-    trigger_kind: TriggerKind,
-    guardrails: Mapping[str, bool],
-) -> bool:
-    if trigger_kind not in _UNATTENDED_TRIGGERS:
-        return True
-    return all(guardrails.get(name) is True for name in _REQUIRED_UNATTENDED_GUARDRAILS)

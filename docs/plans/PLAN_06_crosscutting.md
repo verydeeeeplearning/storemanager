@@ -142,7 +142,7 @@ Progress note (2026-06-25):
 - [x] PLAN_29 `eval_sampling_retention`/`agent_trace_spans`/`connector_credentials_no_trace`/`tenant_trace_isolation` GREEN via active tests.
 - [x] PLAN_06 privacy/consent/purpose/prompt-injection/trust-boundary/guardrail/cost/quality readiness active tests GREEN via `src/domain/services/release_gates.py`.
 - [x] PLAN_34 local deployment-readiness entries GREEN via `src/infrastructure/deploy/contracts.py`.
-- [x] PLAN_06 Phase 2.5 online eval automation, triage inbox routing, and unattended guardrail policy objects GREEN via `src/application/automations/run_rule_policy.py`.
+- [x] PLAN_06 Phase 2.5 online eval automation, triage inbox routing, and unattended guardrail policy objects GREEN via `src/application/automations/run_rule_policy.py`. (PLAN_70 Phase 3 D-09: 무인 실행 가드 선언 표를 검사하던 함수는 지웠습니다. 216행 참조)
 - [x] Minimal runbooks materialized: `docs/runbooks/security-incident.md`, `docs/runbooks/dependency-failure.md`.
 - [ ] Production rollout remains blocked on real Cloud Run/Scheduler/Supabase/env/secrets wiring and the human sign-offs listed in PLAN_25/PLAN_00. Active `awaiting_impl` entries are currently 0.
 - [ ] `test/readiness/`: Tenant/RBAC·HITL/write-path·drivers·security/privacy·prompt-injection 통합(교차검토 §11) — SPEC §18 흡수
@@ -213,7 +213,7 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 #### RED/GREEN
 - [x] `test/integration/test_online_eval_automation.py`: Run Rule **정책 형상** 검증 — `display_name`, `sampling_rate`(필수, `0 < rate ≤ 1`), `filter`(`eq(metadata.tenant_id,...)`/`eq(metadata.capability,...)`), `evaluators[]`/`code_evaluators[]`, `add_to_annotation_queue_id`, `group_by='thread_id'`. online eval이 부착된 trace는 **extended retention으로 자동 승급**(비용 발생)하므로 `retention_class` 태깅 assertion.
 - [x] `test/integration/test_triage_inbox_routing.py`: online eval 임계 미달/`user_correction` 시 annotation queue 라우팅(`add_to_annotation_queue_id`). 인박스 항목 **tenant-scoped · cross-tenant 노출 0**. `add_to_dataset_prefer_correction`/`use_corrections_dataset` 사용 시 golden seed 환류는 PLAN_11 flywheel로 위임.
-- [x] `test/security/test_automation_unattended_guardrails.py`: cron/event(무인) 트리거 run은 guardrail(금액 cap·야간발송·rate limit·kill switch) **100% 적용·bypass 0**.
+- [x] `test/security/test_automation_unattended_guardrails.py`: cron/event(무인) 트리거 run은 guardrail(금액 cap·야간발송·rate limit·kill switch) **100% 적용·bypass 0**. ⚠️ 2026-10-08 PLAN_70 Phase 3 D-09: 이 시험은 호출자가 스스로 선언한 참·거짓 표만 검사해서 가드 100% 적용을 증명하지 못했습니다. 그래서 `unattended_guardrails_enforced` 와 함께 지웠습니다. 끄기(kill switch)와 하루 실행 한도(rate limit)는 `test/integration/test_automation_to_graph_run_pg.py::test_disabled_unknown_and_quota_exhausted_automations_create_no_run`(PG 시험, 보안·readiness 표시)이 실제 경로에서 검사합니다. 금액 상한과 야간 발송 금지는 대상 행동이 아직 없어 검사하지 않습니다.
 
 #### GREEN
 - [x] `src/application/automations/run_rule_policy.py`: Automation별 online eval Run Rule **정책 객체**를 결정론적으로 산출(도메인 정책 형상만; REST `POST /api/v1/runs/rules` 배선은 **PLAN_29 소유**). 필드: `display_name`·`sampling_rate`·`filter`·`evaluators`·`code_evaluators`·`add_to_annotation_queue_id`·`group_by`·`alerts`. ⚠️ **Python client 메서드 없음 → REST/Terraform 배선은 PLAN_29 위임** 주석 필수.
@@ -281,7 +281,7 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 > 기존 §4 Phase 6(Production Readiness Tests, S10)에 더해 다음을 출시 게이트로 흡수한다. 기존 Phase 6 내용은 변경하지 않는다.
 
 **대표 범위 추가**:
-- `test/integration/test_online_eval_automation.py` · `test/integration/test_triage_inbox_routing.py` · `test/security/test_automation_unattended_guardrails.py`(위 Phase 2.5) → readiness 보조 marker.
+- `test/integration/test_online_eval_automation.py` · `test/integration/test_triage_inbox_routing.py` · `test/security/test_automation_unattended_guardrails.py`(위 Phase 2.5) → readiness 보조 marker. (PLAN_70 Phase 3 D-09: 무인 가드 시험은 지웠고, 그 readiness 표시는 `test_automation_to_graph_run_pg.py` 의 끄기·한도 시험이 이어받았습니다)
 - `test/unit/observability/test_cost_budget.py`는 cost 4차원 집계 + `total_cost` alert 형상을 포함하도록 확장.
 - readiness manifest entry/marker 정본은 기존 §4 Phase 6 규칙(PLAN_28 schema, TESTING.md marker, PLAN_29 observability entry 기여)을 그대로 따른다 — 본 보강은 중복 정의하지 않는다.
 
@@ -302,7 +302,7 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 |---|---|---|
 | `test/integration/test_online_eval_automation.py` | `integration, readiness` | Run Rule 정책 형상(sampling_rate 필수·filter tenant-scope·group_by='thread_id')·retention 자동승급 태깅 |
 | `test/integration/test_triage_inbox_routing.py` | `integration, readiness` | 임계 미달/user_correction → annotation queue 라우팅·tenant-scoped 격리 |
-| `test/security/test_automation_unattended_guardrails.py` | `security, readiness` | cron/event 무인 run guardrail 100%·bypass 0 |
+| `test/security/test_automation_unattended_guardrails.py` | `security, readiness` | cron/event 무인 run guardrail 100%·bypass 0 (PLAN_70 Phase 3 D-09: 파일을 지웠고 끄기·한도 검사는 `test/integration/test_automation_to_graph_run_pg.py` 가 이어받음) |
 | `test/unit/observability/test_cost_budget.py` (확장) | (기존) | cost 4차원 집계 + `total_cost` alert 형상 |
 
 > 위임 경계 재확인: L1 정지 3중 중 **무진전** *구현*(budget ledger 배선)=PLAN_27 · eval threshold·judge calibration·promotion/canary/flywheel=PLAN_11 · LangSmith/OTel sink REST·redaction-before-export·retention·Run Rule/Alert 배선=PLAN_29 · 트리거 진입점=SPEC §3.4 · Automation 구현 워크스트림=PLAN_07(Phase 2). 단일 Evaluation Contract SSOT(갭⑤) eval 계약 표면의 **필드 권위=ports.py**(이미 materialize); PLAN_06은 readiness 게이트에서 *소비/강제*만 한다.
