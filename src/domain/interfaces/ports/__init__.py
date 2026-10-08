@@ -186,7 +186,6 @@ from src.domain.interfaces.ports.schedule_acknowledgements import (
 from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
 from src.domain.interfaces.ports.state_runtime import (
     ApprovalDecisionReader,
-    Checkpointer,
     FailureEnvelope,
     ObservabilityEnvelope,
     PolicyProviderPort,
@@ -310,7 +309,6 @@ __all__ = [
     "StoreMarginRate",
     "StoreQueryReaderPort",
     "StoreRef",
-    "Checkpointer",
     "ChargeOutcome",
     "CommitResult",
     "ContextFact",

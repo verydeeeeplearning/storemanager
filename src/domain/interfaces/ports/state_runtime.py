@@ -176,13 +176,6 @@ class RunStateStore(Protocol):
 
 
 @runtime_checkable
-class Checkpointer(Protocol):
-    """LangGraph checkpoint boundary, abstracted as a domain port for Phase 1."""
-
-    def checkpoint(self, state: RuntimeState, event_name: str, payload_ref: str | None) -> None: ...
-
-
-@runtime_checkable
 class RenderedResultStore(Protocol):
     """렌더된 판정결과 공유상태 — 사장 후속질문 시 agent 재조회 (PLAN_03 · PLAN_31 T12-F5).
 

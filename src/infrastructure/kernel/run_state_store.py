@@ -1,4 +1,4 @@
-"""Durable run state machine — RunStateStore/Checkpointer 구현 (PLAN_27 Task 1, SPEC §3.0.2).
+"""Durable run state machine — RunStateStore 구현 (PLAN_27 Task 1, SPEC §3.0.2).
 
 전이는 DB compare-and-set(run_version + status)로만 수행하고, 허용 규칙은 도메인
 `run_transition`이 강제한다. terminal immutable. checkpoint는 모든 런타임 경계에 기록.

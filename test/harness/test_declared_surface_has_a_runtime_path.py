@@ -36,6 +36,8 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
 _TEST = _ROOT / "test"
@@ -249,9 +251,23 @@ _PORTS_WITHOUT_AN_ADAPTER = {
         "capability=...)` 를 부른다. `src/` 에 이 포트를 타입으로 받는 곳은 없다. 포트를 운영 "
         "시그니처로 고칠지 지울지는 도메인 계약 결정이다."
     ),
+    "Outbox": (
+        "포트 `Outbox.enqueue(job: SideEffectJob, idempotency_key: str)`(tool_execution.py)를 "
+        "만족하는 구현이 `src/infrastructure/` 에 없다. 운영에서 `Outbox` 로 꽂히는 "
+        "`OutboxService.enqueue`(worker.py)는 키워드 전용 `(*, idempotency_key, job_type, "
+        "payload_ref, scope, run_id)` 라 시그니처가 맞지 않는다. 업무 엔진 `act`"
+        "(work_engine.py)가 `outbox.enqueue(job, key)` 를 부르면 `TypeError` 이고, 배선 인자 "
+        "`build_product_work_engine(outbox: Any)`(work_engine_cutover.py)가 `Any` 라 mypy 도 "
+        "못 잡는다. 지금은 승인 참조를 만드는 쪽이 없어 `act` 에 닿지 않는다. 얇은 변환기를 "
+        "둘지 포트 시그니처를 바꿀지는 승인 후 집행 설계에 걸려 PLAN_70 4.14 에서 정한다. "
+        "`src/infrastructure/` 에 이 이름이 나오는 곳은 소비자 쪽 타입 표기뿐이라 "
+        "`_PORTS_NEEDING_A_TYPE_CHECKED_PROOF` 에 올려 이름만으로는 어댑터로 세지 않는다. "
+        "고쳐지는 날 `test_the_production_outbox_service_fits_the_act_path`(xfail strict)가 "
+        "빨개진다."
+    ),
 }
 """infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 →
-2026-10-07 1개 → 같은 날 B5 에서 2개).
+2026-10-07 1개 → 같은 날 B5 에서 2개 → 2026-10-08 D-13 에서 `Outbox` 가 더해져 3개).
 
 🔒 현재값 고정이다. 등재 없이 3번째가 생기면 실패하지만, 사전에 이름을 더하는 것은 막지
    않는다. 각 항목은 **측정된 사실**을 적는다 -
@@ -300,6 +316,71 @@ def _declared_ports() -> dict[str, str]:
     return found
 
 
+_PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"Outbox"})
+"""이름이 `src/infrastructure/` 에 나와도 '어댑터 있음' 으로 세지 않는 포트 (D-13, 2026-10-08).
+
+🔴 이름 일치는 주석·docstring·소비자 쪽 타입 표기도 같은 한 표로 센다. 실측으로 두 포트가 이
+때문에 어댑터가 있는 것처럼 계산됐다.
+
+  · `Checkpointer` - 어댑터 docstring 한 줄(`run_state_store.py:1`)만이 이름을 불렀다. 실제
+    메서드는 포트와 시그니처가 맞지 않았고 소비자도 `src/` 에 없었다. 같은 날 포트를 지웠다.
+    이 목록에 올려 센서가 그 미탐을 잡는 것을 확인한 뒤(`새로 생겼다: ['Checkpointer']`) 지웠다.
+  · `Outbox` - 소비자(`work_engine.py`)의 타입 표기만이 이름을 부른다. 운영 구현
+    `OutboxService.enqueue` 는 포트와 시그니처가 맞지 않는다(D-55).
+
+이 포트들은 `VisionDriver` 방식으로만 어댑터를 인정한다. `if TYPE_CHECKING:` 아래에서 어댑터를
+인자로 받아 포트 타입으로 돌려주는 함수가 있으면, `uv run mypy` 가 적합을 증명한다.
+`_type_checked_proofs_in` 이 그 모양을 센다.
+
+🔒 목록을 넓히지 않는다. 모든 포트에 요구하면 구조적 타이핑으로 구현된 포트 28개가 한꺼번에
+'어댑터 없음' 이 돼 소음이 된다(D-13 실측). 이름 일치가 실제로 틀린 것으로 확인된 포트만 올린다.
+"""
+
+
+def _is_type_checking_guard(test: ast.expr) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _type_checked_proofs_in(source: str) -> set[str]:
+    """`if TYPE_CHECKING:` 아래 적합 확인 함수가 반환 타입으로 지목하는 이름들.
+
+    `VisionDriver` 의 모양만 센다: `def f(driver: Impl) -> Port: return driver`. 인자를 그대로
+    돌려줘야 mypy 가 `Impl` 이 `Port` 를 만족하는지 본다. 본문이 `...` 이면 아무것도 재지
+    않으므로 세지 않는다. import 도 세지 않는다 - 이름을 불러올 뿐 적합을 재지 않는다.
+    """
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.If) and _is_type_checking_guard(node.test)):
+            continue
+        for stmt in node.body:  # `else` 갈래는 런타임에도 도는 코드라 증거가 아니다.
+            for fn in ast.walk(stmt):
+                if not isinstance(fn, ast.FunctionDef) or fn.returns is None:
+                    continue
+                params = {arg.arg for arg in fn.args.args}
+                if any(
+                    isinstance(ret, ast.Return)
+                    and isinstance(ret.value, ast.Name)
+                    and ret.value.id in params
+                    for ret in ast.walk(fn)
+                ):
+                    found |= {n.id for n in ast.walk(fn.returns) if isinstance(n, ast.Name)}
+    return found
+
+
+def _type_checked_proofs() -> set[str]:
+    """`src/infrastructure/` 전체에서 mypy 가 적합을 증명하는 포트 이름들."""
+    proofs: set[str] = set()
+    for path in sorted((_SRC / "infrastructure").rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "TYPE_CHECKING" in text:
+            proofs |= _type_checked_proofs_in(text)
+    return proofs
+
+
 def _ports_without_an_infrastructure_reference() -> set[str]:
     """infrastructure 어디에서도 이름이 나오지 않는 포트.
 
@@ -315,8 +396,14 @@ def _ports_without_an_infrastructure_reference() -> set[str]:
         for path in sorted(_SRC.rglob("*.py"))
         if "__pycache__" not in path.parts
     }
+    proofs = _type_checked_proofs()
     orphans: set[str] = set()
     for name in _declared_ports():
+        if name in _PORTS_NEEDING_A_TYPE_CHECKED_PROOF:
+            # 🔒 이 포트들은 이름이 나오는 것으로는 어댑터가 아니다 - mypy 의 증명이 있어야 한다.
+            if name not in proofs:
+                orphans.add(name)
+            continue
         pattern = re.compile(rf"\b{re.escape(name)}\b")
         if not any(
             rel.startswith("src/infrastructure/") and pattern.search(text)
@@ -338,6 +425,78 @@ def test_the_port_scan_actually_finds_ports() -> None:
     )
     assert "StateRepository" not in orphans, (
         "`StateRepository` 는 Postgres 어댑터가 있는데 어댑터 없음으로 잡힌다 - 판정이 깨졌다."
+    )
+
+
+def test_the_type_checked_proof_scan_reads_the_vision_precedent() -> None:
+    """🔒 양성·음성 대조. 증명 스캔이 비어 있으면 증명이 필요한 포트가 전부 '어댑터 없음' 이다."""
+    proofs = _type_checked_proofs()
+    assert "VisionEvaluator" in proofs, (
+        "`VisionDriver` 의 `TYPE_CHECKING` 적합 확인을 못 읽는다 - 증명 스캔이 깨졌다."
+    )
+    # 이름이 나오는 것과 증명은 다르다. `ImageSanitizerPort` 는 구현이 있지만 증명은 없다.
+    assert "ImageSanitizerPort" not in proofs
+
+
+_PROOF_SHAPE = """
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    def _fits(driver: Impl) -> Port:
+        return driver
+"""
+
+
+@pytest.mark.parametrize(
+    ("source", "counted"),
+    [
+        (_PROOF_SHAPE, True),
+        (
+            _PROOF_SHAPE.replace("from typing import TYPE_CHECKING", "import typing").replace(
+                "if TYPE_CHECKING:", "if typing.TYPE_CHECKING:"
+            ),
+            True,
+        ),
+        # 런타임에도 도는 함수는 mypy 가 이 모양으로 재지 않는다 - 증거가 아니다.
+        (_PROOF_SHAPE.replace("if TYPE_CHECKING:", "if True:"), False),
+        # 인자를 돌려주지 않는 본문(`...`)은 아무것도 재지 않는다.
+        (_PROOF_SHAPE.replace("return driver", "..."), False),
+        # `else` 갈래는 런타임에 도는 코드다.
+        (
+            "from typing import TYPE_CHECKING\n"
+            "if TYPE_CHECKING:\n    pass\nelse:\n"
+            "    def _fits(driver: Impl) -> Port:\n        return driver\n",
+            False,
+        ),
+        # 주석·docstring·import 는 이름을 부를 뿐 적합을 재지 않는다.
+        ('"""Port 를 구현한다."""\n# Port\nfrom x import Port\n', False),
+        (
+            "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from x import Port\n",
+            False,
+        ),
+    ],
+    ids=[
+        "vision_shape",
+        "attribute_guard",
+        "not_under_type_checking",
+        "ellipsis_body",
+        "else_branch",
+        "docstring_comment_import",
+        "type_checking_import_only",
+    ],
+)
+def test_the_type_checked_proof_scan_counts_only_the_vision_shape(
+    source: str, counted: bool
+) -> None:
+    assert ("Port" in _type_checked_proofs_in(source)) is counted
+
+
+def test_ports_that_need_a_proof_are_declared_ports() -> None:
+    """🔒 포트를 지우면 이 목록의 이름도 함께 지워야 한다 - 없는 포트가 목록에 남지 않게 한다."""
+    undeclared = sorted(_PORTS_NEEDING_A_TYPE_CHECKED_PROOF - set(_declared_ports()))
+    assert not undeclared, (
+        f"선언되지 않은 포트가 `_PORTS_NEEDING_A_TYPE_CHECKED_PROOF` 에 남았다: {undeclared}. "
+        "포트를 지웠다면 이 목록에서도 지워라."
     )
 
 
@@ -426,6 +585,35 @@ def test_every_reason_cites_something_that_exists() -> None:
     assert not problems, (
         f"사유가 실재하지 않는 것을 지목한다: {problems}. 지목한 표면이 사라졌다면 그 항목의 "
         "분류가 바뀐 것이므로, 사유를 고치는 것으로 끝내지 말고 **다시 판단하라**."
+    )
+
+
+def test_every_adapterless_port_reason_cites_files_that_exist() -> None:
+    """🔒 `_PORTS_WITHOUT_AN_ADAPTER` 의 사유가 지목한 파일이 실재해야 한다 (D-13).
+
+    위 `test_every_reason_cites_something_that_exists` 는 `_UNWIRED_USE_CASES` 만 본다. 이쪽 사유는
+    파일명으로 *"왜 어댑터가 없는가"* 를 설명하므로, 그 파일이 사라지거나 이름이 바뀌면 사유가
+    근거를 잃는다. 길이만 재면 사유가 거짓이어도 초록이다([[register-is-not-falsifiable]]).
+    """
+    known_py = {
+        path.name
+        for root in (_SRC, _TEST)
+        for path in root.rglob("*.py")
+        if "__pycache__" not in path.parts
+    }
+    # 양성 대조: 이 정규식이 사유에서 파일명을 실제로 뽑는다. 못 뽑으면 아래 단언은 공짜다.
+    assert _CITED_PY_FILE.findall(_PORTS_WITHOUT_AN_ADAPTER["PolicyProviderPort"])
+    assert _CITED_PY_FILE.findall(_PORTS_WITHOUT_AN_ADAPTER["Outbox"])
+
+    problems = [
+        f"{port}: `{basename}.py` 가 `src/`·`test/` 에 없다"
+        for port, why in _PORTS_WITHOUT_AN_ADAPTER.items()
+        for basename in _CITED_PY_FILE.findall(why)
+        if f"{basename}.py" not in known_py
+    ]
+    assert not problems, (
+        f"사유가 실재하지 않는 파일을 지목한다: {problems}. 파일이 사라졌거나 이름이 바뀌었다면 "
+        "그 항목의 분류가 바뀐 것이므로, 사유를 고치는 것으로 끝내지 말고 **다시 판단하라**."
     )
 
 

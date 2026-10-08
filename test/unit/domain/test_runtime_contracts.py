@@ -89,7 +89,6 @@ def test_runtime_contract_names_exist():
         # 중요하다 — 전 항목을 올리면 목록이 소음이 되고 아무도 안 본다.
         "DocumentGroundingReaderPort",
         "StandardRevisionReviewPort",
-        "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
         "ModelBudgetReservation",
