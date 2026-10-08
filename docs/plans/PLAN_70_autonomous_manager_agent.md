@@ -1,6 +1,6 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: In Progress (Phase 3)
+**Status**: In Progress (Phase 4)
 **Started**: 2026-10-07
 **Last Updated**: 2026-10-08
 
@@ -243,7 +243,7 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 
 ### Phase 3: 결함 의심 50건 처리
 **Goal**: D-01~D-51을 하나씩 처리 방식 하나로 분류하고, 이 Phase에서 처리할 항목을 고칩니다.
-**Status**: In Progress (3.1 완료, 2026-10-08)
+**Status**: Complete (2026-10-08)
 
 #### 3.0 초기 분류
 
@@ -309,20 +309,20 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 #### RED
 - [x] 3.1 각 항목의 근거 `파일:줄`을 다시 읽어 분류를 확정하고 이 표를 갱신합니다. 결과는 3.1 확정 분류 표에 있습니다.
 - [x] 3.2 '바' 분류를 권고안과 함께 사용자에게 확인합니다. 한 번에 최대 4건씩 묻습니다. 결과는 3.2 표에 있습니다.
-- [ ] 3.3 '가'와 '바' 항목마다 결함을 재현하는 시험을 먼저 씁니다. 예를 들어 D-01은 체크포인트에 전화번호가 저장되지 않는지, D-33은 설정 값이 1일 때 런타임이 깨지지 않는지, D-39는 배포 설정 이름과 읽는 이름이 같은지를 확인합니다.
+- [x] 3.3 '가'와 '바' 항목마다 결함을 재현하는 시험을 먼저 씁니다. 예를 들어 D-01은 체크포인트에 전화번호가 저장되지 않는지, D-33은 설정 값이 1일 때 런타임이 깨지지 않는지, D-39는 배포 설정 이름과 읽는 이름이 같은지를 확인합니다. 항목별 재현 시험과 실패 출력은 [phase3-runs](../release/plan70/phase3-runs/)에 있습니다. 결함이 아니라 비어 있던 시험을 채운 항목(D-52, D-54)은 처음부터 통과하는 특성화 시험을 쓰고, 코드를 일부러 깨뜨려 그 시험이 실패하는지 확인했습니다.
 
 #### GREEN
-- [ ] 3.4 보안 관련 항목을 먼저 고칩니다(D-01 체크포인트 살균 가드 배선, D-07 OKF 안전 필터, D-14 보안 시험이 실제 경로를 검증하도록 변경).
-- [ ] 3.5 나머지 '가', '바' 항목을 고칩니다.
-- [ ] 3.6 '마' 항목의 문서와 화면 표시를 정정합니다.
+- [x] 3.4 보안 관련 항목을 먼저 고칩니다(D-01 체크포인트 살균 가드 배선, D-07 OKF 안전 필터, D-14 보안 시험이 실제 경로를 검증하도록 변경). D-01은 `143b967b`, D-07은 특성화 시험 `7d435234`, D-14는 `1ca9d7d5`입니다. D-14의 `eval_sampling_retention` 행은 표본 비율 검증만 재는 근사이며, 차단 조건 유지 여부는 사용자 결정으로 남겼습니다(8.6절).
+- [x] 3.5 나머지 '가', '바' 항목을 고칩니다. 결과는 8.5절의 항목 표에 있습니다. D-55는 고치지 않고 `xfail(strict=True)`로 고정했으며 4.14에서 고칩니다.
+- [x] 3.6 '마' 항목의 문서와 화면 표시를 정정합니다.
 
 #### REFACTOR
-- [ ] 3.7 고친 코드의 중복을 정리하고, `docs/operations/REMAINING_WORK_20260906.md`의 해당 항목 상태를 갱신합니다.
+- [x] 3.7 고친 코드의 중복을 정리하고, `docs/operations/REMAINING_WORK_20260906.md`의 해당 항목 상태를 갱신합니다. 실행 담당이 secret-14, billing-3, impl-fn-orphan-1, impl-unwired-4 등에 처리 줄을 더했고, 주 세션이 web-wire-4(D-38), ext-pub-1(D-21a)에 처리 줄을 더하고 web-wire-8(D-36)을 확인한 뒤 완료로 바꿨습니다.
 
 #### Quality Gate
-- [ ] 50건 모두 분류가 확정되어 있고, 이 Phase에서 처리할 항목이 모두 처리되어 있습니다.
-- [ ] 새로 쓴 재현 시험과 영향받는 시험이 통과합니다. 보안 항목은 `uv run pytest -m security`의 관련 시험도 통과합니다.
-- [ ] '사' 분류 항목의 필요한 외부 조치를 사용자에게 보고했습니다.
+- [x] 50건 모두 분류가 확정되어 있고, 이 Phase에서 처리할 항목이 모두 처리되어 있습니다. 새로 찾은 D-51~D-57도 처리했습니다(8.5절).
+- [x] 새로 쓴 재현 시험과 영향받는 시험이 통과합니다. 보안 항목은 `uv run pytest -m security`의 관련 시험도 통과합니다. PG 없는 보안 시험은 `pytest test`에서, PG 보안 시험 8개 파일은 PG 대상 시험에서 통과했습니다(8.5절 게이트 표).
+- [x] '사' 분류 항목의 필요한 외부 조치를 사용자에게 보고했습니다. 내용은 8.6절의 '사람이 할 일'에 있습니다.
 
 **Rollback**: 항목별 커밋을 되돌립니다.
 
@@ -345,7 +345,7 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 - [ ] 4.7 `HarnessProfile`로 general-purpose subagent를 끕니다.
 - [ ] 4.8 매장 범위 검사를 추가합니다.
 - [ ] 4.9 실행 확인 middleware(중지 요청, run 버전)를 만듭니다. 접수자 권한 확인은 Phase 5에서 매니저용으로 확장합니다.
-- [ ] 4.10 한도 값을 정리합니다.
+- [ ] 4.10 한도 값을 정리합니다. `max_no_progress_turns`처럼 설명만 있고 읽는 코드가 없는 제동은 실제로 만들거나 설명을 고칩니다(8.6절).
 - [ ] 4.14 외부 효과 등록부를 만들고, 승인 뒤 실행 경로에서 `Outbox` 포트와 운영 `OutboxService`의 시그니처를 맞춥니다(D-55). `PolicyProviderPort`를 운영 시그니처로 고칠지 지울지 정합니다.
 
 #### Quality Gate
@@ -371,6 +371,7 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 - [ ] 5.14 하위 에이전트(A5): 마진 원인 조사, 지원사업 조사 하위 에이전트가 읽기 도구만으로 조사하고 주 에이전트에 보고합니다
 - [ ] 5.15 매장 기본 문맥(A7): `before_agent`가 연결 데이터로 만든 매장 프로필(메뉴·가격, 영업시간, 직원 명단, 연결 원천)을 문맥에 넣습니다
 - [ ] 5.16 행동 규칙(A8): 매니저의 승인 여부를 자율도 레벨이 아니라 외부 효과 등록부로 정한다는 시험
+- [ ] 5.18 매니저 deep agent의 메시지 상태가 체크포인트에 저장될 때 식별번호가 남지 않는다는 시험(D-01의 남은 부분). 메시지에 가드를 거는 자리(middleware 또는 저장 전 처리)는 5.8 조립에서 정합니다
 
 #### GREEN
 - [ ] 5.8 매니저 에이전트를 조립(시스템 프롬프트 1개, skill 3개, 도구, middleware)하고 driver 분기를 교체합니다. 플래그로 새 경로를 선택합니다
@@ -470,7 +471,7 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 
 - Phase 1: 100%
 - Phase 2: 100%
-- Phase 3: 0%
+- Phase 3: 100%
 - Phase 4: 0%
 - Phase 5: 0%
 - Phase 6: 0%
@@ -596,3 +597,129 @@ Phase 2 게이트는 HEAD `fbb25dc7`에서 다음과 같이 실행했습니다. 
 
 - hosted DB에 migration 0177을 적용하기 전에, superuser 또는 BYPASSRLS 역할로 6개 표의 행 수를 확인해야 합니다. 행 수 가드가 hosted migration 역할에서 동작하는지는 확인하지 못했습니다.
 - 보존 브랜치의 `0177_manager_round_head_runtime_repin.sql`과 migration 번호가 겹칩니다. 그 브랜치를 합칠 때 번호를 다시 매겨야 합니다.
+
+### 8.5 Phase 3 결과 (2026-10-08, HEAD `9fad3194`)
+
+Phase 3는 3.1 확정 분류에 따라 실행 담당 9곳이 항목을 나누어 처리했습니다. 시작 HEAD `2b36bbd0` 다음부터 `9fad3194`까지 커밋은 54개입니다. 이 범위에서 파일 201개가 바뀌었고, 8,400줄을 더하고 3,847줄을 지웠습니다. 더한 줄의 대부분은 결함을 재현하는 시험, 새 센서, migration 시험입니다. 묶음별 기록은 [phase3-runs](../release/plan70/phase3-runs/)에 있습니다.
+
+| 디렉터리 | 바뀐 파일 | 더한 줄 | 지운 줄 |
+|---|---|---|---|
+| `src` | 33 | 746 | 1,197 |
+| `test` | 95 | 6,171 | 2,176 |
+| `web` | 19 | 348 | 262 |
+| `e2e` | 9 | 77 | 31 |
+| `scripts` | 6 | 550 | 74 |
+| `docs` | 31 | 414 | 81 |
+| `deploy`, `.github` | 5 | 41 | 2 |
+
+항목별 결과는 다음과 같습니다. 근거, 재현 시험의 실패 출력, 변이 확인은 묶음별 기록에 있습니다.
+
+| 분류 | 항목 | 커밋 | 결과 |
+|---|---|---|---|
+| 가 | D-01 | `143b967b` | 업무 엔진 `_observe`가 체크포인트에 싣는 관측을 살균 가드(`checkpoint_ref`, `checkpoint_safe_signals`)로 거릅니다 |
+| 가 | D-04 | `584c0026` | 원천 영수증 쓰기 쪽의 미지원 출처 거절을 PG 시험으로 고정하고, 시험만 쓰던 `new_source_receipt`를 지웠습니다 |
+| 가 | D-19 | `91de2bcc` | `ADMIN_ROLES`를 도메인 `write.py` 한 곳에서 정의합니다 |
+| 가 | D-25 | `92c82fdf`, `3c74f1bd` | 시연 시드가 api 앱의 `/tick`(404) 대신 프로세스 안에서 tick 런타임을 돌립니다. `3c74f1bd`는 이 커밋이 남긴 줄 길이 위반을 게이트에서 고친 것입니다 |
+| 가 | D-28 | `f35d066b` | 발주서 만들기 버튼이 `exportBody`로 본문을 만듭니다. 서버로 가는 본문은 바뀌지 않았습니다 |
+| 가 | D-30 | `5fa32eb7` | E2E 가독성 측정기가 대비 기준을 `web/lib/contrast.ts`에서 가져오고, 기준 복제를 막는 시험을 둡니다 |
+| 가 | D-33 | `1b4abebc` | `STOREOS_RUN_CHECKPOINTER_SETUP`이 켜져 있으면 `/tick` 서빙 런타임이 기동을 거부합니다 |
+| 가 | D-39 | `3a9832a6` | 읽는 코드가 없는 `GRAPH_RECURSION_LIMIT`을 배포 정의와 `.env.example`에서 지우고, 배포 환경 변수마다 읽는 코드가 있는지 보는 센서를 둡니다 |
+| 가 | D-49 | `380aaf92` | 보고서 회수 도구의 레포 사본을 홈 사본과 맞췄습니다 |
+| 가 | D-51 | `84b336f8` | 인코딩을 지정하지 않은 텍스트 읽기·쓰기 7곳에 `encoding="utf-8"`을 더하고 AST 센서로 막습니다. subprocess `text=True` 17건은 센서에 등재된 채 남았습니다 |
+| 가 | D-52 | `22ed4d60` | 운영 dossier 취소 경로의 job 결속 분기를 PG 시험으로 고정했습니다. 제품 결함은 없었습니다 |
+| 가 | D-54 | `09b2af74` | `spans_for_documents`의 테넌트 조건을 PG 시험 2개로 고정했습니다 |
+| 바 | D-02 | `d70c3b39` | 호출처 없는 5개 자원 한도 모델(`enforce_quota`, `TenantPolicy`)을 지웠습니다 |
+| 바 | D-03 | `f4acbda9` | `/tick`이 테넌트마다 하루 1회(한국 시각 9시 이후) 지원사업 마감 점검을 하고, 마감 7일 전과 3일 전에 앱 안 알림을 만듭니다. migration 0179가 중복 방지 기록 표 2개를 둡니다 |
+| 바 | D-09 | `bd0baae6` | 선언 표만 검사하던 무인 실행 가드 함수를 지우고, 출시 게이트 `automation_unattended_guardrails`가 실제 경로 PG 시험을 가리키게 했습니다 |
+| 바 | D-13 | `e12b4207`, `bbacc60b` | 포트 어댑터 센서가 이름 언급만으로 `Outbox`를 어댑터로 세지 않게 하고, 소비자 없는 `Checkpointer` 포트를 지웠습니다. `Outbox` 적합 확인 함수는 D-55를 고칠 때(4.14) 둡니다 |
+| 바 | D-14 | `1ca9d7d5`, `a340b1e5` | `release_gates.py`의 사본 함수와 사본 시험을 지우고, 출시 게이트 4행을 제품 코드를 부르는 시험으로 옮겼습니다. 제품에 없는 규칙 4가지는 `test/harness/test_rules_absent_from_the_product.py`에 공백으로 등재했습니다 |
+| 바 | D-20 | `20428c2a` | 골든 평가 실행기가 없는 운영 `/tick`이 500 대신 건너뛰기와 사유를 보고하고, 실행기 없는 평가 요청은 409로 거절합니다. QA 기록의 BUG-QA-001, BUG-QA-002도 함께 닫혔습니다 |
+| 바 | D-22 | `fd2c787d` | 쓰지 않는 결제 웹훅 서명 함수와 공급자 없는 설정값을 지웠습니다 |
+| 바 | D-23 | `184c2db4` | 점검 사진 AI 판독 사슬과 `rendered_results` 표(migration 0178)를 지웠습니다. D-35의 사진 부분도 함께 닫았습니다 |
+| 바 | D-37 | `a9b4ca85` | 운영 기능 플래그 목록에 `ASSISTANT_CONVERSATION`을 더하고, 이름 사전에 있으나 운영 목록과 닫음 등재 어디에도 없는 기능을 잡는 센서를 둡니다(레포 부분) |
+| 바 | D-42 | `45ededc8`, `22bb62af` | 승급 화면 문구를 사실대로 고치고, 승급 승인이 판정에 쓰이지 않는다는 현재 사실을 센서로 고정했습니다 |
+| 바 | D-44 | `03cc69fe` | 운영자 긴급 정지 도구(`scripts/ops/emergency_stop.py`)와 절차 문서(`docs/operations/EMERGENCY_STOP_RUNBOOK.md`)를 만들고, 철회 표에 쓰는 코드가 `src`에 없다는 불변식을 센서로 둡니다 |
+| 바 | D-45 | `b670c836` | lab01 센서와 도구가 쓰는 코드 없는 `labor_calcs`를 읽는다는 사실을 공백 센서로 등재했습니다 |
+| 바 | D-55 | `a4c4926e` | 업무 엔진 act 경로에 운영 `OutboxService`를 꽂으면 `TypeError`가 난다는 사실을 `xfail(strict=True)`로 고정했습니다. 수정은 4.14에서 합니다 |
+| 바 | D-56 | `1b75af12`, `680065db` | 로컬 worker 진입점 `scripts/dev/run_local_dev_worker.py`를 만들고, 라이브 e2e가 그 포트의 `/tick`을 부르게 했습니다 |
+| 바 | D-57 | `ac5c807d` | 판정 모델이 쓴 문장의 식별번호를 체크포인트에 싣기 전에 가립니다. 계좌번호 모양은 기존 함수가 감지하지 못해 `xfail(strict=True)`로 등재했습니다 |
+| 마 | D-15, P2-4 | `6f6c3b9e` | PLAN_33, PLAN_27, PLAN_01, PLAN_26에 개정 문단을 덧붙였습니다 |
+| 마 | D-17 | `b339d922` | PLAN_03, PLAN_04, PLAN_05, PLAN_05B의 낡은 체크박스와 진척 줄에 개정 문단을 덧붙였습니다 |
+| 마 | D-18, D-26, D-32, D-41 | `e3de9622`, `11d831b1`, `fbac4c71`, `f2d1b8c5` | 낡은 '미배선' 표시, `docs/qa` 측정 시점, 센서 설명의 건수를 정정했습니다 |
+| 마 | D-27 | `747dbae3` | 계획서 5.7과 7.6에 화면 이동 조건을 적었습니다 |
+| 마 | D-35 | `6c0c871f`, `184c2db4` | PLAN_32A와 PLAN_61의 vision 완료 표시에 개정 문단을 덧붙이고, D-23 삭제 커밋에서 PLAN_61 9.4, 9.4a를 고쳤습니다 |
+| 마 | D-36, Q-MA-1 | `e740a712` | 직원 더보기의 거짓 '준비 중' 표시와 쓰임이 없어진 `PendingWiring` 컴포넌트를 지웠습니다 |
+| 마 | D-48, D-50, Q-MA-2 | `027aff9c`, `961d261c` | `scripts/README.md`에 빠진 스크립트 23개와 Job 없는 스크립트 표시, 정기 청구 Job을 PLAN_66 후속으로 둔다는 결정을 적었습니다 |
+| 마 | P2-1, P2-2, P2-3, P2-5 | `f1e48289`, `98216ee5`, `4e330e56`, `f1d5afa8` | e2e spec과 SSOT, Phase 2 라우트 명세, TECH_SPEC, PLAN_28의 불일치를 정정했습니다 |
+| 다 | D-05a | `b78b36ea` | `.env.example`에 `MANAGER_RESPONSIBILITIES_ENABLED`를 적어 기준선 실패 `test_env_key_parity`를 고쳤습니다. D-05의 나머지, D-06, D-01의 남은 부분은 계획서 5.6, 6.6, 7.3, 8.1에 적었습니다(`747dbae3`) |
+| 라 | D-43 | `af41fb2a` | PLAN_68A K14에 soft memory 결정 6을 M4 착수 전에 확정하라는 선행 조건을 더했습니다. D-46은 그대로 보류합니다 |
+| 사 | D-21a, D-38 | `5aeb2f7e`, `3cc14ae6` | 소스 감시 배치를 api 이미지에 싣고, `NEXT_PUBLIC_OAUTH_PROVIDERS`를 web 이미지 빌드까지 싣습니다. 웹이 읽는 `NEXT_PUBLIC_*` 키의 배선 누락을 센서로 막습니다. D-40은 보고만 합니다 |
+| 해소 | D-07 | `7d435234` | `okf_search` 도구 경로가 injection 필터를 끝까지 지나는지 특성화 시험을 더했습니다. D-16, D-31, D-34는 확인만 했습니다 |
+| 기준선 | 이진 자산 상한 | `287abf8b` | 추적 이진 자산 합계 상한을 25MB에서 30MB로 올리고 근거를 센서 머리말에 적었습니다 |
+
+Phase 3 게이트는 HEAD `9fad3194`에서 다음과 같이 실행했습니다. Python 센서는 PG 환경 변수 없이 실행했고(8.2절), PG 시험은 Phase 3가 바꾼 영역의 파일만 따로 실행했습니다.
+
+| 대상 | 명령과 조건 | 결과 |
+|---|---|---|
+| 정적 검사 | `pnpm run verify:static`, HEAD `3c74f1bd` | 통과. `ruff check`, `ruff format --check`(1,904개 파일), `mypy`(698개 소스 파일). 게이트 직전 `ruff check .`에서 D-25 커밋의 줄 길이 위반 1건이 나와 `3c74f1bd`로 고쳤습니다 |
+| Python 센서 | `pytest test`, PG 환경 변수 없음, `PYTHONUTF8=1`, HEAD `3c74f1bd` | 8,205건 통과, 3,191건 건너뜀(PG 시험), xfail 2건(D-55, D-57의 strict 등재), 실패 0건. 13분 0초. Phase 1부터 실패하던 기준선 2건은 더 이상 실패하지 않습니다 |
+| 웹 검사 | `pnpm run verify:web` | HEAD `3c74f1bd`의 첫 실행에서 2건이 실패했습니다. 폰트 서브셋이 Phase 3의 문구 변경으로 낡아 `9fad3194`로 다시 만들었습니다. `StaffSchedule.acknowledgement.test.tsx` 1건은 PG 시험과 동시에 돌 때 요소 대기 시간을 넘겼고, 단독 실행에서 8건 모두 통과했습니다(Phase 3에서 바뀌지 않은 컴포넌트). HEAD `9fad3194`에서 다시 실행해 통과: vitest 265개 파일에서 3,351건 통과(6건 건너뜀), e2e mock 6건, `archive/mobile` 61건, `api:check`. lint는 오류 0건, 경고 33건 |
+| PG 대상 시험 | Phase 3가 바꾼 영역 30개 파일(migration 0178, 0179, 마감 점검, 긴급 정지, 골든 평가, dossier 취소, 개정 테넌트 조건, 원천 영수증, 출시 게이트 증거, 체크포인트 안전, 표 격리 센서 등), `127.0.0.1:55468/storeos_k05`, HEAD `3c74f1bd` | 294건 통과, 5건 건너뜀(실제 모델 키가 필요한 `test_work_engine_live.py`), xfail 1건(D-55). 7분 52초 |
+| 출시 게이트 | DB·PG 묶음이 HEAD `03cc69fe`에서 PG를 포함해 `pytest -m readiness` 다음 `check_readiness_manifest.py --defer-external-approvals-to-production` | 75건 통과, 건너뜀 0건. 판정 `READINESS_TECHNICAL_PASS_EXTERNAL_APPROVAL_DEFERRED`(외부 승인 LAB-01 서명만 운영 이관으로 미룸) |
+| Playwright | mock 전체(`--project=setup --project=chromium`), HEAD `9fad3194` | 기본 작업자 수에서 239건 중 223건 통과, 16건 실패. 실패는 `page.goto` 30초 시간 초과, 시드 요청의 `ECONNRESET`처럼 dev 서버가 화면을 처음 컴파일하며 생긴 것이었습니다. 실패한 16건을 `--last-failed --workers=2`로 다시 실행해 설정 단계를 포함한 17건이 모두 통과했습니다. Phase 3가 바꾼 spec 2개(`promotions.spec.ts`, `staff-attendance.spec.ts`)는 첫 실행에서 통과했습니다 |
+
+보안 시험 기준선은 다음과 같이 바뀌었습니다. D-14가 보안 표시 시험 7개를, D-23이 5개를 대상 코드와 함께 지웠고, 지운 시험 이름을 각 커밋 본문에 적었습니다(P2-Q1 절차). 반면 D-01, D-04, D-44, D-52, D-54, D-57, D-03 등이 보안 시험을 더했습니다. 따라서 `test/harness/test_security_gate_scope.py`의 파일 하한만 D-14에서 228에서 223으로 낮췄고, 함수 하한 956은 그대로입니다.
+
+실행 중에 다음 일이 있었습니다.
+
+- 여러 담당이 같은 작업 트리에서 일하면서, 한 담당이 더한 `[[슬러그]]` 인용 때문에 다른 담당의 `test_memory_citations_resolve.py`가 2번 빨개졌습니다. 인용을 더한 담당이 `docs/agents/memory-index.md`의 수를 고쳤거나 인용 표기를 지웠습니다(`bbacc60b`, D-23 커밋).
+- D-51 센서가 D-56이 새로 쓴 subprocess 호출의 인코딩 누락을 잡았고, D-56 담당이 `680065db`로 고쳤습니다. 새 센서가 같은 Phase 안에서 바로 결함을 잡은 사례입니다.
+- D-25 커밋의 문서 문자열 1줄이 줄 길이 상한을 넘었습니다. 담당은 바꾼 파일만 검사해 통과했지만, 게이트의 `ruff check .`에서 드러나 `3c74f1bd`로 고쳤습니다.
+- 커밋 49개의 `Co-Authored-By` 꼬리말에 실제 작성 모델 이름(`Claude Sonnet 5.5`)이 들어 있습니다. Phase 2와 같이 커밋을 다시 쓰지 않았습니다.
+
+### 8.6 Phase 3에서 다음 Phase로 넘긴 항목
+
+**Phase 4(에이전트 실행 경로)에서 처리하는 항목**
+
+- D-55 수정과 `Outbox` 적합 확인 함수(4.14). 고치는 날 `test/harness/test_work_engine_context_gaps.py`의 `xfail(strict=True)` 표시를 지우고, `test_declared_surface_has_a_runtime_path.py`의 `_PORTS_WITHOUT_AN_ADAPTER["Outbox"]` 등재를 지웁니다.
+- D-53 금지 센서(4.13)와 `PolicyProviderPort` 처리(4.14).
+- `src/infrastructure/agents/apps.py:44-45`의 설명은 `max_no_progress_turns`가 예산 다음으로 남은 폭주 제동이라고 적지만, 이 값을 읽어 정지를 판정하는 코드가 없습니다(D-15 담당 확인). 4.5, 4.10에서 한도 값을 정리할 때 이 제동을 실제로 만들지 설명을 고칠지 정합니다.
+
+**Phase 5(매니저 에이전트) 이후에서 처리하는 항목**
+
+- D-57 가드(`mask_identity_in_model_text`)를 매장 기억 쓰기(5.12)에 재사용합니다. D-01의 남은 부분(deep agent 메시지 상태의 체크포인트 영속)은 새 작업 5.18에서 다룹니다.
+- D-42의 행동 규칙(A8, 5.16). PLAN_61 P8.4가 요구한 '되돌릴 수 있다고 먼저 말한다' 문구는 이번 결정으로 승급 화면에서 뺐으므로, PLAN_61 쪽 서술을 5.16에서 함께 정합니다.
+- D-03 알림이 점주 눈에 보이는 경로(6.9). 마감 점검은 `notification_deliveries`(채널 app, `run_id` 없음)에 알림 행을 만들지만, 현재 run 없이 이 행을 읽는 점주 화면이 없습니다. 브리핑과 알림함은 run 카드에 붙는 알림만 읽습니다. 6.9에서 원천 사건으로 연결하거나 알림함에 run 없는 알림 읽기를 더합니다.
+- D-04의 읽기 쪽 격리(`consume_manager_source_events`)는 6.2의 깨우기 use case가 대체한 뒤에도 유지합니다.
+- 직원 연락에 '야간에는 보내지 않는다' 규칙을 둘지(D-09 담당이 넘긴 질문)는 Phase 7 RED 전에 사용자에게 묻습니다.
+
+**선택 정리 후보(호출처 0건이거나 낡았지만 이번 범위에서 남김)**
+
+- D-23 뒤 소비자가 0건이 된 `ManualCheckEvalResult`, `manual_eval.py`(`ItemResult`, `judge`), `Manual` 엔티티, `CheckStatus`와 그 단위 시험, `model_pricing.py`의 `deepseek-v4-flash-vision-exp` 가격 항목.
+- D-20 뒤 필요 없어진 `scripts/seed/seed_franchise_demo.py`의 `_non_golden_tick_errors`.
+- 낡은 설명: `scripts/dev/run_manager_demo.py:57,271`의 '일반 dev API의 /tick'(D-25), `src/infrastructure/composition/runtime.py:176-179`의 월 누적 주석(D-02), PLAN_45 표의 `PolicyBoundSearch`·`TavilySearcher` 행(D-32), `web/lib/write-action.ts:143-151`의 자율도 문구(D-42), `e2e/specs/exe-01-manual-check.md` 1.4(P2-1).
+- 결함 후보: `api/control_plane.py:156-175`가 월 비용을 항상 '조회 불가'로 돌려줍니다(D-02 담당 추정). `PostgresGrantService.attach_dossier_artifact`는 호출처가 0건입니다(D-52).
+- D-51 센서에 등재된 subprocess `text=True` 17건(16개 파일)에 `encoding`을 지정합니다.
+- `tenant_policies.effect_kill_switch`를 쓰는 도구가 없습니다. D-44 도구에 넣을지 정합니다.
+- PG 시험을 실행하면 프로세스 종료 때 닫히지 않은 psycopg 연결 풀(`pool-1`)의 스레드 정지 경고가 찍힙니다. 시험 실패는 아니며, Phase 3의 여러 PG 실행에서 실행한 파일 묶음과 관계없이 같은 모양으로 나왔습니다. 풀을 만들고 닫지 않는 곳은 확인하지 못했습니다.
+
+**사용자 결정이 필요한 항목**
+
+- `eval_sampling_retention` 출시 게이트 행을 차단 조건으로 유지할지(D-14). 새 증거는 표본 비율 검증만 재고, 요구 이름이 뜻하는 '오류·고비용·저점수 run 보존'은 제품에 없습니다.
+- 개인정보 목적 외 이용 금지를 제품 어디에서 강제할지(D-14). 지금은 공백 센서에만 등재되어 있습니다.
+- 법령 적재(`run_law_ingest.py`)를 출시 범위에 넣을지(D-21).
+- D-44 운영 절차: 전용 DB 역할을 둘지, 정지를 지시하는 사람과 실행하는 사람, 도구를 배포 이미지에 싣고 운영 DB 접근 경로를 미리 마련할지.
+- 계좌번호 모양을 가리는 규칙을 만들지(D-57).
+- `_document`의 테넌트 조건이 service-role 경로(`drain_document_revisions`)에서 유일한 방어라는 사실을 별도 항목으로 등재할지(D-54).
+- D-14 담당이 이름 부재 센서로 단정하지 못하고 남긴 규칙 3가지(직원 자료 동의가 근무표 생성에 적용되는지, 캐시·대기열·예산의 테넌트 격리 직접 시험, 다른 테넌트 자격 증명 사용 금지의 직접 시험)를 시험으로 확인할지.
+- Phase 2에서 넘긴 확인 항목(8.4절의 `traceLabel`, 캠페인 BFF, `margin-trend`, `[web-wire-7]`, `decrypt_at_rest`)은 아직 답을 받지 않았습니다.
+
+**사람이 할 일**
+
+- D-38: 카카오 콘솔 설정 → GitHub `production` 변수 `NEXT_PUBLIC_OAUTH_PROVIDERS` 등록 → web 배포 뒤 `/login` 버튼 확인 순서로 합니다. 이 변경을 합친 뒤에는 변수를 등록하기 전까지 web 배포가 첫 검증에서 멈춥니다.
+- D-40: 배포 워크플로가 요구하는 GitHub 변수 37개(D-38로 1개 늘어남)가 `production` 환경에 없습니다. `GCP_PROJECT_ID`가 계정 교체 전 값(`store-os-prod`)인지 먼저 확인하고, Terraform 적용 뒤 `scripts/ops/emit_github_variables.py`로 파생 가능한 변수를 등록합니다.
+- D-37: `PLAN40_ENABLED_FEATURE_FLAGS`에 `ASSISTANT_CONVERSATION`을 포함한 값을 등록하기 전에 모델 비용 상한과 질문 문장의 개인정보 처리를 확인합니다.
+- D-21: 소스 감시 Cloud Run Job과 Scheduler를 만듭니다. 만들기 전까지 운영의 모든 소스가 '수집 멈춤'으로 판정됩니다.
+- D-56: `pnpm run e2e:live`를 1번 실행해 08 spec의 tick 호출과 검토함 단언을 확인합니다.
+- hosted DB: migration 0178을 적용하기 전에 `rendered_results` 행 수를 확인합니다(0177과 같은 행 수 가드). 0179는 새 표 2개만 만듭니다.
+- `deploy/api/Dockerfile`이 바뀌어 api 이미지의 실행 digest가 바뀝니다.
