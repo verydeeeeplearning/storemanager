@@ -116,6 +116,72 @@ def test_the_reviewed_production_posture_round_trips() -> None:
     )
 
 
+# 운영 자세에 일부러 넣지 않은 이름과 그 이유. 🔒 이유는 코드 쪽에 같은 말이 남아 있어야 한다
+# (아래 `test_the_closed_register_reasons_still_stand`). 사전에 새 이름이 생겨도 운영 목록을
+# 아무도 다시 보지 않던 것이 D-37 의 원인이다: `ASSISTANT_CONVERSATION` 이 사전에 들어간
+# 2026-08-26 이후 한 번도 운영 목록에 오르지 않았고, 질문 버튼만 모든 화면에 올라가 있었다.
+_CLOSED_IN_PRODUCTION: dict[str, tuple[str, str]] = {
+    # 이름: (이유, 그 이유를 적은 코드 쪽 파일의 표지 문장)
+    "AGENT_MANAGER_CONVERSATION": (
+        "매니저 대화는 G68-PILOT 전까지 운영 목록에 넣지 않는다",
+        "src/infrastructure/api/feature_flags.py|G68-PILOT",
+    ),
+}
+
+
+def _unaccounted_flags(
+    vocabulary: frozenset[str], posture: set[str], closed: dict[str, tuple[str, str]]
+) -> set[str]:
+    """운영 자세에도, 닫음 등재에도 없는 이름."""
+    return set(vocabulary) - posture - set(closed)
+
+
+def test_every_flag_is_on_in_production_or_closed_with_a_reason() -> None:
+    """🔴 **이름 사전의 모든 기능은 운영 자세에 있거나, 닫은 이유가 등재돼 있어야 한다** (D-37).
+
+    `ASSISTANT_CONVERSATION` 은 두 곳 모두에 없었다. 꺼진 채 배포되면 `/v1/assistant` 는 인증보다
+    먼저 503 이 되는데 화면의 질문 버튼은 조건 없이 올라가 있어서, 점주는 질문을 입력해 보내야
+    '준비 중' 을 본다. 기존 센서(`test_the_reviewed_production_posture_round_trips`)는 예시가
+    **적은 것**만 왕복하므로 **빠진 이름**은 잡을 수 없었다.
+    """
+    posture = set(_declared_posture("PLAN40_ENABLED_FEATURE_FLAGS").split(","))
+    assert len(posture) >= 10, "운영 자세를 읽지 못했다 — 아래 대조가 공허해진다"
+
+    missing = _unaccounted_flags(PLAN40_FEATURE_FLAGS, posture, _CLOSED_IN_PRODUCTION)
+    assert not missing, (
+        f"운영 자세에도 닫음 등재에도 없는 기능: {sorted(missing)}. "
+        "켤 것이면 deploy/gcp/production.env.example 의 PLAN40_ENABLED_FEATURE_FLAGS 에 더하고 "
+        "(켜기 전 모델 비용 상한과 개인정보 처리를 확인한다), 닫을 것이면 "
+        "_CLOSED_IN_PRODUCTION 에 이유와 코드 쪽 표지 문장을 함께 등재하라."
+    )
+
+
+def test_the_closed_register_does_not_outlive_its_reason() -> None:
+    """닫음 등재는 사전에 있는 이름이어야 하고, 자세에 켜진 이름이면 낡은 등재다."""
+    posture = set(_declared_posture("PLAN40_ENABLED_FEATURE_FLAGS").split(","))
+    unknown = set(_CLOSED_IN_PRODUCTION) - PLAN40_FEATURE_FLAGS
+    assert not unknown, f"사전에 없는 이름이 닫음 등재에 있다: {sorted(unknown)}"
+    stale = set(_CLOSED_IN_PRODUCTION) & posture
+    assert not stale, f"운영 자세에 켜져 있는데 닫음으로 등재돼 있다: {sorted(stale)}"
+
+
+def test_the_closed_register_reasons_still_stand() -> None:
+    """등재 사유는 반증 가능해야 한다 — 코드 쪽에 같은 말이 남아 있는지 읽는다."""
+    for name, (reason, marker) in _CLOSED_IN_PRODUCTION.items():
+        assert len(reason) >= 15, f"{name}: 이유가 너무 짧다"
+        path, _, phrase = marker.partition("|")
+        assert phrase in Path(path).read_text(encoding="utf-8"), (
+            f"{name}: 닫은 이유의 표지 '{phrase}' 가 {path} 에서 사라졌다 - 등재를 다시 판단하라"
+        )
+
+
+def test_the_coverage_check_is_not_vacuous() -> None:
+    """대조 — 빠진 이름은 잡고, 등재된 이름은 놓아 준다."""
+    vocabulary = frozenset({"A", "B", "C"})
+    assert _unaccounted_flags(vocabulary, {"A"}, {"B": ("이유", "x|y")}) == {"C"}
+    assert _unaccounted_flags(vocabulary, {"A", "C"}, {"B": ("이유", "x|y")}) == set()
+
+
 def test_f09_rides_in_the_posture_only_because_runbook_execution_is_db_locked() -> None:
     """🔒 **결정 D-C 의 전제를 코드에 묶어 둔다** (감사 §2).
 
