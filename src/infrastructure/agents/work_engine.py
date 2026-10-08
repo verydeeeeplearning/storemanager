@@ -54,6 +54,7 @@ from src.domain.interfaces.ports import (
     ToolPolicyGateway,
 )
 from src.domain.services.async_handoff import build_side_effect_job, to_policy_snapshot_ref
+from src.domain.services.checkpoint_safety import checkpoint_ref, checkpoint_safe_signals
 from src.domain.services.work_plan_expansion import Occurrence, blocking_gates, expand
 from src.domain.value_objects.maturity import Maturity
 
@@ -327,8 +328,8 @@ def build_work_engine(
             "node_trace": ["observe"],
             "observation": {
                 "capability": observation.capability,
-                "summary_ref": observation.summary_ref,
-                "signals": dict(observation.signals),
+                "summary_ref": checkpoint_ref(observation.summary_ref, "summary_ref"),
+                "signals": checkpoint_safe_signals(dict(observation.signals)),
             },
         }
 

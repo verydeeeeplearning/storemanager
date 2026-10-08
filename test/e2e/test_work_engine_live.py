@@ -129,15 +129,16 @@ class _Sensor:
     """🟡 대역 — 선언용 실 센서는 Phase 5·6 이 만든다."""
 
     def observe(self, identity: Any, scope: Any) -> Observation:
+        # 관측 신호는 체크포인트 가드의 허용 키(`source`·`row_count`·`data_class`)만 상태에 남는다.
         return Observation(
             capability=_CAPABILITY,
             summary_ref="obs:live",
-            signals={"count": str(_COUNT), "reading_c": "9"},
+            signals={"row_count": str(_COUNT)},
         )
 
 
 def _sum_tool(observation: Observation) -> dict[str, Any]:
-    return {"total": int(observation.signals["count"]) * 4}
+    return {"total": int(observation.signals["row_count"]) * 4}
 
 
 class _Policy:

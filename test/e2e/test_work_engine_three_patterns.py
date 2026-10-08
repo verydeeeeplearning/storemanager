@@ -92,16 +92,17 @@ class _Sensor:
 
     def observe(self, identity: Any, scope: Any) -> Observation:
         self.calls += 1
+        # 관측 신호는 체크포인트 가드의 허용 키(`source`·`row_count`·`data_class`)만 상태에 남는다.
         return Observation(
             capability=_CAPABILITY,
             summary_ref="obs:1",
-            signals={"reading_c": "4", "count": "10"},
+            signals={"row_count": "10"},
         )
 
 
 def _sum_tool(observation: Observation) -> dict[str, Any]:
     """🔒 산술은 **여기서만** 난다 — 모델이 아니라 tool 이 낸다(Q3)."""
-    return {"total": int(observation.signals["count"]) * 4}
+    return {"total": int(observation.signals["row_count"]) * 4}
 
 
 class _Policy:
