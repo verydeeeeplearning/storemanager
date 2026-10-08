@@ -22,6 +22,15 @@
     uv run python scripts/tools/read_subagent_report.py <transcript.jsonl>
     uv run python scripts/tools/read_subagent_report.py <transcript.jsonl> --best
     uv run python scripts/tools/read_subagent_report.py <transcript.jsonl> --index 3
+    uv run python scripts/tools/read_subagent_report.py <transcript.jsonl> --writes
+    uv run python scripts/tools/read_subagent_report.py <transcript.jsonl> --write-content <경로>
+
+--writes 는 에이전트가 호출한 Write 도구의 대상 경로와 길이를, --write-content 는 경로 일부가
+일치하는 마지막 Write 호출의 파일 내용을 출력한다. 파일 저장이 실패했거나 보고서를 채팅으로만
+낸 경우의 두 번째 회수 경로다(2026-09-26 홈 사본에서 이 파일로 옮겼다).
+
+정본은 이 파일이다. 홈 사본(`~/.claude/tools/read_subagent_report.py`)은 이 파일의 복사본이므로,
+고칠 때는 이 파일을 먼저 고치고 홈 사본에 복사한다. 시험: test/unit/test_read_subagent_report.py
 """
 
 from __future__ import annotations
@@ -32,6 +41,7 @@ import sys
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+sys.stderr.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 PREVIEW_CHARS = 90
 
@@ -80,6 +90,43 @@ def _texts_of(content: object) -> list[str]:
     return out
 
 
+def write_calls(path: Path) -> list[tuple[str, str]]:
+    """assistant 의 Write 도구 호출을 (file_path, content) 순서대로 뽑는다."""
+    calls: list[tuple[str, str]] = []
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(record, dict):
+                continue
+            message = record.get("message")
+            if not isinstance(message, dict):
+                message = record
+            if message.get("role") != "assistant":
+                continue
+            content = message.get("content")
+            if not isinstance(content, list):
+                continue
+            for block in content:
+                if not isinstance(block, dict) or block.get("type") != "tool_use":
+                    continue
+                if block.get("name") != "Write":
+                    continue
+                args = block.get("input")
+                if not isinstance(args, dict):
+                    continue
+                file_path = args.get("file_path")
+                body = args.get("content")
+                if isinstance(file_path, str) and isinstance(body, str):
+                    calls.append((file_path, body))
+    return calls
+
+
 def best_index(blocks: list[str]) -> int:
     """가장 긴 블록의 인덱스. 보고서는 거의 언제나 최장 블록이다.
 
@@ -102,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--best", action="store_true", help="최장 블록(보통 보고서)을 출력")
     group.add_argument("--index", type=int, help="이 인덱스의 블록을 출력")
+    group.add_argument("--writes", action="store_true", help="Write 호출의 경로와 길이 목록")
+    group.add_argument("--write-content", help="경로 일부가 일치하는 마지막 Write 내용을 출력")
     args = parser.parse_args(argv)
 
     if not args.transcript.exists():
@@ -116,6 +165,20 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 3
+
+    if args.writes or args.write_content is not None:
+        calls = write_calls(args.transcript)
+        if args.writes:
+            print(f"Write 호출 {len(calls)}개")
+            for i, (file_path, body) in enumerate(calls):
+                print(f"[{i}] {len(body):>6}자 | {file_path}")
+            return 0
+        matches = [body for file_path, body in calls if args.write_content in file_path]
+        if not matches:
+            print(f"경로에 '{args.write_content}' 가 포함된 Write 호출이 없다.", file=sys.stderr)
+            return 5
+        print(matches[-1])
+        return 0
 
     blocks = assistant_texts(args.transcript)
     if not blocks:

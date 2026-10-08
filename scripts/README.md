@@ -119,7 +119,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `generate_openapi_types.py` | FastAPI → 웹 TypeScript 계약 생성 | `pnpm api:generate` · `api:check` |
 | `sign_lab01_approval.py` | 노무 독립 검수 뒤 Ed25519 분리 서명 생성 | 사람(검수자) |
 | `todo_to_discord.py` | TODO 를 디스코드로 | CI |
-| `read_subagent_report.py` | subagent 트랜스크립트에서 보고서 회수 | 개발 하네스 |
+| `read_subagent_report.py` | subagent 트랜스크립트에서 보고서 회수(`--writes`, `--write-content` 로 Write 내용까지). 정본은 이 파일이고 홈 사본은 복사본 | 개발 하네스 |
 
 ## ops/ — 운영 도구
 
