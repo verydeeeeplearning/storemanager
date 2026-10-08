@@ -10,7 +10,6 @@ from typing import Any, Literal, Protocol, runtime_checkable
 from src.domain.interfaces.ports.policy import PolicySnapshot, PolicySnapshotRef
 from src.domain.interfaces.ports.runtime_control import ActionRiskTier, RuntimeIdentity
 from src.domain.interfaces.ports.state_runtime import TenantScope
-from src.domain.value_objects.driver_data import VisionJudgment
 
 
 @dataclass(frozen=True)
@@ -120,18 +119,6 @@ class ToolPolicyGateway(Protocol):
     def record_result(
         self, call: ToolCallEnvelope, decision: ToolDecision, result: ToolResult
     ) -> None: ...
-
-
-@runtime_checkable
-class VisionEvaluator(Protocol):
-    """Vision 판정 경계 — application use case가 의존할 추상화 (PLAN_03 Phase 3).
-
-    구현(infra VisionDriver)은 ModelGatewayPort 경유로 provider 직접 호출을 막는다.
-    """
-
-    def evaluate(
-        self, *, identity: RuntimeIdentity, checklist: list[str], photo_ref: str
-    ) -> VisionJudgment: ...
 
 
 @dataclass(frozen=True)

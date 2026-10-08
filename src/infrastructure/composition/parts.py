@@ -3072,67 +3072,6 @@ def _degraded_provider(_payload: object) -> str:
     return ""
 
 
-def build_vision_gateway(
-    conn_factory: Callable[[], Any] | None = None,
-    *,
-    vision_model: str | None = None,
-    deepseek_timeout_s: int | None = None,
-    image_sanitizer: Any = None,
-) -> object | None:
-    """사진 판정용 게이트웨이. 🔴 **제품 텍스트 게이트웨이와 다른 물건이다.**
-
-    `build_model_gateway()` 의 슬롯은 text·review 둘뿐이고 **둘 다 이미지를 못 받는다**
-    (실측: 이미지 블록에 HTTP 400). 그래서 `VisionDriver` 에 그것을 주면 사진이 아니라
-    `photo_ref` **문자열**만 모델에 닿고, 모델은 본 적 없는 것에 `pass` 를 준다.
-
-    🔒 여기가 `vision_capable=True` 를 선언하는 **두 자리 중 하나**다(다른 하나는 OKF 인입).
-    선언이 늘어나는 것을 `test/security/test_vision_cannot_reach_a_text_model.py` 가 센다.
-
-    ⚠️ 키가 없으면 `None` 을 준다 — 가짜 게이트웨이를 만들지 않는다. 부르는 쪽이 `None` 을
-    보고 사진 항목을 **사람 검토로** 보내는 것이 옳은 저하다.
-    """
-    from src.infrastructure.model.deepseek_provider import (
-        DEFAULT_VISION_MODEL,
-        make_deepseek_vision_provider,
-    )
-    from src.infrastructure.model.gateway import StaticModelGateway
-    from src.infrastructure.model.resilient_provider import make_resilient_provider
-    from src.infrastructure.okf.image_sanitizer import PillowImageSanitizer
-
-    key = config.deepseek_api_key()
-    if not key:
-        return None
-    model = vision_model or os.environ.get("DEEPSEEK_VISION_MODEL", DEFAULT_VISION_MODEL)
-    provider = make_resilient_provider(
-        make_deepseek_vision_provider(
-            api_key=key,
-            model=model,
-            timeout_s=deepseek_timeout_s,
-            # 🔒 **기본 활성.** 직원 사진은 PII 이고 EXIF 에 위치·시각이 들어 있다.
-            #    OKF 인입 vision 이 이미 하는 정화를 같은 바이트의 다른 문에서만
-            #    빠뜨리지 않는다(9A sec-vision).
-            image_sanitizer=image_sanitizer or PillowImageSanitizer(),
-        ),
-        max_retries=env_int("DEEPSEEK_MAX_RETRIES", 2),
-    )
-    kwargs: dict[str, Any] = {}
-    if conn_factory is not None:
-        from src.infrastructure.model.audit_sink import RepositoryAuditSink
-        from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
-        from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
-
-        kwargs["budget_ledger"] = PostgresModelBudgetLedger(conn_factory)
-        kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
-        kwargs["audit_required"] = config._is_prod()
-    return StaticModelGateway(
-        provider=provider,
-        provider_name="deepseek",
-        model_name=model,
-        vision_capable=True,
-        **kwargs,
-    )
-
-
 def _okf_embed_usage_sink(usage: Any) -> None:
     """search/upsert-time 임베딩 비용을 관측 로그로 표면화(감사 F-A: 死 rate 활성화·정직성)."""
     _log.debug(

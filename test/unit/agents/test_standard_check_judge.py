@@ -1,8 +1,8 @@
 """엔진의 `judge` 노드가 **기준 판정**을 부른다 (PLAN_61 Phase 9.4).
 
-Phase 3 은 `manual_check_judge` 하나만 꽂아 뒀다 — 그것은 EXE-01 이행 판정이고 근거 평면을
-보지 않는다. 이 어댑터가 `judge_against_standard` 를 엔진 계약(`JudgeJob -> Verdict`)에
-맞춘다.
+Phase 3 은 `manual_check_judge` 하나만 꽂아 뒀다(PLAN_70 Phase 3 D-23 에서 지웠다) — 그것은
+EXE-01 이행 판정이고 근거 평면을 보지 않았다. 이 어댑터가 `judge_against_standard` 를
+엔진 계약(`JudgeJob -> Verdict`)에 맞춘다.
 
 ## 🔴 세 갈래를 **서로 다른 값으로** 적는다
 

@@ -26,7 +26,8 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 _KNOWN_MANUAL_CONSUMERS = {
     # `distribute_manual.py` 는 PLAN_70 Phase 2 에서 지웠다. PLAN_61 의 '지우지 말고 남긴다'
     # 결정은 PLAN_61 의 같은 줄 옆 개정 문단에서 철회했다.
-    "src/application/use_cases/evaluate_manual_check.py": "Phase 5 (판정 승격)",
+    # `evaluate_manual_check.py` 는 PLAN_70 Phase 3 D-23(사진 AI 판독 사슬 삭제)에서 지웠다.
+    # 남은 소비자는 `manual_eval.py` 하나이고, 그것을 쓰는 운영 코드는 없다.
     "src/domain/value_objects/manual_eval.py": "Phase 5 (판정 승격)",
 }
 

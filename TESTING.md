@@ -147,7 +147,7 @@ frozen identity/policy를 UPDATE하거나 graph run을 DELETE할 수 없다. pro
 | run-backed OKF builder, stored bundle/active lease/tenant exact binding, repeated calls, measured usage | `test/unit/test_composition.py`·`test/unit/okf/test_embedding_usage.py`·`test/unit/okf/test_age_adapter_embed_usage.py`·`test/integration/test_model_budget_ledger.py` |
 | frozen run authority DB immutability | `test/integration/test_runtime_state_machine.py::test_app_role_cannot_mutate_or_delete_frozen_run_snapshot` |
 | provider-native output cap·빈 payload fail-closed | `test/unit/model/test_openai_provider.py`·`test/unit/model/test_deepseek_provider.py` |
-| capability/vision/OKF gateway 회귀 | ~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/integration/test_vision_gateway.py`·`test/unit/okf/test_embedding_usage.py` |
+| capability/vision/OKF gateway 회귀 | ~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/integration/test_vision_gateway.py`~~ (PLAN_70 Phase 3 D-23 제거)·`test/unit/okf/test_embedding_usage.py` |
 
 active path는 profile-aware selective redactor, factual/context projection, typed `AgentDecision`, real
 tool executor, active `cost_ref`/trajectory emission까지 연결한다. `create_agent` inner loop는 같은
@@ -402,7 +402,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Phase | 테스트 | 마커 |
 |---|---|---|
 | P1 공통 베이스 | `test/unit/drivers/test_base_resilience.py`·`test_driver_observability.py` | — |
-| P2 업로드/Vision | `test/integration/test_upload_driver.py`·`test_vision_eval.py`·`test_vision_gateway.py` | integration |
+| P2 업로드/Vision | `test/integration/test_upload_driver.py`·~~`test_vision_eval.py`~~·~~`test_vision_gateway.py`~~ (PLAN_70 Phase 3 D-23 제거) | integration |
 | P3 기업마당 | `test/unit/drivers/test_bizinfo_mapper.py`·`test/integration/test_bizinfo_fetch.py` | integration |
 | P4 소진공/기상청 | (소진공·기상청 매퍼와 그 시험 파일, 법제처 어댑터 `LawRefDriver` 와 그 시험 파일은 2026-10-07 PLAN_70 B6h·B7h 에서 삭제) | integration |
 | P5 notify | `test/unit/drivers/test_notify.py` | — |
@@ -496,7 +496,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 
 | Capability | 단위/통합 | 루프(E2E) |
 |---|---|---|
-| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,distribute}.py` · 실PG `test/integration/test_exe01_real_repo.py` | — |
+| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,distribute}.py`(eval은 PLAN_70 Phase 3 D-23 제거) · 실PG ~~`test/integration/test_exe01_real_repo.py`~~ (PLAN_70 Phase 3 D-23 제거) | — |
 | MON-03 (PLAN_04) | `test/unit/mon/test_grant_match.py` · `test/integration/test_grant_{ingest,draft,deadline}.py` · `test/security/test_no_auto_submit.py` · 실PG `test/integration/test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated) | `test/e2e/test_mon03_loop.py` |
 | PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · 실PG `test/integration/test_peo01_real_repo.py` | `test/e2e/test_peo01_loop.py` |
 | MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` (루프·use case 시험은 PLAN_70 Phase 2에서 제거) | — |

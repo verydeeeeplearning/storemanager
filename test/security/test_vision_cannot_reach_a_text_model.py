@@ -1,4 +1,4 @@
-"""사진 판정을 **이미지를 모르는 모델**에 보낼 수 없다.
+"""이미지를 **이미지를 모르는 모델**에 보낼 수 없다.
 
 🔴 사용자 지적(2026-08-31): *"일반 deepseek v4 flash 는 vision encoder 가 없어서 vision
 정보를 못 받을꺼야."* 맞고, 그것이 위험한 이유는 **조용하기 때문**이다.
@@ -9,26 +9,17 @@
     classify()             →  _run() 그대로   — **vision 전용 슬롯이 없다**
     deepseek_provider      →  _to_messages 는 prompt·text·input 만 읽는다
 
-⇒ `VisionDriver` 를 제품 게이트웨이에 꽂으면 이미지가 **조용히 사라진다.** 그런데 대답은
+⇒ 이미지가 든 payload 를 제품 게이트웨이에 보내면 이미지가 **조용히 사라진다.** 그런데 대답은
 오류가 아니라 **pass/fail 과 confidence** 이고, 그것이 판정으로 저장된다. 장애가 아니라
-**환각**이다 — 점검 기록이 사진을 본 적 없는 모델의 자신감으로 채워진다
-([[capability-mismatch-answers-confidently]]).
+**환각**이다([[capability-mismatch-answers-confidently]]).
 
-## ⚠️ 2026-09-01 개정 — 드라이버 쪽 공백은 **닫혔다**
+## 2026-10-08 개정 - 사진 판정 사슬을 지웠다
 
-PLAN_61 Phase 9.4a 가 `photo_ref` → `StoragePort.get` → 정화 → base64 `image_data` 를
-배선했다. 그러니 위 *"payload 에 이미지가 없다"* 는 더 이상 사실이 아니다 —
-`test/unit/drivers/test_vision_driver_carries_the_image.py` 가 그 반대를 단언한다.
-
-🔒 **그래서 이 파일이 더 중요해졌다.** 이제 이미지는 실리므로, 남은 유일한 벽이
-*"그 슬롯이 이미지를 볼 줄 아는가"* 다. 눈먼 슬롯에 꽂히면 그 이미지는 조용히 버려지고
-증상은 이전과 **똑같다**.
-
-## 🥇 아직 production 조립은 0건이다
-
-`VisionDriver(` production 조립 0건 · `evaluate_manual_check` production 호출자 0건 —
-사진 판정을 실제로 부르는 곳은 아직 없다. 그날이 오면 이 게이트웨이가 거절한다
-([[register-gaps-as-sensors]]).
+이 벽을 처음 세우게 한 호출자(점검 사진 AI 판독 `VisionDriver` → `evaluate_manual_check`)는
+운영 조립이 끝내 0건이어서 PLAN_70 Phase 3 D-23 에서 지웠다. 그래서 `VisionDriver` 를 통한 두
+시험은 함께 지웠다. 벽 자체(게이트웨이가 눈먼 슬롯에 이미지를 거절하는 것)는 다른 호출자(OKF
+인입 vision, 앞으로 생길 호출자)에게도 필요하므로, 게이트웨이를 직접 부르는 시험과 선언
+센서는 남겼고 양성 대조를 게이트웨이 쪽에 새로 세웠다.
 """
 
 from __future__ import annotations
@@ -45,11 +36,9 @@ from src.domain.interfaces.ports import (
     PrivacyDecision,
     TokenBudget,
 )
-from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
-from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
 pytestmark = pytest.mark.security
 
@@ -69,36 +58,6 @@ def _gateway(*, vision_capable: bool = False) -> StaticModelGateway:
         model_name="claude",
         vision_capable=vision_capable,
     )
-
-
-def _driver(*, vision_capable: bool) -> VisionDriver:
-    return VisionDriver(
-        storage=InMemoryPhotoStorage(),
-        sanitizer=PassthroughImageSanitizer(),
-        gateway=_gateway(vision_capable=vision_capable),
-        policy=make_policy(),
-        budget=_BUDGET,
-    )
-
-
-def test_a_photo_judgment_is_refused_by_a_blind_gateway() -> None:
-    """🔒 거절은 `invalid` 로 나온다 — **pass 가 아니다.**"""
-    judgment = _driver(vision_capable=False).evaluate(
-        identity=make_identity(), checklist=["청소"], photo_ref="p.jpg", data_class="public"
-    )
-
-    assert judgment.status == "invalid"
-    assert judgment.confidence == 0.0
-    assert "vision encoder" in (judgment.reason or "")
-
-
-def test_the_same_photo_passes_when_the_slot_actually_sees_images() -> None:
-    """🥇 **양성 대조.** 없으면 위 거절이 *"이 경로가 아예 죽었다"* 로도 통과한다."""
-    judgment = _driver(vision_capable=True).evaluate(
-        identity=make_identity(), checklist=["청소"], photo_ref="p.jpg", data_class="public"
-    )
-
-    assert judgment.status == "pass"
 
 
 def _request(payload: dict[str, Any], *, profile: str) -> ModelRequest:
@@ -141,6 +100,17 @@ def test_every_image_key_is_refused_by_a_blind_gateway(key: str) -> None:
 
     assert result.decision is ModelDecision.BLOCK
     assert key in (result.reason or "")
+
+
+def test_the_same_image_passes_when_the_slot_actually_sees_images() -> None:
+    """🥇 **양성 대조.** 없으면 위 거절이 *"이 경로가 아예 죽었다"* 로도 통과한다."""
+    result = _gateway(vision_capable=True).complete(
+        _request({"prompt": "판정하라", "image_data": "x"}, profile="vision"),
+        make_policy(),
+        _BUDGET,
+    )
+
+    assert result.decision is ModelDecision.EXECUTE
 
 
 def test_okf_text_extraction_is_not_caught_by_the_guard() -> None:
@@ -203,8 +173,8 @@ def test_only_the_okf_vision_slot_declares_itself_vision_capable() -> None:
                 if kw.arg == "vision_capable" and getattr(kw.value, "value", None) is True:
                     declaring.append(path.relative_to(_SRC.parent).as_posix())
 
-    assert sorted(set(declaring)) == ["src/infrastructure/composition/parts.py"], (
-        "비전 선언이 새로 생겼다: "
-        + ", ".join(sorted(set(declaring)))
+    assert declaring == ["src/infrastructure/composition/parts.py"], (
+        "비전 선언이 달라졌다(OKF 인입 vision 한 자리여야 한다): "
+        + ", ".join(sorted(declaring))
         + "\n→ 그 슬롯의 provider 가 **정말 이미지를 읽는지** 확인하고, 맞다면 이 목록을 늘려라."
     )

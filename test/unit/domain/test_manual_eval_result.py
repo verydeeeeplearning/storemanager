@@ -1,12 +1,12 @@
 """ManualCheckEvalResult 구조화 출력 계약.
 
 PLAN: PLAN_03 Phase 3 · PLAN_31 T3-F5
-GREEN: frozen dataclass 필드 + status Literal, finalize_projection은 이 타입만 소비
-(dict/자유텍스트 입력 시 TypeError).
+GREEN: frozen dataclass 필드 + status Literal.
+
+`finalize_projection`(이 타입만 소비하고 dict/자유텍스트는 TypeError)은 `evaluate_manual_check`
+와 함께 PLAN_70 Phase 3 D-23 에서 지웠다. 이 타입을 쓰는 운영 코드는 이제 없다.
 """
 
-import pytest
-from src.application.use_cases.evaluate_manual_check import finalize_projection
 from src.domain.entities.manual_check_eval_result import ManualCheckEvalResult
 from src.domain.value_objects.manual_eval import ItemResult
 
@@ -30,15 +30,3 @@ def test_eval_result_fields_present():
     assert r.checklist_results[0].item_id == "i1"
     assert r.grader_rounds == 1
     assert r.escalated is False
-
-
-def test_finalize_projection_consumes_only_structured_result():
-    proj = finalize_projection(_result())
-    assert proj["status"] == "PASS"
-    assert proj["check_id"] == "c1"
-
-    # dict/자유텍스트 입력 → TypeError(자유텍스트 반환 경로 차단).
-    with pytest.raises(TypeError):
-        finalize_projection({"status": "PASS"})  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
-        finalize_projection("PASS")  # type: ignore[arg-type]

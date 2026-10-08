@@ -45,7 +45,10 @@ DEFAULT_CONFIDENCE_FLOOR = 0.6
 """이 아래면 사람에게 올린다. ⚠️ 상한이 아니라 **바닥**이다([[whose-limit-is-this]])."""
 
 _MIN_AUTONOMY = AutonomyLevel.L3
-"""자동 판정/조치에 필요한 최소 autonomy. 🔒 `evaluate_manual_check` 의 규율을 승계한다."""
+"""자동 판정/조치에 필요한 최소 autonomy.
+
+🔒 옛 `evaluate_manual_check` 의 규율을 승계한다(그 use case 는 PLAN_70 Phase 3 D-23 에서 지웠다).
+"""
 
 
 @dataclass(frozen=True)

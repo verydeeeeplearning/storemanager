@@ -306,7 +306,6 @@ _DB_TABLES = (
     "payslips",
     "labor_rate_set",
     "holiday_calendar",
-    "rendered_results",
     "pending_writes",
     "autonomy_state",
     "grants_catalog",

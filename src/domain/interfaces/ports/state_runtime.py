@@ -176,17 +176,6 @@ class RunStateStore(Protocol):
 
 
 @runtime_checkable
-class RenderedResultStore(Protocol):
-    """렌더된 판정결과 공유상태 — 사장 후속질문 시 agent 재조회 (PLAN_03 · PLAN_31 T12-F5).
-
-    run_id + tenant scope로 격리. state_query(entity='rendered_result', run_id=...)의 backing.
-    """
-
-    def put(self, *, run_id: str, scope: TenantScope, result: Any) -> None: ...
-    def get(self, *, run_id: str, scope: TenantScope) -> Any | None: ...
-
-
-@runtime_checkable
 class PolicyProviderPort(Protocol):
     """Phase 1 static registry, Phase 2 control plane backing store."""
 

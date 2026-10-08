@@ -1790,15 +1790,15 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - `judges` — Phase 5 의 실 판정자. 🔴 **사진을 보는 판정은 다른 게이트웨이를 받는다** —
     제품 텍스트 게이트웨이는 text·review 둘 다 DeepSeek 이고 **이미지를 못 받는다**
     (실측: HTTP 400 `This model does not support image`). 사진 항목은
-    **`build_vision_gateway()`**(2026-08-31 신설, `deepseek-v4-flash-vision-exp`)를 받아야 한다.
+    **`build_vision_gateway()`**(2026-08-31 신설, `deepseek-v4-flash-vision-exp`)를 받아야 한다. (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
     ⚠️ 그만으로는 부족하고 **이름 셋이 정렬돼야** 한다 — `RuntimeIdentity.model_name`
     · 게이트웨이 슬롯 · `DEEPSEEK_ALLOWED_MODELS`. 어긋나면 모두 `BLOCK` 이고 그것은
     *"사진 항목이 전부 사람 검토로 간다"* 로만 보인다(원인과 안 닮았다).
     `test/unit/model/test_vision_gateway_build.py` 가 그 정렬을 센서로 고정한다
   - 🔒 `build_vision_gateway()` 는 키가 없으면 **`None`** 을 준다 — 그때 사진 항목을
     사람 검토로 보내는 것이 옵은 저하다. 가짜 게이트웨이를 끼우면 화면에는 판정이
-    뜨는데 아무도 사진을 안 본 상태가 된다
-- [x] **9.4a** 🔴 **`VisionDriver` 가 사진을 실어야 한다** (비전 게이트웨이만으로는 안 된다)
+    뜨는데 아무도 사진을 안 본 상태가 된다 (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
+- [x] **9.4a** 🔴 **`VisionDriver` 가 사진을 실어야 한다** (비전 게이트웨이만으로는 안 된다) (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
   - 실측 2026-08-31: 드라이버가 보내는 payload 는 `{prompt: "vision:checklist:v1",
     photo_ref, checklist}` 이고, `_to_vision_messages` 는 `image_data` 를 읽는다 ⇒ 모델이
     받는 것은 **프롬프트 버전 문자열 한 줄**이다. 이미지도 **체크리스트도** 안 실린다
@@ -1813,7 +1813,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
     (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
 
-> **2026-10-08 PLAN_70 개정.** 위 9.4, 9.4a 의 [x] 는 `build_vision_gateway` 와 `VisionDriver` 의 사진 전송 구현과 시험이 있다는 뜻이다. 운영 조립은 없다(`build_vision_gateway` 의 `src` 호출 0건, `VisionDriver` 생성 0건. 아래 사진 판정 절의 'VisionDriver production 조립 | 0건' 과 같은 사실이다). 9.4a 가 언급한 `test/harness/test_vision_driver_carries_no_image.py` 는 `test/unit/drivers/test_vision_driver_carries_the_image.py` 로 대체되었다. 사용자 결정 D-23(2026-10-08): 점검 사진은 점주가 직접 판정하고, AI 사진 판독 사슬(`build_vision_gateway`, `VisionDriver`, `evaluate_manual_check`, `rendered_result_store` 와 `rendered_results` 표)은 PLAN_70 Phase 3 에서 삭제할 예정이다. 삭제가 끝나면 9.4, 9.4a 의 사진 관련 항목을 '(PLAN_70 Phase 3 에서 제거)' 로 고친다.
+> **2026-10-08 PLAN_70 개정.** 위 9.4, 9.4a 의 [x] 는 `build_vision_gateway` 와 `VisionDriver` 의 사진 전송 구현과 시험이 있다는 뜻이다. 운영 조립은 없다(`build_vision_gateway` 의 `src` 호출 0건, `VisionDriver` 생성 0건. 아래 사진 판정 절의 'VisionDriver production 조립 | 0건' 과 같은 사실이다). 9.4a 가 언급한 `test/harness/test_vision_driver_carries_no_image.py` 는 `test/unit/drivers/test_vision_driver_carries_the_image.py` 로 대체되었다. 사용자 결정 D-23(2026-10-08): 점검 사진은 점주가 직접 판정하고, AI 사진 판독 사슬(`build_vision_gateway`, `VisionDriver`, `evaluate_manual_check`, `rendered_result_store` 와 `rendered_results` 표)은 PLAN_70 Phase 3 D-23 에서 삭제했다. 9.4, 9.4a 의 사진 관련 항목 끝에 '(PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)' 를 덧붙였다. 대체 시험이었던 `test_vision_driver_carries_the_image.py` 와 `test_vision_gateway_build.py` 도 함께 지웠다. 남은 것은 게이트웨이의 `vision_capable` 가드와 `test/security/test_vision_cannot_reach_a_text_model.py`(`VisionDriver` 를 통하던 두 시험만 지웠다)다.
 
 - [x] **9.5** `build_agent_tick_driver` 가 binding 을 보고 그래프를 고른다
   - 🔒 **도너 경로를 지우지 않는다.** `exe01`·`mon03` 은 binding 이 없으므로 그대로 간다
@@ -2348,6 +2348,8 @@ M1 근거만 줬을 때 실 모델이 **확인을 요청**했고, 승격을 주�
 
 ### 🔴 사진 판정은 텍스트 모델에 보낼 수 없다 (2026-08-31, 사용자 지적)
 
+> **2026-10-08 PLAN_70 Phase 3 D-23.** 이 절이 설명하는 `VisionDriver`·`build_vision_gateway()`·`make_deepseek_vision_provider`·`DEEPSEEK_VISION_MODEL`·`test_deepseek_vision_live.py` 는 삭제했다(필요하면 git 이력에서 복원). 게이트웨이의 `vision_capable` 가드와 센서 `test_vision_cannot_reach_a_text_model.py` 는 OKF 인입 vision 과 앞으로 생길 호출자를 위해 남았다.
+
 사용자: *"일반 deepseek v4 flash 는 vision encoder 가 없어서 vision 정보를 못 받을꺼야."*
 맞다. 실측하니 위험은 **잠재적이고, 그 모양이 나쁘다**:
 
@@ -2402,7 +2404,7 @@ M1 근거만 줬을 때 실 모델이 **확인을 요청**했고, 승격을 주�
 `VisionDriver` 가 보내는 것은 이미지가 아니라 `photo_ref` **문자열**이라 API 가 400 을 줄
 수도 없고 텍스트로 멀줦히 답한다.
 
-신설: `make_deepseek_vision_provider` · `build_vision_gateway()` · 가격 항목 · `DEEPSEEK_VISION_MODEL`.
+신설: `make_deepseek_vision_provider` · `build_vision_gateway()` · 가격 항목 · `DEEPSEEK_VISION_MODEL`. (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 
 🔒 **정화기를 기본으로 걸었다.** 직원 사진은 PII 이고(`pii_categories=("staff_photo",)`)
 EXIF 에 촬영 위치·시각이 들어 있다. OKF 인입 vision 은 이미 `PillowImageSanitizer` 로
@@ -2418,7 +2420,7 @@ EXIF 에 촬영 위치·시각이 들어 있다. OKF 인입 vision 은 이미 `P
 `GET /models` 를 직접 찍어 그것을 말해 준다(라이브 3 passed).
 
 ⚠️ **아직 아무도 이 게이트웨이를 부르지 않는다** — 사진 판정을 제품 경로에 연결하는
-것은 **Phase 9.4** 의 일이다. 지금 생긴 것은 *능력이지 배선이 아니다.*
+것은 **Phase 9.4** 의 일이다. 지금 생긴 것은 *능력이지 배선이 아니다.* (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 
 ### 🔴 근거 강도 어휘가 **둘**이고, 한쪽에는 대조가 없다 (2026-08-31, Phase 6 준비 중 발견)
 

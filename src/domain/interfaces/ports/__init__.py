@@ -189,7 +189,6 @@ from src.domain.interfaces.ports.state_runtime import (
     FailureEnvelope,
     ObservabilityEnvelope,
     PolicyProviderPort,
-    RenderedResultStore,
     RunStateStore,
     RuntimeState,
     StateRepository,
@@ -212,7 +211,6 @@ from src.domain.interfaces.ports.tool_execution import (
     ToolRegistryPort,
     ToolResult,
     ToolSpec,
-    VisionEvaluator,
 )
 from src.domain.interfaces.ports.work_plan import (
     ConfirmationCandidatesPort,
@@ -236,7 +234,6 @@ from src.domain.interfaces.ports.workflow import WorkflowBinding
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
     SalesSnapshot,
-    VisionJudgment,
 )
 from src.domain.value_objects.executable_digest import require_executable_digest
 from src.domain.value_objects.knowledge import (
@@ -363,7 +360,6 @@ __all__ = [
     "PreparedToolCall",
     "PrivacyDecision",
     "PromotionProposal",
-    "RenderedResultStore",
     "RecurringChargeGatewayPort",
     "RetryPolicy",
     "Row",
@@ -416,7 +412,5 @@ __all__ = [
     "TriggerKind",
     "TriggerSpec",
     "UserRef",
-    "VisionEvaluator",
-    "VisionJudgment",
     "require_executable_digest",
 ]

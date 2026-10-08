@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-09-15: 고유 슬러그 **75종**, 인용 **871건**. 🔒 이 숫자와 아래 표의 인용 수는
+> 실측 2026-10-08: 고유 슬러그 **75종**, 인용 **859건**. 🔒 이 숫자와 아래 표의 인용 수는
 > `test/harness/test_memory_citations_resolve.py` 가 실물과 대조한다 — 손으로 세지 않는다.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
@@ -37,7 +37,7 @@
 | `crlf-breaks-byte-level-anchors` | 1 | 파이썬 IO 가 양방향으로 개행을 바꾼다 - read_text 는 LF 로 정규화하고 write_text 는 Windows 에서 CRLF 로 되돌린다. 둘 다 git diff 에 안 보이고 바이트를 읽는 곳에서만 터진다 |
 | `assembled-paths-erase-the-caller` | 5 | URL 을 변수 조각으로 조립하면 전체 경로 문자열이 소스 어디에도 없어, grep 도 AST 센서도 그 화면을 '호출자 아님' 으로 본다 |
 | `mutation-instrument-lies` | 13 | 측정 도구가 네 가지 방식으로 조용히 틀린다(형태·경계·허용vs실재·고친 뒤 무력화) - 파서도 도구다 |
-| `list-agreement-is-not-correctness` | 13 | 시크릿 목록 넷이 서로 완벽히 일치했는데 넷 다 같은 값으로 틀렸다 - 소비자에서 역추적해야 안다 |
+| `list-agreement-is-not-correctness` | 12 | 시크릿 목록 넷이 서로 완벽히 일치했는데 넷 다 같은 값으로 틀렸다 - 소비자에서 역추적해야 안다 |
 | **초록이 거짓인 자리 · 센서 설계** |  | 테스트가 통과했는데 확신이 서지 않을 때, 그리고 새 센서를 쓸 때. |
 | `red-gate-hides-defects` | 55 | 이미 실패 중인 게이트 뒤에는 아무도 못 본 두 번째 결함이 쌓인다 - 앞 단계가 막히면 뒷 단계는 검증된 적이 없다 |
 | `refactor-blinds-the-sensor` | 24 | 코드를 옮기면 그 코드를 열거하던 센서가 조용히 좁아진다 - 실패 0건, 통과 0건 감소, 테스트 **개수**만 줄어든다. 이동은 삭제처럼 보이지 않는다 |
@@ -45,7 +45,7 @@
 | `sensor-fires-boundary-may-be-wrong` | 3 | 센서가 빨개지면 코드보다 먼저 '내가 그은 경계'를 의심하라 - 금지 목록은 손으로 적지 말고 도메인에서 파생시킨다 |
 | `sync-list-cannot-count-itself` | 66 | '함께 고쳐야 할 곳' 을 열거한 주석은 스스로가 불완전하다 - 셋인데 둘만 적혀 있었고, 그 둘을 다 고치고도 깨졌다. 목록을 믿지 말고 소비자에서 역추적하라 |
 | `prose-rule-is-not-a-guard` | 5 | conftest 머리말의 '동시 실행 금지'를 나도 알고 있었는데 겹쳤다 - 규칙을 아는 것은 규칙을 어길 수 있는 쪽이 내가 아닐 때 아무 소용이 없다 |
-| `register-gaps-as-sensors` | 77 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
+| `register-gaps-as-sensors` | 75 | 공백·의도된 부재·허용 목록을 문서가 아니라 센서로 등재하라 - 상태가 바뀔 때 문서 갱신이 강제된다 |
 | `register-is-not-falsifiable` | 7 | 등재 대장의 산문 사유는 아무도 돌려 보지 않으므로 작문으로도 통과한다 - 네 묶음을 '못 돈다'고 등재했는데 넷 다 맨 체크아웃에서 초록이었다 |
 | `control-must-call-the-real-predicate` | 3 | 대조가 판정을 손으로 다시 적으면 정본과 갈라진다 - env 파리티 센서가 `{"get","getenv"}` 를 손으로 적어 자기 파일이 선언한 헬퍼 셋을 못 봤다 |
 | `empty-criteria-reads-as-pass` | 8 | 기준이 비면 부분집합 검사가 항상 True라 '판정 불가'가 '전부 통과'로 나온다 - 그리고 그 반대 극단(근거 없으면 거부)도 판단이 아니다 |
@@ -59,7 +59,7 @@
 | **검증이 증명하지 못하는 것** |  | 작업 완료를 선언하기 전에. 무엇을 재야 그 주장이 성립하는가. |
 | `wiring-exists-vs-wiring-runs` | 39 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
 | `true-return-value-is-not-delivery` | 8 | 성공 반환값이 배달 증거가 아니다 - 비동기 큐 뒤의 실패는 True 뒤에서 일어난다. 계측은 실제 I/O를 하는 층 안쪽에 |
-| `fakes-cannot-say-it-runs` | 14 | 대역만으로 초록인 컴포넌트는 '만들었다'까지고 '돈다'가 아니다 - 실 경로를 태우면 그 자리에서 벽 넷이 나왔고 하나는 내 단언이 틀린 것이었다 |
+| `fakes-cannot-say-it-runs` | 13 | 대역만으로 초록인 컴포넌트는 '만들었다'까지고 '돈다'가 아니다 - 실 경로를 태우면 그 자리에서 벽 넷이 나왔고 하나는 내 단언이 틀린 것이었다 |
 | `rendered-output-needs-human-eyes` | 4 | 산출물(캡처·차트·범례)을 눈으로 열어야만 보이는 결함이 있다 - 파일 사실·DOM 사실 센서는 '그림이 말하는 내용'을 검사하지 않는다 |
 | `enumerating-state-cannot-see-the-door` | 1 | '추적 중인 것 전수'는 '들어올 수 있는 것'을 못 본다 - git ls-files 가 0건이라 안전해 보였고, git check-ignore 를 묻자 79MB+JWT 가 열려 있었다 |
 | `same-terminal-value-two-paths` | 1 | 라이브 테스트가 통과했는데 사유가 틀렸다 - 근거 0건(모델 미호출)과 근거 1건(모델 호출)이 같은 종료 사유를 낸다 |
@@ -88,13 +88,13 @@
 | `import-order-decides-the-cycle` | 3 | 순환 import 는 어느 모듈을 먼저 import 하느냐로 터지거나 안 터진다 - 유닛·mypy 둘 다 못 본다. 서브프로세스로 각 진입점을 '첫 import' 로 세워라 |
 | `package-split-misses-the-patch-target` | 1 | 모듈을 패키지로 가르면 monkeypatch.setattr(모듈, '이름', ...) 이 조용히 빗나간다 - 정의가 하위 조각으로 옮겨 갔기 때문이고, 일부는 빨개지지만 일부는 초록인 채로 아무것도 검증하지 않는다 |
 | `parser-discards-what-backend-sends` | 8 | 화면이 얇으면 백엔드를 의심하기 전에 파서를 봐라 - 배정 상세를 다 받아 놓고 length 하나만 남기고 버리고 있었다 |
-| `hard-fail-default-needs-a-supplier` | 48 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
+| `hard-fail-default-needs-a-supplier` | 44 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
 | `dotenv-two-sources` | 1 | Store OS의 .env는 파서가 셋이고 서로 다르게 읽는다 - Settings만 파일을 보고, 빈 값+꼬리주석은 절반이 주석을 값으로 읽는다 |
 | `timezone-boundary-defects` | 32 | 서버 UTC × 매장 서울 - 하루 중 9시간만 틀리는 결함을 이 레포에서 여덟 번 찾았다. 낮에 확인하면 영원히 정상이다 |
 | `clock-dependent-defects` | 3 | 시드는 UTC 날짜, 화면은 서울 날짜 - 하루 중 9시간만 어긋나는 결함. 그리고 verify()가 세는 대상이 화면이 읽는 대상과 달라 ✅가 무의미했다 |
 | **모델 · 게이트웨이** |  | ModelGateway·프롬프트·구조화 출력을 만질 때. |
-| `max-tokens-is-not-answer-length` | 6 | 분류용으로 정한 출력 상한 512가 문장 생성에도 걸려 1/3을 죽였다 - max_tokens는 답변 길이가 아니라 추론 토큰까지 합친 상한이라, 모델이 본문을 한 글자도 내기 전에 잘리고 결과는 오류가 아니라 빈 문자열이다 |
-| `capability-mismatch-answers-confidently` | 4 | 모델이 못 하는 입력을 주면 오류가 아니라 자신 있는 오답이 온다 - 필드가 조용히 버려지기 때문 |
+| `max-tokens-is-not-answer-length` | 5 | 분류용으로 정한 출력 상한 512가 문장 생성에도 걸려 1/3을 죽였다 - max_tokens는 답변 길이가 아니라 추론 토큰까지 합친 상한이라, 모델이 본문을 한 글자도 내기 전에 잘리고 결과는 오류가 아니라 빈 문자열이다 |
+| `capability-mismatch-answers-confidently` | 1 | 모델이 못 하는 입력을 주면 오류가 아니라 자신 있는 오답이 온다 - 필드가 조용히 버려지기 때문 |
 | **웹 표면 · 눈에 안 보이는 결함** |  | `web/` 을 고칠 때. 렌더링은 되는데 사람 눈에만 잘못 보이는 자리들이다. |
 | `svg-title-is-an-invisible-user-surface` | 1 | SVG 스프라이트의 `<title>`은 스크린리더가 읽는 사용자 표면인데 눈에 안 보여 어휘 검토를 통째로 빠져나간다. 게다가 셸에 먼저 주입되므로 `getByText(...).first()`가 항상 그 hidden 노드를 집는다 |
 | `overflow-hidden-eats-the-grid-track` | 1 | 스크롤 컨테이너(overflow:hidden)는 그리드/플렉스 트랙 계산에 내용을 못 실어, 트랙이 작게 잡히고 넘친 만큼을 스크롤바 없이 조용히 잘라 버린다. 모든 센서를 통과하고 화면에만 없다 |

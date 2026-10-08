@@ -14,7 +14,9 @@ sandbox v1 래퍼 함수 5개를 지운다. 이 파일은 세 가지를 확인�
 
 ## 남기기로 한 것 (PLAN_70 Phase 2 사용자 결정)
 
-`rendered_results`(사진 판정 보류 B6f 와 묶인 `rendered_result_store.py` 가 남아 있다),
+`rendered_results` 도 이때는 남겼으나 사진 판정 사슬을 지우기로 한 Phase 3 D-23 결정으로
+migration 0178 이 지웠다(`test_plan70_phase3_drop_rendered_results_pg.py`).
+
 inner model replay 일체(P2-Q8), `app.heartbeat_sandbox_execution_v2`(P2-Q8 은 v1 만 지운다),
 `pos_connections`, `review_connections`, `telemetry`, `labor_calcs`.
 """
@@ -54,9 +56,8 @@ _DROPPED_SANDBOX_V1_FUNCTIONS = (
 )
 
 #: 이름이 비슷하거나(`inquiry_messages`, `operation_sessions`) 같은 묶음에 있던
-#: (`rendered_results`, `inner_model_results`) 표가 함께 사라지지 않았음을 확인한다.
+#: (`inner_model_results`) 표가 함께 사라지지 않았음을 확인한다.
 _KEPT_TABLES = (
-    "rendered_results",
     "inner_model_results",
     "pos_connections",
     "review_connections",

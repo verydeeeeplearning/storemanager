@@ -92,7 +92,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - [x] `test/integration/test_vision_gateway.py`: Vision 판정이 `ModelGatewayPort` 경유 + `model_name·prompt_version·token_cost·trace_id` 저장
 #### GREEN
 - [x] `src/infrastructure/drivers/web_upload.py`: `UploadDriver` + `StoragePort`(seam) — 매직링크 검증·tenant prefix·sha256 content-address·서버 captured_at·append-only
-- [x] `src/infrastructure/drivers/vision.py`: `VisionDriver`(`ModelGatewayPort` 경유, provider 직접 호출 0, invalid 강등)
+- [x] `src/infrastructure/drivers/vision.py`: `VisionDriver`(`ModelGatewayPort` 경유, provider 직접 호출 0, invalid 강등) (PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원)
 #### Quality Gate
 - [x] 업로드 무결성(해시·서버시각·tenant 격리·append-only) 테스트 통과 — 진단 §D-3 *(실 Supabase Storage 어댑터는 composition root 주입)*
 - [x] Vision provider 직접 호출 0건(gateway 경유 강제), BLOCK/저confidence → invalid 강등 확인
@@ -149,7 +149,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | 5 notify | 대시보드 표시만(푸시 없이) |
 
 ## 7. Progress Tracking
-- Phase 1 베이스: **✅ GREEN** (BaseDriver 회복탄력성·관측·HttpxTransport + egress/credential 보안 게이트) · Phase 2 업로드/Vision: **✅ GREEN** (UploadDriver+StoragePort, VisionDriver via ModelGatewayPort) · Phase 3 기업마당: **✅ GREEN** (매퍼 + BizinfoDriver fetch/pagination/quota) · Phase 4 소진공/기상청/법제처: **✅ GREEN** (region/weather 매퍼 + LawRefDriver→OKF RuleReference) · Phase 5 notify: **✅ GREEN** (인앱 + Phase 2 stub) · **Overall: ✅ 전 Phase 어댑터 GREEN** (26 드라이버 테스트, 161 passed). 잔여=실 어댑터 배선(Supabase Storage·라이브 data.go.kr/법제처 키·K-Startup 2차 소스)은 composition root + 운영계정 작업.
+- Phase 1 베이스: **✅ GREEN** (BaseDriver 회복탄력성·관측·HttpxTransport + egress/credential 보안 게이트) · Phase 2 업로드/Vision: **✅ GREEN** (UploadDriver+StoragePort, VisionDriver via ModelGatewayPort. `VisionDriver` 는 PLAN_70 Phase 3에서 제거, 필요하면 git 이력에서 복원) · Phase 3 기업마당: **✅ GREEN** (매퍼 + BizinfoDriver fetch/pagination/quota) · Phase 4 소진공/기상청/법제처: **✅ GREEN** (region/weather 매퍼 + LawRefDriver→OKF RuleReference) · Phase 5 notify: **✅ GREEN** (인앱 + Phase 2 stub) · **Overall: ✅ 전 Phase 어댑터 GREEN** (26 드라이버 테스트, 161 passed). 잔여=실 어댑터 배선(Supabase Storage·라이브 data.go.kr/법제처 키·K-Startup 2차 소스)은 composition root + 운영계정 작업.
 
 ## 8. Notes & Learnings
 - 드라이버는 포트 뒤에만 노출 → capability 무영향 교체 가능.

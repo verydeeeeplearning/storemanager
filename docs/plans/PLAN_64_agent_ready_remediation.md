@@ -231,6 +231,7 @@ STEP 1~5 를 전부 끝내고도 그 등재를 하지 않았다. 그 상태를 �
 `VisionEvaluator` 는 어댑터가 **처음부터 있었다**. `infrastructure/drivers/vision.py` 의
 `VisionDriver` 가 포트 모양 그대로 쓰였는데 포트 이름을 어디에서도 부르지 않아, 적합을
 아무것도 재지 않았다. `TYPE_CHECKING` 아래 적합 확인 함수를 두어 mypy 가 보게 했다.
+(2026-10-08 PLAN_70 Phase 3 D-23 에서 `VisionEvaluator` 포트와 `VisionDriver` 를 지웠다. 필요하면 git 이력에서 복원)
 
 `IdGen` 은 정말 없었다. `infrastructure/runtime/id_gen.py` 의 `UuidIdGen` 을 만들고
 `propose_write` 에 주입을 열었다. 전에는 `uuid4()` 를 함수 안에서 직접 불러 승인 요청 id 를

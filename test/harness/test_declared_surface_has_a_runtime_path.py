@@ -278,7 +278,8 @@ _PORTS_WITHOUT_AN_ADAPTER = {
 `VisionEvaluator` 는 어댑터가 처음부터 있었다(`infrastructure/drivers/vision.py` 의
 `VisionDriver`). 다만 **포트 이름을 어디에서도 부르지 않아** 적합을 아무도 재지 않았고,
 `evaluate` 시그니처가 갈라져도 조립 시점까지 조용했다. `TYPE_CHECKING` 아래에 적합 확인
-함수를 두어 mypy 가 그 어긋남을 잡게 했다.
+함수를 두어 mypy 가 그 어긋남을 잡게 했다. (2026-10-08 PLAN_70 Phase 3 D-23 에서 `VisionEvaluator`
+포트와 `VisionDriver` 를 사진 판정 사슬과 함께 지웠다.)
 
 `IdGen` 은 어댑터가 정말 없었다. `infrastructure/runtime/id_gen.py` 의 `UuidIdGen` 을
 만들고 `propose_write` 에 주입을 열었다. 그전에는 `uuid4()` 를 함수 안에서 직접 불러
@@ -328,8 +329,9 @@ _PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"Outbox"})
   · `Outbox` - 소비자(`work_engine.py`)의 타입 표기만이 이름을 부른다. 운영 구현
     `OutboxService.enqueue` 는 포트와 시그니처가 맞지 않는다(D-55).
 
-이 포트들은 `VisionDriver` 방식으로만 어댑터를 인정한다. `if TYPE_CHECKING:` 아래에서 어댑터를
-인자로 받아 포트 타입으로 돌려주는 함수가 있으면, `uv run mypy` 가 적합을 증명한다.
+이 포트들은 `TYPE_CHECKING` 적합 확인 방식으로만 어댑터를 인정한다(첫 선례 `VisionDriver` 는
+PLAN_70 Phase 3 D-23 에서 지웠다). `if TYPE_CHECKING:` 아래에서 어댑터를 인자로 받아 포트
+타입으로 돌려주는 함수가 있으면, `uv run mypy` 가 적합을 증명한다.
 `_type_checked_proofs_in` 이 그 모양을 센다.
 
 🔒 목록을 넓히지 않는다. 모든 포트에 요구하면 구조적 타이핑으로 구현된 포트 28개가 한꺼번에
@@ -346,7 +348,7 @@ def _is_type_checking_guard(test: ast.expr) -> bool:
 def _type_checked_proofs_in(source: str) -> set[str]:
     """`if TYPE_CHECKING:` 아래 적합 확인 함수가 반환 타입으로 지목하는 이름들.
 
-    `VisionDriver` 의 모양만 센다: `def f(driver: Impl) -> Port: return driver`. 인자를 그대로
+    적합 확인 함수의 모양만 센다: `def f(driver: Impl) -> Port: return driver`. 인자를 그대로
     돌려줘야 mypy 가 `Impl` 이 `Port` 를 만족하는지 본다. 본문이 `...` 이면 아무것도 재지
     않으므로 세지 않는다. import 도 세지 않는다 - 이름을 불러올 뿐 적합을 재지 않는다.
     """
@@ -428,11 +430,16 @@ def test_the_port_scan_actually_finds_ports() -> None:
     )
 
 
-def test_the_type_checked_proof_scan_reads_the_vision_precedent() -> None:
-    """🔒 양성·음성 대조. 증명 스캔이 비어 있으면 증명이 필요한 포트가 전부 '어댑터 없음' 이다."""
+def test_the_type_checked_proof_scan_reads_a_real_precedent() -> None:
+    """🔒 양성·음성 대조. 증명 스캔이 비어 있으면 증명이 필요한 포트가 전부 '어댑터 없음' 이다.
+
+    첫 선례였던 `VisionDriver` 의 적합 확인은 사진 판정 사슬과 함께 지웠다(PLAN_70 Phase 3
+    D-23). 지금은 `persistence/document_revisions.py` 의 `StandardRevisionReviewPort` 확인이
+    같은 모양의 실물이다.
+    """
     proofs = _type_checked_proofs()
-    assert "VisionEvaluator" in proofs, (
-        "`VisionDriver` 의 `TYPE_CHECKING` 적합 확인을 못 읽는다 - 증명 스캔이 깨졌다."
+    assert "StandardRevisionReviewPort" in proofs, (
+        "`document_revisions.py` 의 `TYPE_CHECKING` 적합 확인을 못 읽는다 - 증명 스캔이 깨졌다."
     )
     # 이름이 나오는 것과 증명은 다르다. `ImageSanitizerPort` 는 구현이 있지만 증명은 없다.
     assert "ImageSanitizerPort" not in proofs

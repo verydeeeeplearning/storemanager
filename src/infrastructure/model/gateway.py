@@ -153,8 +153,9 @@ _PROFILE_SENSITIVE_FIELDS = {
 #: (`lightrag_bridge.py`, payload = prompt·system_prompt·history). 프로필을 보면 그
 #: 텍스트 경로까지 막힌다. 실제로 실려 있는 것을 본다.
 #:
-#: `photo_ref` 가 함께 들어간다 — `VisionDriver` 는 바이트가 아니라 **참조 문자열**을
-#: 보내므로(`drivers/vision.py:44-47`), 바이트만 세면 정확히 그 경로를 놓친다.
+#: `photo_ref` 가 함께 들어간다 — 사진 판정 호출자는 바이트가 아니라 **참조 문자열**을
+#: 보낼 수 있으므로, 바이트만 세면 정확히 그 경로를 놓친다. 그 호출자였던 `VisionDriver` 는
+#: PLAN_70 Phase 3 D-23 에서 지웠으나 이 가드는 다른 호출자를 위해 남긴다.
 _VISION_PAYLOAD_KEYS = ("image_data", "image_url", "signed_url", "photo_ref")
 _VALUE_REDACTIONS = (
     (
@@ -592,8 +593,9 @@ class StaticModelGateway:
     #      · `classify()` 는 `_run()` 그대로라 **vision 전용 슬롯이 없다.**
     #      · `deepseek_provider` 가 쓰는 `_to_messages` 는 `prompt`·`text`·`input` 만 읽는다 —
     #        `image_data`·`photo_ref`·`checklist` 는 **조용히 버려진다**(예외 없음).
-    #    ⇒ `VisionDriver` 를 제품 게이트웨이에 꿰으면 모델은 `"vision:checklist:v1"` 한
-    #      줄만 보고 pass/fail 과 confidence 를 돌려준다 — 장애가 아니라 **환각**이다.
+    #    ⇒ 사진 판정 호출자(지운 `VisionDriver` 가 그랬다)를 제품 게이트웨이에 꿰으면 모델은
+    #      `"vision:checklist:v1"` 한 줄만 보고 pass/fail 과 confidence 를 돌려준다 —
+    #      장애가 아니라 **환각**이다.
     vision_capable: bool = False
 
     def complete(
