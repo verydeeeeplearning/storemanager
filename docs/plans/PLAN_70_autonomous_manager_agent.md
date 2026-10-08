@@ -1,6 +1,6 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: In Progress (Phase 4)
+**Status**: In Progress (Phase 4 완료, Phase 5 대기)
 **Started**: 2026-10-07
 **Last Updated**: 2026-10-08
 
@@ -328,7 +328,7 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 
 ### Phase 4: 에이전트 실행 경로의 틈 막기
 **Goal**: 매니저를 올리기 전에 Deep Agents 경로의 틈 5가지(설계 §4.11)를 막습니다. 이 Phase의 변경은 patrol과 concierge에도 적용됩니다.
-**Status**: In Progress (4.0 완료, 2026-10-08)
+**Status**: Complete (2026-10-08)
 
 #### 4.0 사전 조사와 결정 (2026-10-08, HEAD `3c74f1bd`)
 
@@ -362,31 +362,31 @@ Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시�
 후속으로 남기는 것: run별 비용 상한을 테넌트 월 예산보다 낮게 둘지(매니저 회차 run의 비용과 함께 Phase 7에서 정함), 실행 시간 한도, 승인 없는 알림 outbox 적재(U8 등재 유지).
 
 #### RED
-- [ ] 4.1 `/tick` 에이전트 경로가 durable 예산 원장을 쓰는지 확인하는 시험(두 tick에 걸친 누적 상한)
-- [ ] 4.2 조립된 에이전트에 general-purpose subagent가 없는지 확인하는 시험
-- [ ] 4.3 매장 ID 없는 run이 `StoreId("None")`으로 실행되지 않고 거부되는 시험
-- [ ] 4.4 그래프 실행 중 중지 요청이 다음 모델 호출 전에 반영되는 시험
-- [ ] 4.5 한도 관계 시험: 조각 한도(`recursion_limit`)에 닿은 run은 실패하지 않고 다음 tick에서 이어 갑니다. run 전체 모델 호출 상한(400)은 재개를 건너 누적되고, 상한에 닿으면 `budget_exhausted`로 기록됩니다
-- [ ] 4.11 외부 효과 등록부(A6): 매니저 도구마다 외부 효과 종류(없음, 게시, 발송, 지출)가 등록되어 있고, '없음'이 아닌 도구는 승인 기록 없이 실행되지 않는다는 센서
-- [ ] 4.12 하위 에이전트 상속(A5): 이름 있는 하위 에이전트가 매장 범위·정책·한도 middleware를 상속하고, 외부 효과 도구를 받지 못하며, 부모 권한을 넘지 못한다는 시험(설치본 `deepagents==0.7.5`의 `SubAgent`가 `tools`, `middleware`, `skills`, `permissions`를 따로 받음)
-- [ ] 4.13 `src` 전체에서 게이트웨이를 거치지 않는 `init_chat_model` 직접 호출을 금지하는 센서(D-53)
-- [ ] 4.15 폭주 제동(D-15): 같은 도구를 같은 인자로 `max_repeated_tool_calls`회 연속 부르거나, 진전 없는 차례가 `max_no_progress_turns`회 이어지면 run이 멈추는 시험. 값의 존재만 재던 `test_runaway_brakes_survived_the_uncapping`을 동작 시험으로 바꿉니다
-- [ ] 4.16 운영에서 모델 게이트웨이 조립이 실패하면 worker가 기동하지 않는다는 시험
+- [x] 4.1 `/tick` 에이전트 경로가 durable 예산 원장을 쓰는지 확인하는 시험(두 tick에 걸친 누적 상한). 시험은 `test/integration/test_tick_gateway_budget_pg.py`이며, 두 번째 tick 조립이 첫 tick의 사용량에 막히는 것, 테넌트 월 예산 집행, 감사 행을 확인합니다(`791de4ed`).
+- [x] 4.2 조립된 에이전트에 general-purpose subagent가 없는지 확인하는 시험. 시험은 `test/unit/agents/test_no_general_purpose_subagent.py`입니다(`7575f090`).
+- [x] 4.3 매장 ID 없는 run이 `StoreId("None")`으로 실행되지 않고 거부되는 시험. 단위 시험은 `fcf0f324`, `83514242`에, 매장 없는 mon03 run이 모델 경계에 닿지 않는 PG 시험은 `2675136d`에 있습니다.
+- [x] 4.4 그래프 실행 중 중지 요청이 다음 모델 호출 전에 반영되는 시험. 시험은 `test/integration/agents/test_run_authority_middleware.py`와 `test/integration/test_agent_stop_mid_graph_pg.py`입니다(`3846ed37`, `83514242`).
+- [x] 4.5 한도 관계 시험: 조각 한도(`recursion_limit`)에 닿은 run은 실패하지 않고 다음 tick에서 이어 갑니다. run 전체 모델 호출 상한(400)은 재개를 건너 누적되고, 상한에 닿으면 `budget_exhausted`로 기록됩니다. 시험은 `test/unit/agents/test_run_limits.py`와 `test/integration/test_agent_piece_limit_pg.py`입니다(`f7f0f8f5`).
+- [x] 4.11 외부 효과 등록부(A6): 매니저 도구마다 외부 효과 종류(없음, 게시, 발송, 지출)가 등록되어 있고, '없음'이 아닌 도구는 승인 기록 없이 실행되지 않는다는 센서. 센서는 `test/harness/test_external_effect_registry.py`입니다(`8a5a34de`, `6e322886`).
+- [x] 4.12 하위 에이전트 상속(A5): 이름 있는 하위 에이전트가 매장 범위·정책·한도 middleware를 상속하고, 외부 효과 도구를 받지 못하며, 부모 권한을 넘지 못한다는 시험(설치본 `deepagents==0.7.5`의 `SubAgent`가 `tools`, `middleware`, `skills`, `permissions`를 따로 받음). 시험은 `test/unit/agents/test_subagent_inheritance.py`입니다(`b0417cf0`, `bb773ce7`).
+- [x] 4.13 `src` 전체에서 게이트웨이를 거치지 않는 `init_chat_model` 직접 호출을 금지하는 센서(D-53). 센서는 `test/harness/test_no_gateway_bypass.py`입니다(`6df57a9b`). 같은 센서가 provider 클래스 직접 생성과 문자열 `model=`도 잡습니다.
+- [x] 4.15 폭주 제동(D-15): 같은 도구를 같은 인자로 `max_repeated_tool_calls`회 연속 부르거나, 진전 없는 차례가 `max_no_progress_turns`회 이어지면 run이 멈추는 시험. 값의 존재만 재던 `test_runaway_brakes_survived_the_uncapping`을 동작 시험으로 바꿉니다. 시험은 `test/unit/agents/test_runaway_brake.py`이고, `test_runaway_brakes_survived_the_uncapping`은 실제로 멈추는 호출 수를 세는 시험으로 바꿨습니다(`f7f0f8f5`).
+- [x] 4.16 운영에서 모델 게이트웨이 조립이 실패하면 worker가 기동하지 않는다는 시험. 시험은 `test/unit/model/test_tick_gateway_prod_startup.py`입니다(`99ffed4b`).
 
 #### GREEN
-- [ ] 4.6 `build_runtime_model_gateway`를 `/tick` 에이전트 경로에 연결합니다.
-- [ ] 4.7 `HarnessProfile`로 general-purpose subagent를 끕니다. 조립 직후 `task` 도구에 `general-purpose`가 보이면 조립을 실패시키고, 내장 `execute` 도구를 뺍니다.
-- [ ] 4.8 매장 범위 검사를 추가합니다.
-- [ ] 4.9 실행 확인 middleware(중지 요청, run 버전)를 만듭니다. 접수자 권한 확인은 Phase 5에서 매니저용으로 확장합니다.
-- [ ] 4.10 한도 값을 정리합니다. `recursion_limit`을 조각 크기로 두고 조각 한도를 대기로 돌리며, `AGENT_RECURSION_LIMIT`을 지우고, 한도 종류를 종료 사유에 남깁니다(4.0 결정).
-- [ ] 4.12a analyst, searcher 하위 에이전트가 매장 범위, 실행 확인, 모델 호출 상한 middleware를 받게 합니다. 하위 에이전트 spec이 봉인(`seal_subagent`)을 거치지 않고 조립에 들어가지 못하게 합니다
-- [ ] 4.14 외부 효과 등록부를 만들고, 승인 뒤 실행 경로의 `Outbox` 포트를 승인된 outbox 행을 조회만 하는 읽기 전용 참조로 바꿉니다(D-55). `PolicyProviderPort`를 운영 시그니처에 맞춥니다(4.0 결정).
-- [ ] 4.17 폭주 제동 middleware와 운영 기동 거부를 구현합니다. 설계 문서 §4.5 5번(누적 상한은 `run_limit`이 아니라 체크포인트에 누적되는 상한으로, 한도 초과는 오류로)과 §4.11 3번(같은 테넌트 안의 공간)을 정정합니다
+- [x] 4.6 `build_runtime_model_gateway`를 `/tick` 에이전트 경로에 연결합니다. `791de4ed`에서 연결했습니다.
+- [x] 4.7 `HarnessProfile`로 general-purpose subagent를 끕니다. 조립 직후 `task` 도구에 `general-purpose`가 보이면 조립을 실패시키고, 내장 `execute` 도구를 뺍니다. `7575f090`에서 처리했습니다.
+- [x] 4.8 매장 범위 검사를 추가합니다. `fcf0f324`, `83514242`에서 처리했습니다.
+- [x] 4.9 실행 확인 middleware(중지 요청, run 버전)를 만듭니다. 접수자 권한 확인은 Phase 5에서 매니저용으로 확장합니다. `3846ed37`, `83514242`에서 처리했습니다.
+- [x] 4.10 한도 값을 정리합니다. `recursion_limit`을 조각 크기로 두고 조각 한도를 대기로 돌리며, `AGENT_RECURSION_LIMIT`을 지우고, 한도 종류를 종료 사유에 남깁니다(4.0 결정). `f7f0f8f5`에서 처리했습니다. 조각 크기는 patrol 18, concierge 22입니다.
+- [x] 4.12a analyst, searcher 하위 에이전트가 매장 범위, 실행 확인, 모델 호출 상한 middleware를 받게 합니다. 하위 에이전트 spec이 봉인(`seal_subagent`)을 거치지 않고 조립에 들어가지 못하게 합니다. `b0417cf0`에서 처리했고, 하위 에이전트 1회 작업의 상한은 `bb773ce7`에서 20회로 낮췄습니다(사용자 결정).
+- [x] 4.14 외부 효과 등록부를 만들고, 승인 뒤 실행 경로의 `Outbox` 포트를 승인된 outbox 행을 조회만 하는 읽기 전용 참조로 바꿉니다(D-55). `PolicyProviderPort`를 운영 시그니처에 맞춥니다(4.0 결정). `0d2973aa`에서 처리했습니다. 등록부는 4.11(`8a5a34de`)이 만들었습니다.
+- [x] 4.17 폭주 제동 middleware와 운영 기동 거부를 구현합니다. 설계 문서 §4.5 5번(누적 상한은 `run_limit`이 아니라 체크포인트에 누적되는 상한으로, 한도 초과는 오류로)과 §4.11 3번(같은 테넌트 안의 공간)을 정정합니다. 폭주 제동은 `f7f0f8f5`, 운영 기동 거부는 4.16의 `99ffed4b`, 설계 문서 정정은 `4d2807dd`입니다.
 
 #### Quality Gate
-- [ ] 에이전트 관련 단위·PG 시험과 MON-03 lifecycle 시험이 통과합니다.
-- [ ] 기존 patrol·concierge 시험이 통과합니다.
-- [ ] 하위 에이전트, 외부 효과 등록부, 게이트웨이 우회 센서와 보안 시험(`-m security`의 관련 파일)이 통과합니다.
+- [x] 에이전트 관련 단위·PG 시험과 MON-03 lifecycle 시험이 통과합니다. 실행 결과는 8.7절 게이트 표에 있습니다.
+- [x] 기존 patrol·concierge 시험이 통과합니다. `pytest test` 전체와 PG 대상 시험에 들어 있습니다(8.7절).
+- [x] 하위 에이전트, 외부 효과 등록부, 게이트웨이 우회 센서와 보안 시험(`-m security`의 관련 파일)이 통과합니다. PG 없는 보안 시험은 `pytest test`에서, PG 대상 시험에 넣은 보안 시험 3개 파일(`test_work_engine_authority.py`, `test_work_engine_checkpoint_safety.py`, `test_checkpoint_tenant_isolation.py`)도 통과했습니다(8.7절).
 
 **Rollback**: Phase 4 커밋을 되돌립니다. 매니저 경로는 아직 바뀌지 않았으므로 영향이 없습니다.
 
@@ -508,7 +508,7 @@ Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시�
 - Phase 1: 100%
 - Phase 2: 100%
 - Phase 3: 100%
-- Phase 4: 0%
+- Phase 4: 100%
 - Phase 5: 0%
 - Phase 6: 0%
 - Phase 7: 0%
@@ -759,3 +759,76 @@ Phase 3 게이트는 HEAD `9fad3194`에서 다음과 같이 실행했습니다. 
 - D-56: `pnpm run e2e:live`를 1번 실행해 08 spec의 tick 호출과 검토함 단언을 확인합니다.
 - hosted DB: migration 0178을 적용하기 전에 `rendered_results` 행 수를 확인합니다(0177과 같은 행 수 가드). 0179는 새 표 2개만 만듭니다.
 - `deploy/api/Dockerfile`이 바뀌어 api 이미지의 실행 digest가 바뀝니다.
+
+### 8.7 Phase 4 결과 (2026-10-08, HEAD `4d2807dd`)
+
+Phase 4는 4.0절의 사전 조사와 결정에 따라 실행 담당 5곳(그래프 1차, 등록부, 예산, 그래프 2차, 하위 에이전트 상한)이 처리했습니다. 공용 조립 파일(`runtime.py`, `apps.py` 등)은 잠금 디렉터리로 한 번에 한 담당만 고치게 했습니다. 결정 기록 커밋 `a1374bc9` 다음부터 `4d2807dd`까지 커밋은 16개입니다. 이 범위에서 파일 80개가 바뀌었고, 6,828줄을 더하고 488줄을 지웠습니다. 더한 줄 중 5,293줄은 시험입니다. 담당별 기록은 [phase4-runs](../release/plan70/phase4-runs/)에 있습니다.
+
+| 항목 | 커밋 | 결과 |
+|---|---|---|
+| 4.2, 4.7 | `7575f090` | patrol과 concierge 조립에서 general-purpose 하위 에이전트와 내장 `execute` 도구를 끕니다. 조립은 새 모듈 `src/infrastructure/agents/deep_agent_assembly.py`의 `assemble_deep_agent` 한 곳을 지나고, 조립 직후 `task` 도구에 `general-purpose`가 보이면 조립이 실패합니다 |
+| 4.1, 4.6 | `791de4ed` | `/tick` 에이전트 경로가 `build_runtime_model_gateway`(고정 모델 라우팅, `PostgresModelBudgetLedger`, 감사 sink)를 씁니다. 따라서 run 누적 사용량이 worker 인스턴스를 건너 이어지고, 테넌트 월 예산이 이 경로에서 처음 집행되며, 모델 호출마다 `audit_log` 행이 생깁니다 |
+| 4.16 | `99ffed4b` | 운영에서 모델 게이트웨이 조립이 실패하면 `/tick` worker가 기동하지 않습니다(사용자 결정). 운영 worker는 `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, 그리고 `DEEPSEEK_ALLOWED_MODELS`에 든 `DEEPSEEK_MODEL`을 모두 받아야 기동합니다 |
+| 4.11 | `8a5a34de`, `6e322886` | 외부 효과 등록부(A6)를 `ToolSpec.external_effect`(없음 `none`, 게시 `publish`, 발송 `send`, 지출 `spend`)와 내장 도구 표(`src/infrastructure/agents/external_effects.py`)로 만들었습니다. 분류 기준은 받는 사람이고, 한 도구가 여러 종류에 걸치면 넓은 값을 씁니다. `KernelToolMiddleware`의 승인 필요 응답 문구를 사실대로 고쳤습니다 |
+| 4.13 | `6df57a9b` | `src`에서 게이트웨이를 우회하는 모델 생성(`init_chat_model`, provider 클래스 직접 생성, `create_agent`와 `create_deep_agent`의 문자열 `model=`)을 AST로 금지하는 센서를 두었습니다 |
+| 4.3, 4.8 | `fcf0f324`, `83514242`, `2675136d` | 매장 ID 없는 run을 `StoreId("None")`으로 바꾸지 않고 `TenantScopeViolationError`로 거부합니다. driver의 조사 착수 전과 `_agent_context` 두 곳에서 같은 검사(`require_store_scope`)를 부르고, `resolve_store_id`가 문자열 'None', 'null', 'undefined'를 거절합니다 |
+| 4.4, 4.9 | `3846ed37`, `83514242` | 실행 확인 middleware(`RunAuthorityMiddleware`)가 모델 호출 전과 모든 도구 호출 전에 중지 요청과 run 버전을 다시 확인하고, 중지되었으면 `RunStopRequested`로 멈춥니다. 위치는 `TenantScopeMiddleware` 바로 뒤입니다 |
+| 4.14 | `0d2973aa` | 업무 엔진은 outbox에 쓰지 않고 승인 트랜잭션이 만든 행을 조회만 합니다(D-55, 읽기 전용 포트 `ApprovedOutboxRef`). 승인은 났는데 행이 없으면 영수증을 지어내지 않고 `ApprovalSettlementBroken`으로 실패합니다. `SideEffectJob`, `Outbox` 포트, `build_side_effect_job`, `to_policy_snapshot_ref`를 지웠습니다. `PolicyProviderPort`를 운영 시그니처(`snapshot_for(identity, *, capability)`)에 맞추고 적합 확인 함수를 두었습니다. '어댑터 없는 포트' 장부에는 `LaborerOutsourcingPort` 1개만 남았습니다 |
+| 4.5, 4.10, 4.15, 4.17 | `f7f0f8f5`, `7ec0b691` | `recursion_limit`은 tick 하나에서 처리하는 조각의 크기입니다. 조각은 모델 호출 4회분이고, 조립된 그래프의 단계 수를 세어 patrol 18, concierge 22로 정합니다. 조각 한도에 닿으면 lease만 풀고 재시도 실패 횟수를 늘리지 않으며 다음 tick에서 체크포인트로부터 이어 갑니다. run 전체 모델 호출 상한 400은 체크포인트의 메시지를 세는 `ModelCallBudget`이 맡고, 닿으면 `budget_exhausted`로 기록합니다. 폭주 제동(`RunawayBrakeMiddleware`)은 정책 값(같은 도구를 같은 인자로 30번, 진전 없는 차례 20번)에서 run을 `failed`로 멈춥니다. 한도 종류는 `graph_checkpoints.event_name`(`agent.piece_limit`, `agent.limit.<종류>`)에 남습니다. `AGENT_RECURSION_LIMIT` 환경 변수를 지웠습니다 |
+| 4.12, 4.12a | `b0417cf0`, `bb773ce7` | analyst, searcher 하위 에이전트가 매장 범위, 실행 확인, 폭주 제동, 하위 에이전트별 모델 호출 상한을 spec에 싣습니다. 하위 에이전트는 읽기 도구만 받습니다. 효과가 '없음'인 쓰기와 알림 도구, 등록부에 없는 도구도 받지 않습니다. 봉인(`seal_subagent`)을 거치지 않은 spec은 조립을 거부합니다. 하위 에이전트 1회 작업의 모델 호출 상한은 20회입니다(사용자 결정) |
+| 4.17 문서 | `4d2807dd` | 설계 문서 §4.5, §4.6, §4.11에 정정 문단을 덧붙였습니다 |
+
+8.6절이 Phase 4로 넘긴 항목은 모두 처리했습니다. D-55와 적합 확인 함수는 `0d2973aa`가, D-53 금지 센서는 `6df57a9b`가, `PolicyProviderPort`는 `0d2973aa`가 처리했습니다. `max_no_progress_turns`는 설명을 고치지 않고 이 값을 실제로 읽는 폭주 제동을 만들었습니다(`f7f0f8f5`). 8.5절 표의 D-55 행과 D-13 행은 당시 기록이라 고치지 않았습니다.
+
+Phase 4 게이트는 다음과 같이 실행했습니다. Phase 4는 `web/`과 `e2e/`를 바꾸지 않았으므로 Playwright는 실행하지 않았습니다.
+
+| 대상 | 명령과 조건 | 결과 |
+|---|---|---|
+| 정적 검사 | `pnpm run verify:static`, HEAD `4d2807dd` | 통과. `ruff check`, `ruff format --check`(1,927개 파일), `mypy`(702개 소스 파일) |
+| Python 센서 | `pytest test`, PG 환경 변수 없음, `PYTHONUTF8=1`, HEAD `4d2807dd` | 8,427건 통과, 3,202건 건너뜀(PG 시험), xfail 1건(D-57의 strict 등재), 실패 0건. 12분 21초. 앞선 HEAD `b0417cf0`의 첫 실행에서는 `test_tick_selects_the_work_engine.py` 3건이 실패해 `7ec0b691`로 고쳤습니다. D-55의 xfail은 4.14에서 고쳐 사라졌습니다 |
+| 웹 검사 | `pnpm run verify:web`, HEAD `4d2807dd` | 첫 실행에서 vitest 1건(`StaffSchedule.acknowledgement.test.tsx`의 첫 시험)이 기본 대기 1초 안에 버튼을 찾지 못해 실패했습니다(1,643ms). 같은 파일의 단독 실행 3번은 모두 통과했고, `verify:web`을 다시 실행해 통과했습니다. 다시 실행한 결과는 타입 검사 통과, lint 오류 0건(경고 33건), vitest 265개 파일에서 3,351건 통과(6건 건너뜀), e2e mock 6건, `archive/mobile` 61건, `api:check` 통과입니다 |
+| PG 대상 시험(게이트) | Phase 4가 바꾼 영역 21개 파일(조각 한도, 그래프 중간 중지, 예산 원장, `test_tick_runtime.py`, analyst 하위 에이전트, 실행 확인 middleware, 에이전트·승인·정산 복구, mon03 lifecycle, 매니저 tick e2e 3개, 업무 엔진 권한과 체크포인트 보안 시험 3개), `127.0.0.1:55468/storeos_k05`, HEAD `b0417cf0` | 142건 통과, 건너뜀 0건. 8분 56초 |
+| PG 대상 시험(상한 변경 뒤) | 하위 에이전트 상한을 바꾼 `bb773ce7` 뒤 하위 에이전트와 한도 관련 9개 파일(analyst 하위 에이전트, 실행 확인 middleware, 조각 한도, 예산 원장, `test_tick_runtime.py`, mon03 lifecycle, 엔진 선택, `test_subagent_inheritance.py`, `test_run_limits.py`), 같은 DB, HEAD `4d2807dd` | 124건 통과, 건너뜀 0건. 1분 12초 |
+| PG 대상 시험(예산 담당) | HEAD `0d2973aa`의 깨끗한 사본에서 41개 파일 | 257건 통과, 2건 건너뜀(실제 모델 키가 필요한 `test/e2e/test_work_engine_tick_live.py`). 15분 23초 |
+| PG 대상 시험(매니저) | HEAD `0d2973aa`의 깨끗한 사본에서 `test_manager_*_pg.py` 66개 파일 | 834건 통과, 1건 실패. 1시간 15분. 실패는 `test_manager_message_recovery_pg.py`의 worker 강제 종료 시험이 종료 지점에 닿기 전에 tick을 모두 마친 것이며, 단독 실행과 파일 재실행에서 모두 통과했습니다. Phase 1 기준선 실행에서도 같은 모양(`IllegalTransition`, 종료 코드 3)으로 실패했던 시험입니다(8.1절) |
+
+보안 시험 기준선은 그래프 2차 담당이 237파일, 1,066함수로 올렸습니다(Phase 3 끝의 하한은 223파일, 956함수). 하위 에이전트 상속과 봉인 시험 28함수가 10% 표류 한계를 넘겼기 때문입니다. 이 Phase에서 지운 보안 표시 시험은 없습니다. `test/security/test_work_engine_authority.py`의 outbox 시험 2개는 쓰기 포트가 없어져 조회 모양으로 이름과 단언을 바꿨습니다(`0d2973aa`).
+
+실행 중에 다음 일이 있었습니다.
+
+- 그래프 1차 담당의 매장 검사(`fcf0f324`)가 커밋된 직후, 예산 담당의 PG 시험 1건이 `TenantScopeViolationError`로 실패했습니다. 매장 없는 mon03 run을 만들던 시험이었고, `2675136d`가 그 run에 매장을 주어 해결했습니다.
+- 첫 `pytest test` 게이트(HEAD `b0417cf0`)에서 `test/integration/test_tick_selects_the_work_engine.py` 3건이 실패했습니다. 이 파일은 PG 표시가 없는 `test/integration` 파일이라 그래프 2차 담당의 실행 범위에서 빠졌고, 시험용 run 문맥에 폭주 제동 값이 0이었습니다. 시험 픽스처를 `7ec0b691`로 고쳤습니다.
+- 그래프 2차 담당이 띄운 독립 검증 2개가 두 가지 틈을 찾았습니다. 첫째, `TenantScopeMiddleware`가 `store_id`를 덮어쓰므로 모델이 `store_id`만 바꿔 같은 호출을 반복하면 폭주 제동을 피할 수 있었습니다. 제동의 호출 비교에서 `store_id`를 빼서 막았습니다. 둘째, 하위 에이전트 안의 모델 호출은 부모의 조각 한도와 run 전체 상한에 세어지지 않습니다. 사용자 결정으로 하위 에이전트 상한을 100에서 20으로 낮췄습니다(`bb773ce7`).
+- 하위 에이전트 상한 담당은 항목 1을 커밋한 뒤, 원장 합산 PG 시험(8.8절)을 마치기 전에 사용자가 중지했습니다.
+- 커밋 꼬리말의 모델 이름은 담당마다 다릅니다(Sonnet 5.5, Opus 5.5). Phase 2, 3과 같이 커밋을 다시 쓰지 않았습니다.
+
+### 8.8 Phase 4에서 다음 Phase로 넘긴 항목
+
+**Phase 5 착수 전에 확인할 것**
+
+- durable 예산 원장이 하위 에이전트의 모델 호출을 같은 run으로 합산하는지 PG 시험으로 확인하지 못했습니다(그래프 2차 담당의 H2). 검증 대본에서 부모 7회와 하위 576회, 합계 583회가 어떤 한도에도 걸리지 않았습니다(상한 20으로 낮추기 전). run 전체 비용 상한은 게이트웨이 원장에 맡겼지만, 하위 에이전트의 호출이 같은 게이트웨이와 run 문맥으로 예약되는지는 재지 않았습니다. 5.14(조사 전용 하위 에이전트)보다 먼저 확인합니다. 합산되지 않으면 run 전체 비용 상한이 하위 에이전트 호출을 막지 못하는 결함입니다.
+- 대화 run의 응답 속도. 조각이 모델 호출 4회이므로 대화 run도 tick마다 4회씩만 처리합니다. 대화 run은 조각을 마친 직후 이어 가는 방식이 필요한지 5.9에서 정합니다.
+- 대화 run의 매장(4.0 결정)은 5.2에서 구현합니다. 지금 점주(`owner`)와 본사 관리자(`hq_admin`)의 매니저 메시지 해석은 매장 수와 관계없이 `store_id=None`으로 만들어지므로(`src/infrastructure/persistence/manager_message_run_handoff.py:56-62`), 에이전트 그래프 경로에 그대로 올리면 4.3의 거부에 걸립니다.
+- 결정 6(soft memory 저장소)은 0.3절대로 Phase 5 착수 전에 정합니다. 매장 기억(5.12)이 이 결정을 씁니다.
+
+**운영에 미치는 영향**
+
+- 운영 worker는 모델 키 2개와 허용 모델 설정이 모두 있어야 기동합니다(4.16). 배포 워크플로의 런타임 환경과 `RUNTIME_SECRET_MAP`이 이 값들을 싣고 있습니다.
+- `/tick` 모델 호출마다 `audit_log` 행이 생깁니다. 운영은 `audit_required`라 감사 쓰기 실패가 호출 실패가 됩니다. 또한 `audit_log.actor_id`는 uuid 열이라, actor가 uuid가 아닌 run은 모델 호출이 실패합니다. 그런 run을 만드는 경로는 찾지 못했지만 전수 확인은 아닙니다.
+- 테넌트 월 예산(`tenant_policies.monthly_model_budget_krw`)이 `/tick` 에이전트 경로에서 처음 집행됩니다. 기본 정책의 run 누적 비용 상한이 사실상 무한이므로 월 예산이 실제 비용 상한입니다.
+- 운영 DB에 이미 동결된 옛 run 중 정책 스냅샷의 폭주 제동 값이 0인 것이 있으면, 그 run은 조립 단계에서 `InvalidValue`로 실패합니다. hosted DB에서 확인해야 합니다.
+- 고정 모델이 검토 모델(`DEEPSEEK_REVIEW_MODEL`)과 같은 run은 근거 대조가 막힙니다(자기 검토로 되돌아가지 않는 안전한 방향). 따라서 canary 후보 모델을 검토 모델과 같게 두면 근거 대조가 모두 막힙니다.
+
+**알려진 한계와 정리 후보**
+
+- 하위 에이전트를 부르는 tick의 시간: 조각 4회와 하위 20회를 합한 24회가 tick 요청 제한(900초, 여유 30초를 뺀 870초) 안에 들려면 호출당 평균 지연이 약 36초 이하여야 합니다. 공급자 호출 제한의 최악(호출당 120초)에서는 넘고, 한 조각에서 `task`를 여러 번 부르면 하위 호출 수가 곱해집니다. 이 관계는 `test_run_limits.py`가 지킵니다.
+- 하위 에이전트가 자기 상한에 닿으면 `GuardrailError`가 부모 run 전체를 한도 초과로 끝냅니다. 하위 작업만 실패로 돌려 부모가 이어 가게 할지는 5.14에서 정합니다.
+- 조각 대기 run의 순서 독점: `claim_due`가 생성 순서로 고르고 요청당 run이 1개라, 400회 상한 run 하나가 최대 100 tick 동안 앞자리를 차지할 수 있습니다. 매니저 회차 run이 늘어나는 Phase 7에서 공정성을 정합니다.
+- 폭주 제동이 잡지 못하는 모양이 2가지 있습니다. 두 호출을 번갈아 부르는 반복은 run 전체 상한이 끝냅니다. 도구 결과가 매우 커서 파일 저장 안내로 바뀌면 '진전 없음' 판정이 무력해지지만, 같은 인자의 반복은 같은 호출 상한(30)이 막습니다.
+- 중지 요청은 '다음 호출 전'에 반영됩니다. 이미 시작된 모델 호출, 도구 안에서 오래 걸리는 외부 호출은 도중에 멈추지 않습니다. 실행 확인 middleware는 호출마다 `graph_runs`를 다시 읽고, 그 비용은 측정하지 않았습니다.
+- 하위 에이전트 조립 검사는 `ModelCallBudget` 외의 가드는 클래스가 있는지만 봅니다. 운영은 부모 인스턴스를 공유하므로 영향이 없습니다.
+- 등록부에 없는 런타임 MCP 도구는 하위 에이전트에 줄 수 없습니다. `EXECUTE_INTERRUPT_CONFIG`는 등록부에서 파생하지 않고 센서로 연결했으며, `mcp_notify`는 실행 핸들러가 없어 센서의 예외 장부에 1건 등재되어 있습니다.
+- 원장 장애는 `ModelCallBlocked`가 아니라 DB 예외로 올라갑니다. 통일할지는 별도 결정입니다.
+- `deepagents` 비공개 심볼 2곳(`_models`의 키 계산, `filesystem._check_fs_permission`)에 기댑니다. `test_langchain_ecosystem.py`의 필수 심볼 목록이 업그레이드 때 사라짐을 잡습니다.
+- 웹 단위 시험 `web/components/StaffSchedule.acknowledgement.test.tsx`의 첫 시험이 전체 실행의 부하에서 기본 대기 1초를 넘겨 실패합니다. 8.5절은 Phase 3의 같은 실패를 PG 시험과 동시에 돈 탓으로 적었지만, Phase 4에서는 PG 시험 없이도 실패했습니다. 단독 실행에서는 통과하므로 제품 결함의 증거는 없고, 원인 확인과 대기 방식 수정은 별도 작업으로 넘깁니다.
+- PG 시험 종료 때 닫히지 않은 psycopg 연결 풀 경고는 `test/unit/test_composition.py`가 원인으로 보입니다(그래프 2차 담당의 추정이며 대조하지 않았습니다).
